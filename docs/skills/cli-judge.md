@@ -8,7 +8,8 @@ single-clause request, a batch request (one call per conversation) and
 `{"describe": true}`, and answers `met`, `not_met`, `not_evaluable` or, when the
 contract allows it and the criterion may be, `out_of_scope`. It also judges the
 `disclosed_facts` rows of `scripts/judge_bundle.py`. The Jev judge page is
-[`jev-judge.md`](jev-judge.md); this page says what differs.
+[`jev-judge.md`](jev-judge.md); this page says what differs. The Goose judge
+([`goose-judge.md`](goose-judge.md)) reuses this judge's prompt and answer checks.
 
 ## Use it
 

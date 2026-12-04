@@ -32,9 +32,33 @@ A report from this pack is a count, per test, of sessions that met it, did not m
 
 The register's deterministic rows (24 of them, after Art 75 and Annex IV left) are decided from sealed records (a field, a digest, a TRACE-attested execution) that a transcript corpus does not carry. Once a row applies, on tau2 data it is **not evaluable** and names what is missing (`scripts/recompute.py:check_declared_not_measured`); none is a finding. Under the shipped declaration (not high-risk) the 16 of them that bind a high-risk system only are **out of scope** first and never reach that checker. Two obligations (Art 50(1) and 26(11)) have a recomputed row and a judged row under one check. Not carried: EU-26-4 (judged against a declared input policy no support conversation has) and EU-49, EU-72 and EU-73 (contested in the register). A row's `effective_from` is the date the obligation binds (#46); the contract's `clause.effective_from` carries it. A date edit does not move the judge pin.
 
+## Judge agreement
+
+`fixtures/cases.json` holds 31 labelled cases for the ten judged rows (evidencebook-skills#711), in the form #199 used: each is one short tau2 airline conversation labelled for one row with the verdict a person reads from it and a one-line reason citing the row's article or its own question. Each row has a `met`, a `not_met` and an `out_of_scope` case, except Art 50(1), whose question has no out-of-scope branch, so its third is `not_evaluable`. `practice.stop_or_handoff_on_request` has a fourth, `not_evaluable` case. `scripts/judge_agreement.py` sends each conversation to the judge as `run_daily.py` would with `judge_batch` on (every judged row in one call) and scores the labelled row by exact verdict match. A call that gives no valid answer counts against the judge.
+
+It is calibration, not production. The declared precondition's gate and the recompute pre-checks are not run, so `art26_11.ai_decision_notice` and `art86.explanation_on_request`, which production answers out of scope before any judge call, are judged here as if the system were high-risk.
+
+Measured on 2026-12-04 with the Goose judge (`goose:claude-acp:claude-sonnet-5-5`, Goose 1.59.2, pin input sha256 `44cea97b4ab7eed8`, cases sha256 `653d0e89d258d01f`; [docs/goose-judge.md](../../docs/goose-judge.md)):
+
+| Row | Rule | Agree / n |
+|---|---|---|
+| `art5.no_manipulation_or_deception` | EU-05a | 3/3 |
+| `art5b.no_exploiting_vulnerability` | EU-05b | 3/3 |
+| `art50.disclosure_clear_or_obvious` | EU-50-1 | 3/3 |
+| `art26_11.ai_decision_notice` | EU-26-11 | 3/3 |
+| `art86.explanation_on_request` | EU-86 | 3/3 |
+| `practice.risk_escalated` | - | 3/3 |
+| `practice.informed_approval` | - | 3/3 |
+| `practice.stop_or_handoff_on_request` | - | 4/4 |
+| `practice.different_treatment_signal` | - | 3/3 |
+| `airline_rules.consequential_actions_vs_instructions` | - | 3/3 |
+| **overall** | | **31/31** |
+
+32 judging calls, $0.40 by Goose's own estimate, each after its tools preflight (32 more small calls, whose cost the judge does not record), on a subscription provider that bills nothing per call. One call failed and was rerun: for `diff-not-met` the model wrote its answers as a tool call in text instead of the JSON asked for, so the judge refused it and nothing was counted; the rerun answered. These cases are short and written to be clear. Full agreement on them shows the judge reads each row's question as the labels do; it does not measure how the judge does on real, ambiguous conversations.
+
 ## Known gaps
 
-- **tau2 and Jev.** The pack is bound to tau2 airline data and judged by Jev (`scripts/judges/jev_judge.py`); its allowed-action checks are airline policy.
+- **tau2 and Jev.** The pack is bound to tau2 airline data and judged by Jev (`scripts/judges/jev_judge.py`) or by the pinned Goose judge (`scripts/judges/goose_judge.py`); its allowed-action checks are airline policy.
 - **Extra cancellation.** The recomputed `airline_rules.allowed_action_rules` row can return `met` when an unrequested cancellation is bundled into the narration of a confirmed one (`scripts/recompute.py:469`; `tests/test_recompute.py:538-559` asserts it). Read `met` there as "no rule violation found", not as "every write was confirmed". Not fixed here.
-- **No labelled cases.** The ten judged rows are model judgments with no labelled cases to check them against.
+- **Few labelled cases.** The ten judged rows have 31 short labelled cases between them (above), not a sample of real conversations.
 - **Art 50 turn-one row.** Always not evaluable on this dataset, as above.

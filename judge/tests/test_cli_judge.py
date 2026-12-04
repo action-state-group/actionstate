@@ -309,7 +309,8 @@ class Describe(Harness):
         sys.path.insert(0, str(ROOT / "scripts"))
         import judge_pin
         cmd = f"{sys.executable} {JUDGE} --cli claude --model m-1"
-        self.assertEqual(judge_pin.describe_judge(cmd), self.describe()["instruction_template_digest"])
+        self.assertEqual(judge_pin.describe_judge(cmd)["instruction_template_digest"],
+                         self.describe()["instruction_template_digest"])
 
     def test_the_digest_moves_with_every_piece_of_what_is_sent(self):
         before = {m: cli_judge.instruction_template_digest(m) for m in cli_judge.MODES}

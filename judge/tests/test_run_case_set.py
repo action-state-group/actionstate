@@ -7,6 +7,7 @@ The real sequence is checked by hand against capsulectl (docs in the script's ow
 import hashlib
 import json
 import os
+from unittest import mock
 import pathlib
 import shutil
 import subprocess
@@ -282,9 +283,9 @@ class ShelfFixture(unittest.TestCase):
 
     spec = SPEC
 
-    def run_case_set(self, out, *extra, model="test-judge/1"):
+    def run_case_set(self, out, *extra, model="test-judge/1", judge_cmd=None):
         argv = ["--profile", "p", "--spec", str(self.spec), "--capsulectl", str(self.dir / "capsulectl"),
-                "--judge-cmd", f"{sys.executable} {self.dir / 'judge.py'}", "--judge-model-id", model,
+                "--judge-cmd", judge_cmd or f"{sys.executable} {self.dir / 'judge.py'}", "--judge-model-id", model,
                 "--date", "2026-12-02", "--generated-at", "2026-12-02T23:59:59Z",
                 "--out", str(self.dir / out), "--holder-checkpoint-key", KEY, *extra]
         proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "run_case_set.py"), *argv],
@@ -398,6 +399,58 @@ class CaseSetRun(ShelfFixture):
         doc = {"claims": [{"id": f"tau2:x{CASE_SEPARATOR}c", "evidence": [], "presentation": {"evidence": []}}]}
         with self.assertRaises(EvidenceUnavailable):
             run_case_set.cite_case_bundles(doc, {}, "s" * 64)
+
+
+class GoosePinnedCaseSet(ShelfFixture):
+    """#711: a case-set Result judged by the pinned Goose judge (a fake goose, tests/test_goose_judge.py)
+    names the Goose version, provider, model and instruction digest on each judged claim, and the pin
+    recomputes the same; an unpinned Goose judge seals nothing and builds no Result."""
+    MODEL = "goose:claude-acp:claude-sonnet-5-5"
+
+    def setUp(self):
+        super().setUp()
+        sys.path.insert(0, str(ROOT / "tests"))
+        import test_goose_judge as tg
+        self.tg = tg
+        control = self.dir / "goose-control.json"
+        projects = self.dir / "claude-projects"  # where the fake writes the session record the judge checks
+        control.write_text(json.dumps({"log": str(self.dir / "goose-calls.jsonl"), "projects": str(projects)}))
+        env = mock.patch.dict(os.environ, {"GOOSE_JUDGE_CLAUDE_PROJECTS": str(projects)})
+        env.start()
+        self.addCleanup(env.stop)
+        goose = self.dir / "goose"
+        goose.write_text(tg.FAKE.format(python=sys.executable, control=str(control)))
+        goose.chmod(0o755)
+        self.pinned = f"{sys.executable} {tg.JUDGE} --goose {goose} " + " ".join(tg.PINNED)
+        self.experiment = f"{sys.executable} {tg.JUDGE} --goose {goose}"
+
+    def test_judged_claims_name_goose_and_the_pin_recomputes(self):
+        import goose_judge
+        from judge_pin import describe_judge, pin_input
+        # --judge-backend live: a model reads the conversation (mock would mark the id as no model's).
+        code, log = self.run_case_set("run", "--judge-backend", "live", model=self.MODEL, judge_cmd=self.pinned)
+        self.assertEqual(code, 0, (log, self.stderr))
+        result = json.loads((self.dir / "run" / "work" / "result-v0.json").read_text())
+        judged = [c for c in result["claims"] if c["tier"] == "judged"]
+        self.assertTrue(judged)
+        recomputed = pin_input(json.loads(self.spec.read_text()), ROOT, self.MODEL, describe_judge(self.pinned))
+        for claim in judged:
+            pin = claim["x-judge-pin"]["pin"]
+            self.assertEqual(pin, recomputed)
+            self.assertEqual(claim["x-judge-pin"]["pin_digest"], log["judge_pin_digest"])
+            params = pin["sampling_params"]
+            self.assertEqual((pin["model_id"], params["goose_version"], params["goose_provider"], params["goose_model"],
+                              params["instruction_template_digest"]),
+                             (self.MODEL, "1.59.2", "claude-acp", "claude-sonnet-5-5",
+                              goose_judge.instruction_template_digest()))
+
+    def test_an_unpinned_goose_judge_seals_nothing(self):
+        for model in (self.MODEL, self.tg.goose_judge.EXPERIMENT_MODEL_ID):
+            code, log = self.run_case_set("run", "--judge-backend", "live", model=model, judge_cmd=self.experiment)
+            self.assertNotEqual(code, 0)
+            self.assertIn("experiment", json.dumps(log))
+            self.assertFalse((self.dir / "run" / "work" / "result-v0.json").exists())
+            self.assertFalse((self.dir / "goose-calls.jsonl").exists(), "no Goose call was made")
 
 
 class CalendarRows(unittest.TestCase):

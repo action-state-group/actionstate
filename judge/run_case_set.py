@@ -84,7 +84,7 @@ from result_v0 import CASE_SEPARATOR, _digest_ref, report_title, resolve_contrac
 from rollup import (RollupError, all_criteria_from_clauses, informational_from_clauses,  # noqa: E402
                     never_out_of_scope_from_clauses)
 from rollup_day import (clause_tiers, day_document, granted_out_of_scope, group_reports,  # noqa: E402
-                        report_determinations, report_gate_records, require_pin_for_judged_clauses)
+                        report_determinations, report_gate_records, report_pins, require_pin_for_judged_clauses)
 from clause_report import is_clause_report  # noqa: E402
 from run_daily import build_report, case_answers, effective_tier, judge_reference_files  # noqa: E402
 # The shelf reader every script shares; its names stay importable from here.
@@ -392,7 +392,9 @@ def build_document(spec, args, final, records, bodies, pin, pin_input):
         # The contract's out_of_scope grants and the gate records, as rollup_day passes them (#798):
         # an out_of_scope verdict the contract grants is a claim, an ungranted one is refused.
         out_of_scope_allowed=granted_out_of_scope(spec),
-        gate_records=report_gate_records(bodies, {c["id"] for c in spec["clauses"] if c.get("applies_if")}))
+        gate_records=report_gate_records(bodies, {c["id"] for c in spec["clauses"] if c.get("applies_if")}),
+        # Only a judged claim whose report carries this pin may state it (rollup_day.day_document).
+        judge_pin=(pin, pin_input) if pin else None, pinned_reports=report_pins(bodies, pin))
     if document is None:
         raise EvidenceUnavailable(f"no case rolls up: {json.dumps(skipped)}")
     document["view"]["title"] = args.title or report_title(spec, args.period_label)

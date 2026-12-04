@@ -12,10 +12,16 @@ up into the three checks, and publishes one signed verdict record in its own boo
 The airline's journal then cites that record by its capsule id: the airline holds
 the verdict, it does not restate it as its own.
 
-The default judge is goose_judge.py: the model Goose is configured with reads the
-case. It is not the rubric's pinned judge (jev-1.13.0), which costs money per call
-(``--judge-cmd`` runs it). ``--judge mock`` uses jev_judge.py's mock backend, a hash
-of the request with no model. The verdict record names whichever judge ran.
+The default judge is goose_judge.py, the repository's Goose judge
+(scripts/judges/goose_judge.py) run as an experiment: the model your own Goose
+configuration names reads the case, and the verdict record names it
+goose_judge.MODEL_ID, an unpinned experiment. To judge under a pin, pass
+``--judge-cmd "python3 goose_judge.py --provider claude-acp --model M --goose-version V"``
+with ``--judge-model-id goose:claude-acp:M`` (docs/goose-judge.md; claude-acp is the one provider a
+pinned Goose judge accepts); ``--judge-cmd`` also runs
+the rubric's jev-1.13.0 judge, which costs money per call. ``--judge mock`` uses
+jev_judge.py's mock backend, a hash of the request with no model. The verdict
+record names whichever judge ran.
 """
 from __future__ import annotations
 
@@ -149,7 +155,8 @@ def main() -> None:
     p.add_argument("case_dir", type=Path)
     p.add_argument("--state", type=Path, default=HERE / "state")
     p.add_argument("--judge", choices=("goose", "mock"), default="goose",
-                   help="goose: a model through Goose reads the case (default); mock: jev_judge.py's hash, no model")
+                   help="goose: a model through Goose reads the case, an unpinned experiment (default); "
+                        "mock: jev_judge.py's hash, no model")
     p.add_argument("--judge-cmd", default=None, help="any run_daily.py judge command instead (with --judge-model-id)")
     p.add_argument("--judge-model-id", default=None)
     p.add_argument("--allow-incomplete", action="store_true", help="evaluate a case whose role-play did not complete")
@@ -169,7 +176,14 @@ def main() -> None:
         sys.path.insert(0, str(REPO / "scripts" / "judges"))
         import jev_judge
         model_id = jev_judge.sealed_model_id(jev_judge.PINNED_MODEL)
-    print(json.dumps(evaluate(records.Store(state=a.state.resolve()), a.case_dir.resolve(), judge_cmd, model_id), indent=1))
+    from capsulectl_calls import EvidenceUnavailable
+    try:
+        result = evaluate(records.Store(state=a.state.resolve()), a.case_dir.resolve(), judge_cmd, model_id)
+    except EvidenceUnavailable as e:
+        # A judge that refuses (no verdict, a tool in its session, a non-JSON answer) is a reason for the
+        # person to read, not a Python traceback. Nothing was published before the judge answered.
+        sys.exit(f"evaluate.py: the judge gave no verdict, so nothing was sealed.\n{e}")
+    print(json.dumps(result, indent=1))
 
 
 if __name__ == "__main__":

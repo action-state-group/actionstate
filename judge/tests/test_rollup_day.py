@@ -1256,3 +1256,112 @@ class RerunCommands(unittest.TestCase):
         bodies = [("old-a", report("a", "0" * 64)), ("new-a", report("a", "1" * 64)), ("old-b", report("b", "0" * 64))]
         self.assertEqual([r["capsule_id"] for r in rollup_day.skipped_reports(bodies, "c", None, "1" * 64)], ["old-b"])
         self.assertEqual(rollup_day.skipped_reports(bodies, "c", None, None), [])
+
+
+
+class GoosePinInTheDayResult(unittest.TestCase):
+    """#711: a day Result over reports a pinned Goose judge sealed names the Goose version, provider,
+    model and instruction digest on each judged claim, and the pin recomputes the same; an unpinned
+    (experiment) Goose judge gets no Result at all. A fake goose (tests/test_goose_judge.py) and
+    tests/fake_capsulectl.py stand in for Goose and capsulectl."""
+    MODEL = "goose:claude-acp:claude-sonnet-5-5"
+
+    def setUp(self):
+        sys.path.insert(0, str(REPO / "tests"))
+        import test_goose_judge as tg
+        from judge_pin import describe_judge, pin_input
+        self.tg = tg
+        self.tmp = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        control = self.tmp / "control.json"
+        control.write_text(json.dumps({"log": str(self.tmp / "calls.jsonl")}))
+        goose = self.tmp / "goose"
+        goose.write_text(tg.FAKE.format(python=sys.executable, control=str(control)))
+        goose.chmod(0o755)
+        self.pinned_cmd = f"{sys.executable} {tg.JUDGE} --goose {goose} " + " ".join(tg.PINNED)
+        self.experiment_cmd = f"{sys.executable} {tg.JUDGE} --goose {goose}"
+        self.spec = json.loads(AIRLINE_SPEC.read_text())
+        self.pin = pin_input(self.spec, REPO, self.MODEL, describe_judge(self.pinned_cmd))
+        digest = hashlib.sha256(json.dumps(self.pin, sort_keys=True).encode()).hexdigest()
+        book = [{"capsule_id": f"{i:064x}", "appended_at": "2026-09-24T00:00:00Z",
+                 "payload": {"record_type": "clause-report/v1", "contract": self.spec["contract"], "case_id": "case-a",
+                             "clause_id": c["id"], "verdict": "met", "period": "day:2026-09-23",
+                             "pack_source_digest": self.spec["pack_source_digest"], "judge_pin_digest": digest}}
+                for i, c in enumerate(self.spec["clauses"])]
+        (self.tmp / "book.json").write_text(json.dumps(book))
+        ctl = self.tmp / "capsulectl"
+        ctl.write_text(f"#!/bin/sh\nexec {sys.executable} {REPO / 'tests' / 'fake_capsulectl.py'} \"$@\"\n")
+        ctl.chmod(0o755)
+        self.ctl = str(ctl)
+        old = os.environ.copy()
+        self.addCleanup(lambda: (os.environ.clear(), os.environ.update(old)))
+        os.environ["FAKE_CAPSULECTL_BOOK"] = str(self.tmp / "book.json")
+
+    def _main(self, cmd, model):
+        argv = ["--profile", "p", "--spec", str(AIRLINE_SPEC), "--capsulectl", self.ctl, "--judge-cmd", cmd,
+                "--judge-model-id", model, "--generated-at", "2026-09-24T23:59:59Z", "--out", str(self.tmp / "out")]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = rollup_day.main(argv)
+        return code, json.loads(out.getvalue())
+
+    def test_judged_claims_carry_all_four_and_the_pin_recomputes(self):
+        import goose_judge
+        code, summary = self._main(self.pinned_cmd, self.MODEL)
+        self.assertEqual(code, 0, summary)
+        self.assertEqual(summary["cases_complete"], 1, summary)
+        [result] = sorted((self.tmp / "out").glob("result-v0-*.json"))
+        doc = json.loads(result.read_text())
+        judged = [c for c in doc["claims"] if c["tier"] == "judged"]
+        self.assertTrue(judged)
+        for claim in judged:
+            pin = claim["x-judge-pin"]["pin"]
+            self.assertEqual(pin, self.pin)
+            self.assertEqual(claim["x-judge-pin"]["pin_digest"], summary["judge_pin_digest"])
+            self.assertEqual(hashlib.sha256(json.dumps(pin, sort_keys=True).encode()).hexdigest(),
+                             claim["x-judge-pin"]["pin_digest"])
+            params = pin["sampling_params"]
+            self.assertEqual((params["goose_version"], params["goose_provider"], params["goose_model"]),
+                             ("1.59.2", "claude-acp", "claude-sonnet-5-5"))
+            self.assertEqual(params["instruction_template_digest"], goose_judge.instruction_template_digest())
+            self.assertEqual(pin["model_id"], self.MODEL)
+        for claim in doc["claims"]:
+            if claim["tier"] != "judged":
+                self.assertNotIn("pin", claim.get("x-judge-pin", {}))
+
+    def test_a_judged_report_without_the_pin_is_never_stated_under_it(self):
+        """A report carrying no judge pin is scoped in by its pack digest alone; when its clause's claim
+        would be judged, the case is skipped rather than stated under the current Goose pin."""
+        book = json.loads((self.tmp / "book.json").read_text())
+        judged = {c["id"] for c in self.spec["clauses"] if c["tier"] == "judged"}
+        entry = next(e for e in book if e["payload"]["clause_id"] in judged)
+        del entry["payload"]["judge_pin_digest"]
+        (self.tmp / "book.json").write_text(json.dumps(book))
+        code, summary = self._main(self.pinned_cmd, self.MODEL)
+        self.assertEqual(code, 0, summary)
+        self.assertFalse(list((self.tmp / "out").glob("result-v0-*.json")))
+        self.assertIn("sealed under no judge pin", json.dumps(summary))
+        self.assertFalse(list((self.tmp / "out").rglob("judge-pin.json")), "each pin file is the call's own")
+
+    def test_an_unpinned_judgment_beside_the_pinned_one_is_left_out_before_grouping(self):
+        """A pinless semantic_judgment for the same clause neither conflicts with nor replaces the report
+        sealed under the pin: scoping drops it first, and the case rolls up."""
+        book = json.loads((self.tmp / "book.json").read_text())
+        judged = {c["id"] for c in self.spec["clauses"] if c["tier"] == "judged"}
+        entry = next(e for e in book if e["payload"]["clause_id"] in judged)
+        stray = json.loads(json.dumps(entry))
+        stray["capsule_id"] = "f" * 64
+        stray["payload"].update(verdict="not_met", epistemic_type="semantic_judgment")
+        del stray["payload"]["judge_pin_digest"]
+        (self.tmp / "book.json").write_text(json.dumps(book + [stray]))
+        code, summary = self._main(self.pinned_cmd, self.MODEL)
+        self.assertEqual(code, 0, summary)
+        self.assertEqual(summary["cases_complete"], 1, summary)
+        self.assertNotIn("f" * 64, json.dumps(json.loads(next((self.tmp / "out").glob("result-v0-*.json")).read_text())))
+
+    def test_an_unpinned_goose_judge_gets_no_result(self):
+        for model in (self.MODEL, self.tg.goose_judge.EXPERIMENT_MODEL_ID):
+            code, summary = self._main(self.experiment_cmd, model)
+            self.assertEqual(code, 2)
+            self.assertIn("experiment", summary["evidence_unavailable"])
+            self.assertFalse(list((self.tmp / "out").glob("result-v0-*.json")))

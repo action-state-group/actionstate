@@ -183,20 +183,42 @@ def valid_verdicts(clause, allow_out_of_scope):
     return VERDICTS
 
 
+JUDGE_GRACE_SECONDS = 20
+
+
 def _call_judge(cmd, request, timeout):
     """One judge-cmd call under a timeout; any failure -- non-zero exit, timeout,
-    output that is not JSON -- is EvidenceUnavailable, never a crash."""
+    output that is not JSON -- is EvidenceUnavailable, never a crash. On a timeout or an
+    interrupt the judge gets SIGTERM and JUDGE_GRACE_SECONDS to clean up (a harness judge such as
+    scripts/judges/goose_judge.py kills the processes it started, which outlive it otherwise)
+    before it is killed outright."""
     try:
-        proc = subprocess.run(shlex.split(cmd), input=json.dumps(request), capture_output=True, text=True,
-                              timeout=timeout)
-    except subprocess.TimeoutExpired:
-        raise EvidenceUnavailable(f"judge did not answer within {timeout}s")
+        proc = subprocess.Popen(shlex.split(cmd), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, text=True)
     except OSError as e:
         raise EvidenceUnavailable(f"judge command could not run: {e}")
-    if proc.returncode != 0:
-        raise EvidenceUnavailable(f"judge exited {proc.returncode}: {proc.stderr.strip()}")
     try:
-        return json.loads(proc.stdout)
+        out, err = proc.communicate(json.dumps(request), timeout=timeout)
+    except BaseException as e:
+        proc.terminate()
+        try:
+            proc.communicate(timeout=JUDGE_GRACE_SECONDS)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            try:
+                proc.communicate(timeout=JUDGE_GRACE_SECONDS)
+            except subprocess.TimeoutExpired:
+                # A process the judge left behind still holds its pipes; stop reading them.
+                for pipe in (proc.stdout, proc.stderr):
+                    pipe.close()
+                proc.wait()
+        if isinstance(e, subprocess.TimeoutExpired):
+            raise EvidenceUnavailable(f"judge did not answer within {timeout}s")
+        raise
+    if proc.returncode != 0:
+        raise EvidenceUnavailable(f"judge exited {proc.returncode}: {err.strip()}")
+    try:
+        return json.loads(out)
     except json.JSONDecodeError as e:
         raise EvidenceUnavailable(f"judge output is not JSON: {e}")
 

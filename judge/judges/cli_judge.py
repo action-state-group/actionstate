@@ -217,21 +217,29 @@ def _source(obj):
     return hashlib.sha256(inspect.getsource(obj).encode()).hexdigest()
 
 
-def instruction_template_digest(mode="transcript"):
-    """SHA-256 over what this judge sends and how it starts the CLIs, besides the clause wording and
-    the evidence values. Each name is looked up at call time, so a test that reassigns TEMPLATES (or
-    any other piece) moves the digest exactly as an edit would."""
+def shared_basis(mode):
+    """What every judge built on this module sends besides the clause wording and the evidence values:
+    the template, options, system prompt, answer schema, the source of the prompt and state builders and
+    (transcript mode) of scripts/airline_facts.py. scripts/judges/goose_judge.py adds its own launch to
+    this, as instruction_template_digest() adds the CLIs' argv. Each name is looked up at call time, so a
+    test that reassigns TEMPLATES (or any other piece) moves the digest exactly as an edit would."""
     if mode not in MODES:
         raise JudgeError(f"mode {mode!r} is not one of {list(MODES)}")
-    basis = {
+    return {
         "template": TEMPLATES[mode], "options": OPTIONS[mode], "system_prompt": SYSTEM_PROMPT,
         "answer_schema": ANSWER_SCHEMA,
         "builders": {"build_prompt": _source(build_prompt), "state": _source(_evidence_state),
                      "allowed": _source(_allowed)},
         "extractors": {"airline_facts": _source(airline_facts)} if mode == "transcript" else {},
-        "argv": {"claude": claude_argv("{model}"), "codex": codex_argv("{model}", "{schema}", "{out}")},
-        "dropped_env": list(DROPPED_ENV),
     }
+
+
+def instruction_template_digest(mode="transcript"):
+    """SHA-256 over what this judge sends and how it starts the CLIs, besides the clause wording and
+    the evidence values."""
+    basis = dict(shared_basis(mode),
+                 argv={"claude": claude_argv("{model}"), "codex": codex_argv("{model}", "{schema}", "{out}")},
+                 dropped_env=list(DROPPED_ENV))
     return hashlib.sha256(json.dumps(basis, sort_keys=True).encode()).hexdigest()
 
 
@@ -239,12 +247,13 @@ def _child_env():
     return {k: v for k, v in os.environ.items() if k not in DROPPED_ENV}
 
 
-def _run(argv, prompt, timeout, cwd):
+def run_child(argv, prompt, timeout, cwd, env=None):
     """One CLI call: prompt on stdin (then closed), its own process group, killed whole on timeout
-    or interrupt. Returns stdout."""
+    or interrupt. `env` defaults to this process's environment without DROPPED_ENV. Returns stdout."""
     try:
         proc = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                text=True, cwd=cwd, env=_child_env(), start_new_session=True)
+                                text=True, cwd=cwd, env=_child_env() if env is None else env,
+                                start_new_session=True)
     except OSError as e:
         raise JudgeError(f"cannot run {argv[0]}: {e}")
     try:
@@ -260,11 +269,38 @@ def _run(argv, prompt, timeout, cwd):
     return out
 
 
+def descendants(pid):
+    """Every live descendant of `pid`, read from the process table. A child that started its own
+    process group or session (Goose's ACP adapter does) is outside the group a killpg reaches, so it is
+    found by parentage, and must be found before its parent dies and it is reparented."""
+    try:
+        out = subprocess.run(["ps", "-A", "-o", "pid=,ppid="], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    children = {}
+    for line in out.splitlines():
+        fields = line.split()
+        if len(fields) == 2 and fields[0].isdigit() and fields[1].isdigit():
+            children.setdefault(int(fields[1]), []).append(int(fields[0]))
+    found, todo = [], [pid]
+    while todo:
+        for child in children.get(todo.pop(), []):
+            found.append(child)
+            todo.append(child)
+    return found
+
+
 def _kill_group(proc):
+    tree = descendants(proc.pid)
     try:
         os.killpg(proc.pid, signal.SIGKILL)
     except (ProcessLookupError, PermissionError):
         pass
+    for pid in tree:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
     try:
         proc.communicate(timeout=10)
     except Exception:  # noqa: BLE001 -- best-effort reap; the group is already killed
@@ -275,7 +311,7 @@ def call_cli(cli, model, prompt, timeout):
     """The CLI's answer as parsed JSON (the raw {"answers": [...]} object)."""
     with tempfile.TemporaryDirectory(prefix="cli-judge-") as work:
         if cli == "claude":
-            out = _run(claude_argv(model), prompt, timeout, work)
+            out = run_child(claude_argv(model), prompt, timeout, work)
             try:
                 envelope = json.loads(out)
             except json.JSONDecodeError as e:
@@ -290,7 +326,7 @@ def call_cli(cli, model, prompt, timeout):
         out_path = os.path.join(work, "last-message.json")
         with open(schema_path, "w") as f:
             json.dump(ANSWER_SCHEMA, f)
-        _run(codex_argv(model, schema_path, out_path), prompt, timeout, work)
+        run_child(codex_argv(model, schema_path, out_path), prompt, timeout, work)
         try:
             with open(out_path, encoding="utf-8") as f:
                 return json.loads(f.read())
@@ -324,13 +360,14 @@ def checked_answers(raw, clauses, allow_out_of_scope):
     return got
 
 
-def _prepare(request, clauses, cli, model):
+def prepare(request, clauses, want):
+    """Check one request against the model id `want` this judge answers under and build its prompt.
+    Returns (mode, allow_out_of_scope, prompt, checked clauses)."""
     if not isinstance(request, dict):
         raise JudgeError(f"request is not a JSON object: {request!r}")
     if request.get("min_confidence") is not None:
         raise JudgeError("request carries min_confidence, which a CLI judge cannot honor (it returns "
                          "no probabilities); refusing rather than judging without the threshold")
-    want = pinned_model(cli, model)
     if request.get("judge_model_id") != want:
         raise JudgeError(f"--judge-model-id {request.get('judge_model_id')!r} does not match the model this "
                          f"command pins ({want!r}); sealing a report under it would misstate which model "
@@ -347,7 +384,7 @@ def judge_many(request, cli, model, timeout=DEFAULT_TIMEOUT):
     clauses = request.get("clauses")
     if not isinstance(clauses, list) or not clauses:
         raise JudgeError("request carries no clauses to judge")
-    _, allow, prompt, clauses = _prepare(request, clauses, cli, model)
+    _, allow, prompt, clauses = prepare(request, clauses, pinned_model(cli, model))
     return checked_answers(call_cli(cli, model, prompt, timeout), clauses, allow)
 
 
@@ -357,7 +394,7 @@ def judge(request, cli, model, timeout=DEFAULT_TIMEOUT):
     clause = request.get("clause")
     if not isinstance(clause, dict):
         raise JudgeError("request carries no clause to judge")
-    _, allow, prompt, clauses = _prepare(request, [clause], cli, model)
+    _, allow, prompt, clauses = prepare(request, [clause], pinned_model(cli, model))
     return checked_answers(call_cli(cli, model, prompt, timeout), clauses, allow)[clause["id"]]
 
 
@@ -368,7 +405,7 @@ def main(argv):
     ap.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT)
     args = ap.parse_args(argv)
     # run_daily.py ends a judge that overran with SIGKILL, which no handler sees; a SIGTERM (or Ctrl-C)
-    # becomes an exception so _run() kills the CLI's process group first.
+    # becomes an exception so run_child() kills the CLI's process group first.
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
     raw = sys.stdin.read()
     try:

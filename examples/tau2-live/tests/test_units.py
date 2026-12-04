@@ -120,3 +120,20 @@ def test_the_report_stamps_the_store_at_once(tmp_path):
     store = TickStore([{"state": "ticked", "tick": 2, "stamped_on_demand": True}], state=tmp_path)
     assert report.checkpoint_now(store, "airline")["state"] == "ticked"
     assert store.calls == [("deal", "tick", "--now")]
+
+
+def test_a_judge_that_gives_no_verdict_is_a_message_not_a_traceback(tmp_path, monkeypatch, capsys):
+    from capsulectl_calls import EvidenceUnavailable
+
+    def refuse(*_args, **_kw):
+        raise EvidenceUnavailable("judge exited 1: the judge's answer is not one JSON object")
+
+    monkeypatch.setattr(evaluate, "evaluate", refuse)
+    monkeypatch.setattr(evaluate.records, "require_complete", lambda *_a: None)
+    monkeypatch.setattr(sys, "argv", ["evaluate.py", str(tmp_path), "--judge", "mock"])
+    with pytest.raises(SystemExit) as stop:
+        evaluate.main()
+    message = str(stop.value.code)
+    assert message.startswith("evaluate.py: the judge gave no verdict, so nothing was sealed.")
+    assert "not one JSON object" in message
+    assert capsys.readouterr().out == ""

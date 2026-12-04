@@ -322,14 +322,35 @@ class PinInput(unittest.TestCase):
             pin_input(spec, ROOT, "jev-1.13.0", "b" * 64)
 
     def test_describe_judge_reads_the_digest_and_fails_closed_without_one(self):
-        self.assertEqual(len(describe_judge(f"{sys.executable} {ROOT / 'tests' / 'stub_judge.py'}")), 64)
-        self.assertEqual(describe_judge(f"{sys.executable} {ROOT / 'scripts' / 'judges' / 'jev_judge.py'}"),
-                         __import__("jev_judge").instruction_template_digest())
+        stub = describe_judge(f"{sys.executable} {ROOT / 'tests' / 'stub_judge.py'}")
+        self.assertEqual(len(stub["instruction_template_digest"]), 64)
+        self.assertEqual(describe_judge(f"{sys.executable} {ROOT / 'scripts' / 'judges' / 'jev_judge.py'}")
+                         ["instruction_template_digest"], __import__("jev_judge").instruction_template_digest())
         script = ROOT / "tests" / "_fake_mute_judge.py"
         script.write_text("print('{}')\n")
         self.addCleanup(script.unlink)
         with self.assertRaisesRegex(EvidenceUnavailable, "instruction_template_digest"):
             describe_judge(f"{sys.executable} {script}")
+
+    def test_a_goose_judges_description_reaches_the_pin_run_daily_seals(self):
+        """#711: the one description run_daily reads before judging carries the Goose version,
+        provider and model into the pin input it seals (and rollup_day recomputes)."""
+        import tempfile
+        sys.path.insert(0, str(ROOT / "tests"))
+        import test_goose_judge as tg
+        with tempfile.TemporaryDirectory() as tmp:
+            control, goose = pathlib.Path(tmp) / "control.json", pathlib.Path(tmp) / "goose"
+            control.write_text(json.dumps({"log": str(pathlib.Path(tmp) / "calls.jsonl")}))
+            goose.write_text(tg.FAKE.format(python=sys.executable, control=str(control)))
+            goose.chmod(0o755)
+            cmd = f"{sys.executable} {tg.JUDGE} --goose {goose} " + " ".join(tg.PINNED)
+            pin = pin_input(self._spec(), ROOT, tg.PINNED_ID, describe_judge(cmd))
+            self.assertEqual({k: pin["sampling_params"][k] for k in ("goose_version", "goose_provider", "goose_model")},
+                             {"goose_version": "1.59.2", "goose_provider": "claude-acp", "goose_model": "claude-sonnet-5-5"})
+            with self.assertRaises(EvidenceUnavailable):
+                pin_input(self._spec(), ROOT, "goose:claude-acp:other", describe_judge(cmd))
+            with self.assertRaisesRegex(EvidenceUnavailable, "experiment"):
+                describe_judge(f"{sys.executable} {tg.JUDGE} --goose {goose}")
 
 
 if __name__ == "__main__":

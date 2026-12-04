@@ -533,7 +533,8 @@ def merge_coverage_reports(reports):
 def build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, contract_ref,
                              allow_out_of_scope=False, never_out_of_scope=frozenset(),
                              source_capsule_ids=None, claim_extras=None, informational=frozenset(),
-                             case_provenance=None, out_of_scope_allowed=frozenset()):
+                             case_provenance=None, out_of_scope_allowed=frozenset(), judge_pin_digest=None,
+                             judge_pin=None):
     """One Result v0 document spanning every complete case judged for one day/
     period: an outcome report renders from a single Result root, so a
     conversation's criteria live beside every other conversation's in one document
@@ -564,7 +565,10 @@ def build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, co
     (coverage_report_for_cases) counting them, so a day of backfilled cases reads as imported.
 
     `allow_out_of_scope`/`never_out_of_scope`/`out_of_scope_allowed`: the same switch, set and
-    grant build_result_v0() takes; the claims are dated from the contract as there. Every case must pass all_required_met
+    grant build_result_v0() takes; the claims are dated from the contract as there.
+    `judge_pin_digest`/`judge_pin`: the one judge pin every judged report of the period was
+    scoped by (scripts/rollup_day.py resolve_pin()), stated on each judged claim as claim_for()
+    states it; a recomputed claim states none. Every case must pass all_required_met
     (never_out_of_scope included) and leave at least one claim, or the whole call is
     refused: the caller filters cases first and reports the ones it filtered.
     """
@@ -596,7 +600,8 @@ def build_result_v0_for_day(period, case_rollups, generated_at, all_criteria, co
             return claim_for(cid, criterion_verdicts[cid], contract_ref, tiers[cid], report_digests.get(cid),
                              claim_id=f"{case_id}{CASE_SEPARATOR}{cid}",
                              source_capsule_id=case_sources.get(cid), grade=grade, extensions=extras,
-                             out_of_scope_allowed=allowed, applies_from=applies_from.get(cid))
+                             out_of_scope_allowed=allowed, applies_from=applies_from.get(cid),
+                             judge_pin_digest=judge_pin_digest, judge_pin=judge_pin)
         case_claims, excluded = _claims_of_case(criterion_verdicts, all_criteria, granted, make_claim, contract_ref)
         _refuse_no_claims(case_claims, f"case {case_id!r}")
         claims.extend(case_claims)
