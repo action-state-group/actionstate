@@ -37,12 +37,29 @@ const CURRENT_PACK = packBytes(RECEIPT_DIR);
 const sha = (b) => createHash("sha256").update(b).digest("hex");
 export const FROZEN_PACK_SHA256 = sha(FROZEN_PACK);
 export const CURRENT_PACK_SHA256 = sha(CURRENT_PACK);
-export const withCurrentPack = (html) => html.split(FROZEN_PACK_SHA256).join(CURRENT_PACK_SHA256);
-/** The keys of the frozen pack the current one changed or dropped (none, while the twin is the oracle), and both packs' ids. */
+// The one change the current pack makes to a frozen word: it drops the "⚠️ " the frozen pack opened these three
+// with (capsule-viewer#959, u712: no emoji, words alone). The oracle's pages are read with the current word in place
+// of the frozen one, so the rest of each line is still compared.
+const EMOJI = "\u26a0\ufe0f ";
+export const EMOJI_DROPPED = ["asked.mismatch", "statement.mismatch", "seller.asked.mismatch"];
+const FROZEN_ENTRIES = JSON.parse(FROZEN_PACK.toString("utf8")).entries;
+export const withCurrentPack = (html) =>
+  EMOJI_DROPPED.reduce(
+    (h, k) => h.split(FROZEN_ENTRIES[k]).join(FROZEN_ENTRIES[k].slice(EMOJI.length)),
+    html.split(FROZEN_PACK_SHA256).join(CURRENT_PACK_SHA256),
+  );
+/**
+ * The keys of the frozen pack the current one changed or dropped (none, while the twin is the oracle, beyond the
+ * EMOJI_DROPPED keys, whose only change is the dropped emoji), and both packs' ids.
+ */
 export function packAddsOnly() {
   const frozen = JSON.parse(FROZEN_PACK.toString("utf8"));
   const current = JSON.parse(CURRENT_PACK.toString("utf8"));
-  const changed = Object.keys(frozen.entries).filter((k) => current.entries[k] !== frozen.entries[k]);
+  const changed = Object.keys(frozen.entries).filter(
+    (k) =>
+      current.entries[k] !== frozen.entries[k] &&
+      !(EMOJI_DROPPED.includes(k) && frozen.entries[k] === EMOJI + current.entries[k]),
+  );
   return { changed, frozenId: frozen.id, currentId: current.id };
 }
 

@@ -4175,7 +4175,6 @@
   P.item = function (model, it, prefix) {
     var shown = VS(it.text, itemSrc(it, "/text"));
     var text = it.at ? [prefix || "", this.timeEl(it.at, itemSrc(it, "/at")), " · ", shown] : [prefix || "", shown];
-    if (it.flagged) text = ["⚠️ ", text];
     if (!it.steps.length) return this.p(text, { "data-sealed-text": "item" });
     return this.d.el("div", { "data-item": "true" }, [
       this.p(text, { "data-sealed-text": "item" }),
@@ -4201,7 +4200,7 @@
       });
       var head = b.covered ? [] : [self.p(w("authority.uncovered"), { class: "cv-tone--caution", "data-authority-uncovered": b.step || "" })];
       var action = VS(b.action, aSrc ? subSrc(aSrc, "/" + bi + "/action") : null);
-      var block = kit.section(b.covered ? action : "⚠️ " + action, head.concat(layers), 3);
+      var block = kit.section(action, head.concat(layers), 3);
       block.setAttribute("data-authority-block", b.covered ? "covered" : "uncovered");
       body.push(block);
     });

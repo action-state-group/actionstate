@@ -387,6 +387,19 @@ describe("line 4: each act came after the holder's yes (#383)", () => {
 
 // ---- line 5 -----------------------------------------------------------------
 
+describe("a problem spotted says why it is set apart in words, with no mark (#959)", () => {
+  it("draws each anomaly under Problems spotted and its side, as its text alone", async () => {
+    const { host } = await draw("keep", { report: { anomalies: [{ side: "agent", text: "Charged twice.", steps: [] }] } });
+    const titled = (root, level, text) =>
+      [...root.querySelectorAll(`section.cv-section > h${level}.cv-section__title`)].find((h) => h.textContent === text)?.parentElement;
+    const problems = [host.L0, host.L1, host.L2].map((h) => titled(h, 2, "Problems spotted")).find(Boolean);
+    expect(problems).toBeDefined();
+    const agent = titled(problems, 3, "Agent side");
+    expect(agent).toBeDefined();
+    expect([...agent.querySelectorAll('[data-sealed-text="item"]')].map((n) => n.textContent)).toEqual(["Charged twice."]);
+  });
+});
+
 describe("line 5: the authority blocks, as the holder's report states them (#383)", () => {
   const section = (host) => host.L1.querySelector('[data-authority="sealed"]');
 
@@ -426,9 +439,14 @@ describe("line 5: the authority blocks, as the holder's report states them (#383
     const s = section(host);
     expect(s.querySelector('[data-sealed-text="authority-order"]')).toBeNull();
     const uncovered = s.querySelector('[data-authority-block="uncovered"]');
-    expect(uncovered.querySelector("h3").textContent).toBe("⚠️ pay $40.00");
+    // No emoji marks it (#959, u712): the line under the title says why it is set apart.
+    expect(uncovered.querySelector("h3").textContent).toBe("pay $40.00");
     expect(uncovered.querySelector("[data-authority-uncovered]").textContent).toBe("The holder's report says this act was not covered by what it relied on.");
-    expect(uncovered.querySelector('[data-sealed-text="item"]').textContent.startsWith("⚠️ ")).toBe(true);
+    // The flagged line is its time and its sealed text, nothing before them.
+    const flagged = uncovered.querySelector('[data-sealed-text="item"]');
+    const when = flagged.querySelector("[data-time]");
+    expect(when).not.toBeNull();
+    expect(flagged.textContent).toBe(`${when.textContent} · Done: pay $40.00`);
     expect(s.querySelector('[data-authority-block="covered"] h3').textContent).toBe("commit $1900.00");
   });
 

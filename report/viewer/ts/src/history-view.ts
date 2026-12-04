@@ -2711,7 +2711,18 @@ function drawCardParts(f: CardFrame): CardParts {
       as_offered: unsplit
         ? { state: "neutral", text: [say("card.trust.as_offered.sample")] }
         : oc2.didNotHold > 0
-          ? { state: "not_met", text: [say2("trust.as_offered.not_met")] }
+          ? {
+              state: "not_met",
+              // The count of deals that didn't hold, in Steven's phrase (u711, #913).
+              text: [
+                say2(
+                  oc2.didNotHold === 1
+                    ? "trust.as_offered.not_met.one"
+                    : "trust.as_offered.not_met",
+                  { k: cnt("didNotHold", oc2.didNotHold) },
+                ),
+              ],
+            }
           : oc2.undecided > 0
             ? { state: "neutral", text: [say2("trust.as_offered.open")] }
             : oc2.of === 0
@@ -2723,7 +2734,16 @@ function drawCardParts(f: CardFrame): CardParts {
                     state: "neutral",
                     text: [say2("trust.as_offered.none_due")],
                   }
-              : { state: "met", text: [say2("trust.as_offered.met")] },
+              : {
+                  state: "met",
+                  text: [
+                    say2(
+                      oc2.of === 1
+                        ? "trust.as_offered.met.one"
+                        : "trust.as_offered.met",
+                    ),
+                  ],
+                },
       stands_behind: {
         state: "neutral",
         text: [
@@ -2770,7 +2790,8 @@ function drawCardParts(f: CardFrame): CardParts {
             dealing("trust.rewritten.gloss"),
           ),
         );
-  // Warnings live in the verdict layer only: each failed trust answer, in the shared wrapper.
+  // Warnings live in the verdict layer only: each failed trust answer, in the shared wrapper, as words in the not-met
+  // colour with no emoji (#959, Sherlock2 u712).
   const trustWarnings =
     answers === undefined
       ? []
@@ -6871,7 +6892,7 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}.cv-history{--cvh-ink:var
 .cv-history h1{font-size:22px;margin:0}.cv-history h2{font-size:15px;margin:0 0 8px;color:var(--cvh-navy)}
 .cvh-header p{margin:4px 0}.cvh-badge{display:inline-block;border:1px solid var(--cvh-line);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;letter-spacing:.02em}
 .cvh-badge[data-audience=private]{background:var(--cv-color-caution-bg);border-color:var(--cv-color-action-bg)}.cvh-built,.cvh-note,.cvh-unchecked{color:var(--cvh-slate);font-size:13px}
-.cvh-hero-line{font-size:20px;font-weight:700;margin:0}.cvh-hero-note{margin:6px 0 0;color:var(--cvh-slate)}
+.cvh-hero-line{font-size:20px;font-weight:700;margin:0}.cvh-hero-note{margin:6px 0 0;color:var(--cvh-slate)}.cvh-hero-note[data-warning]{color:var(--cvh-bad)}
 .cvh-chips{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.cvh-chip{background:var(--cvh-cream);border-radius:999px;padding:3px 10px;font-size:13px}
 .cvh-rows{list-style:none;padding:0;margin:0}.cvh-row{border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:10px 12px;margin:0 0 10px}
 .cvh-row p{margin:0 0 4px}.cvh-row-title{font-weight:700}.cvh-row-detail{color:var(--cvh-slate);font-size:14px;overflow-wrap:anywhere}

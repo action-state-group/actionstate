@@ -417,7 +417,7 @@ describe("a downgraded x-deal-v0 copy (#452)", () => {
     expect(receiptPageLines(result)).toEqual({
       tone: "bad",
       lines: [
-        "⚠️ The receipt's text is not shown: this copy names no sealed report, so its text could not be checked.",
+        "The receipt's text is not shown: this copy names no sealed report, so its text could not be checked.",
         "capsulectl deal verify --bundle <file> reports this copy as INVALID (sealed_report_not_named).",
       ],
     });

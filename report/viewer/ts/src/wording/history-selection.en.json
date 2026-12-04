@@ -41,7 +41,7 @@
     "seal.sub": "For checkers, below, says how to check this copy.",
     "refused.heading": "This file does not match what the holder picked",
     "refused.text": "No receipts are shown from it. Ask the holder to send the file again.",
-    "proof.chip": "🔏",
+    "proof.chip": "Proof",
     "proof.line": "copy {id}… · as the pick sealed it",
     "unverified.heading": "This page could not confirm this file",
     "unverified.text": "Its signature or proof did not check on this page, so no receipts are shown from it. For checkers, below, says how to check it yourself.",

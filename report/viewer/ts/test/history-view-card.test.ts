@@ -221,20 +221,19 @@ describe("the shared layer order and trust line (capsule-viewer#448)", () => {
       "stands_behind",
     ]);
     // 5 of this card's 11 deals did not go as agreed.
-    expect(answers[2]!.textContent).toBe(shared["trust.as_offered.not_met"]);
+    expect(answers[2]!.textContent).toBe("5 deals didn't go as agreed");
     expect(answers[3]!.textContent).toBe(
       shared["trust.stands_behind.not_met.owner"],
     );
     const warning = p.querySelector("[data-warning]")!;
     expect(warning.getAttribute("data-warning")).toBe("as_offered");
-    expect(warning.textContent).toBe(
-      "⚠️ " + shared["trust.as_offered.not_met"],
-    );
+    // The same words as the trust answer, with no emoji (#959, u712).
+    expect(warning.textContent).toBe("5 deals didn't go as agreed");
     expect(p.querySelector('[data-history="hero"]')!.contains(warning)).toBe(
       true,
     );
     expect(p.querySelectorAll("[data-warning]")).toHaveLength(1);
-    // A card whose deals all went as agreed answers "As offered" and warns nothing; a card sent to someone says the holder's signature.
+    // A card whose deals all went as agreed answers "Every deal went as agreed" and warns nothing; a card sent to someone says the holder's signature.
     const theirs = page(cases["card-theirs"]);
     expect(
       theirs.querySelector('[data-trust="stands_behind"]')?.textContent,
@@ -328,6 +327,47 @@ describe("the shared layer order and trust line (capsule-viewer#448)", () => {
       p.querySelector(`[data-badge="${k}"]`)?.getAttribute("data-state");
     expect(badge(d, "signed")).toBe("reported");
     expect(badge(stamped(false, false), "signed")).toBe("not-checked");
+  });
+
+  it("the as-offered answer counts the deals that didn't go as agreed, and says one deal in the singular (u711, #913)", () => {
+    const tally = (outcomes: Json): HTMLElement => {
+      const input = clone(cases["card-theirs"]) as Json;
+      delete input["sample"];
+      delete input["sample_outcomes"];
+      const machine = input["machine"] as Json;
+      const doc = JSON.parse(machine["text"] as string) as {
+        disclosures: Record<string, { agent_input: Json }>;
+      };
+      const x = Object.values(doc.disclosures)[0]!.agent_input;
+      x["outcomes"] = outcomes;
+      delete x["not_counted"];
+      const text = new TextDecoder().decode(jcs(doc));
+      machine["text"] = text;
+      ((machine["verify"] as Json)["bundle_digest"] as string) =
+        sha256Hex(text);
+      const built = buildHistoryView(input);
+      if (!built.ok) throw new Error(JSON.stringify(built.reasons));
+      return page(input);
+    };
+    const said = (p: HTMLElement): [string | undefined, string | undefined] => [
+      answer(p, "as_offered"),
+      p.querySelector('[data-warning="as_offered"]')?.textContent ?? undefined,
+    ];
+    expect(
+      said(tally({ of: 3, held: 1, did_not_hold: 2, undecided: 0 })),
+    ).toEqual(["2 deals didn't go as agreed", "2 deals didn't go as agreed"]);
+    expect(
+      said(tally({ of: 3, held: 2, did_not_hold: 1, undecided: 0 })),
+    ).toEqual(["1 deal didn't go as agreed", "1 deal didn't go as agreed"]);
+    expect(
+      said(tally({ of: 1, held: 0, did_not_hold: 1, undecided: 0 })),
+    ).toEqual(["1 deal didn't go as agreed", "1 deal didn't go as agreed"]);
+    expect(
+      said(tally({ of: 3, held: 3, did_not_hold: 0, undecided: 0 })),
+    ).toEqual(["Every deal went as agreed", undefined]);
+    expect(
+      said(tally({ of: 1, held: 1, did_not_hold: 0, undecided: 0 })),
+    ).toEqual(["The deal went as agreed", undefined]);
   });
 
   it("an empty tally says 'No term came due' only when nothing was left out of it (deals waiting for a time-stamp are not counted)", () => {
@@ -1199,7 +1239,7 @@ describe("a received card's Technical details in plain words (#913)", () => {
     expect(segments).toEqual([
       ["rewritten", "met", "Unchanged since it was logged"],
       ["same_story", "neutral", "Other side's records not checked here"],
-      ["as_offered", "not_met", "At least one deal didn't go as agreed"],
+      ["as_offered", "not_met", "5 deals didn't go as agreed"],
       ["stands_behind", "neutral", "Only the sender signed it"],
     ]);
     const row = technical!.querySelector<HTMLElement>(
