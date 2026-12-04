@@ -747,8 +747,8 @@ var EvidenceGraph = (() => {
 
   // node_modules/cborg/lib/3string.js
   function toStr(bytes, start, end) {
-    const len = end - start;
-    if (len < ASCII_THRESHOLD) {
+    const len2 = end - start;
+    if (len2 < ASCII_THRESHOLD) {
       let str5 = "";
       for (let i = start; i < end; i++) {
         const c = bytes[i];
@@ -2583,10 +2583,10 @@ var EvidenceGraph = (() => {
     return { h: Number(n >> _32n & U32_MASK64) | 0, l: Number(n & U32_MASK64) | 0 };
   }
   function split(lst, le = false) {
-    const len = lst.length;
-    let Ah = new Uint32Array(len);
-    let Al = new Uint32Array(len);
-    for (let i = 0; i < len; i++) {
+    const len2 = lst.length;
+    let Ah = new Uint32Array(len2);
+    let Al = new Uint32Array(len2);
+    for (let i = 0; i < len2; i++) {
       const { h, l } = fromBig(lst[i], le);
       [Ah[i], Al[i]] = [h, l];
     }
@@ -2814,18 +2814,18 @@ var EvidenceGraph = (() => {
           aexists(this);
           abytes(data);
           const { view, buffer: buffer2, blockLen } = this;
-          const len = data.length;
+          const len2 = data.length;
           let processed = false;
-          for (let pos = 0; pos < len; ) {
-            const take = Math.min(blockLen - this.pos, len - pos);
+          for (let pos = 0; pos < len2; ) {
+            const take = Math.min(blockLen - this.pos, len2 - pos);
             if (take === blockLen) {
               const dataView2 = createView(data);
-              for (; blockLen <= len - pos; pos += blockLen)
+              for (; blockLen <= len2 - pos; pos += blockLen)
                 this.process(dataView2, pos);
               processed = true;
               continue;
             }
-            buffer2.set(pos === 0 && take === len ? data : data.subarray(pos, pos + take), this.pos);
+            buffer2.set(pos === 0 && take === len2 ? data : data.subarray(pos, pos + take), this.pos);
             this.pos += take;
             pos += take;
             if (this.pos === blockLen) {
@@ -2855,10 +2855,10 @@ var EvidenceGraph = (() => {
           this.process(view, 0);
           this.roundClean();
           const oview = out === buffer2 ? view : createView(out);
-          const len = this.outputLen;
-          const outLen = len / 4;
+          const len2 = this.outputLen;
+          const outLen = len2 / 4;
           const state = this.get();
-          if (len % 4 || outLen > state.length)
+          if (len2 % 4 || outLen > state.length)
             throw new Error("invalid outputLen");
           for (let i = 0; i < outLen; i++)
             oview.setUint32(4 * i, state[i], isLE);
@@ -3200,19 +3200,19 @@ var EvidenceGraph = (() => {
   function bytesToNumberLE(bytes) {
     return hexToNumber(bytesToHex(copyBytes(abytes(bytes)).reverse()));
   }
-  function numberToBytesBE(n, len) {
-    anumber(len);
-    if (len === 0)
+  function numberToBytesBE(n, len2) {
+    anumber(len2);
+    if (len2 === 0)
       throw new Error("zero output length is invalid");
     n = abignumber(n);
-    const expectedLen = len * 2;
+    const expectedLen = len2 * 2;
     const hex6 = n.toString(16);
     if (hex6.length > expectedLen)
       throw new RangeError("number is too large");
     return hexToBytes2(hex6.padStart(expectedLen, "0"));
   }
-  function numberToBytesLE(n, len) {
-    return numberToBytesBE(n, len).reverse();
+  function numberToBytesLE(n, len2) {
+    return numberToBytesBE(n, len2).reverse();
   }
   function copyBytes(bytes) {
     return Uint8Array.from(abytes2(bytes));
@@ -3280,7 +3280,7 @@ var EvidenceGraph = (() => {
     const result2 = a % b;
     return result2 >= _0n2 ? result2 : b + result2;
   }
-  function pow(num, power, modulo) {
+  function pow(num2, power, modulo) {
     if (modulo <= _1n2)
       throw new Error("pow: expected modulus > 1, got " + modulo);
     if (typeof power !== "bigint")
@@ -3290,8 +3290,8 @@ var EvidenceGraph = (() => {
     if (power === _0n2)
       return _1n2;
     if (power === _1n2)
-      return num;
-    let d = num % modulo;
+      return num2;
+    let d = num2 % modulo;
     if (d < _0n2)
       d += modulo;
     if (power < POW_WINDOWED_MIN) {
@@ -3488,18 +3488,18 @@ var EvidenceGraph = (() => {
     abool(passZero, "passZero");
     const F = Fp2;
     const inverted = new Array(nums.length).fill(passZero ? F.ZERO : void 0);
-    const multipliedAcc = nums.reduce((acc, num, i) => {
-      if (F.is0(num))
+    const multipliedAcc = nums.reduce((acc, num2, i) => {
+      if (F.is0(num2))
         return acc;
       inverted[i] = acc;
-      return F.mul(acc, num);
+      return F.mul(acc, num2);
     }, F.ONE);
     const invertedAcc = F.inv(multipliedAcc);
-    nums.reduceRight((acc, num, i) => {
-      if (F.is0(num))
+    nums.reduceRight((acc, num2, i) => {
+      if (F.is0(num2))
         return acc;
       inverted[i] = F.mul(acc, inverted[i]);
-      return F.mul(acc, num);
+      return F.mul(acc, num2);
     }, invertedAcc);
     return inverted;
   }
@@ -3550,7 +3550,7 @@ var EvidenceGraph = (() => {
       _15n = /* @__PURE__ */ BigInt(15);
       _16n = /* @__PURE__ */ BigInt(16);
       POW_WINDOWED_MIN = /* @__PURE__ */ BigInt("0x10000000000000000");
-      isNegativeLE = (num, modulo) => (mod(num, modulo) & _1n2) === _1n2;
+      isNegativeLE = (num2, modulo) => (mod(num2, modulo) & _1n2) === _1n2;
       FIELD_FIELDS = [
         "create",
         "isValid",
@@ -3605,32 +3605,32 @@ var EvidenceGraph = (() => {
           this.BYTES = nByteLength;
           Object.freeze(this);
         }
-        create(num) {
-          return mod(num, this.ORDER);
+        create(num2) {
+          return mod(num2, this.ORDER);
         }
-        isValid(num) {
-          if (typeof num !== "bigint")
-            throw new TypeError("invalid field element: expected bigint, got " + typeof num);
-          return _0n2 <= num && num < this.ORDER;
+        isValid(num2) {
+          if (typeof num2 !== "bigint")
+            throw new TypeError("invalid field element: expected bigint, got " + typeof num2);
+          return _0n2 <= num2 && num2 < this.ORDER;
         }
-        is0(num) {
-          return num === _0n2;
+        is0(num2) {
+          return num2 === _0n2;
         }
         // is valid and invertible
-        isValidNot0(num) {
-          return !this.is0(num) && this.isValid(num);
+        isValidNot0(num2) {
+          return !this.is0(num2) && this.isValid(num2);
         }
-        isOdd(num) {
-          return (num & _1n2) === _1n2;
+        isOdd(num2) {
+          return (num2 & _1n2) === _1n2;
         }
-        neg(num) {
-          return mod(-num, this.ORDER);
+        neg(num2) {
+          return mod(-num2, this.ORDER);
         }
         eql(lhs, rhs) {
           return lhs === rhs;
         }
-        sqr(num) {
-          return mod(num * num, this.ORDER);
+        sqr(num2) {
+          return mod(num2 * num2, this.ORDER);
         }
         add(lhs, rhs) {
           return mod(lhs + rhs, this.ORDER);
@@ -3641,15 +3641,15 @@ var EvidenceGraph = (() => {
         mul(lhs, rhs) {
           return mod(lhs * rhs, this.ORDER);
         }
-        pow(num, power) {
-          return pow(num, power, this.ORDER);
+        pow(num2, power) {
+          return pow(num2, power, this.ORDER);
         }
         div(lhs, rhs) {
           return mod(lhs * invert(rhs, this.ORDER), this.ORDER);
         }
         // Same as above, but doesn't normalize
-        sqrN(num) {
-          return num * num;
+        sqrN(num2) {
+          return num2 * num2;
         }
         addN(lhs, rhs) {
           return lhs + rhs;
@@ -3660,17 +3660,17 @@ var EvidenceGraph = (() => {
         mulN(lhs, rhs) {
           return lhs * rhs;
         }
-        inv(num) {
-          return invert(num, this.ORDER);
+        inv(num2) {
+          return invert(num2, this.ORDER);
         }
-        sqrt(num) {
+        sqrt(num2) {
           let sqrt = FIELD_SQRT.get(this);
           if (!sqrt)
             FIELD_SQRT.set(this, sqrt = FpSqrt(this.ORDER));
-          return sqrt(this, num);
+          return sqrt(this, num2);
         }
-        toBytes(num) {
-          return this.isLE ? numberToBytesLE(num, this.BYTES) : numberToBytesBE(num, this.BYTES);
+        toBytes(num2) {
+          return this.isLE ? numberToBytesLE(num2, this.BYTES) : numberToBytesBE(num2, this.BYTES);
         }
         fromBytes(bytes, skipValidation = false) {
           abytes2(bytes);
@@ -4182,13 +4182,13 @@ var EvidenceGraph = (() => {
       }
       // Uses algo from RFC8032 5.1.3.
       static fromBytes(bytes, zip215 = false) {
-        const len = Fp2.BYTES;
+        const len2 = Fp2.BYTES;
         const { a, d } = CURVE;
-        bytes = copyBytes(abytes2(bytes, len, "point"));
+        bytes = copyBytes(abytes2(bytes, len2, "point"));
         abool(zip215, "zip215");
         const normed = copyBytes(bytes);
-        const lastByte = bytes[len - 1];
-        normed[len - 1] = lastByte & ~128;
+        const lastByte = bytes[len2 - 1];
+        normed[len2 - 1] = lastByte & ~128;
         const y = bytesToNumberLE(normed);
         const max = zip215 ? MASK : Fp2.ORDER;
         aInRange("point.y", y, _0n4, max);
@@ -4429,11 +4429,11 @@ var EvidenceGraph = (() => {
       return Fn.create(bytesToNumberLE(hash3));
     }
     function getPrivateScalar(key) {
-      const len = lengths.secretKey;
+      const len2 = lengths.secretKey;
       abytes2(key, lengths.secretKey, "secretKey");
-      const hashed = abytes2(hash2(key), 2 * len, "hashedSecretKey");
-      const head2 = adjustScalarBytes2(hashed.slice(0, len));
-      const prefix = hashed.slice(len, 2 * len);
+      const hashed = abytes2(hash2(key), 2 * len2, "hashedSecretKey");
+      const head2 = adjustScalarBytes2(hashed.slice(0, len2));
+      const prefix = hashed.slice(len2, 2 * len2);
       const scalar = modN_LE(head2);
       return { head: head2, prefix, scalar };
     }
@@ -4472,17 +4472,17 @@ var EvidenceGraph = (() => {
       validateObject(options);
       const { context } = options;
       const zip215 = options.zip215 === void 0 ? !!verifyOpts.zip215 : options.zip215;
-      const len = lengths.signature;
-      sig = abytes2(sig, len, "signature");
+      const len2 = lengths.signature;
+      sig = abytes2(sig, len2, "signature");
       msg = abytes2(msg, void 0, "message");
       publicKey = abytes2(publicKey, lengths.publicKey, "publicKey");
       if (zip215 !== void 0)
         abool(zip215, "zip215");
       if (prehash)
         msg = prehash(msg);
-      const mid = len / 2;
+      const mid = len2 / 2;
       const r = sig.subarray(0, mid);
-      const s = bytesToNumberLE(sig.subarray(mid, len));
+      const s = bytesToNumberLE(sig.subarray(mid, len2));
       let A, R, SB;
       try {
         A = Point2.fromBytes(publicKey, zip215);
@@ -5150,6 +5150,7 @@ var EvidenceGraph = (() => {
     mountPresentationFragment: () => mountPresentationFragment,
     mustHaveTotals: () => mustHaveTotals,
     obligationStatus: () => obligationStatus,
+    pairedCalibration: () => pairedCalibration,
     parentWitnessLine: () => parentWitnessLine,
     parentWitnessTime: () => parentWitnessTime,
     paymentPreimageCheck: () => paymentPreimageCheck,
@@ -12872,13 +12873,13 @@ ${body}
       ...isObject3(value.sampling_params) ? { samplingParams: value.sampling_params } : {}
     };
   }
-  function pinPreimage(pin) {
+  function pinPreimage(pin2) {
     return {
-      model_id: pin.modelId,
-      model_version: pin.modelVersion ?? null,
-      sampling_params: pin.samplingParams ?? null,
-      prompt_digest: pin.promptDigest,
-      axes_digest: pin.axesDigest
+      model_id: pin2.modelId,
+      model_version: pin2.modelVersion ?? null,
+      sampling_params: pin2.samplingParams ?? null,
+      prompt_digest: pin2.promptDigest,
+      axes_digest: pin2.axesDigest
     };
   }
   function buildRunInfo(result2, conversations) {
@@ -12896,9 +12897,9 @@ ${body}
         const contract = asString2(payload?.contract_ref) ?? asString2(payload?.contract);
         if (contract !== void 0)
           reportContracts.add(contract);
-        const pin = asString2(payload?.judge_pin_digest);
-        if (pin !== void 0)
-          pins.add(pin);
+        const pin2 = asString2(payload?.judge_pin_digest);
+        if (pin2 !== void 0)
+          pins.add(pin2);
         const parts2 = pinComponents(payload?.judge_pin);
         if (parts2 !== void 0)
           components.set(JSON.stringify(pinPreimage(parts2)), parts2);
@@ -15287,11 +15288,11 @@ body.cv-kit { margin: 0; }
       3329325298
     ];
     function sha256Hex3(bytes) {
-      var len = bytes.length;
-      var padded = new Uint8Array(len + 9 + 63 >> 6 << 6);
+      var len2 = bytes.length;
+      var padded = new Uint8Array(len2 + 9 + 63 >> 6 << 6);
       padded.set(bytes);
-      padded[len] = 128;
-      var bits = len * 8;
+      padded[len2] = 128;
+      var bits = len2 * 8;
       var view2 = new DataView(padded.buffer);
       view2.setUint32(padded.length - 8, Math.floor(bits / 4294967296));
       view2.setUint32(padded.length - 4, bits >>> 0);
@@ -20728,8 +20729,8 @@ body.cv-kit { margin: 0; }
               return q.holder;
             }).role.src));
           }
-          var short2 = self.val(p.key.value, p.key.src, "short", { class: "cv-mono", title: p.key.value });
-          return d.el("li", { "data-party": p.role.value }, [w("deal.audit.party", { role, key: short2 })]);
+          var short3 = self.val(p.key.value, p.key.src, "short", { class: "cv-mono", title: p.key.value });
+          return d.el("li", { "data-party": p.role.value }, [w("deal.audit.party", { role, key: short3 })]);
         });
         parts2.push(d.el("h3", { class: "cv-rcpt-h" }, [w("deal.audit.parties")]), d.el("ul", { class: "cv-rcpt-list", "data-audit": "parties" }, items2));
       }
@@ -20753,7 +20754,7 @@ body.cv-kit { margin: 0; }
       });
       return [this.kit.section(w("deal.section.parties"), [d.el("ul", { class: "cv-rcpt-list" }, items2)], 3)];
     };
-    P3.recordTable = function(model, short2) {
+    P3.recordTable = function(model, short3) {
       var d = this.d, self = this, S = model.sources;
       var rows = model.sealed_steps.map(function(step, i) {
         return [
@@ -20761,7 +20762,7 @@ body.cv-kit { margin: 0; }
           self.stepTitle(model, step),
           d.el("span", { class: "cv-mono" }, [vof(step.kind) !== null ? self.val(vof(step.kind), step.kind.src) : self.dash()]),
           d.el("span", { class: "cv-mono" }, [self.joined([vof(step.seq) !== null ? self.val(vof(step.seq), step.seq.src) : self.dash(), vof(step.leaf) !== null ? self.val(vof(step.leaf), step.leaf.src) : self.dash()], "dot")]),
-          d.el("span", { class: "cv-mono cv-rcpt-fullid", "data-inventory-record": step.record }, [short2 ? self.val(step.record, idSrc(step.record), "short") : self.val(step.record, idSrc(step.record))]),
+          d.el("span", { class: "cv-mono cv-rcpt-fullid", "data-inventory-record": step.record }, [short3 ? self.val(step.record, idSrc(step.record), "short") : self.val(step.record, idSrc(step.record))]),
           w(step.shown ? "deal.inventory.shown" : "deal.inventory.withheld")
         ];
       });
@@ -23922,15 +23923,19 @@ body.cv-kit { margin: 0; }
   var seg = (k) => String(k).replace(/~/gu, "~0").replace(/\//gu, "~1");
   var isObj7 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
   var claimAt = /* @__PURE__ */ new WeakMap();
-  function registerClaims(claims, bundle) {
-    if (!isObj7(bundle) || typeof bundle["root"] !== "string") return;
-    const root2 = bundle["root"];
+  function registerClaims(claims, bundle, root2 = {}) {
+    if (!isObj7(bundle)) return;
+    const id = root2.capsuleId ?? bundle["root"];
+    if (typeof id !== "string") return;
+    const member = root2.member ?? "agent_input";
+    const book = root2.form === "book";
     const disclosures2 = bundle["disclosures"];
-    const doc = isObj7(disclosures2) ? disclosures2[root2] : void 0;
-    const input = isObj7(doc) ? doc["agent_input"] : void 0;
-    const raw = isObj7(input) ? input["claims"] : void 0;
+    const doc = isObj7(disclosures2) ? disclosures2[id] : void 0;
+    const input = isObj7(doc) ? doc[member] : void 0;
+    const document2 = book && isObj7(input) ? input["statement"] : input;
+    const raw = isObj7(document2) ? document2["claims"] : void 0;
     if (!Array.isArray(raw)) return;
-    const base = `/disclosures/${seg(root2)}/agent_input/claims`;
+    const base = `/disclosures/${seg(id)}/${seg(member)}${book ? "/statement" : ""}/claims`;
     const index = /* @__PURE__ */ new Map();
     raw.forEach((c, i) => {
       if (isObj7(c) && typeof c["id"] === "string" && !index.has(c["id"]))
@@ -25481,6 +25486,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
   }
 
   // src/report-view-render.ts
+  var CHARTS_PLACED_EVENT = "cv-charts-placed";
   var SVG2 = "http://www.w3.org/2000/svg";
   function el4(tag, className, text3) {
     const node2 = document.createElement(tag);
@@ -26306,10 +26312,15 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     figure.append(scroll);
     return figure;
   }
+  var calendars = /* @__PURE__ */ new WeakMap();
+  var calendarOf = (figure) => calendars.get(figure);
   function renderView(view, index, sha2564, w, cases) {
     switch (view.view) {
-      case "calendar":
-        return renderCalendar(view, index, sha2564, w, cases);
+      case "calendar": {
+        const figure = renderCalendar(view, index, sha2564, w, cases);
+        calendars.set(figure, view);
+        return figure;
+      }
       case "timeline":
         return renderTimeline(view, index, sha2564, w, cases);
       case "co-failure":
@@ -26664,7 +26675,8 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
           tests.push({
             criterionId,
             verdict: "not_yet_in_force",
-            tier: "not stated",
+            // Readiness only, but the claim still signs its tier (#943).
+            tier: claim.tier,
             claim,
             reportState: reportState(result2.records, claim)
           });
@@ -26682,9 +26694,11 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         tests.push({
           criterionId,
           verdict: drawnVerdict2(claim),
-          // The report's own epistemic_type when disclosed; when the report
-          // is withheld, the tier the Result's signed claim states.
-          tier: payload === void 0 ? claim.tier : sealedTier(payload),
+          // The report's own epistemic_type when it states one; otherwise
+          // (the report withheld, or the cited payload not a clause report,
+          // as a case-set claim's case_bundle is, #943) the tier the
+          // Result's signed claim states.
+          tier: sealedTier(payload) === "not stated" ? claim.tier : sealedTier(payload),
           claim,
           ...reportDigest === void 0 ? {} : { reportDigest },
           ...rationale === void 0 ? {} : { rationale },
@@ -26749,6 +26763,12 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     if (texts.size === 1) return { text: [...texts][0], source: "sealed" };
     return { text: NOT_STATED, source: texts.size === 0 ? "unstated" : "mixed" };
   }
+  var TIER_ORDER = [
+    "recomputed",
+    "judged",
+    "not stated",
+    "mixed"
+  ];
   function buildRow(criterionId, mapping, wording, sessions) {
     const byVerdict = /* @__PURE__ */ new Map([
       ["met", []],
@@ -26760,10 +26780,31 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       ["unverified", []]
     ]);
     const tiers = [];
+    const split2 = /* @__PURE__ */ new Map();
     for (const session of sessions) {
       const test = session.tests.find((t) => t.criterionId === criterionId);
       if (test === void 0) continue;
       tiers.push(test.tier);
+      if (test.claim !== void 0) {
+        const c = split2.get(test.tier) ?? {
+          sessions: 0,
+          met: 0,
+          notMet: 0,
+          notEvaluable: 0,
+          outOfScope: 0,
+          notYetInForce: 0,
+          unverified: 0
+        };
+        c.sessions += 1;
+        if (test.verdict === "met") c.met += 1;
+        else if (test.verdict === "not_met") c.notMet += 1;
+        else if (test.verdict === "not_evaluable") c.notEvaluable += 1;
+        else if (test.verdict === "out_of_scope") c.outOfScope += 1;
+        else if (test.verdict === "not_yet_in_force") c.notYetInForce += 1;
+        else if (test.verdict === "failed" || test.verdict === "unsupported")
+          c.unverified += 1;
+        split2.set(test.tier, c);
+      }
       const bucket = test.verdict === "failed" || test.verdict === "unsupported" ? "unverified" : test.verdict;
       byVerdict.get(bucket).push(session.conversationId);
     }
@@ -26773,6 +26814,12 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       producerName: mapping !== void 0,
       wording,
       tier: agree2(tiers, "not stated", "mixed"),
+      byTier: TIER_ORDER.flatMap((tier) => {
+        const c = split2.get(tier);
+        return c === void 0 ? [] : [{ tier, ...c }];
+      }),
+      ...mapping?.desc === void 0 ? {} : { desc: mapping.desc },
+      ...mapping?.ruleId === void 0 ? {} : { ruleId: mapping.ruleId },
       ...mapping?.notEvaluableNote === void 0 ? {} : { notEvaluableNote: mapping.notEvaluableNote },
       ...mapping?.finding === void 0 ? {} : { finding: { ...mapping.finding } },
       metCount: byVerdict.get("met").length,
@@ -26873,7 +26920,152 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       ...days.length === 0 ? {} : { from: days[0], to: days[days.length - 1] }
     };
   }
-  function buildComplianceModel(result2, presentation) {
+  var num = (v) => typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : void 0;
+  var len = (v) => Array.isArray(v) ? v.length : void 0;
+  function readSuite(doc) {
+    const x = doc?.["x-evaluation-suite"];
+    if (!isObject3(x) || !Array.isArray(x.suites) || x.suites.length !== 1)
+      return void 0;
+    if (num(x.cases_not_stating) !== 0) return void 0;
+    const one = x.suites[0];
+    if (!isObject3(one)) return void 0;
+    const name = asString2(one.name);
+    const cases = num(one.cases);
+    if (name === void 0 || cases === void 0) return void 0;
+    const revision = asString2(one.revision);
+    return { name, cases, ...revision === void 0 ? {} : { revision } };
+  }
+  function readComparison(doc) {
+    const x = doc?.["x-case-set-comparison"];
+    if (!isObject3(x)) return void 0;
+    const companionPack = asString2(x.companion_pack);
+    if (companionPack === void 0) return void 0;
+    const result2 = asString2(x.result);
+    const note = asString2(x.note);
+    const members = isObject3(x.members) ? x.members : void 0;
+    const here = num(members?.here);
+    const there = num(members?.there);
+    const inBoth = num(members?.in_both);
+    if (result2 === void 0 || typeof x.same_members !== "boolean" || here === void 0 || there === void 0 || inBoth === void 0)
+      return {
+        companionPack,
+        sameMembers: false,
+        here: 0,
+        there: 0,
+        inBoth: 0,
+        ...note === void 0 ? {} : { note }
+      };
+    return {
+      companionPack,
+      result: result2,
+      sameMembers: x.same_members,
+      here,
+      there,
+      inBoth,
+      ...optional("onlyHere", len(x.only_here)),
+      ...optional("onlyThere", len(x.only_there)),
+      ...optional("conversationDiffers", len(x.conversation_differs))
+    };
+  }
+  var optional = (key, v) => v === void 0 ? {} : { [key]: v };
+  function isCaseBundle2(records, digest2) {
+    const input = records.get(digest2)?.agentInput;
+    return input?.state === "disclosed" && isObject3(input.payload) && input.payload.record_type === "case_bundle";
+  }
+  function ratingBody(records, digest2) {
+    const record = records.get(digest2);
+    if (record === void 0) return void 0;
+    const input = record.carriedInput ?? record.agentInput;
+    if (input.state !== "disclosed" || !isObject3(input.payload)) return void 0;
+    return input.payload.record_version === "human-rating/v1" ? input.payload : void 0;
+  }
+  var CALIBRATION_CLAIM2 = "calibration";
+  var decided = (v) => v === "met" || v === "not_met";
+  function readRegrades(doc, result2, claims) {
+    const x = doc?.["x-human-regrades"];
+    if (!isObject3(x)) return void 0;
+    const state = asString2(x.state);
+    if (state === void 0) return void 0;
+    const note = asString2(x.note);
+    const byId = new Map(claims.map((p) => [p.claim.id, p]));
+    const pairs = [];
+    let refused = 0;
+    const refusedKeys = /* @__PURE__ */ new Set();
+    const seen = /* @__PURE__ */ new Set();
+    for (const pair of Array.isArray(x.pairs) ? x.pairs : []) {
+      const claimId = isObject3(pair) ? asString2(pair.claim) : void 0;
+      const rating = isObject3(pair) ? asString2(pair.rating) : void 0;
+      const report = isObject3(pair) ? asString2(pair.report) : void 0;
+      const calId = isObject3(pair) ? asString2(pair.calibration_claim) : void 0;
+      const parsed = claimId === void 0 ? void 0 : byId.get(claimId);
+      const cal = result2.claims.find((c) => c.id === calId);
+      const body = rating === void 0 ? void 0 : ratingBody(result2.records, rating);
+      const rated = isObject3(body?.case) ? asString2(body.case.digest) : void 0;
+      const cites = parsed?.claim.evidence ?? [];
+      const first = cites[0]?.digest;
+      const opened = first !== void 0 && isNestedRecord(first) ? shownRecordId(first) : void 0;
+      const checked2 = report !== void 0 && (opened === void 0 ? cites.some((e) => e.digest === report) : opened === report);
+      const linked = checked2 || opened === void 0 && cites.some((e) => isCaseBundle2(result2.records, e.digest));
+      if (parsed === void 0 || parsed.claim.tier !== "judged" || rating === void 0 || report === void 0 || seen.has(rating) || !linked || cal === void 0 || cal.type !== CALIBRATION_CLAIM2 || !cal.evidence.some((e) => e.digest === rating) || body !== void 0 && rated !== report) {
+        refused += 1;
+        if (parsed !== void 0) refusedKeys.add(parsed.obligationKey);
+        continue;
+      }
+      seen.add(rating);
+      const person = body === void 0 ? void 0 : asString2(body.label);
+      pairs.push({
+        claimId: parsed.claim.id,
+        obligationKey: parsed.obligationKey,
+        judge: drawnVerdict2(parsed.claim),
+        ...person === void 0 ? {} : { person },
+        checked: checked2
+      });
+    }
+    const compared = pairs.filter((p) => decided(p.judge) && decided(p.person));
+    return {
+      state,
+      ...note === void 0 ? {} : { note },
+      pairs,
+      refused,
+      refusedKeys: [...refusedKeys],
+      agreed: compared.filter((p) => p.judge === p.person).length,
+      compared: compared.length
+    };
+  }
+  function buildStatements(result2, presentation, claims, given) {
+    const doc = isObject3(given.document) ? given.document : void 0;
+    const suite = readSuite(doc);
+    const comparison = readComparison(doc);
+    const regrades = readRegrades(doc, result2, claims);
+    return {
+      inEffectOn: utcDateOf(result2.generatedAt) ?? NOT_STATED,
+      ...suite === void 0 ? {} : { suite },
+      ...given.judgeModel === void 0 ? {} : { judgeModel: given.judgeModel },
+      ...given.bundleRecords === void 0 ? {} : { bundleRecords: given.bundleRecords },
+      ...presentation.rubricVersion === void 0 ? {} : { rubricVersion: presentation.rubricVersion },
+      ...comparison === void 0 ? {} : { comparison },
+      ...regrades === void 0 ? {} : { regrades }
+    };
+  }
+  function obligationSessionCounts(sessions, obligation) {
+    const ids = new Set(obligation.rows.map((r) => r.criterionId));
+    let met = 0;
+    let notMet = 0;
+    let notEvaluable = 0;
+    let unverified = 0;
+    let outOfScope = 0;
+    for (const s of sessions) {
+      const verdicts = s.tests.filter((t) => ids.has(t.criterionId)).map((t) => t.verdict);
+      if (verdicts.includes("not_met")) notMet += 1;
+      else if (verdicts.includes("failed") || verdicts.includes("unsupported"))
+        unverified += 1;
+      else if (verdicts.includes("not_evaluable")) notEvaluable += 1;
+      else if (verdicts.includes("met")) met += 1;
+      else if (verdicts.includes("out_of_scope")) outOfScope += 1;
+    }
+    return { met, notMet, unverified, notEvaluable, outOfScope };
+  }
+  function buildComplianceModel(result2, presentation, given = {}) {
     const { claims, pack } = countedClaims(result2, presentation);
     const tests = /* @__PURE__ */ new Map();
     for (const p of claims) {
@@ -26913,7 +27105,9 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       dating: complianceDating(sessions, casePeriodOf(result2)),
       runInfo: buildRunInfo2(result2, sessions),
       qualityProtocol: presentation.qualityProtocol === void 0 ? void 0 : { ...presentation.qualityProtocol },
-      capsuleId: result2.capsuleId
+      capsuleId: result2.capsuleId,
+      evaluations: claims.length,
+      statements: buildStatements(result2, presentation, claims, given)
     };
   }
 
@@ -26960,6 +27154,172 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
 `;
   }
 
+  // src/compliance-styles.ts
+  var COMPLIANCE_CSS = `
+.cc{${COMPLIANCE_FRAME_VARS}
+  font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:var(--ink);background:#fff;display:block;max-width:1080px;margin:26px auto;padding:0 28px}
+.cc *{box-sizing:border-box}
+.cc h1:not(.eu-charts *),.cc h2:not(.eu-charts *),.cc h3:not(.eu-charts *){font-family:Georgia,"Iowan Old Style",Cambria,serif;color:var(--navy);margin:0}
+.cc a:not(.eu-charts *){color:var(--navy);cursor:pointer}
+.cc .hd{background:var(--navy);color:#fff;padding:28px 32px;border-radius:var(--r) var(--r) 0 0;margin-top:20px}
+.cc .hd .kicker{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#C9CED6}
+.cc p.kicker[data-regulation]{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);margin:0 0 6px}
+.cc .hd h1{color:#fff;font-size:28px;margin:6px 0 4px}
+.cc .hd .sub{color:#DDE1E7;font-size:15px}
+.cc section:not(.eu-charts *){padding:28px 32px;border:1px solid var(--line);border-top:0}
+.cc section:not(.eu-charts *) h2:not(.eu-charts *){font-size:21px;margin-bottom:10px}
+.cc .lede{color:var(--slate);margin:0 0 16px;max-width:760px}
+.cc .oos-fold{margin:16px 0;font-size:14.5px;color:var(--ink)}
+.cc .oos-fold p{margin:0 0 6px;color:var(--slate)}
+.cc .oos-fold ul{margin:0;padding-left:20px}
+.cc table.grid{width:100%;border-collapse:collapse;font-size:14.5px}
+.cc table.grid th{text-align:left;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--slate);border-bottom:2px solid var(--navy);padding:8px 10px}
+.cc table.grid td{border-bottom:1px solid var(--line);padding:10px;vertical-align:top}
+.cc table.grid td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cc .kind{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:.03em}
+.cc .kind.judged{background:var(--person-l);color:var(--person)}
+.cc .kind.recomputed{background:#E6EEF6;color:#2B5A85}
+.cc .kind.unstated{background:var(--cream);color:var(--slate)}
+.cc .tx{margin:8px 0 4px;font-size:13px}
+.cc .tx .turn{padding:3px 0;border-top:1px solid var(--line);white-space:pre-wrap}
+.cc .tx code{font-size:12px;color:var(--slate)}
+.cc .hd .na{color:var(--ink)}
+.cc .st{font-weight:700;font-size:13px}
+.cc .st.ok{color:var(--ok)}.cc .st.exc{color:var(--bad)}.cc .st.ne{color:#8A93A6}
+.cc .fnd{border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:12px}
+.cc .fnd .fh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.cc .fnd .fh b{color:var(--navy)}
+.cc .sev{font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;text-transform:uppercase}
+.cc .sev.high{background:var(--bad-l);color:var(--bad)}
+.cc .sev.medium{background:var(--gold-l);color:#8A6A2F}
+.cc .sev.low{background:var(--ok-l);color:var(--ok)}
+.cc .fnd table.fk{width:100%;font-size:14px}
+.cc .fnd table.fk th{text-align:left;color:var(--slate);font-weight:600;width:140px;vertical-align:top;padding:4px 0}
+.cc .fnd table.fk td{padding:4px 0}
+.cc details:not(.eu-charts *){margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+.cc details:not(.eu-charts *) > summary{cursor:pointer;color:var(--navy);font-weight:600;font-size:14px}
+.cc .sessrow{display:flex;gap:10px;align-items:center;padding:6px 0;font-size:14px}
+.cc .sessrow code{font-size:12px;color:var(--slate)}
+.cc .tk{display:inline-block;width:20px;height:20px;border-radius:6px;text-align:center;line-height:20px;font-size:12px;margin-left:3px}
+.cc .tk.y{background:var(--ok-l);color:var(--ok)}.cc .tk.n{background:var(--bad-l);color:var(--bad)}.cc .tk.ne{background:#EDEFF2;color:#8A93A6}
+.cc .ck{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px}
+.cc .ck .h{display:flex;gap:8px;align-items:center;font-weight:700;color:var(--navy)}
+.cc .ck .why{margin-top:4px;color:var(--ink)}
+.cc .ck .ev{margin-top:4px;font-size:12px;color:var(--slate)}
+.cc .ck .ev code{background:var(--cream);padding:1px 6px;border-radius:5px;margin-right:4px}
+.cc .na{margin-top:16px;font-size:13px;color:var(--slate);background:var(--cream);border-radius:10px;padding:10px 14px}
+.cc .ran{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.cc .ran .it{background:var(--cream);border-radius:10px;padding:10px 12px}
+.cc .ran .k{font-size:12.5px;color:var(--slate)}
+.cc .ran .v{font-weight:600;color:var(--navy);word-break:break-word;font-size:13.5px}
+.cc .applic{font-size:13px;color:var(--slate)}
+.cc table.sum tbody tr.ob td{background:var(--cream);border-top:2px solid var(--navy);padding:12px 10px}
+.cc table.sum .obn{font-size:16px;color:var(--navy)}
+.cc table.sum .obn .art{font-family:Georgia,Cambria,serif}
+.cc table.sum .plain{font-size:13.5px;color:var(--ink);margin-top:4px;max-width:720px}
+.cc table.sum tr.test td.tn{padding-left:22px}
+.cc table.sum .tnh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cc table.sum .tnh b{color:var(--navy)}
+.cc table.sum td .applic{margin-top:4px}
+.cc .fnd{margin:8px 0 0;padding:8px 12px;border-color:var(--bad-l);background:#FDF8F6}
+.cc .fnd .fh{margin-bottom:4px}
+.cc .fnd .rec{font-size:13.5px}
+.cc .fnd .own{font-size:12.5px;color:var(--slate);margin-top:2px}
+.cc .ck .h .tname{color:var(--navy)}
+.cc .ck .h .applic{font-weight:400}
+.cc .rp-s{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+.cc .rp-s h3{font-size:17px;margin:0 0 8px}
+.cc .pf-b .ev{font-size:12px;color:var(--slate);margin:4px 0;word-break:break-all}
+.cc .pf-b .ev code{background:var(--cream);padding:1px 6px;border-radius:5px;margin-right:4px;font-size:11.5px}
+.cc .obd{margin:10px 0 16px}
+@media (max-width:760px){.cc .ran{grid-template-columns:1fr}}
+` + levelCss("cc") + legendCss("cc") + frontCss(".cc") + // The page layout (one left edge, bordered cards 16px apart, the header
+  // on white like the Outcomes report's): last, so it wins over the rules
+  // above. The page colour is the shell's (emitter-shell.html).
+  `
+.cc{background:transparent;padding:0;margin:0 auto;display:flow-root;--inset:var(--aac-report-box,18px)}
+.cc .l0-card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:40px var(--inset);margin:16px 0}
+.cc .l0-card .hd{background:transparent;color:var(--ink);padding:0;margin:0 0 24px;border-radius:0}
+.cc .l0-card .hd h1{color:var(--navy);font-size:30px;margin:0}
+.cc .l0-card .hd .sub{color:var(--slate);margin-top:8px}
+.cc > section{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:32px var(--inset);margin:0 0 16px}
+.cc > section.findings{padding:32px calc(var(--inset) - 3px)}
+.cc > section.rp{padding:0}.cc > section.rp>details.lv2{border:0;background:transparent;margin:0;padding:0}.cc > section.rp>details.lv2>summary{padding:16px var(--inset)}.cc > section.rp>details.lv2>summary~*{margin:0 var(--inset) var(--inset)}
+@media (min-width:821px){.cc table.grid th{white-space:nowrap}}
+.cc table.sum tbody tr.tier td{padding:28px 10px 8px;border-bottom:2px solid var(--navy)}
+.cc table.sum tr.tier b{display:block;font-family:Georgia,Cambria,serif;font-size:19px;color:var(--navy)}
+.cc table.sum tr.tier small{display:block;color:var(--slate);font-size:12.5px;margin-top:3px}
+.cc .rtier{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:6px;background:var(--cream);color:var(--slate)}
+.cc .rtier[data-requirement-tier="must_have"]{background:#E6EEF6;color:#2B5A85}
+.cc .rtier[data-requirement-tier="informational"]{background:#FBEFD9;color:#8A5A00}
+.cc .tier-note{margin:0 0 12px;font-size:13px;color:var(--slate)}
+.cc .hd-meta{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin:0 0 14px;font-size:13.5px;color:var(--slate)}
+.cc .hd-meta .pk{font-size:11.5px;letter-spacing:.05em;text-transform:uppercase}
+.cc .hd-meta .pv{color:var(--ink);font-weight:600}
+.cc .pins{display:flex;flex-wrap:wrap;gap:8px}
+.cc .pin{display:inline-flex;gap:6px;align-items:baseline;background:var(--cream);border-radius:99px;padding:4px 12px;font-size:13px;max-width:100%}
+.cc .pin .pk{color:var(--slate);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase}
+.cc .pin .pv{color:var(--navy);font-weight:600;overflow-wrap:anywhere}
+.cc .pin .pv[data-not-stated]{color:var(--slate);font-weight:400;font-style:italic}
+.cc > .eu-reports{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:28px var(--inset);margin:0 0 16px}
+.cc .eu-reports .kicker{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);margin:0 0 6px}
+.cc .eu-reports .compared{font-size:14px;margin:0 0 16px}
+.cc .eu-tiers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cc .eu-tier{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.cc .eu-tier .th b{font-family:Georgia,Cambria,serif;color:var(--navy);font-size:16px}
+.cc .eu-tier p{margin:6px 0 0;font-size:13.5px;color:var(--slate)}
+.cc .eu-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 16px}
+.cc .eu-tile{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px var(--inset)}
+.cc .eu-tile .v{font-family:Georgia,Cambria,serif;font-size:28px;color:var(--navy);line-height:1.15;font-variant-numeric:tabular-nums}
+.cc .eu-tile .k{font-size:13px;color:var(--slate);margin-top:4px}
+.cc .eu-cards{margin:0 0 16px}
+.cc .eu-cards > h2{font-size:21px;margin:8px 0 6px}
+.cc .eu-card{background:#fff;border:1px solid var(--line);border-radius:var(--r);margin:0 0 12px;overflow:hidden}
+.cc .eu-card .art.wide{grid-column:1/-1;max-width:none;justify-self:start}.cc .eu-card .ct.wa .ctt{grid-column:1/3}.cc .eu-card .ct.wa .applies{grid-column:3}
+.cc .eu-card .ct{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start;padding:18px var(--inset);border-bottom:1px solid var(--line)}
+.cc .eu-card .art{font-family:Georgia,Cambria,serif;font-weight:700;color:#fff;background:var(--navy);border-radius:8px;padding:4px 10px;font-size:14px;max-width:220px;overflow-wrap:anywhere}
+.cc .eu-card .ctt h3{font-size:18px}
+.cc .eu-card .ctt .plain{margin:4px 0 0;font-size:14px;color:var(--ink)}
+.cc .eu-card .applies{font-size:12px;color:var(--slate);background:var(--cream);border-radius:99px;padding:3px 10px;max-width:260px}
+.cc .eu-card .cb{padding:14px var(--inset) 18px}
+.cc .eu-card .eu-k{font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--slate);margin-right:6px}
+.cc .eu-card .terms{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.cc .eu-card .term{background:var(--person-l);color:var(--person);border-radius:99px;padding:2px 10px;font-size:12.5px}
+.cc .eu-card .method{background:var(--cream);border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:13.5px}
+.cc .eu-card .method p{margin:2px 0 0}
+.cc .eu-row{border-left:3px solid var(--line);padding:8px 12px;margin:8px 0}
+.cc .eu-row.judged{border-left-color:var(--person)}
+.cc .eu-row.recomputed{border-left-color:#2B5A85}
+.cc .eu-row .rh b{color:var(--navy)}
+.cc .eu-row .rule{font-size:12px;color:var(--slate)}
+.cc .eu-row .desc,.cc .eu-row .na-note{margin:4px 0 0;font-size:13px;color:var(--slate)}
+.cc .eu-row .counts{margin:4px 0 0;font-size:14px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.cc .eu-card .blend,.cc .eu-card .cal{font-size:13px;color:var(--slate);margin:8px 0 0}
+.cc .eu-card .drill{display:inline-block;margin-top:10px;font-weight:600;font-size:14px}
+.cc > .eu-judge .matrix{border-collapse:separate;border-spacing:6px;max-width:520px;margin:6px -6px}
+.cc .eu-judge .mh{font-size:12px;font-weight:400;color:var(--slate);text-align:left;vertical-align:bottom;padding:0}
+.cc .eu-judge .mh.row{vertical-align:middle;padding-right:6px}
+.cc .eu-judge .mc{border-radius:10px;padding:10px 12px;font-size:12.5px}
+.cc .eu-judge .mc b{display:block;font-family:Georgia,Cambria,serif;font-size:22px;color:var(--navy)}
+.cc .eu-judge .mc.agree{background:var(--ok-l)}
+.cc .eu-judge .mc.differ{background:var(--gold-l)}
+.cc .eu-charts{margin:0 0 16px}
+.cc .eu-dm{display:flex;flex-direction:column;gap:1px;margin-top:2px}
+.cc .eu-dm .dm{font-size:10px;line-height:1.2;font-style:normal;max-width:100%;overflow:hidden}
+.cc .eu-dm .dmv{display:flex;gap:3px}
+.cc .eu-day-obs{margin:8px 0 10px}
+.cc .eu-day-obs ul{margin:4px 0 0;padding-left:18px;font-size:13px;line-height:1.5}
+.cc .eu-legend{margin-top:8px}
+@media screen and (max-width:600px){.cc .eu-dm,.cc .eu-legend{display:none}}
+.cc .eu-undecided{margin:14px 0 0;padding:14px 18px;border:1px solid var(--line);border-radius:12px}
+.cc .eu-undecided ul{margin:6px 0 0;padding-left:18px;font-size:13.5px;line-height:1.6}
+.cc .eu-dm .dm b{font-weight:600;color:var(--slate);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;display:inline-block;vertical-align:bottom}
+.cc .eu-dm .dm i{font-style:normal;font-variant-numeric:tabular-nums}
+.cc .eu-dm .dm i.m{color:var(--ok)}.cc .eu-dm .dm i.x{color:var(--bad)}.cc .eu-dm .dm i.u{color:#8A93A6}
+.cc .eu-dm .dm i.v{color:#8A6A2F}.cc .eu-dm .dm i.o{color:#8A93A6}
+@media (max-width:760px){.cc .eu-tiles{grid-template-columns:1fr 1fr}.cc .eu-tiers{grid-template-columns:1fr}.cc .eu-card .ct{grid-template-columns:1fr}.cc .eu-card .art{justify-self:start;max-width:none}.cc .eu-card .applies{justify-self:start;max-width:none}.cc .eu-card .ct.wa .ctt,.cc .eu-card .ct.wa .applies{grid-column:auto}}
+`;
+
   // src/case-tiles.ts
   function el5(tag, className, text3) {
     const node2 = document.createElement(tag);
@@ -26999,107 +27359,6 @@ ${scope} .case-tile.missed b{color:var(--bad)}
 ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhere}
 `;
   }
-
-  // src/compliance-styles.ts
-  var COMPLIANCE_CSS = `
-.cc{${COMPLIANCE_FRAME_VARS}
-  font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:var(--ink);background:#fff;display:block;max-width:1080px;margin:26px auto;padding:0 28px}
-.cc *{box-sizing:border-box}
-.cc h1,.cc h2,.cc h3{font-family:Georgia,"Iowan Old Style",Cambria,serif;color:var(--navy);margin:0}
-.cc a{color:var(--navy);cursor:pointer}
-.cc .hd{background:var(--navy);color:#fff;padding:28px 32px;border-radius:var(--r) var(--r) 0 0;margin-top:20px}
-.cc .hd .kicker{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#C9CED6}
-.cc p.kicker[data-regulation]{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);margin:0 0 6px}
-.cc .hd h1{color:#fff;font-size:28px;margin:6px 0 4px}
-.cc .hd .sub{color:#DDE1E7;font-size:15px}
-.cc section{padding:28px 32px;border:1px solid var(--line);border-top:0}
-.cc section h2{font-size:21px;margin-bottom:10px}
-.cc .lede{color:var(--slate);margin:0 0 16px;max-width:760px}
-.cc .oos-fold{margin:16px 0;font-size:14.5px;color:var(--ink)}
-.cc .oos-fold p{margin:0 0 6px;color:var(--slate)}
-.cc .oos-fold ul{margin:0;padding-left:20px}
-.cc table.grid{width:100%;border-collapse:collapse;font-size:14.5px}
-.cc table.grid th{text-align:left;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--slate);border-bottom:2px solid var(--navy);padding:8px 10px}
-.cc table.grid td{border-bottom:1px solid var(--line);padding:10px;vertical-align:top}
-.cc table.grid td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.cc .kind{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:.03em}
-.cc .kind.judged{background:var(--person-l);color:var(--person)}
-.cc .kind.recomputed{background:#E6EEF6;color:#2B5A85}
-.cc .kind.unstated{background:var(--cream);color:var(--slate)}
-.cc .tx{margin:8px 0 4px;font-size:13px}
-.cc .tx .turn{padding:3px 0;border-top:1px solid var(--line);white-space:pre-wrap}
-.cc .tx code{font-size:12px;color:var(--slate)}
-.cc .hd .na{color:var(--ink)}
-.cc .st{font-weight:700;font-size:13px}
-.cc .st.ok{color:var(--ok)}.cc .st.exc{color:var(--bad)}.cc .st.ne{color:#8A93A6}
-.cc .fnd{border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:12px}
-.cc .fnd .fh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
-.cc .fnd .fh b{color:var(--navy)}
-.cc .sev{font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;text-transform:uppercase}
-.cc .sev.high{background:var(--bad-l);color:var(--bad)}
-.cc .sev.medium{background:var(--gold-l);color:#8A6A2F}
-.cc .sev.low{background:var(--ok-l);color:var(--ok)}
-.cc .fnd table.fk{width:100%;font-size:14px}
-.cc .fnd table.fk th{text-align:left;color:var(--slate);font-weight:600;width:140px;vertical-align:top;padding:4px 0}
-.cc .fnd table.fk td{padding:4px 0}
-.cc details{margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:8px 14px}
-.cc details > summary{cursor:pointer;color:var(--navy);font-weight:600;font-size:14px}
-.cc .sessrow{display:flex;gap:10px;align-items:center;padding:6px 0;font-size:14px}
-.cc .sessrow code{font-size:12px;color:var(--slate)}
-.cc .tk{display:inline-block;width:20px;height:20px;border-radius:6px;text-align:center;line-height:20px;font-size:12px;margin-left:3px}
-.cc .tk.y{background:var(--ok-l);color:var(--ok)}.cc .tk.n{background:var(--bad-l);color:var(--bad)}.cc .tk.ne{background:#EDEFF2;color:#8A93A6}
-.cc .ck{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px}
-.cc .ck .h{display:flex;gap:8px;align-items:center;font-weight:700;color:var(--navy)}
-.cc .ck .why{margin-top:4px;color:var(--ink)}
-.cc .ck .ev{margin-top:4px;font-size:12px;color:var(--slate)}
-.cc .ck .ev code{background:var(--cream);padding:1px 6px;border-radius:5px;margin-right:4px}
-.cc .na{margin-top:16px;font-size:13px;color:var(--slate);background:var(--cream);border-radius:10px;padding:10px 14px}
-.cc .ran{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.cc .ran .it{background:var(--cream);border-radius:10px;padding:10px 12px}
-.cc .ran .k{font-size:12.5px;color:var(--slate)}
-.cc .ran .v{font-weight:600;color:var(--navy);word-break:break-word;font-size:13.5px}
-.cc .applic{font-size:13px;color:var(--slate)}
-.cc table.sum tbody tr.ob td{background:var(--cream);border-top:2px solid var(--navy);padding:12px 10px}
-.cc table.sum .obn{font-size:16px;color:var(--navy)}
-.cc table.sum .obn .art{font-family:Georgia,Cambria,serif}
-.cc table.sum .plain{font-size:13.5px;color:var(--ink);margin-top:4px;max-width:720px}
-.cc table.sum tr.test td.tn{padding-left:22px}
-.cc table.sum .tnh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.cc table.sum .tnh b{color:var(--navy)}
-.cc table.sum td .applic{margin-top:4px}
-.cc .fnd{margin:8px 0 0;padding:8px 12px;border-color:var(--bad-l);background:#FDF8F6}
-.cc .fnd .fh{margin-bottom:4px}
-.cc .fnd .rec{font-size:13.5px}
-.cc .fnd .own{font-size:12.5px;color:var(--slate);margin-top:2px}
-.cc .ck .h .tname{color:var(--navy)}
-.cc .ck .h .applic{font-weight:400}
-.cc .rp-s{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
-.cc .rp-s h3{font-size:17px;margin:0 0 8px}
-.cc .pf-b .ev{font-size:12px;color:var(--slate);margin:4px 0;word-break:break-all}
-.cc .pf-b .ev code{background:var(--cream);padding:1px 6px;border-radius:5px;margin-right:4px;font-size:11.5px}
-.cc .obd{margin:10px 0 16px}
-@media (max-width:760px){.cc .ran{grid-template-columns:1fr}}
-` + levelCss("cc") + legendCss("cc") + frontCss(".cc") + caseTilesCss(".cc") + // The page layout (one left edge, bordered cards 16px apart, the header
-  // on white like the Outcomes report's): last, so it wins over the rules
-  // above. The page colour is the shell's (emitter-shell.html).
-  `
-.cc{background:transparent;padding:0;margin:0 auto;display:flow-root;--inset:var(--aac-report-box,18px)}
-.cc .l0-card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:40px var(--inset);margin:16px 0}
-.cc .l0-card .hd{background:transparent;color:var(--ink);padding:0;margin:0 0 24px;border-radius:0}
-.cc .l0-card .hd h1{color:var(--navy);font-size:30px;margin:0}
-.cc .l0-card .hd .sub{color:var(--slate);margin-top:8px}
-.cc > section{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:32px var(--inset);margin:0 0 16px}
-.cc > section.findings{padding:32px calc(var(--inset) - 3px)}
-.cc > section.rp{padding:0}.cc > section.rp>details.lv2{border:0;background:transparent;margin:0;padding:0}.cc > section.rp>details.lv2>summary{padding:16px var(--inset)}.cc > section.rp>details.lv2>summary~*{margin:0 var(--inset) var(--inset)}
-@media (min-width:821px){.cc table.grid th{white-space:nowrap}}
-.cc table.sum tbody tr.tier td{padding:28px 10px 8px;border-bottom:2px solid var(--navy)}
-.cc table.sum tr.tier b{display:block;font-family:Georgia,Cambria,serif;font-size:19px;color:var(--navy)}
-.cc table.sum tr.tier small{display:block;color:var(--slate);font-size:12.5px;margin-top:3px}
-.cc .rtier{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:6px;background:var(--cream);color:var(--slate)}
-.cc .rtier[data-requirement-tier="must_have"]{background:#E6EEF6;color:#2B5A85}
-.cc .rtier[data-requirement-tier="informational"]{background:#FBEFD9;color:#8A5A00}
-.cc .tier-note{margin:0 0 12px;font-size:13px;color:var(--slate)}
-`;
 
   // src/subject-history.ts
   var HEX645 = /^[0-9a-f]{64}$/u;
@@ -27769,7 +28028,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("b02bab3281396a628f526c44418dc8a80ba17410");
+    return commitPrefix("0f545193df3cc0c6b68ec1f19c67ec261089a1fc");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -27873,7 +28132,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
     }
     if (!isHex64(v.core_runtime_sha256))
       fail2("core_runtime_sha256 is not a lowercase hex SHA-256");
-    if (!Array.isArray(v.module_sha256) || !v.module_sha256.every((pin) => isHex64(pin)))
+    if (!Array.isArray(v.module_sha256) || !v.module_sha256.every((pin2) => isHex64(pin2)))
       fail2("module_sha256 is not a list of lowercase hex SHA-256 pins");
     if (!("bundle" in v)) fail2("bundle is missing");
   }
@@ -28713,13 +28972,6 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "groups.headline.unverified": "{n} could not be verified.",
       "groups.headline.undecided": "{n} could not be decided.",
       "groups.headline.nothing-applied": "{n} had no requirement that applied.",
-      "groups.tile.resolved": "Resolved",
-      "groups.tile.missed": "Missed",
-      "groups.tile.unverified": "Could not be verified",
-      "groups.tile.undecided": "Could not decide",
-      "groups.tile.nothing-applied": "Nothing applied",
-      "groups.tile.of.one": "of {n} session",
-      "groups.tile.of.other": "of {n} sessions",
       "groups.oos-fold.one": "{n} requirement was out of scope (did not arise) in all {sessions}:",
       "groups.oos-fold.other": "{n} requirements were out of scope (did not arise) in all {sessions}:",
       "groups.oos-fold.only.one": "{n} requirement was out of scope (did not arise) in the only session:",
@@ -29292,7 +29544,87 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "front.trust.close.not-checked": "This page did not check the records. A check (see Check it yourself) shows whether this report's sealed results are unchanged and signed by the keys named in it. It does not show that the judgement was right, that items outside its scope were met, or who owns each key.",
       "front.trust.close.failed": "The records failed the check on this page, so this report's results may have been changed since they were sealed.",
       "front.trust.close.shared-tail": "This copy leaves out names, payees and contact.",
-      "front.trust.close.partial": "This page could not finish its check of the records, so it does not show them as unchanged or signed. Check it yourself shows how to run the checks and see which one did not finish. Even a full pass would not show that the judgement was right, that items outside its scope were met, or who owns each key."
+      "front.trust.close.partial": "This page could not finish its check of the records, so it does not show them as unchanged or signed. Check it yourself shows how to run the checks and see which one did not finish. Even a full pass would not show that the judgement was right, that items outside its scope were met, or who owns each key.",
+      "groups.eu.not-stated": "not stated",
+      "groups.eu.in-effect": "Obligations stated as in effect on {date}",
+      "groups.eu.deployer": "Deployer",
+      "groups.eu.pin.evaluation": "Evaluation",
+      "groups.eu.pin.suite": "{name} \xB7 revision {revision}",
+      "groups.eu.pin.agent": "Agent under test",
+      "groups.eu.pin.judge": "Judge",
+      "groups.eu.pin.rubric": "Rubric",
+      "groups.eu.pin.rubric.value": "v{version}, one for the whole pack",
+      "groups.eu.pin.adjudication": "Adjudication",
+      "groups.eu.reports.h": "This report beside its companion report",
+      "groups.eu.reports.lede": "This report reads the sessions obligation by obligation, as n of m sessions, never one overall percentage. Every result is met, not met or not evaluable, and what is recomputed from the record is kept apart from what a judge decided.",
+      "groups.eu.reports.same.one": "Compared member by member, these are the same {n} session (case book and conversation) as the {pack} report {result}. Each report seals its own set of cases; the comparison is the producer's, stated in this Result.",
+      "groups.eu.reports.same.other": "Compared member by member, these are the same {n} sessions (case book and conversation) as the {pack} report {result}. Each report seals its own set of cases; the comparison is the producer's, stated in this Result.",
+      "groups.eu.reports.differ": "Compared member by member with the {pack} report {result}: {both} sessions in both, {here} here and {there} there; {only_here} only here, {only_there} only there, {differs} whose conversation differs. The comparison is the producer's, stated in this Result.",
+      "groups.eu.reports.uncompared": "No {pack} report was compared with this one: {note}",
+      "groups.eu.reports.absent": "Whether another report covers the same sessions: not stated.",
+      "groups.eu.recomputed.h": "facts and rules",
+      "groups.eu.recomputed.body": "Worked out again from the sealed record, the same way every time. Not sampled, not judged.",
+      "groups.eu.judged.h": "the words a rule can't capture",
+      "groups.eu.judged.body": "A judge reads the turns against the pack's rubric and seals one result per session: met, not met or not evaluable. People re-grade a blind sample.",
+      "groups.eu.tile.sessions": "Sessions this period",
+      "groups.eu.tile.evaluations": "Requirement evaluations sealed",
+      "groups.eu.tile.agreement": "Human agreement (judged rows)",
+      "groups.eu.tile.agreement.value": "{k} of {n}",
+      "groups.eu.tile.agreement.none": "no re-grades yet",
+      "groups.eu.tile.agreement.uncounted": "not counted yet",
+      "groups.eu.tile.records": "Sealed records in this bundle",
+      "groups.eu.cards.h": "Obligations in scope",
+      "groups.eu.cards.lede": "Each obligation in effect on {date} that at least one session was decided on: when it applies, the words a rule can't capture, and how each row is checked. Open a row's sessions to read them. That date is when this Result was generated, so an obligation that began after a session is still counted against it.",
+      "groups.eu.terms": "The words a rule can't capture",
+      "groups.eu.method": "How it is checked",
+      "groups.eu.row.counts": "{met} of {n} sessions met \xB7 {not_met} not met \xB7 {undecided} not evaluable",
+      "groups.eu.row.out-of-scope": " \xB7 {n} out of scope",
+      "groups.eu.row.later": " \xB7 {n} not yet in force",
+      "groups.eu.row.unverified": " \xB7 {n} could not be verified",
+      "groups.eu.row.rule": "Rule {id}",
+      "groups.eu.both-tiers": "Never blended: this obligation has recomputed rows and judged rows, and each is counted on its own.",
+      "groups.eu.cal.none": "Calibration (judged rows): no blind re-grade of these rows is in the window this Result searched.",
+      "groups.eu.undecided.h": "Also in force, not evaluable in any session here",
+      "groups.eu.undecided.count": ": {n} sessions not evaluable",
+      "groups.eu.cal.refused": "Calibration (judged rows): a re-grade stated for these rows does not check against the sealed records, so none is counted.",
+      "groups.eu.cal.unstated": "Calibration (judged rows): not stated.",
+      "groups.eu.cal.uncompared": "Calibration (judged rows): re-grades of these rows are stated, but none has both a person's and the judge's met or not met to compare here.",
+      "groups.eu.cal.awaiting": "Calibration (judged rows): re-grades are in the window this Result searched, but no calibration summary carries them yet.",
+      "groups.eu.cal.pairs": "Calibration (judged rows): a person re-graded {n} of these blind; {k} agreed with the judge.",
+      "groups.eu.cal.tail": " Recomputed rows are not sampled: they recompute.",
+      "groups.eu.drill": "Drill into the sealed sessions",
+      "groups.eu.judge.h": "The judge, checked by people",
+      "groups.eu.judge.lede": "Only judged rows are sampled: recomputed rows need no re-grade, they recompute. Protocol: {protocol}.",
+      "groups.eu.judge.protocol": "{protocol}, {cadence}",
+      "groups.eu.judge.judge-met": "Judge: met",
+      "groups.eu.judge.judge-not-met": "Judge: not met",
+      "groups.eu.judge.person-met": "Person: met",
+      "groups.eu.judge.person-not-met": "Person: not met",
+      "groups.eu.judge.agreed": "agreed",
+      "groups.eu.judge.stricter": "judge stricter",
+      "groups.eu.judge.lenient": "judge more lenient",
+      "groups.eu.judge.summary": "{k} of {n} judged results a person re-checked blind agreed with the judge.",
+      "groups.eu.judge.unread.one": "{n} re-grade is not in this comparison: its person's label is not disclosed here, or one side is not evaluable.",
+      "groups.eu.judge.unread.other": "{n} re-grades are not in this comparison: their person's label is not disclosed here, or one side is not evaluable.",
+      "groups.eu.judge.stated": "On a case set, which report each judged claim rests on is the producer's statement: the report sits inside a case bundle this page does not open.",
+      "groups.eu.judge.refused.one": "{n} stated pair does not check against the sealed records and is not counted.",
+      "groups.eu.judge.refused.other": "{n} stated pairs do not check against the sealed records and are not counted.",
+      "groups.eu.judge.empty": "No re-grade is stated in this Result.",
+      "groups.eu.day.h": "This day, by obligation (sessions)",
+      "groups.eu.day.legend": "In each day: an obligation, then its sessions: \u2713 met, \u2717 not met, ? could not be verified (failed verification or evidence missing), \u2013 not evaluable, \u25CB out of scope; each day's list says them in words.",
+      "groups.eu.day.title": "{article}:",
+      "groups.eu.day.met": "{n} met",
+      "groups.eu.day.not_met": "{n} not met",
+      "groups.eu.day.unverified": "{n} could not be verified",
+      "groups.eu.day.not_evaluable": "{n} not evaluable",
+      "groups.eu.day.out_of_scope": "{n} out of scope",
+      "groups.eu.dm.met": "\u2713{n}",
+      "groups.eu.dm.not_met": "\u2717{n}",
+      "groups.eu.dm.unverified": "?{n}",
+      "groups.eu.dm.not_evaluable": "\u2013{n}",
+      "groups.eu.dm.out_of_scope": "\u25CB{n}",
+      "groups.eu.day.undecided": "Not evaluable in any of this day's sessions:",
+      "groups.eu.week": "Weekly human check: not stated. This Result carries no adjudication by week."
     }
   };
 
@@ -30381,12 +30713,31 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
     "front.agg.bucket.not_met",
     "front.agg.bucket.not_evaluable",
     "front.agg.bucket.out_of_scope",
-    // A case-set page's tiles name a conversation's status (case-tiles.ts):
-    // a pack cannot make one read as another.
-    ...["lines", "groups"].flatMap(
-      (g) => ["resolved", "missed", "unverified", "undecided", "nothing-applied"].map(
-        (status3) => `${g}.tile.${status3}`
-      )
+    // The EU page's own account of what it shows and what the Result does not
+    // state (#943): a pack cannot make an absent value read as present, or the
+    // two tiers read as one.
+    "groups.eu.not-stated",
+    "groups.eu.reports.absent",
+    "groups.eu.reports.lede",
+    "groups.eu.both-tiers",
+    "groups.eu.cal.tail",
+    "groups.eu.cal.unstated",
+    "groups.eu.cal.refused",
+    "groups.eu.judge.refused.one",
+    "groups.eu.judge.refused.other",
+    "groups.eu.judge.stated",
+    "groups.eu.judge.lede",
+    "groups.eu.week",
+    "groups.eu.day.legend",
+    "groups.eu.dm.met",
+    "groups.eu.dm.not_met",
+    "groups.eu.dm.unverified",
+    "groups.eu.dm.not_evaluable",
+    "groups.eu.dm.out_of_scope",
+    // An Outcomes case-set page's tiles name a conversation's status
+    // (case-tiles.ts): a pack cannot make one read as another.
+    ...["resolved", "missed", "unverified", "undecided", "nothing-applied"].map(
+      (status3) => `lines.tile.${status3}`
     ),
     // The CORE line and the headline state what the Result is and what its
     // sessions did, so a pack cannot reword them ("generated" must not become
@@ -30984,7 +31335,7 @@ ${key}`);
   }
   var DEFAULT_PACK_SHA256 = Object.freeze({
     lines: "715aba677c94cf7b774c81400fe1860758d433132bf741416716b983a03bc8c3",
-    groups: "8da1933ee7b3a7d0f0101800b9dd8216b3431e357b581d0634d78baceb016615",
+    groups: "700d297bb4f4279e372d2c9064ca7f1e1911b4dffe9041b23c1d2f8ad120f658",
     generic: "34207af18a3e743b40eceb0e25515e22e45ded62b04849a162910998aca9c264"
   });
   function fill(key, text3, vars) {
@@ -31140,11 +31491,11 @@ ${key}`);
       if (isObject3(claim) && asString2(claim.id) !== void 0)
         byId.set(claim.id, claim["x-judge-pin"]);
     for (const claim of result2.claims) {
-      const pin = byId.get(claim.id);
-      if (!isObject3(pin)) continue;
-      const digest2 = asString2(pin.pin_digest);
+      const pin2 = byId.get(claim.id);
+      if (!isObject3(pin2)) continue;
+      const digest2 = asString2(pin2.pin_digest);
       if (digest2 === void 0) continue;
-      stated.set(claim, { digest: digest2, components: pinComponents2(pin.pin) });
+      stated.set(claim, { digest: digest2, components: pinComponents2(pin2.pin) });
     }
   }
   function statedJudgePin(claim) {
@@ -31255,7 +31606,7 @@ ${key}`);
   var short = (digest2) => HEX_DIGEST2.test(digest2) ? digest2.length > 12 ? `${digest2.slice(0, 12)}\u2026` : digest2 : quoted(digest2);
   function judgedByMock(tally2) {
     return tally2.pins.some(
-      (pin) => pin.model !== void 0 && /\bmock\b/i.test(pin.model)
+      (pin2) => pin2.model !== void 0 && /\bmock\b/i.test(pin2.model)
     );
   }
   function judgeLine(tally2, w = DEFAULT_WORDS.lines, claims, population2 = "all") {
@@ -31274,17 +31625,17 @@ ${key}`);
         state: "not-stated"
       };
     const parts2 = [];
-    for (const [i, pin] of tally2.pins.entries()) {
-      const model = (pin.model === void 0 ? void 0 : t(`pin.${i}.model`, pin.model)) ?? w.t(
-        pin.modelNotShown === "does_not_recompute" ? "prov.judge.model.does-not-recompute" : pin.modelNotShown === "differs" ? "prov.judge.model.differs" : pin.modelNotShown === "partly_stated" ? "prov.judge.model.partly-stated" : "prov.judge.model.not-stated"
+    for (const [i, pin2] of tally2.pins.entries()) {
+      const model = (pin2.model === void 0 ? void 0 : t(`pin.${i}.model`, pin2.model)) ?? w.t(
+        pin2.modelNotShown === "does_not_recompute" ? "prov.judge.model.does-not-recompute" : pin2.modelNotShown === "differs" ? "prov.judge.model.differs" : pin2.modelNotShown === "partly_stated" ? "prov.judge.model.partly-stated" : "prov.judge.model.not-stated"
       );
       parts2.push(
         w.t("prov.judge.pin", {
           model,
-          pin: t(`pin.${i}.digest`, short(pin.digest)),
-          of: of(`pin.${i}.count`, pin.count)
-        }) + (pin.producerStated === void 0 ? "" : ` ${w.t("prov.judge.producer-stated", {
-          n: t(`pin.${i}.producerStated`, fmt2(pin.producerStated))
+          pin: t(`pin.${i}.digest`, short(pin2.digest)),
+          of: of(`pin.${i}.count`, pin2.count)
+        }) + (pin2.producerStated === void 0 ? "" : ` ${w.t("prov.judge.producer-stated", {
+          n: t(`pin.${i}.producerStated`, fmt2(pin2.producerStated))
         })}`)
       );
     }
@@ -32101,8 +32452,8 @@ ${key}`);
     return node2;
   }
   var fmt4 = (n) => n.toLocaleString("en-US");
-  var CALIBRATION_CLAIM2 = "calibration";
-  var isCalibration = (claim) => claim.type === CALIBRATION_CLAIM2;
+  var CALIBRATION_CLAIM3 = "calibration";
+  var isCalibration = (claim) => claim.type === CALIBRATION_CLAIM3;
   function fieldCount(result2, field, sealed, bucketIds) {
     const mismatch = result2.countMismatches.find((e) => e.field === field);
     const recomputed = mismatch === void 0 ? sealed : mismatch.recomputed;
@@ -32273,11 +32624,20 @@ ${key}`);
     return w.section3("contract_fact.note") ?? DEFAULT_PACKS.lines.entries["contract_fact.note"];
   }
   var shortDigest = (digest2) => digest2.length > 12 ? `${digest2.slice(0, 4)}\u2026${digest2.slice(-4)}` : digest2;
+  function packRefs(claims) {
+    const live = claims.filter((c) => !c.later);
+    const stems = new Set(
+      live.filter((c) => !isCalibration(c)).flatMap((c) => {
+        const at = c.contractRef.lastIndexOf("@");
+        return at > 0 ? [c.contractRef.slice(0, at)] : [];
+      })
+    );
+    const paired = (c) => isCalibration(c) && c.contractRef.endsWith("-calibration@1") && stems.has(c.contractRef.slice(0, -"-calibration@1".length));
+    return [...new Set(live.filter((c) => !paired(c)).map((c) => c.contractRef))];
+  }
   function renderCoreIdentity(model) {
     const { result: result2, words: w } = model;
-    const refs = [
-      ...new Set(result2.claims.filter((c) => !c.later).map((c) => c.contractRef))
-    ];
+    const refs = packRefs(result2.claims);
     const kicker = [w.t("front.core.label")];
     if (refs.length === 1) {
       const at2 = refs[0].lastIndexOf("@");
@@ -32346,7 +32706,7 @@ ${key}`);
       imported: backfillOnly(document2),
       words,
       mock: judgedByMock(tally2),
-      pins: tally2.pins.map((pin) => pin.digest),
+      pins: tally2.pins.map((pin2) => pin2.digest),
       copy
     };
   }
@@ -33305,8 +33665,8 @@ ${key}`);
       return void 0;
     const digests = new Set(
       conversation.criteria.flatMap((c) => {
-        const pin = c.claim === void 0 ? void 0 : statedJudgePin(c.claim);
-        return pin === void 0 ? [] : [pin.digest];
+        const pin2 = c.claim === void 0 ? void 0 : statedJudgePin(c.claim);
+        return pin2 === void 0 ? [] : [pin2.digest];
       })
     );
     return digests.size === 0 ? void 0 : [...digests];
@@ -34798,7 +35158,7 @@ ${key}`);
       item.append(el12("div", "v", value));
       ran.append(item);
     };
-    const pin = runInfo.judgePinRecomputes === true ? runInfo.judgePin : void 0;
+    const pin2 = runInfo.judgePinRecomputes === true ? runInfo.judgePin : void 0;
     const notStated = w.t("card.not-stated");
     box(
       w.t("lines.ran.contract"),
@@ -34807,24 +35167,24 @@ ${key}`);
     );
     box(
       w.t("lines.ran.judge-model"),
-      pin === void 0 ? notStated : pin.modelVersion === void 0 ? modelText(w, pin, "modelId", pin.modelId) : `${modelText(w, pin, "modelId", pin.modelId)} ${modelText(w, pin, "modelVersion", pin.modelVersion)}`,
+      pin2 === void 0 ? notStated : pin2.modelVersion === void 0 ? modelText(w, pin2, "modelId", pin2.modelId) : `${modelText(w, pin2, "modelId", pin2.modelId)} ${modelText(w, pin2, "modelVersion", pin2.modelVersion)}`,
       "judge-model"
     );
     box(
       w.t("lines.ran.judge-pin"),
-      runInfo.judgePinDigest === void 0 ? pinNotShown(runInfo, w) : pin === void 0 ? modelText(w, src, "judgePinDigest", runInfo.judgePinDigest) : w.t("lines.ran.judge-pin.recomputed", {
+      runInfo.judgePinDigest === void 0 ? pinNotShown(runInfo, w) : pin2 === void 0 ? modelText(w, src, "judgePinDigest", runInfo.judgePinDigest) : w.t("lines.ran.judge-pin.recomputed", {
         digest: modelText(w, src, "judgePinDigest", runInfo.judgePinDigest)
       }),
       "judge-pin-digest"
     );
     box(
       w.t("lines.ran.judge-prompt"),
-      pin === void 0 ? notStated : modelText(w, pin, "promptDigest", pin.promptDigest),
+      pin2 === void 0 ? notStated : modelText(w, pin2, "promptDigest", pin2.promptDigest),
       "judge-prompt-digest"
     );
     box(
       w.t("lines.ran.judge-axes"),
-      pin === void 0 ? notStated : modelText(w, pin, "axesDigest", pin.axesDigest),
+      pin2 === void 0 ? notStated : modelText(w, pin2, "axesDigest", pin2.axesDigest),
       "judge-axes-digest"
     );
     box(w.t("lines.ran.agent"), w.t("lines.ran.agent.value"), "agent");
@@ -35255,14 +35615,12 @@ ${key}`);
     };
   }
   function sessionSpan(model, w) {
-    const days = model.sessions.map((s) => s.day).filter((d) => d !== NOT_STATED).sort();
-    const first = days[0];
-    const last = days[days.length - 1];
-    if (first === void 0 || last === void 0) return void 0;
-    const end = (how, day) => modelDerived(w, how, [[model.sessions]], day);
-    return first === last ? end("dayfirst", first) : w.t("card.span", {
-      from: end("dayfirst", first),
-      to: end("daylast", last)
+    const { from, to } = model.dating;
+    if (from === void 0 || to === void 0) return void 0;
+    const d = model.dating;
+    return from === to ? modelText(w, d, "from", from) : w.t("card.span", {
+      from: modelText(w, d, "from", from),
+      to: modelText(w, d, "to", to)
     });
   }
   function sessionStatus(session, tierOf) {
@@ -35401,37 +35759,6 @@ ${key}`);
       opening.append(headline);
     }
     host.append(hd);
-  }
-  function renderGroupsTiles(host, model, w, tierOf) {
-    const of = w.p("groups.tile.of", model.totalSessions, {
-      n: modelText(w, model, "totalSessions", fmt5(model.totalSessions), "number")
-    });
-    const tile2 = (status3, always) => {
-      const n = model.sessions.filter(
-        (s) => sessionStatus(s, tierOf) === status3
-      ).length;
-      return {
-        status: status3 === "met" ? "resolved" : status3,
-        label: w.t(`groups.tile.${status3 === "met" ? "resolved" : status3}`),
-        shown: modelDerived(w, `status:${status3}`, [[model.sessions]], fmt5(n)),
-        count: n,
-        of,
-        always
-      };
-    };
-    host.append(
-      renderCaseTiles(
-        [
-          tile2("met", true),
-          tile2("missed", true),
-          tile2("unverified", false),
-          tile2("undecided", false),
-          tile2("nothing-applied", false)
-        ],
-        "sessions",
-        model.totalSessions
-      )
-    );
   }
   function nothingChecked(row2) {
     return row2.metCount + row2.notMetCount + row2.notEvaluableCount + row2.outOfScopeCount + row2.unverifiedCount === 0;
@@ -35638,6 +35965,7 @@ ${key}`);
     return model.sessions.filter((s) => !outside.has(s.conversationId)).map((s) => s.tests.find((t) => t.criterionId === row2.criterionId)?.claim);
   }
   function renderSummary(host, model, presentation, result2, w, tierOf, caseSet = false) {
+    const anchored = /* @__PURE__ */ new Set();
     const section = el13("section", "");
     section.dataset.section = "summary";
     const regulation = maybeProducer(
@@ -35760,6 +36088,10 @@ ${key}`);
         tbody.dataset.obligationGroup = obligation.key;
         const row2 = el13("tr", "ob");
         row2.dataset.obligation = obligation.key;
+        if (!anchored.has(obligation.key)) {
+          anchored.add(obligation.key);
+          row2.id = obligationAnchor(obligation.key);
+        }
         const title = el13("td", "");
         title.setAttribute("colspan", "3");
         const name = el13("b", "obn");
@@ -35780,47 +36112,49 @@ ${key}`);
         }
         row2.append(title);
         tbody.append(row2);
-        const about = el13("tr", "drill-row ob-about");
-        about.dataset.aboutFor = obligation.key;
-        const aboutCell = el13("td", "");
-        aboutCell.setAttribute("colspan", "3");
-        about.append(aboutCell);
-        expandableRow(
-          row2,
-          name,
-          about,
-          () => {
-            const body = el13("div", "ob-x");
-            if (obligation.plain !== NOT_STATED)
+        if (!isCardObligation(given)) {
+          const about = el13("tr", "drill-row ob-about");
+          about.dataset.aboutFor = obligation.key;
+          const aboutCell = el13("td", "");
+          aboutCell.setAttribute("colspan", "3");
+          about.append(aboutCell);
+          expandableRow(
+            row2,
+            name,
+            about,
+            () => {
+              const body = el13("div", "ob-x");
+              if (obligation.plain !== NOT_STATED)
+                body.append(
+                  maybeProducer(
+                    w,
+                    "div",
+                    "plain",
+                    modelText(w, given, "plain", obligation.plain),
+                    true
+                  )
+                );
               body.append(
                 maybeProducer(
                   w,
                   "div",
-                  "plain",
-                  modelText(w, given, "plain", obligation.plain),
-                  true
+                  "applic",
+                  modelText(
+                    w,
+                    given.applicability,
+                    "note",
+                    obligation.applicability.note
+                  ),
+                  obligation.mapped
                 )
               );
-            body.append(
-              maybeProducer(
-                w,
-                "div",
-                "applic",
-                modelText(
-                  w,
-                  given.applicability,
-                  "note",
-                  obligation.applicability.note
-                ),
-                obligation.mapped
-              )
-            );
-            return body;
-          },
-          later ? `ob-${obligation.key}-later` : tier === void 0 ? `ob-${obligation.key}` : `ob-${obligation.key}-${tier}`,
-          true
-        );
-        tbody.append(about);
+              return body;
+            },
+            later ? `ob-${obligation.key}-later` : tier === void 0 ? `ob-${obligation.key}` : `ob-${obligation.key}-${tier}`,
+            true
+          );
+          tbody.append(about);
+        }
         for (const test of obligation.rows) {
           const tr = el13("tr", "test");
           tr.dataset.criterion = test.criterionId;
@@ -36620,14 +36954,702 @@ ${key}`);
     part.append(el13("p", "", w.t("groups.vd.note")));
     host.append(part);
   }
+  function pin(w, key, value) {
+    const chip = el13("span", "pin");
+    chip.dataset.pin = key;
+    chip.append(el13("span", "pk", w.t(`groups.eu.pin.${key}`)));
+    const v = el13("span", "pv", value ?? w.t("groups.eu.not-stated"));
+    if (value === void 0) v.dataset.notStated = "";
+    chip.append(v);
+    return chip;
+  }
+  var short2 = (id) => /^[0-9a-f]{16,}$/u.test(id) ? `${id.slice(0, 8)}\u2026` : id;
+  function renderPins(host, model, w) {
+    const st = model.statements;
+    const meta = el13("div", "hd-meta");
+    const effect = el13(
+      "span",
+      "in-effect",
+      w.t("groups.eu.in-effect", {
+        date: modelText(w, st, "inEffectOn", st.inEffectOn)
+      })
+    );
+    effect.dataset.inEffect = st.inEffectOn;
+    const deployer = el13("div", "deployer");
+    deployer.dataset.deployer = "not-stated";
+    deployer.append(
+      el13("span", "pk", w.t("groups.eu.deployer")),
+      " ",
+      el13("span", "pv", w.t("groups.eu.not-stated"))
+    );
+    meta.append(deployer, effect);
+    host.append(meta);
+    const pins = el13("div", "pins");
+    pins.dataset.section = "pins";
+    const suite = st.suite;
+    pins.append(
+      pin(
+        w,
+        "evaluation",
+        suite === void 0 ? void 0 : suite.revision === void 0 ? modelText(w, suite, "name", suite.name) : w.t("groups.eu.pin.suite", {
+          name: modelText(w, suite, "name", suite.name),
+          revision: modelText(
+            w,
+            suite,
+            "revision",
+            short2(suite.revision),
+            "short"
+          )
+        })
+      ),
+      // The agent's name is only inside each case's own bundle, which a page
+      // never opens for a case sealed with its payloads withheld
+      // (case-nested.ts): not stated here.
+      pin(w, "agent", void 0),
+      pin(
+        w,
+        "judge",
+        st.judgeModel === void 0 ? void 0 : modelText(w, st, "judgeModel", st.judgeModel)
+      ),
+      pin(
+        w,
+        "rubric",
+        st.rubricVersion === void 0 ? void 0 : w.t("groups.eu.pin.rubric.value", {
+          version: modelText(w, st, "rubricVersion", st.rubricVersion)
+        })
+      ),
+      pin(
+        w,
+        "adjudication",
+        model.qualityProtocol?.protocol === void 0 ? void 0 : model.qualityProtocol.cadence === void 0 ? modelText(
+          w,
+          model.qualityProtocol,
+          "protocol",
+          model.qualityProtocol.protocol
+        ) : w.t("groups.eu.judge.protocol", {
+          protocol: modelText(
+            w,
+            model.qualityProtocol,
+            "protocol",
+            model.qualityProtocol.protocol
+          ),
+          cadence: modelText(
+            w,
+            model.qualityProtocol,
+            "cadence",
+            model.qualityProtocol.cadence
+          )
+        })
+      )
+    );
+    host.append(pins);
+  }
+  function countOrNot(w, c, key) {
+    const v = c[key];
+    return v === void 0 ? w.t("groups.eu.not-stated") : modelText(w, c, key, fmt5(v), "number");
+  }
+  function renderReports(host, model, w) {
+    const section = el13("section", "eu-reports");
+    section.dataset.section = "reports";
+    section.append(el13("p", "kicker", w.t("groups.eu.reports.h")));
+    section.append(el13("p", "lede", w.t("groups.eu.reports.lede")));
+    const c = model.statements.comparison;
+    let line;
+    if (c === void 0) line = w.t("groups.eu.reports.absent");
+    else if (c.result === void 0)
+      line = w.t("groups.eu.reports.uncompared", {
+        pack: modelText(w, c, "companionPack", c.companionPack),
+        note: c.note === void 0 ? w.t("groups.eu.not-stated") : modelText(w, c, "note", c.note)
+      });
+    else if (c.sameMembers && c.here === c.inBoth && c.there === c.inBoth)
+      line = w.p("groups.eu.reports.same", c.inBoth, {
+        n: modelText(w, c, "inBoth", fmt5(c.inBoth), "number"),
+        pack: modelText(w, c, "companionPack", c.companionPack),
+        result: modelText(w, c, "result", short2(c.result), "short")
+      });
+    else
+      line = w.t("groups.eu.reports.differ", {
+        pack: modelText(w, c, "companionPack", c.companionPack),
+        result: modelText(w, c, "result", short2(c.result), "short"),
+        both: modelText(w, c, "inBoth", fmt5(c.inBoth), "number"),
+        here: modelText(w, c, "here", fmt5(c.here), "number"),
+        there: modelText(w, c, "there", fmt5(c.there), "number"),
+        only_here: countOrNot(w, c, "onlyHere"),
+        only_there: countOrNot(w, c, "onlyThere"),
+        differs: countOrNot(w, c, "conversationDiffers")
+      });
+    const compared = el13("p", "compared", line);
+    compared.dataset.comparison = c === void 0 ? "absent" : c.result === void 0 ? "none" : c.sameMembers && c.here === c.inBoth && c.there === c.inBoth ? "same" : "differs";
+    section.append(compared);
+    const tiers = el13("div", "eu-tiers");
+    for (const tier of ["recomputed", "judged"]) {
+      const box = el13("div", `eu-tier ${tier}`);
+      box.dataset.tierBox = tier;
+      const head2 = el13("div", "th");
+      head2.append(
+        tierBadge(tier, w),
+        " ",
+        el13("b", "", w.t(`groups.eu.${tier}.h`))
+      );
+      box.append(head2, el13("p", "", w.t(`groups.eu.${tier}.body`)));
+      tiers.append(box);
+    }
+    section.append(tiers);
+    host.append(section);
+  }
+  function renderEuTiles(host, model, w) {
+    const tiles = el13("div", "eu-tiles");
+    tiles.dataset.section = "tiles";
+    const tile2 = (key, value, label) => {
+      const t = el13("div", "eu-tile");
+      t.dataset.tile = key;
+      t.append(el13("div", "v", value), el13("div", "k", label));
+      tiles.append(t);
+    };
+    tile2(
+      "sessions",
+      modelText(w, model, "totalSessions", fmt5(model.totalSessions), "number"),
+      w.t("groups.eu.tile.sessions")
+    );
+    tile2(
+      "evaluations",
+      modelText(w, model, "evaluations", fmt5(model.evaluations), "number"),
+      w.t("groups.eu.tile.evaluations")
+    );
+    const r = model.statements.regrades;
+    tile2(
+      "agreement",
+      r === void 0 ? w.t("groups.eu.not-stated") : r.compared > 0 ? w.t("groups.eu.tile.agreement.value", {
+        k: modelText(w, r, "agreed", fmt5(r.agreed), "number"),
+        n: modelText(w, r, "compared", fmt5(r.compared), "number")
+      }) : r.state === "none" || r.state === "sampled_none_rated" ? w.t("groups.eu.tile.agreement.none") : w.t("groups.eu.tile.agreement.uncounted"),
+      w.t("groups.eu.tile.agreement")
+    );
+    const n = model.statements.bundleRecords;
+    tile2(
+      "records",
+      n === void 0 ? w.t("groups.eu.not-stated") : modelText(w, model.statements, "bundleRecords", fmt5(n), "number"),
+      w.t("groups.eu.tile.records")
+    );
+    host.append(tiles);
+  }
+  var obligationAnchor = (key) => `eu-ob-${key.replace(/[^A-Za-z0-9_-]/gu, "_")}`;
+  function isCardObligation(o) {
+    return o.mapped && o.applicability.status === "in_force" && o.rows.some((r) => r.metCount + r.notMetCount > 0);
+  }
+  function isUndecidedInForce(o) {
+    return o.mapped && o.applicability.status === "in_force" && !isCardObligation(o) && o.rows.some((r) => r.byTier.some((t) => t.notEvaluable > 0));
+  }
+  function tierRow(host, row2, t, w) {
+    const box = el13(
+      "div",
+      `eu-row ${t.tier === "judged" || t.tier === "recomputed" ? t.tier : "unstated"}`
+    );
+    box.dataset.criterion = row2.criterionId;
+    box.dataset.tier = t.tier;
+    const head2 = el13("div", "rh");
+    head2.append(tierBadge(t.tier, w), " ", rowName2(w, "b", "", row2));
+    const rule = el13("span", "rule");
+    rule.append(
+      row2.ruleId === void 0 ? w.t("groups.eu.row.rule", { id: w.t("groups.eu.not-stated") }) : producerText(
+        w,
+        w.t("groups.eu.row.rule", {
+          id: modelText(w, row2, "ruleId", row2.ruleId)
+        })
+      )
+    );
+    head2.append(" ", rule);
+    box.append(head2);
+    if (row2.desc !== void 0)
+      box.append(
+        maybeProducer(w, "p", "desc", modelText(w, row2, "desc", row2.desc), true)
+      );
+    const n = t.met + t.notMet + t.notEvaluable;
+    let counts2 = w.t("groups.eu.row.counts", {
+      met: modelText(w, t, "met", fmt5(t.met), "number"),
+      n: modelDerived(
+        w,
+        "sum",
+        [
+          [t, "met"],
+          [t, "notMet"],
+          [t, "notEvaluable"]
+        ],
+        fmt5(n)
+      ),
+      not_met: modelText(w, t, "notMet", fmt5(t.notMet), "number"),
+      undecided: modelText(w, t, "notEvaluable", fmt5(t.notEvaluable), "number")
+    });
+    if (t.outOfScope > 0)
+      counts2 += w.t("groups.eu.row.out-of-scope", {
+        n: modelText(w, t, "outOfScope", fmt5(t.outOfScope), "number")
+      });
+    if (t.notYetInForce > 0)
+      counts2 += w.t("groups.eu.row.later", {
+        n: modelText(w, t, "notYetInForce", fmt5(t.notYetInForce), "number")
+      });
+    if (t.unverified > 0)
+      counts2 += w.t("groups.eu.row.unverified", {
+        n: modelText(w, t, "unverified", fmt5(t.unverified), "number")
+      });
+    const line = el13("p", "counts", counts2);
+    line.dataset.met = String(t.met);
+    line.dataset.notMet = String(t.notMet);
+    line.dataset.notEvaluable = String(t.notEvaluable);
+    box.append(line);
+    if (t.tier === "recomputed" && t.notEvaluable > 0 && row2.notEvaluableNote !== void 0)
+      box.append(
+        maybeProducer(
+          w,
+          "p",
+          "na-note",
+          modelText(w, row2, "notEvaluableNote", row2.notEvaluableNote),
+          true
+        )
+      );
+    host.append(box);
+  }
+  function renderObligationCards(host, model, w) {
+    const cards = model.obligations.filter(isCardObligation);
+    const undecided = model.obligations.filter(isUndecidedInForce);
+    if (cards.length === 0 && undecided.length === 0) return;
+    const wrap = el13("div", "eu-cards");
+    wrap.dataset.section = "obligation-cards";
+    wrap.append(
+      el13("h2", "", w.t("groups.eu.cards.h")),
+      el13(
+        "p",
+        "lede",
+        w.t("groups.eu.cards.lede", {
+          date: modelText(
+            w,
+            model.statements,
+            "inEffectOn",
+            model.statements.inEffectOn
+          )
+        })
+      )
+    );
+    const regrades = model.statements.regrades;
+    for (const o of cards) {
+      const card2 = el13("article", "eu-card");
+      card2.dataset.obligation = o.key;
+      const top = el13("div", "ct");
+      const art = el13("span", "art");
+      if (shortLabel(o.article) !== o.article && o.article.length > 32) {
+        art.classList.add("wide");
+        top.classList.add("wa");
+      }
+      art.append(producerText(w, modelText(w, o, "article", o.article)));
+      const title = el13("div", "ctt");
+      title.append(
+        maybeProducer(w, "h3", "", modelText(w, o, "title", o.title), true),
+        maybeProducer(w, "p", "plain", modelText(w, o, "plain", o.plain), true)
+      );
+      const badge = el13("span", "applies");
+      badge.dataset.applies = o.applicability.status;
+      badge.append(
+        producerText(
+          w,
+          modelText(w, o.applicability, "note", o.applicability.note)
+        )
+      );
+      top.append(art, title, badge);
+      card2.append(top);
+      const body = el13("div", "cb");
+      if (o.judgedTerms.length > 0) {
+        const terms = el13("div", "terms");
+        terms.append(el13("span", "eu-k", w.t("groups.eu.terms")));
+        o.judgedTerms.forEach((term, i) => {
+          const chip = el13("span", "term");
+          chip.append(
+            producerText(w, modelText(w, o.judgedTerms, String(i), term))
+          );
+          terms.append(chip);
+        });
+        body.append(terms);
+      }
+      const method = el13("div", "method");
+      method.append(el13("div", "eu-k", w.t("groups.eu.method")));
+      method.append(
+        maybeProducer(w, "p", "", modelText(w, o, "method", o.method), true)
+      );
+      body.append(method);
+      const tiers = /* @__PURE__ */ new Set();
+      for (const row2 of o.rows)
+        for (const t of row2.byTier) {
+          tiers.add(t.tier);
+          tierRow(body, row2, t, w);
+        }
+      if (tiers.has("recomputed") && tiers.has("judged"))
+        body.append(el13("p", "blend", w.t("groups.eu.both-tiers")));
+      if (tiers.has("judged")) {
+        const pairs = regrades?.pairs.filter((p) => p.obligationKey === o.key) ?? [];
+        const compared = pairs.filter(
+          (p) => (p.judge === "met" || p.judge === "not_met") && (p.person === "met" || p.person === "not_met")
+        );
+        const calState = compared.length > 0 ? "pairs" : regrades === void 0 ? "unstated" : pairs.length > 0 ? "uncompared" : regrades.refusedKeys.includes(o.key) ? "refused" : regrades.state === "rated_awaiting_summary" ? "awaiting" : regrades.state === "none" || regrades.state === "sampled_none_rated" || regrades.state === "rated" ? "none" : "unstated";
+        const cal = el13(
+          "p",
+          "cal",
+          (calState !== "pairs" ? w.t(`groups.eu.cal.${calState}`) : w.t("groups.eu.cal.pairs", {
+            n: modelDerived(
+              w,
+              `pairscompared:${o.key}`,
+              [[regrades, "pairs"]],
+              fmt5(compared.length)
+            ),
+            k: modelDerived(
+              w,
+              `pairsagreed:${o.key}`,
+              [[regrades, "pairs"]],
+              fmt5(compared.filter((p) => p.judge === p.person).length)
+            )
+          })) + w.t("groups.eu.cal.tail")
+        );
+        cal.dataset.calibration = calState;
+        body.append(cal);
+      }
+      const drill2 = el13("a", "drill", w.t("groups.eu.drill"));
+      drill2.dataset.drillObligation = o.key;
+      drill2.setAttribute("href", `#${obligationAnchor(o.key)}`);
+      body.append(drill2);
+      card2.append(body);
+      wrap.append(card2);
+    }
+    if (undecided.length > 0) {
+      const box = el13("div", "eu-undecided");
+      box.dataset.undecidedObligations = String(undecided.length);
+      box.append(el13("p", "eu-k", w.t("groups.eu.undecided.h")));
+      const list2 = el13("ul", "");
+      for (const o of undecided) {
+        const li = el13("li", "");
+        li.dataset.obligation = o.key;
+        const a = el13("a", "");
+        a.setAttribute("href", `#${obligationAnchor(o.key)}`);
+        a.append(
+          producerText(w, modelText(w, o, "article", o.article)),
+          " ",
+          maybeProducer(w, "span", "", modelText(w, o, "title", o.title), true)
+        );
+        li.append(
+          a,
+          w.t("groups.eu.undecided.count", {
+            n: modelDerived(
+              w,
+              `obne:${o.key}`,
+              [[model.sessions]],
+              fmt5(obligationSessionCounts(model.sessions, o).notEvaluable)
+            )
+          })
+        );
+        list2.append(li);
+      }
+      box.append(list2);
+      wrap.append(box);
+    }
+    host.append(wrap);
+  }
+  function renderJudgeChecked(host, model, w) {
+    const section = el13("section", "eu-judge");
+    section.dataset.section = "human-checks";
+    section.append(el13("h2", "", w.t("groups.eu.judge.h")));
+    const q = model.qualityProtocol;
+    section.append(
+      el13(
+        "p",
+        "lede",
+        w.t("groups.eu.judge.lede", {
+          protocol: q?.protocol === void 0 ? w.t("groups.eu.not-stated") : q.cadence === void 0 ? modelText(w, q, "protocol", q.protocol) : w.t("groups.eu.judge.protocol", {
+            protocol: modelText(w, q, "protocol", q.protocol),
+            cadence: modelText(w, q, "cadence", q.cadence)
+          })
+        })
+      )
+    );
+    const r = model.statements.regrades;
+    if (r === void 0) {
+      const p = el13("p", "", w.t("groups.eu.judge.empty"));
+      p.dataset.regrades = "absent";
+      section.append(p);
+      host.append(section);
+      return;
+    }
+    if (r.compared > 0) {
+      const cell2 = (judge, person) => r.pairs.filter((p) => p.judge === judge && p.person === person).length;
+      const grid = el13("table", "matrix");
+      grid.dataset.matrix = "";
+      const head2 = el13("tr", "");
+      head2.append(el13("td", "mh"));
+      for (const key of [
+        "groups.eu.judge.judge-met",
+        "groups.eu.judge.judge-not-met"
+      ]) {
+        const th = el13("th", "mh", w.t(key));
+        th.setAttribute("scope", "col");
+        head2.append(th);
+      }
+      const thead = el13("thead", "");
+      thead.append(head2);
+      const tbody = el13("tbody", "");
+      for (const person of ["met", "not_met"]) {
+        const tr = el13("tr", "");
+        const th = el13(
+          "th",
+          "mh row",
+          w.t(
+            person === "met" ? "groups.eu.judge.person-met" : "groups.eu.judge.person-not-met"
+          )
+        );
+        th.setAttribute("scope", "row");
+        tr.append(th);
+        for (const judge of ["met", "not_met"]) {
+          const n = cell2(judge, person);
+          const box = el13("td", `mc ${judge === person ? "agree" : "differ"}`);
+          box.dataset.judge = judge;
+          box.dataset.person = person;
+          box.append(
+            el13(
+              "b",
+              "",
+              modelDerived(w, `pairs:${judge}:${person}`, [[r, "pairs"]], fmt5(n))
+            ),
+            el13(
+              "span",
+              "",
+              w.t(
+                judge === person ? "groups.eu.judge.agreed" : judge === "not_met" ? "groups.eu.judge.stricter" : "groups.eu.judge.lenient"
+              )
+            )
+          );
+          tr.append(box);
+        }
+        tbody.append(tr);
+      }
+      grid.append(thead, tbody);
+      section.append(grid);
+      const agreement = el13(
+        "p",
+        "",
+        w.t("groups.eu.judge.summary", {
+          k: modelText(w, r, "agreed", fmt5(r.agreed), "number"),
+          n: modelText(w, r, "compared", fmt5(r.compared), "number")
+        })
+      );
+      agreement.dataset.agreement = "";
+      section.append(agreement);
+    }
+    if (r.pairs.some((p) => !p.checked)) {
+      const stated2 = el13("p", "na", w.t("groups.eu.judge.stated"));
+      stated2.dataset.pairsStated = "";
+      section.append(stated2);
+    }
+    const unread = r.pairs.length - r.compared;
+    if (unread > 0)
+      section.append(
+        el13(
+          "p",
+          "na",
+          w.p("groups.eu.judge.unread", unread, {
+            n: modelDerived(w, "pairsunread", [[r]], fmt5(unread))
+          })
+        )
+      );
+    if (r.refused > 0) {
+      const refused = el13(
+        "p",
+        "na",
+        w.p("groups.eu.judge.refused", r.refused, {
+          n: modelText(w, r, "refused", fmt5(r.refused), "number")
+        })
+      );
+      refused.dataset.pairsRefused = String(r.refused);
+      section.append(refused);
+    }
+    if (r.note !== void 0) {
+      const note = maybeProducer(
+        w,
+        "p",
+        "na",
+        modelText(w, r, "note", r.note),
+        true
+      );
+      note.dataset.regrades = r.state;
+      section.append(note);
+    } else if (r.pairs.length === 0 && r.refused === 0) {
+      const p = el13("p", "", w.t("groups.eu.judge.empty"));
+      p.dataset.regrades = r.state;
+      section.append(p);
+    }
+    host.append(section);
+  }
+  function daySentence(o, n, model, w) {
+    const counts2 = [
+      ["met", "met", n.met],
+      ["not_met", "not_met", n.notMet],
+      ["unverified", "unverified", n.unverified],
+      ["not_evaluable", "not_evaluable", n.notEvaluable],
+      ["out_of_scope", "out_of_scope", n.outOfScope]
+    ].filter(([, , v]) => v > 0).map(
+      ([key, verdict2, v]) => w.t(`groups.eu.day.${key}`, {
+        n: modelDerived(
+          w,
+          `daymark:${o.key}:${verdict2}`,
+          [[model.sessions]],
+          fmt5(v)
+        )
+      })
+    );
+    return `${w.t("groups.eu.day.title", {
+      article: modelText(w, o, "article", o.article)
+    })} ${counts2.join(" \xB7 ")}`;
+  }
+  var undecidedAllDay = (n, sessions) => sessions > 0 && n.notEvaluable === sessions;
+  var SHORT_LABEL_CUT = /, (?![(\d])| \((?=[A-Za-z]{3})/u;
+  var shortLabel = (article) => article.split(SHORT_LABEL_CUT)[0].trim();
+  function dayMark(o, n, model, w) {
+    const mark2 = el13("span", "dm");
+    mark2.setAttribute("aria-hidden", "true");
+    mark2.dataset.obligation = o.key;
+    mark2.dataset.met = String(n.met);
+    mark2.dataset.notMet = String(n.notMet);
+    mark2.dataset.unverified = String(n.unverified);
+    mark2.dataset.notEvaluable = String(n.notEvaluable);
+    const label = el13(
+      "b",
+      "",
+      modelText(w, o, "article", shortLabel(o.article), "shortlabel")
+    );
+    label.title = o.article;
+    mark2.append(label);
+    for (const [cls, verdict2, v] of [
+      ["m", "met", n.met],
+      ["x", "not_met", n.notMet],
+      ["v", "unverified", n.unverified],
+      ["u", "not_evaluable", n.notEvaluable],
+      ["o", "out_of_scope", n.outOfScope]
+    ])
+      if (v > 0)
+        mark2.append(
+          " ",
+          el13(
+            "i",
+            cls,
+            w.t(`groups.eu.dm.${verdict2}`, {
+              n: modelDerived(
+                w,
+                `daymark:${o.key}:${verdict2}`,
+                [[model.sessions]],
+                fmt5(v)
+              )
+            })
+          )
+        );
+    return mark2;
+  }
+  var statesRegrades = (r) => r !== void 0 && (r.pairs.length > 0 || r.refused > 0);
+  var laneId = (view, role) => view?.lanes.find((l) => l.role === role)?.id;
+  function decorateCalendar(slot, model, w, caseOf2) {
+    const cards = model.obligations.filter(isCardObligation);
+    const listed = model.obligations.filter(
+      (o) => o.mapped && o.applicability.status === "in_force"
+    );
+    for (const figure of slot.querySelectorAll("figure.cv-view")) {
+      const view = calendarOf(figure);
+      if (view === void 0) continue;
+      const activity = laneId(view, "activity");
+      for (const section of figure.querySelectorAll(
+        "section[data-day-section]"
+      )) {
+        const day = section.dataset.daySection;
+        const cell2 = [...figure.querySelectorAll("td.cv-day")].find(
+          (td) => td.dataset.day === day
+        ) ?? null;
+        const lane = [
+          ...section.querySelectorAll("[data-lane]")
+        ].find((n) => n.dataset.lane === activity);
+        const cites = [
+          ...lane?.querySelectorAll("[data-cites]") ?? []
+        ].flatMap((n) => n.dataset.cites?.split(" ") ?? []);
+        const cases = new Set(cites.flatMap((id) => caseOf2.get(id) ?? []));
+        const sessions = model.sessions.filter(
+          (s) => cases.has(s.conversationId)
+        );
+        if (sessions.length === 0) continue;
+        const marks = el13("div", "eu-dm");
+        marks.dataset.euDay = day;
+        const list2 = el13("ul", "");
+        const folded = [];
+        for (const o of listed) {
+          const n = obligationSessionCounts(sessions, o);
+          const total = n.met + n.notMet + n.unverified + n.notEvaluable + n.outOfScope;
+          if (total === 0) continue;
+          if (cards.includes(o)) marks.append(dayMark(o, n, model, w));
+          if (undecidedAllDay(n, sessions.length)) {
+            folded.push(o);
+            continue;
+          }
+          const li = el13("li", "", daySentence(o, n, model, w));
+          li.dataset.obligation = o.key;
+          list2.append(li);
+        }
+        if (folded.length > 0) {
+          const li = el13(
+            "li",
+            "",
+            `${w.t("groups.eu.day.undecided")} ${folded.map((o) => modelText(w, o, "article", o.article)).join("; ")}`
+          );
+          li.dataset.undecidedObligations = folded.map((o) => o.key).join(" ");
+          list2.append(li);
+        }
+        if (cell2 !== null && marks.childElementCount > 0)
+          cell2.append(expandMarksIn(marks));
+        if (list2.childElementCount > 0) {
+          const box = el13("div", "eu-day-obs");
+          box.dataset.euDayObligations = day;
+          box.append(el13("p", "cv-k", w.t("groups.eu.day.h")), list2);
+          section.querySelector("h3")?.after(expandMarksIn(box));
+        }
+      }
+      if (cards.length > 0) {
+        const legend = el13("p", "cv-k eu-legend", w.t("groups.eu.day.legend"));
+        figure.append(expandMarksIn(legend));
+      }
+      const adjudication = view.lanes.find((l) => l.role === "adjudication");
+      const counted2 = adjudication?.chart.groups.some((g) => (g.value ?? 0) > 0) ?? false;
+      if (!counted2 && !statesRegrades(model.statements.regrades)) {
+        const week = el13("p", "cv-k eu-week", w.t("groups.eu.week"));
+        week.dataset.weeklyHumanCheck = "not-stated";
+        figure.append(expandMarksIn(week));
+      }
+    }
+  }
+  async function complianceGiven(result2, bundle, resultDoc) {
+    registerStatedJudgePins(result2, resultDoc);
+    const tally2 = await tallyJudges(
+      result2.records,
+      result2.claims.filter((c) => c.type !== "calibration")
+    );
+    const judgeModel = tally2.pins.length === 1 ? tally2.pins[0].model : void 0;
+    const records = bundle?.records;
+    return {
+      document: resultDoc,
+      ...Array.isArray(records) ? { bundleRecords: records.length } : {},
+      ...judgeModel === void 0 ? {} : { judgeModel }
+    };
+  }
   var GROUPS_FRAME = {
     tag: "div",
     className: "cc",
     page: "compliance",
     css: COMPLIANCE_CSS
   };
-  async function drawGroups(levels, result2, presentation, bundle, verified, w, tierOf, trust, coreCalendar = false, coreDating) {
-    const model = buildComplianceModel(result2, presentation);
+  async function drawGroups(levels, result2, presentation, bundle, verified, w, tierOf, trust, coreCalendar = false, coreDating, resultDoc) {
+    const model = buildComplianceModel(
+      result2,
+      presentation,
+      await complianceGiven(result2, bundle, resultDoc)
+    );
     registerModel(model);
     const claims = model.sessions.flatMap(
       (s) => s.tests.flatMap((t) => t.claim === void 0 ? [] : [t.claim])
@@ -36635,13 +37657,30 @@ ${key}`);
     const caseSet = isCaseSet(result2);
     if (!caseSet) levels.L0.append(renderLegend(w));
     const sheet = el13("div", "l0-card");
-    if (caseSet) renderGroupsTiles(sheet, model, w, tierOf);
     renderHeader(sheet, model, w, tierOf, levels.L0open);
+    renderPins(sheet, model, w);
     levels.L0.append(sheet);
+    renderReports(levels.L0, model, w);
+    renderEuTiles(levels.L0, model, w);
+    renderObligationCards(levels.L1, model, w);
     renderSummary(levels.L1, model, presentation, result2, w, tierOf, caseSet);
     renderFindings(levels.L1, model, w);
     renderCanvasNotes2(levels.L1, model, bundle, w, tierOf !== void 0);
-    renderHumanChecks(levels.L1, calibrationOf(result2), w);
+    if (model.statements.regrades !== void 0)
+      renderJudgeChecked(levels.L1, model, w);
+    else renderHumanChecks(levels.L1, calibrationOf(result2), w);
+    const slot = el13("div", "eu-charts");
+    slot.dataset.chartsSlot = "";
+    slot.addEventListener(
+      CHARTS_PLACED_EVENT,
+      (event) => decorateCalendar(
+        slot,
+        model,
+        w,
+        event.detail.caseOf
+      )
+    );
+    levels.L1.append(slot);
     const checks = trustChecks(
       await provenanceLines(
         result2.records,
@@ -37258,20 +38297,38 @@ ${key}`);
       judged: all.filter((c) => c.tier === "judged").length
     };
   }
-  function citesOneContract(result2) {
-    return new Set(result2.claims.map((claim) => claim.contractRef)).size <= 1;
+  function pairedCalibration(result2) {
+    const refs = new Set(
+      result2.claims.filter((c) => c.type !== "calibration").map((c) => c.contractRef)
+    );
+    if (refs.size !== 1) return /* @__PURE__ */ new Set();
+    const ref = [...refs][0];
+    const at = ref.lastIndexOf("@");
+    if (at <= 0) return /* @__PURE__ */ new Set();
+    const calibration = `${ref.slice(0, at)}-calibration@1`;
+    return new Set(
+      result2.claims.filter(
+        (c) => c.type === "calibration" && c.contractRef === calibration
+      )
+    );
   }
-  async function renderContractReport(sealed, input, bundle, verified, host, wording, contract, receipts2, trust, caseDays, coreCalendar = false, coreDating) {
+  function citesOneContract(result2, grouping) {
+    const beside = grouping === "groups" ? pairedCalibration(result2) : /* @__PURE__ */ new Set();
+    return new Set(
+      result2.claims.filter((c) => !beside.has(c)).map((c) => c.contractRef)
+    ).size <= 1;
+  }
+  async function renderContractReport(sealed, input, bundle, verified, host, wording, contract, receipts2, trust, caseDays, coreCalendar = false, coreDating, resultDoc) {
     const result2 = { ...sealed };
     registerCaseDays(result2, caseDays);
     markCaseTextWithheld(result2);
     const tierOf = tierReader(result2, contract);
     const w = markWords(
       await contractReportWords(input.grouping, wording, {
-        singleContract: citesOneContract(result2)
+        singleContract: citesOneContract(result2, input.grouping)
       })
     );
-    registerClaims(result2.claims, bundle);
+    registerClaims(result2.claims, bundle, result2);
     const frame2 = FRAMES[input.grouping];
     const regions = (
       // By shape, not instanceof: a host element may come from another
@@ -37407,7 +38464,8 @@ ${key}`);
         tierOf,
         trust,
         coreCalendar,
-        coreDating
+        coreDating,
+        resultDoc
       );
     else
       await drawGeneric(
@@ -38664,11 +39722,15 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     const name = str4(obj6?.name);
     if (criterionId === void 0 || name === void 0) return void 0;
     const notEvaluableNote = str4(obj6?.not_evaluable_note);
+    const desc = str4(obj6?.desc);
+    const ruleId = str4(obj6?.rule_id);
     const finding = obj6?.finding === void 0 ? void 0 : readFinding(obj6.finding, key);
     return {
       ...at === void 0 ? {} : { at },
       criterionId,
       name,
+      ...desc === void 0 ? {} : { desc },
+      ...ruleId === void 0 ? {} : { ruleId },
       ...notEvaluableNote === void 0 ? {} : { notEvaluableNote },
       ...finding === void 0 ? {} : { finding }
     };
@@ -38746,12 +39808,14 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     }) : [];
     if (obligations.length === 0) return void 0;
     const qualityProtocol = readQualityProtocol(block.quality_protocol);
+    const rubricVersion = str4(block.rubric_version);
     const blockAt = `/extensions/${key.replace(/~/gu, "~0").replace(/\//gu, "~1")}`;
     return {
       at: blockAt,
       enabled: true,
       version: key === COMPLIANCE_KEY_V2 ? 2 : 1,
       regulation,
+      ...rubricVersion === void 0 ? {} : { rubricVersion },
       obligations,
       ...qualityProtocol === void 0 ? {} : {
         qualityProtocol: {
@@ -41463,18 +42527,22 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
   var resultComplianceModule = {
     manifest: BUILTIN_MANIFEST_RESULT_COMPLIANCE,
     canRender: async (context) => readCompliancePresentation(context.bundle) !== void 0 && await isResultRoot(context),
-    buildModel: async (context) => ({
-      result: defined(
+    buildModel: async (context) => {
+      const result2 = defined(
         await resultRootOf(context),
         BUILTIN_MANIFEST_RESULT_COMPLIANCE.id
-      ),
-      card: defined(
-        readCompliancePresentation(context.bundle),
-        BUILTIN_MANIFEST_RESULT_COMPLIANCE.id
-      ),
-      bundle: context.bundle,
-      verification: withStrict(context)
-    }),
+      );
+      return {
+        result: result2,
+        card: defined(
+          readCompliancePresentation(context.bundle),
+          BUILTIN_MANIFEST_RESULT_COMPLIANCE.id
+        ),
+        bundle: context.bundle,
+        verification: withStrict(context),
+        document: resultDocument2(context, result2)
+      };
+    },
     render: async (model, host) => {
       host.setChromeClass(COMPLIANCE_CHROME);
       await renderContractReport(
@@ -41489,7 +42557,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         host.trust,
         host.caseDays,
         host.coreCalendar === true,
-        host.coreDating
+        host.coreDating,
+        model.document
       );
     }
   };
@@ -41508,14 +42577,16 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     return void 0;
   }
   function claimsFitCard(result2, grouping) {
-    if (new Set(result2.claims.map((c) => c.contractRef)).size > 1) return false;
+    const beside = grouping === "groups" ? pairedCalibration(result2) : /* @__PURE__ */ new Set();
+    const claims = result2.claims.filter((c) => !beside.has(c));
+    if (new Set(claims.map((c) => c.contractRef)).size > 1) return false;
     const placed = grouping === "lines" ? new Set(
       readOutcomeReportTerms(result2).checks.flatMap(
         (check) => check.criteria.map((criterion2) => `${check.id}.${criterion2.id}`)
       )
     ) : void 0;
     const seen = /* @__PURE__ */ new Set();
-    for (const claim of result2.claims) {
+    for (const claim of claims) {
       if (claim.type !== REQUIREMENT_CLAIM) return false;
       const sep = claim.id.indexOf("::");
       if (sep <= 0) return false;
@@ -41554,7 +42625,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         ...input === void 0 ? {} : { input },
         ...supported !== void 0 && input === void 0 ? { unfit: true } : {},
         bundle: context.bundle,
-        verification: withStrict(context)
+        verification: withStrict(context),
+        document: resultDocument2(context, result2)
       };
     },
     render: async (model, host) => {
@@ -41582,7 +42654,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         host.trust,
         host.caseDays,
         host.coreCalendar === true,
-        host.coreDating
+        host.coreDating,
+        model.document
       );
     }
   };
@@ -41826,6 +42899,27 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
   }
   var OUTCOME_CHROME = "oi";
   var COMPLIANCE_CHROME = "cc";
+  function placeChartsInSlot(L1, charts, context) {
+    const slot = L1.querySelector("[data-charts-slot]");
+    if (slot === null) return;
+    if (charts === void 0 || charts.parentElement === null) {
+      slot.remove();
+      return;
+    }
+    slot.append(charts);
+    const caseOf2 = /* @__PURE__ */ new Map();
+    for (const record of context.records) {
+      const header = disclosureOf(context, record.capsule_id, "agent_input");
+      if (header.state !== "disclosed") continue;
+      const payload = header.payload;
+      const statement = payload?.["statement"];
+      if (payload?.["record_type"] === "case" && typeof statement?.["case"] === "string")
+        caseOf2.set(record.capsule_id, statement["case"]);
+    }
+    slot.dispatchEvent(
+      new CustomEvent(CHARTS_PLACED_EVENT, { detail: { caseOf: caseOf2 } })
+    );
+  }
   function presentationServices(context) {
     return Object.freeze({
       details(summary, open = false) {
@@ -42436,7 +43530,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       const result2 = await resultRootOf(context);
       const grouping = contractReportGroupingOf(bundle);
       const words = result2 === void 0 && !charted ? void 0 : await contractReportWords(grouping, options.wording, {
-        singleContract: result2 !== void 0 && citesOneContract(result2)
+        singleContract: result2 !== void 0 && citesOneContract(result2, grouping)
       });
       if (result2 !== void 0)
         strip = await coreStripModel(
@@ -42759,6 +43853,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           host,
           presentationServices(context)
         );
+        placeChartsInSlot(host.L1, chartsNode, context);
         splitOpening();
         assertFrameIntact();
       } catch {
@@ -45549,13 +46644,13 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       3329325298
     ];
     const bytes = new TextEncoder().encode(text3);
-    const len = bytes.length;
-    const padded = new Uint8Array(len + 9 + 63 >> 6 << 6);
+    const len2 = bytes.length;
+    const padded = new Uint8Array(len2 + 9 + 63 >> 6 << 6);
     padded.set(bytes);
-    padded[len] = 128;
+    padded[len2] = 128;
     const view = new DataView(padded.buffer);
-    view.setUint32(padded.length - 8, Math.floor(len / 536870912));
-    view.setUint32(padded.length - 4, len << 3 >>> 0);
+    view.setUint32(padded.length - 8, Math.floor(len2 / 536870912));
+    view.setUint32(padded.length - 4, len2 << 3 >>> 0);
     const h = [
       1779033703,
       3144134277,
@@ -45684,8 +46779,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       });
     const power = decade2 >= 0 ? "1" + "0".repeat(decade2) : "0." + "0".repeat(-decade2 - 1) + "1";
     const [whole, frac] = power.split(".");
-    const num = grouped(whole) + (frac === void 0 ? "" : "." + frac);
-    return currency === "USD" ? "$" + num : num + " " + currency;
+    const num2 = grouped(whole) + (frac === void 0 ? "" : "." + frac);
+    return currency === "USD" ? "$" + num2 : num2 + " " + currency;
   }
   var DISPUTE_OUTCOMES2 = [
     "against",
@@ -46256,7 +47351,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       String(s.through[which])
     );
     const slotBy = (s) => s?.by === void 0 ? "" : s.src === void 0 ? s.by : inputText(`${s.src.slice("input:".length)}/by`, s.by);
-    const keyV = (key) => mod3 === void 0 && obj6.refs?.["keyId"] !== void 0 && key === obj6.keyId ? markedDerived("short8_4", [obj6.refs["keyId"]], short2(key)) : short2(key);
+    const keyV = (key) => mod3 === void 0 && obj6.refs?.["keyId"] !== void 0 && key === obj6.keyId ? markedDerived("short8_4", [obj6.refs["keyId"]], short3(key)) : short3(key);
     const amountV = (a) => a.at === void 0 ? amountText(a) : markedDerived("amount", [a.at], amountText(a));
     const say2 = (key, values = {}, ptr, when2) => {
       const t = words[key] ?? BASE[key];
@@ -46267,7 +47362,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       n: nText,
       ...values
     });
-    const short2 = (id) => id.length > 16 ? `${id.slice(0, 8)}\u2026${id.slice(-4)}` : id;
+    const short3 = (id) => id.length > 16 ? `${id.slice(0, 8)}\u2026${id.slice(-4)}` : id;
     const time2 = (t) => el16(
       "time",
       { datetime: new Date(t.ms).toISOString(), "data-time": "minute" },
@@ -46335,7 +47430,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         "data-history": "disputes-received"
       };
       if (unsplit) return el16("p", attrs, say2("card.disputes.sample_unsplit"));
-      const num = (k, n) => {
+      const num2 = (k, n) => {
         const ref = obj6.refs?.[`dr:${k}`];
         const text3 = grouped(String(n));
         return ref === void 0 ? text3 : markedDerived("grouped", [ref], text3);
@@ -46344,10 +47439,10 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       return el16(
         "p",
         attrs,
-        say2("card.disputes.received", { n: num("of", d.of) }) + DISPUTE_OUTCOMES2.filter((k) => d[k] > 0).map(
+        say2("card.disputes.received", { n: num2("of", d.of) }) + DISPUTE_OUTCOMES2.filter((k) => d[k] > 0).map(
           (k) => say2(
             k === "against" || k === "for" ? named(`card.disputes.${k}`) : `card.disputes.${k}`,
-            { n: num(k, d[k]), name: nameV }
+            { n: num2(k, d[k]), name: nameV }
           )
         ).join(say2("card.disputes.sep")) + say2("card.disputes.end")
       );
@@ -47062,7 +48157,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
             fingerprint: inputDerived(
               "short8_4",
               ["/machine/verify/bundle_digest"],
-              short2(digest2 ?? "")
+              short3(digest2 ?? "")
             )
           })
         )
@@ -47334,7 +48429,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
   function moduleCardObject(mc) {
     const card2 = mc.card ?? {};
     const byRows = card2["derivation"] === "standard_history/3" || card2["derivation"] === "standard_history/4";
-    const num = (v) => typeof v === "number" ? v : 0;
+    const num2 = (v) => typeof v === "number" ? v : 0;
     const oc = isObj10(card2["outcomes"]) ? card2["outcomes"] : {};
     const nc = isObj10(card2["not_counted"]) ? card2["not_counted"] : {};
     const asOf = mc.asOf?.["anchor_time"];
@@ -47351,7 +48446,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         amount: amount === void 0 ? void 0 : {
           value: String(amount["value"]),
           code: String(amount["assetCode"]),
-          scale: num(amount["assetScale"])
+          scale: num2(amount["assetScale"])
         },
         outcome: outcome === "held" || outcome === "did_not_hold" || outcome === "undecided" ? outcome : void 0,
         terms: byRows && Array.isArray(d["rows"]) ? d["rows"].filter(isObj10).map((row2) => ({
@@ -47368,12 +48463,12 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       keyId: mc.keyId,
       signedAt: parseInstant(mc.signedAt),
       outcomes: {
-        of: num(oc["of"]),
-        held: num(oc["held"]),
-        didNotHold: num(oc["did_not_hold"]),
-        undecided: num(oc["undecided"])
+        of: num2(oc["of"]),
+        held: num2(oc["held"]),
+        didNotHold: num2(oc["did_not_hold"]),
+        undecided: num2(oc["undecided"])
       },
-      waiting: num(nc["no_witness_time"]),
+      waiting: num2(nc["no_witness_time"]),
       asOf: typeof asOf === "string" ? parseInstant(asOf) : void 0,
       deals,
       // A module card is drawn only after the card's own check accepted it, and that check refuses a `disputes` that
@@ -47567,9 +48662,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         ["open", "decided"]
       );
       const open = d ? r.count(d["open"], "input.disputes.open") : void 0;
-      const decided = d ? r.count(d["decided"], "input.disputes.decided") : void 0;
-      if (open !== void 0 && decided !== void 0)
-        disputes = { open, decided };
+      const decided2 = d ? r.count(d["decided"], "input.disputes.decided") : void 0;
+      if (open !== void 0 && decided2 !== void 0)
+        disputes = { open, decided: decided2 };
     }
     let shareHref;
     if ("share" in o && ownerOnly("input.share")) {
@@ -47959,7 +49054,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       );
     };
     const plural2 = (key, n, values = {}, nText = String(n)) => say2(`${key}.${n === 1 ? "one" : "other"}`, { n: nText, ...values });
-    const short2 = (id) => id.length > 12 ? id.slice(0, 12) : id;
+    const short3 = (id) => id.length > 12 ? id.slice(0, 12) : id;
     const nameV = inputText("/holder/name", name ?? "");
     const rowsN = inputDerived("len", ["/rows"], String(rows.length));
     const failedCheck = checks.some(
@@ -48041,7 +49136,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     let title;
     if (isNode)
       title = say2("header.title.node", {
-        node: inputDerived("short12", ["/holder/node"], short2(node2 ?? ""))
+        node: inputDerived("short12", ["/holder/node"], short3(node2 ?? ""))
       });
     else if (reader === "owner")
       title = dealsMode && name !== void 0 ? say2("header.title.person", { name: nameV }) : say2("header.title.owner");
@@ -48253,7 +49348,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       el16(
         "summary",
         null,
-        say2(key, { id: inputDerived("short12", [ptr], short2(id)) })
+        say2(key, { id: inputDerived("short12", [ptr], short3(id)) })
       ),
       el16("code", null, inputText(ptr, id))
     );
