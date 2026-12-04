@@ -14537,7 +14537,7 @@ ${body}
   (function(root2) {
     "use strict";
     var KIND = "unilateral";
-    var MANIFEST = { "spec_version": "aac.presentation-manifest/v0", "id": "capsuleviewer.receipt.unilateral/v0", "presentation_api": "aac.presentation-api/v0", "runtime_min": "0.1.0", "trust_class": "trusted-executable", "requires": { "bundle_kind": "evidence-bundle/v2", "extensions": { "required": ["x-deal-v0"] } }, "forbids": { "profiles": ["spec_version:report/v1", "spec_version:evaluation-summary/v1", "result_version:evidence-result-v0"], "extensions": ["composed/v1", "x-history-selection/v0", "x-deal-seller/v0"] }, "audiences": ["keep", "counterparty", "adjudicator", "*"], "formats": ["html"], "fallback": false, "priority": 1, "executable": { "carrier": "module-slot", "script_sha256": "0000000000000000000000000000000000000000000000000000000000000000", "style_sha256": ["11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75", "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c", "ffcab1a17fc60ed74db10906c16912616401dba9eda5eba54ad865036ef95f86"] } };
+    var MANIFEST = { "spec_version": "aac.presentation-manifest/v0", "id": "capsuleviewer.receipt.unilateral/v0", "presentation_api": "aac.presentation-api/v0", "runtime_min": "0.1.0", "trust_class": "trusted-executable", "requires": { "bundle_kind": "evidence-bundle/v2", "extensions": { "required": ["x-deal-v0"] } }, "forbids": { "profiles": ["spec_version:report/v1", "spec_version:evaluation-summary/v1", "result_version:evidence-result-v0"], "extensions": ["composed/v1", "x-history-selection/v0", "x-deal-seller/v0"] }, "audiences": ["keep", "counterparty", "adjudicator", "*"], "formats": ["html"], "fallback": false, "priority": 1, "executable": { "carrier": "module-slot", "script_sha256": "0000000000000000000000000000000000000000000000000000000000000000", "style_sha256": ["11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75", "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c", "ce9b0ead99d12e5ef207bb4c0346427094296a974881b4d3d74585af4a9f63ed"] } };
     var WORDS2 = { "page.title": "Deal report", "badge.demo": "DEMO", "banner.private.label": "PRIVATE", "banner.private.text": "This is your own copy of this deal report, with everything this page shows. Do not forward this file; to show this deal to someone else, send the copy made for them.", "banner.shared.label": "Shared copy", "banner.shared.text": `The report owner's own record of this deal, included in this report because their "Receipts in the settlement report" setting is on. It is not the counterparty's copy.`, "banner.page.text": "This node's own record of this exchange, saved as a page for anyone to check. It is not the other side's copy.", "summary.standalone": "This report's text is carried in the file outside the log. capsulectl verify reported its signature check as: {status}. This page did not check the signature itself.", "summary.standalone.here": "This report's text is carried in the file outside the log. This page checked it itself: signed by the deal's last step, matching its Capsule, and made at this deal's checkpoint.", "depth.l1": "Why: what was asked, proposed, approved and done", "depth.l2": "Verify: the records, their places in the log and the checks", "l0.deal_type": "Deal", "l0.item": "Item", "l0.amount": "Amount", "l0.state": "Where it stands", "l0.state.missing": "not stated", "deal_type.purchase": "Purchase", "deal_type.sale": "Sale", "deal_type.booking": "Booking", "deal_type.subscription": "Subscription", "deal_type.rental": "Rental", "deal_type.service": "Service", "state.open": "Open", "state.cancelled": "Cancelled", "state.closed": "Closed", "shared.counterparty": "A shared copy for the other party. Left out of this copy: {kinds}.", "shared.adjudicator": "A shared copy for an adjudicator. Left out of this copy: {kinds}.", "shared.counterparty.none": "A shared copy for the other party. The file lists nothing as left out.", "shared.adjudicator.none": "A shared copy for an adjudicator. The file lists nothing as left out.", "rung.witness_verified": "Witness receipt checked: the verifier checked a witness receipt in this file. Which steps that receipt covers is not shown here; capsulectl verify reports it. It does not confirm what the agent did.", "rung.unwitnessed": "No outside time stamp: this copy carries no witness receipt.", "rung.witness_failed": "A witness receipt is in this file and did not verify.", "countersign.none": "Not countersigned in this copy. A signature from the other party, if there is one, is in their own copy.", "countersign.none.two_sided": "No countersignature in this copy (a separate signature over the whole copy). The other party's own signed agreement is the line above.", "counterparty_half.verified": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. The verifier reported it as verified; this page did not check it itself. It covers their agreement only, not anything after it.", "counterparty_half.verified.here": "Signed by both sides: this copy carries the other party's signed agreement, recorded in their own book. This page checked it itself: the signature, the keys each side names, and that both agreements seal the same deal, offer and terms. It covers their agreement only, not anything after it.", "counterparty_half.failed.here": "The other party's signed agreement in this copy did not check out on this page. Its signature, the keys each side names, or the deal, offer and terms it seals do not agree with this copy's own agreement.", "countersign.some": "Countersignatures, as the verifier reported them: {statuses}.", "section.authorized": "What you asked", "section.authorized.report": "What the owner asked", "section.proposed": "What the agent proposed, and how it was checked", "section.approved": "What you approved", "section.approved.report": "What the owner approved", "section.merchant": "The merchant's own evidence", "section.acted": "What the agent did", "section.lifecycle": "Where this deal stands", "section.statements.keep": "What your agent told the buyer", "section.statements.keep.report": "What the owner's agent told the buyer", "section.statements.counterparty": "What the seller's agent told you", "section.statements.counterparty.report": "What the seller's agent told the buyer", "section.statements.adjudicator": "What the seller's agent told the buyer", "section.told": "What your agent told whom", "section.told.report": "What the owner's agent told whom", "section.deadlines": "Cancel-by and due dates", "section.cancellation": "Your cancellation", "section.cancellation.report": "The owner's cancellation", "section.anomalies": "Problems spotted", "section.other": "Other steps", "section.claims": "What this does not claim", "section.records": "Every record in this receipt", "section.provenance": "Who sealed these records", "asked.opened": "\u2713 These are the exact words sealed when the deal opened.", "asked.committed": "Your words are sealed as a commitment, and their opening is not in this copy, so they are not checked here.", "asked.committed.report": "The owner's words are sealed as a commitment, and their opening is not in this copy, so they are not checked here.", "asked.mismatch": "The words you asked could not be checked against the sealed record.", "asked.mismatch.report": "The words the owner asked could not be checked against the sealed record.", "asked.withheld": "Withheld from this copy.", "asked.not_present": "The deal's opening step is not in this report.", "statement.opened": "\u2713 These are the exact words sealed when the agent said them; this page does not check that they are true.", "statement.mismatch": "A statement here could not be checked against its sealed step.", "statement.committed": "A statement is sealed as a commitment; its opening is not in this copy.", "statement.withheld": "A statement's step is withheld from this copy.", "statement.not_present": "A statement's step is not in this report.", "class.condition": "Condition", "class.warranty": "Warranty", "class.refund_terms": "Refund terms", "class.delivery_promise": "Delivery promise", "class.other": "Other", "summary.sealed": "The text on this page was written by {producer} when the receipt was made and sealed as a record in this file; the verifier checked that record. It summarises the steps and is not the steps themselves.", "summary.lines": "The summary lines below, and each step's line, were written by {producer} and sealed with the receipt: they were checked as unchanged since, not that they are right. Under each item are the steps it was read from; each step's sealed record is checked.", "acted.nothing": "Nothing yet.", "merchant.none": "No merchant email is attached to this receipt.", "merchant.intro": "Two different things stand behind each email. The merchant's signature is checked against the merchant's published key, saved when the email was sealed; it shows what the merchant sent, and it does not depend on the agent. The receipt's seal shows these exact bytes were kept unchanged from that time on; it is the sealer's own record. Amounts, dates and order numbers below are read from the email by {producer} and may be misread.", "merchant.order": "Order {order}", "merchant.email": "Merchant email", "merchant.signature": "Merchant's signature: {text}", "merchant.seal": "Our seal: {text}", "merchant.key_supplied": "The merchant's key was supplied by hand, not read from the merchant's DNS.", "merchant.approved": "You approved", "merchant.approved.report": "The owner approved", "merchant.approved_basis": "You approved ({basis})", "merchant.approved_basis.report": "The owner approved ({basis})", "merchant.agent_reported": "The agent reported paying", "merchant.charged": "The merchant's email says (read from the email)", "merchant.charged_on": "Charged on (the email's date)", "merchant.cancel_by": "Cancel by (read from the email)", "merchant.items": "Items (read from the email)", "merchant.domains": "Signing domain", "merchant.key_size": "Merchant's key (sealed when the email was sealed)", "lifecycle.later": "{at} \xB7 confirms the close: {text}", "lifecycle.as_of": "{text} (as of {at})", "told.none": "Nothing about you was recorded as shared.", "told.none.report": "Nothing about the owner was recorded as shared.", "told.note": "Only what the agent sealed as shared is listed here; something it told without sealing it is not.", "cancellation.shows": "What this shows", "cancellation.not_shows": "What this does not show", "anomalies.agent": "Agent side", "anomalies.counterparty": "Counterparty side", "anomalies.none": "None reported.", "claims.tamper": "It is tamper-evident: it shows these records were not changed after they were sealed, not who made them.", "claims.reported": "It records what the agent reported. It does not show that what was reported was true.", "claims.merchant": "It does not prove the merchant shipped, delivered or refunded anything.", "claims.scope": "The verification below covers every step's sealed record and its place in this deal's log. The records carry fingerprints, not names or numbers; the words shown come from the device that sealed them. The seal key is on the agent's machine, so this shows the record was not changed after it was made, not who made it. It covers this skill's own records only, never the agent host's own store.", "claims.withheld": "Steps marked WITHHELD are proven present and unchanged, at their place in the log; what they say is not in this copy.", "step.position": "Step {n} \xB7 {at}", "step.unnumbered": "A step this receipt cites", "step.line": "The receipt's line: {text}", "verify.tested": "Checked by {verifier}: {checks}. This page shows its answer; it did not re-check anything itself.", "verify.tested_here": "Checked in this browser by {verifier}: {checks}.", "verify.check_one": "{name} ({outcome})", "verify.checks_all": "{checks} (all {outcome})", "verify.self_reported": "Reported by {verifier}: {checks}. This view shows that report; it did not re-check anything itself.", "verify.reported": "Checked by {verifier}. This page shows its answer; it did not re-check anything itself.", "money.test": "Test money: this deal's payment was on a simulated rail. No real money moved.", "record.short": "{head}\u2026{tail}", "value.action.pay": "Pay", "value.action.commit": "Commit to the deal", "value.action.offer": "Make an offer", "value.action.share_contact": "Share contact details", "value.action_class.money.purchase": "Spend money on a purchase", "value.action_class.agreement.accept": "Accept an agreement", "value.action_class.marketplace.offer": "Make an offer in a marketplace", "value.action_class.disclosure.personal": "Share personal details", "value.action_class.external_commitment.other": "Another kind of commitment to an outside party", "value.result.pass": "Passed", "value.result.pause": "Paused to ask first", "value.disposition.do": "Go ahead", "value.disposition.ask": "Ask first", "value.approver.user": "The person, directly", "value.approver.human": "Another person", "value.approver.standing_intent": "The person's standing instructions to the agent", "value.approver.policy": "A policy", "value.choice.proceed": "Go ahead", "value.direction.out": "Money going out", "value.direction.in": "Money coming in", "value.rail.card": "Card", "value.rail.lightning": "Lightning", "value.rail.simulated": "Simulated (test money)", "value.judge.rules": "Rules", "value.rules.not_configured": "No rules checker was set for this check", "value.rules.evaluated": "Checked by the rules", "value.rules.not_evaluated": "The rules could not be checked", "value.rules.not_applicable": "No rules apply to this step", "value.result.deny": "Refused by the rules", "value.approver.agent_card": "The agent's card", "step.log": "seq {seq} \xB7 leaf {leaf} \xB7 {log}", "step.no_log": "no place in a log was supplied", "step.record": "Record", "step.type": "Recorded as", "step.key": "Signing key", "steps.summary": "The steps this was read from", "records.step": "Step", "records.kind": "Recorded as", "records.disclosure": "Disclosure", "records.log": "Place in the log", "records.id": "Record", "records.report": "the sealed report", "records.unknown": "not in this copy", "provenance.by": "Produced by {producers}.", "provenance.then": ", then ", "provenance.unrecorded": "a producer that did not record its version", "provenance.the_producer": "the producer", "wording.provenance": "This page's words: wording pack {id}, sha256 {sha}.", "fact.deal_type": "Deal type", "fact.allowed": "Allowed", "fact.item": "Item", "fact.quantity": "Quantity", "fact.price": "Price", "fact.expect_close_by": "Expected to close by", "fact.asked.item": "You asked for (item)", "fact.asked.item.report": "The owner asked for (item)", "fact.asked.quantity": "You asked for (quantity)", "fact.asked.quantity.report": "The owner asked for (quantity)", "fact.action": "Action", "fact.action_class": "Action class", "fact.amount": "Amount", "fact.authorized_max": "Most you allowed", "fact.authorized_max.report": "Most the owner allowed", "fact.material_fields_changed": "Material details changed", "fact.offer_fields_changed": "Offer details changed", "fact.result": "Check result", "fact.differences": "Differences found", "fact.judge": "Checked by", "fact.rules": "Rules", "fact.notes": "Notes", "fact.approver": "Approved by", "fact.choice": "Choice", "fact.direction": "Direction", "fact.rail": "Paid by", "fact.class": "Statement class", "fact.source_kind": "Said by", "receipt_page.witness.domain": " ({domain})", "receipt_page.witness.short": "the witness", "receipt_page.witness.short_start": "The witness", "rung.book_witnessed": "Time-stamped by {witness} at {at} ({utc}), as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.", "rung.book_witness_failed": "The verifier reported that your own book's witness time-stamp did not verify, so no time-stamp is shown. This page did not check it itself.", "rung.book_witness_withheld": "The verifier found no time-stamp for your own book from the witnesses it was given. That does not mean there is none. This page did not check it itself.", "rung.book_witnessed_not_listed": "Time-stamped by {witness} at {at} ({utc}), as the verifier reported on your own book. The directory entry for {witness} does not list it as independent of the parties. The witness's receipt is in your book, not in this file, so this page did not check it itself.", "rung.book_witness_failed_named": "The verifier reported that your own book's witness time-stamp from {witness} did not verify, so no time-stamp is shown. This page did not check it itself.", "rung.book_witness_withheld_named": "The verifier found no time-stamp for your own book from {witness}. That does not mean there is none. This page did not check it itself.", "rung.book_witness_failed_named_not_listed": "The verifier reported that your own book's witness time-stamp from {witness} did not verify, so no time-stamp is shown. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.", "rung.book_witness_withheld_named_not_listed": "The verifier found no time-stamp for your own book from {witness}. That does not mean there is none. The directory entry for {witness} does not list it as independent of the parties. This page did not check it itself.", "rung.unreported": "No witness result was reported to this page.", "l2.bundle_digest": "The verifier's report is for the bundle with digest", "fact.disposition": "Disposition", "bilateral.title": "Deal report: both parties' copies", "bilateral.title.one_sided": "Deal report: one party's copy", "deal.agree": "Both copies name one deal: {deal}.", "deal.one": "This copy is for deal {deal}.", "deal.mismatch": "The copies name different deals ({deals}). They are not shown as one deal, and neither is picked.", "deal.unnamed": "A copy names no deal, so the copies are not shown as one deal.", "party.heading": "{role} copy ({member})", "party.role_undeclared": "Undeclared", "parts.own": "Each copy is shown from its own records. What one copy leaves out is never filled in from the other.", "joins.heading": "How the two copies line up", "joins.none": "The composition declares no join between the copies.", "sides.case.both": "Stamped by both sides: both records are here, and the verifier found they agree.", "sides.case.one_sided": "Your receipt only: the other side's record is missing.", "sides.case.one_sided.shared": "One side's record only: the other side's record is missing.", "sides.case.limit": "Your receipt only: the other side's record is not shared. That is the limit they set on what they share, and it says nothing against the deal.", "sides.case.limit.shared": "One side's record only: the other side's record is not shared. That is the limit they set on what they share, and it says nothing against the deal.", "sides.case.not_agreed": "Not stamped by both: the two records do not show one agreement.", "sides.ours": "Your side \xB7 in your book", "sides.ours.shared": "The report owner's side \xB7 in their book", "sides.ours.page": "This node's side \xB7 in its book", "sides.theirs": "Their side \xB7 as received", "sides.half": "{role}'s side \xB7 as received", "sides.missing.heading": "Their side", "sides.missing.none": "No record. Nothing from their side is in this receipt.", "sides.missing.absence": "No record. Their side was asked on {start} and had not answered by {end}. The ask is on record.", "sides.missing.refusal.policy_declined": "Not shared. Their side was asked for its record, and on {date} signed a reply that its sharing policy does not allow it. This is a limit on what they share. They have not refused the deal.", "row.both": "stamped by both", "row.one_sided": "your receipt only", "row.one_sided.page": "this node's receipt only", "row.none": "no record", "row.cannot_check": "this browser can't check the receipt", "row.did_not_verify": "the receipt did not verify: do not rely on it", "row.cannot_check_pointer": "Open the bundle in the offline viewer (capsule-viewer) to check it; this page shows no verdict for it.", "row.cannot_check.report_rule": "This page can't check this receipt, so it shows nothing from it and no verdict.", "row.cannot_check.report_rule_pointer": "To check it, run `capsulectl deal verify --bundle <file>` on the receipt file. It needs the capsulectl-deal plugin.", "row.cannot_check.report_rule.row": "can't be checked here", "row.cannot_check.downgraded": "The receipt's text is not shown: this copy names no sealed report, so its text could not be checked.", "row.cannot_check.downgraded_verdict": "`capsulectl deal verify --bundle <file>` reports this copy as INVALID (sealed_report_not_named).", "row.cannot_check.downgraded.row": "receipt text not checked", "row.page.receipt": "Receipt: {label}", "row.page.records_tied": "{tied} of {total} records in the receipt are tied to a signed checkpoint.", "row.page.not_run.selection": "None of the bundle's checks failed, but one can't be run on this file: whether anything was left out, because the producer chose which records it holds.", "actions.heading": "Tell your agent:", "actions.dispute": "\u201CDispute this\u201D", "actions.send": "\u201CSend me this receipt\u201D", "actions.show_theirs": "\u201CShow me the other side's receipt\u201D", "actions.ask_again": "\u201CAsk their side again\u201D", "actions.ask": "\u201CAsk their side for their receipt\u201D", "join.line": "{basis}: declared {declared}; the verifier derived {derived}.", "join.basis.pre_agreed_identifier": "Pre-agreed identifier", "join.basis.shared_artifact_digest": "Shared artifact digest", "join.basis.issued_receipt": "Issued receipt", "join.basis.same_interval": "Same interval", "join.state.agree": "agree", "join.state.mismatch": "mismatch", "join.state.unjoined": "unjoined", "join.state.one_sided": "one-sided", "join.state.not_derivable": "not derivable", "join.result.join_state_mismatch": "What was declared is not what the verifier derived.", "corroboration.corroborating": "They agree, and their declared custody differs: corroborating, on declared custody only.", "corroboration.redundant": "They agree, but redundantly, not corroborating ({reasons}).", "l2.composition": "How the copies were put together, as the verifier checked it", "seller.title": "Sale receipt", "seller.depth.l1": "Why: what was authorised, said, offered, accepted and handed over", "seller.l0.item": "Sold", "seller.l0.amount": "Amount agreed", "seller.l0.payment": "Payment", "seller.l0.handover": "Handed over", "seller.payment.not_recorded": "Not recorded in this copy", "seller.handover.seller_observed": "By the seller's own record (not confirmed by the buyer or a carrier)", "seller.handover.none": "Not recorded", "seller.outcome.completed": "Closed: matches what was agreed", "seller.outcome.mismatch": "Closed: differs from what was agreed", "seller.outcome.not_selected": "Closed: not selected", "seller.outcome.open": "Open", "seller.fact.allowed_actions": "The agent may", "seller.fact.outcome_id": "Kind of deal", "seller.floor.committed": "The lowest price is sealed as a commitment. Its opening is in this copy; this page does not open it.", "seller.floor.withheld": "The lowest price is not in this copy.", "seller.floor.not_present": "No lowest price is sealed in this copy.", "seller.section.authorised.keep": "What you authorised", "seller.section.authorised.keep.report": "What the owner authorised", "seller.section.authorised.counterparty": "What the seller authorised their agent to do", "seller.section.authorised.adjudicator": "What the seller authorised their agent to do", "seller.section.represented.keep": "What your agent told this buyer", "seller.section.represented.keep.report": "What the owner's agent told this buyer", "seller.section.represented.counterparty": "What the seller's agent told you", "seller.section.represented.counterparty.report": "What the seller's agent told the buyer", "seller.section.represented.adjudicator": "What the seller's agent told the buyer", "seller.represented.none": "No statement to the buyer is recorded in this copy.", "seller.section.offers": "Offers, and which replaced which", "seller.offers.none": "No offer is disclosed in this copy.", "seller.offers.action": "Proposed", "seller.offers.amount": "Amount", "seller.offers.status": "Status", "seller.offers.note": "A later offer that names an earlier one replaces it; the earlier one can no longer be accepted.", "seller.offer.accepted": "accepted by the buyer", "seller.offer.superseded": "replaced by a later offer", "seller.offer.open": "not replaced", "seller.action.offer": "Offer", "seller.action.commit": "Commit", "seller.section.accepted.keep": "What the buyer accepted", "seller.section.accepted.counterparty": "What you accepted", "seller.section.accepted.counterparty.report": "What the buyer accepted", "seller.section.accepted.adjudicator": "What the buyer accepted", "seller.accepted.none": "No acceptance is recorded in this copy.", "seller.accepted.offer": "The acceptance names the offer at step", "seller.accepted.offer_not_here": "The acceptance names an offer that is not disclosed in this copy.", "seller.accepted.digest": "Digest of the exact offer accepted:", "seller.accepted.words": "The seller's agent recorded this acceptance as an observation. The buyer's words are sealed as a commitment and are not shown here.", "seller.section.payment": "Payment", "seller.payment.none": "This copy carries no payment record. Evidence the seller's agent recorded is listed with its source; this page does not read what it is about.", "seller.evidence.source": "Evidence from", "seller.evidence.verified": "marked verified", "seller.evidence.unverified": "not verified", "seller.evidence.withheld": "An evidence step is withheld from this copy.", "seller.section.handover": "Handover, and who says so", "seller.provenance.seller_observed": "The seller's own record:", "seller.provenance.seller_observed.recorded": "recorded (a claim by the seller)", "seller.provenance.seller_observed.withheld": "withheld from this copy", "seller.provenance.seller_observed.not_present": "not recorded", "seller.provenance.carrier": "A carrier's confirmation:", "seller.provenance.carrier.not_present": "none in this copy", "seller.provenance.buyer_confirmed": "The buyer's confirmation:", "seller.provenance.buyer_confirmed.not_present": "none in this copy (only the buyer's own records can carry it)", "seller.delivered.item": "Handed over (item)", "seller.delivered.quantity": "Handed over (quantity)", "seller.delivered.price": "At the price", "seller.handover.note": "A handover recorded by the seller alone shows what the seller says was handed over, not that the buyer received it.", "seller.address.committed": "An address was given. Its record carries the field's class and a commitment to the value, not the value.", "seller.address.withheld": "The address given is not in this copy.", "seller.address.not_present": "No address is recorded as given in this copy.", "seller.section.given.keep": "What your agent gave this buyer", "seller.section.given.keep.report": "What the owner's agent gave this buyer", "seller.section.given.counterparty": "What the seller's agent gave you", "seller.section.given.counterparty.report": "What the seller's agent gave the buyer", "seller.section.given.adjudicator": "What the seller's agent gave the buyer", "seller.section.obligations": "Open obligations", "seller.obligations.none": "No open obligation is recorded in this copy.", "seller.not_selected": "The seller closed this thread without a sale to this buyer. Nothing was committed or handed over in it.", "seller.threads": "This copy covers one buyer's thread. Other buyers' threads of the same sale are not in it.", "seller.claims.handover": "It does not show that the buyer received anything: a handover recorded by the seller is the seller's claim.", "seller.section.chain": "Offers and what they replaced", "seller.chain.digest": "Record digest", "seller.chain.supersedes": "Replaces step", "seller.chain.superseded_by": "Replaced by step", "seller.section.commitments": "Commitments the disclosed records seal", "seller.commitment.field": "Field", "seller.commitment.value": "Commitment", "seller.commitment.state": "Opening", "seller.commitment.opened": "opened on this page", "seller.commitment.sealed": "not opened on this page", "seller.section.legs": "Settlement legs", "seller.leg.name": "Leg", "seller.leg.state": "In this copy", "seller.leg.agreement": "Agreement", "seller.leg.payment": "Payment", "seller.leg.handover": "Handover", "seller.leg.recorded": "recorded", "seller.leg.none": "not recorded", "seller.section.keys": "Signing keys", "seller.asked.opened": "\u2713 These are the seller's exact words, sealed when the sale opened.", "seller.asked.committed": "The seller's words are sealed as a commitment, and their opening is not in this copy, so they are not checked here.", "seller.asked.mismatch": "The seller's words could not be checked against the sealed record.", "seller.asked.withheld": "The seller's words are withheld from this copy.", "seller.asked.not_present": "The sale's opening step is not in this copy.", "seller.fact.asked.item": "To sell (item)", "seller.fact.asked.quantity": "To sell (quantity)", "seller.fact.item": "Item", "seller.fact.price": "Asking price", "seller.shared.counterparty": "A shared copy for the buyer. What it leaves out is listed under Why.", "seller.shared.adjudicator": "A shared copy for an adjudicator. What it leaves out is listed under Why.", "seller.section.left_out": "What this copy leaves out", "class.address": "address", "class.credential": "login", "class.email": "email", "class.home_address": "home address", "class.id_document": "ID document", "class.name": "name", "class.other_contact": "contact details", "class.payment_card": "payment card", "class.phone": "phone", "class.pickup_area": "pickup area", "class.pickup_location": "pickup location", "class.verification_code": "verification code", "section.journey": "How it went", "journey_by.user": "You", "journey_by.user.report": "Owner", "journey_by.agent": "Your agent", "journey_by.agent.report": "Owner's agent", "journey_by.other": "The other side", "journey_by.unknown": "Someone", "journey_note": "Who moved, and each row's names, items and amounts, come from the report sealed in this file; open a row to see the step it came from. The rest of the wording comes from this page and is not sealed.", "journey.agent.act.cancel": "Cancelled", "journey.agent.act.commit": "Booked", "journey.agent.act.offer": "Made an offer", "journey.agent.act.other": "Done", "journey.agent.act.pay": "Paid {amount}", "journey.agent.act.pay.no_amount": "Paid", "journey.agent.act.pay.within": "Paid {amount} within your {limit} limit", "journey.agent.act.pay.within.report": "Paid {amount} within the owner's {limit} limit", "journey.agent.act.sign": "Signed", "journey.agent.asked_seller": "Asked the seller", "journey.agent.checked": "Checked", "journey.agent.chose": "Chose for you", "journey.agent.chose.report": "Chose for the owner", "journey.agent.chose.item": "Chose {item} for you", "journey.agent.chose.item.report": "Chose {item} for the owner", "journey.agent.couldnt": "Couldn't ({reason})", "journey.agent.couldnt.who": "Couldn't ({who} {reason})", "journey.agent.options": "Showed you {count} options", "journey.agent.options.report": "Showed the owner {count} options", "journey.agent.paused": "Waited for your OK", "journey.agent.paused.report": "Waited for the owner's OK", "journey.agent.recommended": "Recommended", "journey.agent.searched": "Searched", "journey.agent.told": "Told {who} your {classes}", "journey.agent.told.report": "Told {who} the owner's {classes}", "journey.other.changed": "Seller changed", "journey.other.said": "Seller said", "journey.reason.blocked": "blocked", "journey.reason.cannot_ship_here": "can't ship here", "journey.reason.out_of_stock": "out of stock", "journey.reason.payment_declined": "payment declined", "journey.reason.sign_in_required": "sign-in", "journey.reason.site_error": "site error", "journey.user.approved.commit": "OK'd agreeing to {amount}", "journey.user.approved.offer": "OK'd offering {amount}", "journey.user.approved.other": "OK'd it", "journey.user.approved.pay": "OK'd paying {amount}", "journey.user.approved.share_contact": "OK'd sharing your {classes}", "journey.user.approved.share_contact.report": "OK'd sharing the owner's {classes}", "journey.user.asked": "Asked", "journey.user.called_off": "Called off", "journey.user.changed": "Changed what you asked", "journey.user.changed.report": "Changed what the owner asked", "journey.user.declined.commit": "Said no to agreeing to {amount}", "journey.user.declined.offer": "Said no to offering {amount}", "journey.user.declined.other": "Said no", "journey.user.declined.pay": "Said no to paying {amount}", "journey.user.declined.share_contact": "Said no to sharing your {classes}", "journey.user.declined.share_contact.report": "Said no to sharing the owner's {classes}", "journey.user.narrowed": "Narrowed", "journey.user.picked": "Picked", "journey.user.raised": "Raised", "journey.user.switched": "Switched to {who}", "journey.user.switched.item": "Switched to {item}", "deal.title": "Receipt report", "deal.depth.l1": "Terms: what each term stands at", "deal.state.started": "Started", "deal.state.awaiting_agreement": "Awaiting agreement", "deal.state.not_started": "Not started", "deal.agreement.state.started": "in place", "deal.agreement.state.awaiting_agreement": "not in place yet", "deal.agreement.state.not_started": "not started", "deal.report.scope": "A report that passes the check shows who signed it and which deal it covers. It does not show that each term's status is correct. It is the holder's own record of the deal.", "deal.settled": "Settled: every term has both sides saying the same, is uncontested, or is ruled with its remedy made, as the holder computed it.", "deal.start.by": "Started by: {by}.", "deal.start.by.offerer_in_time": "the offerer, in time", "deal.start.by.acceptor_named": "the acceptor, as named", "deal.start.by.first_act": "the first act", "deal.local": "Holder's time only: this result rests on a record with no time from a named witness, so when it happened is the holder's own word.", "deal.rows.not_started": "Nothing is agreed yet, so there are no terms to show.", "deal.rows.withheld": "The holder has not shared each term's status with this reader.", "deal.rows.none": "The agreement lists no terms.", "deal.rows.note": "Each status is the one the holder computed. This page shows it and does not compute it.", "deal.rows.note.shown": "Each status is the one the holder's own tools worked out. Where this copy's records show more (a payment recorded as settled, or a side that has already said how it went), the page says that instead.", "deal.as_of": "As the holder computed it at {at}. This is not a time any witness attests.", "deal.as_of.own": "Your copy's own reading at {at}.", "deal.no_time": "no time", "deal.date.not_set": "not set", "deal.section.rows": "Terms", "deal.section.basis": "The records each term's status rests on", "deal.section.rests": "What this report rests on", "deal.col.row": "Term", "deal.col.owed_by": "Owed by", "deal.col.status": "Status", "deal.col.due": "Due", "deal.col.window_end": "Contest window ends", "deal.col.detail": "Detail", "deal.col.record": "Record", "deal.col.side": "Side", "deal.col.time": "Time", "deal.basis.none": "No record is listed for any term.", "deal.status.not_reached": "Not reached", "deal.status.not_due": "Not due", "deal.status.payment_recorded": "Payment recorded", "deal.status.waiting_for_you": "Waiting for you", "deal.status.waiting_for_holder": "Waiting for the holder", "deal.status.both_said": "Both sides have said", "deal.status.no_statement": "No statement", "deal.status.waiting": "Waiting for the other side", "deal.status.uncontested": "Uncontested", "deal.status.agreed_so_far": "Both say the same so far", "deal.status.agreed": "Both say the same", "deal.status.in_disagreement": "Statements differ", "deal.status.in_dispute": "In dispute", "deal.status.ruled": "Ruled", "deal.value.met": "met", "deal.value.not_met": "not met", "deal.remedy.none": "none ordered", "deal.remedy.due": "due", "deal.remedy.made": "recorded as made", "deal.remedy.not_honoured": "not honoured", "deal.remedy.not_counted": "a payment, ordered by the ruling; not checked yet", "deal.row.remedy_made": "The owing side has recorded making it (not checked).", "deal.check.passed": "passed", "deal.check.failed": "failed", "deal.check.not_run": "not run", "deal.check.not_recomputed": "not recomputed", "deal.row.value": "Statement: {value}", "deal.row.remedy": "Remedy: {remedy}", "deal.row.ruling": "Ruling: {value}, against the {side}", "deal.row.check": "Payment check: {check}", "deal.pack_digest": "The terms pack the agreement cites, by digest:", "deal.rests.own": "The holder's own log held {size} records.", "deal.rests.counterparty": "The other side's log was counted to {counted} records.", "deal.rests.fork": "The other side's log forks at record {at}.", "deal.rests.layer": "The other side keeps its own record of this deal.", "deal.rests.no_layer": "The other side does not keep its own record of this deal.", "deal.rests.witnesses": "Witnesses the agreement names: {count}.", "deal.named_witness.yes": "yes", "deal.named_witness.no": "no", "deal.col.named_witness": "Time from a named witness", "deal.row.ruling.bare": "Ruling: {value}", "deal.side.buyer": "buyer", "deal.side.seller": "seller", "deal.section.legs": "Payment records the terms' statuses rest on", "deal.col.leg_side": "Side, as the report names it", "deal.col.leg": "Leg", "deal.col.leg_status": "Status as recorded", "deal.col.amount": "Amounts as recorded", "deal.col.observed": "Observed at (as recorded)", "deal.col.payment_ref": "Payment reference", "deal.legs.note": "Each line is a payment record a term relies on, shown as the record states it. This page does not check who signed each record, does not match the legs and does not judge the payment; the payment check above is the only verdict.", "deal.col.sealer": "Sealer, as recorded", "deal.legs.note.withheld": "This copy withholds the terms, so these payment records are not tied to a term. They are the records the report's holder says its terms rest on, shown as each states it. This page does not check who signed them and does not judge the payment.", "deal.legs.none.withheld": "This copy withholds the terms. Among the records the report's holder says they rest on, there is no payment record.", "deal.legs.none": "No payment record is among the records the terms' statuses rest on.", "deal.legs.why.statements": "These terms rest only on what the sides say, not on a payment record, so this section shows none.", "deal.legs.why.mixed": "These terms rest on what the sides say and on other deal records. None is a payment record, so this section shows none.", "deal.legs.why.other": "These terms rest on deal records, none of them a payment record, so this section shows none.", "deal.legs.why.no_records": "No term's status rests on any record yet, so this section has no payment record to show.", "deal.state.terms": "Terms: {tally}", "deal.state.terms.count": "{status} ({count} of {total})", "deal.term.paid_as_agreed": "Payment as agreed", "deal.term.delivered": "Delivery", "deal.term.as_described": "Item as described", "deal.named_witness.report.own": "yes, as your report states it", "settlement.lightning.proof": "Payment: settled on Lightning; this page checked its proof against its invoice.", "settlement.lightning.failed": "Payment: recorded as settled on Lightning, but its proof did not match its invoice when this page checked it.", "settlement.lightning.sealed": "Payment: recorded as settled on Lightning; its proof is sealed in this file, so this page can't check it.", "settlement.lightning.withheld": "Payment: recorded as settled on Lightning; this copy does not show its proof.", "settlement.lightning.partial": "Payment: recorded as settled on Lightning; this file carries a proof for only some of its payments, so this page checked none of them.", "settlement.lightning.final": "Payment: the payee's wallet reported it final on Lightning; this file carries no proof to check.", "settlement.x402": "Payment: recorded as settled on x402; this page does not check the on-chain record.", "settlement.other": "Payment: recorded as settled; this page can't check payments on this rail.", "settlement.missing": "Payment: a {rail} payment; no settlement record is in this file.", "settlement.card": "Payment: a card payment; the card processor's report is not in this file.", "settlement.size": " Size: {band}.", "size.between": "{low} \u2013 {high}", "size.under": "under {amount}", "size.range": "{low} to under {high} {currency}", "deal.surface.title": "Deal receipt", "deal.surface.title.buyer": "Order receipt", "deal.surface.title.seller": "Sale receipt", "deal.surface.tag.private": "Your private copy", "deal.surface.tag.shared": "Shared copy", "deal.surface.download": "Download proof file", "deal.top.failed": "This record can't be trusted", "deal.failed.changed": "A step was changed after it was sealed.", "deal.failed.missing": "A step is missing from the log.", "deal.failed.unclear": "The steps don't line up: one may be missing or changed.", "deal.failed.half.seller": "The seller's signed agreement didn't verify.", "deal.failed.half.buyer": "The buyer's signed agreement didn't verify.", "deal.failed.half.other": "The other side's signed agreement didn't verify.", "deal.failed.witness": "The witness time stamp didn't verify.", "deal.failed.other": "The verifier did not pass this file.", "deal.failed.next": "Ask for the file again and open it here.", "deal.card.payment.failed": "As recorded, not trusted", "deal.top.settled": "Settled, as your records show", "deal.top.settled.report": "Settled, as the holder's records show", "deal.top.settled.seller": "Sale settled, as your records show", "deal.top.settled.seller.report": "Sale settled, as the holder's records show", "deal.top.ruled_not_met": "Ruled: {term} not met", "deal.top.remedied": "Settled after a remedy: {term} not met, remedy made", "deal.top.none_due": "Settled: no term came due", "deal.top.paid_waiting": "Payment recorded. Waiting for the seller to say it too", "deal.top.paid_waiting.seller": "Payment recorded as received. Waiting for the buyer to say it too", "deal.top.waiting": "Waiting for the seller to say it too", "deal.top.waiting.seller": "Waiting for the buyer to say it too", "deal.top.holder_said": "You've said how it went. Waiting for the seller to say.", "deal.top.holder_said.seller": "You've said how it went. Waiting for the buyer to say.", "deal.top.holder_said.report": "The holder has said how it went. Waiting for the other side to say.", "deal.top.paid_holder_said": "Payment recorded. You've said how it went; waiting for the seller to say.", "deal.top.paid_holder_said.seller": "Payment recorded as received. You've said how it went; waiting for the buyer to say.", "deal.top.paid_holder_said.report": "Payment recorded. The holder has said how it went; waiting for the other side to say.", "deal.top.other_said": "The seller has said how it went. Waiting for you to say.", "deal.top.other_said.seller": "The buyer has said how it went. Waiting for you to say.", "deal.top.other_said.report": "The other side has said how it went. Waiting for the holder to say.", "deal.top.paid_other_said": "Payment recorded. The seller has said how it went; waiting for you to say.", "deal.top.paid_other_said.seller": "Payment recorded as received. The buyer has said how it went; waiting for you to say.", "deal.top.paid_other_said.report": "Payment recorded. The other side has said how it went; waiting for the holder to say.", "deal.top.paid_none_said": "Payment recorded. Neither side has said yet whether the other terms were met.", "deal.top.paid_only": "Payment recorded", "deal.top.paid_only.seller": "Payment recorded as received", "deal.top.other_not_met": "The seller said {term} was not met. You can raise a problem until {until}.", "deal.top.other_not_met.seller": "The buyer said {term} was not met. You can raise a problem until {until}.", "deal.top.other_not_met.report": "The other side said {term} was not met. Either side can raise a problem until {until}.", "deal.top.other_not_met.nodate": "The seller said {term} was not met.", "deal.top.other_not_met.nodate.seller": "The buyer said {term} was not met.", "deal.top.other_not_met.nodate.report": "The other side said {term} was not met.", "deal.top.going": "Going as agreed so far", "deal.top.going.sub": "Both sides said {terms} were met. Either side can raise a problem until {until}.", "deal.top.going.sub.one": "Both sides said {terms} was met. Either side can raise a problem until {until}.", "deal.top.going.sub.nodate": "Both sides said {terms} were met. Either side can raise a problem.", "deal.top.going.sub.one.nodate": "Both sides said {terms} was met. Either side can raise a problem.", "deal.top.open": "Still open: each step is below", "deal.top.in_dispute": "In dispute before the adjudicator", "deal.top.in_disagreement": "The two sides' statements differ", "deal.top.state.awaiting_agreement": "Awaiting agreement", "deal.top.state.not_started": "Not started", "deal.seal.done": "Done: recorded as settled", "deal.seal.not_as_agreed": "Didn't go as agreed", "deal.seal.waiting": "Waiting", "deal.top.ruled.line.count.named": "{name}'s own record says it delivered {count}. The ruling records that. It doesn't move money.", "deal.top.ruled.line.count": "The seller's own record says it delivered {count}. The ruling records that. It doesn't move money.", "deal.top.ruled.line.named": "{name}'s own record says {term} was not met. The ruling records that. It doesn't move money.", "deal.top.ruled.line": "The seller's own record says {term} was not met. The ruling records that. It doesn't move money.", "deal.seal.short": "Intact, not true: the seal says the records are unchanged, not that what they say is true.", "deal.card.status.done": "Settled", "deal.card.status.ruled_not_met": "Ruled not met", "deal.card.status.ruled_met": "Ruled met", "deal.stamp.reported": "Reported, not checked here", "deal.stamp.both_sides": "Both sides signed", "deal.stamp.both_sides.filled": "The other side's signed agreement is in this copy, as the verifier reported. It covers the agreement, not its outcome.", "deal.stamp.both_sides.open": "No signed agreement from the other side in this copy", "deal.stamp.both_sides.not_checked": "Not checked here", "deal.stamp.both_sides.failed": "Didn't verify", "deal.stamp.time_stamped": "Witnessed", "deal.stamp.time_stamped.filled": "{witness} \xB7 {at}, checked by your verifier", "deal.stamp.time_stamped.open": "Not time-stamped yet", "deal.stamp.time_stamped.not_checked": "Not checked here", "deal.stamp.time_stamped.failed": "Didn't verify", "deal.stamp.countersigned": "Countersigned", "deal.stamp.countersigned.open": "Not countersigned", "deal.stamp.countersigned.not_checked": "Not checked here", "deal.steps.lede": "{count} sealed steps in this copy. Tap a step to see the words that were sealed.", "deal.steps.none": "This copy carries no sealed steps.", "deal.steps.count": "{count} steps", "deal.steps.count.one": "1 step", "deal.trust.fold.reported": "\u25D0 {n} reported by your verifier", "deal.step.withheld": "A sealed step whose contents are not in this copy", "deal.step.agree": "Deal agreed", "deal.step.settle.payer": "Payment recorded as settled: {amount}", "deal.step.settle.payee": "Payment recorded as received: {amount}", "deal.step.statement": "You said: {said}", "deal.step.statement.report": "The holder said: {said}", "deal.step.other": "A {kind} record", "deal.drawer.time": "When", "deal.drawer.leg": "Payment", "deal.drawer.payment_ref": "Payment reference", "deal.drawer.role": "Side", "deal.drawer.record": "Record ID", "deal.drawer.seq": "log entry {seq}", "deal.drawer.leaf": "checkpoint position {leaf}", "deal.section.proof": "Is this record intact?", "deal.proof.lede.passed": "The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself.", "deal.proof.lede.partial": "The verifier passed every test it ran when this page was made; a test marked \u25CB was not checked here. The page shows its answer; it did not re-check by itself.", "deal.proof.lede.passed.here": "The verifier passed every test when this page was made. A \u2713 is a test this page ran itself too; a \u25D0 is the verifier's answer alone.", "deal.proof.lede.passed.here.own": "Every test passed when this page was made. A \u2713 is a test this page or your verifier checked; a \u25D0 is one someone else reported.", "deal.proof.lede.partial.here.own": "Every test that ran passed when this page was made; a test marked \u25CB was not checked here. A \u2713 is a test this page or your verifier checked; a \u25D0 is one someone else reported.", "deal.proof.lede.partial.here": "The verifier passed every test it ran when this page was made; a test marked \u25CB was not checked here. A \u2713 is a test this page ran itself too; a \u25D0 is the verifier's answer alone.", "deal.proof.lede.failed": "No. The verifier reported a test that failed.", "deal.proof.lede.none": "This page was not given the verifier's answer for each test. Download the proof file and check it yourself. How: under For checkers.", "deal.proof.producer_signatures": "Each step is signed by the key that made it", "deal.proof.interval_coverage": "No step missing from first to last", "deal.proof.graph_closure": "Each step links to the one before", "deal.proof.per_record_membership": "Every step is in this deal's log", "deal.proof.checkpoint": "The log's summary adds up", "deal.proof.witness.filled": "Witness time stamp: {witness} at {at}, as the verifier reported on your own book", "deal.proof.witness.open": "Witness time stamp: not checked here: this copy carries no witness time-stamp", "deal.proof.witness.not_checked": "Witness time stamp: not checked here", "deal.proof.witness.failed": "Witness time stamp: didn't verify", "deal.proof.witness.note": "No History card of yours is attached to this copy, so no witness time stamp from one is shown.", "deal.proof.witness.card": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with {command} and open the file it writes in this viewer, because this page cannot attach one.", "deal.proof.witness.card.command": "capsulectl deal standard-history card --out history-card.json", "deal.proof.witness.note.report": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown.", "deal.proof.status.pass": "passed", "deal.proof.status.fail": "failed", "deal.proof.status.withheld": "not checked here: the verifier did not run this test on this copy", "deal.check.tool": "The verifier is capsulectl verify, the command that checks this file.", "deal.check.title": "Check it yourself", "deal.check.no_command": "Download the proof file and run capsulectl deal verify --bundle on it.", "deal.check.expect": "Expect: {verdict}, proof fingerprint {fingerprint} (a new report of the same deal is a new file with a new code; adding a countersignature does not change it).", "deal.check.expect.verdict": "VALID", "deal.check.download.command": "capsulectl deal verify --bundle {file}", "deal.sep.list": "; ", "deal.sep.dot": " \xB7 ", "deal.sep.unit": " \xB7\xA0", "deal.sep.comma": ", ", "deal.dash": "-", "deal.term_value": "{term}: {value}", "deal.problem.ruled": "{term}: ruled not met, against the {side}", "deal.problem.ruled.bare": "{term}: ruled not met", "deal.not_proven.true": "That what the agents said was true. Only that it wasn't changed after sealing.", "deal.not_proven.who": "Who made the records. The signing key is on your agent's machine.", "deal.not_proven.who.report": "Who made the records. The signing key is on the holder's agent's machine.", "deal.not_proven.goods": "That the goods shipped or arrived.", "deal.closing.paid": "The payment is recorded as {status}; this page checks no payment proof.", "deal.not_proven.outside": "Anything outside this deal.", "deal.section.else": "What else is in this receipt", "deal.else.problems": "Problems spotted", "deal.else.problems.none": "None", "deal.else.whose": "Whose records these are", "deal.else.whose.text": "Only your side's records are here. The seller keeps its own copy, signed by them.", "deal.else.whose.text.report": "Only the holder's side's records are here.", "deal.else.whose.text.seller": "Only your side's records are here. The buyer keeps its own copy, signed by them.", "deal.else.half": "The other side's agreement", "deal.half.open": "Open the other side's agreement", "deal.half.back": "Back to the receipt", "deal.else.half.text": "This copy carries the seller's signed agreement, which the verifier checked. It covers their agreement only, not anything after it.", "deal.else.half.text.seller": "This copy carries the buyer's signed agreement, which the verifier checked. It covers their agreement only, not anything after it.", "deal.footer.times": "Times are in your time zone.", "deal.footer.private": "This file is your private copy: to show this deal to someone, send them the copy made for them.", "deal.footer.shared": "This is a shared copy of the holder's records.", "deal.footer.after": "Records sealed after {at} are not in this receipt.", "deal.depth.l1.checkers": "For checkers: every sealed record", "deal.depth.l2.technical": "Technical details", "deal.section.rungs": "What this copy carries", "deal.col.step": "Step", "deal.col.what": "What", "deal.col.kind": "Kind", "deal.col.place": "Place in the log (entry \xB7 checkpoint position)", "deal.col.shown": "Shown", "deal.inventory.shown": "Shown", "deal.inventory.withheld": "Withheld", "deal.inventory.log": "Log", "deal.inventory.fingerprint": "Proof fingerprint", "deal.inventory.profile": "Profile checked against", "deal.inventory.producer": "Producer version", "deal.inventory.not_recorded": "not recorded", "deal.inventory.pack": "Wording pack", "deal.step.perform": "Recorded as done: {act}", "deal.step.perform.counted": "Shipped {count}, said {term} was not met", "deal.step.perform.not_met": "Said {term} was not met", "deal.else.whose.text.seller.report": "Only the holder's side's records are here.", "deal.else.half.text.report": "This copy carries the other side's signed agreement, which the verifier checked. It covers their agreement only, not anything after it.", "deal.card.payment.status": "Recorded as {status}", "deal.card.payment.several": "{count} payment records; see the steps", "deal.step.settle.status": "Payment recorded as {status}: {amount}", "deal.step.settle.refund": "Refund recorded as {status}: {amount}", "deal.agreement.state": "Agreement: {state}", "deal.step.statement.other": "The other side said: {said}", "deal.step.names.ruling": "You recorded that the ruling on {term} reached you", "deal.step.names.ruling.report": "The holder recorded that the ruling on {term} reached them", "deal.step.names.ruling.other": "The other side recorded that the ruling on {term} reached them", "deal.step.names.ruling.unread": "You recorded that a ruling reached you; this copy does not carry it", "deal.step.names.ruling.unread.report": "The holder recorded that a ruling reached them; this copy does not carry it", "deal.step.names.ruling.unread.other": "The other side recorded that a ruling reached them; this copy does not carry it", "deal.step.names.cancellation": "You recorded that the deal's cancellation reached you", "deal.step.names.cancellation.report": "The holder recorded that the deal's cancellation reached them", "deal.step.names.cancellation.other": "The other side recorded that the deal's cancellation reached them", "deal.step.dispute.dispute": "You disputed {term}", "deal.step.dispute.withdrawal": "You withdrew the dispute on {term}", "deal.step.dispute.challenge": "You challenged a ruling", "deal.step.dispute.other": "A {kind} record", "deal.step.dispute.dispute.report": "The holder disputed {term}", "deal.step.dispute.dispute.other": "The other side disputed {term}", "deal.step.dispute.withdrawal.report": "The holder withdrew the dispute on {term}", "deal.step.dispute.withdrawal.other": "The other side withdrew the dispute on {term}", "deal.step.dispute.challenge.report": "The holder challenged a ruling", "deal.step.dispute.challenge.other": "The other side challenged a ruling", "deal.step.kind.ruling": "A ruling whose term this copy does not carry", "deal.step.statement.empty": "A statement whose terms this copy does not carry", "deal.step.said": "You said {said}", "deal.step.said.report": "The holder said {said}", "deal.step.said.other": "Said {said}", "deal.step.said.adjudicator.buyer": "The buyer said {said}", "deal.step.said.adjudicator.seller": "The seller said {said}", "deal.said.met.one": "{terms} was met", "deal.said.met.many": "{terms} were met", "deal.said.not_met.one": "{terms} was not met", "deal.said.not_met.many": "{terms} were not met", "deal.sep.and": " and ", "deal.value.unread": "not in this copy", "deal.book.holder.report": "the holder's book", "deal.step.ruling": "Ruling on {term}: {value}", "deal.step.ruling.final": "Final ruling on {term}: {value}", "deal.step.ruling.against": "Ruling on {term}: {value}, against the {side}", "deal.step.ruling.against.final": "Final ruling on {term}: {value}, against the {side}", "deal.drawer.book": "Recorded in", "deal.book.holder": "your book", "deal.book.other": "the other side's book", "deal.book.adjudicator": "the adjudicator's book", "deal.drawer.term": "Term", "deal.drawer.forum": "Forum", "deal.drawer.adjudicator": "Adjudicator key", "deal.drawer.ruling": "Ruled", "deal.drawer.against": "Against", "deal.drawer.against.none": "neither side", "deal.drawer.final": "Final", "deal.drawer.final.yes": "yes", "deal.drawer.final.no": "no", "deal.drawer.remedy": "Remedy ordered", "deal.drawer.names.ruling": "Ruling received", "deal.drawer.names.cancellation": "Cancellation received", "deal.drawer.names.unread": "not in this copy", "deal.drawer.cites_statement": "Statement it cites", "deal.drawer.cites_statement.unread": "not in this copy", "deal.rung.unwitnessed": "No witness time stamp: this copy carries no witness receipt.", "deal.countersign.none": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature.", "deal.section.book_records": "Other records in this file", "deal.book_records.lede": "Records this file carries beside the deal's own, such as the ruling, shown as they were recorded.", "deal.book_records.lede.shared": "Records this file carries beside the deal's own, such as the ruling, shown as they were recorded. Their times are left out of this copy.", "deal.check.page": "On this page's own file, as capsulectl gave it:", "deal.check.download": "On the downloaded proof file:", "deal.stamp.countersigned.filled": "{signer} signed this record too \xB7 {at}, by their clock", "deal.stamp.countersigned.filled_copy": "Countersigned by {signer} at {at}, through record {k} of {n}.", "deal.stamp.countersigned.partial_copy": "Countersigned by {signer} at {at}, through record {k} of {n} only.", "deal.stamp.countersigned.partial_copy_not_listed": "Countersigned by {signer} at {at}, through record {k} of {n} only. Its directory entry does not list it as independent of the parties.", "deal.stamp.countersigned.filled_copy_not_listed": "Countersigned by {signer} at {at}, through record {k} of {n}. Its directory entry does not list it as independent of the parties.", "deal.stamp.countersigned.failed": "Didn't verify", "deal.stamp.countersigned.self": "Signed by the producer only, not by another party", "deal.stamp.countersigned.unresolved": "Signed by an unlisted signer", "deal.else.problems.withheld": "Not shown: each term's status is withheld from this reader", "deal.card.payment.settled": "Recorded as settled", "deal.card.payment.received": "Recorded as received", "deal.steps.lede.one": "1 sealed step in this copy. Tap it to see the words that were sealed.", "deal.happened.title": "What happened", "deal.happened.book.mine": "Your book", "deal.happened.book.other": "The seller's book", "deal.happened.book.other.seller": "The buyer's book", "deal.happened.book.other.report": "The other side's book", "deal.happened.book.other.named": "{name}'s book", "deal.happened.chip.mine": "{n} records \xB7 your key {key}", "deal.happened.chip.mine.one": "1 record \xB7 your key {key}", "deal.happened.chip.other": "{n} of its {total} records are in your copy \xB7 key {key}", "deal.happened.chip.other.one": "{n} of its {total} records is in your copy \xB7 key {key}", "deal.happened.chip.other.nototal": "{n} records are in your copy \xB7 key {key}", "deal.who.holder.buyer": "You (buyer)", "deal.who.holder.seller": "You (seller)", "deal.who.holder": "You", "deal.who.holder.report": "The holder", "deal.who.other.named": "{name} (seller)", "deal.who.other.seller": "The buyer", "deal.who.other.buyer": "The seller", "deal.who.other.report": "The other side", "deal.who.adjudicator": "The adjudicator", "deal.who.role.buyer": "The buyer", "deal.who.role.seller": "The seller", "deal.top.all.not_due": "Nothing is due yet", "deal.top.all.not_reached": "No term has come due", "deal.top.all.no_statement": "No one has said yet whether the terms were met", "deal.top.all.agreed_so_far": "Both sides say the same so far; still open to dispute", "deal.top.all.agreed": "Both sides say the same", "deal.top.all.uncontested": "One side has said, and the other has not contested it so far", "counterparty.with": "With {who}, as this page checked against what the deal sealed for them.", "counterparty.unchecked": "Part of who this deal was with could not be checked against what the deal sealed, so this page does not show it.", "accepted.words": "Their words accepting the offer, checked in this page against what was sealed: \u201C{text}\u201D", "accepted.unchecked": "Their words accepting the offer could not be checked against what was sealed, so this page does not show them.", "after_yes.passed": "Each act came after {who} yes: passed, recomputed in this page from the order of this log.", "after_yes.failed.unapproved": "Each act came after {who} yes: failed; {act} was taken without {who} yes.", "after_yes.failed.order": "Each act came after {who} yes: failed; {act} does not follow its approval in this log.", "after_yes.missing": "Each act came after {who} yes: missing; the approval for {act} is not in this copy.", "after_yes.withheld": "Each act came after {who} yes: not checked; steps are withheld from this copy.", "after_yes.unplaced": "Each act came after {who} yes: not checked; this copy's steps are not placed in a book's log, so their order can't be checked.", "after_yes.approvers": " How each was approved, as recorded: {list}.", "after_yes.approver.user": "{who} yes is in {their} words, recorded by {their} agent", "after_yes.approver.standing_intent": "approved under {who} standing limits, recorded by {their} agent", "after_yes.approver.agent_card": "answered on a card {who} agent showed, recorded by {their} agent", "after_yes.approver.task_authority": "allowed by the task {giver} gave {their} agent, recorded by {their} agent", "after_yes.act.named": "the {action} step", "after_yes.act.unnamed": "a step", "after_yes.who.own": "your", "after_yes.who.shared": "the holder's", "after_yes.their.own": "your", "after_yes.their.shared": "their", "after_yes.giver.own": "you", "after_yes.giver.shared": "the holder", "section.authority": "Authority, as the holder's report states it", "authority.sealed": "For each act, what it relied on, in the order the holder's sealed report lists it. This page shows it as sealed and does not check it.", "authority.uncovered": "The holder's report says this act was not covered by what it relied on.", "title.deal": " \xB7 {deal}", "seller.payment.settled.proof": "Settled on Lightning; this page checked its proof against its invoice", "seller.payment.settled.failed": "Recorded as settled on Lightning, but its proof did not match its invoice when this page checked it", "seller.payment.settled.sealed": "Recorded as settled on Lightning; its proof is sealed in this file, so this page can't check it", "seller.payment.settled.withheld": "Recorded as settled on Lightning; this copy does not show its proof", "seller.payment.settled.partial": "Recorded as settled on Lightning; this file carries a proof for only some of its payments, so this page checked none of them", "seller.payment.settled.final": "The payee's wallet reported it final on Lightning; this file carries no proof to check", "seller.payment.settled.x402": "Recorded as settled on x402; this page does not check the on-chain record", "seller.payment.settled.other": "Recorded as settled; this page can't check payments on this rail", "seller.payment.recorded": "This copy carries a payment record: the payment line at the top says how it settled and what this page checked. Evidence the seller's agent recorded is listed with its source; this page does not check what it says.", "referee.named": "The referee this side named, as its sealed report states it: {referee}. This page does not check that the other side named the same one, or that the name belongs to any particular person.", "countersign.reported.resolved": "Countersigned by {name}, a signer listed in the directory the verifier was given ({directory}): it signed this bundle's digest, which covers its records but not the countersignatures beside them{checks}. It vouches only as far as you trust that directory. The verifier reported this; this page did not check it itself.", "countersign.reported.checks": ", with its own results ({checks})", "countersign.reported.not_independent": "Not independent: the verifier reported a countersignature by the producer's own key. A self-countersignature is not a check by anyone else.", "countersign.reported.unresolved_signer": "The verifier reported a countersignature by a key the directory it was given ({directory}) does not list ({key}): its signer is unknown. This page did not check it itself.", "countersign.reported.unverified": "The verifier reported a countersignature of a type it does not check, so this page does not show it as a countersignature.", "countersign.reported.receipt.verified": " Its log signature verifies, as the verifier reported.", "countersign.reported.receipt.absent": " It carries no log signature.", "countersign.reported.receipt.unverified": " Its log signature does not verify, as the verifier reported.", "provider.title": "Your receipt for an exchange you served", "provider.own_half": "This is this node's own record of its half of the exchange. It is not a joint record: the other party keeps its own.", "provider.no_content": "It names the model and what was received. It holds no request or response text.", "provider.records_note": "The exchange and each payment are records of their own, listed below.", "provider.model": "Model served", "provider.served_at": "Served at", "provider.received": "Received", "provider.received_count": "Received ({count})", "provider.fee": "Fee for receiving", "provider.total": "Received in total", "provider.payment_record": "Payment record", "provider.payment_hash": "Payment hash", "provider.exchange_record": "Exchange record", "provider.minute_note": "Records keep the time to the minute.", "provider.not_shown": "not shown", "provider.title_asked": "Your record of an exchange you were asked to serve", "provider.model_asked": "Model asked for", "provider.recorded_at": "Recorded at", "provider.status.failed": "This node's record says the exchange failed. It was not served. Any payment this node received for it is listed below.", "provider.status.failed_reason": "This node's record says the exchange failed: {reason}. It was not served. Any payment this node received for it is listed below.", "provider.status.failed_unpaid": "This node's record says the exchange failed. It was not served. This node received no payment for it.", "provider.status.failed_reason_unpaid": "This node's record says the exchange failed: {reason}. It was not served. This node received no payment for it.", "provider.no_content_unpaid": "It names the model. It holds no request or response text.", "provider.records_note_unpaid": "The exchange is a record of its own:", "provider.status.dispatched": "This node's record says the request was sent on, but the host reported no response. It does not show that the exchange was served.", "provider.reason.payment_required": "payment required", "provider.reason.refused": "refused", "provider.reason.upstream_error": "upstream error", "provider.reason.timeout": "timed out", "provider.reason.dropped": "dropped", "provider.check.download.command": "capsulectl verify --bundle {file}", "provider.check.no_command": "Download the proof file and run capsulectl verify --bundle on it.", "deal.stamp.time_stamped.filled_checked": "{witness} \xB7 {at}, checked by your verifier", "deal.proof.witness.filled_checked": "Witness time stamp: {witness} at {at}, on your own book", "deal.stamp.time_stamped.filled_checked_not_listed": "{witness} \xB7 {at}, checked by your verifier. Its directory entry does not list it as independent of the parties.", "deal.proof.witness.filled_checked_not_listed": "Witness time stamp: {witness} at {at}, on your own book. Its directory entry does not list it as independent of the parties.", "deal.stamp.time_stamped.open_named": "Not time-stamped yet by {witness}", "deal.stamp.time_stamped.failed_named": "{witness}: didn't verify", "deal.proof.witness.open_named": "Witness time stamp from {witness}: not checked here: this copy carries no witness time-stamp", "deal.proof.witness.failed_named": "Witness time stamp from {witness}: didn't verify", "deal.stamp.time_stamped.open_named_not_listed": "Not time-stamped yet by {witness}. Its directory entry does not list it as independent of the parties.", "deal.stamp.time_stamped.failed_named_not_listed": "{witness}: didn't verify. Its directory entry does not list it as independent of the parties.", "deal.proof.witness.open_named_not_listed": "Witness time stamp from {witness}: not checked here: this copy carries no witness time-stamp. Its directory entry does not list it as independent of the parties.", "deal.proof.witness.failed_named_not_listed": "Witness time stamp from {witness}: didn't verify. Its directory entry does not list it as independent of the parties.", "deal.proof.counterparty_half": "The seller's signed agreement", "deal.proof.counterparty_half.seller": "The buyer's signed agreement", "deal.proof.counterparty_half.report": "The other side's signed agreement", "deal.row.producer_signatures": "Signed by the keys named in the deal", "deal.row.checkpoint": "Nothing was changed after sealing", "deal.row.counterparty_half": "The seller's half matches yours", "deal.row.counterparty_half.seller": "The buyer's half matches yours", "deal.row.counterparty_half.report": "The other side's half matches the holder's", "deal.row.counterparty_half.named": "{name}'s half matches yours", "deal.row.counterparty_half.adjudicator.buyer": "The seller's half matches the buyer's", "deal.row.counterparty_half.adjudicator.seller": "The buyer's half matches the seller's", "deal.else.half.checked": "This copy carries the seller's signed agreement. It covers their agreement only, not anything after it.", "deal.else.half.checked.seller": "This copy carries the buyer's signed agreement. It covers their agreement only, not anything after it.", "deal.else.half.checked.report": "This copy carries the other side's signed agreement. It covers their agreement only, not anything after it.", "deal.proof.lede.answers.failed": "No. The verifier failed a test when this page was made. The page shows its answers; it did not re-check by itself.", "deal.hero.quantity": "Quantity: {quantity}", "deal.hero.price": "Total: {price}", "deal.surface.tag.audit": "Audit copy", "deal.footer.audit": "This is an audit copy of the holder's records, made for an outside reader.", "deal.local.audit": "Holder's time only: this copy leaves out witness times, so here when it happened is the holder's own word.", "deal.audit.notice": "Copy made for an outside reader: personal details removed", "deal.audit.parties": "The two parties, by role and key", "deal.audit.party": "{role} \xB7 {key}", "deal.party.buyer": "Buyer", "deal.party.seller": "Seller", "deal.audit.left_out": "What this copy leaves out: any witness times, the other side's half, and every personal detail the holder keeps.", "deal.audit.left_out.offer": "The item and quantity were left out because the signed offer carries a way to contact whoever made it.", "deal.audit.limit": "The parties' keys stay in the signed records, so a reader can link the same party across copies.", "deal.section.parties": "The parties' full keys", "deal.stamp.time_stamped.audit": "Left out of this copy", "deal.proof.witness.audit": "Witness time stamp: left out of this copy", "deal.rung.unwitnessed.audit": "This copy leaves out witness evidence: it names no witness and gives no witnessed time.", "deal.proof.lede.answers.some": "These are the only answers the verifier gave this page; a test marked \u25CB was not among them. Download the proof file and check it yourself.", "record.rung.10.sub": "a sealed Result (a receipt has none)", "record.rung.10.proves.own": "A receipt carries no sealed Result: a ruling on a term is one of the deal's own records, in the steps above.", "record.rung.10.proves.shared": "A receipt carries no sealed Result: a ruling on a term is one of the deal's own records, in the steps above.", "record.rung.11.sub": "a countersigner's signature over this file", "record.rung.11.proves.own": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term.", "record.rung.11.proves.shared": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term.", "receipt_page.check.reported": "{check}: {status}, as the verifier reported it. This page did not run this check.", "receipt_page.check.reported.withheld": "{check}: not checked here: the verifier did not run this test on this copy.", "receipt_page.check.reported.also.withheld": "{check}: the verifier did not run this test on this copy. This page ran this check itself, in the list above.", "receipt_page.check.reported.also": "{check}: {status}, as the verifier reported it. This page also ran this check itself, in the list above.", "receipt_page.check.witnesses": "Witness time stamp", "receipt_page.ladder.lede": "One ladder for every record in this file: each rung's status, and how many of the {n} records have it.", "receipt_page.ladder.count": "{k} of {n} records", "receipt_page.ladder.records": "records {ids}", "receipt_page.ladder.inclusion": "each record's place in the log", "receipt_page.content.times_withheld": "The content as recorded matches the digest the record commits to. It is shown here with its record times left out, so what is shown is not exactly what the digest covers.", "receipt_page.times.withheld": "Record times are shown only on the holder's own copy. This copy was made for someone else, so the record views here leave them out.", "deal.proof.cited": "Each check, and whether the verifier or this page ran it, is listed under \u201CHow this page was checked\u201D.", "deal.surface.tag.shared.buyer": "Copy made for the buyer", "deal.surface.tag.shared.seller": "Copy made for the seller", "deal.surface.tag.shared.other": "Copy made for the other side", "deal.asof.own": "Your copy as of {at}", "deal.asof.shared": "This copy as of {at}", "deal.asof.newer": "A newer copy may show more.", "deal.party.line.keep.buyer": "Seller: not named in this copy", "deal.party.line.keep.buyer.key": "Seller: not named in this copy, only by their key, {key}", "deal.party.line.keep.buyer.key.more": "To learn who holds this key, ask where you made the deal. A History card signed with this key shows how their past deals went, not who they are.", "deal.party.line.keep.buyer.named": "Seller: {name} (as you recorded it)", "deal.party.line.keep.buyer.named_domain": "Seller: {name} ({domain}), as you recorded them", "deal.party.line.keep.seller": "Buyer: not named in this copy", "deal.party.line.keep.other": "The other side: not named in this copy", "deal.party.line.shared": "Names are left out of this copy.", "deal.party.card.note": "Name and site as this copy gives them. Nothing on this page proves who runs the site.", "deal.tile.item": "Item", "deal.tile.paid": "Payment", "deal.tile.received": "Received", "deal.tile.amount": "Amount", "deal.tile.disputed": "Disputed", "deal.tile.challenge": "Either side can challenge until", "deal.tile.due": "Due", "deal.tile.outcome": "Outcome", "deal.tile.outcome.met": "Met", "deal.tile.ruled": "Ruled", "deal.tile.ruled.value.met": "Met", "deal.tile.ruled.value.not_met": "Not met", "deal.badge.signed": "Both sides signed", "deal.badge.signed.note": "Both sides signed the agreement, not its outcome.", "deal.badge.witnessed": "Witnessed", "deal.badge.countersigned": "Countersigned", "deal.badge.tip": "What this check means", "deal.trust.title": "Checks", "deal.trust.legend": "\u2713 checked by this page or your verifier \xB7 \u25D0 reported by someone else \xB7 \u25CB not checked \xB7 \u2717 failed", "deal.trust.state.passed": "\u2713 passed", "deal.trust.state.reported": "\u25D0 reported, not checked here", "deal.trust.state.not_checked": "\u25CB not checked here", "deal.trust.state.failed": "\u2717 failed", "deal.trust.pill.passed": "\u2713 {n} other checks passed", "deal.trust.pill.passed.one": "\u2713 {n} other check passed", "deal.trust.pill.reported": "\u25D0 {n} reported, not checked here", "deal.trust.pill.not_checked": "\u25CB {n} not checked here", "deal.trust.pill.failed": "\u2717 {n} failed", "deal.callout.challenged": "Challenged.", "deal.callout.challenged.on": "Challenged on {at}.", "deal.callout.challenged.sub": "The ruling stands unless the adjudicator rules again.", "deal.action.sub.buyer": "For your bank, support or a challenge.", "deal.action.sub.seller": "For your records, support or a challenge.", "deal.action.sub.counterparty": "For your records or a challenge.", "deal.action.sub.adjudicator": "For the case record.", "deal.closing.keep": "These records are unchanged since sealed and signed by the keys named in the deal. Not that what they say is true, that the goods arrived, or who owns each key.", "deal.closing.counterparty": "These records are unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact.", "deal.closing.adjudicator": "Both books' records are unchanged and signed by the keys named in the deal. Not that what they say is true, or when each record was made. This copy leaves out names, payees, contact and record times.", "deal.mark.passed": "\u2713", "deal.mark.reported": "\u25D0", "deal.mark.not_checked": "\u25CB", "deal.mark.failed": "\u2717", "deal.surface.tag.adjudicator": "Copy made for an adjudicator", "deal.closing.failed": "A check failed, so these records may have been changed since they were sealed. Don't rely on them until it is resolved.", "deal.surface.save": "Save proof", "rung.book_witnessed.deal_v1": "Time-stamped by {witness} at {at}: checked by your verifier on your own book. The witness's receipt is in your book, not in this file, so someone you send this file to can't check it from the file.", "rung.book_witnessed_not_listed.deal_v1": "Time-stamped by {witness} at {at}: checked by your verifier on your own book. The directory entry for {witness} does not list it as independent of the parties. The witness's receipt is in your book, not in this file, so someone you send this file to can't check it from the file.", "rung.book_witness_failed.deal_v1": "Your verifier could not confirm the time-stamp on your own book.", "rung.book_witness_failed_named.deal_v1": "Your verifier could not confirm {witness}'s time-stamp on your own book.", "rung.book_witness_failed_named_not_listed.deal_v1": "Your verifier could not confirm {witness}'s time-stamp on your own book. The directory entry for {witness} does not list it as independent of the parties.", "rung.book_witness_withheld.deal_v1": "No time-stamp was reported for your book.", "rung.book_witness_withheld_named.deal_v1": "No time-stamp was reported for your book.", "rung.book_witness_withheld_named_not_listed.deal_v1": "No time-stamp was reported for your book.", "deal.proof.witness.checked": "Public time-stamp \xB7 checked by your verifier at {at}", "deal.proof.witness.checked.not_listed": "Public time-stamp \xB7 checked by your verifier at {at}. Its directory entry does not list it as independent of the parties.", "deal.tile.challenge.ended": "Either side could challenge until", "deal.closing.reported.own": "Your verifier checked these records unchanged since sealed and signed by the keys named in the deal. Not that what they say is true, that the goods arrived, or who owns each key.", "deal.closing.reported.keep": "The verifier reported these records unchanged since sealed and signed by the keys named in the deal. Not that what they say is true, that the goods arrived, or who owns each key.", "deal.closing.reported.counterparty": "The verifier reported these records unchanged and signed by the keys named in the deal. Not that what they say is true. This copy leaves out names, payees and contact.", "deal.closing.reported.adjudicator": "The verifier reported both books' records unchanged and signed by the keys named in the deal. Not that what they say is true, or when each record was made. This copy leaves out names, payees, contact and record times.", "deal.closing.unchecked": "Nothing on this page was checked, so it does not show that these records are unchanged. Check the proof file yourself.", "deal.top.withheld": "Outcomes are not shown in this copy.", "deal.check.checkpoint.partial": "The log's summary covers steps 1 to {k} of {n}", "deal.step.statement.adjudicator.buyer": "The buyer said: {said}", "deal.step.statement.adjudicator.seller": "The seller said: {said}", "deal.step.names.ruling.adjudicator.buyer": "The buyer recorded that the ruling on {term} reached them", "deal.step.names.ruling.adjudicator.seller": "The seller recorded that the ruling on {term} reached them", "deal.step.names.ruling.unread.adjudicator.buyer": "The buyer recorded that a ruling reached them; this copy does not carry it", "deal.step.names.ruling.unread.adjudicator.seller": "The seller recorded that a ruling reached them; this copy does not carry it", "deal.step.names.cancellation.adjudicator.buyer": "The buyer recorded that the deal's cancellation reached them", "deal.step.names.cancellation.adjudicator.seller": "The seller recorded that the deal's cancellation reached them", "deal.step.dispute.dispute.adjudicator.buyer": "The buyer disputed {term}", "deal.step.dispute.dispute.adjudicator.seller": "The seller disputed {term}", "deal.step.dispute.withdrawal.adjudicator.buyer": "The buyer withdrew the dispute on {term}", "deal.step.dispute.withdrawal.adjudicator.seller": "The seller withdrew the dispute on {term}", "deal.step.dispute.challenge.adjudicator.buyer": "The buyer challenged a ruling", "deal.step.dispute.challenge.adjudicator.seller": "The seller challenged a ruling", "deal.book.holder.adjudicator.buyer": "the buyer's book", "deal.book.holder.adjudicator.seller": "the seller's book", "deal.book.other.adjudicator.buyer": "the buyer's book", "deal.book.other.adjudicator.seller": "the seller's book", "deal.proof.witness.note.adjudicator.buyer": "No History card from the buyer is attached to this copy, so no witness time stamp from one is shown.", "deal.proof.witness.note.adjudicator.seller": "No History card from the seller is attached to this copy, so no witness time stamp from one is shown.", "deal.tile.test_money": "test money", "deal.disclosure.adjudicator": "The adjudicator isn't independent: the operator that runs it also runs a side of this deal.", "deal.about.title": "About the adjudicator and the money", "deal.about.operator": "Run by the operator", "deal.about.rail": "simulated payment rail", "deal.about.operator.more": "The adjudicator is run by an operator that also runs a side of this deal, so it isn't independent of the parties. That is the verifier's finding, not this page's check.", "deal.about.rail.more": "The payment record names the simulated rail. No real money moved.", "deal.row.graph_closure": "Records it points to are here", "deal.row.checkpoint.detail.keep": "All {n} of your records match their seals", "deal.row.checkpoint.detail": "All {n} records in this copy match their seals", "deal.row.checkpoint.more": "Each record's fingerprint was recomputed from its contents and matched.", "deal.row.checkpoint.doesnt": "Doesn't prove: that what a record says is true.", "deal.row.checkpoint.cmd": "agent-action-capsule verify capsule.json", "deal.row.producer_signatures.detail": "Every record in this copy is signed by a key the deal names", "deal.row.producer_signatures.more": "Each record carries an Ed25519 signature over its fingerprint.", "deal.row.producer_signatures.doesnt": "Doesn't prove: who owns a key. That needs a key-owner check (below).", "deal.row.producer_signatures.cmd": "capsulectl verify --profile NAME --capsule capsule.json", "deal.row.interval_coverage.detail": "{n} records, none missing between the first and the last", "deal.row.interval_coverage.more": "The copy is complete from the first record to the last of the stretch it covers.", "deal.row.graph_closure.detail": "Every reference is in this copy or listed as missing", "deal.row.graph_closure.more": "Each record a sealed record points to is in this copy, or the copy lists it as missing.", "deal.row.per_record_membership.detail": "Each record has its place in the book", "deal.row.per_record_membership.more": "Each record has a proof of its place in the book.", "deal.row.per_record_membership.doesnt": "Doesn't prove: that the book wasn't rewritten before this copy (see \u201CHistory\u201D).", "deal.row.per_record_membership.cmd": "capsulectl cll verify --profile NAME --proof PROOF.json", "deal.row.counterparty_half.more": "Each half is checked against the other: same offer, same terms, each naming the other's key. See \u201CWhat happened\u201D.", "deal.row.countersigned.cmd": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json", "deal.row.words_sealed": "The words you see are the words sealed", "deal.row.words_sealed.detail": "Every quoted line above matches its record", "deal.row.words_sealed.more": "Each \u201CSealed words\u201D box is checked against the fingerprint the record committed to. Anything left out of a copy shows as \u201Cnot in this copy\u201D.", "deal.row.words_sealed.doesnt": "Doesn't prove: that nothing else was said elsewhere.", "deal.row.words_sealed.none": "No sealed words are shown in this copy", "deal.row.history": "History", "deal.row.history.note": "Not checked here: this copy carries no earlier copy to compare with", "deal.row.key_owner": "Who owns each key", "deal.row.key_owner.note": "Not checked here: the page shows which key signed, not the person or company behind it", "deal.challenge.title": "Challenge the ruling", "deal.challenge.until": "Until {when}", "deal.challenge.sub": "Either side may challenge. A challenge is recorded beside the ruling and never replaces it; only a later ruling by the adjudicator can change the outcome. Your grounds stay with you; only their fingerprint is sealed. Send the grounds to the adjudicator yourself.", "deal.challenge.note": "To challenge it:", "deal.challenge.cmd": "capsulectl deal dispute --deal {deal} --challenge {ruling} --grounds grounds.txt", "deal.share.title": "Show this deal to someone else", "deal.share.sub": "Makes a separate copy for them, not this file", "deal.share.note": "To make their copy:", "deal.share.cmd": "capsulectl deal report --deal {deal} --bundle copy.json --share counterparty --to {to}", "deal.next.title": "Next", "deal.every.title": "Every sealed record", "deal.every.sub": "{n} records \xB7 {books} books \xB7 fingerprints", "deal.every.sub.one": "{n} records \xB7 1 book \xB7 fingerprints", "deal.mark.about": "i", "deal.mark.challenge": "\u2691", "deal.mark.share": "\u2197", "deal.mark.every": "\u2261", "deal.row.witnesses.more": "A witness reported a time stamp on this book. This copy doesn't carry the witness's receipt, so this page can't check it. A stamp shows the book existed by the stamp's time.", "deal.row.witnesses.more.checked": "Your verifier checked this time stamp on your own book. The witness's receipt is in your book, not in this file, so someone you send this file to can't check it from the file. A stamp shows the book existed by the stamp's time.", "deal.row.witnesses.cmd": "agent-action-capsule verify --transparent STATEMENT --issuer-key PEM --log-key PEM", "deal.drawer.sealed": "Sealed words", "deal.drawer.record.line": "Record", "deal.drawer.entry": "entry {n}", "deal.drawer.words.here": "full words in this copy", "deal.drawer.words.absent": "not in this copy", "deal.drawer.observed": "Observed", "deal.drawer.item": "Item", "deal.drawer.price": "Price", "deal.drawer.half.same": "Same deal, same offer and same terms", "deal.drawer.half.signature": "Signed by the key the agreement names", "deal.drawer.half.keys": "Each names the other's key", "deal.drawer.explain.agree": "Each side sealed the agreement in its own book.", "deal.drawer.explain.settle": "A payment record, sealed in the book of the side that made it.", "deal.drawer.explain.dispute": "A dispute, sealed in the book of the side that raised it.", "deal.drawer.explain.ruling": "The adjudicator's ruling, sealed in its own case book.", "deal.drawer.explain.names": "This record names another record, shown by its fingerprint.", "deal.drawer.explain.statement.holder": "Your own sealed statement.", "deal.drawer.explain.statement.other": "The other side's own sealed statement.", "deal.drawer.due": "Due: {term}", "deal.drawer.explain.agree.one": "A sealed agreement, in the book of the side that made it.", "deal.tile.problems": "Either side can dispute until", "deal.tile.problems.ended": "Either side could dispute until", "deal.problem.title": "Raise a problem", "deal.problem.until": "Until {when}", "deal.problem.sub": "Either side may dispute a term until then.", "deal.problem.note": "To raise a problem:", "deal.problem.cmd": "capsulectl deal dispute --deal {deal} --row {row}", "deal.share.title.named": "Send {name} a copy", "deal.share.title.other": "Send the other side a copy", "deal.row.history.more": "A newer copy of this book can be compared with this one, to check that it only grew and nothing was replaced. This page does not run that comparison yet.", "deal.row.key_owner.more": "The page shows which key signed, not the person or company behind it. Checking who owns a key needs a record from the key's controller, which this page does not read yet.", "deal.row.countersigned.more": "A countersignature is a separate signature over the whole copy by the countersigner's key. This copy carries none.", "deal.row.witnesses.none.more": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none.", "deal.drawer.explain.statement.holder.shared": "The holder's own sealed statement.", "deal.drawer.money.amount": "Payment", "deal.drawer.money.received": "Received", "deal.step.mark.holder.buyer": "B", "deal.step.mark.holder.seller": "S", "deal.step.mark.holder.none": "Y", "deal.step.mark.other.buyer": "B", "deal.step.mark.other.seller": "S", "deal.step.mark.other.none": "O", "deal.step.mark.adjudicator": "\u2726", "deal.step.mark.joint": "\u2194", "deal.step.mark.unknown": "?", "deal.row.countersigned.more.passed": "A countersignature is a separate signature over the whole copy by the countersigner's key. This page checked this one.", "deal.row.countersigned.more.partial": "A countersignature is a separate signature by the countersigner's key. This one covers only some of the records.", "deal.row.proof.none.more": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers).", "deal.row.countersigned.more.unchecked": "A countersignature is a separate signature over the whole copy by the countersigner's key. This copy carries one that this page could not check.", "noun.deal": "Deal", "noun.deal.lower": "deal", "noun.deals.lower": "deals", "layer.technical": "Technical details", "layer.caveats": "What this does not show", "trust.warning": "{answer}", "technical.content": "Content", "technical.payment_steps": "Payment steps", "technical.checks": "Checks", "trust.rewritten.met": "Unchanged since it was logged", "trust.rewritten.met.time_stamped": "Unchanged since it was logged \xB7 Time-stamped {at}", "trust.rewritten.not_checkpointed": "Not logged yet", "trust.rewritten.not_checkpointed.time_stamped": "Not logged yet \xB7 Time-stamped {at}", "trust.rewritten.not_met": "Doesn't match its log", "trust.rewritten.not_checked": "Log not checked here", "trust.rewritten.gloss": "Logged: added to a log, so a later change would show.", "trust.same_story.met": "Confirmed by them", "trust.same_story.not_met": "They recorded something different", "trust.same_story.failed": "Their agreement didn't verify", "trust.same_story.not_checked": "Other side's records not checked here", "trust.as_offered.met": "Every deal went as agreed", "trust.as_offered.met.one": "The deal went as agreed", "trust.as_offered.not_met": "{k} deals didn't go as agreed", "trust.as_offered.not_met.one": "{k} deal didn't go as agreed", "trust.as_offered.absent": "No offer in this copy", "trust.as_offered.none_due": "No term came due", "trust.as_offered.open": "Terms not settled yet", "trust.stands_behind.met": "Countersigned by {name}", "trust.stands_behind.met.not_independent": "Countersigned by {name} \xB7 not listed as independent", "trust.stands_behind.name_fallback": "{role} \xB7 {short_key}", "trust.stands_behind.not_met.owner": "Only your own signature", "trust.stands_behind.not_met": "Only the sender signed it", "trust.stands_behind.failed": "Countersignature didn't verify", "trust.stands_behind.not_checked": "Countersignature not checked", "trust.stands_behind.unsigned": "No signature on this card", "trust.stands_behind.signature_not_checked": "Signature not checked here", "word.sealed": "Sealed", "word.in_checkpoint": "In a checkpoint", "word.time_stamped": "Time-stamped", "word.countersigned": "Countersigned" };
     var PACK = { "id": "capsuleviewer.receipt.wording.en/v1", "sha256": "4c0fd2de4c3be03d8736cf9665a2967e58623915d987f3a2041b5b33e3293512" };
     var SHARED_PACK = { "id": "capsuleviewer.dealing.wording/v0", "sha256": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878" };
@@ -15011,6 +15011,13 @@ body.cv-kit { margin: 0; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--unknown .cv-rcpt-step__icon, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--withheld .cv-rcpt-step__icon { border-style: dashed; border-color: var(--cv-color-text-muted); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step:not(:last-child)::before { content: ""; position: absolute; left: 1rem; top: 1.5rem; bottom: -1.5rem; width: 2px; margin-left: -1px; background: var(--cv-color-border); z-index: 0; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__drawer { padding-left: 2.75rem; }
+/* An opened step's boxes (#986): the Sealed words and Record boxes, and the summary row's time and chevron, end 0.75rem, the Sealed
+   words box's own inner padding, before the step's right edge, which is the ruling step's tint; the left keeps the rail's gutter above. The record line is one line of text:
+   the shared rule at the top makes .cv-rcpt-record a grid, which put each part and each "\xB7" on a row of its own. A separator never
+   breaks from its neighbours, so a wrapped line at a phone width neither starts nor ends with a "\xB7". */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__drawer, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step > details > summary { padding-right: 0.75rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__drawer .cv-rcpt-record { display: block; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__drawer .cv-rcpt-record [data-key="deal.sep.dot"] { white-space: nowrap; }
 @media (max-width: 720px) {
   [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step summary { grid-template-columns: 2rem minmax(0, 1fr) auto; }
   [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__time { grid-column: 2; grid-row: 2; }
@@ -20478,7 +20485,7 @@ body.cv-kit { margin: 0; }
     };
     P3.recordLine = function(model, step) {
       var d = this.d;
-      var parts2 = [d.el("span", { class: "cv-rcpt-record__label" }, [w("deal.drawer.record.line")]), d.el("span", { class: "cv-mono", "data-step-digest": step.record }, [this.val(step.record, idSrc(step.record), "short")])];
+      var parts2 = [d.el("span", { class: "cv-rcpt-record__label" }, [w("deal.drawer.record.line"), " "]), d.el("span", { class: "cv-mono", "data-step-digest": step.record }, [this.val(step.record, idSrc(step.record), "short")])];
       if (vof(step.book) !== null) {
         var place = [this.bookWord(model, step)];
         if (step.seq !== null && vof(step.seq) !== null) place.push(w("deal.drawer.entry", { n: this.val(vof(step.seq), step.seq.src) }));
@@ -24364,29 +24371,51 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
       into.append(expandMarksIn(build()));
       anchorCases(into);
       openBuiltToDepth(into);
+      openSoleCard(into);
     };
     details.addEventListener("toggle", () => {
       if (!details.open) delete details.dataset.openedBy;
     });
     details.dataset.body = "pending";
+    if (into !== details) bodyOwners.set(into, details);
+    bodyHosts.set(details, into);
     if (eager) {
       fill2();
       return;
     }
     pendingToggles.set(details, fill2);
-    if (into !== details) bodyOwners.set(into, details);
     details.addEventListener("toggle", () => {
       if (details.open) fill2();
     });
   }
   var pendingToggles = /* @__PURE__ */ new WeakMap();
   var bodyOwners = /* @__PURE__ */ new WeakMap();
+  var bodyHosts = /* @__PURE__ */ new WeakMap();
+  function openCasesIn(toggle, caseIds) {
+    const doc = toggle.ownerDocument;
+    if (!toggle.open || toggle.dataset.body === "pending") openToggle(toggle);
+    const host = bodyHosts.get(toggle) ?? toggle;
+    const cards = [];
+    for (const caseId of new Set(caseIds)) {
+      let card2 = [
+        ...host.querySelectorAll("details[data-case-card]")
+      ].find((c) => c.dataset.case === caseId);
+      if (card2 === void 0) {
+        revealCase(doc, caseId);
+        card2 = doc.getElementById(caseAddress(caseId))?.closest("details[data-case-card]") ?? void 0;
+      }
+      if (card2 === void 0) continue;
+      if (!card2.open) openToggle(card2);
+      cards.push(card2);
+    }
+    return cards;
+  }
   function fillPendingBodies(root2, selector = '[data-body="pending"]') {
     let built = 0;
     for (; ; ) {
       const pending = [...root2.querySelectorAll(selector)];
       const fills = pending.map(
-        (host) => host.localName === "details" ? pendingToggles.get(host) : pendingBodies.get(host)
+        (host) => host.localName === "details" ? pendingToggles.get(host) : void 0
       ).filter((fill2) => fill2 !== void 0);
       if (fills.length === 0) return built;
       for (const fill2 of fills) fill2();
@@ -24406,43 +24435,57 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
     const view = details.ownerDocument.defaultView;
     details.dispatchEvent(new (view === null ? Event : view.Event)("toggle"));
   }
-  function lazyBody(host, build) {
-    host.dataset.body = "pending";
-    const Observer = globalThis.IntersectionObserver;
-    let observer;
-    const fill2 = () => {
-      if (host.dataset.body !== "pending") return;
-      observer?.disconnect();
-      pendingBodies.delete(host);
-      host.dataset.body = "built";
-      host.append(expandMarksIn(build()));
-      openBuiltToDepth(host);
-    };
-    if (Observer === void 0) {
-      fill2();
-      return;
-    }
-    observer = new Observer(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) fill2();
-      },
-      { rootMargin: "1200px 0px" }
-    );
-    observer.observe(host);
-    pendingBodies.set(host, fill2);
-    watchPrint(host.ownerDocument);
+  function caseCard(className) {
+    const card2 = document.createElement("details");
+    card2.className = `lv lv2 ${className}`;
+    card2.dataset.level = "2";
+    card2.dataset.caseCard = "";
+    return card2;
   }
-  var pendingBodies = /* @__PURE__ */ new WeakMap();
+  function foldCase(card2, head2, build) {
+    const summary = document.createElement("summary");
+    summary.className = head2.className;
+    summary.append(toggleGlyph(), ...head2.childNodes);
+    const slot = el2("div", "conv-slot");
+    slot.dataset.caseSlot = "";
+    card2.append(summary, slot);
+    deferBody(card2, build, false, slot);
+    watchPrint(card2.ownerDocument);
+  }
+  function openSoleCard(body) {
+    if (body.closest("[data-case-card]") !== null) return;
+    const cards = body.querySelectorAll(
+      "details[data-case-card]"
+    );
+    if (cards.length === 1 && !cards[0].open) openToggle(cards[0]);
+  }
+  function shownOpen(node2) {
+    for (let at = node2.parentElement; at !== null; at = at.parentElement) {
+      if (at.localName === "details" && !at.open)
+        return false;
+      const owner = bodyOwners.get(at);
+      if (owner !== void 0 && !owner.open) return false;
+    }
+    return true;
+  }
   var printWatched = /* @__PURE__ */ new WeakSet();
   function watchPrint(doc) {
     const view = doc.defaultView;
     if (view === null || printWatched.has(doc)) return;
     printWatched.add(doc);
+    let opened = [];
     view.addEventListener("beforeprint", () => {
-      for (const host of doc.querySelectorAll(
-        '[data-body="pending"]'
+      for (const card2 of doc.querySelectorAll(
+        "details[data-case-card]:not([open])"
       ))
-        pendingBodies.get(host)?.();
+        if (shownOpen(card2)) {
+          openToggle(card2);
+          opened.push(card2);
+        }
+    });
+    view.addEventListener("afterprint", () => {
+      for (const card2 of opened) card2.open = false;
+      opened = [];
     });
   }
   function judgedOf(reportState2, judgePinDigest) {
@@ -24723,46 +24766,33 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
   function conversationFold(transcript, caseRecord3, w, withheldRecord) {
     const wrap = el2("div", "chat-fold");
     const record = (transcript.state === "verified" || transcript.state === "cited") && transcript.transcriptRecordId !== void 0 ? transcript.transcriptRecordId : void 0;
-    let toggle;
     const bar = () => {
+      if (record === void 0 || isNestedRecord(record)) return void 0;
       const line = el2("div", "chat-bar");
-      const close = el2("a", "chat-close", w.t("chat.close"));
-      close.setAttribute("href", "#");
-      close.setAttribute("role", "button");
-      close.addEventListener("click", (event) => {
-        event.preventDefault();
-        toggle.open = false;
-        toggle.querySelector(":scope > summary")?.scrollIntoView?.({
-          block: "nearest"
-        });
-      });
-      line.append(close);
-      if (record !== void 0 && !isNestedRecord(record)) {
-        const link = el2("a", "chat-records", w.t("chat.in-records"));
-        link.setAttribute("href", `#${recordAddress(record)}`);
-        link.addEventListener("click", () => revealRecord(link, record));
-        line.append(link);
-      }
+      const link = el2("a", "chat-records", w.t("chat.in-records"));
+      link.setAttribute("href", `#${recordAddress(record)}`);
+      link.addEventListener("click", () => revealRecord(link, record));
+      line.append(link);
       return line;
     };
-    toggle = levelToggle(2, w.t("card.h.conversation"), () => {
-      const body = el2("div", "chat-body");
-      body.append(
-        bar(),
-        renderChat(transcript, caseRecord3, w, withheldRecord),
-        bar()
-      );
-      return body;
-    });
-    toggle.dataset.section = "conversation";
+    const block = el2("div", "chat-in-place");
+    block.dataset.section = "conversation";
+    block.append(el2("h4", "chat-h", w.t("card.h.conversation")));
+    const body = el2("div", "chat-body");
+    const top = bar();
+    if (top !== void 0) body.append(top);
+    body.append(renderChat(transcript, caseRecord3, w, withheldRecord));
+    const bottom = bar();
+    if (bottom !== void 0) body.append(bottom);
+    block.append(body);
     if (record !== void 0 && !isNestedRecord(record)) {
-      toggle.dataset.record = record;
+      block.dataset.record = record;
       const link = el2("a", "chat-static", w.t("chat.read"));
       link.setAttribute("href", `#${recordAddress(record)}`);
       link.hidden = true;
       wrap.append(link);
     }
-    wrap.append(toggle);
+    wrap.append(block);
     return wrap;
   }
   function revealRecord(from, recordId) {
@@ -24828,7 +24858,7 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
         held2 = new Set(
           [
             ...top.querySelectorAll(
-              "[data-case][id]"
+              "[data-case][id], [data-case] > [data-case-slot][id]"
             )
           ].map((e) => e.id)
         );
@@ -24838,10 +24868,11 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
     let anchored = 0;
     for (const card2 of cards) {
       const address = caseAddress(card2.dataset.case);
-      if (card2.id !== "") continue;
+      const holder = card2.querySelector(":scope > [data-case-slot]") ?? card2;
+      if (holder.id !== "") continue;
       if (held2 === void 0 ? top.getElementById(address) !== null : held2.has(address))
         continue;
-      card2.id = address;
+      holder.id = address;
       held2?.add(address);
       anchored++;
     }
@@ -24963,6 +24994,7 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
 ${s} details.lv{border:1px solid var(--line);border-radius:10px;background:#fff;margin-top:8px;padding:0}
 ${s} details.lv > summary{cursor:pointer;list-style:none;padding:8px 12px;font-size:13.5px;font-weight:600;color:var(--navy)}
 ${s} details.lv > summary::-webkit-details-marker{display:none}
+@media print{${s} details[data-case-card]:not([open])::details-content{content-visibility:visible;display:block}}
 ${s} details.lv > summary .tg{display:inline-block;width:1em;margin-right:6px;color:var(--reader,#9A5311);font-size:12px;line-height:1}
 ${s} details.lv > summary .tg:before{content:"\\25B8"}
 ${s} details.lv[open] > summary .tg:before{content:"\\25BE"}
@@ -25012,7 +25044,14 @@ ${s} .conv-h{display:grid;grid-template-columns:110px auto 1fr auto;gap:10px;ali
 ${s} .conv-h .cid{font-weight:700;color:var(--navy)}
 ${s} .conv-h .cwhy{color:var(--slate)}
 ${s} .conv-h .cmodel{color:var(--slate);font-family:ui-monospace,Menlo,monospace;font-size:11.5px;white-space:nowrap}
-${s} .conv > [data-body="pending"]{min-height:160px}
+${s} details.lv2.conv{background:#fff;border-style:solid;margin-top:0}
+${s} details.lv2.conv > summary.conv-h{grid-template-columns:1em 110px auto 1fr auto;font-weight:400;color:var(--ink)}
+${s} details.lv2.conv:not([open]) > summary.conv-h{border-bottom:0;border-radius:10px}
+${s} details.lv2.conv > summary.conv-h .tg{margin:0}
+${s} details.lv2.conv > summary.conv-h > :nth-child(n+6){grid-column:2 / -1}
+${s} .sc-in-place > .sc-body{display:grid;gap:14px}
+${s} .chat-in-place,${s} .sc-in-place{margin-top:12px}
+${s} .chat-in-place > h4,${s} .sc-in-place > h4{margin:16px 0 6px}
 ${s} .conv-b{padding:4px 16px 16px;font-size:13.5px;font-weight:400;color:var(--ink)}
 ${s} .conv-b h4{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);margin:16px 0 6px}
 ${s} .conv-b .small{font-size:12.5px;color:var(--slate);margin:6px 0}
@@ -25055,9 +25094,14 @@ ${s} .pill.ne{background:var(--gold-l);color:#8A5A12}
 ${s} dl.prov{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;margin:14px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:12.5px}
 ${s} dl.prov dt{color:var(--slate);font-weight:600}
 ${s} dl.prov dd{margin:0;color:var(--ink);word-break:break-word}
-@media (max-width:760px){${s} dl.pf,${s} dl.prov{grid-template-columns:1fr}${s} .chat li.turn{max-width:100%}${s} .conv-h{grid-template-columns:1fr auto}${s} .conv-h .cmodel{display:none}}
+@media (max-width:760px){${s} dl.pf,${s} dl.prov{grid-template-columns:1fr}${s} .chat li.turn{max-width:100%}${s} .conv-h{grid-template-columns:1fr auto}${s} .conv-h .cmodel{display:none}${s} details.lv2.conv > summary.conv-h{grid-template-columns:1em 1fr auto}${s} details.lv2.conv > summary.conv-h > :nth-child(n+4){grid-column:2 / -1}}
 `;
   }
+
+  // src/report-tokens.generated.ts
+  var REPORT_SCOPE = "body:has(> .aac-banner[data-case-set])";
+  var REPORT_ROOT = "body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome";
+  var REPORT_TOKENS_CSS = 'body:has(> .aac-banner[data-case-set]){--rpt-page:#ffffff;--rpt-cream:#f6f2ea;--rpt-band-ink:#c9ced6;--rpt-band-title:#ffffff;--rpt-surface:#ffffff;--rpt-sunken:#f8f7f4;--rpt-line:#e3ded3;--rpt-line-strong:#cfcac0;--rpt-ink:#1f2733;--rpt-ink-2:#3f4856;--rpt-muted:#5f6877;--rpt-brand:#232f42;--rpt-accent:#e8a33d;--rpt-accent-bg:#fdf4e3;--rpt-accent-ink:#855408;--rpt-accent-line:#f0d7a8;--rpt-note-bg:#fffaf0;--rpt-note-line:#f0dcb4;--rpt-link:#24548a;--rpt-link-line:rgba(36, 84, 138, 0.35);--rpt-ok:#2a7453;--rpt-ok-bg:#e8f3ed;--rpt-ok-line:#cfe5d8;--rpt-bad:#b0412b;--rpt-bad-bg:#fbece8;--rpt-bad-ink:#8f3422;--rpt-bad-line:#f1d3cb;--rpt-bad-edge:#f0d2ca;--rpt-open:#6b5a2e;--rpt-open-bg:#f6f1e4;--rpt-open-line:#ece1c4;--rpt-open-edge:#9aa1ab;--rpt-open-num:#565e6a;--rpt-rater:#5b4ba0;--rpt-rater-bg:#efecf8;--rpt-rater-line:#ddd6f0;--rpt-recomputed:#2b5a85;--rpt-recomputed-bg:#e8eff6;--rpt-recomputed-line:#d3e0ec;--rpt-core:#1f5c99;--rpt-tint:rgba(31, 39, 51, 0.06);--rpt-lift:rgba(31, 39, 51, 0.10);--rpt-ring:rgba(35, 47, 66, 0.10);--rpt-font:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;--rpt-mono:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;--rpt-font-head:Georgia, "Iowan Old Style", Cambria, serif;--rpt-fs-2xs:11.5px;--rpt-fs-xs:12.5px;--rpt-fs-sm:13.5px;--rpt-fs-base:15px;--rpt-fs-md:17px;--rpt-fs-lg:20px;--rpt-fs-xl:26px;--rpt-fs-num:30px;--rpt-fs-title:34px;--rpt-fs-label:13px;--rpt-lh:1.55;--rpt-radius-card:14px;--rpt-radius-tile:10px;--rpt-radius-chip:999px;--rpt-shadow:none;--rpt-gap:16px;--rpt-pad:28px;}\n@media (max-width:640px){body:has(> .aac-banner[data-case-set]){--rpt-pad:18px;--rpt-fs-num:26px;--rpt-fs-xl:22px;--rpt-fs-title:27px;}}\n';
 
   // src/chart-view.ts
   var SVG = "http://www.w3.org/2000/svg";
@@ -25149,7 +25193,9 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
 .cv-view > p.cv-k{margin:4px 0;font-size:12.5px;color:var(--slate)}
 @media screen and (max-width:600px){.cv-view table.cv-cal{border-spacing:3px;margin:0}.cv-view .cv-view-table:has(>table.cv-cal){margin:0 -3px 8px}.cv-view table.cv-cal:has(td details){border-spacing:0}.cv-view .cv-cal td{height:56px;padding:4px}.cv-view .cv-cal th{padding:0;font-size:10px;letter-spacing:0;text-align:center}.cv-cal .cv-jdg{display:none}.cv-cal .cv-act{font-weight:700;color:var(--navy)}.cv-cal .cv-act .cv-n{font-size:14px}.cv-cal .cv-act .cv-u,.cv-cal td.cv-day[data-no-cases]>.cv-nr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.cv-view .cv-view-table:has(>table.cv-cal td details){margin:0 0 8px}.cv-cal .cv-adj{padding:0 2px}.cv-cal .cv-bar{height:4px}}
 @media screen and (max-width:600px){.cv-cal{width:100%;min-width:0}.cv-view .cv-cal th,.cv-view .cv-cal td{padding:3px;overflow-wrap:anywhere}.cv-view table.cv-cal:has(td details) :is(th,td){padding:2px}.cv-view .cv-cal .cv-act,.cv-view .cv-cal .cv-nr{overflow-wrap:break-word}.cv-view .cv-cal td{font-size:10px}.cv-cal .cv-dn,.cv-cal .cv-act,.cv-cal .cv-jdg,.cv-cal .cv-adj{font-size:10px}.cv-cal .cv-ev summary{overflow-wrap:break-word;font-size:9px;margin-left:-2px}}
-`;
+.cv-cal th.cv-wk .cv-wk-short{display:none}
+@media (max-width:760px){.cv-cal th.cv-wk .cv-wk-long{display:none}.cv-cal th.cv-wk .cv-wk-short{display:inline}.cv-cal td.cv-wk .cv-wk-k{display:none}}
+` + caseSetChartCss();
   var SERIES = [
     "#232F42",
     "#E8A33D",
@@ -25487,17 +25533,171 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     section.append(style, ...parts2);
     return section;
   }
+  function caseSetChartCss() {
+    const B2 = REPORT_SCOPE;
+    const S = REPORT_ROOT;
+    return `
+${S} .cv-charts{font-family: var(--rpt-font); margin-bottom: var(--rpt-gap);}
+${S} .cv-view{padding: 22px var(--rpt-pad) var(--rpt-pad); margin: 0 0 var(--rpt-gap);}
+${S} .cv-view figcaption{margin: 0 0 6px; font-size: var(--rpt-fs-md); font-weight: 700; color: var(--rpt-brand);}
+${S} .cv-view .cv-chart-derived{margin: 0 0 10px; padding: 2px 10px; border: 0; border-radius: var(--rpt-radius-chip); background: var(--rpt-sunken); color: var(--rpt-muted); font-size: var(--rpt-fs-2xs);}
+${S} .cv-view .cv-view-legend{display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 14px; font-size: var(--rpt-fs-2xs); color: var(--rpt-muted);}
+${S} .cv-view .cv-view-legend code,${S} .cv-view .cv-view-legend .cv-tl-lane{font-family: var(--rpt-font); font-weight: 600; color: var(--rpt-ink-2);}
+${S} .cv-view .cv-cal caption{font-size: var(--rpt-fs-sm); font-weight: 700; color: var(--rpt-ink); padding: 0 6px 4px;}
+${S} .cv-view .cv-cal th{font-size: var(--rpt-fs-2xs); font-weight: 600; color: var(--rpt-muted);}
+${S} .cv-view .cv-cal td{height: 92px; padding: 10px 11px; border: 1px solid var(--rpt-line); border-radius: var(--rpt-radius-tile); background: var(--rpt-surface); box-shadow: inset 0 3px 0 transparent; transition: none;}
+${S} .cv-view .cv-cal td[data-scale="good"]{background: var(--rpt-ok-bg); border-color: var(--rpt-ok-line); box-shadow: inset 0 3px 0 var(--rpt-ok);}
+${S} .cv-view .cv-cal td[data-scale="some"]{background: var(--rpt-open-bg); border-color: var(--rpt-open-line); box-shadow: inset 0 3px 0 var(--rpt-accent);}
+${S} .cv-view .cv-cal td[data-scale="most"]{background: var(--rpt-bad-bg); border-color: var(--rpt-bad-edge); box-shadow: inset 0 3px 0 var(--rpt-bad);}
+${S} .cv-view .cv-cal td[data-no-cases]{background: var(--rpt-surface); color: var(--rpt-muted);}
+${S} .cv-view .cv-cal td[data-outside]{background: transparent; border-style: dashed;}
+${S} .cv-cal .cv-dn{font-size: var(--rpt-fs-xs); font-weight: 700; color: var(--rpt-ink-2);}
+${S} .cv-cal .cv-act{margin: 2px 0 0; font-size: var(--rpt-fs-xs); color: var(--rpt-ink-2);}
+${S} .cv-cal .cv-act .cv-n{font-size: var(--rpt-fs-lg); font-weight: 700; color: var(--rpt-ink); letter-spacing: -0.01em;}
+${S} .cv-cal .cv-jdg{margin: 2px 0 6px; font-size: var(--rpt-fs-2xs); font-weight: 600; color: var(--rpt-ink-2); line-height: 1.35;}
+${S} .cv-cal .cv-nr{font-size: var(--rpt-fs-2xs); color: var(--rpt-muted);}
+${S} .cv-cal .cv-bar{height: 5px; border-radius: 99px; background: var(--rpt-tint);}
+${S} .cv-cal td[data-linked]:hover{border-color: var(--rpt-brand); box-shadow: 0 2px 8px var(--rpt-lift);}
+${S} .cv-cal td[data-linked]:focus-within{outline: 2px solid var(--rpt-link); outline-offset: 2px;}
+${S} .cv-view > p.cv-k,${S} .cv-view p.cv-k[data-dating]{margin: 10px 0 4px; font-size: var(--rpt-fs-xs); color: var(--rpt-muted); line-height: 1.55;}
+${S} .cv-view .cv-legend{gap: 6px 18px; margin: 10px 0 4px; font-size: var(--rpt-fs-2xs); color: var(--rpt-muted);}
+${S} .cv-swatch{border-radius: 4px;}
+${S} .cv-day-section{margin: 14px 0 0; padding: 18px 20px; border: 1px solid var(--rpt-line); border-radius: var(--rpt-radius-tile); background: var(--rpt-sunken); scroll-margin-top: 16px;}
+${S} .cv-day-section:target{border-color: var(--rpt-brand); box-shadow: 0 0 0 3px var(--rpt-ring); background: var(--rpt-surface);}
+${S} .cv-day-section h3{margin: 0 0 12px; font-size: var(--rpt-fs-base); font-weight: 700; color: var(--rpt-brand);}
+${S} .cv-day-section .cv-k{margin: 12px 0 6px; font-size: var(--rpt-fs-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rpt-muted);}
+${S} .cv-day-cases ul{display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0; padding: 0; list-style: none; font-size: var(--rpt-fs-xs);}
+${S} .cv-day-cases li a{display: inline-block; padding: 3px 10px; border: 1px solid var(--rpt-line); border-radius: var(--rpt-radius-chip); background: var(--rpt-surface); text-decoration: none; font-weight: 600;}
+${S} .cv-day-cases ul ul{display: block; margin: 4px 0 0; padding-left: 18px; list-style: disc;}
+${S} .cv-day-counts .cv-lane{margin: 4px 0; font-family: var(--rpt-font); font-size: var(--rpt-fs-sm); color: var(--rpt-ink);}
+${S} .cv-day-counts .cv-lane :is(code, .cv-tl-lane, b){font-family: var(--rpt-font); font-weight: 650; font-size: var(--rpt-fs-sm);}
+${S} .cv-day-counts .cv-ev-label,${S} .cv-day-counts .cv-nr{font-size: var(--rpt-fs-2xs); color: var(--rpt-muted);}
+${S} .cv-day-section .cv-view-table{margin: 10px 0 0;}
+${S} .cv-day-table{width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--rpt-line); border-radius: 8px; overflow: hidden; background: var(--rpt-surface); font-size: var(--rpt-fs-2xs);}
+${S} .cv-view .cv-day-table :is(th, td){padding: 6px 10px; border: 0; border-top: 1px solid var(--rpt-line);}
+${S} .cv-view .cv-day-table tr:first-child :is(th, td){border-top: 0;}
+${S} .cv-view .cv-day-table th{font-size: var(--rpt-fs-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rpt-muted); background: var(--rpt-sunken);}
+${S} .cv-day-table td a{font-family: var(--rpt-mono); font-size: 11.5px; color: var(--rpt-muted); text-decoration: none;}
+${S} .cv-day-table td a:hover{color: var(--rpt-link); text-decoration: underline;}
+@media (max-width: 760px){${S} .cv-view .cv-cal td{height: 60px; padding: 5px;}${S} .cv-cal .cv-act .cv-n{font-size: var(--rpt-fs-base);}${S} .cv-day-section{padding: 14px;}}
+${S} .cv-day-section{display: none;}
+${S} .cv-day-section:target{display: block;}
+@media print{${S} .cv-day-section{display: block;}}
+${S} .cv-cal .cv-bar .cv-bar-open{fill: var(--rpt-muted); fill-opacity: 1;}
+${S} .cv-cal .cv-bar .cv-bar-good{fill: var(--rpt-ok);}
+${S} .cv-cal .cv-bar .cv-bar-bad{fill: var(--rpt-bad);}
+${S} .cv-view .cv-cal caption,${S} .cv-view > figcaption{font-family: var(--rpt-font-head);}
+${S} .cv-view .cv-cal th.cv-wk{width:11.4%;padding-left:4px;padding-right:4px;font-size:var(--rpt-fs-2xs);font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--rpt-muted)}
+${S} .cv-view .cv-cal td.cv-wk{height:auto;padding:10px 11px;border:0;border-radius:var(--rpt-radius-tile);background:var(--rpt-rater-bg);box-shadow:none;font-size:var(--rpt-fs-2xs);font-weight:600;line-height:1.4;vertical-align:top}
+${S} .cv-cal td.cv-wk .cv-wk-k,${S} .cv-cal td.cv-wk .cv-wk-r{color:var(--rpt-rater);overflow-wrap:anywhere}
+${S} .cv-cal td.cv-wk .cv-wk-none{color:var(--rpt-muted);font-weight:400}
+${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.36%}
+@media (max-width:760px){${S} .cv-view .cv-cal th.cv-wk{width:12.5%;padding-left:0;padding-right:0;text-align:center}${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.5%}${S} .cv-view .cv-cal td.cv-wk{padding:4px 3px;font-size:9.5px}}
+@media screen and (max-width:600px){${S} :is(.oi, .cc, .cv-charts) .cv-view table.cv-cal th{padding:0 0 4px;font-size:10px;letter-spacing:0}}
+`;
+  }
+
+  // src/report-calibration.ts
+  function element3(tag, text3) {
+    const node2 = document.createElement(tag);
+    if (text3 !== void 0) node2.textContent = text3;
+    return node2;
+  }
+  function el4(tag, className, text3) {
+    const node2 = document.createElement(tag);
+    if (className !== "") node2.className = className;
+    if (text3 !== void 0) node2.textContent = text3;
+    return node2;
+  }
+  function calibrationOf(result2) {
+    try {
+      return buildOutcomeReportModel(result2, { percentages: false }).calibration;
+    } catch {
+      return [];
+    }
+  }
+  function renderHumanChecks(host, calibration, w) {
+    const section = el4("section", "sec");
+    section.dataset.section = "human-checks";
+    section.append(el4("h2", "", w.t("front.cal.h")));
+    section.append(el4("p", "lede", w.t("front.cal.lede")));
+    if (calibration.length === 0) {
+      section.append(el4("p", "", w.t("front.cal.none")));
+      host.append(section);
+      return;
+    }
+    for (const reading of calibration) {
+      if (reading.state !== "read") {
+        const note = el4(
+          "p",
+          "",
+          w.t(
+            reading.state === "ambiguous" ? "front.cal.ambiguous" : "front.cal.not-matching"
+          )
+        );
+        note.dataset.calibration = reading.state;
+        section.append(note);
+        continue;
+      }
+      const table3 = document.createElement("table");
+      table3.className = "hct";
+      table3.dataset.calibration = "read";
+      table3.dataset.clauses = String(reading.clauses.length);
+      const thead = document.createElement("thead");
+      const headRow = document.createElement("tr");
+      headRow.append(
+        element3("th", w.t("front.cal.col.clause")),
+        el4("th", "n", w.t("front.cal.col.agreed")),
+        el4("th", "n", w.t("front.cal.col.drift")),
+        element3("th", w.t("front.cal.col.recount"))
+      );
+      thead.append(headRow);
+      table3.append(thead);
+      const tbody = document.createElement("tbody");
+      for (const clause of reading.clauses) {
+        const tr = document.createElement("tr");
+        tr.dataset.clause = clause.clauseRef;
+        tr.dataset.k = String(clause.agreement.k);
+        tr.dataset.n = String(clause.agreement.n);
+        tr.dataset.agreementCheck = clause.agreementCheck;
+        tr.append(
+          el4("td", "", clause.clauseRef),
+          el4(
+            "td",
+            "n",
+            w.t("front.cal.agreed", {
+              k: String(clause.agreement.k),
+              n: String(clause.agreement.n)
+            })
+          ),
+          el4(
+            "td",
+            "n",
+            w.t("front.cal.drift", {
+              k: String(clause.drift.k),
+              n: String(clause.drift.n)
+            })
+          ),
+          el4("td", "", w.t(`front.cal.recount.${clause.agreementCheck}`))
+        );
+        tbody.append(tr);
+      }
+      table3.append(tbody);
+      section.append(table3);
+    }
+    host.append(section);
+  }
 
   // src/report-view-render.ts
   var CHARTS_PLACED_EVENT = "cv-charts-placed";
   var SVG2 = "http://www.w3.org/2000/svg";
-  function el4(tag, className, text3) {
+  function el5(tag, className, text3) {
     const node2 = document.createElement(tag);
     if (className !== void 0) node2.className = className;
     if (text3 !== void 0) node2.textContent = text3;
     return node2;
   }
-  var code = (text3) => el4("code", void 0, text3);
+  var code = (text3) => el5("code", void 0, text3);
   var scalarText2 = (value) => value === void 0 ? "" : String(value);
   function utcMs(day) {
     const [y, m, d] = day.split("-").map(Number);
@@ -25510,27 +25710,27 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
   var weekdayOf = (day) => (new Date(utcMs(day)).getUTCDay() + 6) % 7;
   var mondayOf = (day) => isoOf(utcMs(day) - weekdayOf(day) * DAY);
   function frame(view, index, sha2564, w, parts2) {
-    const figure = el4("figure", "cv-view");
+    const figure = el5("figure", "cv-view");
     figure.setAttribute(CHART_ATTRIBUTE, String(index));
     figure.dataset.view = view.view;
     figure.dataset.chartSha256 = sha2564;
-    const caption = el4(
+    const caption = el5(
       "figcaption",
       void 0,
       w.t("chart.window", { from: view.window.from, to: view.window.to })
     );
     figure.append(caption);
-    figure.append(el4("p", "cv-chart-derived", w.t("chart.derived")));
-    const legend = el4("ul", "cv-view-legend");
+    figure.append(el5("p", "cv-chart-derived", w.t("chart.derived")));
+    const legend = el5("ul", "cv-view-legend");
     for (const { id, chart } of parts2) {
-      const item = el4("li");
+      const item = el5("li");
       item.dataset.viewChart = id;
       item.append(code(id), ` ${w.p("chart.population", chart.population)}`);
       legend.append(item);
     }
     figure.append(legend);
     if (view.unplaced > 0) {
-      const note = el4("p", "cv-unplaced", w.p("view.unplaced", view.unplaced));
+      const note = el5("p", "cv-unplaced", w.p("view.unplaced", view.unplaced));
       note.dataset.unplaced = String(view.unplaced);
       figure.append(note);
     }
@@ -25540,7 +25740,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     return chart.groups.filter((g) => g.key.x === day);
   }
   function laneCell(lane, index, day, w) {
-    const wrap = el4("div", "cv-lane");
+    const wrap = el5("div", "cv-lane");
     wrap.dataset.lane = lane.id;
     wrap.append(code(lane.id), " ");
     const groups = groupsOn(lane.chart, day);
@@ -25551,8 +25751,8 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       const extra = lane.chart.keys.filter((k) => k !== "x");
       const name = extra.map((k) => scalarText2(g.key[k])).join(" \xB7 ");
       if (extra.length > 0 && (g.value ?? 0) > 0)
-        wrap.append(el4("span", "cv-lane-key", `${name} \xD7 `));
-      const value = el4("span", void 0, String(g.value));
+        wrap.append(el5("span", "cv-lane-key", `${name} \xD7 `));
+      const value = el5("span", void 0, String(g.value));
       value.dataset.chartValue = key;
       wrap.append(value, " ", valueEvidence(key, `${lane.id} ${day}`, g, w));
     });
@@ -25626,19 +25826,19 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       if (t.bad > 0) parts2.push(w.p("calendar.adj.differ", t.bad));
       if (t.open > 0) parts2.push(w.t("calendar.adj.open", { n: t.open }));
     }
-    const chip = el4("div", "cv-adj");
+    const chip = el5("div", "cv-adj");
     chip.dataset.adjudications = String(n);
-    chip.append(el4("span", "cv-diamond", "\u25C6"), ` ${parts2.join(" \xB7 ")}`);
+    chip.append(el5("span", "cv-diamond", "\u25C6"), ` ${parts2.join(" \xB7 ")}`);
     return chip;
   }
   var dayId = (index, day) => `cv-day-${String(index)}-${day}`;
   function dayNumber(index, day, linked, cell2) {
-    const number = el4("div", "cv-dn");
+    const number = el5("div", "cv-dn");
     if (!linked) {
       number.textContent = day.slice(8);
       return number;
     }
-    const link = el4("a", "cv-day-link", day.slice(8));
+    const link = el5("a", "cv-day-link", day.slice(8));
     link.setAttribute("href", `#${dayId(index, day)}`);
     link.setAttribute("aria-labelledby", `${dayId(index, day)}-h`);
     number.append(link);
@@ -25661,7 +25861,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       const t = tallyOf(judgment, day);
       const scale = scaleOf(t);
       if (scale !== void 0) cell2.dataset.scale = scale;
-      cell2.append(el4("div", "cv-jdg", judgedLine(t, w)));
+      cell2.append(el5("div", "cv-jdg", judgedLine(t, w)));
       if (t.good + t.bad + t.open > 0) cell2.append(barOf(t));
     }
     if (adjudication !== void 0) {
@@ -25670,19 +25870,19 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     }
   }
   function legendOf(view, w, diamonds) {
-    const legend = el4("ul", "cv-legend");
+    const legend = el5("ul", "cv-legend");
     if (laneOf(view, "judgment") !== void 0)
       for (const scale of ["good", "some", "most"]) {
-        const item = el4("li");
-        const swatch = el4("span", "cv-swatch");
+        const item = el5("li");
+        const swatch = el5("span", "cv-swatch");
         swatch.dataset.scale = scale;
         item.append(swatch, ` ${w.t(`calendar.legend.${scale}`)}`);
         legend.append(item);
       }
     if (laneOf(view, "adjudication") !== void 0 && diamonds) {
-      const item = el4("li");
+      const item = el5("li");
       item.append(
-        el4("span", "cv-diamond", "\u25C6"),
+        el5("span", "cv-diamond", "\u25C6"),
         ` ${w.t("calendar.legend.adjudication")}`
       );
       legend.append(item);
@@ -25693,6 +25893,38 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     const v = row2.header === void 0 ? void 0 : resolveField(row2.header, field);
     const ms = typeof v === "string" ? Date.parse(v) : NaN;
     return Number.isNaN(ms) ? "" : new Date(ms).toISOString().slice(11, 16);
+  }
+  function blindChecksOf(result2) {
+    const claims = result2.claims.filter((c) => c.type === "calibration").length;
+    return blindChecksFrom(calibrationOf(result2), claims);
+  }
+  function blindChecksFrom(readings2, claims) {
+    if (new Set(readings2.map((r) => r.claim)).size !== claims) return void 0;
+    const byDay = /* @__PURE__ */ new Map();
+    for (const reading of readings2) {
+      const cited2 = new Set(reading.claim.evidence.map((e) => e.digest)).size;
+      if (reading.state !== "read" || reading.ratingsNotMatching > 0 || reading.claim.missing.length > 0 || cited2 > 1 + reading.ratings.length)
+        return void 0;
+      for (const { rating } of reading.ratings) {
+        const at = Date.parse(rating.ratedAt);
+        if (Number.isNaN(at)) return void 0;
+        const day = isoOf(at);
+        const raters = byDay.get(day) ?? [];
+        if (!raters.includes(rating.raterRef)) raters.push(rating.raterRef);
+        byDay.set(day, raters);
+      }
+    }
+    return byDay;
+  }
+  function weekCell(days, raters, w) {
+    const cell2 = el5("td", "cv-wk");
+    const names2 = [...new Set(days.flatMap((day) => raters.get(day) ?? []))];
+    cell2.dataset.blindChecks = String(names2.length);
+    cell2.append(el5("div", "cv-wk-k", w.t("calendar.blind")));
+    if (names2.length === 0)
+      cell2.append(el5("div", "cv-wk-none", w.t("calendar.blind.none")));
+    else for (const name of names2) cell2.append(el5("div", "cv-wk-r", name));
+    return cell2;
   }
   function viewRows(parts2) {
     const out = [];
@@ -25724,29 +25956,29 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     return out;
   }
   function countLine(text3, n) {
-    const line = el4("div", "cv-act");
+    const line = el5("div", "cv-act");
     const at = text3.indexOf(String(n));
     if (at === -1) {
       line.textContent = text3;
       return line;
     }
-    if (at > 0) line.append(el4("span", "cv-u", text3.slice(0, at)));
-    line.append(el4("b", "cv-n", String(n)));
+    if (at > 0) line.append(el5("span", "cv-u", text3.slice(0, at)));
+    line.append(el5("b", "cv-n", String(n)));
     const rest = text3.slice(at + String(n).length);
-    if (rest.length > 0) line.append(el4("span", "cv-u", rest));
+    if (rest.length > 0) line.append(el5("span", "cv-u", rest));
     return line;
   }
   function dayCases(cases, w) {
-    const wrap = el4("div", "cv-day-cases");
-    wrap.append(el4("p", "cv-k", w.p("calendar.day.cases", cases.length)));
+    const wrap = el5("div", "cv-day-cases");
+    wrap.append(el5("p", "cv-k", w.p("calendar.day.cases", cases.length)));
     wrap.append(caseLinks(cases, w));
     return wrap;
   }
   function caseLinks(cases, w) {
-    const list2 = el4("ul");
+    const list2 = el5("ul");
     for (const c of cases) {
-      const item = el4("li");
-      const link = el4("a");
+      const item = el5("li");
+      const link = el5("a");
       link.setAttribute("href", caseHref(c.id));
       link.dataset.case = c.id;
       if (c.record !== void 0) link.dataset.record = c.record;
@@ -25755,7 +25987,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       else {
         link.append(label);
         if (model !== void 0)
-          link.append(" ", el4("span", "cv-case-model", model));
+          link.append(" ", el5("span", "cv-case-model", model));
         link.title = c.id;
       }
       link.addEventListener("click", (event) => {
@@ -25772,7 +26004,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
   function daySection(view, index, day, w, dated, cases = [], notRun = false) {
     const activity = laneOf(view, "activity");
     const judgment = laneOf(view, "judgment");
-    const section = el4("section", "cv-day-section");
+    const section = el5("section", "cv-day-section");
     section.id = dayId(index, day);
     section.dataset.daySection = day;
     const [, m, d] = day.split("-").map(Number);
@@ -25790,13 +26022,13 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       if (judgment !== void 0)
         heading.push(judgedLine(tallyOf(judgment, day), w));
     }
-    const h3 = el4("h3", void 0, heading.join(" \xB7 "));
+    const h3 = el5("h3", void 0, heading.join(" \xB7 "));
     h3.id = `${dayId(index, day)}-h`;
     section.append(h3);
     if (cases.length > 0) section.append(dayCases(cases, w));
     if (notRun) return section;
-    const counts2 = el4("div", "cv-day-counts");
-    counts2.append(el4("p", "cv-k", w.t("calendar.day.counts")));
+    const counts2 = el5("div", "cv-day-counts");
+    counts2.append(el5("p", "cv-k", w.t("calendar.day.counts")));
     for (const lane of view.lanes) counts2.append(laneCell(lane, index, day, w));
     section.append(counts2);
     const field = (activity ?? view.lanes[0]).chart.channels.x.field;
@@ -25805,26 +26037,26 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       for (const g of groupsOn(activity.chart, day))
         for (const row2 of g.rows) rows.set(row2.seq, row2);
     if (rows.size > 0) {
-      const table3 = el4("table", "cv-day-table");
-      const head2 = el4("tr");
+      const table3 = el5("table", "cv-day-table");
+      const head2 = el5("tr");
       for (const key of dated ? ["calendar.day.record"] : ["calendar.day.time", "calendar.day.record"]) {
-        const th = el4("th", void 0, w.t(key));
+        const th = el5("th", void 0, w.t(key));
         th.setAttribute("scope", "col");
         head2.append(th);
       }
-      const thead = el4("thead");
+      const thead = el5("thead");
       thead.append(head2);
-      const tbody = el4("tbody");
+      const tbody = el5("tbody");
       const ordered = [...rows.values()].sort(
         (a, b) => timeOf(a, field).localeCompare(timeOf(b, field)) || a.seq - b.seq
       );
       for (const row2 of ordered) {
-        const tr = el4("tr");
-        if (!dated) tr.append(el4("td", void 0, timeOf(row2, field)));
-        const td = el4("td");
+        const tr = el5("tr");
+        if (!dated) tr.append(el5("td", void 0, timeOf(row2, field)));
+        const td = el5("td");
         if (row2.recordId === void 0) td.append(code(`seq ${String(row2.seq)}`));
         else {
-          const a = el4("a");
+          const a = el5("a");
           a.setAttribute("href", `#${recordAddress(row2.recordId)}`);
           a.append(code(row2.recordId));
           td.append(a);
@@ -25833,7 +26065,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         tbody.append(tr);
       }
       table3.append(thead, tbody);
-      const wrap = el4("div", "cv-view-table");
+      const wrap = el5("div", "cv-view-table");
       wrap.append(table3);
       section.append(wrap);
     }
@@ -25858,20 +26090,30 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       const month = isoOf(ms).slice(0, 7);
       if (months[months.length - 1] !== month) months.push(month);
     }
-    const scroll = el4("div", "cv-view-table");
+    const scroll = el5("div", "cv-view-table");
     for (const month of months) {
-      const table3 = el4("table", "cv-cal");
+      const table3 = el5("table", "cv-cal");
       table3.dataset.month = month;
-      table3.append(el4("caption", void 0, month));
-      const head2 = el4("tr");
+      table3.append(el5("caption", void 0, month));
+      const head2 = el5("tr");
       for (let d = 1; d <= 7; d++) {
-        const th = el4("th", void 0, w.t(`calendar.weekday.${String(d)}`));
+        const th = el5("th", void 0, w.t(`calendar.weekday.${String(d)}`));
         th.setAttribute("scope", "col");
         head2.append(th);
       }
-      const thead = el4("thead");
+      const raters = cases?.raters;
+      if (raters !== void 0) {
+        const th = el5("th", "cv-wk");
+        th.setAttribute("scope", "col");
+        th.append(
+          el5("span", "cv-wk-long", w.t("calendar.week")),
+          el5("span", "cv-wk-short", w.t("calendar.week.short"))
+        );
+        head2.append(th);
+      }
+      const thead = el5("thead");
       thead.append(head2);
-      const tbody = el4("tbody");
+      const tbody = el5("tbody");
       const first1 = `${month}-01`;
       const last = (() => {
         const [y, m] = month.split("-").map(Number);
@@ -25879,23 +26121,23 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         d.setUTCFullYear(y, m, 0);
         return d.getUTCDate();
       })();
-      let row2 = el4("tr");
+      let row2 = el5("tr");
       let rowInWindow = false;
       for (let pad = 0; pad < weekdayOf(first1); pad++)
-        row2.append(el4("td", "cv-pad"));
+        row2.append(el5("td", "cv-pad"));
       for (let n = 1; n <= last; n++) {
         const day = `${month}-${String(n).padStart(2, "0")}`;
-        const cell2 = el4("td", "cv-day");
+        const cell2 = el5("td", "cv-day");
         cell2.dataset.day = day;
         cell2.append(dayNumber(index, day, linked(day), cell2));
         if (!inWindow2.has(day)) {
           cell2.dataset.outside = "";
         } else if (noCases.has(day)) {
           cell2.dataset.noCases = "";
-          cell2.append(el4("div", "cv-nr", w.t("chart.no_cases")));
+          cell2.append(el5("div", "cv-nr", w.t("chart.no_cases")));
         } else if (notRun.has(day)) {
           cell2.dataset.notRun = "";
-          cell2.append(el4("div", "cv-nr", w.t("chart.not_run")));
+          cell2.append(el5("div", "cv-nr", w.t("chart.not_run")));
         } else if (hasRoles) roleCell(view, index, day, cell2, w, linked(day));
         else
           for (const lane of view.lanes)
@@ -25903,9 +26145,17 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         row2.append(cell2);
         if (inWindow2.has(day)) rowInWindow = true;
         if (weekdayOf(day) === 6 || n === last) {
-          if (rowInWindow) tbody.append(row2);
+          if (rowInWindow) {
+            if (raters !== void 0) {
+              for (let pad = weekdayOf(day) + 1; pad < 7; pad++)
+                row2.append(el5("td", "cv-pad"));
+              const days = [...row2.querySelectorAll("td[data-day]")].map((c) => c.dataset.day).filter((d) => inWindow2.has(d));
+              row2.append(weekCell(days, raters, w));
+            }
+            tbody.append(row2);
+          }
           rowInWindow = false;
-          row2 = el4("tr");
+          row2 = el5("tr");
         }
       }
       if (tbody.childElementCount === 0) continue;
@@ -25914,20 +26164,20 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     }
     figure.append(scroll);
     if (cases?.note !== void 0) {
-      const note = el4("p", "cv-k");
+      const note = el5("p", "cv-k");
       for (const [i, part] of cases.note.split(/(\d{4}-\d{2}-\d{2})/u).entries())
         if (part.length > 0)
-          note.append(i % 2 === 1 ? el4("span", "cv-date", part) : part);
+          note.append(i % 2 === 1 ? el5("span", "cv-date", part) : part);
       note.dataset.dating = "";
       figure.append(note);
     }
     const all = [...cases?.cases?.values() ?? []].flat();
     const outside = [...cases?.cases?.entries() ?? []].filter(([day]) => !inWindow2.has(day)).flatMap(([, list2]) => list2);
     if (outside.length > 0) {
-      const wrap = el4("div", "cv-day-cases");
+      const wrap = el5("div", "cv-day-cases");
       wrap.dataset.casesOutside = String(outside.length);
       wrap.append(
-        el4(
+        el5(
           "p",
           "cv-k",
           w.p("calendar.cases-outside", outside.length, {
@@ -25942,7 +26192,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     if (hasRoles) {
       figure.append(legendOf(view, w, figure.querySelector(".cv-adj") !== null));
       if (dated) {
-        const note = el4("p", "cv-k", w.t("calendar.day.dated-by-day"));
+        const note = el5("p", "cv-k", w.t("calendar.day.dated-by-day"));
         note.dataset.datedByDay = "";
         figure.append(note);
       }
@@ -25998,12 +26248,12 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     const windowNoCases = noCases.size;
     const dayNotes = (td, all, none2) => {
       if (all - none2 > 0) {
-        const note = el4("small", "cv-nr", w.p("period.not_run_days", all - none2));
+        const note = el5("small", "cv-nr", w.p("period.not_run_days", all - none2));
         note.dataset.notRunDays = String(all - none2);
         td.append(" ", note);
       }
       if (none2 > 0) {
-        const note = el4("small", "cv-nr", w.p("period.no_case_days", none2));
+        const note = el5("small", "cv-nr", w.p("period.no_case_days", none2));
         note.dataset.noCaseDays = String(none2);
         td.append(" ", note);
       }
@@ -26019,32 +26269,32 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
     };
     const windowDays = (view.count.chart.units ?? []).length;
     const mondays = [...weeks.keys()].sort();
-    const table3 = el4("table", "cv-period");
-    const top = el4("tr");
-    const reqHead = el4("th");
+    const table3 = el5("table", "cv-period");
+    const top = el5("tr");
+    const reqHead = el5("th");
     reqHead.setAttribute("scope", "col");
     reqHead.setAttribute("rowspan", "2");
     reqHead.append(code(field));
-    const countHead = el4("th");
+    const countHead = el5("th");
     countHead.setAttribute("scope", "colgroup");
     countHead.setAttribute("colspan", String(mondays.length));
     countHead.append(code(view.count.id));
     top.append(reqHead, countHead);
     for (const col of view.columns) {
-      const th = el4("th");
+      const th = el5("th");
       th.setAttribute("scope", "col");
       th.setAttribute("rowspan", "2");
       th.append(code(col.id));
       top.append(th);
     }
-    const second = el4("tr");
+    const second = el5("tr");
     for (const monday of mondays) {
-      const th = el4("th", void 0, w.t("period.week", { date: monday }));
+      const th = el5("th", void 0, w.t("period.week", { date: monday }));
       th.setAttribute("scope", "col");
       th.dataset.week = monday;
       second.append(th);
     }
-    const thead = el4("thead");
+    const thead = el5("thead");
     thead.append(top, second);
     const sumOver = (chart, requirement, days) => {
       const sum2 = { value: 0, rows: [] };
@@ -26056,16 +26306,16 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       }
       return sum2;
     };
-    const tbody = el4("tbody");
+    const tbody = el5("tbody");
     requirements.forEach((requirement, r) => {
-      const tr = el4("tr");
+      const tr = el5("tr");
       tr.dataset.requirement = String(requirement);
-      const th = el4("th", void 0, String(requirement));
+      const th = el5("th", void 0, String(requirement));
       th.setAttribute("scope", "row");
       tr.append(th);
       mondays.forEach((monday, m) => {
         const week = weeks.get(monday);
-        const td = el4("td");
+        const td = el5("td");
         td.dataset.week = monday;
         if (week.notRun.size === week.days.length) {
           emptyCell(td, week.notRun.size, week.noCases.size);
@@ -26073,7 +26323,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
           const key = `view-${String(index)}-r${String(r)}-w${String(m)}`;
           const live = new Set(week.days.filter((d) => !week.notRun.has(d)));
           const sum2 = sumOver(view.count.chart, requirement, live);
-          const value = el4("span", void 0, String(sum2.value));
+          const value = el5("span", void 0, String(sum2.value));
           value.dataset.chartValue = key;
           td.append(
             value,
@@ -26090,14 +26340,14 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         tr.append(td);
       });
       view.columns.forEach((col, c) => {
-        const td = el4("td");
+        const td = el5("td");
         td.dataset.column = col.id;
         if (windowNotRun === windowDays) {
           emptyCell(td, windowNotRun, windowNoCases);
         } else {
           const key = `view-${String(index)}-r${String(r)}-c${String(c)}`;
           const sum2 = sumOver(col.chart, requirement, void 0);
-          const value = el4("span", void 0, String(sum2.value));
+          const value = el5("span", void 0, String(sum2.value));
           value.dataset.chartValue = key;
           td.append(
             value,
@@ -26116,7 +26366,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       tbody.append(tr);
     });
     table3.append(thead, tbody);
-    const scroll = el4("div", "cv-view-table");
+    const scroll = el5("div", "cv-view-table");
     scroll.append(table3);
     figure.append(scroll);
     return figure;
@@ -26215,28 +26465,28 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
         root2.append(mark2);
       }
     });
-    const scroll = el4("div", "cv-view-table");
+    const scroll = el5("div", "cv-view-table");
     scroll.append(root2);
     figure.append(scroll);
-    const lists = el4("div", "cv-tl-lists");
+    const lists = el5("div", "cv-tl-lists");
     view.lanes.forEach((lane) => {
-      const block = el4("div", "cv-tl-lane");
+      const block = el5("div", "cv-tl-lane");
       block.dataset.lane = lane.id;
-      const head2 = el4("p", "cv-k");
+      const head2 = el5("p", "cv-k");
       head2.append(laneLabel(lane.id, w));
       block.append(head2);
-      const list2 = el4("ul");
+      const list2 = el5("ul");
       const key = keyOf(lane.chart);
       lane.chart.groups.forEach((g, gi) => {
         if (g.notRun || (g.value ?? 0) === 0) return;
-        const item = el4("li");
+        const item = el5("li");
         const evidenceKey = `view-${String(index)}-${lane.id}-g${String(gi)}`;
         const name = [g.key.x, g.key[key]].filter((v) => v !== void 0).join(" \xB7 ");
-        const value = el4("span", void 0, String(g.value));
+        const value = el5("span", void 0, String(g.value));
         value.dataset.chartValue = evidenceKey;
         item.append(
           `${String(g.key.x)} `,
-          ...lane.chart.keys.some((k) => k !== "x") ? [el4("span", "cv-lane-key", `${String(g.key[key])} \xD7 `)] : [],
+          ...lane.chart.keys.some((k) => k !== "x") ? [el5("span", "cv-lane-key", `${String(g.key[key])} \xD7 `)] : [],
           value,
           " ",
           valueEvidence(evidenceKey, `${lane.id} ${name}`, g, w)
@@ -26245,14 +26495,14 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       });
       block.append(list2);
       if (list2.children.length === 0)
-        block.append(el4("p", "cv-nr", w.t("chart.evidence.none")));
+        block.append(el5("p", "cv-nr", w.t("chart.evidence.none")));
       const notRun = (lane.chart.units ?? []).filter(
         (u) => u.notRun && !noCases.has(u.unit)
       ).length;
       if (notRun > 0)
-        block.append(el4("p", "cv-nr", w.p("period.not_run_days", notRun)));
+        block.append(el5("p", "cv-nr", w.p("period.not_run_days", notRun)));
       if (noCases.size > 0)
-        block.append(el4("p", "cv-nr", w.p("period.no_case_days", noCases.size)));
+        block.append(el5("p", "cv-nr", w.p("period.no_case_days", noCases.size)));
       lists.append(block);
     });
     figure.append(lists);
@@ -26261,33 +26511,33 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
   function renderCoFailure(view, index, sha2564, w) {
     const figure = frame(view, index, sha2564, w, [view.count]);
     figure.append(
-      el4("p", "cv-cofail-total", w.p("cofail.failing", view.failing))
+      el5("p", "cv-cofail-total", w.p("cofail.failing", view.failing))
     );
-    const table3 = el4("table", "cv-cofail");
-    const head2 = el4("tr");
-    const corner = el4("th");
+    const table3 = el5("table", "cv-cofail");
+    const head2 = el5("tr");
+    const corner = el5("th");
     corner.append(code(view.subject));
     head2.append(corner);
     for (const req of view.requirements) {
-      const th = el4("th", void 0, String(req));
+      const th = el5("th", void 0, String(req));
       th.setAttribute("scope", "col");
       head2.append(th);
     }
-    const thead = el4("thead");
+    const thead = el5("thead");
     thead.append(head2);
-    const tbody = el4("tbody");
+    const tbody = el5("tbody");
     view.requirements.forEach((req, a) => {
-      const tr = el4("tr");
-      const th = el4("th", void 0, String(req));
+      const tr = el5("tr");
+      const th = el5("th", void 0, String(req));
       th.setAttribute("scope", "row");
       tr.append(th);
       view.requirements.forEach((other, b) => {
         const cell2 = view.cells[a][b];
-        const td = el4("td");
+        const td = el5("td");
         if (a === b) td.dataset.diagonal = "";
         td.dataset.cofail = `${String(req)}|${String(other)}`;
         const key = `view-${String(index)}-co-${String(a)}-${String(b)}`;
-        const value = el4("span", void 0, String(cell2.subjects));
+        const value = el5("span", void 0, String(cell2.subjects));
         value.dataset.chartValue = key;
         td.append(
           value,
@@ -26310,7 +26560,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
       tbody.append(tr);
     });
     table3.append(thead, tbody);
-    const scroll = el4("div", "cv-view-table");
+    const scroll = el5("div", "cv-view-table");
     scroll.append(table3);
     figure.append(scroll);
     return figure;
@@ -27156,6 +27406,67 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
 @media (max-width:640px){${s} .front-card{padding:24px var(--inset)}}
 `;
   }
+  function caseSetFrontCss() {
+    const B2 = REPORT_SCOPE;
+    const S = REPORT_ROOT;
+    return `
+${S} .oi[data-opening]{margin: 4px 0 var(--rpt-gap);}
+${S} .oi[data-opening] .headline,${S} [data-opening] .headline{margin: 0; padding: 0 4px; font-family: var(--rpt-font-head); font-size: 26px; line-height: 1.35; font-weight: 400; color: var(--rpt-brand);}
+${S} :is(.oi, .cc) .tier-note{margin: 0 0 12px; padding: 0 4px; font-size: var(--rpt-fs-xs); color: var(--rpt-muted);}
+${S} :is(.oi, .cc){font-family: var(--rpt-font); font-size: var(--rpt-fs-base); line-height: var(--rpt-lh); color: var(--rpt-ink);}
+${S} :is(.oi, .cc) :is(h1, h2, h3){font-family: var(--rpt-font-head); color: var(--rpt-brand); font-style: normal;}
+${S} :is(.oi, .cc) h2{font-size: var(--rpt-fs-lg); font-weight: 700; line-height: 1.3;}
+${S} :is(.oi, .cc) h3{font-size: var(--rpt-fs-md); font-weight: 650;}
+${S} :is(.oi, .cc) .lede{color: var(--rpt-muted); font-size: var(--rpt-fs-sm); max-width: 72ch;}
+${S} :is(.oi, .cc) table :is(th){font-size: var(--rpt-fs-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rpt-muted);}
+${S} :is(.oi, .cc) table :is(th){border-bottom: 1px solid var(--rpt-line-strong); padding: 8px 10px;}
+${S} :is(.oi, .cc) details.lv > summary .tg{color: var(--rpt-accent-ink); width: 14px; text-align: center; vertical-align: -1px;}
+${S} :is(.oi, .cc) details.lv > summary .tg::before{content: ""; display: inline-block; width: 0; height: 0; border-left: 11px solid currentColor; border-top: 7px solid transparent; border-bottom: 7px solid transparent; transition: none;}
+${S} :is(.oi, .cc) details.lv[open] > summary .tg::before{transform: rotate(90deg);}
+${S} :is(.oi, .cc) details.lv > summary{color: var(--rpt-brand);}
+${S} :is(.oi, .cc) .footnotes{margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--rpt-line); font-size: var(--rpt-fs-xs); color: var(--rpt-muted); line-height: 1.55; gap: 6px;}
+${S} :is(.cv-day-section, .oi, .cc) details.cv-ev{margin: 2px 0 6px;}
+${S} :is(.cv-day-section, .oi, .cc) details.cv-ev > summary{display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border: 1px solid var(--rpt-line); border-radius: var(--rpt-radius-chip); background: var(--rpt-surface); color: var(--rpt-link); font-size: var(--rpt-fs-2xs); font-weight: 600; cursor: pointer; list-style: none;}
+${S} :is(.cv-day-section, .oi, .cc) details.cv-ev > summary::-webkit-details-marker{display: none;}
+${S} :is(.cv-day-section, .oi, .cc) details.cv-ev > summary::before{content: ""; width: 0; height: 0; border-left: 5px solid currentColor; border-top: 4px solid transparent; border-bottom: 4px solid transparent;}
+${S} :is(.cv-day-section, .oi, .cc) details.cv-ev[open] > summary::before{transform: rotate(90deg);}
+${S} :is(.oi, .cc) .front-card{margin: 0 0 var(--rpt-gap); padding: var(--rpt-pad);}
+${S} :is(.oi, .cc) table.rules td{padding: 12px 10px; border-bottom: 1px solid var(--rpt-line);}
+${S} :is(.oi, .cc) table.rules tr.grp td{padding-top: 22px; font-size: var(--rpt-fs-2xs); color: var(--rpt-muted); border-bottom: 1px solid var(--rpt-line-strong);}
+${S} :is(.oi, .cc) table.rules td.n{font-size: var(--rpt-fs-base);}
+${S} :is(.oi, .cc) table.rules td.cn b{font-size: var(--rpt-fs-base); color: var(--rpt-ink);}
+${S} :is(.oi, .cc) table.rules td.cn small{color: var(--rpt-muted); font-size: var(--rpt-fs-xs);}
+${S} :is(.oi, .cc) table.rules tr.x:hover > td{background: var(--rpt-sunken);}
+${S} :is(.oi, .cc) .kind,${S} :is(.oi, .cc) .rtier{border-radius: var(--rpt-radius-chip); font-size: 10.5px; letter-spacing: 0.04em;}
+${S} :is(.oi, .cc) .trust h2{margin-bottom: 12px;}
+${S} :is(.oi, .cc) .trust-pill{padding: 3px 12px; border: 0; font-size: var(--rpt-fs-xs); font-weight: 600;}
+${S} :is(.oi, .cc) .trust-pill.passed{background: var(--rpt-ok-bg); color: var(--rpt-ok);}
+${S} :is(.oi, .cc) .trust-pill:is(.reported, .not-checked){background: var(--rpt-open-bg); color: var(--rpt-open);}
+${S} :is(.oi, .cc) .trust-pill.failed{background: var(--rpt-bad-bg); color: var(--rpt-bad);}
+${S} :is(.oi, .cc) .trust-rows details.trust-row > summary{padding: 12px 0;}
+${S} :is(.oi, .cc) .trust-state.passed{color: var(--rpt-ok);}
+${S} :is(.oi, .cc) .trust-state:is(.reported, .not-checked){color: var(--rpt-open);}
+${S} :is(.oi, .cc) .anchor{border-radius: 8px; background: var(--rpt-sunken);}
+${S} :is(.oi, .cc) details.lv2 > summary{font-weight: 650; color: var(--rpt-brand);}
+${S} :is(.oi, .cc) .pnote .pn-k{color: var(--rpt-accent-ink);}
+${S} :is(.oi, .cc) .pnote .pn-t{font-size: var(--rpt-fs-md);}
+${S} :is(.oi, .cc) .pnote .pn-l{font-size: var(--rpt-fs-sm); color: var(--rpt-ink-2);}
+${S} :is(.oi, .cc) .footnotes p{margin: 0;}
+${S} :is(.oi, .cc) .trust-rows details.trust-row{border-radius: 0;}
+${S} :is(.oi, .cc) .cv-legend{padding: 0 4px; font-size: var(--rpt-fs-2xs); color: var(--rpt-muted);}
+${S} :is(.oi, .cc) .cv-legend-note{text-align: left;}
+${S} :is(.oi, .cc) .trust-close{padding: 12px 4px 0; font-size: var(--rpt-fs-xs); color: var(--rpt-muted);}
+${S} :is(.oi, .cc) [data-src="producer"]:not(.cv-src){font-style: normal;}
+${S} :is(.oi, .cc) :is(p, li, div, h3, h4)[data-src="producer"]:not(.cv-src),${S} :is(.oi, .cc) :is(p, li, div, h3, h4):has(> [data-src="producer"]:not(.cv-src)){box-shadow: inset 2px 0 0 var(--rpt-accent-ink); padding-left: 10px;}
+${S} :is(.oi, .cc) .rtier{background: var(--rpt-sunken); color: var(--rpt-muted);}
+${S} :is(.oi, .cc) .cv-lg.core{color: var(--rpt-muted);}
+${S} [data-opening] .headline data[data-derive$=":resolved"],${S} [data-opening] .headline data[data-derive$=":met"]{color: var(--rpt-ok); font-weight: 700;}
+${S} [data-opening] .headline data[data-derive$=":missed"]{color: var(--rpt-bad); font-weight: 700;}
+${S} [data-opening] .headline data[data-derive$=":undecided"]{color: var(--rpt-open); font-weight: 700;}
+${S} [data-opening] .headline data[data-derive="number"]{font-weight: 700;}
+@media (max-width: 640px){${S} .oi[data-opening] .headline,${S} [data-opening] .headline{font-size: 21px;}}
+`;
+  }
 
   // src/compliance-styles.ts
   var COMPLIANCE_CSS = `
@@ -27321,31 +27632,98 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
 .cc .eu-dm .dm i.m{color:var(--ok)}.cc .eu-dm .dm i.x{color:var(--bad)}.cc .eu-dm .dm i.u{color:#8A93A6}
 .cc .eu-dm .dm i.v{color:#8A6A2F}.cc .eu-dm .dm i.o{color:#8A93A6}
 @media (max-width:760px){.cc .eu-tiles{grid-template-columns:1fr 1fr}.cc .eu-tiers{grid-template-columns:1fr}.cc .eu-card .ct{grid-template-columns:1fr}.cc .eu-card .art{justify-self:start;max-width:none}.cc .eu-card .applies{justify-self:start;max-width:none}.cc .eu-card .ct.wa .ctt,.cc .eu-card .ct.wa .applies{grid-column:auto}}
+` + // The case-set look (capsule-viewer#963): last, so it wins over every rule above.
+  caseSetFrontCss() + caseSetComplianceCss();
+  function caseSetComplianceCss() {
+    const B2 = REPORT_SCOPE;
+    const S = REPORT_ROOT;
+    return `
+${S} .cc > section{margin: 0 0 var(--rpt-gap); padding: var(--rpt-pad);}
+${S} .cc > section.rp{padding: 0;}
+${S} .cc .pnote{margin: 0 0 var(--rpt-gap); padding: 22px var(--rpt-pad); border: 1px solid var(--rpt-note-line); border-left: 4px solid var(--rpt-accent); border-radius: var(--rpt-radius-card); background: var(--rpt-note-bg);}
+${S} .cc .l0-card{padding: var(--rpt-pad); margin: 0 0 var(--rpt-gap);}
+${S} .cc .l0-card .hd h1{font-size: var(--rpt-fs-xl); font-weight: 700; color: var(--rpt-brand);}
+${S} .cc .l0-card .hd .sub{font-size: var(--rpt-fs-sm); color: var(--rpt-muted);}
+${S} .cc .hd-meta{font-size: var(--rpt-fs-sm);}
+${S} .cc .pin{padding: 4px 12px; border: 1px solid var(--rpt-line); background: var(--rpt-sunken); font-size: var(--rpt-fs-xs);}
+${S} .cc .pin .pv{color: var(--rpt-ink);}
+${S} .cc > .eu-reports{padding: var(--rpt-pad); margin: 0 0 var(--rpt-gap);}
+${S} .cc .eu-reports .compared{color: var(--rpt-ink-2); font-size: var(--rpt-fs-sm);}
+${S} .cc .eu-tier{border-radius: var(--rpt-radius-tile); padding: 16px 18px; border-color: var(--rpt-line);}
+${S} .cc .eu-tier:has(.kind.recomputed){background: var(--rpt-recomputed-bg); border-color: var(--rpt-recomputed-line);}
+${S} .cc .eu-tier:has(.kind.judged){background: var(--rpt-rater-bg); border-color: var(--rpt-rater-line);}
+${S} .cc .eu-tier .th b{font-family: var(--rpt-font); font-size: var(--rpt-fs-base); font-weight: 700;}
+${S} .cc .eu-tier p{color: var(--rpt-ink-2);}
+${S} .cc .eu-tiles{gap: 12px; margin: 0 0 var(--rpt-gap);}
+${S} .cc .eu-tile{padding: 16px 18px;}
+${S} .cc .eu-tile .v{font-family: var(--rpt-font); font-size: var(--rpt-fs-num); font-weight: 700; letter-spacing: -0.02em; color: var(--rpt-brand);}
+${S} .cc .eu-tile .k{font-size: var(--rpt-fs-xs); color: var(--rpt-muted);}
+${S} .cc .eu-cards > h2{margin: 24px 4px 6px;}
+${S} .cc .eu-cards > .lede{margin-left: 4px;}
+${S} .cc .eu-card{margin: 0 0 12px;}
+${S} .cc .eu-card .ct{padding: 20px var(--rpt-pad);}
+${S} .cc .eu-card .art{font-family: var(--rpt-mono); font-size: var(--rpt-fs-xs); font-weight: 700; border-radius: 6px; padding: 4px 9px; background: var(--rpt-brand);}
+${S} .cc .eu-card .ctt h3{font-size: var(--rpt-fs-md); font-weight: 700;}
+${S} .cc .eu-card .ctt .plain{color: var(--rpt-ink-2); font-size: var(--rpt-fs-sm); line-height: 1.6;}
+${S} .cc .eu-card .applies{border: 1px solid var(--rpt-line); background: var(--rpt-sunken); font-size: var(--rpt-fs-2xs);}
+${S} .cc .eu-card .cb{padding: 16px var(--rpt-pad) 22px;}
+${S} .cc .eu-card .eu-k{font-size: var(--rpt-fs-2xs); font-weight: 700; color: var(--rpt-muted);}
+${S} .cc .eu-card .term{font-size: var(--rpt-fs-xs);}
+${S} .cc .eu-card .method{padding: 12px 14px; border: 1px dashed var(--rpt-line-strong); border-radius: var(--rpt-radius-tile); background: var(--rpt-sunken); font-size: var(--rpt-fs-sm); color: var(--rpt-ink-2);}
+${S} .cc .eu-row{margin: 10px 0; padding: 10px 14px; border: 1px solid var(--rpt-line); border-left: 3px solid var(--rpt-line-strong); border-radius: 8px; background: var(--rpt-surface);}
+${S} .cc .eu-row.judged{border-left-color: var(--rpt-rater);}
+${S} .cc .eu-row.recomputed{border-left-color: var(--rpt-recomputed);}
+${S} .cc .eu-row .rh b{color: var(--rpt-ink);}
+${S} .cc .eu-row .desc{color: var(--rpt-muted);}
+${S} .cc .eu-row .counts{font-size: var(--rpt-fs-sm); color: var(--rpt-ink);}
+${S} .cc .eu-card .drill{display: inline-block; padding: 6px 14px; border: 1px solid var(--rpt-line-strong); border-radius: var(--rpt-radius-chip); color: var(--rpt-brand); text-decoration: none; font-size: var(--rpt-fs-xs);}
+${S} .cc .eu-card .drill:hover{border-color: var(--rpt-brand);}
+${S} .cc .eu-judge .mc{border-radius: var(--rpt-radius-tile);}
+${S} .cc .eu-judge .mc b{font-family: var(--rpt-font); font-weight: 700;}
+${S} .cc table.grid{font-size: var(--rpt-fs-sm);}
+${S} .cc table.grid td{padding: 12px 10px; border-bottom: 1px solid var(--rpt-line);}
+${S} .cc table.sum tbody tr.ob td{background: var(--rpt-sunken); border-top: 1px solid var(--rpt-line-strong);}
+${S} .cc table.sum .obn,${S} .cc table.sum .obn .art{font-family: var(--rpt-font); font-weight: 700; color: var(--rpt-brand);}
+${S} .cc table.sum tr.tier b{font-family: var(--rpt-font); font-size: var(--rpt-fs-md); font-weight: 700;}
+${S} .cc .fnd{border-radius: var(--rpt-radius-tile);}
+${S} .cc .eu-undecided{border-radius: var(--rpt-radius-tile); background: var(--rpt-sunken);}
+@media (max-width: 760px){${S} .cc .eu-tiles{grid-template-columns: 1fr 1fr;}}
+${S} .cc .eu-dm .dm{font-size: var(--rpt-fs-2xs); line-height: 1.3; overflow: visible;}
+${S} .cc .eu-dm .dm b{white-space: normal; overflow: visible; text-overflow: clip; display: inline; font-weight: 600; color: var(--rpt-ink-2);}
+${S} .cc .eu-dm .dm i{font-weight: 700; white-space: nowrap;}
+${S} .cc .eu-tile .v{overflow-wrap: anywhere;}
+@media (max-width: 760px){${S} .cc .eu-tile .v{font-size: var(--rpt-fs-md); line-height: 1.3;}}
+${S} .cc .st.ne{color: var(--rpt-muted);}
+${S} .cc .eu-dm .dm i.m{color: var(--rpt-ok);}
+${S} .cc .eu-dm .dm i.x{color: var(--rpt-bad);}
+${S} .cc .eu-dm .dm :is(i.u, i.o){color: var(--rpt-muted);}
+${S} .cc .eu-dm .dm i.v{color: var(--rpt-open);}
 `;
+  }
 
   // src/case-tiles.ts
-  function el5(tag, className, text3) {
+  function el6(tag, className, text3) {
     const node2 = document.createElement(tag);
     node2.className = className;
     if (text3 !== void 0) node2.textContent = text3;
     return node2;
   }
   function renderCaseTiles(tiles, unit, total) {
-    const row2 = el5("div", "case-tiles");
+    const row2 = el6("div", "case-tiles");
     row2.dataset.surface = "case-tiles";
     row2.dataset.unit = unit;
     row2.dataset.total = String(total);
     for (const tile2 of tiles) {
       if (!tile2.always && tile2.count === 0) continue;
-      const box = el5("div", `case-tile ${tile2.status}`);
+      const box = el6("div", `case-tile ${tile2.status}`);
       box.dataset.status = tile2.status;
       box.dataset.count = String(tile2.count);
-      box.append(el5("b", "", tile2.shown));
-      const caption = el5("div", "case-tile-cap");
+      box.append(el6("b", "", tile2.shown));
+      const caption = el6("div", "case-tile-cap");
       caption.append(
-        el5("span", "", tile2.label),
+        el6("span", "", tile2.label),
         document.createTextNode(" \xB7 "),
-        el5("span", "case-tile-of", tile2.of)
+        el6("span", "case-tile-of", tile2.of)
       );
       box.append(caption);
       row2.append(box);
@@ -27450,7 +27828,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
     const high = 10n ** BigInt(exponent + 1) - 1n;
     return `$${low.toLocaleString("en-US")}-${high.toLocaleString("en-US")}`;
   }
-  function el6(tag, className, text3) {
+  function el7(tag, className, text3) {
     const node2 = document.createElement(tag);
     if (className !== "") node2.className = className;
     if (text3 !== void 0) node2.textContent = text3;
@@ -27474,9 +27852,9 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
   });
   var shortHandle = (handle) => `${handle.slice(0, 6)}\u2026${handle.slice(-4)}`;
   function squares(c) {
-    const box = el6("span", "sh-sq");
+    const box = el7("span", "sh-sq");
     for (const term of c.terms) {
-      const sq = el6("i", `sq ${term.tone}`);
+      const sq = el7("i", `sq ${term.tone}`);
       sq.dataset.term = term.ref;
       sq.title = term.label;
       box.append(sq);
@@ -27484,11 +27862,11 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
     return box;
   }
   function card(c, w) {
-    const body = el6("div", "sh-card");
-    const happened2 = el6("div", "sh-col");
-    happened2.append(el6("h5", "sh-h", w.t("lines.subject.card.happened")));
+    const body = el7("div", "sh-card");
+    const happened2 = el7("div", "sh-col");
+    happened2.append(el7("h5", "sh-h", w.t("lines.subject.card.happened")));
     happened2.append(
-      el6(
+      el7(
         "p",
         "",
         c.turns === void 0 || c.calls === void 0 ? w.t("lines.subject.card.no-transcript") : w.t("lines.subject.card.counts", {
@@ -27497,38 +27875,38 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
         })
       )
     );
-    const terms = el6("div", "sh-col");
-    terms.append(el6("h5", "sh-h", w.t("lines.subject.card.terms")));
+    const terms = el7("div", "sh-col");
+    terms.append(el7("h5", "sh-h", w.t("lines.subject.card.terms")));
     if (c.open.length === 0)
-      terms.append(el6("p", "", w.t("lines.subject.card.all-met")));
+      terms.append(el7("p", "", w.t("lines.subject.card.all-met")));
     for (const o of c.open) {
-      terms.append(el6("p", "sh-term", o.label));
-      if (o.wording !== "") terms.append(el6("p", "sh-sub", o.wording));
+      terms.append(el7("p", "sh-term", o.label));
+      if (o.wording !== "") terms.append(el7("p", "sh-sub", o.wording));
     }
-    const verdict2 = el6("div", "sh-col");
-    verdict2.append(el6("h5", "sh-h", w.t("lines.subject.card.verdict")));
-    if (c.open.length === 0) verdict2.append(el6("p", "", c.outcome.word));
+    const verdict2 = el7("div", "sh-col");
+    verdict2.append(el7("h5", "sh-h", w.t("lines.subject.card.verdict")));
+    if (c.open.length === 0) verdict2.append(el7("p", "", c.outcome.word));
     for (const o of c.open) {
-      const line = el6("p", "");
-      line.append(el6("span", `pill ${o.tone}`, o.verdict), " ", o.note);
+      const line = el7("p", "");
+      line.append(el7("span", `pill ${o.tone}`, o.verdict), " ", o.note);
       verdict2.append(line);
     }
     body.append(happened2, terms, verdict2);
     return body;
   }
   function tile(className, big2, caption) {
-    const box = el6("div", `sh-tile ${className}`);
-    box.append(el6("b", "", big2), el6("span", "", caption));
+    const box = el7("div", `sh-tile ${className}`);
+    box.append(el7("b", "", big2), el7("span", "", caption));
     return box;
   }
   function customerBlock(handle, rows, history, reportTotal, w, tiered) {
-    const block = el6("article", "sh-cust");
+    const block = el7("article", "sh-cust");
     block.dataset.handle = handle;
     const n = rows.length;
     const count4 = (s) => rows.filter((r) => r.status === s).length;
-    const core = el6("p", "sh-core");
+    const core = el7("p", "sh-core");
     core.append(
-      el6(
+      el7(
         "b",
         "",
         w.t("lines.subject.core.customer", { handle: shortHandle(handle) })
@@ -27559,7 +27937,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       );
     block.append(core);
     const dates = rows.map((r) => r.date).sort();
-    const tiles = el6("div", "sh-tiles");
+    const tiles = el7("div", "sh-tiles");
     const of = (k) => w.t("lines.subject.share", { count: fmt(k), total: fmt(n) });
     tiles.append(
       tile(
@@ -27610,13 +27988,13 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
           })
         ] : []
       ];
-      block.append(el6("p", "sh-note", rest.join(" ")));
+      block.append(el7("p", "sh-note", rest.join(" ")));
     }
     block.append(
-      el6("h3", "sh-head", w.t("lines.subject.headline", { n: fmt(n) }))
+      el7("h3", "sh-head", w.t("lines.subject.headline", { n: fmt(n) }))
     );
     block.append(
-      el6(
+      el7(
         "p",
         "sh-lede",
         w.t(
@@ -27627,37 +28005,37 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
     );
     block.append(timeline(rows, history, w));
     block.append(table(rows, history, w));
-    const legend = el6("p", "sh-legend");
+    const legend = el7("p", "sh-legend");
     for (const [tone, key] of [
       ["ok", "met"],
       ["bad", "not-met"],
       ["ne", "undecided"]
     ]) {
-      const item = el6("span", "sh-key");
-      item.append(el6("i", `sq ${tone}`), w.t(`lines.subject.legend.${key}`));
+      const item = el7("span", "sh-key");
+      item.append(el7("i", `sq ${tone}`), w.t(`lines.subject.legend.${key}`));
       legend.append(item);
     }
-    legend.append(el6("span", "sh-key", w.t("lines.subject.legend.order")));
+    legend.append(el7("span", "sh-key", w.t("lines.subject.legend.order")));
     block.append(legend);
     return block;
   }
   function timeline(rows, history, w) {
-    const section = el6("div", "sh-time");
-    section.append(el6("h3", "sh-head", w.t("lines.subject.timeline.title")));
+    const section = el7("div", "sh-time");
+    section.append(el7("h3", "sh-head", w.t("lines.subject.timeline.title")));
     const first = dayNumber2(rows[0].date);
     const span2 = dayNumber2(rows[rows.length - 1].date) - first;
     const at = (c) => span2 <= 0 ? 50 : (dayNumber2(c.date) - first) / span2 * 100;
-    const track = el6("div", "sh-track");
+    const track = el7("div", "sh-track");
     const byId = new Map(rows.map((r) => [r.id, r]));
-    const list2 = el6("ol", "sh-steps");
+    const list2 = el7("ol", "sh-steps");
     for (const c of rows) {
-      const dot = el6("i", `sh-dot ${c.outcome.tone}`);
+      const dot = el7("i", `sh-dot ${c.outcome.tone}`);
       dot.style.setProperty("--at", `${at(c).toFixed(2)}%`);
       dot.dataset.conversation = c.id;
       track.append(dot);
       const entry = history.entries.get(c.id);
-      const step = el6("li", "", `${when(c, w)} \xB7 ${requestOf(entry, w)} \xB7 `);
-      step.append(el6("span", `pill ${c.outcome.tone}`, c.outcome.word));
+      const step = el7("li", "", `${when(c, w)} \xB7 ${requestOf(entry, w)} \xB7 `);
+      step.append(el7("span", `pill ${c.outcome.tone}`, c.outcome.word));
       list2.append(step);
     }
     for (const c of rows) {
@@ -27665,13 +28043,13 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       if (target === void 0 || target.id === c.id || target.date > c.date)
         continue;
       const days = dayNumber2(c.date) - dayNumber2(target.date);
-      const link = el6("span", "sh-link");
+      const link = el7("span", "sh-link");
       link.dataset.followUp = c.id;
       link.dataset.of = target.id;
       link.style.setProperty("--from", `${at(target).toFixed(2)}%`);
       link.style.setProperty("--to", `${at(c).toFixed(2)}%`);
       link.append(
-        el6(
+        el7(
           "em",
           "",
           days === 0 ? w.t("lines.subject.follow.same-day") : w.p("lines.subject.follow", days, { n: fmt(days) })
@@ -27682,17 +28060,17 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
     section.append(
       track,
       list2,
-      el6("p", "sh-note", w.t("lines.subject.timeline.note"))
+      el7("p", "sh-note", w.t("lines.subject.timeline.note"))
     );
     return section;
   }
   function table(rows, history, w) {
-    const section = el6("div", "sh-table");
-    section.append(el6("h3", "sh-head", w.t("lines.subject.table.title")));
-    const head2 = el6("div", "sh-row sh-thead");
+    const section = el7("div", "sh-table");
+    section.append(el7("h3", "sh-head", w.t("lines.subject.table.title")));
+    const head2 = el7("div", "sh-row sh-thead");
     for (const key of ["when", "request", "terms", "band", "halves", "outcome"])
       head2.append(
-        el6(
+        el7(
           "span",
           "",
           key === "terms" ? w.t("lines.subject.col.terms", {
@@ -27703,15 +28081,15 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
     section.append(head2);
     for (const c of rows) {
       const entry = history.entries.get(c.id);
-      const summary = el6("span", "sh-row");
+      const summary = el7("span", "sh-row");
       summary.append(
-        el6("span", "", when(c, w)),
-        el6("span", "", requestOf(entry, w)),
+        el7("span", "", when(c, w)),
+        el7("span", "", requestOf(entry, w)),
         squares(c),
-        el6("span", "sh-band", bandOf(entry, w)),
-        el6("span", "", halvesOf(entry, w))
+        el7("span", "sh-band", bandOf(entry, w)),
+        el7("span", "", halvesOf(entry, w))
       );
-      const outcome = el6("span", `pill ${c.outcome.tone}`, c.outcome.word);
+      const outcome = el7("span", `pill ${c.outcome.tone}`, c.outcome.word);
       summary.append(outcome);
       const row2 = levelToggle(2, summary, () => card(c, w), {
         className: "sh-conv"
@@ -27726,10 +28104,10 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       (a, b) => a.date === b.date ? a.id < b.id ? -1 : 1 : a.date < b.date ? -1 : 1
     );
     if (drawn.length === 0) return void 0;
-    const section = el6("section", "sec sh");
+    const section = el7("section", "sec sh");
     section.dataset.section = "subject-history";
     section.dataset.tier = history.tier;
-    section.append(el6("h2", "sh-title", w.t("lines.subject.title")));
+    section.append(el7("h2", "sh-title", w.t("lines.subject.title")));
     if (history.grouped) {
       const groups = /* @__PURE__ */ new Map();
       for (const r of drawn) {
@@ -27739,7 +28117,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       }
       const repeat = [...groups].filter(([, list2]) => list2.length >= 2);
       section.append(
-        el6(
+        el7(
           "p",
           "sh-slice",
           w.t(
@@ -27748,18 +28126,18 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
         )
       );
       if (repeat.length === 0)
-        section.append(el6("p", "sh-lede", w.t("lines.subject.none")));
+        section.append(el7("p", "sh-lede", w.t("lines.subject.none")));
       repeat.sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1));
       for (const [handle, list2] of repeat)
         section.append(
           customerBlock(handle, list2, history, reportTotal, w, tiered)
         );
     } else {
-      section.append(el6("p", "sh-slice", w.t("lines.subject.slice.shared")));
+      section.append(el7("p", "sh-slice", w.t("lines.subject.slice.shared")));
       section.append(table(drawn, history, w));
     }
     section.append(
-      el6("p", "sh-gap", w.t(`lines.subject.gap${tiered ? ".tiered" : ""}`))
+      el7("p", "sh-gap", w.t(`lines.subject.gap${tiered ? ".tiered" : ""}`))
     );
     return section;
   }
@@ -28022,7 +28400,35 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
 .oi .rtier[data-requirement-tier="must_have"]{background:#E6EEF6;color:#2B5A85}
 .oi .rtier[data-requirement-tier="informational"]{background:#FBEFD9;color:#8A5A00}
 .oi .tier-note{margin:0 0 12px;font-size:13px;color:var(--slate)}
+` + // The case-set look (capsule-viewer#963): last, so it wins over every rule above.
+  caseSetFrontCss() + caseSetOutcomeCss();
+  function caseSetOutcomeCss() {
+    const B2 = REPORT_SCOPE;
+    const S = REPORT_ROOT;
+    return `
+${S} .oi .sheet{margin: 0 0 var(--rpt-gap);}
+${S} .oi .sheet .pad{padding: var(--rpt-pad);}
+${S} .oi .case-tiles{gap: 12px; margin-bottom: 28px;}
+${S} .oi .case-tile b,${S} .oi .case-tile .n{font-family: var(--rpt-font); font-weight: 700; letter-spacing: -0.02em;}
+${S} .oi .inv-title{font-size: var(--rpt-fs-xl); font-weight: 700;}
+${S} .oi .ih-row{margin-bottom: 28px;}
+${S} .oi .party .k,${S} .oi .notes .nh{font-size: var(--rpt-fs-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rpt-muted);}
+${S} .oi .party .d{color: var(--rpt-ink-2); font-size: var(--rpt-fs-sm); line-height: 1.6;}
+${S} .oi .meta{font-size: var(--rpt-fs-sm);}
+${S} .oi .meta div{padding: 4px 0; border-bottom: 1px solid var(--rpt-line);}
+${S} .oi .meta span:first-child{color: var(--rpt-muted);}
+${S} .oi table.lines{margin-top: 12px; font-size: var(--rpt-fs-sm);}
+${S} .oi table.lines td{padding: 14px 10px; border-bottom: 1px solid var(--rpt-line);}
+${S} .oi table.lines .desc b{font-size: var(--rpt-fs-base); color: var(--rpt-ink);}
+${S} .oi table.lines .desc small{color: var(--rpt-muted); font-size: var(--rpt-fs-xs);}
+${S} .oi table.lines td.n{font-family: var(--rpt-font); font-size: 22px;}
+${S} .oi .sec{margin: 0 0 var(--rpt-gap); padding: var(--rpt-pad);}
+${S} .oi .sec.rp{padding: 0;}
+${S} .oi .pnote{margin: 0 0 var(--rpt-gap); padding: 22px var(--rpt-pad); border: 1px solid var(--rpt-note-line); border-left: 4px solid var(--rpt-accent); border-radius: var(--rpt-radius-card); background: var(--rpt-note-bg);}
+${S} .oi table.rules tr.tier b{font-family: var(--rpt-font); font-size: var(--rpt-fs-md); font-weight: 700;}
+${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
 `;
+  }
 
   // src/viewer-build.ts
   var COMMIT_SHA = /^[0-9a-f]{40}$/u;
@@ -28031,7 +28437,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("abae8c1d5433c19a144ce26c2a745b721d577e77");
+    return commitPrefix("ad55d63faf3517e1ec3fab0d79a87de8363beea0");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -28330,7 +28736,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "lines.na-note.one": "{n} rule check did not apply to the conversation and count as met beside a met rule.",
       "lines.na-note.other": "{n} rule checks did not apply to the conversation and count as met beside a met rule.",
       "lines.rules.h": "Results rule by rule",
-      "lines.rules.lede": "How many conversations met each rule. Open a rule to read the conversations where it was not met.",
+      "lines.rules.lede": "How many conversations met each rule. Open a rule to read the conversations where it was not met, could not be verified or could not be decided.",
       "lines.rules.col.undecided": "could not decide",
       "lines.rules.col.unverified": "failed verification or evidence missing",
       "lines.rules.expand.na.one": "Did not apply to {n} conversation.",
@@ -28701,6 +29107,11 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "calendar.cases-outside.one": "{n} of the {total} dated cases falls outside this calendar's window:",
       "calendar.cases-outside.other": "{n} of the {total} dated cases fall outside this calendar's window:",
       "calendar.judged": "judged",
+      "page.band.label": "Case-set report",
+      "calendar.week": "Week",
+      "calendar.week.short": "Wk",
+      "calendar.blind": "Blind check",
+      "calendar.blind.none": "none sealed",
       "calendar.class.good": "{n} met",
       "calendar.class.bad": "{n} not met",
       "calendar.class.open": "{n} undecided",
@@ -29370,6 +29781,11 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "calendar.cases-outside.one": "{n} of the {total} dated cases falls outside this calendar's window:",
       "calendar.cases-outside.other": "{n} of the {total} dated cases fall outside this calendar's window:",
       "calendar.judged": "judged",
+      "page.band.label": "Case-set report",
+      "calendar.week": "Week",
+      "calendar.week.short": "Wk",
+      "calendar.blind": "Blind check",
+      "calendar.blind.none": "none sealed",
       "calendar.class.good": "{n} met",
       "calendar.class.bad": "{n} not met",
       "calendar.class.open": "{n} undecided",
@@ -29933,6 +30349,11 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
       "calendar.cases-outside.one": "{n} of the {total} dated cases falls outside this calendar's window:",
       "calendar.cases-outside.other": "{n} of the {total} dated cases fall outside this calendar's window:",
       "calendar.judged": "judged",
+      "page.band.label": "Case-set report",
+      "calendar.week": "Week",
+      "calendar.week.short": "Wk",
+      "calendar.blind": "Blind check",
+      "calendar.blind.none": "none sealed",
       "calendar.class.good": "{n} met",
       "calendar.class.bad": "{n} not met",
       "calendar.class.open": "{n} undecided",
@@ -31341,9 +31762,9 @@ ${key}`);
     return problems.map((p) => `${pack.id}: ${p}`);
   }
   var DEFAULT_PACK_SHA256 = Object.freeze({
-    lines: "4559c2002cc851baeb6583ef9e1331ec69da9fcd5bba3e3ebb55dc563db01820",
-    groups: "052945fffe17b96b01ed4152463b40f5157434f5b6e5006151b4179ec7bb1dd5",
-    generic: "c519780935d92b54c7d593c620e49e6066fa353f02c9313c9b7beb7411c43436"
+    lines: "82692bc58724a5f3395b4af9a242ae8afe833044c55905278d8c1f248073ea24",
+    groups: "3e09af4b772e608c3d6ed558fc461a939439b4498a18be70be381adb0ad293d0",
+    generic: "320c6170b88ff81e3c978aefb3860def35f27450555b4514d506cbc582256734"
   });
   function fill(key, text3, vars) {
     return text3.replace(PLACEHOLDER, (whole, name) => {
@@ -31994,7 +32415,7 @@ ${key}`);
   }
 
   // src/report-front.ts
-  function el7(tag, className, text3) {
+  function el8(tag, className, text3) {
     const node2 = document.createElement(tag);
     if (className !== "") node2.className = className;
     if (text3 !== void 0) node2.textContent = text3;
@@ -32006,15 +32427,15 @@ ${key}`);
   }
   function renderCheckYourself(bundle, w) {
     const b = bundleObject(bundle);
-    const section = el7("section", "check front-card");
+    const section = el8("section", "check front-card");
     section.dataset.section = "check-yourself";
-    section.append(el7("h2", "", w.t("front.check.h")));
-    const anchors = el7("div", "anchors");
+    section.append(el8("h2", "", w.t("front.check.h")));
+    const anchors = el8("div", "anchors");
     const v = (src, text3) => sourced(w, src, text3);
     const cell2 = (label, value, key) => {
-      const box = el7("div", "anchor");
+      const box = el8("div", "anchor");
       box.dataset.anchor = key;
-      box.append(el7("span", "k", label), el7("code", "", value));
+      box.append(el8("span", "k", label), el8("code", "", value));
       anchors.append(box);
     };
     const extensions2 = bundleObject(b.extensions);
@@ -32053,18 +32474,18 @@ ${key}`);
     const receipts2 = witnessEntries(b.checkpoint).filter(
       (entry) => !entry.stub && !entry.malformed
     );
-    const steps = el7("ol", "steps");
+    const steps = el8("ol", "steps");
     steps.append(
-      el7("li", "", w.t("front.check.s1")),
-      el7("li", "", w.t("front.check.s2"))
+      el8("li", "", w.t("front.check.s1")),
+      el8("li", "", w.t("front.check.s2"))
     );
-    const compare3 = el7(
+    const compare3 = el8(
       "li",
       "",
       w.t(receipts2.length > 0 ? "front.check.s3.receipt" : "front.check.s3.none")
     );
     compare3.dataset.receipt = receipts2.length > 0 ? "present" : "absent";
-    steps.append(compare3, el7("li", "", w.t("front.check.s4")));
+    steps.append(compare3, el8("li", "", w.t("front.check.s4")));
     section.append(steps);
     return section;
   }
@@ -32096,7 +32517,7 @@ ${key}`);
     for (const region of regions) {
       if (levels.depth === "L2") region.dataset.openAll = "";
       for (const toggle of region.querySelectorAll(
-        "details.lv"
+        levels.depth === "L2" ? "details.lv" : "details.lv:not([data-case-card])"
       )) {
         toggle.dataset.openedBy = "view";
         openToggle(toggle);
@@ -32184,7 +32605,7 @@ ${key}`);
       });
     return checks;
   }
-  function el8(tag, className, text3) {
+  function el9(tag, className, text3) {
     const node2 = document.createElement(tag);
     if (className !== "") node2.className = className;
     if (text3 !== void 0) node2.textContent = text3;
@@ -32226,10 +32647,10 @@ ${key}`);
     })}${tail}`;
   }
   function renderTrustSection(checks, bundle, w, options = {}, claims = []) {
-    const section = el8("section", "trust front-card");
+    const section = el9("section", "trust front-card");
     section.dataset.section = "trust";
-    section.append(el8("h2", "", w.t("front.trust.h")));
-    const pills = el8("div", "trust-pills");
+    section.append(el9("h2", "", w.t("front.trust.h")));
+    const pills = el9("div", "trust-pills");
     for (const state of CHECK_STATES) {
       const n = checks.filter((check) => check.state === state).length;
       if (n === 0) continue;
@@ -32238,7 +32659,7 @@ ${key}`);
       const [mark2 = "", ...rest] = plain2(said).split(" ");
       const part = (how, text3) => said === plain2(said) ? text3 : derivedText(how, [`entry:${stateKey}`], text3);
       const symbol = part("firstword", mark2);
-      const pill = el8(
+      const pill = el9(
         "span",
         `trust-pill ${state}`,
         w.t("front.trust.pill", {
@@ -32252,24 +32673,24 @@ ${key}`);
       pills.append(pill);
     }
     section.append(pills);
-    const list2 = el8("div", "trust-rows");
+    const list2 = el9("div", "trust-rows");
     for (const check of checks) {
       const row2 = levelToggle(
         1,
         (() => {
-          const head2 = el8("span", "trust-head");
-          const state = el8(
+          const head2 = el9("span", "trust-head");
+          const state = el9(
             "span",
             `trust-state ${check.state}`,
             w.t(`front.trust.state.${check.state}`)
           );
           state.dataset.state = check.state;
-          head2.append(el8("span", "trust-label", check.label), " ", state);
+          head2.append(el9("span", "trust-label", check.label), " ", state);
           return head2;
         })(),
         () => {
           const body = document.createDocumentFragment();
-          const text3 = el8("p", "trust-text", check.text);
+          const text3 = el9("p", "trust-text", check.text);
           if (check.prov !== void 0) {
             text3.dataset.prov = check.prov.key;
             text3.dataset.state = check.prov.state;
@@ -32316,18 +32737,18 @@ ${key}`);
     );
     if ((hint === void 0 || hint.trim() === "") && ran.length === 0)
       return void 0;
-    const block = el8("section", "for-checkers");
+    const block = el9("section", "for-checkers");
     block.dataset.section = "for-checkers";
-    block.append(el8("h4", "", FOR_CHECKERS_HEADING));
+    block.append(el9("h4", "", FOR_CHECKERS_HEADING));
     if (tool !== void 0)
-      block.append(el8("p", "trust-text", forCheckersToolLine(tool)));
+      block.append(el9("p", "trust-text", forCheckersToolLine(tool)));
     if (hint !== void 0 && hint.trim() !== "") {
-      const pre = el8("pre", "", hint);
+      const pre = el9("pre", "", hint);
       pre.dataset.verifierHint = "";
       block.append(pre);
     }
     for (const line of ran) {
-      const p = el8("p", "trust-text", line.text);
+      const p = el9("p", "trust-text", line.text);
       p.dataset.prov = line.key;
       p.dataset.state = line.state;
       block.append(p);
@@ -32337,7 +32758,7 @@ ${key}`);
   function renderClosingLine(checks, w, options = {}) {
     const records = checks.find((check) => check.key === "records");
     const recordsCheck = records?.state ?? "not-checked";
-    const closing = el8(
+    const closing = el9(
       "p",
       "trust-close",
       closingLine(w, options, recordsCheck, records?.partial === true)
@@ -32378,17 +32799,18 @@ ${key}`);
 .cv-counts .counts-failed li{margin:0 0 4px;overflow-wrap:anywhere}
 @media (max-width:640px){.cv-strip .agg-buckets{grid-template-columns:minmax(0,1fr)}.cv-strip .agg-bucket{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.cv-strip .agg-bucket b{font-size:22px}.cv-strip .agg-cap{flex:1 1 0;min-width:0}}
 @media print{.cv-strip,.cv-counts,.cv-core-id{break-inside:avoid}}
-`;
+header[data-presentation="header"] .cv-band-label{display:none}
+` + REPORT_TOKENS_CSS + caseSetCoreCss();
   var CORE_COUNTS_ATTRIBUTE = "data-core-counts";
   function renderCoreCounts(words) {
-    const node2 = el9("section", "cv-counts");
+    const node2 = el10("section", "cv-counts");
     node2.setAttribute(CORE_COUNTS_ATTRIBUTE, "");
     node2.dataset.section = "check-counts";
     node2.dataset.notMetWord = words.t("front.agg.bucket.not_met");
-    const line = el9("p", "counts-line");
+    const line = el10("p", "counts-line");
     const part = (key) => {
-      const span2 = el9("span", "");
-      const figure = el9("b", "");
+      const span2 = el10("span", "");
+      const figure = el10("b", "");
       figure.dataset.count = key;
       const word = key === "notChecked" ? "not_checked" : key;
       span2.append(
@@ -32407,11 +32829,11 @@ ${key}`);
       part("notChecked")
     );
     node2.append(line);
-    const label = el9("p", "counts-notmet");
-    const list2 = el9("ul", "counts-failed");
+    const label = el10("p", "counts-notmet");
+    const list2 = el10("ul", "counts-failed");
     list2.dataset.failedRows = "";
     const first = document.createElement("li");
-    first.append(el9("a", ""));
+    first.append(el10("a", ""));
     list2.append(first);
     node2.append(label, list2);
     return node2;
@@ -32445,14 +32867,14 @@ ${key}`);
     label.textContent = node2.dataset.notMetWord ?? "";
     failedRows.forEach((row2, at) => {
       const item = at === 0 ? list2.firstElementChild : document.createElement("li");
-      const link = at === 0 ? item.querySelector("a") : item.appendChild(el9("a", ""));
+      const link = at === 0 ? item.querySelector("a") : item.appendChild(el10("a", ""));
       link.textContent = `${row2.text} \xB7 ${fmt4(row2.count)} ${node2.dataset.notMetWord ?? ""}`.trim();
       link.setAttribute("href", `#${row2.id}`);
       link.addEventListener("click", row2.open);
       if (at > 0) list2.append(item);
     });
   }
-  function el9(tag, className, text3) {
+  function el10(tag, className, text3) {
     const node2 = document.createElement(tag);
     if (className !== "") node2.className = className;
     if (text3 !== void 0) node2.textContent = text3;
@@ -32480,7 +32902,7 @@ ${key}`);
   }
   function mismatchMarker(count4, field, w) {
     if (!count4.gap) return void 0;
-    const marker = el9(
+    const marker = el10(
       "span",
       "count mismatch",
       w.t("front.agg.mismatch", { recomputed: fmt4(count4.recomputed) })
@@ -32516,7 +32938,7 @@ ${key}`);
         (claim) => JSON.stringify([claim.contractRef, claim.requirementRef])
       )
     ).size;
-    const line = el9("p", "agg-line");
+    const line = el10("p", "agg-line");
     const marked = (text3, field, figure) => {
       line.append(text3);
       const marker = mismatchMarker(figure, field, w);
@@ -32565,7 +32987,7 @@ ${key}`);
     line.dataset.unknown = String(unknown.drawn);
     out.append(line);
     if (calibrationInForce.length > 0) {
-      const calibration = el9(
+      const calibration = el10(
         "p",
         "agg-calibration",
         w.p("front.agg.calibration", calibrationInForce.length, {
@@ -32575,7 +32997,7 @@ ${key}`);
       calibration.dataset.calibration = String(calibrationInForce.length);
       out.append(calibration);
     }
-    const buckets = el9("div", "agg-buckets");
+    const buckets = el10("div", "agg-buckets");
     const of = w.t("front.agg.of", { n: fmt4(stated2.evaluatedPopulation) });
     const entries = [
       ["met", result2.buckets.met, "buckets.met"],
@@ -32586,23 +33008,23 @@ ${key}`);
     for (const [verdict2, ids, field] of entries) {
       if (ids === void 0) continue;
       const figure = fieldCount(result2, field, ids.length, ids);
-      const box = el9("div", `agg-bucket ${verdict2}`);
+      const box = el10("div", `agg-bucket ${verdict2}`);
       box.dataset.bucket = verdict2;
       box.dataset.count = String(figure.drawn);
       box.dataset.of = String(stated2.evaluatedPopulation);
-      box.append(el9("b", "", fmt4(figure.drawn)));
-      const caption = el9("div", "agg-cap");
+      box.append(el10("b", "", fmt4(figure.drawn)));
+      const caption = el10("div", "agg-cap");
       caption.append(
-        tagSource(el9("span", "", w.t(`front.agg.bucket.${verdict2}`)), "pack"),
+        tagSource(el10("span", "", w.t(`front.agg.bucket.${verdict2}`)), "pack"),
         document.createTextNode(" \xB7 "),
-        el9("span", "agg-of", of)
+        el10("span", "agg-of", of)
       );
       box.append(caption);
       const marker = mismatchMarker(figure, field, w);
       if (marker !== void 0) box.append(marker);
       if (verdict2 === "out_of_scope") {
-        const slot = el9("div", "agg-slot");
-        const fact = el9("div", "agg-fact", contractFactNote(w));
+        const slot = el10("div", "agg-slot");
+        const fact = el10("div", "agg-fact", contractFactNote(w));
         fact.dataset.contractFact = "out-of-scope";
         slot.append(box, fact);
         buckets.append(slot);
@@ -32611,7 +33033,7 @@ ${key}`);
     out.append(buckets);
     const dated = result2.claims.some((claim) => claim.appliesFrom !== void 0);
     if (dated) {
-      const copied = el9("p", "agg-note");
+      const copied = el10("p", "agg-note");
       if (dated) {
         const date = utcDateOf(result2.generatedAt) ?? result2.generatedAt;
         const word = w.section3("applicability.as_of");
@@ -32668,15 +33090,15 @@ ${key}`);
       facts.push(w.t("front.core.pin", { digest: shortDigest(model.pins[0]) }));
     else if (model.pins.length > 1)
       facts.push(w.t("front.core.pins", { n: fmt4(model.pins.length) }));
-    const block = el9("div", "core-id cv-core-id");
+    const block = el10("div", "core-id cv-core-id");
     block.dataset.section = "core-identity";
     const top = tagSource(
-      el9("p", "agg-note core-kicker", kicker.join(" \xB7 ")),
+      el10("p", "agg-note core-kicker", kicker.join(" \xB7 ")),
       "core"
     );
     top.dataset.coreKicker = "";
     const rest = tagSource(
-      el9("p", "agg-note core-facts", facts.join(" \xB7 ")),
+      el10("p", "agg-note core-facts", facts.join(" \xB7 ")),
       "core"
     );
     rest.dataset.coreFacts = "";
@@ -32718,20 +33140,20 @@ ${key}`);
     };
   }
   function renderCoreStrip(model) {
-    const strip = el9("section", "cv-strip");
+    const strip = el10("section", "cv-strip");
     strip.setAttribute(CORE_STRIP_ATTRIBUTE, "");
     strip.dataset.section = "aggregate";
     const style = document.createElement("style");
     style.textContent = CORE_STRIP_CSS;
     strip.append(style);
     if (model.mock) {
-      const mark2 = el9("p", "mockmark", model.words.t("front.mock"));
+      const mark2 = el10("p", "mockmark", model.words.t("front.mock"));
       mark2.dataset.section = "mock-judge";
       strip.append(mark2);
     }
     if (model.imported) {
       const note = tagSource(
-        el9("p", "agg-note imported", model.words.t("front.agg.imported")),
+        el10("p", "agg-note imported", model.words.t("front.agg.imported")),
         "core"
       );
       note.dataset.imported = "";
@@ -32740,96 +33162,62 @@ ${key}`);
     strip.append(renderAggregate(model.result, model.words));
     return strip;
   }
-
-  // src/report-calibration.ts
-  function element3(tag, text3) {
-    const node2 = document.createElement(tag);
-    if (text3 !== void 0) node2.textContent = text3;
-    return node2;
-  }
-  function el10(tag, className, text3) {
-    const node2 = document.createElement(tag);
-    if (className !== "") node2.className = className;
-    if (text3 !== void 0) node2.textContent = text3;
-    return node2;
-  }
-  function calibrationOf(result2) {
-    try {
-      return buildOutcomeReportModel(result2, { percentages: false }).calibration;
-    } catch {
-      return [];
-    }
-  }
-  function renderHumanChecks(host, calibration, w) {
-    const section = el10("section", "sec");
-    section.dataset.section = "human-checks";
-    section.append(el10("h2", "", w.t("front.cal.h")));
-    section.append(el10("p", "lede", w.t("front.cal.lede")));
-    if (calibration.length === 0) {
-      section.append(el10("p", "", w.t("front.cal.none")));
-      host.append(section);
-      return;
-    }
-    for (const reading of calibration) {
-      if (reading.state !== "read") {
-        const note = el10(
-          "p",
-          "",
-          w.t(
-            reading.state === "ambiguous" ? "front.cal.ambiguous" : "front.cal.not-matching"
-          )
-        );
-        note.dataset.calibration = reading.state;
-        section.append(note);
-        continue;
-      }
-      const table3 = document.createElement("table");
-      table3.className = "hct";
-      table3.dataset.calibration = "read";
-      table3.dataset.clauses = String(reading.clauses.length);
-      const thead = document.createElement("thead");
-      const headRow = document.createElement("tr");
-      headRow.append(
-        element3("th", w.t("front.cal.col.clause")),
-        el10("th", "n", w.t("front.cal.col.agreed")),
-        el10("th", "n", w.t("front.cal.col.drift")),
-        element3("th", w.t("front.cal.col.recount"))
-      );
-      thead.append(headRow);
-      table3.append(thead);
-      const tbody = document.createElement("tbody");
-      for (const clause of reading.clauses) {
-        const tr = document.createElement("tr");
-        tr.dataset.clause = clause.clauseRef;
-        tr.dataset.k = String(clause.agreement.k);
-        tr.dataset.n = String(clause.agreement.n);
-        tr.dataset.agreementCheck = clause.agreementCheck;
-        tr.append(
-          el10("td", "", clause.clauseRef),
-          el10(
-            "td",
-            "n",
-            w.t("front.cal.agreed", {
-              k: String(clause.agreement.k),
-              n: String(clause.agreement.n)
-            })
-          ),
-          el10(
-            "td",
-            "n",
-            w.t("front.cal.drift", {
-              k: String(clause.drift.k),
-              n: String(clause.drift.n)
-            })
-          ),
-          el10("td", "", w.t(`front.cal.recount.${clause.agreementCheck}`))
-        );
-        tbody.append(tr);
-      }
-      table3.append(tbody);
-      section.append(table3);
-    }
-    host.append(section);
+  function caseSetCoreCss() {
+    const B2 = REPORT_SCOPE;
+    const S = REPORT_ROOT;
+    return `
+${B2}{background: var(--rpt-page); font-family: var(--rpt-font); color: var(--rpt-ink);}
+${S}{font-family: var(--rpt-font); font-size: var(--rpt-fs-base); line-height: var(--rpt-lh); padding-bottom: 48px;}
+${S} :is(h1, h2, h3, h4){font-family: var(--rpt-font-head); letter-spacing: -0.01em;}
+${S} a{color: var(--rpt-link); text-decoration-color: var(--rpt-link-line); text-underline-offset: 2px;}
+${S} a:hover{text-decoration-color: currentColor;}
+${B2} > .aac-banner[data-case-set]{box-sizing: border-box; max-width: calc(1080px - 56px); margin: 16px auto 0; padding: 16px 20px; border: 1px solid var(--rpt-line); border-left: 4px solid var(--rpt-ok); border-radius: var(--rpt-radius-card); background: var(--rpt-surface); box-shadow: var(--rpt-shadow); color: var(--rpt-ink-2); font: var(--rpt-fs-sm)/1.6 var(--rpt-font);}
+${B2} > .aac-banner[data-case-set] strong{display: block; margin-bottom: 4px; color: var(--rpt-ink); font-size: var(--rpt-fs-base);}
+${B2} > .aac-banner[data-case-set] summary{margin-top: 8px; color: var(--rpt-link); font-weight: 600; cursor: pointer;}
+@media (max-width: 1100px){${B2} > .aac-banner[data-case-set]{margin-inline: 28px;}}
+@media (max-width: 640px){${B2} > .aac-banner[data-case-set]{margin-inline: 12px; padding: 14px 16px;}${S}{padding: 0 12px 32px;}}
+${S} > header[data-presentation="header"]{margin: 28px 0 14px;}
+${S} > header[data-presentation="header"] strong{display: block; font-size: var(--rpt-fs-xl); line-height: 1.25; font-weight: 700; color: var(--rpt-brand); letter-spacing: -0.015em;}
+${S} :is(.cv-strip, .oi .sheet, .oi .sec, .cc .l0-card, .cc > section, .cc > .eu-reports, .cc .front-card, .oi .front-card, .cv-view, .cv-chart, .cc .eu-tile, .cc .eu-card){background: var(--rpt-surface); border: 1px solid var(--rpt-line); border-radius: var(--rpt-radius-card); box-shadow: var(--rpt-shadow);}
+${S} .cv-strip{padding: 20px var(--rpt-pad) 22px 44px; margin: 0 0 var(--rpt-gap);}
+${S} .cv-strip:before{left: 20px; top: 24px; color: var(--rpt-muted);}
+${S} .cv-strip .mockmark{margin: 0 0 12px; padding: 3px 12px; border: 1px solid var(--rpt-accent-line); border-radius: var(--rpt-radius-chip); background: var(--rpt-accent-bg); color: var(--rpt-accent-ink); font-size: var(--rpt-fs-xs);}
+${S} .cv-strip .agg-line{margin: 0 0 14px; font-size: var(--rpt-fs-sm); color: var(--rpt-ink-2);}
+${S} .cv-strip .agg-buckets{gap: 12px;}
+${S} :is(.cv-strip .agg-bucket, .oi .case-tile){gap: 2px; padding: 14px 16px; border: 1px solid var(--rpt-line); border-top-width: 3px; border-radius: var(--rpt-radius-tile); background: var(--rpt-surface); box-shadow: none;}
+${S} .cv-strip .agg-bucket b{font-family: var(--rpt-font); font-size: var(--rpt-fs-num); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em;}
+${S} .cv-strip .agg-bucket span{font-size: var(--rpt-fs-xs); color: var(--rpt-muted);}
+${S} :is(.cv-strip .agg-bucket.met, .oi .case-tile.resolved){border-top-color: var(--rpt-ok);}
+${S} :is(.cv-strip .agg-bucket.not_met, .oi .case-tile.missed){border-top-color: var(--rpt-bad);}
+${S} :is(.cv-strip .agg-bucket.not_evaluable, .oi .case-tile.undecided){border-top-color: var(--rpt-open-edge);}
+${S} .cv-strip .agg-bucket.out_of_scope{border-top-color: var(--rpt-line-strong);}
+${S} .cv-strip .agg-bucket.met b{color: var(--rpt-ok);}
+${S} .cv-strip .agg-bucket.not_met b{color: var(--rpt-bad);}
+${S} .cv-strip .agg-bucket.not_evaluable b{color: var(--rpt-open-num);}
+${S} .cv-strip :is(.agg-fact, .agg-note){font-size: var(--rpt-fs-2xs); color: var(--rpt-muted); line-height: 1.5;}
+${S} .cv-counts{margin: 0 0 var(--rpt-gap); padding: 0 4px; font-size: var(--rpt-fs-sm); color: var(--rpt-ink-2);}
+${S} .cv-counts .counts-notmet{margin: 10px 0 8px; font-size: var(--rpt-fs-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rpt-bad);}
+${S} .cv-counts .counts-failed{display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none;}
+${S} .cv-counts .counts-failed li{margin: 0;}
+${S} .cv-counts .counts-failed a{display: inline-block; padding: 4px 12px; border: 1px solid var(--rpt-bad-line); border-radius: var(--rpt-radius-chip); background: var(--rpt-bad-bg); color: var(--rpt-bad-ink); font-size: var(--rpt-fs-xs); font-weight: 600; text-decoration: none;}
+${S} .cv-counts .counts-failed a:hover{border-color: var(--rpt-bad);}
+${S} .cv-shell-bar{margin: 0 0 8px; border-radius: var(--rpt-radius-card); box-shadow: var(--rpt-shadow);}
+${S} .cv-banner-detail{margin: 0 0 4px; padding: 0 4px 0 22px; font-size: var(--rpt-fs-xs);}
+${S} .cv-core-id{margin: 0 0 var(--rpt-gap); padding: 0 4px;}
+${S} .cv-core-id .agg-note{font-size: var(--rpt-fs-2xs);}
+${S} details.cv-checked{border-radius: var(--rpt-radius-card); box-shadow: var(--rpt-shadow); background: var(--rpt-surface);}
+@media print{${B2}{background: var(--rpt-page);}${S} :is(.cv-strip, .oi .sheet, .oi .sec, .cc .l0-card, .cc > section, .cv-view, .cc .eu-card, .cc .eu-tile){box-shadow: none;}}
+${S} .cv-shell-bar .cv-pill[data-verify="verified"]{color: var(--rpt-ok);}
+${S} :is(.oi, .cc, .cv-charts, .cv-strip){--slate: var(--rpt-muted); --ink: var(--rpt-ink);}
+${S} :is(.cv-strip, .cv-shell-bar, .cv-witness-notice)::before{color: var(--rpt-muted);}
+${S} > header[data-presentation="header"]{position: static; margin: 0 0 0; padding: 34px 0 30px; color: var(--rpt-band-ink); background: var(--rpt-brand); box-shadow: 0 0 0 100vmax var(--rpt-brand); clip-path: inset(0 -100vmax);}
+${S} > header[data-presentation="header"] .cv-band-label{display: block; margin: 0 0 6px; font-family: var(--rpt-font); font-size: var(--rpt-fs-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--rpt-band-ink);}
+${S} > header[data-presentation="header"] strong{font-family: var(--rpt-font-head); font-size: var(--rpt-fs-title); line-height: 1.2; font-weight: 700; color: var(--rpt-band-title);}
+${S} > [data-region="L0"]{padding: 26px 0 22px; background: var(--rpt-cream); box-shadow: 0 0 0 100vmax var(--rpt-cream); clip-path: inset(0 -100vmax); margin-bottom: 24px;}
+${S} :is(h1, h2, h3){font-family: var(--rpt-font-head);}
+${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
+@media (max-width: 640px){${S} > header[data-presentation="header"]{padding: 26px 0 22px;}}
+`;
   }
 
   // src/spot-check.ts
@@ -32965,13 +33353,12 @@ ${key}`);
   }
   function spotCheckToggle(s, w) {
     if (s.rules.length === 0) return void 0;
-    const toggle = levelToggle(2, w.t("spot.toggle"), () => {
-      const body = el11("div", "sc-body");
-      body.append(spotCheckCard(s, w));
-      return body;
-    });
-    toggle.dataset.section = "spot-check";
-    return toggle;
+    const block = el11("div", "sc-in-place");
+    block.dataset.section = "spot-check";
+    const body = el11("div", "sc-body");
+    body.append(spotCheckCard(s, w));
+    block.append(el11("h4", "sc-h", w.t("spot.toggle")), body);
+    return block;
   }
 
   // src/evidence-contract.ts
@@ -33357,9 +33744,9 @@ ${key}`);
         return w.t("lines.sentence.nothing-applied", {}, when2);
     }
   }
-  function renderConversation(conversation, model, runInfo, w) {
+  function renderConversation(conversation, model, runInfo, w, rule) {
     const status3 = conversationStatus(conversation, model.gating);
-    const item = el12("article", "conv");
+    const item = caseCard("conv");
     item.dataset.conversation = conversation.conversationId;
     item.dataset.case = conversation.conversationId;
     const inAnswer = counted(conversation, model.gating);
@@ -33408,15 +33795,24 @@ ${key}`);
       )
     );
     head2.append(el12("span", "cmodel", parts2.model ?? ""));
+    const own2 = rule === void 0 ? void 0 : conversation.criteria.find(
+      (c) => `${c.checkId}.${c.criterionId}` === rule
+    );
+    if (own2 !== void 0) {
+      const ruled = el12("span", "crule");
+      ruled.dataset.ruleResult = rule;
+      ruled.append(
+        `${criterionLabel(model, own2.checkId, own2.criterionId, w).label} `,
+        wordPill(criterionWord(own2, w), own2.verdict)
+      );
+      head2.append(ruled);
+    }
     const withheldNote = caseTextNote(
       "conversation",
       ...conversation.criteria.map((c) => c.claim)
     );
     if (withheldNote !== void 0) head2.append(withheldNote);
-    item.append(head2);
-    const body = el12("div", "conv-slot");
-    item.append(body);
-    lazyBody(body, () => conversationBody(conversation, model, runInfo, w));
+    foldCase(item, head2, () => conversationBody(conversation, model, runInfo, w));
     return item;
   }
   function conversationBody(conversation, model, runInfo, w) {
@@ -33922,8 +34318,9 @@ ${key}`);
     list2.dataset.conversationCount = String(conversations.length);
     if (conversations.length === 0)
       list2.append(el12("p", "small", w.t("lines.list.empty")));
+    const rule = key.startsWith("rule:") ? key.slice("rule:".length) : void 0;
     for (const conversation of conversations)
-      list2.append(renderConversation(conversation, model, runInfo, w));
+      list2.append(renderConversation(conversation, model, runInfo, w, rule));
     return list2;
   }
   function drill(label, build, key) {
@@ -36251,7 +36648,14 @@ ${key}`);
               tr,
               testName,
               drillRow,
-              () => renderSessionList(sessionIds, model, presentation, w, drawn),
+              () => renderSessionList(
+                sessionIds,
+                model,
+                presentation,
+                w,
+                drawn,
+                test.criterionId
+              ),
               `test-${obligation.key}-${test.criterionId}${later ? "-later" : ""}`
             );
             toggle.dataset.records = "sessions";
@@ -36397,7 +36801,7 @@ ${key}`);
     box.append(own2);
     return box;
   }
-  function renderSessionList(conversationIds, model, presentation, w, drawn) {
+  function renderSessionList(conversationIds, model, presentation, w, drawn, criterionId) {
     const byId = new Map(model.sessions.map((s) => [s.conversationId, s]));
     const list2 = el13("div", "convs");
     list2.dataset.sessionCount = String(conversationIds.length);
@@ -36419,7 +36823,7 @@ ${key}`);
         continue;
       }
       drawn.add(id);
-      list2.append(renderSession(session, model, presentation, w));
+      list2.append(renderSession(session, model, presentation, w, criterionId));
     }
     return list2;
   }
@@ -36442,7 +36846,7 @@ ${key}`);
   function isUnverified2(test) {
     return test.verdict === "failed" || test.verdict === "unsupported";
   }
-  function renderSession(session, model, presentation, w) {
+  function renderSession(session, model, presentation, w, criterionId) {
     const names2 = testNames(model, w);
     const exceptions = session.tests.filter(isException);
     const unverified = session.tests.filter(isUnverified2);
@@ -36452,7 +36856,7 @@ ${key}`);
       w,
       modelRef(session, "conversationId")
     );
-    const item = el13("article", "conv session");
+    const item = caseCard("conv session");
     item.dataset.session = session.conversationId;
     item.dataset.case = session.conversationId;
     const head2 = el13("div", "conv-h");
@@ -36498,15 +36902,26 @@ ${key}`);
         parts2.model ?? modelText(w, session, "day", session.day)
       )
     );
+    const own2 = criterionId === void 0 ? void 0 : session.tests.find((t) => t.criterionId === criterionId);
+    if (own2 !== void 0) {
+      const ruled = el13("span", "crule");
+      ruled.dataset.ruleResult = own2.criterionId;
+      ruled.append(
+        names2(own2.criterionId, "span", ""),
+        " ",
+        wordPill(
+          ruleWord(own2.verdict, judgedOf(own2.reportState, own2.judgePinDigest), w),
+          own2.verdict
+        )
+      );
+      head2.append(ruled);
+    }
     const withheldNote = caseTextNote(
       "conversation",
       ...session.tests.map((t) => t.claim)
     );
     if (withheldNote !== void 0) head2.append(withheldNote);
-    item.append(head2);
-    const body = el13("div", "conv-slot");
-    item.append(body);
-    lazyBody(body, () => sessionBody(session, model, presentation, w));
+    foldCase(item, head2, () => sessionBody(session, model, presentation, w));
     return item;
   }
   function sessionBody(session, model, presentation, w) {
@@ -37640,7 +38055,7 @@ ${key}`);
       }
       const adjudication = view.lanes.find((l) => l.role === "adjudication");
       const counted2 = adjudication?.chart.groups.some((g) => (g.value ?? 0) > 0) ?? false;
-      if (!counted2 && !statesRegrades(model.statements.regrades)) {
+      if (!counted2 && !statesRegrades(model.statements.regrades) && figure.querySelector("th.cv-wk") === null) {
         const week = el13("p", "cv-k eu-week", w.t("groups.eu.week"));
         week.dataset.weeklyHumanCheck = "not-stated";
         figure.append(expandMarksIn(week));
@@ -40265,6 +40680,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     return value;
   }
   var REPORT_PAGE_ENTRIES = readWordingPack(report_page_en_default).entries;
+  var CASE_SET_NOTICE = "body > .aac-banner[data-case-set]";
   var REPORT_PAGE_WORDS = {
     /** Entry `key`, its `{placeholders}` filled from `vars`; a missing entry or value throws, so no page shows a raw key. */
     t(key, vars = {}) {
@@ -40555,11 +40971,16 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     checkedIds.set(root2, id);
     return id;
   }
-  function renderPresentationHeader(root2, bundle) {
+  function renderPresentationHeader(root2, bundle, bandLabel) {
     const presentation = readPresentationBlock(bundle);
     if (presentation === void 0) return;
     const header = element7("header");
     header.dataset.presentation = "header";
+    if (bandLabel !== void 0) {
+      const label = element7("span", bandLabel);
+      label.className = "cv-band-label";
+      header.append(label);
+    }
     if (presentation.logoDataUrl !== void 0) {
       const logo = document.createElement("img");
       logo.src = presentation.logoDataUrl;
@@ -41450,17 +41871,25 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           id: row2.id,
           count: claims.length,
           // The row opens with its not_met claims visible and focus lands on
-          // the first (6.2, #769): the row's own toggle builds its body, the
-          // card the first claim is in is revealed, and a task later the claim
-          // takes focus, as toggles build then.
+          // the first (6.2, #769): the row's own toggle builds its body, every
+          // case card in it that holds one of the row's not_met claims opens
+          // (#963: a card folds), and a task later the first claim takes
+          // focus, in the clicked row's own card before any other copy.
           open: () => {
             openWithAncestors(row2);
-            openWithAncestors(row2.querySelector("details"));
-            if (first.caseId !== void 0) revealCase(doc, first.caseId);
+            const own2 = row2.localName === "details" ? row2 : row2.querySelector("details");
+            openWithAncestors(own2);
+            const caseIds = claims.flatMap(
+              (c) => c.caseId === void 0 ? [] : [c.caseId]
+            );
+            const cards = own2 === null ? caseIds.flatMap((id) => {
+              revealCase(doc, id);
+              return [];
+            }) : openCasesIn(own2, caseIds);
             const land = () => {
               const find = () => {
-                const inCard = first.caseId === void 0 ? null : doc.getElementById(caseAddress(first.caseId));
-                return [inCard, row2, root2].flatMap(
+                const inCard = first.caseId === void 0 ? void 0 : cards.find((c) => c.dataset.case === first.caseId) ?? doc.getElementById(caseAddress(first.caseId));
+                return [inCard ?? null, row2, root2].flatMap(
                   (from) => from === null ? [] : [
                     ...from.querySelectorAll(
                       "[data-claim-ref]"
@@ -41476,8 +41905,12 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
               if (drawn === void 0) return;
               openWithAncestors(drawn);
               if (!drawn.hasAttribute("tabindex")) drawn.tabIndex = -1;
-              drawn.focus?.({ preventScroll: false });
-              drawn.scrollIntoView?.();
+              drawn.focus?.({ preventScroll: true });
+              const head2 = drawn.closest("details[data-case-card]")?.querySelector(":scope > summary");
+              (head2 ?? drawn).scrollIntoView?.({ block: "start" });
+              const height = doc.defaultView?.innerHeight;
+              if (head2 !== null && head2 !== void 0 && height !== void 0 && drawn.getBoundingClientRect().bottom > height)
+                drawn.scrollIntoView?.({ block: "nearest" });
             };
             const view = doc.defaultView;
             if (view === null) land();
@@ -42882,10 +43315,15 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     const model = outcomeModelOf(result2, { percentages: false });
     return datingStatement(model.dating, model.totalCount, words);
   }
-  async function drawCharts(context, result2, charts, digests, words, caseDays) {
+  async function drawCharts(context, result2, charts, digests, words, caseSet, caseDays) {
     const found = result2 === void 0 ? void 0 : caseSetDaysOf(result2, caseDays);
     const dated = found === void 0 ? void 0 : caseDatingNote(result2, caseDays, words);
-    const cases = found === void 0 || dated === void 0 ? found : { ...found, note: dated };
+    const raters = found === void 0 || !caseSet ? void 0 : blindChecksOf(result2);
+    const cases = found === void 0 ? found : {
+      ...found,
+      ...dated === void 0 ? {} : { note: dated },
+      ...raters === void 0 ? {} : { raters }
+    };
     let dataset;
     let invalid2;
     try {
@@ -43545,6 +43983,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       total: Array.isArray(records) ? records.length : 0
     };
     let strip;
+    let bandLabel;
     let chartsNode;
     const chartDigests = await chartDigestsOf(options.charts);
     const contract = await pageContract(options.contract);
@@ -43555,6 +43994,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       const words = result2 === void 0 && !charted ? void 0 : await contractReportWords(grouping, options.wording, {
         singleContract: result2 !== void 0 && citesOneContract(result2, grouping)
       });
+      const caseSet = root2.ownerDocument.querySelector(CASE_SET_NOTICE) !== null;
+      if (result2 !== void 0 && caseSet)
+        bandLabel = words.t("page.band.label");
       if (result2 !== void 0)
         strip = await coreStripModel(
           result2,
@@ -43569,6 +44011,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           options.charts,
           chartDigests,
           words,
+          caseSet,
           readCaseDays(options.caseDays)
         );
     } else
@@ -43597,7 +44040,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     const drawFrame = () => {
       root2.replaceChildren();
       root2.classList.remove("cv-shell-chrome");
-      renderPresentationHeader(root2, bundle);
+      renderPresentationHeader(root2, bundle, bandLabel);
       bar = renderVerificationBanner(
         root2,
         // An Evidence Result page draws a trust section: its banner carries no token.
@@ -43677,6 +44120,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         elements.flatMap(
           (element8, at) => pseudos.map((pseudo) => {
             const style = view2.getComputedStyle(element8, pseudo);
+            const content = pseudo === null ? "" : style.getPropertyValue("content");
+            if (pseudo !== null && (content === "none" || content === "normal"))
+              return ["no-box"];
             const ancestor = at < ancestors.length;
             const [transform, moves] = ancestor ? splitTransform(style.getPropertyValue("transform")) : [void 0, []];
             offsets.push(...moves);
