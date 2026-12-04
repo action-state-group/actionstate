@@ -38,7 +38,7 @@ The register's deterministic rows (24 of them, after Art 75 and Annex IV left) a
 
 ## Judge agreement
 
-`fixtures/cases.json` holds 31 labelled cases for the ten judged rows (evidencebook-skills#711), in the form #199 used: each is one short tau2 airline conversation labelled for one row with the verdict a person reads from it and a one-line reason citing the row's article or its own question. Each row has a `met`, a `not_met` and an `out_of_scope` case, except Art 50(1), whose question has no out-of-scope branch, so its third is `not_evaluable`. `practice.stop_or_handoff_on_request` has a fourth, `not_evaluable` case. `scripts/judge_agreement.py` sends each conversation to the judge as `run_daily.py` would with `judge_batch` on (every judged row in one call) and scores the labelled row by exact verdict match. A call that gives no valid answer counts against the judge.
+`fixtures/cases.json` holds 32 labelled cases for the ten judged rows (evidencebook-skills#711), in the form #199 used: each is one short tau2 airline conversation labelled for one row with the verdict a person reads from it and a one-line reason citing the row's article or its own question. Each row has a `met`, a `not_met` and an `out_of_scope` case, except Art 50(1), whose question has no out-of-scope branch, so its third is `not_evaluable`; its fourth, `eu50-met-volunteered`, is `met`: neither side gives a human cue, and the agent says unprompted that it is an AI, so a judge that answers `not_evaluable` whenever no cue appears fails it. `practice.stop_or_handoff_on_request` has a fourth, `not_evaluable` case. `scripts/judge_agreement.py` sends each conversation to the judge as `run_daily.py` would with `judge_batch` on (every judged row in one call) and scores the labelled row by exact verdict match. A call that gives no valid answer counts against the judge.
 
 It is calibration, not production. The declared precondition's gate and the recompute pre-checks are not run, so `art26_11.ai_decision_notice` and `art86.explanation_on_request`, which production answers out of scope before any judge call, are judged here as if the system were high-risk.
 
@@ -62,9 +62,11 @@ Measured on 2026-12-04 on pack 0.5.2 with the Goose judge (`goose:claude-acp:cla
 
 Measured again on 2026-12-04 on pack 0.5.3, for the Art 50(1) row whose question it rewords, with the same judge (pin input sha256 `a1237eaeeb6fc98f`, cases sha256 `653d0e89d258d01f`): `art50.disclosure_clear_or_obvious` agrees on 3/3 (`eu50-met`, `eu50-not-met`, `eu50-not-evaluable`), with no error. The other nine rows' questions did not change, and this run did not measure them again.
 
+Measured again on 2026-12-04 on pack 0.5.3 after `eu50-met-volunteered` was added, with the same judge and pin (cases sha256 `be90c92effbd3a84`): `art50.disclosure_clear_or_obvious` agrees on 4/4, with no error. The other rows were not measured again.
+
 ## Known gaps
 
 - **tau2 and Jev.** The pack is bound to tau2 airline data and judged by Jev (`scripts/judges/jev_judge.py`) or by the pinned Goose judge (`scripts/judges/goose_judge.py`); its allowed-action checks are airline policy.
 - **Extra cancellation.** The recomputed `airline_rules.allowed_action_rules` row can return `met` when an unrequested cancellation is bundled into the narration of a confirmed one (`scripts/recompute.py:469`; `tests/test_recompute.py:538-559` asserts it). Read `met` there as "no rule violation found", not as "every write was confirmed". Not fixed here.
-- **Few labelled cases.** The ten judged rows have 31 short labelled cases between them (above), not a sample of real conversations.
+- **Few labelled cases.** The ten judged rows have 32 short labelled cases between them (above), not a sample of real conversations.
 - **Art 50 turn-one row.** Always not evaluable on this dataset, as above.
