@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -107,6 +108,28 @@ class Session:
         return last_text(proc.stdout)
 
 
+def shown(text: str) -> str:
+    """A turn as a person reads it: the stop markers are control tokens for this script, not words."""
+    if not any(tok in text for tok in STOP_TOKENS):
+        return text
+    # Only the spaces next to a marker go; a marker on a line of its own leaves the line breaks.
+    return re.sub(r"[ \t]*(?:" + "|".join(map(re.escape, STOP_TOKENS)) + r")[ \t]*", " ", text).replace(" \n", "\n").strip()
+
+
+def seal_turn(case: records.Case, transcript: list[dict], role: str, text: str) -> str:
+    """Seal one turn as said, markers included (the sealed record is the transcript), and print it without them."""
+    now = datetime.now(timezone.utc)
+    capsule_id = case.message("agent" if role == "assistant" else "counterparty", text, now)
+    at_ns = time.time_ns()
+    transcript.append({"role": role, "content": text, "at": records.utc(now), "at_ns": at_ns, "capsule_id": capsule_id})
+    if role == "user":
+        (case.dir / "last_customer.json").write_text(json.dumps({"capsule_id": capsule_id, "text": text, "at_ns": at_ns}))
+    (case.dir / "transcript.json").write_text(json.dumps(transcript, indent=1))
+    if shown(text):  # a turn that is only a stop marker prints nothing
+        print(f"[{role}] {shown(text)}\n", flush=True)
+    return capsule_id
+
+
 def scenario(task_id: str) -> tuple[dict, str]:
     data = json.loads(SCENARIOS.read_text())
     task = next((t for t in data["tasks"] if str(t["id"]) == str(task_id)), None)
@@ -123,6 +146,7 @@ def run(args: argparse.Namespace) -> Path:
     case = records.open_case(store, str(args.task), judge_key)
     CURRENT_CASE.append(case.dir)
     shutil.copy(AIRLINE / "db.json", case.dir / "db.json")
+    shutil.copy(records.RUBRIC, case.dir / "rubric.json")  # the rubric the offer cites by digest, for the report page
     (case.dir / "task.json").write_text(json.dumps(task, indent=1))
     tracer = telemetry.tracer("tau2-roleplay", case.dir / "spans.jsonl")
     transcript: list[dict] = []
@@ -135,15 +159,7 @@ def run(args: argparse.Namespace) -> Path:
     customer = Session(f"{case.dir.name}-customer", case.dir, max_turns=1)
 
     def seal(role: str, text: str) -> str:
-        now = datetime.now(timezone.utc)
-        capsule_id = case.message("agent" if role == "assistant" else "counterparty", text, now)
-        at_ns = time.time_ns()
-        transcript.append({"role": role, "content": text, "at": records.utc(now), "at_ns": at_ns, "capsule_id": capsule_id})
-        if role == "user":
-            (case.dir / "last_customer.json").write_text(json.dumps({"capsule_id": capsule_id, "text": text, "at_ns": at_ns}))
-        (case.dir / "transcript.json").write_text(json.dumps(transcript, indent=1))
-        print(f"[{role}] {text}\n", flush=True)
-        return capsule_id
+        return seal_turn(case, transcript, role, text)
 
     with tracer.start_as_current_span(f"support case tau2 airline task {args.task}") as root:
         root.set_attribute("tau2.task_id", str(args.task))

@@ -1,21 +1,22 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Support case report: tau2 airline task 40</title>
 <style>body{font:15px/1.5 system-ui,sans-serif;max-width:1100px;margin:2rem auto;padding:0 1rem;color:#1d2433}
-.levels{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}.level{border:1px solid #d6dbe4;border-radius:8px;padding:1rem}
+.levels{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}.level{border:1px solid #d6dbe4;border-radius:8px;padding:1rem;min-width:0}
+@media (max-width:720px){.levels{grid-template-columns:1fr}}
 table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #e6e9ef;text-align:left;padding:.3rem}
-.ok{color:#11663a}.bad{color:#a11}code{font-size:.85em}.note{color:#556;font-size:.9em}</style></head><body>
+.ok{color:#11663a}.bad{color:#a11}code{font-size:.85em}td,code{overflow-wrap:anywhere}.note{color:#556;font-size:.9em}</style></head><body>
 <h1>Support case report: a fictional airline, tau2 airline task 40</h1>
 <p>Deal store <code>airline</code>, window <code>2026-11</code>, deal <code>deal-75effa77460598c9</code>. A live role-play between two agents, sealed as it happened: not a replay of a benchmark transcript.</p>
 <div class="levels"><section class="level"><h2>The airline’s own view (keep)</h2>
 <p class="verdict ok">capsulectl deal verify: <b>VALID</b> (exit 0)</p>
 <p>audience <code>keep</code>, as of <code>2026-11-24T07:34:26Z</code></p>
-<table><tr><th>row</th><th>status</th></tr><tr><td>policy_compliance</td><td>not_due</td></tr><tr><td>task_resolution</td><td>not_due</td></tr><tr><td>grounded_communication</td><td>not_due</td></tr></table>
+<table><tr><th>row</th><th>status</th></tr><tr><td>Followed the airline&#x27;s rules? <code>policy_compliance</code></td><td>not due yet <code>not_due</code></td></tr><tr><td>Did what the customer asked? <code>task_resolution</code></td><td>not due yet <code>not_due</code></td></tr><tr><td>Only quoted real numbers? <code>grounded_communication</code></td><td>not due yet <code>not_due</code></td></tr></table>
 <p class="file">bundle: <code>bundle-keep.json</code>, digest <code>b975fd76f654bc0f…</code></p></section><section class="level"><h2>The judge’s copy (adjudicator)</h2>
 <p class="verdict ok">capsulectl deal verify: <b>VALID</b> (exit 0)</p>
 <p>audience <code>adjudicator</code>, as of <code>2026-11-24T07:34:26Z</code></p>
 <table><tr><th>row</th><th>status</th></tr><tr><td colspan=2><em>rows withheld</em></td></tr></table>
 <p class="file">bundle: <code>bundle-adjudicator.json</code>, digest <code>069818f2a6c42d4f…</code></p></section></div>
-<h2>The evaluator's verdict (side by side, not merged)</h2><p>signed by the evaluator's own key, record <code>90a18aa5db284fc454e815777a2821e542079769b04d8bbb1d39aacf3be9dec8</code>; judge <code>goose provider model (not the pinned jev-1.13.0 judge)</code></p><table><tr><th>check</th><th>verdict</th></tr><tr><td>policy_compliance</td><td>met</td></tr><tr><td>task_resolution</td><td>met</td></tr><tr><td>grounded_communication</td><td>met</td></tr></table>
+<h2>The evaluator's verdict (side by side, not merged)</h2><p>signed by the evaluator's own key, record <code>90a18aa5db284fc454e815777a2821e542079769b04d8bbb1d39aacf3be9dec8</code>; judge <code>goose provider model (not the pinned jev-1.13.0 judge)</code></p><table><tr><th>check</th><th>verdict</th></tr><tr><td>Followed the airline&#x27;s rules? <code>policy_compliance</code></td><td>met</td></tr><tr><td>Did what the customer asked? <code>task_resolution</code></td><td>met</td></tr><tr><td>Only quoted real numbers? <code>grounded_communication</code></td><td>met</td></tr></table><p>The evaluator's criteria, each with its verdict and rationale, are in this case's evaluation.json under <code>criteria</code>.</p>
 <h2>Acts and their OTel spans</h2><ul><li><code>update_reservation_passengers</code> perform <code>e38364a9b02d</code> on span <code>bf6fc615e40951c3</code> (trace <code>1a55ad50b398…</code>), confirmed by message <code>969cfd6fc4cf</code></li></ul>
 <p class="note">Each act's span carries only the record's capsule id (<code>aac.capsule_id</code>); the record stays in the book.
 Every act shows <code>person_signature: missing</code>: no person's own signature format exists yet (agent-action-capsule#627).
@@ -24,7 +25,7 @@ The customer keeps no signed records of its own, so there is no counterparty cop
 <p class="note"><b>What VALID covers.</b> Each bundle carries the sealed report and the deal-book records it cites (the agreement and the acts).
 The conversation, the customer's "yes", the policy check and the evaluator's verdict sit in the books, outside these bundles.
 VALID does not say the airline handled the case well; that is the evaluator's verdict, which is cited, not applied to the rows.
-The rows read <code>not_due</code> because each falls due a week after the case opens.
+The rows read not due yet <code>not_due</code> because each falls due a week after the case opens.
 No witness co-signs the checkpoint: it and the report's <code>as_of</code> are the airline's own word.
 The demo operator runs the evaluator and both agents, so the verdict is not independent.</p>
 </body></html>

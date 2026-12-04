@@ -137,3 +137,133 @@ def test_a_judge_that_gives_no_verdict_is_a_message_not_a_traceback(tmp_path, mo
     assert message.startswith("evaluate.py: the judge gave no verdict, so nothing was sealed.")
     assert "not one JSON object" in message
     assert capsys.readouterr().out == ""
+
+
+class NoteStore(records.Store):
+    """A store whose `deal note` seals the message file it is given and answers with a capsule id."""
+
+    def run(self, *args, profile=None):
+        assert args[:2] == ("deal", "note")
+        self.sealed = getattr(self, "sealed", [])
+        self.sealed.append(json.loads(Path(args[args.index("--input") + 1]).read_text())["text"])
+        return {"capsule_id": f"capsule-{len(self.sealed)}"}
+
+
+@pytest.mark.parametrize("customer, printed_last, airline_turns", [
+    (["Please change the passenger name.", "###STOP###"], "[assistant] Done, the name is changed.", 1),
+    (["No.###STOP###Thanks."], "[user] No. Thanks.", 0),
+])
+def test_a_stop_marker_is_sealed_and_stops_the_run_but_is_not_printed(tmp_path, monkeypatch, capsys,
+                                                                       customer, printed_last, airline_turns):
+    import argparse
+
+    import roleplay
+
+    airline = tmp_path / "airline-data"
+    airline.mkdir()
+    (airline / "db.json").write_text("{}")
+    (airline / "policy.md").write_text("policy")
+    store = NoteStore(state=tmp_path / "state")
+    told_airline = []
+
+    def open_case(_store, task_id, _key):
+        case_dir = tmp_path / "case"
+        case_dir.mkdir()
+        (case_dir / "case.json").write_text(json.dumps({"status": "open"}))
+        return records.Case(store=store, book="airline", deal_id="deal-1", dir=case_dir, window="2026-12")
+
+    class Session:
+        def __init__(self, name, root, extension=None, max_turns=25):
+            self.airline = name.endswith("-airline")
+            self.replies = iter(customer)
+
+        def say(self, text):
+            if self.airline:
+                told_airline.append(text)
+                return "Done, the name is changed."
+            return next(self.replies)
+
+    monkeypatch.setattr(roleplay, "AIRLINE", airline)
+    monkeypatch.setattr(roleplay, "scenario", lambda _t: ({"id": "40", "user_scenario": {"instructions": {}}}, "guidelines"))
+    monkeypatch.setattr(roleplay, "Session", Session)
+    monkeypatch.setattr(roleplay.evaluate, "ensure_evaluator", lambda _s: "judge-key")
+    monkeypatch.setattr(roleplay.records, "Store", lambda **_kw: store)
+    monkeypatch.setattr(roleplay.records, "open_case", open_case)
+    roleplay.run(argparse.Namespace(task="40", state=tmp_path / "state", window="month", max_turns=20))
+
+    out = capsys.readouterr().out
+    assert "###" not in out
+    assert out.strip().splitlines()[-3] == printed_last  # then a blank line and the case: line
+    assert store.sealed[-1] == customer[-1]  # sealed as said, marker included
+    assert json.loads((tmp_path / "case" / "transcript.json").read_text())[-1]["content"] == customer[-1]
+    assert len(told_airline) == airline_turns  # the marker stopped the run before the airline's next turn
+    assert records.sha256_file(tmp_path / "case" / "rubric.json") == records.sha256_file(records.RUBRIC)
+
+
+def test_the_sample_report_page_is_a_fresh_render_that_fits_a_phone():
+    case = HERE / "sample" / "task-40-2026-11-24"
+    fresh = report.page(case, json.loads((case / "report" / "summary.json").read_text()))
+    assert (case / "report" / "report.html").read_text() == fresh
+    assert "@media (max-width:720px){.levels{grid-template-columns:1fr}}" in fresh
+    assert "overflow-wrap:anywhere" in fresh
+
+
+
+SAMPLE = HERE / "sample" / "task-40-2026-11-24"
+
+
+def test_report_labels_are_read_from_the_cited_pack_and_the_viewer_and_the_raw_value_stays():
+    rows, statuses = report.labels(SAMPLE)
+    cited = json.loads((SAMPLE / "offer.json").read_text())["agent_input"]["body"]["pack_digest"]
+    assert records.sha256_file(SAMPLE / "rubric.json") == cited
+    rubric = json.loads((SAMPLE / "rubric.json").read_text())
+    assert rows["policy_compliance"] == next(c["check_question"] for c in rubric["clauses"] if c["check_id"] == "policy_compliance")
+    assert f'"card.status.not_due": "{statuses["not_due"]}"' in report.VIEWER[-1].read_text()
+    page = (SAMPLE / "report" / "report.html").read_text()
+    assert "not due yet <code>not_due</code>" in page
+    assert "Followed the airline&#x27;s rules? <code>policy_compliance</code>" in page
+    assert "under <code>criteria</code>" in page
+    assert "The rows read not due yet <code>not_due</code> because" in page  # the note words the status as the table does
+
+
+def sample_copy(tmp_path, rubric: bool = True) -> Path:
+    case = tmp_path / "case"
+    case.mkdir()
+    for name in ("task.json", "evaluation.json", "tool_calls.jsonl", "offer.json") + (("rubric.json",) if rubric else ()):
+        (case / name).write_bytes((SAMPLE / name).read_bytes())
+    return case
+
+
+def test_a_report_value_with_no_existing_name_is_shown_raw(tmp_path, monkeypatch):
+    summary = json.loads((SAMPLE / "report" / "summary.json").read_text())
+    summary["bundles"]["keep"]["report"]["rows"][0].update(id="new_check", status="new_status")
+    monkeypatch.setattr(report, "VIEWER", [])
+    page = report.page(sample_copy(tmp_path), summary)
+    assert "<td><code>new_check</code></td><td><code>new_status</code></td>" in page
+    assert "<code>not_due</code></td>" in page and "not due yet" not in page
+
+
+def test_a_row_with_a_value_keeps_its_raw_status_not_a_label_that_could_say_met(tmp_path):
+    summary = json.loads((SAMPLE / "report" / "summary.json").read_text())
+    summary["bundles"]["keep"]["report"]["rows"][0].update(status="uncontested", value="not_met")
+    page = report.page(sample_copy(tmp_path), summary)
+    assert "<td><code>uncontested</code> <code>not_met</code></td>" in page
+    assert "met, not contested" not in page
+
+
+@pytest.mark.parametrize("change", ["other rubric", "no rubric"])
+def test_row_labels_come_only_from_the_rubric_the_deal_cites(tmp_path, monkeypatch, change):
+    case = sample_copy(tmp_path, rubric=change == "other rubric")
+    if change == "other rubric":
+        (case / "rubric.json").write_text((case / "rubric.json").read_text().replace("Followed the airline's rules?", "Changed?"))
+    monkeypatch.setattr(report.records, "RUBRIC", tmp_path / "missing.json")
+    page = report.page(case, json.loads((SAMPLE / "report" / "summary.json").read_text()))
+    assert "<td><code>policy_compliance</code></td>" in page and "Changed?" not in page
+
+
+def test_a_marker_on_a_line_of_its_own_keeps_the_line_breaks():
+    import roleplay
+
+    assert roleplay.shown("First line.\n###STOP###\n- Second line.") == "First line.\n\n- Second line."
+    assert roleplay.shown("First  \nSecond") == "First  \nSecond"  # a turn with no marker prints as said
+

@@ -111,8 +111,8 @@ uv run python roleplay.py --task 40          # one live case; prints the case di
 CASE=$(ls -dt state/cases/* | head -1)
 uv run python evaluate.py "$CASE"            # the evaluator's signed verdict
 uv run python report.py "$CASE"              # stamps the store, then seals and verifies the report
-capsulectl deal verify --bundle "$CASE/report/bundle-keep.json"          # verdict VALID
-capsulectl deal verify --bundle "$CASE/report/bundle-adjudicator.json"   # verdict VALID
+capsulectl deal verify --bundle "$CASE/report/bundle-keep.json"          # one JSON line; its top-level "verdict":"VALID" sits near the end
+capsulectl deal verify --bundle "$CASE/report/bundle-adjudicator.json"   # one JSON line; its top-level "verdict":"VALID" sits near the end
 open "$CASE/report/report.html"
 uv run python export_walkthrough.py "$CASE"  # then open walkthrough/index.html
 ```
@@ -244,6 +244,6 @@ checks both. What it does not show:
 | `report.py` | The sealed report, the two bundles, verify, and `report.html`. |
 | `export_walkthrough.py`, `walkthrough/` | The walkthrough's data file and page. |
 | `goose_judge.py` | The default judge command: `scripts/judges/goose_judge.py`, as an unpinned experiment unless pinned with `--provider`, `--model` and `--goose-version`. |
-| `sample/task-40-2026-11-24/` | One recorded case from a run of the steps above, laid out as the scripts write it: the offer and agreement, transcript, tool calls, spans, the evaluator's verdict, and under `report/` the sealed report, both bundles, their verify results and `report.html`. `walkthrough/data.js` is exported from it. |
+| `sample/task-40-2026-11-24/` | One recorded case from a run of the steps above, laid out as the scripts write it: the offer and agreement, the rubric the offer cites (`rubric.json`), transcript, tool calls, spans, the evaluator's verdict, and under `report/` the sealed report, both bundles, their verify results and `report.html`. `walkthrough/data.js` is exported from it. |
 | `../../packs/airline-support-admission/pack-definition.json` | The demo admission pack: one row, the customer is not deny-listed. Demo only. |
 | `tests/` | Unit tests (`uv run --group dev pytest -q tests`). |

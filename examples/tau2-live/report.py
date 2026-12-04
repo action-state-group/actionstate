@@ -21,14 +21,39 @@ itself: ``capsulectl deal verify`` is the check.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import json
+import re
 import subprocess
 from pathlib import Path
 
 import records
 
 HERE = Path(__file__).resolve().parent
+
+
+# The viewer the repository pins (demo/ard vendors it; viewer-drift checks it against the newest release).
+VIEWER = sorted((records.REPO / "demo" / "ard" / "vendor").glob("capsule-viewer-*/history-view.iife.js"))
+
+
+def labels(case_dir: Path) -> tuple[dict[str, str], dict[str, str]]:
+    """Readable names for the report's row and status values, read where they live, never retyped here.
+
+    Each row's check question comes from the rubric pack the deal cites, and only from a copy whose digest is
+    the offer's ``pack_digest`` (the case's ``rubric.json``, else ``records.RUBRIC``); each status's wording
+    from the pinned capsule-viewer's ``card.status.*`` strings. A value with no name found stays raw."""
+    rows: dict[str, str] = {}
+    offer = case_dir / "offer.json"
+    cited = json.loads(offer.read_text())["agent_input"]["body"].get("pack_digest") if offer.exists() else None
+    for rubric in (case_dir / "rubric.json", records.RUBRIC):
+        data = rubric.read_bytes() if cited and rubric.exists() else b""
+        if data and hashlib.sha256(data).hexdigest() == cited:  # check and parse the same bytes
+            rows = {c["check_id"]: c["check_question"] for c in json.loads(data).get("clauses", [])
+                    if c.get("check_question")}
+            break
+    statuses = dict(re.findall(r'"card\.status\.([a-z_]+)": "([^"]*)"', VIEWER[-1].read_text())) if VIEWER else {}
+    return rows, statuses
 
 
 def checkpoint_now(store: records.Store, book: str) -> dict:
@@ -85,13 +110,28 @@ def page(case_dir: Path, summary: dict) -> str:
     calls = [json.loads(line) for line in (case_dir / "tool_calls.jsonl").read_text().splitlines()] \
         if (case_dir / "tool_calls.jsonl").exists() else []
     acts = [c for c in calls if c.get("perform")]
+    row_names, status_names = labels(case_dir)
+
+    def named(names: dict[str, str], raw: object) -> str:
+        """The readable name beside the raw value, which stays so the page matches the files and verify."""
+        return f"{e(names[raw])} <code>{e(raw)}</code>" if raw in names else f"<code>{e(raw)}</code>"
+
+    def status_cell(r: dict) -> str:
+        if not r.get("status"):
+            return e(r.get("value") or json.dumps(r)[:80])
+        # The viewer words a status by its value too (card.status.uncontested.not_met), so a row that has
+        # a value keeps the raw status and value rather than a label that could say the opposite.
+        if r.get("value") is not None:
+            return f"<code>{e(r['status'])}</code> <code>{e(r['value'])}</code>"
+        return named(status_names, r["status"])
 
     def column(level: str) -> str:
         b = summary["bundles"][level]
         rep = b.get("report") or {}
         rows = rep.get("rows") or []
         v = b["verify"]
-        rows_html = "".join(f"<tr><td>{e(r.get('row') or r.get('id'))}</td><td>{e(r.get('status') or r.get('value') or json.dumps(r)[:80])}</td></tr>"
+        rows_html = "".join(f"<tr><td>{named(row_names, r.get('row') or r.get('id'))}</td>"
+                            f"<td>{status_cell(r)}</td></tr>"
                             for r in rows) or f"<tr><td colspan=2><em>rows {e(rep.get('rows_state', 'none'))}</em></td></tr>"
         return f"""<section class="level"><h2>{'The airline’s own view (keep)' if level == 'keep' else 'The judge’s copy (adjudicator)'}</h2>
 <p class="verdict {'ok' if v.get('verdict') == 'VALID' else 'bad'}">capsulectl deal verify: <b>{e(v.get('verdict', 'no verdict'))}</b> (exit {e(v.get('exit_code'))})</p>
@@ -102,13 +142,15 @@ def page(case_dir: Path, summary: dict) -> str:
     acts_html = "".join(f"<li><code>{e(a['tool'])}</code> perform <code>{e(a['perform'][:12])}</code> on span <code>{e(a.get('span_id'))}</code> (trace <code>{e(str(a.get('trace_id'))[:12])}…</code>), confirmed by message <code>{e(a['confirmation'][:12])}</code></li>" for a in acts) or "<li>no database change in this case</li>"
     eval_html = "<p>not evaluated yet</p>" if evaluation is None else (
         f"<p>signed by the evaluator's own key, record <code>{e(evaluation['evaluation_capsule_id'])}</code>; judge <code>{e(evaluation['judge_model_id'])}</code></p>"
-        + "<table><tr><th>check</th><th>verdict</th></tr>" + "".join(f"<tr><td>{e(k)}</td><td>{e(v)}</td></tr>" for k, v in evaluation["checks"].items()) + "</table>")
+        + "<table><tr><th>check</th><th>verdict</th></tr>" + "".join(f"<tr><td>{named(row_names, k)}</td><td>{e(v)}</td></tr>" for k, v in evaluation["checks"].items()) + "</table>"
+        + "<p>The evaluator's criteria, each with its verdict and rationale, are in this case's evaluation.json under <code>criteria</code>.</p>")
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Support case report: tau2 airline task {e(task['id'])}</title>
 <style>body{{font:15px/1.5 system-ui,sans-serif;max-width:1100px;margin:2rem auto;padding:0 1rem;color:#1d2433}}
-.levels{{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}}.level{{border:1px solid #d6dbe4;border-radius:8px;padding:1rem}}
+.levels{{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}}.level{{border:1px solid #d6dbe4;border-radius:8px;padding:1rem;min-width:0}}
+@media (max-width:720px){{.levels{{grid-template-columns:1fr}}}}
 table{{border-collapse:collapse;width:100%}}td,th{{border-bottom:1px solid #e6e9ef;text-align:left;padding:.3rem}}
-.ok{{color:#11663a}}.bad{{color:#a11}}code{{font-size:.85em}}.note{{color:#556;font-size:.9em}}</style></head><body>
+.ok{{color:#11663a}}.bad{{color:#a11}}code{{font-size:.85em}}td,code{{overflow-wrap:anywhere}}.note{{color:#556;font-size:.9em}}</style></head><body>
 <h1>Support case report: a fictional airline, tau2 airline task {e(task['id'])}</h1>
 <p>Deal store <code>{e(summary['book'])}</code>, window <code>{e(summary.get('window'))}</code>, deal <code>{e(summary['deal_id'])}</code>. A live role-play between two agents, sealed as it happened: not a replay of a benchmark transcript.</p>
 <div class="levels">{column('keep')}{column('adjudicator')}</div>
@@ -121,7 +163,7 @@ The customer keeps no signed records of its own, so there is no counterparty cop
 <p class="note"><b>What VALID covers.</b> Each bundle carries the sealed report and the deal-book records it cites (the agreement and the acts).
 The conversation, the customer's "yes", the policy check and the evaluator's verdict sit in the books, outside these bundles.
 VALID does not say the airline handled the case well; that is the evaluator's verdict, which is cited, not applied to the rows.
-The rows read <code>not_due</code> because each falls due a week after the case opens.
+The rows read {named(status_names, 'not_due')} because each falls due a week after the case opens.
 No witness co-signs the checkpoint: it and the report's <code>as_of</code> are the airline's own word.
 The demo operator runs the evaluator and both agents, so the verdict is not independent.</p>
 </body></html>
