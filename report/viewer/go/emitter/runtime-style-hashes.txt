@@ -3,8 +3,8 @@
 # elements at render time. One "sha256-<base64> <constant>" per line, in the
 # order of CORE_RUNTIME_STYLES in ts/src/emitter.ts. ts/test/emitter.test.ts
 # recomputes these from the TypeScript constants and fails on any drift.
-sha256-uzBeJ41yquwXrJOq3juY/dGCrsy9haTLW12guqHBBTY= OUTCOME_REPORT_CSS
-sha256-gXjsbYH3EUGqFbm0cLaIdRLVb6hjNz0GIOvtEXPi2fQ= COMPLIANCE_CSS
+sha256-M26TsCVPc2Ek41RyaQi0/46dkqXs02zQrW+yLtX6OXc= OUTCOME_REPORT_CSS
+sha256-xbMr1ONfqVuPg4L8PqEexuzIZ6txOrH+1DobLP3q4hU= COMPLIANCE_CSS
 sha256-/XCGliZoMSK90+xn2a2RzmA5HFqzUOYxddQhDpJRiNA= RECORD_CONTENT_CSS
 sha256-bi7tOlsbPUnKLD3ojq/SCz2zAhHZXcTeANuTP6hOxe0= RECORD_PAGE_CSS
 sha256-RuO4TmjSxyTX5mOP1pm1P82iXcTuhv9kumWRUpFDekY= COMPOSED_CSS

@@ -1142,7 +1142,7 @@ describe.skipIf(executablePath === undefined)(
             // A case-set page narrows its gutter to 12 px up to 640 px, as
             // the B-lite design does (capsule-viewer#963, core-strip.ts).
             expect(seen.gutter).toBe(
-              page.id.endsWith("-case-set") && width <= 640 ? 12 : 28,
+              page.caseSet === true && width <= 640 ? 12 : 28,
             );
             expect(seen.width).toBe(Math.min(width, 1080));
             expect(seen.off, `${page.id} ${width}`).toEqual([]);

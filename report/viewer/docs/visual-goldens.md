@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # Pixel goldens of the page kinds
 
-CI compares screenshots of the eleven page kinds the viewer ships with checked-in
+CI compares screenshots of the twelve page kinds the viewer ships with checked-in
 goldens, pixel by pixel, so a layout drift from the designs fails a pull request
 (capsule-viewer#879). The other PNGs in the repository stay review pictures
 (tests/goldens/README.md).
@@ -19,9 +19,10 @@ goldens, pixel by pixel, so a layout drift from the designs fails a pull request
 | report-outcomes | `ts/test/testdata/outcome-report-bundle.json`, sealed unsigned | emitted page, no module, depth L0 | `[data-page="outcome-report"][data-level="L0"]` | light |
 | report-airline-week | `ts/test/testdata/airline-case-set-week.{bundle,options}.json`: the quickstart airline-week page (evidencebook-skills `tests/quickstart_guide.sh`, book plugin from evidencebook main), its bundle and its `caseDays` and `charts` options | emitted page, no module, depth L0 | `[data-page="outcome-report"][data-level="L0"]` and the drawn calendar `figure[data-view="calendar"] table.cv-cal` (a refused calendar never becomes a golden) | light |
 | report-airline-week-case-set | the same quickstart week with evidencebook's case-set notice (`div.aac-banner[data-case-set]`) after `#app`, which scopes the case-set report look (capsule-viewer#963) | emitted page, no module, depth L0 | as report-airline-week | light |
+| report-eu-week | `ts/test/testdata/eu-case-set-week.{bundle,options}.json`: the quickstart EU AI Act week page, its bundle and its `caseDays` and `charts` options, with evidencebook's case-set notice after `#app` (capsule-viewer#956) | emitted page, no module, depth L0 | `[data-page="compliance"][data-level="L0"]`, the drawn calendar `figure[data-view="calendar"] table.cv-cal` and its legend `figure[data-view="calendar"] .cv-legend` | light |
 
 Each is drawn at 393 and 1280 px, and a report at 1440 px too, the design
-target's wide screen (capsule-viewer#942), full page, every toggle closed: 37
+target's wide screen (capsule-viewer#942), full page, every toggle closed: 40
 goldens in `ts/test/goldens/visual/<page>-<width>-<scheme>.png`. A page's
 widths are one list (`widths` in `ts/test/helpers/visual-pages.ts`) for its
 goldens and its geometry rules alike. A receipt is dark only in

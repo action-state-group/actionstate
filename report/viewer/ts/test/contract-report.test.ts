@@ -145,6 +145,9 @@ function skeleton(node: Element): string {
   // core's "Cited by" links.
   for (const e of copy.querySelectorAll("[data-evidence-name]"))
     e.removeAttribute("data-evidence-name");
+  // And a reflowed cell's column head, which the phone layout shows (#956).
+  for (const e of copy.querySelectorAll("[data-head]"))
+    e.removeAttribute("data-head");
   return copy.outerHTML;
 }
 

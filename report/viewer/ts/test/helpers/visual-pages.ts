@@ -4,8 +4,8 @@
  * (test/visual/visual-goldens.visual.ts) and the geometry rules
  * (layout-checks-browser.test.ts) draw them (capsule-viewer#879): the five
  * receipts, the owner History page and a History card, the EU AI Act report,
- * the Outcomes report and a quickstart airline case-set week with its
- * calendar (#942). Each names its fixture, the page that hosts it, the
+ * the Outcomes report, a quickstart airline case-set week with its
+ * calendar (#942) and the quickstart EU AI Act case-set week (#956). Each names its fixture, the page that hosts it, the
  * element its module draws (the page fails before any screenshot without it),
  * the widths it is drawn at (a report at 1440 px too) and the colour schemes
  * it really has in a real host.
@@ -71,6 +71,8 @@ export interface VisualPage {
    * must never become a golden.
    */
   readonly ready?: readonly string[];
+  /** It carries evidencebook's case-set notice, which scopes the case-set report look (#963). */
+  readonly caseSet?: boolean;
   readonly probe: SchemeProbe;
   /**
    * The page for a scheme (the dark receipt adds the host's scheme
@@ -190,7 +192,7 @@ const historyCase = (name: string): Obj => {
 
 let pages: VisualPage[] | undefined;
 
-/** The ten, in a fixed order. */
+/** The twelve, in a fixed order. */
 export function visualPages(): VisualPage[] {
   pages ??= [
     ...RECEIPTS.map(
@@ -321,7 +323,30 @@ export function visualPages(): VisualPage[] {
       widths: REPORT_WIDTHS,
       ready: ['figure[data-view="calendar"] table.cv-cal'],
       probe: "none",
+      caseSet: true,
       html: () => airlineWeek(true),
+    },
+    {
+      // The quickstart's EU AI Act week as a case-set page (capsule-viewer#956
+      // item 1): the EU AI Act pack over the same 10 conversations, with the
+      // page's caseDays and charts options and evidencebook's case-set
+      // notice, so its calendar, the calendar's day-tile marks and legend and
+      // the case-set look are drawn in pixels, not only checked in the DOM.
+      id: "report-eu-week",
+      template: "report",
+      fixture:
+        "ts/test/testdata/eu-case-set-week.{bundle,options}.json with evidencebook's case-set notice",
+      host: "emitEvidenceGraphHtml page, no module, capsulectl's verifier hint and the page's caseDays and charts, <div class=aac-banner data-case-set> after #app, depth L0",
+      region: REPORT_ROOT.eu,
+      schemes: ["light"],
+      widths: REPORT_WIDTHS,
+      ready: [
+        'figure[data-view="calendar"] table.cv-cal',
+        'figure[data-view="calendar"] .cv-legend',
+      ],
+      probe: "none",
+      caseSet: true,
+      html: () => caseSetWeek("eu-case-set-week", true),
     },
   ];
   return pages;
@@ -332,15 +357,23 @@ const CASE_SET_NOTICE =
   '<div class="aac-banner" data-state="verified" data-case-set="10" role="status"><strong>Covers the 10 case books whose first source row is on 2025-11-03 to 2025-11-09 (UTC, both days included).</strong> Each case carries every record of its own book. <details><summary>The 10 cases and what each carries</summary><ul><li>case urn:tau2:airline:task-10:trial-0: 18 records at its signed checkpoint</li></ul></details></div>';
 
 /** The quickstart airline week page, with evidencebook's case-set notice after #app or without it. */
-async function airlineWeek(notice: boolean): Promise<string> {
+const airlineWeek = (notice: boolean): Promise<string> =>
+  caseSetWeek("airline-case-set-week", notice);
+
+/**
+ * A quickstart week page from its `<fixture>.{bundle,options}.json`, with
+ * evidencebook's case-set notice after #app or without it. Both packs judge
+ * the same 10 conversations, so one notice serves both.
+ */
+async function caseSetWeek(fixture: string, notice: boolean): Promise<string> {
   const testdata = (name: string): Obj =>
     JSON.parse(
       readFileSync(resolve(process.cwd(), "test", "testdata", name), "utf8"),
     ) as Obj;
   const html = await emitted(
-    testdata("airline-case-set-week.bundle.json"),
+    testdata(`${fixture}.bundle.json`),
     null,
-    testdata("airline-case-set-week.options.json"),
+    testdata(`${fixture}.options.json`),
   );
   if (!notice) return html;
   const app = '<div id="app"></div>';

@@ -78,6 +78,7 @@ import {
   trustChecks,
   type TrustOptions,
 } from "./report-trust.js";
+import { installScrollCues } from "./report-view-render.js";
 import { spotCheckToggle } from "./spot-check.js";
 import {
   readSubjectHistory,
@@ -3593,6 +3594,7 @@ export async function drawLines(
    */
   coreWeek = false,
 ): Promise<void> {
+  installScrollCues(levels.L0.ownerDocument);
   const built = outcomeModelOf(result, options);
   const model: LinesModel =
     tierOf === undefined

@@ -80,6 +80,7 @@ import {
   calendarOf,
   CHARTS_PLACED_EVENT,
   type ChartsPlaced,
+  installScrollCues,
 } from "./report-view-render.js";
 import { expandableRow } from "./report-front.js";
 import { markNotMetRow } from "./core-strip.js";
@@ -1207,7 +1208,12 @@ function renderSummary(
           w,
         );
         if (action !== undefined) checkedIn.append(action);
-        tr.append(nameCell, checkedIn, rowResult(test, model, result, w));
+        const resultCell = rowResult(test, model, result, w);
+        // Each count cell says its column's head where a phone draws the
+        // row as a block without the table head (#956): the same words.
+        checkedIn.dataset.head = w.t("groups.summary.col.checked-in");
+        resultCell.dataset.head = w.t("groups.summary.col.result");
+        tr.append(nameCell, checkedIn, resultCell);
         tbody.append(tr);
         // The row itself opens the sessions behind it, in a full-width row
         // below it, so each one reads at the table's width.
@@ -3123,6 +3129,7 @@ export async function drawGroups(
   /** The verified Result document, for its own `x-` statements (#943). */
   resultDoc?: unknown,
 ): Promise<void> {
+  installScrollCues(levels.L0.ownerDocument);
   const model = buildComplianceModel(
     result,
     presentation,

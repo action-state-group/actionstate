@@ -1343,3 +1343,90 @@ export function settleCaseLinks(root: ParentNode): void {
     else link.replaceWith(...link.childNodes);
   }
 }
+
+/**
+ * The report frames' sideways scrollers (capsule-viewer#994), in a frame or
+ * in the core's charts beside it (`.cv-charts`): a rules table's `.tscroll`,
+ * a view's table box, a chart's table, and a table the shell made a scroller
+ * under 760 px (emitter-shell.html). A scroller is one of these only while
+ * its computed overflow-x scrolls.
+ */
+const SCROLLERS =
+  ":is(.oi, .cc, .cv-charts) :is(.tscroll, .cv-view-table, .cv-chart-table, table)";
+
+/** Each document's scan, once its listeners are in, so a later report draw only asks for a scan. */
+const cueing = new WeakMap<Document, () => void>();
+
+/**
+ * Keep `data-scroll-cue` on each report scroller that hides content sideways
+ * (capsule-viewer#994): `right`, `left right` or `left`, naming the sides
+ * with hidden content, and no attribute when nothing is hidden. The frame
+ * stylesheets fade those edges (report-front-styles.ts `scrollCss`), so a
+ * phone reader sees that a table goes on; a page whose tables fit (1280 px)
+ * carries none.
+ *
+ * One set of listeners per document, put in by the first call; every call
+ * asks for a scan. A scan re-reads every report frame, so a frame drawn,
+ * moved into its slot or replaced after this call needs nothing of its own,
+ * and no listener holds a removed subtree. A scan runs, one per frame, after
+ * nodes are added or removed under the body (a report drawn or replaced, a
+ * row's or card's body built), a resize of the page or the body (a row or
+ * card opening grows it), a toggle, a click and a hash change (a calendar
+ * day's records shown by `:target`); a scroll updates only the scroller that
+ * moved. No-op where nothing is laid out (no ResizeObserver, as in jsdom).
+ */
+export function installScrollCues(doc: Document): void {
+  const view = doc.defaultView;
+  if (view === null || typeof view.ResizeObserver !== "function") return;
+  const known = cueing.get(doc);
+  if (known !== undefined) {
+    known();
+    return;
+  }
+  const mark = (node: HTMLElement): void => {
+    const hidden = node.scrollWidth - node.clientWidth;
+    const overflow = view.getComputedStyle(node).overflowX;
+    const sides: string[] = [];
+    if (hidden > 1 && (overflow === "auto" || overflow === "scroll")) {
+      if (node.scrollLeft > 1) sides.push("left");
+      if (node.scrollLeft < hidden - 1) sides.push("right");
+    }
+    const cue = sides.join(" ");
+    if (cue === "") node.removeAttribute("data-scroll-cue");
+    else if (node.getAttribute("data-scroll-cue") !== cue)
+      node.setAttribute("data-scroll-cue", cue);
+  };
+  let queued = false;
+  const scan = (): void => {
+    queued = false;
+    for (const node of doc.querySelectorAll<HTMLElement>(SCROLLERS)) mark(node);
+  };
+  const queue = (): void => {
+    if (queued) return;
+    queued = true;
+    view.requestAnimationFrame(scan);
+  };
+  cueing.set(doc, queue);
+  doc.addEventListener(
+    "scroll",
+    (event) => {
+      const target = event.target;
+      if (target instanceof view.HTMLElement && target.matches(SCROLLERS))
+        mark(target);
+    },
+    { capture: true, passive: true },
+  );
+  for (const type of ["toggle", "click"])
+    doc.addEventListener(type, queue, { capture: true, passive: true });
+  view.addEventListener("hashchange", queue);
+  view.addEventListener("resize", queue);
+  if (doc.body !== null) {
+    new view.ResizeObserver(queue).observe(doc.body);
+    // Only added and removed nodes: the cue's own attribute changes no list.
+    new view.MutationObserver(queue).observe(doc.body, {
+      childList: true,
+      subtree: true,
+    });
+  }
+  queue();
+}

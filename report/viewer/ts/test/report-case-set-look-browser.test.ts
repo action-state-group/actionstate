@@ -54,6 +54,9 @@ describe.skipIf(executablePath === undefined)(
     let options: Obj;
     let euBundle: unknown;
     let euOptions: Obj;
+    let euWeekBundle: unknown;
+    let euWeekOptions: Obj;
+    let euSingle: unknown;
     let count = 0;
 
     beforeAll(async () => {
@@ -81,6 +84,22 @@ describe.skipIf(executablePath === undefined)(
       options = testdata("airline-case-set-week.options.json") as Obj;
       euBundle = testdata("eu-case-set-week-days.bundle.json");
       euOptions = testdata("eu-case-set-week-days.options.json") as Obj;
+      euWeekBundle = testdata("eu-case-set-week.bundle.json");
+      euWeekOptions = testdata("eu-case-set-week.options.json") as Obj;
+      euSingle = (
+        JSON.parse(
+          readFileSync(
+            resolve(
+              process.cwd(),
+              "..",
+              "vectors",
+              "contract-report-page",
+              "cases.json",
+            ),
+            "utf8",
+          ),
+        ) as { cases: { name: string; bundle: unknown }[] }
+      ).cases.find((c) => c.name === "eu-groups")!.bundle;
       browser = await launchChromium({ executablePath: executablePath! });
     });
 
@@ -96,12 +115,15 @@ describe.skipIf(executablePath === undefined)(
       eu = false,
       /** Another bundle, with no options (#987's calibration pages). */
       other?: unknown,
+      /** The options that other bundle's page passes, if any. */
+      otherOptions: Obj = {},
     ): Promise<{
       page: Page;
       violations: string[];
       close: () => Promise<void>;
     }> {
-      const opts = other !== undefined ? {} : eu ? euOptions : options;
+      const opts =
+        other !== undefined ? otherOptions : eu ? euOptions : options;
       let html = emitEvidenceGraphHtml(
         other ?? (eu ? euBundle : bundle),
         runtime,
@@ -565,81 +587,109 @@ describe.skipIf(executablePath === undefined)(
     }, 120_000);
 
     for (const eu of [false, true])
-      it(`a not-met link opens every card in its row that holds one of the row's not-met claims, and focus lands on the first claim with its card's header in view (${eu ? "EU AI Act" : "Outcomes"})`, async () => {
-        const { page, close } = await open(true, 1280, eu);
-        try {
-          const link = page.locator(".counts-failed a").first();
-          const href = await link.getAttribute("href");
-          expect(href).toMatch(/^#/u);
-          await link.click();
-          await page.waitForFunction(
-            () =>
-              (document.activeElement as HTMLElement | null)?.dataset
-                .claimRef !== undefined,
-          );
-          const seen = await page.evaluate((id) => {
-            const row = document.getElementById(id)!;
-            const claims = JSON.parse(row.dataset.notMetClaims ?? "[]") as {
-              id: string;
-              caseId?: string;
-            }[];
-            const own = row.matches("details")
-              ? row
-              : row.querySelector("details")!;
-            const owner = own.querySelector(":scope > summary");
-            const body =
-              document.getElementById(
-                owner?.getAttribute("aria-controls") ?? "",
-              ) ?? own;
-            const cards = [
-              ...body.querySelectorAll<HTMLDetailsElement>(
-                "details[data-case-card]",
-              ),
-            ];
-            const wanted = new Set(
-              claims.flatMap((c) => (c.caseId === undefined ? [] : [c.caseId])),
+      for (const width of [1280, 393])
+        it(`a not-met link opens every card in its row that holds one of the row's not-met claims, and focus lands on the first claim with its card's header in view (${eu ? "EU AI Act" : "Outcomes"}, ${width} px)`, async () => {
+          const { page, close } = await open(true, width, eu);
+          try {
+            const link = page.locator(".counts-failed a").first();
+            const href = await link.getAttribute("href");
+            expect(href).toMatch(/^#/u);
+            await link.click();
+            await page.waitForFunction(
+              () =>
+                (document.activeElement as HTMLElement | null)?.dataset
+                  .claimRef !== undefined,
             );
-            const focused = document.activeElement as HTMLElement;
-            const inView = (e: Element | null | undefined): boolean => {
-              if (e === null || e === undefined) return true;
-              const r = e.getBoundingClientRect();
-              // within a px: scrolling a box to the top lands on a subpixel
-              return r.top >= -1 && r.bottom <= window.innerHeight + 1;
-            };
-            return {
-              claimInView: inView(focused),
-              headInView: inView(
-                focused
-                  .closest("details[data-case-card]")
-                  ?.querySelector(":scope > summary"),
-              ),
-              ownOpen: (own as HTMLDetailsElement).open,
-              wanted: wanted.size,
-              openWanted: cards.filter(
-                (c) => wanted.has(c.dataset.case!) && c.open,
-              ).length,
-              closedWanted: cards.filter(
-                (c) => wanted.has(c.dataset.case!) && !c.open,
-              ).length,
-              focusedClaim: focused.dataset.claimRef,
-              firstClaim: claims[0]?.id,
-              focusedInOpenCard:
-                focused.closest<HTMLDetailsElement>("details[data-case-card]")
-                  ?.open ?? true,
-            };
-          }, href!.slice(1));
-          expect(seen.ownOpen).toBe(true);
-          expect(seen.wanted).toBeGreaterThan(0);
-          expect(seen.openWanted).toBeGreaterThan(0);
-          expect(seen.closedWanted).toBe(0);
-          expect(seen.focusedClaim).toBe(seen.firstClaim);
-          expect(seen.focusedInOpenCard).toBe(true);
-          expect(seen.claimInView).toBe(true);
-          expect(seen.headInView).toBe(true);
-        } finally {
-          await close();
-        }
-      }, 120_000);
+            const seen = await page.evaluate((id) => {
+              const row = document.getElementById(id)!;
+              const claims = JSON.parse(row.dataset.notMetClaims ?? "[]") as {
+                id: string;
+                caseId?: string;
+              }[];
+              const own = row.matches("details")
+                ? row
+                : row.querySelector("details")!;
+              const owner = own.querySelector(":scope > summary");
+              const body =
+                document.getElementById(
+                  owner?.getAttribute("aria-controls") ?? "",
+                ) ?? own;
+              const cards = [
+                ...body.querySelectorAll<HTMLDetailsElement>(
+                  "details[data-case-card]",
+                ),
+              ];
+              const wanted = new Set(
+                claims.flatMap((c) =>
+                  c.caseId === undefined ? [] : [c.caseId],
+                ),
+              );
+              const focused = document.activeElement as HTMLElement;
+              const inView = (
+                e: Element | null | undefined,
+                across = true,
+              ): boolean => {
+                if (e === null || e === undefined) return true;
+                const r = e.getBoundingClientRect();
+                // within a px: scrolling a box to the top lands on a subpixel;
+                // and across, so a phone reads it without scrolling sideways (#977)
+                return (
+                  r.top >= -1 &&
+                  r.bottom <= window.innerHeight + 1 &&
+                  (!across ||
+                    (r.left >= -1 && r.right <= window.innerWidth + 1))
+                );
+              };
+              return {
+                // a claim is a row of the card's own criteria table, which
+                // may scroll sideways inside the card: its start is in view,
+                // inside that table's scroller and the viewport
+                claimInView: (() => {
+                  if (!inView(focused, false)) return false;
+                  const start = focused.getBoundingClientRect().left;
+                  const box = focused
+                    .closest(".tscroll")
+                    ?.getBoundingClientRect() ?? {
+                    left: 0,
+                    right: window.innerWidth,
+                  };
+                  return (
+                    start >= Math.max(-1, box.left - 1) &&
+                    start < Math.min(window.innerWidth, box.right)
+                  );
+                })(),
+                headInView: inView(
+                  focused
+                    .closest("details[data-case-card]")
+                    ?.querySelector(":scope > summary"),
+                ),
+                ownOpen: (own as HTMLDetailsElement).open,
+                wanted: wanted.size,
+                openWanted: cards.filter(
+                  (c) => wanted.has(c.dataset.case!) && c.open,
+                ).length,
+                closedWanted: cards.filter(
+                  (c) => wanted.has(c.dataset.case!) && !c.open,
+                ).length,
+                focusedClaim: focused.dataset.claimRef,
+                firstClaim: claims[0]?.id,
+                focusedInOpenCard:
+                  focused.closest<HTMLDetailsElement>("details[data-case-card]")
+                    ?.open ?? true,
+              };
+            }, href!.slice(1));
+            expect(seen.ownOpen).toBe(true);
+            expect(seen.wanted).toBeGreaterThan(0);
+            expect(seen.openWanted).toBeGreaterThan(0);
+            expect(seen.closedWanted).toBe(0);
+            expect(seen.focusedClaim).toBe(seen.firstClaim);
+            expect(seen.focusedInOpenCard).toBe(true);
+            expect(seen.claimInView).toBe(true);
+            expect(seen.headInView).toBe(true);
+          } finally {
+            await close();
+          }
+        }, 120_000);
 
     it("the calendar's Week column: one cell per week row after the padded days, 'none sealed' when no rating is sealed", async () => {
       const { page, close } = await open(true, 1280);
@@ -662,6 +712,431 @@ describe.skipIf(executablePath === undefined)(
           expect(row.last).toBe("cv-wk");
           expect(row.text).toBe("Blind checknone sealed");
         }
+      } finally {
+        await close();
+      }
+    }, 120_000);
+
+    /**
+     * The pages capsule-viewer#994, #956 and #977 measured at 393 px: the
+     * quickstart's airline and EU AI Act case-set weeks and the
+     * single-Result EU AI Act page, each with the scrollers it must have.
+     */
+    const NARROW: {
+      name: string;
+      page: () => Parameters<typeof open>;
+      scrollers: string[];
+      sum: boolean;
+    }[] = [
+      {
+        name: "the airline case-set week",
+        page: () => [true, 393],
+        scrollers: ["div.tscroll:has(> table.rules)"],
+        sum: false,
+      },
+      {
+        name: "the EU AI Act case-set week",
+        page: () => [true, 393, false, euWeekBundle, euWeekOptions],
+        scrollers: [
+          ".cv-charts figure.cv-view > .cv-view-table:not(:has(> table.cv-cal))",
+        ],
+        sum: true,
+      },
+      {
+        name: "the single-Result EU AI Act page",
+        page: () => [false, 393, false, euSingle],
+        scrollers: [],
+        sum: true,
+      },
+    ];
+
+    /** Open every toggle on the page, a few passes so built bodies open too, then let the cues settle. */
+    async function openAll(page: Page): Promise<void> {
+      await page.evaluate(async () => {
+        for (let pass = 0; pass < 4; pass++)
+          for (const d of document.querySelectorAll<HTMLDetailsElement>(
+            "#app details",
+          ))
+            if (!d.open) {
+              d.open = true;
+              d.dispatchEvent(new Event("toggle"));
+            }
+        // a calendar day's records are shown by its link (:target)
+        document
+          .querySelector<HTMLAnchorElement>(".cv-cal a.cv-day-link")
+          ?.click();
+        await new Promise((r) =>
+          requestAnimationFrame(() => requestAnimationFrame(r)),
+        );
+      });
+    }
+
+    for (const narrow of NARROW)
+      it(`at 393 px on ${narrow.name}, every table fits its panel or scrolls inside it with a cue on the side with more, and its last column can be reached (#994, #956)`, async () => {
+        const { page, close } = await open(...narrow.page());
+        try {
+          // the cue is there before the reader does anything
+          await page.evaluate(
+            () =>
+              new Promise((r) =>
+                requestAnimationFrame(() => requestAnimationFrame(r)),
+              ),
+          );
+          const atLoad = await page.evaluate(
+            (named) =>
+              named.map(
+                (n) =>
+                  document.querySelector<HTMLElement>(n)?.dataset.scrollCue ??
+                  null,
+              ),
+            narrow.scrollers,
+          );
+          expect(atLoad).toEqual(narrow.scrollers.map(() => "right"));
+          await openAll(page);
+          const seen = await page.evaluate(async (named) => {
+            const frame = (): Promise<void> =>
+              new Promise((r) =>
+                requestAnimationFrame(() => requestAnimationFrame(() => r())),
+              );
+            const visible = (e: Element) =>
+              (e as HTMLElement).offsetParent !== null;
+            const masked = (e: Element) => {
+              const s = getComputedStyle(e);
+              return (
+                (s.maskImage || "none") !== "none" ||
+                ((s as unknown as { webkitMaskImage?: string })
+                  .webkitMaskImage ?? "none") !== "none"
+              );
+            };
+            const scrollers = [
+              ...document.querySelectorAll<HTMLElement>(
+                ":is(.oi, .cc, .cv-charts) :is(.tscroll, .cv-view-table, .cv-chart-table, table)",
+              ),
+            ].filter((e) => visible(e) && e.scrollWidth > e.clientWidth + 1);
+            const problems: string[] = [];
+            const name = (e: Element) =>
+              `${e.tagName.toLowerCase()}.${(e as HTMLElement).className}`;
+            // what of a box the reader can see: the viewport cut by every
+            // ancestor that clips sideways (a panel, a card, a scroller)
+            const shown = (e: Element): { left: number; right: number } => {
+              let left = 0;
+              let right = innerWidth;
+              for (let a = e.parentElement; a !== null; a = a.parentElement) {
+                if (getComputedStyle(a).overflowX === "visible") continue;
+                const r = a.getBoundingClientRect();
+                left = Math.max(left, r.left);
+                right = Math.min(right, r.right);
+              }
+              return { left, right };
+            };
+            for (const e of scrollers) {
+              const overflow = getComputedStyle(e).overflowX;
+              if (overflow !== "auto" && overflow !== "scroll") {
+                problems.push(`${name(e)} is cut, not scrolled (${overflow})`);
+                continue;
+              }
+              e.scrollLeft = 0;
+              e.dispatchEvent(new Event("scroll"));
+              await frame();
+              if (e.dataset.scrollCue !== "right" || !masked(e))
+                problems.push(
+                  `${name(e)} at its start: cue ${e.dataset.scrollCue ?? "none"}, mask ${masked(e)}`,
+                );
+              e.scrollLeft = e.scrollWidth;
+              e.dispatchEvent(new Event("scroll"));
+              await frame();
+              if (e.dataset.scrollCue !== "left" || !masked(e))
+                problems.push(
+                  `${name(e)} at its end: cue ${e.dataset.scrollCue ?? "none"}`,
+                );
+              // its last column (or a chart's right edge) is inside the
+              // scroller's visible box now; a table nested in a card has
+              // its own scroller and is checked on its own
+              const box = e.getBoundingClientRect();
+              const own =
+                e.tagName === "TABLE" ? e : e.querySelector(":scope > table");
+              const right = Math.max(
+                ...(own === null
+                  ? [...e.children]
+                  : [...own.querySelectorAll(":is(td, th)")].filter(
+                      (c) => c.closest("table") === own,
+                    )
+                )
+                  .filter((c) => c.getBoundingClientRect().width > 0)
+                  .map((c) => c.getBoundingClientRect().right),
+              );
+              const seen = shown(e);
+              if (right > Math.min(box.right, seen.right) + 1)
+                problems.push(
+                  `${name(e)}: its last column ends at ${right}, past ${Math.min(box.right, seen.right)}`,
+                );
+              if (box.right > seen.right + 1 || box.left < seen.left - 1)
+                problems.push(
+                  `${name(e)} reaches ${Math.round(box.left)}..${Math.round(box.right)}, cut to ${Math.round(seen.left)}..${Math.round(seen.right)}`,
+                );
+              e.scrollLeft = 0;
+              e.dispatchEvent(new Event("scroll"));
+            }
+            // a box is not cut by the page or its panel: every one outside
+            // another scroller lies inside what of it can be seen
+            const all = [
+              ...document.querySelectorAll<HTMLElement>(
+                ":is(.oi, .cc, .cv-charts) :is(.tscroll, .cv-view-table, .cv-chart-table, table)",
+              ),
+            ].filter(visible);
+            for (const e of all) {
+              const outer = e.parentElement?.closest(
+                ":is(.tscroll, .cv-view-table, .cv-chart-table, table)",
+              );
+              if (
+                outer !== null &&
+                outer !== undefined &&
+                getComputedStyle(outer).overflowX !== "visible"
+              )
+                continue;
+              const r = e.getBoundingClientRect();
+              const seen = shown(e);
+              if (r.left < seen.left - 1 || r.right > seen.right + 1)
+                problems.push(
+                  `${name(e)} reaches ${Math.round(r.left)}..${Math.round(r.right)}, cut to ${Math.round(seen.left)}..${Math.round(seen.right)}`,
+                );
+            }
+            const days = [
+              ...document.querySelectorAll(".cv-day-section .cv-view-table"),
+            ].filter(visible).length;
+            const sum = document.querySelector<HTMLElement>("table.grid.sum");
+            const heads =
+              sum === null
+                ? []
+                : [...sum.querySelectorAll("thead th")].map(
+                    (t) => t.textContent,
+                  );
+            const cellHeads =
+              sum === null
+                ? []
+                : [
+                    ...new Set(
+                      [...sum.querySelectorAll("tr.test > td[data-head]")].map(
+                        (c) =>
+                          getComputedStyle(c, "::before").content.replace(
+                            /^"|"$/gu,
+                            "",
+                          ),
+                      ),
+                    ),
+                  ];
+            return {
+              problems,
+              found: named.map((n) => scrollers.some((e) => e.matches(n))),
+              days,
+              page: document.documentElement.scrollWidth - innerWidth,
+              sum:
+                sum === null
+                  ? null
+                  : {
+                      hidden: sum.scrollWidth - sum.clientWidth,
+                      right: Math.max(
+                        ...[...sum.querySelectorAll("tr.test > td")].map(
+                          (c) => c.getBoundingClientRect().right,
+                        ),
+                      ),
+                      panel: sum.parentElement!.getBoundingClientRect().right,
+                      heads,
+                      cellHeads,
+                    },
+            };
+          }, narrow.scrollers);
+          expect(seen.problems).toEqual([]);
+          expect(seen.found).toEqual(narrow.scrollers.map(() => true));
+          // a calendar's opened day shows its records (checked above with the rest)
+          if (narrow.scrollers.length > 0) expect(seen.days).toBeGreaterThan(0);
+          // the page itself never scrolls sideways
+          expect(seen.page).toBeLessThanOrEqual(0);
+          if (narrow.sum) {
+            // the core table fits: its RESULT column is never cut off (#956)
+            expect(seen.sum).not.toBeNull();
+            expect(seen.sum!.hidden).toBeLessThanOrEqual(1);
+            expect(seen.sum!.right).toBeLessThanOrEqual(seen.sum!.panel + 1);
+            // each reflowed cell says its column's head, the table head's own words
+            expect(seen.sum!.cellHeads).toEqual(seen.sum!.heads.slice(1));
+          }
+        } finally {
+          await close();
+        }
+      }, 120_000);
+
+    for (const narrow of NARROW)
+      it(`at 393 px on ${narrow.name}, every opened case card lies inside the viewport and holds its content, wherever its table is scrolled (#977)`, async () => {
+        const { page, close } = await open(...narrow.page());
+        try {
+          await openAll(page);
+          const seen = await page.evaluate(async () => {
+            const frame = (): Promise<void> =>
+              new Promise((r) =>
+                requestAnimationFrame(() => requestAnimationFrame(() => r())),
+              );
+            const cards = [
+              ...document.querySelectorAll<HTMLDetailsElement>(
+                "details[data-case-card]",
+              ),
+            ].filter((c) => c.offsetParent !== null);
+            // inside the viewport and inside the visible box of the table
+            // that holds it, wherever that table is scrolled
+            const outside = (): string[] =>
+              cards.flatMap((c) => {
+                const r = c.getBoundingClientRect();
+                const box = c.parentElement
+                  ?.closest(":is(.tscroll, table.grid.sum)")
+                  ?.getBoundingClientRect() ?? { left: 0, right: innerWidth };
+                return r.left < Math.max(0, box.left) - 1 ||
+                  r.right > Math.min(innerWidth, box.right) + 1 ||
+                  c.scrollWidth > c.clientWidth + 1
+                  ? [
+                      `${c.dataset.case}: ${Math.round(r.left)}..${Math.round(r.right)}, content ${c.scrollWidth}/${c.clientWidth}`,
+                    ]
+                  : [];
+              });
+            const at: Record<string, string[]> = { start: outside() };
+            // the rules table scrolled to its middle and its end: the cards stay put
+            const rules = document.querySelector<HTMLElement>(
+              "div.tscroll:has(> table.rules)",
+            );
+            if (rules !== null) {
+              rules.scrollLeft = (rules.scrollWidth - rules.clientWidth) / 2;
+              await frame();
+              at.middle = outside();
+              rules.scrollLeft = rules.scrollWidth;
+              await frame();
+              at.end = outside();
+            }
+            return { cards: cards.length, at };
+          });
+          expect(seen.cards).toBeGreaterThan(0);
+          for (const where of Object.values(seen.at)) expect(where).toEqual([]);
+        } finally {
+          await close();
+        }
+      }, 120_000);
+
+    it("at 393 px an EU AI Act test's row opens and closes its sessions, and an obligation's heading its text (#956)", async () => {
+      const { page, close } = await open(
+        true,
+        393,
+        false,
+        euWeekBundle,
+        euWeekOptions,
+      );
+      try {
+        const states = async (): Promise<{ test: string; about: string }> =>
+          page.evaluate(() => {
+            const shown = (sel: string) => {
+              const row = document.querySelector<HTMLElement>(sel);
+              return row === null ? "none" : getComputedStyle(row).display;
+            };
+            return {
+              test: shown("table.grid.sum tr.x-detail[data-drill-for]"),
+              about: shown("table.grid.sum tr.x-detail[data-about-for]"),
+            };
+          });
+        const toggle = (sel: string) =>
+          page
+            .locator(sel)
+            .first()
+            .locator("details.rx > summary")
+            .first()
+            .click();
+        expect(await states()).toEqual({ test: "none", about: "none" });
+        await toggle("table.grid.sum tr.test.x");
+        await toggle("table.grid.sum tr.ob.x");
+        expect(await states()).toEqual({ test: "block", about: "block" });
+        await toggle("table.grid.sum tr.test.x");
+        await toggle("table.grid.sum tr.ob.x");
+        expect(await states()).toEqual({ test: "none", about: "none" });
+      } finally {
+        await close();
+      }
+    }, 120_000);
+
+    it("at 1280 px nothing scrolls sideways or fades, and the EU AI Act core table keeps its columns (#994, #956)", async () => {
+      for (const args of [
+        [true, 1280] as const,
+        [true, 1280, false, euWeekBundle, euWeekOptions] as const,
+      ]) {
+        const { page, close } = await open(
+          ...(args as unknown as Parameters<typeof open>),
+        );
+        try {
+          const seen = await page.evaluate(() => ({
+            masked: [...document.querySelectorAll("#app *")].filter((e) => {
+              const s = getComputedStyle(e);
+              return (s.maskImage || "none") !== "none";
+            }).length,
+            cues: document.querySelectorAll("[data-scroll-cue]").length,
+            sum: (() => {
+              const t = document.querySelector("table.grid.sum");
+              return t === null
+                ? null
+                : {
+                    display: getComputedStyle(t).display,
+                    head: getComputedStyle(t.querySelector("thead")!).position,
+                  };
+            })(),
+            sticky: [
+              ...document.querySelectorAll(
+                ".tscroll > table > tbody > tr > td > *",
+              ),
+            ].filter((e) => getComputedStyle(e).position === "sticky").length,
+          }));
+          expect(seen.masked).toBe(0);
+          expect(seen.cues).toBe(0);
+          expect(seen.sticky).toBe(0);
+          if (seen.sum !== null)
+            expect(seen.sum).toEqual({ display: "table", head: "static" });
+        } finally {
+          await close();
+        }
+      }
+    }, 120_000);
+
+    it("at 393 px a report drawn again into a page whose body keeps its size gets its cue before the reader does anything (#994)", async () => {
+      const { page, close } = await open(true, 393);
+      try {
+        const cue = await page.evaluate(async (opts) => {
+          const frames = (): Promise<void> =>
+            new Promise((r) =>
+              requestAnimationFrame(() => requestAnimationFrame(() => r())),
+            );
+          // a fixed-size host: the body's own box does not change
+          document.body.style.height = "900px";
+          document.body.style.overflow = "auto";
+          await frames();
+          const fresh = document.createElement("div");
+          fresh.id = "app";
+          document.getElementById("app")!.replaceWith(fresh);
+          await frames();
+          const host = window as unknown as {
+            __BUNDLE__: unknown;
+            renderEvidenceGraph: (
+              b: unknown,
+              e: Element,
+              v: undefined,
+              o: unknown,
+            ) => Promise<unknown>;
+          };
+          await host.renderEvidenceGraph(
+            host.__BUNDLE__,
+            fresh,
+            undefined,
+            opts,
+          );
+          await frames();
+          return (
+            document.querySelector<HTMLElement>(
+              "div.tscroll:has(> table.rules)",
+            )?.dataset.scrollCue ?? null
+          );
+        }, options);
+        expect(cue).toBe("right");
       } finally {
         await close();
       }

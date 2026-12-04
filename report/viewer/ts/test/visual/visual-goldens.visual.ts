@@ -2,8 +2,9 @@
 /**
  * The pixel goldens of the page kinds the viewer ships
  * (capsule-viewer#879, docs/visual-goldens.md): the five receipts, the owner
- * History page and a History card, the EU AI Act report, the Outcomes report
- * and a quickstart airline case-set week (helpers/visual-pages.ts), each at
+ * History page and a History card, the EU AI Act report, the Outcomes report,
+ * a quickstart airline case-set week and the quickstart EU AI Act case-set
+ * week (helpers/visual-pages.ts), each at
  * 393 and 1280 px and a report at 1440 px too (#942), dark where the page
  * really has a dark scheme. Each full-page screenshot is compared with
  * its golden in test/goldens/visual/ pixel by pixel; a size change or more
@@ -370,7 +371,7 @@ describe("the pixel goldens of the nine page kinds (#879)", () => {
     });
   }
 
-  it("lists the eleven page kinds, each with its fixture, host, module, widths and schemes", () => {
+  it("lists the twelve page kinds, each with its fixture, host, module, widths and schemes", () => {
     expect(
       pages.map((p) => [p.id, p.widths.join("+"), p.schemes.join("+")]),
     ).toEqual([
@@ -385,6 +386,7 @@ describe("the pixel goldens of the nine page kinds (#879)", () => {
       ["report-outcomes", "393+1280+1440", "light"],
       ["report-airline-week", "393+1280+1440", "light"],
       ["report-airline-week-case-set", "393+1280+1440", "light"],
+      ["report-eu-week", "393+1280+1440", "light"],
     ]);
   });
 

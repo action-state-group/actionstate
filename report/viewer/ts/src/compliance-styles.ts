@@ -9,7 +9,7 @@
 import { levelCss } from "./report-levels.js";
 import { legendCss } from "./report-legend.js";
 import { COMPLIANCE_FRAME_VARS } from "./frame-tokens.generated.js";
-import { caseSetFrontCss, frontCss } from "./report-front-styles.js";
+import { caseSetFrontCss, frontCss, scrollCss } from "./report-front-styles.js";
 import { REPORT_ROOT, REPORT_SCOPE } from "./report-tokens.generated.js";
 
 // The card's element rules stop at its charts slot (#943): the core's
@@ -97,6 +97,7 @@ export const COMPLIANCE_CSS =
   levelCss("cc") +
   legendCss("cc") +
   frontCss(".cc") +
+  scrollCss(".cc") +
   // The page layout (one left edge, bordered cards 16px apart, the header
   // on white like the Outcomes report's): last, so it wins over the rules
   // above. The page colour is the shell's (emitter-shell.html).
@@ -183,9 +184,40 @@ export const COMPLIANCE_CSS =
 .cc .eu-dm .dm i.v{color:#8A6A2F}.cc .eu-dm .dm i.o{color:#8A93A6}
 @media (max-width:760px){.cc .eu-tiles{grid-template-columns:1fr 1fr}.cc .eu-tiers{grid-template-columns:1fr}.cc .eu-card .ct{grid-template-columns:1fr}.cc .eu-card .art{justify-self:start;max-width:none}.cc .eu-card .applies{justify-self:start;max-width:none}.cc .eu-card .ct.wa .ctt,.cc .eu-card .ct.wa .applies{grid-column:auto}}
 ` +
+  coreTableReflowCss("") +
   // The case-set look (capsule-viewer#963): last, so it wins over every rule above.
   caseSetFrontCss() +
   caseSetComplianceCss();
+
+/**
+ * The core table on a phone (capsule-viewer#956): under 600 px (the phone
+ * width chart-view.ts's calendar uses) each test is a block, its name, then
+ * its checked-in count, then its result, each the panel's width and each
+ * cell headed by its column's own head (`data-head`, the same word the
+ * hidden table head says), so the RESULT column is never cut off and the
+ * table needs no sideways scroll. An obligation's or a tier's heading row is
+ * a block too. A row's detail keeps its open and closed rules
+ * (report-front-styles.ts): only an open one, or a static page's targeted
+ * one, is drawn, now as a block. A case card's claim heading wraps, so the
+ * card keeps the panel's width (#977). `prefix` is "" for every EU page, and the
+ * case-set root for the case-set look, whose cell rules it must outrank.
+ */
+function coreTableReflowCss(prefix: string): string {
+  const t = `${prefix}.cc table.grid.sum`;
+  return `@media screen and (max-width:600px){
+${t}{display:block;max-width:none;overflow:visible}
+${t} > thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+${t} > tbody,${t} > tbody > tr:not(.x-detail),${t} > tbody > tr > td{display:block;min-width:0}
+${t} > tbody > tr.x:has(details.rx[open]) + tr.x-detail,body:has(.aac-static-notice) ${t} > tbody > tr.x-detail:has(:target){display:block}
+${t} > tbody > tr.test{border-bottom:1px solid var(--line);padding:0 0 10px}
+${t} > tbody > tr.test > td{border-bottom:0;padding:8px 10px 0}
+${t} > tbody > tr.test > td.n{text-align:left}
+${t} > tbody > tr > td[data-head]::before{content:attr(data-head);display:block;margin:0 0 2px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--slate)}
+${t} summary{white-space:normal}
+${t} .ck .h{flex-wrap:wrap}
+}
+`;
+}
 
 /**
  * The case-set look of the EU AI Act frame (capsule-viewer#963): header card, pins, the two reports, tiles,
@@ -255,5 +287,5 @@ ${S} .cc .eu-dm .dm i.m{color: var(--rpt-ok);}
 ${S} .cc .eu-dm .dm i.x{color: var(--rpt-bad);}
 ${S} .cc .eu-dm .dm :is(i.u, i.o){color: var(--rpt-muted);}
 ${S} .cc .eu-dm .dm i.v{color: var(--rpt-open);}
-`;
+${coreTableReflowCss(`${S} `)}`;
 }

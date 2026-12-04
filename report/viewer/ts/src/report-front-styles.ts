@@ -51,6 +51,45 @@ ${s} .check .steps{margin:12px 0 0;padding-left:20px;font-size:14px;line-height:
 }
 
 /**
+ * A report's sideways scrollers on a phone (capsule-viewer#994, #977), under
+ * 760 px where the shell makes a table a scroller (emitter-shell.html). The
+ * Outcomes and EU AI Act frames append it (their draws start
+ * report-view-render.ts's installScrollCues); `.cv-charts` is the core's
+ * charts beside such a frame.
+ *
+ * The cue: an edge with content past it (`data-scroll-cue`, which
+ * installScrollCues keeps) fades over 20 px to 10%, so the cut column reads
+ * as going on.
+ *
+ * One scroller per table: a table inside a scroller box (.tscroll, a view's
+ * or a chart's table box) stays a table, so the box is the one that scrolls
+ * and sticky content inside it sticks to the box. The calendar keeps the
+ * shell's rule.
+ *
+ * A rule's opened row (#977): the box is a size container and the row's
+ * content sticks 20 px in from its left, no wider than the box less 20 px a
+ * side, so each case card stays in view at the panel's width while the table
+ * scrolls under it, and no fade reaches its text.
+ */
+export function scrollCss(s: string): string {
+  const edge = 20;
+  const fade = "rgba(0,0,0,.1)";
+  const right = `linear-gradient(to left,${fade},#000 ${edge}px)`;
+  const left = `linear-gradient(to right,${fade},#000 ${edge}px)`;
+  const both = `linear-gradient(to right,${fade},#000 ${edge}px,#000 calc(100% - ${edge}px),${fade})`;
+  const mask = (g: string): string => `-webkit-mask-image:${g};mask-image:${g}`;
+  return `@media screen and (max-width:760px){
+${s} [data-scroll-cue="right"],.cv-charts [data-scroll-cue="right"]{${mask(right)}}
+${s} [data-scroll-cue="left"],.cv-charts [data-scroll-cue="left"]{${mask(left)}}
+${s} [data-scroll-cue="left right"],.cv-charts [data-scroll-cue="left right"]{${mask(both)}}
+${s} :is(.tscroll, .cv-view-table, .cv-chart-table) > table:not(.cv-cal),.cv-charts :is(.cv-view-table, .cv-chart-table) > table:not(.cv-cal){display:table;max-width:none;overflow:visible}
+${s} .tscroll{container-type:inline-size}
+${s} .tscroll > table > tbody > tr:is(.drill-row, .x-detail) > td > *{position:sticky;left:${edge}px;box-sizing:border-box;max-width:calc(100cqi - ${2 * edge}px)}
+}
+`;
+}
+
+/**
  * The case-set look of what both report frames draw (capsule-viewer#963): the headline sentence, headings, tables,
  * the trust card, Show evidence pills, the producer's note, the legend. Under the case-set scope; --rpt-* tokens only.
  */
