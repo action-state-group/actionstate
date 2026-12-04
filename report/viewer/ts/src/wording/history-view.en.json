@@ -264,7 +264,7 @@
     "card.proof.status.fail": "failed",
     "card.proof.status.withheld": "not checked here",
     "card.proof.status.absent": "not checked here",
-    "card.proof.producer_signatures": "Signed by the agent's device",
+    "card.proof.producer_signatures": "Each step is signed by the key that made it",
     "card.proof.interval_coverage": "No step missing from first to last",
     "card.proof.graph_closure": "Each step links to the one before",
     "card.proof.per_record_membership": "Every step is in this card's log",

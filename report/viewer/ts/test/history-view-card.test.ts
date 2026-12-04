@@ -258,7 +258,7 @@ describe("the shared layer order and trust line (capsule-viewer#448)", () => {
     expect(p.querySelectorAll('[data-history="trust-gloss"]')).toHaveLength(1);
   });
 
-  it("the checkpoint answer: pass is Sealed and checkpointed, fail warns, withheld or omitted is not checked, never not yet checkpointed", () => {
+  it("the checkpoint answer: pass is unchanged since logged, fail warns, withheld or omitted is not checked, never not yet checkpointed", () => {
     const first = (status: string | undefined) =>
       withChecks("card-theirs", (c) => {
         if (status === undefined) delete c["checkpoint"];
@@ -1178,5 +1178,40 @@ describe("round 1 of the review", () => {
     };
     expect(buildHistoryView(theirs).ok).toBe(true);
     expect(buildHistoryView(yours).ok).toBe(true);
+  });
+});
+
+// A received card's Technical details in plain words (capsule-viewer#913): the trust summary row and the producer
+// signature row read as Sherlock2 confirmed them, with every answer's state as before.
+describe("a received card's Technical details in plain words (#913)", () => {
+  it("words the summary row and the signature row as confirmed, states unchanged", () => {
+    const div = page(clone(cases["card-theirs-listed-and-named"]));
+    const technical = div.querySelector<HTMLDetailsElement>(
+      'details[data-history="technical"]',
+    );
+    expect(technical).not.toBeNull();
+    technical!.open = true;
+    const segments = [
+      ...technical!.querySelectorAll<HTMLElement>(
+        '[data-history="trust"] > [data-trust]',
+      ),
+    ].map((s) => [s.dataset["trust"], s.dataset["trustState"], s.textContent]);
+    expect(segments).toEqual([
+      ["rewritten", "met", "Unchanged since it was logged"],
+      ["same_story", "neutral", "Other side's records not checked here"],
+      ["as_offered", "not_met", "At least one deal didn't go as agreed"],
+      ["stands_behind", "neutral", "Only the sender signed it"],
+    ]);
+    const row = technical!.querySelector<HTMLElement>(
+      '[data-check="producer_signatures"]',
+    );
+    expect(row?.dataset["state"]).toBe("reported");
+    expect(row?.dataset["checkStatus"]).toBe("reported");
+    expect(row?.textContent).toContain(
+      "Each step is signed by the key that made it",
+    );
+    expect(div.textContent).not.toMatch(
+      /Sealed and checkpointed|Their copy not checked|Not as offered|Only the holder's signature|agent's device/u,
+    );
   });
 });

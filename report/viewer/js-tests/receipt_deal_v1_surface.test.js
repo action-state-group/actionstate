@@ -1584,7 +1584,7 @@ describe("#556 step 2: review round 1 (Codex)", () => {
 describe("a failed deal receipt (#557)", () => {
   const page = GOLDEN_PAGES.find((p) => p.name === "bad-witness");
   const failedOf = async (assurance, bundle = page.bundle()) => draw(bundle, { assurance: { deal_offer: page.assurance.deal_offer, ...assurance }, depth: "L0" });
-  const NOT_POSITIVE = /Settled|\bYes\b|\bDone\b|Verified|Sealed and checkpointed|Confirmed by them|As offered|Countersigned by|✓/;
+  const NOT_POSITIVE = /Settled|\bYes\b|\bDone\b|Verified|Sealed and checkpointed|Unchanged since it was logged|Confirmed by them|As offered|Countersigned by|✓/;
   const failedFirstScreen = (host, causes) => {
     expect(q(host.L0, "[data-top-line]").getAttribute("data-top-line")).toBe("failed");
     expect(q(host.L0, "[data-top-line]").textContent).toBe("This record can't be trusted");
@@ -1603,10 +1603,10 @@ describe("a failed deal receipt (#557)", () => {
     expect(q(host.L0, '[data-surface="closing"]').textContent).toMatch(/^A check failed/);
   };
 
-  it("a bad witness time stamp: the first screen says so; no stamp or trust answer says 'Changed after sealing'", async () => {
+  it("a bad witness time stamp: the first screen says so; no stamp or trust answer says 'Changed after sealing' or 'Doesn't match its log'", async () => {
     const { host } = await draw(page.bundle(), { assurance: page.assurance, depth: "L0" });
     failedFirstScreen(host, ["The witness time stamp didn't verify."]);
-    expect(host.L0.textContent).not.toMatch(/Changed after sealing/);
+    expect(host.L0.textContent).not.toMatch(/Changed after sealing|Doesn't match its log/);
     expect([...host.L0.querySelectorAll("[data-trust-row]")].map((r) => r.getAttribute("data-trust-row"))).toEqual(["witnesses"]);
     // The same page read as the happy path is untouched.
     const calm = await draw(page.bundle(), { assurance: { deal_offer: page.assurance.deal_offer }, depth: "L0" });

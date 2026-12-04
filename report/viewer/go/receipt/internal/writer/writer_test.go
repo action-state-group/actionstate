@@ -80,7 +80,7 @@ func TestOutputsComposesTheSharedPack(t *testing.T) {
 	out, err := Outputs(src)
 	require.NoError(t, err)
 	script := string(out["receipt_deal.js"])
-	assert.Contains(t, script, `"trust.rewritten.met": "Sealed and checkpointed"`)
+	assert.Contains(t, script, `"trust.rewritten.met": "Unchanged since it was logged"`)
 	assert.Contains(t, script, `var SHARED_PACK = {"id": "capsuleviewer.dealing.wording/v0"`)
 	assert.Contains(t, script, `var ORDER = {"layers": ["verdict", "facts", "trust", "technical"]`)
 	// A changed shared pack changes every script, so a stale one is caught.
@@ -88,12 +88,12 @@ func TestOutputsComposesTheSharedPack(t *testing.T) {
 	changed := filepath.Join(dir, "dealing.en.json")
 	raw, err := os.ReadFile(src.Shared)
 	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(changed, []byte(strings.Replace(string(raw), "Sealed and checkpointed", "Sealed and logged", 1)), 0o600))
+	require.NoError(t, os.WriteFile(changed, []byte(strings.Replace(string(raw), `"noun.deal": "Deal"`, `"noun.deal": "Trade"`, 1)), 0o600))
 	src.Shared = changed
 	out2, err := Outputs(src)
 	require.NoError(t, err)
 	assert.NotEqual(t, string(out["receipt_deal.js"]), string(out2["receipt_deal.js"]))
-	assert.Contains(t, string(out2["receipt_deal.js"]), "Sealed and logged")
+	assert.Contains(t, string(out2["receipt_deal.js"]), `"noun.deal": "Trade"`)
 }
 
 func TestOutputsRefusesAWordInBothPacks(t *testing.T) {

@@ -41,16 +41,22 @@ describe("the dealing wording pack", () => {
     expect(dealingSay("layer.technical")).toBe("Technical details");
   });
 
+  // Sherlock2 replaced the 2026-11-28 words of every rewritten answer and its gloss, the their-copy, not-as-offered
+  // and holder-signature answers with plain words on capsule-viewer#913 (Buzz a4eaa1e6, 82cdbe79 and 03df676c).
   it("words every trust answer exactly as Sherlock2 ruled", () => {
     const ruled: [string, Record<string, string>, string][] = [
-      ["trust.rewritten.met", {}, "Sealed and checkpointed"],
-      ["trust.rewritten.not_checkpointed", {}, "Sealed, not yet checkpointed"],
-      ["trust.rewritten.not_met", {}, "Changed after sealing"],
+      ["trust.rewritten.met", {}, "Unchanged since it was logged"],
+      ["trust.rewritten.not_checkpointed", {}, "Not logged yet"],
+      ["trust.rewritten.not_met", {}, "Doesn't match its log"],
       ["trust.same_story.met", {}, "Confirmed by them"],
       ["trust.same_story.not_met", {}, "They recorded something different"],
-      ["trust.same_story.not_checked", {}, "Their copy not checked"],
+      [
+        "trust.same_story.not_checked",
+        {},
+        "Other side's records not checked here",
+      ],
       ["trust.same_story.failed", {}, "Their agreement didn't verify"],
-      ["trust.rewritten.not_checked", {}, "Checkpoint not checked"],
+      ["trust.rewritten.not_checked", {}, "Log not checked here"],
       ["trust.as_offered.none_due", {}, "No term came due"],
       ["trust.as_offered.open", {}, "Terms not settled yet"],
       ["trust.warning", { answer: "A" }, "⚠️ A"],
@@ -65,10 +71,10 @@ describe("the dealing wording pack", () => {
       [
         "trust.rewritten.gloss",
         {},
-        "Sealed: signed when it was made. Checkpointed: logged, so a later change would show.",
+        "Logged: added to a log, so a later change would show.",
       ],
       ["trust.as_offered.met", {}, "As offered"],
-      ["trust.as_offered.not_met", {}, "Not as offered"],
+      ["trust.as_offered.not_met", {}, "At least one deal didn't go as agreed"],
       ["trust.as_offered.absent", {}, "No offer in this copy"],
       ["trust.stands_behind.met", { name: "N" }, "Countersigned by N"],
       [
@@ -82,7 +88,7 @@ describe("the dealing wording pack", () => {
         "Seller · ab12cd34",
       ],
       ["trust.stands_behind.not_met.owner", {}, "Only your own signature"],
-      ["trust.stands_behind.not_met", {}, "Only the holder's signature"],
+      ["trust.stands_behind.not_met", {}, "Only the sender signed it"],
     ];
     for (const [key, values, text] of ruled)
       expect(dealingSay(key, values), key).toBe(text);
@@ -100,11 +106,11 @@ describe("the dealing wording pack", () => {
 
   it("rides the time stamp on the first answer, not a fifth slot", () => {
     expect(dealingSay("trust.rewritten.met.time_stamped", { at: "T" })).toBe(
-      "Sealed and checkpointed · Time-stamped T",
+      "Unchanged since it was logged · Time-stamped T",
     );
     expect(
       dealingSay("trust.rewritten.not_checkpointed.time_stamped", { at: "T" }),
-    ).toBe("Sealed, not yet checkpointed · Time-stamped T");
+    ).toBe("Not logged yet · Time-stamped T");
     const questions = new Set(
       Object.keys(pack.entries)
         // trust.warning wraps a failed answer; it is not itself an answer slot.
