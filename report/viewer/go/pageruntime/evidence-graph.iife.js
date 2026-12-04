@@ -25194,7 +25194,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
 @media screen and (max-width:600px){.cv-view table.cv-cal{border-spacing:3px;margin:0}.cv-view .cv-view-table:has(>table.cv-cal){margin:0 -3px 8px}.cv-view table.cv-cal:has(td details){border-spacing:0}.cv-view .cv-cal td{height:56px;padding:4px}.cv-view .cv-cal th{padding:0;font-size:10px;letter-spacing:0;text-align:center}.cv-cal .cv-jdg{display:none}.cv-cal .cv-act{font-weight:700;color:var(--navy)}.cv-cal .cv-act .cv-n{font-size:14px}.cv-cal .cv-act .cv-u,.cv-cal td.cv-day[data-no-cases]>.cv-nr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.cv-view .cv-view-table:has(>table.cv-cal td details){margin:0 0 8px}.cv-cal .cv-adj{padding:0 2px}.cv-cal .cv-bar{height:4px}}
 @media screen and (max-width:600px){.cv-cal{width:100%;min-width:0}.cv-view .cv-cal th,.cv-view .cv-cal td{padding:3px;overflow-wrap:anywhere}.cv-view table.cv-cal:has(td details) :is(th,td){padding:2px}.cv-view .cv-cal .cv-act,.cv-view .cv-cal .cv-nr{overflow-wrap:break-word}.cv-view .cv-cal td{font-size:10px}.cv-cal .cv-dn,.cv-cal .cv-act,.cv-cal .cv-jdg,.cv-cal .cv-adj{font-size:10px}.cv-cal .cv-ev summary{overflow-wrap:break-word;font-size:9px;margin-left:-2px}}
 .cv-cal th.cv-wk .cv-wk-short{display:none}
-@media (max-width:760px){.cv-cal th.cv-wk .cv-wk-long{display:none}.cv-cal th.cv-wk .cv-wk-short{display:inline}.cv-cal td.cv-wk .cv-wk-k{display:none}}
+@media (max-width:760px){.cv-cal th.cv-wk .cv-wk-long{display:none}.cv-cal th.cv-wk .cv-wk-short{display:inline}}
 ` + caseSetChartCss();
   var SERIES = [
     "#232F42",
@@ -25616,13 +25616,23 @@ ${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.36%}
       return [];
     }
   }
-  function renderHumanChecks(host, calibration, w) {
+  function calibrationClaimsOf(result2) {
+    return result2.claims.filter((c) => c.type === "calibration").length;
+  }
+  function renderHumanChecks(host, calibration, w, cited2, weekColumn = false) {
+    if (calibration.length === 0 && cited2 === 0 && weekColumn) return;
     const section = el4("section", "sec");
     section.dataset.section = "human-checks";
     section.append(el4("h2", "", w.t("front.cal.h")));
     section.append(el4("p", "lede", w.t("front.cal.lede")));
     if (calibration.length === 0) {
-      section.append(el4("p", "", w.t("front.cal.none")));
+      const none2 = el4(
+        "p",
+        "",
+        w.t(cited2 === 0 ? "front.cal.none" : "front.cal.unread")
+      );
+      if (cited2 > 0) none2.dataset.calibration = "unread";
+      section.append(none2);
       host.append(section);
       return;
     }
@@ -28437,7 +28447,7 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("ad55d63faf3517e1ec3fab0d79a87de8363beea0");
+    return commitPrefix("cf4d569d62dc7f26cdd78a8664ca0b9f547a09d8");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -28750,9 +28760,10 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "lines.cal.tz": "timezone not stated",
       "lines.cal.sealed": "sealed {span}",
       "lines.cal.policy-changed": "policy changed",
-      "front.cal.h": "Human spot checks",
-      "front.cal.lede": "Re-grades by a person, as this bundle's calibration summary states them, clause by clause.",
-      "front.cal.none": "No human re-grade records in this bundle.",
+      "front.cal.h": "Blind checks",
+      "front.cal.lede": "Blind re-grades of the judge's rows, clause by clause, as this bundle's calibration summary states them.",
+      "front.cal.none": "No blind check sealed in this bundle.",
+      "front.cal.unread": "A blind check is cited, but this page cannot read its summary: it is withheld, missing from this bundle, or in a version this page does not read. Its counts are not shown.",
       "front.cal.not-matching": "A calibration summary is cited but does not match its schema (for example, a count larger than its total), so none of it is read.",
       "front.cal.ambiguous": "A calibration claim cites more than one summary, so none of them is read.",
       "front.cal.col.clause": "Clause",
@@ -29114,7 +29125,7 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "calendar.blind.none": "none sealed",
       "calendar.class.good": "{n} met",
       "calendar.class.bad": "{n} not met",
-      "calendar.class.open": "{n} undecided",
+      "calendar.class.open": "{n} could not decide",
       "calendar.adj.recorded.one": "{n} adjudication recorded",
       "calendar.adj.recorded.other": "{n} adjudications recorded",
       "calendar.adj.concur": "all concur",
@@ -29122,7 +29133,7 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "calendar.adj.differ.other": "{n} differ from the judge",
       "calendar.adj.open": "{n} not yet ruled",
       "calendar.legend.good": "all, or all but one, met",
-      "calendar.legend.some": "some not met or undecided",
+      "calendar.legend.some": "some not met or could not decide",
       "calendar.legend.most": "most not met",
       "calendar.legend.adjudication": "adjudications recorded that day",
       "cofail.failing.one": "{n} case did not meet at least one requirement",
@@ -29788,7 +29799,7 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "calendar.blind.none": "none sealed",
       "calendar.class.good": "{n} met",
       "calendar.class.bad": "{n} not met",
-      "calendar.class.open": "{n} undecided",
+      "calendar.class.open": "{n} could not decide",
       "calendar.adj.recorded.one": "{n} adjudication recorded",
       "calendar.adj.recorded.other": "{n} adjudications recorded",
       "calendar.adj.concur": "all concur",
@@ -29796,7 +29807,7 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "calendar.adj.differ.other": "{n} differ from the judge",
       "calendar.adj.open": "{n} not yet ruled",
       "calendar.legend.good": "all, or all but one, met",
-      "calendar.legend.some": "some not met or undecided",
+      "calendar.legend.some": "some not met or could not decide",
       "calendar.legend.most": "most not met",
       "calendar.legend.adjudication": "adjudications recorded that day",
       "cofail.failing.one": "{n} case did not meet at least one requirement",
@@ -29947,9 +29958,10 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "front.trust.records.partial": "This page checked the records but could not finish at least one check (for example, a record or the checkpoint has no signature), so none is shown as passed. How this page was checked lists each one.",
       "front.trust.records.not-checked": "This page did not check the records, their order or the checkpoint's signature.",
       "front.trust.close.checked": "Checked by this page {time}: this report's sealed results are unchanged and signed by the keys named in it. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
-      "front.cal.h": "Human spot checks",
-      "front.cal.lede": "Re-grades by a person, as this bundle's calibration summary states them, clause by clause.",
-      "front.cal.none": "No human re-grade records in this bundle.",
+      "front.cal.h": "Blind checks",
+      "front.cal.lede": "Blind re-grades of the judge's rows, clause by clause, as this bundle's calibration summary states them.",
+      "front.cal.none": "No blind check sealed in this bundle.",
+      "front.cal.unread": "A blind check is cited, but this page cannot read its summary: it is withheld, missing from this bundle, or in a version this page does not read. Its counts are not shown.",
       "front.cal.not-matching": "A calibration summary is cited but does not match its schema (for example, a count larger than its total), so none of it is read.",
       "front.cal.ambiguous": "A calibration claim cites more than one summary, so none of them is read.",
       "front.cal.col.clause": "Clause",
@@ -30570,9 +30582,10 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "front.trust.records.partial": "This page checked the records but could not finish at least one check (for example, a record or the checkpoint has no signature), so none is shown as passed. How this page was checked lists each one.",
       "front.trust.records.not-checked": "This page did not check the records, their order or the checkpoint's signature.",
       "front.trust.close.checked": "Checked by this page {time}: this report's sealed results are unchanged and signed by the keys named in it. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
-      "front.cal.h": "Human spot checks",
-      "front.cal.lede": "Re-grades by a person, as this bundle's calibration summary states them, clause by clause.",
-      "front.cal.none": "No human re-grade records in this bundle.",
+      "front.cal.h": "Blind checks",
+      "front.cal.lede": "Blind re-grades of the judge's rows, clause by clause, as this bundle's calibration summary states them.",
+      "front.cal.none": "No blind check sealed in this bundle.",
+      "front.cal.unread": "A blind check is cited, but this page cannot read its summary: it is withheld, missing from this bundle, or in a version this page does not read. Its counts are not shown.",
       "front.cal.not-matching": "A calibration summary is cited but does not match its schema (for example, a count larger than its total), so none of it is read.",
       "front.cal.ambiguous": "A calibration claim cites more than one summary, so none of them is read.",
       "front.cal.col.clause": "Clause",
@@ -31448,6 +31461,7 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
     "prov.brief.verifier.stated",
     "prov.brief.verifier.not-stated",
     "front.cal.none",
+    "front.cal.unread",
     "front.cal.not-matching",
     "front.cal.ambiguous",
     "front.cal.recount.matches",
@@ -31762,9 +31776,9 @@ ${key}`);
     return problems.map((p) => `${pack.id}: ${p}`);
   }
   var DEFAULT_PACK_SHA256 = Object.freeze({
-    lines: "82692bc58724a5f3395b4af9a242ae8afe833044c55905278d8c1f248073ea24",
-    groups: "3e09af4b772e608c3d6ed558fc461a939439b4498a18be70be381adb0ad293d0",
-    generic: "320c6170b88ff81e3c978aefb3860def35f27450555b4514d506cbc582256734"
+    lines: "ba5c0bd4c9795ad4dc21937c6d230cf282771602bc90f2ed1aeb87ad568499b6",
+    groups: "eecce2d797eef98c22543e2e34777aebff5718f2ad55a43600c1562324dc3829",
+    generic: "3113e1d590afc36cda5afab5bd03875c7f758bf0554223eb86dabe9102593a20"
   });
   function fill(key, text3, vars) {
     return text3.replace(PLACEHOLDER, (whole, name) => {
@@ -35849,7 +35863,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       }))
     };
   }
-  async function drawLines(levels, result2, options, bundle, verified, w, tierOf, trust, coreCalendar = false, coreDating) {
+  async function drawLines(levels, result2, options, bundle, verified, w, tierOf, trust, coreCalendar = false, coreDating, coreWeek = false) {
     const built = outcomeModelOf(result2, options);
     const model = tierOf === void 0 ? built : { ...built, gating: gating(built.conversations, tierOf) };
     registerModel(model);
@@ -35897,7 +35911,13 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     }
     renderRules(levels.L1, model, runInfo, result2, w);
     renderNotYetInForce(levels.L1, model, w);
-    renderHumanChecks(levels.L1, model.calibration, w);
+    renderHumanChecks(
+      levels.L1,
+      model.calibration,
+      w,
+      calibrationClaimsOf(result2),
+      coreWeek
+    );
     const checks = trustChecks(
       await provenanceLines(result2.records, claims, bundle, verified, w, "lines"),
       verified,
@@ -38106,7 +38126,13 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     renderCanvasNotes2(levels.L1, model, bundle, w, tierOf !== void 0);
     if (model.statements.regrades !== void 0)
       renderJudgeChecked(levels.L1, model, w);
-    else renderHumanChecks(levels.L1, calibrationOf(result2), w);
+    else
+      renderHumanChecks(
+        levels.L1,
+        calibrationOf(result2),
+        w,
+        calibrationClaimsOf(result2)
+      );
     const slot = el13("div", "eu-charts");
     slot.dataset.chartsSlot = "";
     slot.addEventListener(
@@ -38656,7 +38682,12 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       tagSource(el14("p", "rnote", w.t("generic.producer.note")), "core")
     );
     levels.L1.append(section);
-    renderHumanChecks(levels.L1, calibrationOf(result2), w);
+    renderHumanChecks(
+      levels.L1,
+      calibrationOf(result2),
+      w,
+      calibrationClaimsOf(result2)
+    );
     const checks = trustChecks(
       await provenanceLines(
         result2.records,
@@ -38756,7 +38787,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       result2.claims.filter((c) => !beside.has(c)).map((c) => c.contractRef)
     ).size <= 1;
   }
-  async function renderContractReport(sealed, input, bundle, verified, host, wording, contract, receipts2, trust, caseDays, coreCalendar = false, coreDating, resultDoc) {
+  async function renderContractReport(sealed, input, bundle, verified, host, wording, contract, receipts2, trust, caseDays, coreCalendar = false, coreDating, resultDoc, coreWeek = false) {
     const result2 = { ...sealed };
     registerCaseDays(result2, caseDays);
     markCaseTextWithheld(result2);
@@ -38889,7 +38920,8 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         tierOf,
         trust,
         coreCalendar,
-        coreDating
+        coreDating,
+        coreWeek
       );
     else if (input.grouping === "groups")
       await drawGroups(
@@ -42976,7 +43008,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         host.trust,
         host.caseDays,
         host.coreCalendar === true,
-        host.coreDating
+        host.coreDating,
+        void 0,
+        host.coreWeek === true
       );
     }
   };
@@ -43111,7 +43145,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         host.caseDays,
         host.coreCalendar === true,
         host.coreDating,
-        model.document
+        model.document,
+        host.coreWeek === true
       );
     }
   };
@@ -44301,6 +44336,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         // Only a calendar the checker accepted counts: a refused one draws a
         // notice, not a calendar.
         ...chartsNode?.querySelector('figure[data-view="calendar"]') == null ? {} : { coreCalendar: true },
+        ...chartsNode?.querySelector('figure[data-view="calendar"] th.cv-wk') == null ? {} : { coreWeek: true },
         ...coreDatingOf(chartsNode) === void 0 ? {} : { coreDating: coreDatingOf(chartsNode) },
         ...options.receipts === void 0 ? {} : {
           receipts: {
