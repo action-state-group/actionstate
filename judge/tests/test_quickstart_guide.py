@@ -28,6 +28,7 @@ SHARED = [
     "--seal",
     "book report check --profile tau2 --page",
     "book case list --profile tau2",
+    "jq length ./eu-ratings.json",
 ]
 
 
@@ -65,6 +66,19 @@ def script_runs(script=None):
     return runs
 
 
+def weekly_runs(text):
+    """Each `scripts/run_weekly.py` command of TEXT (guide or script) as (profile, spec, date, out, ratings, rater-ref), in
+    order. The spec is the compiled pack's path, written out (the guide) or as "$EU" (the script)."""
+    runs = []
+    for command in re.findall(r"scripts/run_weekly\.py\"?((?:\\\n|[^\n])*)", text):
+        command = re.sub(r"\\\n\s*", " ", command)
+        flag = lambda name: (re.search(rf"--{name} (\S+)", command) or [None, None])[1]  # noqa: E731
+        spec = flag("spec")
+        spec = {'"$EU"': "packs/eu-ai-act-obligations/compiled/compiled.json"}.get(spec, spec)
+        runs.append((flag("profile"), spec, flag("date"), flag("out"), flag("ratings"), flag("rater-ref")))
+    return runs
+
+
 class GuideAndScript(unittest.TestCase):
     def test_the_guide_runs_what_the_script_runs(self):
         self.assertEqual(guide_runs(), script_runs())
@@ -79,6 +93,48 @@ class GuideAndScript(unittest.TestCase):
                          ('eu-week "$EU" "$WEEK_FROM" "$WEEK_TO" "$week" none', 'eu-week "$EU" "$WEEK_FROM" "$WEEK_TO" "$week" selected'), ('--payloads "$payloads" ', '')):
             with self.subTest(change=old):
                 self.assertNotEqual(script_runs(SCRIPT.replace(old, new)), base)
+
+    def test_the_weekly_blind_check_is_the_same_in_both(self):
+        """#857: the sample (paused for the person), then the same command given their ratings; EU pack, one week."""
+        eu = "packs/eu-ai-act-obligations/compiled/compiled.json"
+        want = [("tau2", eu, "2025-11-03", "./eu-weekly", None, None),
+                ("tau2", eu, "2025-11-03", "./eu-weekly", "./eu-ratings.json", "demo-model-session")]
+        self.assertEqual(weekly_runs(GUIDE), want)
+        # The script also runs the sample a second time, to check what the guide says of a repeat.
+        self.assertEqual(weekly_runs(SCRIPT), want[:1] + want)
+        self.assertIn('EU=$REPO/packs/eu-ai-act-obligations/compiled/compiled.json', SCRIPT)
+
+    def test_the_weekly_check_comes_after_the_eu_month_and_before_the_eu_week_in_both(self):
+        """The month judges the week's reports before the sample is drawn; the week, run once, after the ratings are
+        sealed, pairs them. A second week run would be a second sealed Result of one week."""
+        for name, text, month, week in (
+                ("guide", GUIDE, "--out ./eu-month", "--out ./eu-week\n"),
+                ("script", SCRIPT, "run_pack eu-month ", "run_pack eu-week ")):
+            with self.subTest(text=name):
+                first, last = text.index("scripts/run_weekly.py"), text.rindex("scripts/run_weekly.py")
+                self.assertLess(text.index(month), first)
+                self.assertLess(last, text.index(week))
+                self.assertLess(text.index("--ratings ./eu-ratings.json"), text.index(week))
+                self.assertEqual(text.count(week), 1)
+
+    def test_the_script_checks_the_regrades_state(self):
+        """Without ratings the sealed Result states none; with them, rated with one pair per rating sealed."""
+        self.assertIn('[[ "$rc" -eq 3 ]]', SCRIPT)
+        self.assertIn('"$(regrades ./eu-month)" == "none 0"', SCRIPT)
+        self.assertIn('"$(regrades ./eu-week)" == "rated $rated"', SCRIPT)
+        self.assertIn('stub_rater.py', SCRIPT)
+        self.assertNotIn("stub_rater", GUIDE)
+
+    def test_the_guide_says_who_rates_and_where_the_qualification_is_stated(self):
+        for words in ("**Who rates.**", "who the rater is, and why they are qualified, stays your responsibility", "In the quickstart demo the rater is a dedicated model session given the packets folder alone", "although a model session made them, and each sealed rating's `rater_ref` says `demo-model-session`", "**What they are given.**", "./eu-weekly/week-2025-W45-blind-packets",
+                      "**Where the rater's qualification is stated.**", "evidencebook-skills#36",
+                      '"state": "rated"', "is a finding that the agent complies, or does not comply, with the EU AI Act",
+                      "not a finding that any agent complies, or does not comply, with the EU AI Act",
+                      "an example pack, not a supported one",
+                      '"rated_at": "2026-12-04T14:05:00-06:00"', "evidencebook-skills#863"):
+            with self.subTest(words=words):
+                self.assertIn(words, " ".join(GUIDE.split()))
+        self.assertNotIn("does not run the weekly blind check", GUIDE)
 
     def test_every_shared_command_is_in_both(self):
         for fragment in SHARED:

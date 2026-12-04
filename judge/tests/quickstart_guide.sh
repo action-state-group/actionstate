@@ -204,7 +204,82 @@ run_pack airline-week "$AIRLINE" "$WEEK_FROM" "$WEEK_TO" "$week" selected
 echo "airline week page: $week case lines"
 
 run_pack eu-month "$EU" 2025-11-01 2025-11-30 50 none
+# regrades DIR: the sealed Result's x-human-regrades as "<state> <pairs>"
+regrades() { jq -r '."x-human-regrades" | "\(.state) \(.pairs | length)"' "$1/work/result-sealed.json"; }
+[[ "$(regrades ./eu-month)" == "none 0" ]] || fail "eu month, sealed before any rating: x-human-regrades is $(regrades ./eu-month), not none"
+
+step "step 9: the weekly blind check on the EU week: the sample, then the pause for the person"
+rc=0
+python3 "$REPO/scripts/run_weekly.py" --profile tau2 --spec "$EU" --capsulectl "$CTL" \
+  --date 2025-11-03 --out ./eu-weekly >"$work/weekly-sample.json" || rc=$?
+[[ "$rc" -eq 3 ]] || { cat "$work/weekly-sample.json"; fail "the weekly sample exited $rc, not 3 (awaiting the person's ratings)"; }
+PACKETS=./eu-weekly/week-2025-W45-blind-packets
+drawn=$(jq '.drawn' "$work/weekly-sample.json")
+n=$(find "$PACKETS" -maxdepth 1 -name '*.json' | wc -l | tr -d ' ')
+[[ "$drawn" -gt 0 && "$n" -eq "$drawn" ]] || fail "the sample drew $drawn reports, and $PACKETS holds $n packets"
+# Each packet: exactly the fields a reviewer is given (no verdict, rationale, report id or judge pin), each material
+# it names a non-empty file inside the packets folder.
+python3 - "$PACKETS" "$REPO/scripts" <<'PYEOF2' || fail "the blind packets are not what the reviewer is to be given"
+import json, pathlib, sys
+sys.path.insert(0, sys.argv[2])
+from run_weekly import PACKET_FIELDS
+folder = pathlib.Path(sys.argv[1]).resolve()
+for path in sorted(folder.glob("*.json")):
+    packet = json.loads(path.read_text())
+    if sorted(packet) != sorted(PACKET_FIELDS):
+        sys.exit(f"{path.name}: fields {sorted(packet)}, not {sorted(PACKET_FIELDS)}")
+    for key in ("rubric", "policy", "booking_db"):
+        material = (folder / packet[key]).resolve()
+        if not material.is_relative_to(folder) or not material.is_file() or material.stat().st_size == 0:
+            sys.exit(f"{path.name}: {key} {packet[key]!r} is not a non-empty file in the packets folder")
+if not (folder / "materials" / "README.md").stat().st_size:
+    sys.exit("materials/README.md is empty")
+PYEOF2
+# The same command again draws nothing: it reads the sealed sample and writes the same packets (the guide says so).
+before=$(cd "$PACKETS" && find . -type f | sort | xargs shasum -a 256)
+rc=0
+python3 "$REPO/scripts/run_weekly.py" --profile tau2 --spec "$EU" --capsulectl "$CTL" \
+  --date 2025-11-03 --out ./eu-weekly >"$work/weekly-again.json" || rc=$?
+[[ "$rc" -eq 3 ]] || { cat "$work/weekly-again.json"; fail "the weekly sample run again exited $rc, not 3"; }
+jq -e --slurpfile a "$work/weekly-sample.json" '.sample_manifest == $a[0].sample_manifest and .sample_manifest_reused' \
+  "$work/weekly-again.json" >/dev/null || fail "the weekly sample run again did not reuse the sealed sample"
+[[ "$(cd "$PACKETS" && find . -type f | sort | xargs shasum -a 256)" == "$before" ]] || fail "the weekly sample run again changed the packets"
+# The person's ratings: tests/stub_rater.py stands in for them here, as in tests/fresh_env.sh; the guide has a person rate.
+python3 "$REPO/tests/stub_rater.py" "$PACKETS" >./eu-ratings.json
+[[ "$(jq length ./eu-ratings.json)" -eq "$drawn" ]] || fail "the ratings file rates $(jq length ./eu-ratings.json) packets, not $drawn"
+python3 "$REPO/scripts/run_weekly.py" --profile tau2 --spec "$EU" --capsulectl "$CTL" \
+  --date 2025-11-03 --out ./eu-weekly --ratings ./eu-ratings.json --rater-ref demo-model-session >"$work/weekly-rated.json" \
+  || { cat "$work/weekly-rated.json"; fail "the weekly run given the ratings did not seal them"; }
+rated=$(jq '.rated' "$work/weekly-rated.json")
+[[ "$rated" -eq "$drawn" ]] || fail "the weekly run sealed $rated ratings of $drawn drawn"
+
 run_pack eu-week "$EU" "$WEEK_FROM" "$WEEK_TO" "$week" none
+[[ "$(regrades ./eu-week)" == "rated $rated" ]] \
+  || fail "eu week: x-human-regrades is $(regrades ./eu-week), not rated with the $rated ratings sealed in this run"
+# One pair per sealed rating: no rating unpaired, each pair a different rating and a different sampled report.
+jq -e --argjson n "$rated" '."x-human-regrades" | .unpaired_ratings == 0
+  and ([.pairs[].rating] | unique | length) == $n and ([.pairs[].report] | unique | length) == $n' \
+  ./eu-week/work/result-sealed.json >/dev/null || fail "eu week: the pairs are not one per sealed rating and sampled report"
+python3 - "$CTL" "$(jq -r .sample_manifest "$work/weekly-sample.json")" "$REPO/scripts" <<'PYEOF2' \
+  || fail "eu week: the pairs are not the sealed sample's reports, each with its own sealed rating"
+import json, sys
+sys.path.insert(0, sys.argv[3])
+from capsulectl_calls import payload
+selected = set(payload(sys.argv[1], "tau2", sys.argv[2])["selected"])
+pairs = json.load(open("eu-week/work/result-sealed.json"))["x-human-regrades"]["pairs"]
+paired = {p["report"] for p in pairs}
+if paired != selected:
+    sys.exit(f"paired {sorted(paired)}; selected {sorted(selected)}")
+# Each pair's rating is the sealed human-rating/v1 of that pair's report, not another one's.
+for p in pairs:
+    rating = payload(sys.argv[1], "tau2", p["rating"])
+    if rating.get("record_version") != "human-rating/v1" or rating["case"]["digest"] != p["report"]:
+        sys.exit(f"pair {p}: its rating capsule rates {rating.get('case')}")
+    # The demo's rater is a model session, and its sealed rating says so.
+    if rating.get("rater_ref") != "demo-model-session":
+        sys.exit(f"pair {p}: its rating's rater_ref is {rating.get('rater_ref')!r}, not demo-model-session")
+PYEOF2
+echo "eu week: x-human-regrades rated, $rated pairs"
 grep -q "Could not be checked Not evaluable against the agent on tau2 data" "$work/eu-week.txt" \
   || fail "eu week: the recomputed requirements do not read could-not-be-checked"
 n=$(jq '.clauses | length' "$EU")
