@@ -246,6 +246,13 @@
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--unknown .cv-rcpt-step__icon, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step--withheld .cv-rcpt-step__icon { border-style: dashed; border-color: var(--cv-color-text-muted); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step:not(:last-child)::before { content: ""; position: absolute; left: 1rem; top: 1.5rem; bottom: -1.5rem; width: 2px; margin-left: -1px; background: var(--cv-color-border); z-index: 0; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__drawer { padding-left: 2.75rem; }
+/* An opened step's boxes (#986): the Sealed words and Record boxes, and the summary row's time and chevron, end 0.75rem, the Sealed
+   words box's own inner padding, before the step's right edge, which is the ruling step's tint; the left keeps the rail's gutter above. The record line is one line of text:
+   the shared rule at the top makes .cv-rcpt-record a grid, which put each part and each "·" on a row of its own. A separator never
+   breaks from its neighbours, so a wrapped line at a phone width neither starts nor ends with a "·". */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__drawer, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step > details > summary { padding-right: 0.75rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__drawer .cv-rcpt-record { display: block; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__drawer .cv-rcpt-record [data-key="deal.sep.dot"] { white-space: nowrap; }
 @media (max-width: 720px) {
   [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step summary { grid-template-columns: 2rem minmax(0, 1fr) auto; }
   [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__time { grid-column: 2; grid-row: 2; }

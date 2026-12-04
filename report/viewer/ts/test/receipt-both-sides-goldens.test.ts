@@ -200,6 +200,194 @@ describe.skipIf(executablePath === undefined)(
       }, 60000);
     }
 
+    // An opened step's boxes and record line (#986): on the ruling step, whose tint is the step's own background, and on the
+    // agreement step, an ordinary one, the Sealed words and Record boxes and the summary row's chevron end 0.75rem (12 px)
+    // before the step's right edge, and its time no nearer.
+    // The record line is one line at a desktop width; at a phone's it wraps, and every "·" keeps words on both sides of it on
+    // its own line, so none stands alone or starts or ends a line. Lines are read from the text's own fragments.
+    for (const width of [393, 1440]) {
+      it(`at ${width}px an opened step's boxes end 12 px before its right edge and the record line holds together`, async () => {
+        const { html } = await draw();
+        const file = join(dir, `steps-${width}.html`);
+        writeFileSync(file, html);
+        const tab = await browser.newPage({
+          viewport: { width, height: VIEW_HEIGHT },
+        });
+        try {
+          await tab.emulateMedia({ media: "screen" });
+          await tab.goto(pathToFileURL(file).href);
+          await tab.evaluate("document.fonts.ready.then(() => true)");
+          const seen = await tab.evaluate(() => {
+            type Rect = {
+              top: number;
+              bottom: number;
+              left: number;
+              right: number;
+            };
+            const rects = (node: Node, from?: number, to?: number): Rect[] => {
+              const r = document.createRange();
+              if (from === undefined) r.selectNodeContents(node);
+              else {
+                r.setStart(node, from);
+                r.setEnd(node, to!);
+              }
+              return [...r.getClientRects()].filter((q) => q.width > 0);
+            };
+            const textNodes = (el: Element): Text[] => {
+              const out: Text[] = [];
+              const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+              for (let n = walk.nextNode(); n !== null; n = walk.nextNode())
+                if ((n.textContent ?? "").trim() !== "") out.push(n as Text);
+              return out;
+            };
+            // Fragments that overlap vertically by more than half the shorter one share a line.
+            const sameLine = (a: Rect, b: Rect): boolean =>
+              Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) >
+              Math.min(a.bottom - a.top, b.bottom - b.top) / 2;
+            const lines = (frags: Rect[]): Rect[][] => {
+              const out: Rect[][] = [];
+              for (const f of frags) {
+                const line = out.find((l) => sameLine(l[0]!, f));
+                if (line) line.push(f);
+                else out.push([f]);
+              }
+              return out;
+            };
+            const step = (sel: string) => {
+              const li = document.querySelector<HTMLElement>(sel)!;
+              for (let e: Element | null = li; e !== null; e = e.parentElement)
+                if (e instanceof HTMLDetailsElement) e.open = true;
+              li.querySelector<HTMLDetailsElement>(":scope > details")!.open =
+                true;
+              const right = li.getBoundingClientRect().right;
+              const drawer = li.querySelector(".cv-rcpt-step__drawer")!;
+              const sealed = [...drawer.querySelectorAll(".cv-rcpt-sealed")];
+              const records = [
+                ...drawer.querySelectorAll<HTMLElement>(".cv-rcpt-record"),
+              ];
+              const record = records[0];
+              const frags = record
+                ? textNodes(record).flatMap((n) => rects(n))
+                : [];
+              const seps = record
+                ? [...record.querySelectorAll('[data-key="deal.sep.dot"]')].map(
+                    (s) => {
+                      const t = textNodes(s)[0]!;
+                      const i = t.data.indexOf("\u00b7");
+                      const dot = rects(t, i, i + 1)[0]!;
+                      const others = textNodes(record)
+                        .filter((n) => !s.contains(n))
+                        .flatMap((n) => rects(n))
+                        .filter((f) => sameLine(f, dot));
+                      return {
+                        left: others.some((f) => f.right <= dot.left + 0.5),
+                        right: others.some((f) => f.left >= dot.right - 0.5),
+                      };
+                    },
+                  )
+                : [];
+              // The summary row: its time's right edge, and its last grid track's, where the chevron sits (column 4 at a
+              // desktop width, 3 at a phone's), from the resolved track sizes.
+              const summary = li.querySelector<HTMLElement>(
+                ":scope > details > summary",
+              )!;
+              const cs = getComputedStyle(summary);
+              const tracks = cs.gridTemplateColumns
+                .split(" ")
+                .map((t) => parseFloat(t));
+              const chevronRight =
+                summary.getBoundingClientRect().left +
+                parseFloat(cs.paddingLeft) +
+                tracks.reduce((a, b) => a + b, 0) +
+                parseFloat(cs.columnGap) * (tracks.length - 1);
+              const time = summary.querySelector(".cv-rcpt-step__time");
+              return {
+                chevron: getComputedStyle(summary, "::after").content,
+                summary: {
+                  chevron: right - chevronRight,
+                  time:
+                    time === null
+                      ? null
+                      : right - time.getBoundingClientRect().right,
+                },
+                tint: getComputedStyle(li).backgroundColor,
+                sealed: sealed.map(
+                  (b) => right - b.getBoundingClientRect().right,
+                ),
+                records: records.map(
+                  (b) => right - b.getBoundingClientRect().right,
+                ),
+                lines: lines(frags).length,
+                overflow: record ? record.scrollWidth - record.clientWidth : 0,
+                seps,
+              };
+            };
+            return {
+              ruling: step('.cv-rcpt-step[data-step-kind="ruling"]'),
+              agree: step('.cv-rcpt-step[data-step-kind="agree"]'),
+              rem: parseFloat(
+                getComputedStyle(document.documentElement).fontSize,
+              ),
+            };
+          });
+          const inset = 0.75 * seen.rem;
+          expect(inset).toBe(12);
+          // The ruling step paints its own tint, so its right edge is the tint's.
+          expect(seen.ruling.tint).not.toBe("rgba(0, 0, 0, 0)");
+          for (const [name, got] of [
+            ["ruling", seen.ruling],
+            ["agree", seen.agree],
+          ] as const) {
+            expect(got.sealed.length, `${name}: one Sealed words box`).toBe(1);
+            expect(got.records.length, `${name}: one Record box`).toBe(1);
+            expect(
+              got.chevron,
+              `${name}: the summary draws its chevron`,
+            ).not.toBe("none");
+            expect(
+              Math.abs(got.summary.chevron - inset),
+              `${name}: the summary's chevron ends ${got.summary.chevron}px before the step's right edge`,
+            ).toBeLessThanOrEqual(1);
+            expect(
+              got.summary.time,
+              `${name}: the summary shows its time`,
+            ).not.toBeNull();
+            expect(
+              got.summary.time!,
+              `${name}: the summary's time ends ${got.summary.time}px before the step's right edge`,
+            ).toBeGreaterThanOrEqual(inset - 1);
+            for (const gap of [...got.sealed, ...got.records])
+              expect(
+                Math.abs(gap - inset),
+                `${name}: a box ends ${gap}px before the step's right edge`,
+              ).toBeLessThanOrEqual(1);
+            expect(
+              got.overflow,
+              `${name}: the record line overflows its box`,
+            ).toBeLessThanOrEqual(0);
+            expect(
+              got.seps.length,
+              `${name}: the record line has its separators`,
+            ).toBeGreaterThan(0);
+            for (const s of got.seps)
+              expect(
+                s,
+                `${name}: a "·" with no words beside it on its line`,
+              ).toEqual({ left: true, right: true });
+            if (width === 1440)
+              expect(
+                got.lines,
+                `${name}: the record line at a desktop width`,
+              ).toBe(1);
+          }
+          // At a phone's width the ruling's record line is too long for one line, so the wrap above is really exercised.
+          if (width === 393) expect(seen.ruling.lines).toBeGreaterThan(1);
+        } finally {
+          await tab.close();
+        }
+      }, 60000);
+    }
+
     // The other side's half as a page of its own (#708): the link's target fills the screen, holds the half's agreement and
     // its checks, and is nowhere wider than the screen, at a phone's and a desktop's width.
     for (const width of [393, 1280]) {

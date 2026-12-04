@@ -5598,7 +5598,7 @@
   // your book, entry 1"), and whether its full words are in this copy.
   P.recordLine = function (model, step) {
     var d = this.d;
-    var parts = [d.el("span", { class: "cv-rcpt-record__label" }, [w("deal.drawer.record.line")]), d.el("span", { class: "cv-mono", "data-step-digest": step.record }, [this.val(step.record, idSrc(step.record), "short")])];
+    var parts = [d.el("span", { class: "cv-rcpt-record__label" }, [w("deal.drawer.record.line"), " "]), d.el("span", { class: "cv-mono", "data-step-digest": step.record }, [this.val(step.record, idSrc(step.record), "short")])];
     if (vof(step.book) !== null) {
       var place = [this.bookWord(model, step)];
       if (step.seq !== null && vof(step.seq) !== null) place.push(w("deal.drawer.entry", { n: this.val(vof(step.seq), step.seq.src) }));
