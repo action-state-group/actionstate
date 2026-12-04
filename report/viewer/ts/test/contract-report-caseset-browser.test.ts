@@ -126,6 +126,8 @@ interface Seen {
       text: string;
     }[];
   };
+  /** The EU page's four tiles (#943), each `data-tile` to its figure. */
+  readonly euTiles: Readonly<Record<string, string>>;
   readonly headline: string | null;
   readonly strip: string | null;
   readonly legendLast: boolean;
@@ -256,7 +258,21 @@ describe.skipIf(executablePath === undefined)(
               '[data-surface="case-tiles"]',
               "h1.inv-title, .l0-card .hd h1",
             ),
+            "title<eu-tiles": before(
+              ".l0-card .hd h1",
+              '[data-section="tiles"]',
+            ),
           },
+          euTiles: Object.fromEntries(
+            [
+              ...document.querySelectorAll<HTMLElement>(
+                '[data-section="tiles"] [data-tile]',
+              ),
+            ].map((t) => [
+              t.dataset.tile!,
+              t.querySelector(".v")?.textContent?.trim() ?? "",
+            ]),
+          ),
           tiles: {
             unit: tiles?.dataset.unit ?? null,
             total: tiles?.dataset.total ?? null,
@@ -362,6 +378,8 @@ describe.skipIf(executablePath === undefined)(
           "headline<banner": true,
           "banner<tiles": true,
           "tiles<title": true,
+          // The Outcomes page has no EU tiles (#943).
+          "title<eu-tiles": false,
         });
         // The tiles count conversations, each of the 50, by the statuses
         // the opening line counts.
@@ -401,24 +419,21 @@ describe.skipIf(executablePath === undefined)(
         expect(seen.refusal).toBeNull();
         expect(seen.violations).toEqual([]);
         expect(seen.overflow).toBe(false);
-        expect(seen.order).toEqual({
+        // The EU page's tiles (#943) follow its header card: sessions,
+        // requirement evaluations, human agreement (not stated: this Result
+        // carries no `x-human-regrades`) and the bundle's sealed records.
+        expect(seen.order).toMatchObject({
           "strip<headline": true,
           "headline<banner": true,
-          "banner<tiles": true,
-          "tiles<title": true,
+          "title<eu-tiles": true,
         });
-        // Every session is missed: Resolved still draws at zero, and no
-        // other status has a session, so no other tile draws.
-        expect(seen.tiles.unit).toBe("sessions");
-        expect(seen.tiles.total).toBe("2");
-        expect(seen.tiles.items).toEqual([
-          {
-            status: "resolved",
-            count: "0",
-            text: "0 Resolved · of 2 sessions",
-          },
-          { status: "missed", count: "2", text: "2 Missed · of 2 sessions" },
-        ]);
+        expect(seen.tiles.items).toEqual([]);
+        expect(seen.euTiles).toEqual({
+          sessions: "2",
+          evaluations: String(requirementClaims(bundle)),
+          agreement: "not stated",
+          records: String((bundle as { records: unknown[] }).records.length),
+        });
         expect(seen.headline).toContain(
           "0 of 2 sessions met every requirement",
         );
@@ -484,7 +499,7 @@ describe.skipIf(executablePath === undefined)(
       const seen = await open(bundle, {}, 393);
       expect(seen.refusal).toBeNull();
       expect(seen.violations).toEqual([]);
-      expect(seen.tiles.total).toBe("1");
+      expect(seen.euTiles.sessions).toBe("1");
       // art50 and art5 are both out of scope in task 0, its only session.
       expect(seen.fold.text).toBe(
         "2 requirements were out of scope (did not arise) in the only session:",
@@ -523,3 +538,17 @@ describe.skipIf(executablePath === undefined)(
     }, 180000);
   },
 );
+
+/** The root Result's requirement claims, as the bundle discloses them (the member, or a book header's statement). */
+function requirementClaims(bundle: unknown): number {
+  const b = bundle as {
+    root: string;
+    disclosures: Record<string, { agent_input: Record<string, unknown> }>;
+  };
+  const input = b.disclosures[b.root]!.agent_input;
+  const doc = ("book_id" in input ? input.statement : input) as {
+    claims: { type?: string }[];
+  };
+  return doc.claims.filter((c) => (c.type ?? "requirement") === "requirement")
+    .length;
+}

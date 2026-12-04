@@ -60,6 +60,10 @@ export interface ComplianceRow {
   readonly at?: string;
   readonly criterionId: string;
   readonly name: string;
+  /** The producer's one-line description of the test (v2 `desc`). */
+  readonly desc?: string;
+  /** The producer's own rule identifier for the test (v2 `rule_id`, evidencebook-skills#847 D). */
+  readonly ruleId?: string;
   readonly notEvaluableNote?: string;
   readonly finding?: ComplianceFinding;
 }
@@ -99,6 +103,8 @@ export interface CompliancePresentation {
   /** Which template's block this was read from: 1 for `eu-ai-act-compliance/v1`, 2 for `eu-ai-act-obligations-report/v2`. */
   readonly version: 1 | 2;
   readonly regulation: string;
+  /** The pack's rubric version, one for the whole pack (v2 `rubric_version`, evidencebook-skills#847 D). */
+  readonly rubricVersion?: string;
   readonly obligations: readonly ComplianceObligation[];
   readonly qualityProtocol?: ComplianceQualityProtocol;
 }
@@ -140,12 +146,16 @@ function readRow(
   const name = str(obj?.name);
   if (criterionId === undefined || name === undefined) return undefined;
   const notEvaluableNote = str(obj?.not_evaluable_note);
+  const desc = str(obj?.desc);
+  const ruleId = str(obj?.rule_id);
   const finding =
     obj?.finding === undefined ? undefined : readFinding(obj.finding, key);
   return {
     ...(at === undefined ? {} : { at }),
     criterionId,
     name,
+    ...(desc === undefined ? {} : { desc }),
+    ...(ruleId === undefined ? {} : { ruleId }),
     ...(notEvaluableNote === undefined ? {} : { notEvaluableNote }),
     ...(finding === undefined ? {} : { finding }),
   };
@@ -262,12 +272,14 @@ export function readComplianceBlock(
   // empty shell.
   if (obligations.length === 0) return undefined;
   const qualityProtocol = readQualityProtocol(block.quality_protocol);
+  const rubricVersion = str(block.rubric_version);
   const blockAt = `/extensions/${key.replace(/~/gu, "~0").replace(/\//gu, "~1")}`;
   return {
     at: blockAt,
     enabled: true,
     version: key === COMPLIANCE_KEY_V2 ? 2 : 1,
     regulation,
+    ...(rubricVersion === undefined ? {} : { rubricVersion }),
     obligations,
     ...(qualityProtocol === undefined
       ? {}

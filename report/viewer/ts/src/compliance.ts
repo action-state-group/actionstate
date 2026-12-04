@@ -26,7 +26,9 @@ import {
 } from "@action-state-group/agent-action-capsule";
 import { caseDayOf, casePeriodOf, isDay } from "./case-day.js";
 import { withheldCaseOf, withheldSealedDay } from "./case-text-withheld.js";
+import { isNestedRecord, shownRecordId } from "./case-nested.js";
 import { buildDating, caseRecord, conversationDate } from "./record-dating.js";
+import { utcDateOf } from "@action-state-group/agent-action-capsule";
 import {
   REQUIREMENT_CLAIM,
   type CitedRecord,
@@ -136,6 +138,12 @@ export interface ObligationRowModel {
   readonly notYetInForceCount: number;
   /** Sessions whose claim for this test failed verification or cites evidence this bundle does not resolve: no verdict is drawn for them, so they are neither met nor not met. */
   readonly unverifiedCount: number;
+  /** The counts split by each claim's own tier, recomputed first (#943); one entry when the test holds one tier. */
+  readonly byTier: readonly TierCounts[];
+  /** The producer's description of the test (v2 `desc`), when it maps it. */
+  readonly desc?: string;
+  /** The producer's rule identifier for the test (v2 `rule_id`). */
+  readonly ruleId?: string;
   /** verdict bucket -> conversation ids, for the row's own drill-down. failed/unsupported are their own `unverified` bucket, never folded into not_met. */
   readonly sessionsByVerdict: ReadonlyMap<
     | "met"
@@ -205,6 +213,88 @@ export interface ComplianceDating extends OutcomeReportDating {
   readonly to?: string;
 }
 
+/** One tier's counts within a test (#943): a test can hold claims of both tiers, each drawn on its own row. */
+export interface TierCounts {
+  readonly tier: TierReading;
+  readonly sessions: number;
+  readonly met: number;
+  readonly notMet: number;
+  readonly notEvaluable: number;
+  readonly outOfScope: number;
+  readonly notYetInForce: number;
+  readonly unverified: number;
+}
+
+/**
+ * What the Result document states about itself beside its claims (#943), each read from the verified Result
+ * document's own members, never from a sample: `x-evaluation-suite`, the judged claims' `x-judge-pin`,
+ * `x-case-set-comparison` and `x-human-regrades` (evidencebook-skills#854's run_case_set.py). A member the
+ * document does not carry, or carries in a shape not read here, is absent and the page says "not stated".
+ */
+export interface ComplianceStatements {
+  /** The UTC date of the Result's `generated_at`: the date obligations are stated as in effect on. */
+  readonly inEffectOn: string;
+  /** The one evaluation suite every cited case names, else absent. */
+  readonly suite?: {
+    readonly name: string;
+    readonly revision?: string;
+    readonly cases: number;
+  };
+  /** The one judge model the cited reports name and recompute (`tallyJudges`), else absent. */
+  readonly judgeModel?: string;
+  /** The bundle's `records` count. */
+  readonly bundleRecords?: number;
+  /** The pack's rubric version (presentation block). */
+  readonly rubricVersion?: string;
+  readonly comparison?: ComplianceComparison;
+  readonly regrades?: ComplianceRegrades;
+}
+
+export interface ComplianceComparison {
+  readonly companionPack: string;
+  /** The companion Result's record id, when one was found. */
+  readonly result?: string;
+  readonly sameMembers: boolean;
+  readonly here: number;
+  readonly there: number;
+  readonly inBoth: number;
+  /** The books on one side only and the conversations that differ, when the producer lists them. */
+  readonly onlyHere?: number;
+  readonly onlyThere?: number;
+  readonly conversationDiffers?: number;
+  /** The producer's own note, when no Result was compared. */
+  readonly note?: string;
+}
+
+export interface RegradePair {
+  readonly claimId: string;
+  readonly obligationKey: string;
+  /** The judged claim's own verdict. */
+  readonly judge: TestVerdict;
+  /** The person's label from the cited human-rating/v1 record, when the bundle discloses it. */
+  readonly person?: string;
+  /**
+   * True when the claim cites the rated report itself; false when it cites a
+   * case bundle (a case set), so the claim-to-report link is the producer's
+   * statement, which a page that does not open the case cannot check.
+   */
+  readonly checked: boolean;
+}
+
+export interface ComplianceRegrades {
+  readonly state: string;
+  readonly note?: string;
+  readonly pairs: readonly RegradePair[];
+  /** Pairs stated that do not check against the sealed records: never drawn. */
+  readonly refused: number;
+  /** The obligations whose claims a refused pair names, when the claim is one this card counts. */
+  readonly refusedKeys: readonly string[];
+  /** Pairs whose person's label and judge's verdict are both met or not met and agree. */
+  readonly agreed: number;
+  /** Pairs with both sides read as met or not met. */
+  readonly compared: number;
+}
+
 export interface ComplianceModel {
   readonly regulation: string;
   readonly pack: CompliancePack;
@@ -217,6 +307,9 @@ export interface ComplianceModel {
   readonly runInfo: ComplianceRunInfo;
   readonly qualityProtocol: CompliancePresentation["qualityProtocol"];
   readonly capsuleId: string;
+  /** The Result's requirement claims this card counts (the tile "requirement evaluations sealed"). */
+  readonly evaluations: number;
+  readonly statements: ComplianceStatements;
 }
 
 function drawnVerdict(claim: ResultClaim): TestVerdict {
@@ -358,7 +451,8 @@ function buildSessions(
         tests.push({
           criterionId,
           verdict: "not_yet_in_force",
-          tier: "not stated",
+          // Readiness only, but the claim still signs its tier (#943).
+          tier: claim.tier,
           claim,
           reportState: reportState(result.records, claim),
         });
@@ -381,9 +475,14 @@ function buildSessions(
       tests.push({
         criterionId,
         verdict: drawnVerdict(claim),
-        // The report's own epistemic_type when disclosed; when the report
-        // is withheld, the tier the Result's signed claim states.
-        tier: payload === undefined ? claim.tier : sealedTier(payload),
+        // The report's own epistemic_type when it states one; otherwise
+        // (the report withheld, or the cited payload not a clause report,
+        // as a case-set claim's case_bundle is, #943) the tier the
+        // Result's signed claim states.
+        tier:
+          sealedTier(payload) === "not stated"
+            ? claim.tier
+            : sealedTier(payload),
         claim,
         ...(reportDigest === undefined ? {} : { reportDigest }),
         ...(rationale === undefined ? {} : { rationale }),
@@ -481,6 +580,14 @@ function sealedWording(
   return { text: NOT_STATED, source: texts.size === 0 ? "unstated" : "mixed" };
 }
 
+/** The order a test's tiers are drawn in: what recomputes first, then what is judged (#943). */
+const TIER_ORDER: readonly TierReading[] = [
+  "recomputed",
+  "judged",
+  "not stated",
+  "mixed",
+];
+
 function buildRow(
   criterionId: string,
   mapping: ComplianceRow | undefined,
@@ -506,10 +613,35 @@ function buildRow(
     ["unverified", []],
   ]);
   const tiers: TierReading[] = [];
+  const split = new Map<
+    TierReading,
+    Record<keyof Omit<TierCounts, "tier">, number>
+  >();
   for (const session of sessions) {
     const test = session.tests.find((t) => t.criterionId === criterionId);
     if (test === undefined) continue;
     tiers.push(test.tier);
+    // A session with no claim for the test (not_applicable) holds no tier.
+    if (test.claim !== undefined) {
+      const c = split.get(test.tier) ?? {
+        sessions: 0,
+        met: 0,
+        notMet: 0,
+        notEvaluable: 0,
+        outOfScope: 0,
+        notYetInForce: 0,
+        unverified: 0,
+      };
+      c.sessions += 1;
+      if (test.verdict === "met") c.met += 1;
+      else if (test.verdict === "not_met") c.notMet += 1;
+      else if (test.verdict === "not_evaluable") c.notEvaluable += 1;
+      else if (test.verdict === "out_of_scope") c.outOfScope += 1;
+      else if (test.verdict === "not_yet_in_force") c.notYetInForce += 1;
+      else if (test.verdict === "failed" || test.verdict === "unsupported")
+        c.unverified += 1;
+      split.set(test.tier, c);
+    }
     // failed/unsupported (a claim that failed verification, or cites
     // evidence this bundle can't resolve) is never read as met, and never
     // as not met either: its verdict was never drawn, so it is its own
@@ -528,6 +660,12 @@ function buildRow(
     producerName: mapping !== undefined,
     wording,
     tier: agree<TierReading>(tiers, "not stated", "mixed"),
+    byTier: TIER_ORDER.flatMap((tier) => {
+      const c = split.get(tier);
+      return c === undefined ? [] : [{ tier, ...c }];
+    }),
+    ...(mapping?.desc === undefined ? {} : { desc: mapping.desc }),
+    ...(mapping?.ruleId === undefined ? {} : { ruleId: mapping.ruleId }),
     ...(mapping?.notEvaluableNote === undefined
       ? {}
       : { notEvaluableNote: mapping.notEvaluableNote }),
@@ -680,9 +818,279 @@ function complianceDating(
   };
 }
 
+const num = (v: unknown): number | undefined =>
+  typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : undefined;
+const len = (v: unknown): number | undefined =>
+  Array.isArray(v) ? v.length : undefined;
+
+/** `x-evaluation-suite`: one suite named by every cited case, else none (a mixed or partly unstated set names none). */
+function readSuite(
+  doc: ObjectValue | undefined,
+): ComplianceStatements["suite"] {
+  const x = doc?.["x-evaluation-suite"];
+  if (!isObject(x) || !Array.isArray(x.suites) || x.suites.length !== 1)
+    return undefined;
+  if (num(x.cases_not_stating) !== 0) return undefined;
+  const one = x.suites[0];
+  if (!isObject(one)) return undefined;
+  const name = asString(one.name);
+  const cases = num(one.cases);
+  if (name === undefined || cases === undefined) return undefined;
+  const revision = asString(one.revision);
+  return { name, cases, ...(revision === undefined ? {} : { revision }) };
+}
+
+function readComparison(
+  doc: ObjectValue | undefined,
+): ComplianceComparison | undefined {
+  const x = doc?.["x-case-set-comparison"];
+  if (!isObject(x)) return undefined;
+  const companionPack = asString(x.companion_pack);
+  if (companionPack === undefined) return undefined;
+  const result = asString(x.result);
+  const note = asString(x.note);
+  const members = isObject(x.members) ? x.members : undefined;
+  const here = num(members?.here);
+  const there = num(members?.there);
+  const inBoth = num(members?.in_both);
+  if (
+    result === undefined ||
+    typeof x.same_members !== "boolean" ||
+    here === undefined ||
+    there === undefined ||
+    inBoth === undefined
+  )
+    // No Result was compared: only the producer's note is said.
+    return {
+      companionPack,
+      sameMembers: false,
+      here: 0,
+      there: 0,
+      inBoth: 0,
+      ...(note === undefined ? {} : { note }),
+    };
+  return {
+    companionPack,
+    result,
+    sameMembers: x.same_members,
+    here,
+    there,
+    inBoth,
+    ...optional("onlyHere", len(x.only_here)),
+    ...optional("onlyThere", len(x.only_there)),
+    ...optional("conversationDiffers", len(x.conversation_differs)),
+  };
+}
+
+const optional = <K extends string>(
+  key: K,
+  v: number | undefined,
+): Partial<Record<K, number>> =>
+  v === undefined ? {} : ({ [key]: v } as Record<K, number>);
+
+/** A disclosed case_bundle record (a case set's case), whose nested reports this card does not open. */
+function isCaseBundle(
+  records: ReadonlyMap<string, CitedRecord>,
+  digest: string,
+): boolean {
+  const input = records.get(digest)?.agentInput;
+  return (
+    input?.state === "disclosed" &&
+    isObject(input.payload) &&
+    input.payload.record_type === "case_bundle"
+  );
+}
+
+/** A cited human-rating/v1 record's body, when the bundle discloses it. */
+function ratingBody(
+  records: ReadonlyMap<string, CitedRecord>,
+  digest: string,
+): ObjectValue | undefined {
+  const record = records.get(digest);
+  if (record === undefined) return undefined;
+  const input = record.carriedInput ?? record.agentInput;
+  if (input.state !== "disclosed" || !isObject(input.payload)) return undefined;
+  return input.payload.record_version === "human-rating/v1"
+    ? input.payload
+    : undefined;
+}
+
+/** A weekly check of the judge (core-strip.ts), not a requirement's evaluation. */
+const CALIBRATION_CLAIM = "calibration";
+
+const decided = (v: string | undefined): boolean =>
+  v === "met" || v === "not_met";
+
+/**
+ * `x-human-regrades` (evidencebook-skills run_case_set.py): each pair is drawn
+ * only when it checks against the sealed records: its judged claim is one this
+ * card counts and cites the pair's `report` (or, on a case set, a case bundle:
+ * then the link is the producer's statement, `checked: false`), its
+ * `calibration_claim` is a calibration claim of this Result citing the
+ * `rating`, the rating is not already in another pair, and, when the rating is
+ * disclosed, the report it rated (`case.digest`) is the pair's `report`. A
+ * pair that fails is `refused`, never drawn; a withheld rating is drawn with no
+ * person's verdict.
+ */
+function readRegrades(
+  doc: ObjectValue | undefined,
+  result: ResultRoot,
+  claims: readonly ParsedClaim[],
+): ComplianceRegrades | undefined {
+  const x = doc?.["x-human-regrades"];
+  if (!isObject(x)) return undefined;
+  const state = asString(x.state);
+  if (state === undefined) return undefined;
+  const note = asString(x.note);
+  const byId = new Map(claims.map((p) => [p.claim.id, p]));
+  const pairs: RegradePair[] = [];
+  let refused = 0;
+  const refusedKeys = new Set<string>();
+  const seen = new Set<string>();
+  for (const pair of Array.isArray(x.pairs) ? x.pairs : []) {
+    const claimId = isObject(pair) ? asString(pair.claim) : undefined;
+    const rating = isObject(pair) ? asString(pair.rating) : undefined;
+    const report = isObject(pair) ? asString(pair.report) : undefined;
+    const calId = isObject(pair) ? asString(pair.calibration_claim) : undefined;
+    const parsed = claimId === undefined ? undefined : byId.get(claimId);
+    const cal = result.claims.find((c) => c.id === calId);
+    const body =
+      rating === undefined ? undefined : ratingBody(result.records, rating);
+    const rated = isObject(body?.case) ? asString(body.case.digest) : undefined;
+    const cites = parsed?.claim.evidence ?? [];
+    // The clause report the viewer opened from the case (payloads selected)
+    // is the claim's first citation, under its nested id (case-nested.ts;
+    // the conversation, when bound, follows it): compared by its inner id,
+    // and any other record refuses the pair. Only a claim citing no opened
+    // report falls back to its case bundle, where the link is the
+    // producer's statement.
+    const first = cites[0]?.digest;
+    const opened =
+      first !== undefined && isNestedRecord(first)
+        ? shownRecordId(first)
+        : undefined;
+    const checked =
+      report !== undefined &&
+      (opened === undefined
+        ? cites.some((e) => e.digest === report)
+        : opened === report);
+    const linked =
+      checked ||
+      (opened === undefined &&
+        cites.some((e) => isCaseBundle(result.records, e.digest)));
+    if (
+      parsed === undefined ||
+      parsed.claim.tier !== "judged" ||
+      rating === undefined ||
+      report === undefined ||
+      seen.has(rating) ||
+      !linked ||
+      cal === undefined ||
+      cal.type !== CALIBRATION_CLAIM ||
+      !cal.evidence.some((e) => e.digest === rating) ||
+      (body !== undefined && rated !== report)
+    ) {
+      refused += 1;
+      if (parsed !== undefined) refusedKeys.add(parsed.obligationKey);
+      continue;
+    }
+    seen.add(rating);
+    const person = body === undefined ? undefined : asString(body.label);
+    pairs.push({
+      claimId: parsed.claim.id,
+      obligationKey: parsed.obligationKey,
+      judge: drawnVerdict(parsed.claim),
+      ...(person === undefined ? {} : { person }),
+      checked,
+    });
+  }
+  const compared = pairs.filter((p) => decided(p.judge) && decided(p.person));
+  return {
+    state,
+    ...(note === undefined ? {} : { note }),
+    pairs,
+    refused,
+    refusedKeys: [...refusedKeys],
+    agreed: compared.filter((p) => p.judge === p.person).length,
+    compared: compared.length,
+  };
+}
+
+function buildStatements(
+  result: ResultRoot,
+  presentation: CompliancePresentation,
+  claims: readonly ParsedClaim[],
+  given: ComplianceGiven,
+): ComplianceStatements {
+  const doc = isObject(given.document) ? given.document : undefined;
+  const suite = readSuite(doc);
+  const comparison = readComparison(doc);
+  const regrades = readRegrades(doc, result, claims);
+  return {
+    inEffectOn: utcDateOf(result.generatedAt) ?? NOT_STATED,
+    ...(suite === undefined ? {} : { suite }),
+    ...(given.judgeModel === undefined ? {} : { judgeModel: given.judgeModel }),
+    ...(given.bundleRecords === undefined
+      ? {}
+      : { bundleRecords: given.bundleRecords }),
+    ...(presentation.rubricVersion === undefined
+      ? {}
+      : { rubricVersion: presentation.rubricVersion }),
+    ...(comparison === undefined ? {} : { comparison }),
+    ...(regrades === undefined ? {} : { regrades }),
+  };
+}
+
+/**
+ * One obligation's sessions among `sessions`, by verdict (#943 block 6): each
+ * session counts once, by sessionStatus's order: not met when any of its tests
+ * under the obligation is, else could not be verified when any failed or is
+ * unsupported, else not evaluable when any is, else met when any is.
+ */
+export function obligationSessionCounts(
+  sessions: readonly Session[],
+  obligation: ObligationModel,
+): {
+  met: number;
+  notMet: number;
+  unverified: number;
+  notEvaluable: number;
+  outOfScope: number;
+} {
+  const ids = new Set(obligation.rows.map((r) => r.criterionId));
+  let met = 0;
+  let notMet = 0;
+  let notEvaluable = 0;
+  let unverified = 0;
+  let outOfScope = 0;
+  for (const s of sessions) {
+    const verdicts = s.tests
+      .filter((t) => ids.has(t.criterionId))
+      .map((t) => t.verdict);
+    if (verdicts.includes("not_met")) notMet += 1;
+    else if (verdicts.includes("failed") || verdicts.includes("unsupported"))
+      unverified += 1;
+    else if (verdicts.includes("not_evaluable")) notEvaluable += 1;
+    else if (verdicts.includes("met")) met += 1;
+    else if (verdicts.includes("out_of_scope")) outOfScope += 1;
+  }
+  return { met, notMet, unverified, notEvaluable, outOfScope };
+}
+
+/** What the card reads beside the Result root and its presentation block (#943). */
+export interface ComplianceGiven {
+  /** The verified Result document (chart-dataset.ts `resultDocument`), for its own `x-` statements. */
+  readonly document?: unknown;
+  /** The bundle's `records` count, when it carries a list. */
+  readonly bundleRecords?: number;
+  /** The one judge model the cited reports name and recompute (report-provenance.ts `tallyJudges`), else absent. */
+  readonly judgeModel?: string;
+}
+
 export function buildComplianceModel(
   result: ResultRoot,
   presentation: CompliancePresentation,
+  given: ComplianceGiven = {},
 ): ComplianceModel {
   const { claims, pack } = countedClaims(result, presentation);
   // Obligations and tests in the order the claims first name them.
@@ -728,5 +1136,7 @@ export function buildComplianceModel(
         ? undefined
         : { ...presentation.qualityProtocol },
     capsuleId: result.capsuleId,
+    evaluations: claims.length,
+    statements: buildStatements(result, presentation, claims, given),
   };
 }

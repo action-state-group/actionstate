@@ -492,6 +492,30 @@ const shortDigest = (digest: string): string =>
   digest.length > 12 ? `${digest.slice(0, 4)}…${digest.slice(-4)}` : digest;
 
 /**
+ * The packs a Result's claims cite, in order, without the calibration claims
+ * a pack checks its own judge with: a calibration claim under
+ * `<pack>-calibration@1` (evidencebook-skills calibration_claims.py), when a
+ * non-calibration claim cites `<pack>@<version>`, is not another pack (#943).
+ * A non-calibration claim always keeps its own ref.
+ */
+export function packRefs(claims: readonly Claim[]): string[] {
+  const live = claims.filter((c) => !c.later);
+  const stems = new Set(
+    live
+      .filter((c) => !isCalibration(c))
+      .flatMap((c) => {
+        const at = c.contractRef.lastIndexOf("@");
+        return at > 0 ? [c.contractRef.slice(0, at)] : [];
+      }),
+  );
+  const paired = (c: Claim): boolean =>
+    isCalibration(c) &&
+    c.contractRef.endsWith("-calibration@1") &&
+    stems.has(c.contractRef.slice(0, -"-calibration@1".length));
+  return [...new Set(live.filter((c) => !paired(c)).map((c) => c.contractRef))];
+}
+
+/**
  * The CORE identity line (Terms Pack canvas, "CORE · covers ... "): the
  * facts about this Result the core itself can read, each stated only when
  * the bundle states it. The pack and version are the claims' `contract_ref`;
@@ -503,9 +527,7 @@ const shortDigest = (digest: string): string =>
  */
 export function renderCoreIdentity(model: CoreStripModel): HTMLElement {
   const { result, words: w } = model;
-  const refs = [
-    ...new Set(result.claims.filter((c) => !c.later).map((c) => c.contractRef)),
-  ];
+  const refs = packRefs(result.claims);
   const kicker: string[] = [w.t("front.core.label")];
   if (refs.length === 1) {
     const at = refs[0]!.lastIndexOf("@");

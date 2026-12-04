@@ -2,6 +2,7 @@
 import { idText } from "./case-nested.js";
 import { caseTextNote, caseTextWithheld } from "./case-text-withheld.js";
 import {
+  expandMarksIn,
   modelDerived,
   modelRef,
   modelText,
@@ -13,7 +14,11 @@ import {
 import type { BundleVerificationResult } from "@action-state-group/agent-action-capsule";
 import {
   buildComplianceModel,
+  obligationSessionCounts,
+  type ComplianceComparison,
+  type ComplianceGiven,
   type ComplianceModel,
+  type ComplianceRegrades,
   type ComplianceFindingModel,
   type ObligationModel,
   type ObligationRowModel,
@@ -64,8 +69,17 @@ import type {
 import { renderLegend } from "./report-legend.js";
 import { isCaseSet } from "./case-day.js";
 import { stripMarks } from "./history-marks.js";
-import { renderCaseTiles } from "./case-tiles.js";
-import { provenanceLines } from "./report-provenance.js";
+import {
+  provenanceLines,
+  registerStatedJudgePins,
+  tallyJudges,
+} from "./report-provenance.js";
+import type { CheckedCalendar } from "./report-view.js";
+import {
+  calendarOf,
+  CHARTS_PLACED_EVENT,
+  type ChartsPlaced,
+} from "./report-view-render.js";
 import { expandableRow } from "./report-front.js";
 import { markNotMetRow } from "./core-strip.js";
 import { renderHumanChecks, calibrationOf } from "./report-calibration.js";
@@ -304,22 +318,19 @@ function testNames(
   };
 }
 
+/**
+ * The card's period: the case set's stated period when it states one, else
+ * the first and last dated session (compliance.ts `complianceDating`, #943).
+ */
 function sessionSpan(model: ComplianceModel, w: Words): string | undefined {
-  const days = model.sessions
-    .map((s) => s.day)
-    .filter((d) => d !== NOT_STATED)
-    .sort();
-  const first = days[0];
-  const last = days[days.length - 1];
-  if (first === undefined || last === undefined) return undefined;
-  // The first and last dated session, of the model's sessions (#533).
-  const end = (how: string, day: string): string =>
-    modelDerived(w, how, [[model.sessions]], day);
-  return first === last
-    ? end("dayfirst", first)
+  const { from, to } = model.dating;
+  if (from === undefined || to === undefined) return undefined;
+  const d = model.dating;
+  return from === to
+    ? modelText(w, d, "from", from)
     : w.t("card.span", {
-        from: end("dayfirst", first),
-        to: end("daylast", last),
+        from: modelText(w, d, "from", from),
+        to: modelText(w, d, "to", to),
       });
 }
 
@@ -549,47 +560,6 @@ function renderHeader(
     opening.append(headline);
   }
   host.append(hd);
-}
-
-/**
- * A case-set page's tiles (case-tiles.ts): sessions by status, the same
- * classification the headline sentence uses.
- */
-function renderGroupsTiles(
-  host: HTMLElement,
-  model: ComplianceModel,
-  w: Words,
-  tierOf: TierOf | undefined,
-): void {
-  const of = w.p("groups.tile.of", model.totalSessions, {
-    n: modelText(w, model, "totalSessions", fmt(model.totalSessions), "number"),
-  });
-  const tile = (status: SessionStatus, always: boolean) => {
-    const n = model.sessions.filter(
-      (s) => sessionStatus(s, tierOf) === status,
-    ).length;
-    return {
-      status: status === "met" ? "resolved" : status,
-      label: w.t(`groups.tile.${status === "met" ? "resolved" : status}`),
-      shown: modelDerived(w, `status:${status}`, [[model.sessions]], fmt(n)),
-      count: n,
-      of,
-      always,
-    };
-  };
-  host.append(
-    renderCaseTiles(
-      [
-        tile("met", true),
-        tile("missed", true),
-        tile("unverified", false),
-        tile("undecided", false),
-        tile("nothing-applied", false),
-      ],
-      "sessions",
-      model.totalSessions,
-    ),
-  );
 }
 
 // ---------------------------------------------------------------------------
@@ -933,6 +903,7 @@ function renderSummary(
   tierOf: TierOf | undefined,
   caseSet = false,
 ): void {
+  const anchored = new Set<string>();
   const section = el("section", "");
   section.dataset.section = "summary";
   const regulation = maybeProducer(
@@ -1082,6 +1053,11 @@ function renderSummary(
       tbody.dataset.obligationGroup = obligation.key;
       const row = el("tr", "ob");
       row.dataset.obligation = obligation.key;
+      // The first heading of an obligation is where its card's drill lands (#943).
+      if (!anchored.has(obligation.key)) {
+        anchored.add(obligation.key);
+        row.id = obligationAnchor(obligation.key);
+      }
       // A group heading (contract-report/v1 section 2): its tests are the
       // rows. No tally sums the tests' sessions here. The heading opens to
       // the obligation's plain-language text and when it applies, kept
@@ -1106,51 +1082,55 @@ function renderSummary(
       }
       row.append(title);
       tbody.append(row);
-      const about = el("tr", "drill-row ob-about");
-      about.dataset.aboutFor = obligation.key;
-      const aboutCell = el("td", "");
-      aboutCell.setAttribute("colspan", "3");
-      about.append(aboutCell);
-      expandableRow(
-        row,
-        name,
-        about,
-        () => {
-          const body = el("div", "ob-x");
-          if (obligation.plain !== NOT_STATED)
+      // An obligation drawn as a card above already says its plain text and
+      // when it applies (#943): its heading here only names it.
+      if (!isCardObligation(given)) {
+        const about = el("tr", "drill-row ob-about");
+        about.dataset.aboutFor = obligation.key;
+        const aboutCell = el("td", "");
+        aboutCell.setAttribute("colspan", "3");
+        about.append(aboutCell);
+        expandableRow(
+          row,
+          name,
+          about,
+          () => {
+            const body = el("div", "ob-x");
+            if (obligation.plain !== NOT_STATED)
+              body.append(
+                maybeProducer(
+                  w,
+                  "div",
+                  "plain",
+                  modelText(w, given, "plain", obligation.plain),
+                  true,
+                ),
+              );
             body.append(
               maybeProducer(
                 w,
                 "div",
-                "plain",
-                modelText(w, given, "plain", obligation.plain),
-                true,
+                "applic",
+                modelText(
+                  w,
+                  given.applicability,
+                  "note",
+                  obligation.applicability.note,
+                ),
+                obligation.mapped,
               ),
             );
-          body.append(
-            maybeProducer(
-              w,
-              "div",
-              "applic",
-              modelText(
-                w,
-                given.applicability,
-                "note",
-                obligation.applicability.note,
-              ),
-              obligation.mapped,
-            ),
-          );
-          return body;
-        },
-        later
-          ? `ob-${obligation.key}-later`
-          : tier === undefined
-            ? `ob-${obligation.key}`
-            : `ob-${obligation.key}-${tier}`,
-        true,
-      );
-      tbody.append(about);
+            return body;
+          },
+          later
+            ? `ob-${obligation.key}-later`
+            : tier === undefined
+              ? `ob-${obligation.key}`
+              : `ob-${obligation.key}-${tier}`,
+          true,
+        );
+        tbody.append(about);
+      }
       for (const test of obligation.rows) {
         const tr = el("tr", "test");
         tr.dataset.criterion = test.criterionId;
@@ -2141,8 +2121,922 @@ function renderVerificationDetails(
 }
 
 // ---------------------------------------------------------------------------
+// The design's blocks (#943): header pins, two reports, tiles, obligation
+// cards, the judge checked by people. Every value is the model's (compliance.ts
+// `statements`, `days`, each row's `byTier`), marked with its source (#533);
+// a value the Result does not state reads "not stated", never a sample.
+// ---------------------------------------------------------------------------
+
+/** A header pin: its label and its value, the value "not stated" when absent. */
+function pin(w: Words, key: string, value: string | undefined): HTMLElement {
+  const chip = el("span", "pin");
+  chip.dataset.pin = key;
+  chip.append(el("span", "pk", w.t(`groups.eu.pin.${key}`)));
+  const v = el("span", "pv", value ?? w.t("groups.eu.not-stated"));
+  if (value === undefined) v.dataset.notStated = "";
+  chip.append(v);
+  return chip;
+}
+
+/** The short form of a digest or revision a pin shows; the full one is its title. */
+const short = (id: string): string =>
+  /^[0-9a-f]{16,}$/u.test(id) ? `${id.slice(0, 8)}…` : id;
+
+function renderPins(host: HTMLElement, model: ComplianceModel, w: Words): void {
+  const st = model.statements;
+  const meta = el("div", "hd-meta");
+  const effect = el(
+    "span",
+    "in-effect",
+    w.t("groups.eu.in-effect", {
+      date: modelText(w, st, "inEffectOn", st.inEffectOn),
+    }),
+  );
+  effect.dataset.inEffect = st.inEffectOn;
+  const deployer = el("div", "deployer");
+  deployer.dataset.deployer = "not-stated";
+  deployer.append(
+    el("span", "pk", w.t("groups.eu.deployer")),
+    " ",
+    el("span", "pv", w.t("groups.eu.not-stated")),
+  );
+  meta.append(deployer, effect);
+  host.append(meta);
+  const pins = el("div", "pins");
+  pins.dataset.section = "pins";
+  const suite = st.suite;
+  pins.append(
+    pin(
+      w,
+      "evaluation",
+      suite === undefined
+        ? undefined
+        : suite.revision === undefined
+          ? modelText(w, suite, "name", suite.name)
+          : w.t("groups.eu.pin.suite", {
+              name: modelText(w, suite, "name", suite.name),
+              revision: modelText(
+                w,
+                suite,
+                "revision",
+                short(suite.revision),
+                "short",
+              ),
+            }),
+    ),
+    // The agent's name is only inside each case's own bundle, which a page
+    // never opens for a case sealed with its payloads withheld
+    // (case-nested.ts): not stated here.
+    pin(w, "agent", undefined),
+    pin(
+      w,
+      "judge",
+      st.judgeModel === undefined
+        ? undefined
+        : modelText(w, st, "judgeModel", st.judgeModel),
+    ),
+    pin(
+      w,
+      "rubric",
+      st.rubricVersion === undefined
+        ? undefined
+        : w.t("groups.eu.pin.rubric.value", {
+            version: modelText(w, st, "rubricVersion", st.rubricVersion),
+          }),
+    ),
+    pin(
+      w,
+      "adjudication",
+      model.qualityProtocol?.protocol === undefined
+        ? undefined
+        : model.qualityProtocol.cadence === undefined
+          ? modelText(
+              w,
+              model.qualityProtocol,
+              "protocol",
+              model.qualityProtocol.protocol,
+            )
+          : w.t("groups.eu.judge.protocol", {
+              protocol: modelText(
+                w,
+                model.qualityProtocol,
+                "protocol",
+                model.qualityProtocol.protocol,
+              ),
+              cadence: modelText(
+                w,
+                model.qualityProtocol,
+                "cadence",
+                model.qualityProtocol.cadence,
+              ),
+            }),
+    ),
+  );
+  host.append(pins);
+}
+
+/** A comparison count the producer may leave out: its number, else "not stated". */
+function countOrNot(
+  w: Words,
+  c: ComplianceComparison,
+  key: "onlyHere" | "onlyThere" | "conversationDiffers",
+): string {
+  const v = c[key];
+  return v === undefined
+    ? w.t("groups.eu.not-stated")
+    : modelText(w, c, key, fmt(v), "number");
+}
+
+/** Block 2: what this report is beside its companion, and the two tiers. */
+function renderReports(
+  host: HTMLElement,
+  model: ComplianceModel,
+  w: Words,
+): void {
+  const section = el("section", "eu-reports");
+  section.dataset.section = "reports";
+  section.append(el("p", "kicker", w.t("groups.eu.reports.h")));
+  section.append(el("p", "lede", w.t("groups.eu.reports.lede")));
+  const c = model.statements.comparison;
+  let line: string;
+  if (c === undefined) line = w.t("groups.eu.reports.absent");
+  else if (c.result === undefined)
+    line = w.t("groups.eu.reports.uncompared", {
+      pack: modelText(w, c, "companionPack", c.companionPack),
+      note:
+        c.note === undefined
+          ? w.t("groups.eu.not-stated")
+          : modelText(w, c, "note", c.note),
+    });
+  else if (c.sameMembers && c.here === c.inBoth && c.there === c.inBoth)
+    line = w.p("groups.eu.reports.same", c.inBoth, {
+      n: modelText(w, c, "inBoth", fmt(c.inBoth), "number"),
+      pack: modelText(w, c, "companionPack", c.companionPack),
+      result: modelText(w, c, "result", short(c.result), "short"),
+    });
+  else
+    line = w.t("groups.eu.reports.differ", {
+      pack: modelText(w, c, "companionPack", c.companionPack),
+      result: modelText(w, c, "result", short(c.result), "short"),
+      both: modelText(w, c, "inBoth", fmt(c.inBoth), "number"),
+      here: modelText(w, c, "here", fmt(c.here), "number"),
+      there: modelText(w, c, "there", fmt(c.there), "number"),
+      only_here: countOrNot(w, c, "onlyHere"),
+      only_there: countOrNot(w, c, "onlyThere"),
+      differs: countOrNot(w, c, "conversationDiffers"),
+    });
+  const compared = el("p", "compared", line);
+  compared.dataset.comparison =
+    c === undefined
+      ? "absent"
+      : c.result === undefined
+        ? "none"
+        : c.sameMembers && c.here === c.inBoth && c.there === c.inBoth
+          ? "same"
+          : "differs";
+  section.append(compared);
+  const tiers = el("div", "eu-tiers");
+  for (const tier of ["recomputed", "judged"] as const) {
+    const box = el("div", `eu-tier ${tier}`);
+    box.dataset.tierBox = tier;
+    const head = el("div", "th");
+    head.append(
+      tierBadge(tier, w),
+      " ",
+      el("b", "", w.t(`groups.eu.${tier}.h`)),
+    );
+    box.append(head, el("p", "", w.t(`groups.eu.${tier}.body`)));
+    tiers.append(box);
+  }
+  section.append(tiers);
+  host.append(section);
+}
+
+/** Block 3: four tiles, each naming what it counts. */
+function renderEuTiles(
+  host: HTMLElement,
+  model: ComplianceModel,
+  w: Words,
+): void {
+  const tiles = el("div", "eu-tiles");
+  tiles.dataset.section = "tiles";
+  const tile = (key: string, value: string, label: string): void => {
+    const t = el("div", "eu-tile");
+    t.dataset.tile = key;
+    t.append(el("div", "v", value), el("div", "k", label));
+    tiles.append(t);
+  };
+  tile(
+    "sessions",
+    modelText(w, model, "totalSessions", fmt(model.totalSessions), "number"),
+    w.t("groups.eu.tile.sessions"),
+  );
+  tile(
+    "evaluations",
+    modelText(w, model, "evaluations", fmt(model.evaluations), "number"),
+    w.t("groups.eu.tile.evaluations"),
+  );
+  const r = model.statements.regrades;
+  // k of n only over pairs read met or not met on both sides; otherwise the
+  // state in its own words: re-grades awaiting a summary are never "none".
+  tile(
+    "agreement",
+    r === undefined
+      ? w.t("groups.eu.not-stated")
+      : r.compared > 0
+        ? w.t("groups.eu.tile.agreement.value", {
+            k: modelText(w, r, "agreed", fmt(r.agreed), "number"),
+            n: modelText(w, r, "compared", fmt(r.compared), "number"),
+          })
+        : r.state === "none" || r.state === "sampled_none_rated"
+          ? w.t("groups.eu.tile.agreement.none")
+          : w.t("groups.eu.tile.agreement.uncounted"),
+    w.t("groups.eu.tile.agreement"),
+  );
+  const n = model.statements.bundleRecords;
+  tile(
+    "records",
+    n === undefined
+      ? w.t("groups.eu.not-stated")
+      : modelText(w, model.statements, "bundleRecords", fmt(n), "number"),
+    w.t("groups.eu.tile.records"),
+  );
+  host.append(tiles);
+}
+
+/** The id of an obligation's first heading in the tests table, where its card's drill lands. */
+const obligationAnchor = (key: string): string =>
+  `eu-ob-${key.replace(/[^A-Za-z0-9_-]/gu, "_")}`;
+
+/** An obligation drawn as a card: mapped, in force, and decided (met or not met) in at least one session. */
+export function isCardObligation(o: ObligationModel): boolean {
+  return (
+    o.mapped &&
+    o.applicability.status === "in_force" &&
+    o.rows.some((r) => r.metCount + r.notMetCount > 0)
+  );
+}
+
+/** An in-force obligation no session decided, though some have its tests: listed under the cards, never dropped. */
+function isUndecidedInForce(o: ObligationModel): boolean {
+  return (
+    o.mapped &&
+    o.applicability.status === "in_force" &&
+    !isCardObligation(o) &&
+    o.rows.some((r) => r.byTier.some((t) => t.notEvaluable > 0))
+  );
+}
+
+function tierRow(
+  host: HTMLElement,
+  row: ObligationRowModel,
+  t: ObligationRowModel["byTier"][number],
+  w: Words,
+): void {
+  const box = el(
+    "div",
+    `eu-row ${t.tier === "judged" || t.tier === "recomputed" ? t.tier : "unstated"}`,
+  );
+  box.dataset.criterion = row.criterionId;
+  box.dataset.tier = t.tier;
+  const head = el("div", "rh");
+  head.append(tierBadge(t.tier, w), " ", rowName(w, "b", "", row));
+  const rule = el("span", "rule");
+  rule.append(
+    row.ruleId === undefined
+      ? w.t("groups.eu.row.rule", { id: w.t("groups.eu.not-stated") })
+      : producerText(
+          w,
+          w.t("groups.eu.row.rule", {
+            id: modelText(w, row, "ruleId", row.ruleId),
+          }),
+        ),
+  );
+  head.append(" ", rule);
+  box.append(head);
+  if (row.desc !== undefined)
+    box.append(
+      maybeProducer(w, "p", "desc", modelText(w, row, "desc", row.desc), true),
+    );
+  const n = t.met + t.notMet + t.notEvaluable;
+  let counts = w.t("groups.eu.row.counts", {
+    met: modelText(w, t, "met", fmt(t.met), "number"),
+    n: modelDerived(
+      w,
+      "sum",
+      [
+        [t, "met"],
+        [t, "notMet"],
+        [t, "notEvaluable"],
+      ],
+      fmt(n),
+    ),
+    not_met: modelText(w, t, "notMet", fmt(t.notMet), "number"),
+    undecided: modelText(w, t, "notEvaluable", fmt(t.notEvaluable), "number"),
+  });
+  if (t.outOfScope > 0)
+    counts += w.t("groups.eu.row.out-of-scope", {
+      n: modelText(w, t, "outOfScope", fmt(t.outOfScope), "number"),
+    });
+  if (t.notYetInForce > 0)
+    counts += w.t("groups.eu.row.later", {
+      n: modelText(w, t, "notYetInForce", fmt(t.notYetInForce), "number"),
+    });
+  if (t.unverified > 0)
+    counts += w.t("groups.eu.row.unverified", {
+      n: modelText(w, t, "unverified", fmt(t.unverified), "number"),
+    });
+  const line = el("p", "counts", counts);
+  line.dataset.met = String(t.met);
+  line.dataset.notMet = String(t.notMet);
+  line.dataset.notEvaluable = String(t.notEvaluable);
+  box.append(line);
+  if (
+    t.tier === "recomputed" &&
+    t.notEvaluable > 0 &&
+    row.notEvaluableNote !== undefined
+  )
+    box.append(
+      maybeProducer(
+        w,
+        "p",
+        "na-note",
+        modelText(w, row, "notEvaluableNote", row.notEvaluableNote),
+        true,
+      ),
+    );
+  host.append(box);
+}
+
+/** Block 4: one card per decided, in-force obligation. */
+function renderObligationCards(
+  host: HTMLElement,
+  model: ComplianceModel,
+  w: Words,
+): void {
+  const cards = model.obligations.filter(isCardObligation);
+  const undecided = model.obligations.filter(isUndecidedInForce);
+  if (cards.length === 0 && undecided.length === 0) return;
+  const wrap = el("div", "eu-cards");
+  wrap.dataset.section = "obligation-cards";
+  wrap.append(
+    el("h2", "", w.t("groups.eu.cards.h")),
+    el(
+      "p",
+      "lede",
+      w.t("groups.eu.cards.lede", {
+        date: modelText(
+          w,
+          model.statements,
+          "inEffectOn",
+          model.statements.inEffectOn,
+        ),
+      }),
+    ),
+  );
+  const regrades = model.statements.regrades;
+  for (const o of cards) {
+    const card = el("article", "eu-card");
+    card.dataset.obligation = o.key;
+    const top = el("div", "ct");
+    const art = el("span", "art");
+    // An article with a long aside ("..., not an obligation of ...") takes the
+    // header's whole first row instead of wrapping in the narrow slot.
+    if (shortLabel(o.article) !== o.article && o.article.length > 32) {
+      art.classList.add("wide");
+      top.classList.add("wa");
+    }
+    art.append(producerText(w, modelText(w, o, "article", o.article)));
+    const title = el("div", "ctt");
+    title.append(
+      maybeProducer(w, "h3", "", modelText(w, o, "title", o.title), true),
+      maybeProducer(w, "p", "plain", modelText(w, o, "plain", o.plain), true),
+    );
+    const badge = el("span", "applies");
+    badge.dataset.applies = o.applicability.status;
+    badge.append(
+      producerText(
+        w,
+        modelText(w, o.applicability, "note", o.applicability.note),
+      ),
+    );
+    top.append(art, title, badge);
+    card.append(top);
+    const body = el("div", "cb");
+    if (o.judgedTerms.length > 0) {
+      const terms = el("div", "terms");
+      terms.append(el("span", "eu-k", w.t("groups.eu.terms")));
+      o.judgedTerms.forEach((term, i) => {
+        const chip = el("span", "term");
+        chip.append(
+          producerText(w, modelText(w, o.judgedTerms, String(i), term)),
+        );
+        terms.append(chip);
+      });
+      body.append(terms);
+    }
+    const method = el("div", "method");
+    method.append(el("div", "eu-k", w.t("groups.eu.method")));
+    method.append(
+      maybeProducer(w, "p", "", modelText(w, o, "method", o.method), true),
+    );
+    body.append(method);
+    const tiers = new Set<string>();
+    for (const row of o.rows)
+      for (const t of row.byTier) {
+        tiers.add(t.tier);
+        tierRow(body, row, t, w);
+      }
+    if (tiers.has("recomputed") && tiers.has("judged"))
+      body.append(el("p", "blend", w.t("groups.eu.both-tiers")));
+    if (tiers.has("judged")) {
+      const pairs =
+        regrades?.pairs.filter((p) => p.obligationKey === o.key) ?? [];
+      const compared = pairs.filter(
+        (p) =>
+          (p.judge === "met" || p.judge === "not_met") &&
+          (p.person === "met" || p.person === "not_met"),
+      );
+      // No number unless pairs compare: a stated pair that cannot be read
+      // here, or re-grades awaiting their summary, are never "none".
+      const calState =
+        compared.length > 0
+          ? "pairs"
+          : regrades === undefined
+            ? "unstated"
+            : pairs.length > 0
+              ? "uncompared"
+              : regrades.refusedKeys.includes(o.key)
+                ? "refused"
+                : regrades.state === "rated_awaiting_summary"
+                  ? "awaiting"
+                  : regrades.state === "none" ||
+                      regrades.state === "sampled_none_rated" ||
+                      regrades.state === "rated"
+                    ? "none"
+                    : "unstated";
+      const cal = el(
+        "p",
+        "cal",
+        (calState !== "pairs"
+          ? w.t(`groups.eu.cal.${calState}`)
+          : w.t("groups.eu.cal.pairs", {
+              n: modelDerived(
+                w,
+                `pairscompared:${o.key}`,
+                [[regrades!, "pairs"]],
+                fmt(compared.length),
+              ),
+              k: modelDerived(
+                w,
+                `pairsagreed:${o.key}`,
+                [[regrades!, "pairs"]],
+                fmt(compared.filter((p) => p.judge === p.person).length),
+              ),
+            })) + w.t("groups.eu.cal.tail"),
+      );
+      cal.dataset.calibration = calState;
+      body.append(cal);
+    }
+    const drill = el("a", "drill", w.t("groups.eu.drill"));
+    drill.dataset.drillObligation = o.key;
+    drill.setAttribute("href", `#${obligationAnchor(o.key)}`);
+    // The link lands on the obligation's heading in the tests below, each
+    // test's sessions one click from there.
+    body.append(drill);
+    card.append(body);
+    wrap.append(card);
+  }
+  if (undecided.length > 0) {
+    const box = el("div", "eu-undecided");
+    box.dataset.undecidedObligations = String(undecided.length);
+    box.append(el("p", "eu-k", w.t("groups.eu.undecided.h")));
+    const list = el("ul", "");
+    for (const o of undecided) {
+      const li = el("li", "");
+      li.dataset.obligation = o.key;
+      const a = el("a", "");
+      a.setAttribute("href", `#${obligationAnchor(o.key)}`);
+      a.append(
+        producerText(w, modelText(w, o, "article", o.article)),
+        " ",
+        maybeProducer(w, "span", "", modelText(w, o, "title", o.title), true),
+      );
+      li.append(
+        a,
+        w.t("groups.eu.undecided.count", {
+          n: modelDerived(
+            w,
+            `obne:${o.key}`,
+            [[model.sessions]],
+            fmt(obligationSessionCounts(model.sessions, o).notEvaluable),
+          ),
+        }),
+      );
+      list.append(li);
+    }
+    box.append(list);
+    wrap.append(box);
+  }
+  host.append(wrap);
+}
+
+/** Block 5: the judge, checked by people, from the Result's `x-human-regrades`. */
+function renderJudgeChecked(
+  host: HTMLElement,
+  model: ComplianceModel,
+  w: Words,
+): void {
+  const section = el("section", "eu-judge");
+  section.dataset.section = "human-checks";
+  section.append(el("h2", "", w.t("groups.eu.judge.h")));
+  const q = model.qualityProtocol;
+  section.append(
+    el(
+      "p",
+      "lede",
+      w.t("groups.eu.judge.lede", {
+        protocol:
+          q?.protocol === undefined
+            ? w.t("groups.eu.not-stated")
+            : q.cadence === undefined
+              ? modelText(w, q, "protocol", q.protocol)
+              : w.t("groups.eu.judge.protocol", {
+                  protocol: modelText(w, q, "protocol", q.protocol),
+                  cadence: modelText(w, q, "cadence", q.cadence),
+                }),
+      }),
+    ),
+  );
+  const r = model.statements.regrades;
+  if (r === undefined) {
+    const p = el("p", "", w.t("groups.eu.judge.empty"));
+    p.dataset.regrades = "absent";
+    section.append(p);
+    host.append(section);
+    return;
+  }
+  if (r.compared > 0) {
+    const cell = (judge: string, person: string): number =>
+      r.pairs.filter((p) => p.judge === judge && p.person === person).length;
+    // A table, so each count reads with its judge column and person row.
+    const grid = el("table", "matrix");
+    grid.dataset.matrix = "";
+    const head = el("tr", "");
+    head.append(el("td", "mh"));
+    for (const key of [
+      "groups.eu.judge.judge-met",
+      "groups.eu.judge.judge-not-met",
+    ]) {
+      const th = el("th", "mh", w.t(key));
+      th.setAttribute("scope", "col");
+      head.append(th);
+    }
+    const thead = el("thead", "");
+    thead.append(head);
+    const tbody = el("tbody", "");
+    for (const person of ["met", "not_met"] as const) {
+      const tr = el("tr", "");
+      const th = el(
+        "th",
+        "mh row",
+        w.t(
+          person === "met"
+            ? "groups.eu.judge.person-met"
+            : "groups.eu.judge.person-not-met",
+        ),
+      );
+      th.setAttribute("scope", "row");
+      tr.append(th);
+      for (const judge of ["met", "not_met"] as const) {
+        const n = cell(judge, person);
+        const box = el("td", `mc ${judge === person ? "agree" : "differ"}`);
+        box.dataset.judge = judge;
+        box.dataset.person = person;
+        box.append(
+          el(
+            "b",
+            "",
+            modelDerived(w, `pairs:${judge}:${person}`, [[r, "pairs"]], fmt(n)),
+          ),
+          el(
+            "span",
+            "",
+            w.t(
+              judge === person
+                ? "groups.eu.judge.agreed"
+                : judge === "not_met"
+                  ? "groups.eu.judge.stricter"
+                  : "groups.eu.judge.lenient",
+            ),
+          ),
+        );
+        tr.append(box);
+      }
+      tbody.append(tr);
+    }
+    grid.append(thead, tbody);
+    section.append(grid);
+    const agreement = el(
+      "p",
+      "",
+      w.t("groups.eu.judge.summary", {
+        k: modelText(w, r, "agreed", fmt(r.agreed), "number"),
+        n: modelText(w, r, "compared", fmt(r.compared), "number"),
+      }),
+    );
+    agreement.dataset.agreement = "";
+    section.append(agreement);
+  }
+  if (r.pairs.some((p) => !p.checked)) {
+    const stated = el("p", "na", w.t("groups.eu.judge.stated"));
+    stated.dataset.pairsStated = "";
+    section.append(stated);
+  }
+  // A pair read but not comparable is a person's re-grade; a refused pair
+  // is a statement that did not check, said apart.
+  const unread = r.pairs.length - r.compared;
+  if (unread > 0)
+    section.append(
+      el(
+        "p",
+        "na",
+        w.p("groups.eu.judge.unread", unread, {
+          n: modelDerived(w, "pairsunread", [[r]], fmt(unread)),
+        }),
+      ),
+    );
+  if (r.refused > 0) {
+    const refused = el(
+      "p",
+      "na",
+      w.p("groups.eu.judge.refused", r.refused, {
+        n: modelText(w, r, "refused", fmt(r.refused), "number"),
+      }),
+    );
+    refused.dataset.pairsRefused = String(r.refused);
+    section.append(refused);
+  }
+  if (r.note !== undefined) {
+    const note = maybeProducer(
+      w,
+      "p",
+      "na",
+      modelText(w, r, "note", r.note),
+      true,
+    );
+    note.dataset.regrades = r.state;
+    section.append(note);
+  } else if (r.pairs.length === 0 && r.refused === 0) {
+    const p = el("p", "", w.t("groups.eu.judge.empty"));
+    p.dataset.regrades = r.state;
+    section.append(p);
+  }
+  host.append(section);
+}
+
+/** One obligation's counts on a day, in words, its zero counts left out: the day's list under the grid, and what the grid's short mark stands for. */
+function daySentence(
+  o: ObligationModel,
+  n: ReturnType<typeof obligationSessionCounts>,
+  model: ComplianceModel,
+  w: Words,
+): string {
+  const counts = (
+    [
+      ["met", "met", n.met],
+      ["not_met", "not_met", n.notMet],
+      ["unverified", "unverified", n.unverified],
+      ["not_evaluable", "not_evaluable", n.notEvaluable],
+      ["out_of_scope", "out_of_scope", n.outOfScope],
+    ] as const
+  )
+    .filter(([, , v]) => v > 0)
+    .map(([key, verdict, v]) =>
+      w.t(`groups.eu.day.${key}`, {
+        n: modelDerived(
+          w,
+          `daymark:${o.key}:${verdict}`,
+          [[model.sessions]],
+          fmt(v),
+        ),
+      }),
+    );
+  return `${w.t("groups.eu.day.title", {
+    article: modelText(w, o, "article", o.article),
+  })} ${counts.join(" · ")}`;
+}
+
+/**
+ * An obligation's article without its aside, for a tile: cut at the first
+ * ", " that does not open another enumerated reference, or at a bracketed
+ * word ("Airline rules (policy.md)", "... (inserted by ...)"). Enumerated
+ * references stay: "Art 50(1), (5)", "Art 15(1), 15(4)",
+ * "Art 5(1)(ba), (bb), (1a), (1b)".
+ */
+/** Whether an obligation is not evaluable in every one of a day's sessions (a session with no claim for it is not). */
+export const undecidedAllDay = (
+  n: ReturnType<typeof obligationSessionCounts>,
+  sessions: number,
+): boolean => sessions > 0 && n.notEvaluable === sessions;
+
+export const SHORT_LABEL_CUT = /, (?![(\d])| \((?=[A-Za-z]{3})/u;
+export const shortLabel = (article: string): string =>
+  article.split(SHORT_LABEL_CUT)[0]!.trim();
+
+/** One card obligation's short mark in a calendar day tile: its key, then its non-zero counts by colour. The day's list says the same in words, so the mark is hidden from a screen reader. */
+function dayMark(
+  o: ObligationModel,
+  n: ReturnType<typeof obligationSessionCounts>,
+  model: ComplianceModel,
+  w: Words,
+): HTMLElement {
+  const mark = el("span", "dm");
+  mark.setAttribute("aria-hidden", "true");
+  mark.dataset.obligation = o.key;
+  mark.dataset.met = String(n.met);
+  mark.dataset.notMet = String(n.notMet);
+  mark.dataset.unverified = String(n.unverified);
+  mark.dataset.notEvaluable = String(n.notEvaluable);
+  // A short readable name (Sherlock2, #953): the article up to its first
+  // comma or bracketed aside, never the pack's key; the day's list and the
+  // tooltip say it whole.
+  const label = el(
+    "b",
+    "",
+    modelText(w, o, "article", shortLabel(o.article), "shortlabel"),
+  );
+  label.title = o.article;
+  mark.append(label);
+  // Each count carries its own symbol (✓ ✗ ? – ○), so the verdicts are told
+  // apart without colour (asg-tester, #953); the legend explains them.
+  for (const [cls, verdict, v] of [
+    ["m", "met", n.met],
+    ["x", "not_met", n.notMet],
+    ["v", "unverified", n.unverified],
+    ["u", "not_evaluable", n.notEvaluable],
+    ["o", "out_of_scope", n.outOfScope],
+  ] as const)
+    if (v > 0)
+      mark.append(
+        " ",
+        el(
+          "i",
+          cls,
+          w.t(`groups.eu.dm.${verdict}`, {
+            n: modelDerived(
+              w,
+              `daymark:${o.key}:${verdict}`,
+              [[model.sessions]],
+              fmt(v),
+            ),
+          }),
+        ),
+      );
+  return mark;
+}
+
+/** Whether the Result states any re-grade pair, drawn or refused (x-human-regrades). */
+export const statesRegrades = (r: ComplianceRegrades | undefined): boolean =>
+  r !== undefined && (r.pairs.length > 0 || r.refused > 0);
+
+/** A calendar lane's id by its checked role, else undefined. */
+const laneId = (
+  view: CheckedCalendar | undefined,
+  role: "activity" | "adjudication",
+): string | undefined => view?.lanes.find((l) => l.role === role)?.id;
+
+/**
+ * Block 6 (#943): on each calendar day, each in-force obligation's sessions
+ * that day, by verdict: a short mark per card obligation in the day's tile,
+ * and the day's list in words under its section heading, the obligations no
+ * session decided included. The day's sessions are the cases the calendar's
+ * activity lane (by its checked role, `calendarOf`) cites: each a sealed
+ * `case` record, which `caseOf` (the core's verified read) maps to the case
+ * id the Result's claims carry before `::`. Each calendar is decorated on
+ * its own.
+ */
+function decorateCalendar(
+  slot: HTMLElement,
+  model: ComplianceModel,
+  w: Words,
+  caseOf: ReadonlyMap<string, string>,
+): void {
+  const cards = model.obligations.filter(isCardObligation);
+  // Every in-force obligation, card or not: a day lists each one that has
+  // a session that day, whatever its verdicts.
+  const listed = model.obligations.filter(
+    (o) => o.mapped && o.applicability.status === "in_force",
+  );
+  for (const figure of slot.querySelectorAll<HTMLElement>("figure.cv-view")) {
+    const view = calendarOf(figure);
+    if (view === undefined) continue;
+    const activity = laneId(view, "activity");
+    for (const section of figure.querySelectorAll<HTMLElement>(
+      "section[data-day-section]",
+    )) {
+      const day = section.dataset.daySection!;
+      const cell =
+        [...figure.querySelectorAll<HTMLElement>("td.cv-day")].find(
+          (td) => td.dataset.day === day,
+        ) ?? null;
+      const lane = [
+        ...section.querySelectorAll<HTMLElement>("[data-lane]"),
+      ].find((n) => n.dataset.lane === activity);
+      const cites = [
+        ...(lane?.querySelectorAll<HTMLElement>("[data-cites]") ?? []),
+      ].flatMap((n) => n.dataset.cites?.split(" ") ?? []);
+      const cases = new Set(cites.flatMap((id) => caseOf.get(id) ?? []));
+      const sessions = model.sessions.filter((s) =>
+        cases.has(s.conversationId),
+      );
+      if (sessions.length === 0) continue;
+      const marks = el("div", "eu-dm");
+      marks.dataset.euDay = day;
+      const list = el("ul", "");
+      // Obligations not evaluable in every session that day share one line
+      // (Sherlock2, #953), as the cards block lists them under "Also in force".
+      const folded: ObligationModel[] = [];
+      for (const o of listed) {
+        const n = obligationSessionCounts(sessions, o);
+        const total =
+          n.met + n.notMet + n.unverified + n.notEvaluable + n.outOfScope;
+        if (total === 0) continue;
+        if (cards.includes(o)) marks.append(dayMark(o, n, model, w));
+        if (undecidedAllDay(n, sessions.length)) {
+          folded.push(o);
+          continue;
+        }
+        const li = el("li", "", daySentence(o, n, model, w));
+        li.dataset.obligation = o.key;
+        list.append(li);
+      }
+      if (folded.length > 0) {
+        const li = el(
+          "li",
+          "",
+          `${w.t("groups.eu.day.undecided")} ${folded.map((o) => modelText(w, o, "article", o.article)).join("; ")}`,
+        );
+        li.dataset.undecidedObligations = folded.map((o) => o.key).join(" ");
+        list.append(li);
+      }
+      // Drawn after the card's own marks were expanded (contract-report.ts).
+      if (cell !== null && marks.childElementCount > 0)
+        cell.append(expandMarksIn(marks));
+      if (list.childElementCount > 0) {
+        const box = el("div", "eu-day-obs");
+        box.dataset.euDayObligations = day;
+        box.append(el("p", "cv-k", w.t("groups.eu.day.h")), list);
+        section.querySelector("h3")?.after(expandMarksIn(box));
+      }
+    }
+    if (cards.length > 0) {
+      const legend = el("p", "cv-k eu-legend", w.t("groups.eu.day.legend"));
+      figure.append(expandMarksIn(legend));
+    }
+    // The weekly human check: said "not stated" only when this calendar's
+    // own adjudication lane counts nothing (#854 seals none).
+    const adjudication = view.lanes.find((l) => l.role === "adjudication");
+    const counted =
+      adjudication?.chart.groups.some((g) => (g.value ?? 0) > 0) ?? false;
+    // Re-grades this Result states (x-human-regrades) are read in "The judge,
+    // checked by people"; the note is only for a Result that states none.
+    if (!counted && !statesRegrades(model.statements.regrades)) {
+      const week = el("p", "cv-k eu-week", w.t("groups.eu.week"));
+      week.dataset.weeklyHumanCheck = "not-stated";
+      figure.append(expandMarksIn(week));
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Assembly
 // ---------------------------------------------------------------------------
+
+/**
+ * What the card reads beside the Result root (compliance.ts `ComplianceGiven`,
+ * #943): the Result document, the bundle's records count, and the judge pin,
+ * one only when the cited reports (or, where withheld, the Result's own
+ * `x-judge-pin`) name exactly one, its model recomputed (`tallyJudges`).
+ */
+export async function complianceGiven(
+  result: ResultRoot,
+  bundle: unknown,
+  resultDoc: unknown,
+): Promise<ComplianceGiven> {
+  registerStatedJudgePins(result, resultDoc);
+  const tally = await tallyJudges(
+    result.records,
+    result.claims.filter((c) => c.type !== "calibration"),
+  );
+  const judgeModel = tally.pins.length === 1 ? tally.pins[0]!.model : undefined;
+  const records = (bundle as { records?: unknown } | null)?.records;
+  return {
+    document: resultDoc,
+    ...(Array.isArray(records) ? { bundleRecords: records.length } : {}),
+    ...(judgeModel === undefined ? {} : { judgeModel }),
+  };
+}
 
 /** The `groups` grouping's page wrapper: its element, class, page name and stylesheet. */
 export const GROUPS_FRAME = {
@@ -2175,8 +3069,14 @@ export async function drawGroups(
   coreCalendar = false,
   /** The dating note the core drew under its calendar (#942). */
   coreDating?: string,
+  /** The verified Result document, for its own `x-` statements (#943). */
+  resultDoc?: unknown,
 ): Promise<void> {
-  const model = buildComplianceModel(result, presentation);
+  const model = buildComplianceModel(
+    result,
+    presentation,
+    await complianceGiven(result, bundle, resultDoc),
+  );
   // Each model object's place, so a value the card reads from one names its source (#533).
   registerModel(model);
   const claims = model.sessions.flatMap((s) =>
@@ -2190,15 +3090,34 @@ export async function drawGroups(
   const caseSet = isCaseSet(result);
   if (!caseSet) levels.L0.append(renderLegend(w));
   const sheet = el("div", "l0-card");
-  if (caseSet) renderGroupsTiles(sheet, model, w, tierOf);
   renderHeader(sheet, model, w, tierOf, levels.L0open);
+  renderPins(sheet, model, w);
   levels.L0.append(sheet);
+  renderReports(levels.L0, model, w);
+  renderEuTiles(levels.L0, model, w);
 
-  // L1, why: the tests, led by who judged, who witnessed, what verified.
+  // L1, why: one card per decided obligation, the tests behind them, the
+  // judge checked by people, then the month day by day (#943).
+  renderObligationCards(levels.L1, model, w);
   renderSummary(levels.L1, model, presentation, result, w, tierOf, caseSet);
   renderFindings(levels.L1, model, w);
   renderCanvasNotes(levels.L1, model, bundle, w, tierOf !== undefined);
-  renderHumanChecks(levels.L1, calibrationOf(result), w);
+  // The Result's own re-grade statement when it carries one; else the
+  // calibration summaries it cites, as before.
+  if (model.statements.regrades !== undefined)
+    renderJudgeChecked(levels.L1, model, w);
+  else renderHumanChecks(levels.L1, calibrationOf(result), w);
+  const slot = el("div", "eu-charts");
+  slot.dataset.chartsSlot = "";
+  slot.addEventListener(CHARTS_PLACED_EVENT, (event) =>
+    decorateCalendar(
+      slot,
+      model,
+      w,
+      (event as CustomEvent<ChartsPlaced>).detail.caseOf,
+    ),
+  );
+  levels.L1.append(slot);
   const checks = trustChecks(
     await provenanceLines(
       result.records,

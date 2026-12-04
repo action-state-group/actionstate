@@ -401,6 +401,33 @@ report, take one shared layout; the EU pages keep their content and counts
   on the strip and banner, stays with its legend line pending Steven's
   answer (Sherlock2, #942 thread).
 
+As built (capsule-viewer#943), the EU AI Act page over a case set or a
+single Result (`groups` pages) draws six blocks, each from a sealed field and
+"not stated" where the bundle carries none:
+
+- Header: the period, the date the obligations are stated as in effect on
+  (the Result's `generated_at`), and one pin each for the deployer (not
+  carried: "not stated"), the evaluation (`x-evaluation-suite`, one suite with
+  every case stating it), the agent under test (not stated), the judge (the
+  judged claims' one `x-judge-pin` model), the rubric (the block's
+  `rubric_version`) and the adjudication protocol.
+- Two reports: the recomputed and judged split, and one sentence from
+  `x-case-set-comparison` (`same_members` and the member counts; never a
+  shared seal).
+- Four tiles: sessions, requirement evaluations, human agreement from
+  `x-human-regrades` (k of n, never a percentage), sealed records.
+- One card per in-force obligation with a decided session, one row per test
+  and tier with its own counts, a calibration line, and a link to the
+  obligation's tests below.
+- The judge checked by people: the `x-human-regrades` pairs as a judge by
+  person matrix, or the producer's state note with no number.
+- The calendar: the core's charts move after the module's L1 on a `groups`
+  page only (non-EU pages unchanged), and each in-window day lists every card
+  obligation's met, not met and not evaluable sessions, from the calendar's
+  cited case records; the weekly human check reads "not stated".
+
+No compliance verdict and no percentage (Steven, ops u687).
+
 ## 7. Sketches
 
 Both sketches are static pages drawn from the demo bundles' sealed Results:

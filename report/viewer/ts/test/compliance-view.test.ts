@@ -514,6 +514,7 @@ it("an unknown severity gets no colour of its own, never 'medium'", async () => 
 
 function row(over: Partial<ObligationRowModel>): ObligationRowModel {
   return {
+    byTier: [],
     criterionId: "x.y",
     name: "X",
     producerName: false,
@@ -671,6 +672,7 @@ it("a session whose claim cites evidence the bundle does not hold is counted apa
 
 it("a test or obligation with no result at all never falls through to a pass wording", () => {
   const empty: ObligationRowModel = {
+    byTier: [],
     criterionId: "x.y",
     name: "X",
     producerName: false,

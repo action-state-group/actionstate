@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+
 /**
  * Calendar and by-period views as DOM (capsule-viewer#120;
  * docs/design/report-views.md section 3), from the groups report-view.ts
@@ -35,6 +36,14 @@ import type {
   ValueClass,
   ViewChart,
 } from "./report-view.js";
+
+/** Dispatched on a card's `[data-charts-slot]` once the core has moved its charts into it (evidence-graph-view.ts `placeChartsInSlot`, #943). */
+export const CHARTS_PLACED_EVENT = "cv-charts-placed";
+
+/** The event's detail: each disclosed `case` record's case id (`statement.case`), read from the verified bundle. */
+export interface ChartsPlaced {
+  readonly caseOf: ReadonlyMap<string, string>;
+}
 const SVG = "http://www.w3.org/2000/svg";
 
 function el(tag: string, className?: string, text?: string): HTMLElement {
@@ -357,6 +366,7 @@ function timeOf(row: ChartRow, field: string): string {
  * from that setting for the case_bundle records the claims cite. Undefined on
  * every other page, which is drawn as before.
  */
+
 export interface CaseSetDays {
   readonly days: ReadonlySet<string>;
   /** Each day's cases: the id a report card is addressed by, and the case_bundle record (#942). */
@@ -1183,6 +1193,13 @@ export function renderCoFailure(
   return figure;
 }
 
+/** Each drawn calendar's checked view, by its figure: read by a module that decorates the calendar by lane role (#943), never drawn. */
+const calendars = new WeakMap<HTMLElement, CheckedCalendar>();
+
+/** The checked calendar a figure `renderView` drew, or undefined. */
+export const calendarOf = (figure: HTMLElement): CheckedCalendar | undefined =>
+  calendars.get(figure);
+
 export function renderView(
   view: CheckedView,
   index: number,
@@ -1191,8 +1208,11 @@ export function renderView(
   cases?: CaseSetDays,
 ): HTMLElement {
   switch (view.view) {
-    case "calendar":
-      return renderCalendar(view, index, sha256, w, cases);
+    case "calendar": {
+      const figure = renderCalendar(view, index, sha256, w, cases);
+      calendars.set(figure, view);
+      return figure;
+    }
     case "timeline":
       return renderTimeline(view, index, sha256, w, cases);
     case "co-failure":

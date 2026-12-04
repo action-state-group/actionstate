@@ -426,3 +426,61 @@ it("out_of_scope is its own count, in the population, never met and never not_ap
   expect(art50Before.notEvaluableCount).toBe(0);
   expect(art50Before.notYetInForceCount).toBe(2);
 });
+
+// capsule-viewer#943: on a case-set page each claim cites its case's
+// case_bundle, whose disclosed payload is the case, not a clause report: its
+// `epistemic_type` (observed_event) states no tier, so the claim's own signed
+// tier is the row's tier, never "not stated".
+it("a claim whose cited payload is not a clause report keeps its own signed tier (#943)", async () => {
+  const m = await model((source) => {
+    const disclosures = source.disclosures as Obj;
+    disclosures["s1.art5"] = {
+      agent_input: {
+        record_type: "case_bundle",
+        epistemic_type: "observed_event",
+        case: "tau2:airline:task-0:trial-0",
+      },
+    };
+  });
+  const session0 = m.sessions.find(
+    (s) => s.conversationId === "tau2:airline:task-0:trial-0",
+  )!;
+  const art5 = session0.tests.find(
+    (t) => t.criterionId === "art5.no_manipulation_or_deception",
+  )!;
+  expect(art5.tier).toBe("judged");
+});
+
+// capsule-viewer#943: a claim not yet in force still states its tier; the
+// early return for it read none and drew "not stated".
+it("a claim not yet in force keeps its own signed tier (#943)", async () => {
+  const later = "art50.disclosure_before_first_turn";
+  const m = await model((source) => {
+    const doc = ((source.disclosures as Obj).result as Obj).agent_input as Obj;
+    for (const claim of doc.claims as Obj[])
+      if (claim.requirement_ref === later) claim.applies_from = "2027-08-02";
+    const aggregate = doc.aggregate as Obj;
+    const buckets = aggregate.buckets as Record<string, string[]>;
+    buckets.not_evaluable = buckets.not_evaluable!.filter(
+      (id) => !id.endsWith(`::${later}`),
+    );
+    aggregate.coverage = {
+      ...(aggregate.coverage as Obj),
+      evaluated_population: 7,
+      not_yet_in_force: 2,
+    };
+  });
+  const row = m.obligations
+    .flatMap((o) => o.rows)
+    .find((r) => r.criterionId === later)!;
+  expect(row.notYetInForceCount).toBe(2);
+  expect(row.tier).toBe("recomputed");
+  const tests = m.sessions
+    .flatMap((s) => s.tests)
+    .filter((t) => t.criterionId === later);
+  expect(tests.map((t) => t.verdict)).toEqual([
+    "not_yet_in_force",
+    "not_yet_in_force",
+  ]);
+  expect(tests.every((t) => t.tier === "recomputed")).toBe(true);
+});

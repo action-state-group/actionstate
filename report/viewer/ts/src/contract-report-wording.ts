@@ -774,12 +774,31 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "front.agg.bucket.not_met",
   "front.agg.bucket.not_evaluable",
   "front.agg.bucket.out_of_scope",
-  // A case-set page's tiles name a conversation's status (case-tiles.ts):
-  // a pack cannot make one read as another.
-  ...["lines", "groups"].flatMap((g) =>
-    ["resolved", "missed", "unverified", "undecided", "nothing-applied"].map(
-      (status) => `${g}.tile.${status}`,
-    ),
+  // The EU page's own account of what it shows and what the Result does not
+  // state (#943): a pack cannot make an absent value read as present, or the
+  // two tiers read as one.
+  "groups.eu.not-stated",
+  "groups.eu.reports.absent",
+  "groups.eu.reports.lede",
+  "groups.eu.both-tiers",
+  "groups.eu.cal.tail",
+  "groups.eu.cal.unstated",
+  "groups.eu.cal.refused",
+  "groups.eu.judge.refused.one",
+  "groups.eu.judge.refused.other",
+  "groups.eu.judge.stated",
+  "groups.eu.judge.lede",
+  "groups.eu.week",
+  "groups.eu.day.legend",
+  "groups.eu.dm.met",
+  "groups.eu.dm.not_met",
+  "groups.eu.dm.unverified",
+  "groups.eu.dm.not_evaluable",
+  "groups.eu.dm.out_of_scope",
+  // An Outcomes case-set page's tiles name a conversation's status
+  // (case-tiles.ts): a pack cannot make one read as another.
+  ...["resolved", "missed", "unverified", "undecided", "nothing-applied"].map(
+    (status) => `lines.tile.${status}`,
   ),
   // The CORE line and the headline state what the Result is and what its
   // sessions did, so a pack cannot reword them ("generated" must not become
@@ -1551,7 +1570,7 @@ export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
   lines: "715aba677c94cf7b774c81400fe1860758d433132bf741416716b983a03bc8c3",
-  groups: "8da1933ee7b3a7d0f0101800b9dd8216b3431e357b581d0634d78baceb016615",
+  groups: "700d297bb4f4279e372d2c9064ca7f1e1911b4dffe9041b23c1d2f8ad120f658",
   generic: "34207af18a3e743b40eceb0e25515e22e45ded62b04849a162910998aca9c264",
 });
 

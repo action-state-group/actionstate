@@ -10,6 +10,8 @@
  * Phrases the card picks by a state (a conversation's status, a criterion's verdict, where the wording comes
  * from, a rule's kind) carry `data-when` naming that state, and the adapter holds each key's rule over it.
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderEvidenceGraph } from "../src/browser.js";
 import {
@@ -30,6 +32,7 @@ import {
 } from "../src/report-marks.js";
 import { withheldCitations } from "../src/report-levels.js";
 import { buildComplianceModel } from "../src/compliance.js";
+import { complianceGiven } from "../src/compliance-view.js";
 import { outcomeModelOf } from "../src/outcome-report-view.js";
 import { registerCaseDays } from "../src/case-day.js";
 import { markCaseTextWithheld } from "../src/case-text-withheld.js";
@@ -130,6 +133,20 @@ function caseDaysOf(bundle: Obj): Record<string, string> | undefined {
   );
 }
 
+/**
+ * The real eu-week case set evidencebook-skills#854 seals (#943), drawn with
+ * its own calendar: already sealed, so drawn as given. The core's calendar is
+ * the core's (chart-view.ts, its own checks); only what the EU card adds is
+ * checked here: its blocks, and the marks and note it adds to that calendar.
+ */
+const EU_WEEK = {
+  name: "eu-case-set-week",
+  file: "eu-case-set-week.bundle.json",
+  page: "compliance",
+} as Case;
+const EU_BLOCKS =
+  '[data-opening], [data-section="header"], [data-section="pins"], [data-section="reports"], [data-section="tiles"], [data-section="obligation-cards"], [data-section="human-checks"], .eu-dm, [data-eu-day-obligations], .eu-legend, [data-weekly-human-check]';
+
 async function drawn(c: Case): Promise<Drawn> {
   const wording =
     c.audience !== undefined
@@ -137,7 +154,30 @@ async function drawn(c: Case): Promise<Drawn> {
       : c.layer !== undefined
         ? inlinePack(c.layer)
         : undefined;
-  const bundle = await sealed(c);
+  const prebuilt = c.name === EU_WEEK.name;
+  const bundle = prebuilt
+    ? (JSON.parse(
+        readFileSync(
+          resolve(process.cwd(), "test", "testdata", c.file),
+          "utf8",
+        ),
+      ) as Obj)
+    : await sealed(c);
+  const charts = prebuilt
+    ? ((
+        JSON.parse(
+          readFileSync(
+            resolve(
+              process.cwd(),
+              "test",
+              "testdata",
+              "eu-case-set-week.options.json",
+            ),
+            "utf8",
+          ),
+        ) as Obj
+      ).charts as unknown[])
+    : undefined;
   const caseDays = caseSetNames.has(c.name)
     ? caseDaysOf(bundle as Obj)
     : undefined;
@@ -146,6 +186,7 @@ async function drawn(c: Case): Promise<Drawn> {
     trust: FIXED_TRUST,
     ...(wording !== undefined ? { wording } : {}),
     ...(caseDays !== undefined ? { caseDays } : {}),
+    ...(charts !== undefined ? { charts } : {}),
   });
   for (;;) {
     const closed = [...root.querySelectorAll("details")].filter((d) => !d.open);
@@ -161,7 +202,9 @@ async function drawn(c: Case): Promise<Drawn> {
   return {
     // The card, and the one line before the banner that states the Result (#769).
     regions: [
-      ...root.querySelectorAll(`[data-opening], [data-page="${c.page}"]`),
+      ...root.querySelectorAll(
+        prebuilt ? EU_BLOCKS : `[data-opening], [data-page="${c.page}"]`,
+      ),
     ],
     inputs: await (async () => {
       const result = await buildResultRoot(bundle);
@@ -181,7 +224,17 @@ async function drawn(c: Case): Promise<Drawn> {
         digest: await bundleDigest(bundle),
         ...(c.page === "compliance" && presentation !== undefined
           ? {
-              model: plainModel(buildComplianceModel(result, presentation)),
+              model: plainModel(
+                buildComplianceModel(
+                  result,
+                  presentation,
+                  await complianceGiven(
+                    result,
+                    bundle,
+                    resultDocumentOf(bundle),
+                  ),
+                ),
+              ),
               caveats: totalsCaveats(result, presentation),
             }
           : {}),
@@ -213,7 +266,9 @@ const problemsIn = (d: Drawn): string[] =>
     ).map((p) => `${p.what} @ ${p.at}`),
   );
 
-const cases = [...CASES, ...CASE_SET_CASES].filter((c) => c.page in GROUPING);
+const cases = [...CASES, ...CASE_SET_CASES, EU_WEEK].filter(
+  (c) => c.page in GROUPING,
+);
 const DEFAULT_WORDS_FOR_TEST = wordsOf(DEFAULT_PACKS.groups);
 
 describe("every contract report case: each text node is a pack word or a value read from its source", () => {
@@ -802,5 +857,92 @@ describe("each adapter holds its own model", () => {
           check(r, d.inputs, { ...d.inputs.words.entries }, adapter),
         ),
       ).toEqual([]);
+  });
+});
+
+/**
+ * The root Result document as the bundle discloses it (the member itself, or
+ * a book header's statement): what chart-dataset.ts `resultDocument` reads
+ * from the verified context, read here straight from the test's own bundle.
+ */
+function resultDocumentOf(bundle: unknown): unknown {
+  const b = bundle as {
+    root?: string;
+    disclosures?: Record<string, { agent_input?: Record<string, unknown> }>;
+  };
+  const input =
+    b.root === undefined ? undefined : b.disclosures?.[b.root]?.agent_input;
+  if (input === undefined) return undefined;
+  return "statement" in input && "book_id" in input ? input.statement : input;
+}
+
+describe("a book-form Result's claims carry their source pointers (#950)", () => {
+  const resolvePointer = (doc: unknown, ptr: string): unknown =>
+    ptr
+      .split("/")
+      .slice(1)
+      .map((k) => k.replace(/~1/gu, "/").replace(/~0/gu, "~"))
+      .reduce<unknown>(
+        (at, k) =>
+          at !== null && typeof at === "object"
+            ? (at as Record<string, unknown>)[k]
+            : undefined,
+        doc,
+      );
+
+  it("each claim of the real eu-week case set points at its claim in the book header's statement", async () => {
+    const bundle = JSON.parse(
+      readFileSync(
+        resolve(process.cwd(), "test/testdata/eu-case-set-week.bundle.json"),
+        "utf8",
+      ),
+    ) as Record<string, unknown>;
+    const result = await buildResultRoot(bundle);
+    expect(result.form).toBe("book");
+    registerClaims(result.claims, bundle, result);
+    for (const claim of result.claims) {
+      const ptr = claimPointer(claim)!;
+      expect(ptr, claim.id).toMatch(
+        new RegExp(
+          `^/disclosures/${String(bundle.root)}/agent_input/statement/claims/\\d+$`,
+          "u",
+        ),
+      );
+      expect(
+        (resolvePointer(bundle, ptr) as { id?: unknown } | undefined)?.id,
+      ).toBe(claim.id);
+    }
+  });
+
+  it("the drawn page's claim values point into the statement's claims", async () => {
+    const root = document.body.appendChild(document.createElement("main"));
+    await renderEvidenceGraph(
+      JSON.parse(
+        readFileSync(
+          resolve(process.cwd(), "test/testdata/eu-case-set-week.bundle.json"),
+          "utf8",
+        ),
+      ),
+      root,
+      undefined,
+      {},
+    );
+    const ptrs = [...root.querySelectorAll("[data-ptr]")].flatMap((n) =>
+      (n.getAttribute("data-ptr") ?? "").split(" "),
+    );
+    expect(ptrs.some((p) => p.includes("/agent_input/statement/claims/"))).toBe(
+      true,
+    );
+    expect(ptrs.some((p) => /\/agent_input\/claims\//u.test(p))).toBe(false);
+  });
+
+  it("a payload-form Result keeps its pointers at agent_input/claims", async () => {
+    const c = cases.find((x) => x.name === "generic")!;
+    const bundle = await sealed(c);
+    const result = await buildResultRoot(bundle);
+    expect(result.form).toBe("payload");
+    registerClaims(result.claims, bundle, result);
+    for (const claim of result.claims)
+      expect(claimPointer(claim)).toMatch(/\/agent_input\/claims\/\d+$/u);
   });
 });

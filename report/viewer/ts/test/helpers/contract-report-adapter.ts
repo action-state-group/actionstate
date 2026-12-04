@@ -16,8 +16,13 @@ import {
 } from "../../src/report-provenance.js";
 import { parseJudgeProbabilities } from "@action-state-group/agent-action-capsule";
 import { NOT_STATED } from "@action-state-group/agent-action-capsule";
-import type { Session } from "../../src/compliance.js";
-import { sessionStatus } from "../../src/compliance-view.js";
+import {
+  obligationSessionCounts,
+  type ObligationModel,
+  type Session,
+} from "../../src/compliance.js";
+import { SHORT_LABEL_CUT, sessionStatus } from "../../src/compliance-view.js";
+import { calendarOf } from "../../src/report-view-render.js";
 import {
   conversationStatus,
   groupMissedReasons,
@@ -273,6 +278,125 @@ export function deriveReport(
           .filter((t) => t.verdict === "not_met")
           .length.toLocaleString()
       : null;
+  // compliance-view.ts short (#943): a long hex id's first eight characters and an ellipsis.
+  if (how === "short")
+    return typeof v === "string"
+      ? /^[0-9a-f]{16,}$/u.test(v)
+        ? `${v.slice(0, 8)}…`
+        : v
+      : null;
+  // compliance-view.ts (#943): a tier row's sessions, the sum of its three counts.
+  if (how === "sum")
+    return values.every((x) => typeof x === "number")
+      ? (values as number[]).reduce((a, b) => a + b, 0).toLocaleString()
+      : null;
+  // compliance-view.ts renderJudgeChecked and the card lines: re-grade pairs, read met or not met on both sides.
+  const decided = (x: unknown): boolean => x === "met" || x === "not_met";
+  type Pair = { judge?: unknown; person?: unknown; obligationKey?: unknown };
+  const pairCell = /^pairs:([a-z_]+):([a-z_]+)$/u.exec(how);
+  if (pairCell !== null)
+    return Array.isArray(v)
+      ? (v as Pair[])
+          .filter((p) => p.judge === pairCell[1] && p.person === pairCell[2])
+          .length.toLocaleString()
+      : null;
+  const ofCard = /^pairs(compared|agreed):(.+)$/u.exec(how);
+  if (ofCard !== null) {
+    if (!Array.isArray(v)) return null;
+    const compared = (v as Pair[]).filter(
+      (p) =>
+        p.obligationKey === ofCard[2] && decided(p.judge) && decided(p.person),
+    );
+    return (
+      ofCard[1] === "agreed"
+        ? compared.filter((p) => p.judge === p.person)
+        : compared
+    ).length.toLocaleString();
+  }
+  if (how === "pairsunread") {
+    if (!isObj(v) || !Array.isArray(v["pairs"])) return null;
+    const pairs = v["pairs"] as Pair[];
+    const compared = pairs.filter(
+      (p) => decided(p.judge) && decided(p.person),
+    ).length;
+    // Pairs read but not comparable; refused pairs are said apart.
+    return (pairs.length - compared).toLocaleString();
+  }
+  // compliance-view.ts decorateCalendar (#943): a card obligation's sessions on the calendar day the figure
+  // sits in, the day's sessions being the cases its activity count cites (each a disclosed `case` record).
+  const notEvaluable = /^obne:(.+)$/u.exec(how);
+  if (notEvaluable !== null) {
+    const obligation = (
+      (inputs?.model as { obligations?: ObligationModel[] } | undefined)
+        ?.obligations ?? []
+    ).find((o) => o.key === notEvaluable[1]);
+    if (!Array.isArray(v) || obligation === undefined) return null;
+    return obligationSessionCounts(
+      v as Session[],
+      obligation,
+    ).notEvaluable.toLocaleString();
+  }
+  const dayMark =
+    /^daymark:(.+):(met|not_met|unverified|not_evaluable|out_of_scope)$/u.exec(
+      how,
+    );
+  if (dayMark !== null) {
+    // The day's section in the mark's own calendar (a tile's mark), or the
+    // section the day's list is in; the cases its activity lane cites.
+    const section =
+      el?.closest("section[data-day-section]") ??
+      el
+        ?.closest("figure.cv-view")
+        ?.querySelector(
+          `section[data-day-section="${el?.closest("td[data-day]")?.getAttribute("data-day") ?? ""}"]`,
+        );
+    // The activity lane by its checked role, as the calendar was drawn.
+    const figure = section?.closest<HTMLElement>("figure.cv-view");
+    const role =
+      figure == null
+        ? undefined
+        : calendarOf(figure)?.lanes.find((l) => l.role === "activity")?.id;
+    const activity = [...(section?.querySelectorAll("[data-lane]") ?? [])].find(
+      (n) => n.getAttribute("data-lane") === role,
+    );
+    const cites = [
+      ...(activity?.querySelectorAll("[data-cites]") ?? []),
+    ].flatMap((n) => n.getAttribute("data-cites")?.split(" ") ?? []);
+    const disclosures = (
+      inputs?.bundle as { disclosures?: Record<string, unknown> } | undefined
+    )?.disclosures;
+    const cases = new Set(
+      cites.flatMap((id) => {
+        const header = pointer(disclosures, `/${id}/agent_input`);
+        return isObj(header) &&
+          header["record_type"] === "case" &&
+          isObj(header["statement"]) &&
+          typeof header["statement"]["case"] === "string"
+          ? [header["statement"]["case"]]
+          : [];
+      }),
+    );
+    const obligation = (
+      (inputs?.model as { obligations?: ObligationModel[] } | undefined)
+        ?.obligations ?? []
+    ).find((o) => o.key === dayMark[1]);
+    if (!Array.isArray(v) || obligation === undefined) return null;
+    const n = obligationSessionCounts(
+      (v as Session[]).filter((s) => cases.has(s.conversationId)),
+      obligation,
+    );
+    return (
+      dayMark[2] === "met"
+        ? n.met
+        : dayMark[2] === "not_met"
+          ? n.notMet
+          : dayMark[2] === "unverified"
+            ? n.unverified
+            : dayMark[2] === "out_of_scope"
+              ? n.outOfScope
+              : n.notEvaluable
+    ).toLocaleString();
+  }
   if (how === "rowcount")
     return Array.isArray(v)
       ? v
@@ -560,6 +684,9 @@ export function deriveReport(
   switch (how) {
     case "text":
       return typeof v === "string" || typeof v === "number" ? String(v) : null;
+    case "shortlabel":
+      // compliance-view.ts shortLabel.
+      return typeof v === "string" ? v.split(SHORT_LABEL_CUT)[0]!.trim() : null;
     case "firstword":
       return typeof v === "string" ? (v.split(" ")[0] ?? "") : null;
     case "restwords":

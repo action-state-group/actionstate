@@ -90,9 +90,15 @@ import { claimReasons } from "./claim-reasons.js";
 import { ChartRefusal, checkChart, type ChartDataset } from "./chart-spec.js";
 import { renderChart, renderChartRefused, renderCharts } from "./chart-view.js";
 import { checkView, isView } from "./report-view.js";
-import { renderView, settleCaseLinks } from "./report-view-render.js";
+import {
+  CHARTS_PLACED_EVENT,
+  type ChartsPlaced,
+  renderView,
+  settleCaseLinks,
+} from "./report-view-render.js";
 import {
   citesOneContract,
+  pairedCalibration,
   renderContractReport,
   type ContractReportInput,
 } from "./contract-report.js";
@@ -3665,6 +3671,8 @@ interface ResultCardModel<Card> {
   readonly card: Card;
   readonly bundle: unknown;
   readonly verification: BundleVerificationResult;
+  /** The verified Result document (`resultDocument`), for its own `x-` statements (#943). */
+  readonly document?: unknown;
 }
 
 const resultOutcomeReportModule: PresentationModule<
@@ -3713,18 +3721,22 @@ const resultComplianceModule: PresentationModule<
   canRender: async (context) =>
     readCompliancePresentation(context.bundle) !== undefined &&
     (await isResultRoot(context)),
-  buildModel: async (context) => ({
-    result: defined(
+  buildModel: async (context) => {
+    const result = defined(
       await resultRootOf(context),
       BUILTIN_MANIFEST_RESULT_COMPLIANCE.id,
-    ),
-    card: defined(
-      readCompliancePresentation(context.bundle),
-      BUILTIN_MANIFEST_RESULT_COMPLIANCE.id,
-    ),
-    bundle: context.bundle,
-    verification: withStrict(context),
-  }),
+    );
+    return {
+      result,
+      card: defined(
+        readCompliancePresentation(context.bundle),
+        BUILTIN_MANIFEST_RESULT_COMPLIANCE.id,
+      ),
+      bundle: context.bundle,
+      verification: withStrict(context),
+      document: resultDocument(context, result),
+    };
+  },
   render: async (model, host) => {
     // The card draws its own frame inside the page.
     host.setChromeClass(COMPLIANCE_CHROME);
@@ -3741,6 +3753,8 @@ const resultComplianceModule: PresentationModule<
       (host as WordedHost).caseDays,
       (host as WordedHost).coreCalendar === true,
       (host as WordedHost).coreDating,
+
+      model.document,
     );
   },
 };
@@ -3760,6 +3774,8 @@ export const CONTRACT_REPORT_MANIFEST: PresentationManifest = Object.freeze({
 
 interface ContractReportModel {
   readonly result: ResultRoot;
+  /** The verified Result document (`resultDocument`), for its own `x-` statements (#943). */
+  readonly document?: unknown;
   /** The grouping the bundle's sealed data supports (`generic` with none), or none when the claims do not fit the card: the generic Result page. */
   readonly input?: ContractReportInput;
   /** A grouping was supported, but the claims do not fit its card (see `claimsFitCard`). */
@@ -3814,7 +3830,12 @@ function claimsFitCard(
   result: ResultRoot,
   grouping: ContractReportInput["grouping"],
 ): boolean {
-  if (new Set(result.claims.map((c) => c.contractRef)).size > 1) return false;
+  // The EU card draws a calibration claim of its own contract in its
+  // human-check section (#943); every other claim must fit a row.
+  const beside =
+    grouping === "groups" ? pairedCalibration(result) : new Set<unknown>();
+  const claims = result.claims.filter((c) => !beside.has(c));
+  if (new Set(claims.map((c) => c.contractRef)).size > 1) return false;
   const placed =
     grouping === "lines"
       ? new Set(
@@ -3824,7 +3845,7 @@ function claimsFitCard(
         )
       : undefined;
   const seen = new Set<string>();
-  for (const claim of result.claims) {
+  for (const claim of claims) {
     if (claim.type !== REQUIREMENT_CLAIM) return false;
     const sep = claim.id.indexOf("::");
     if (sep <= 0) return false;
@@ -3876,6 +3897,7 @@ const contractReportModule: PresentationModule<ContractReportModel> = {
         : {}),
       bundle: context.bundle,
       verification: withStrict(context),
+      document: resultDocument(context, result),
     };
   },
   render: async (model, host) => {
@@ -3908,6 +3930,8 @@ const contractReportModule: PresentationModule<ContractReportModel> = {
       (host as WordedHost).caseDays,
       (host as WordedHost).coreCalendar === true,
       (host as WordedHost).coreDating,
+
+      model.document,
     );
   },
 };
@@ -4461,6 +4485,44 @@ function citesCheckedSigners(
 
 const OUTCOME_CHROME = "oi";
 const COMPLIANCE_CHROME = "cc";
+
+/**
+ * An EU obligations page (#943) draws the core's charts last, after its
+ * human checks: its card leaves one `[data-charts-slot]` in L1, and the core
+ * moves its charts there and tells the slot, which adds its own marks to the
+ * calendar's day cells. No other card leaves a slot, so every other page
+ * keeps its charts at the head of L1; a slot with no charts to hold is removed.
+ */
+function placeChartsInSlot(
+  L1: HTMLElement,
+  charts: HTMLElement | undefined,
+  context: VerifiedBundleContext,
+): void {
+  const slot = L1.querySelector<HTMLElement>("[data-charts-slot]");
+  if (slot === null) return;
+  if (charts === undefined || charts.parentElement === null) {
+    slot.remove();
+    return;
+  }
+  slot.append(charts);
+  // Each disclosed `case` record's case: what a calendar's activity count
+  // cites on a case-set page (evidencebook-skills run_case_set.py).
+  const caseOf = new Map<string, string>();
+  for (const record of context.records) {
+    const header = disclosureOf(context, record.capsule_id, "agent_input");
+    if (header.state !== "disclosed") continue;
+    const payload = header.payload as Record<string, unknown> | null;
+    const statement = payload?.["statement"] as Record<string, unknown> | null;
+    if (
+      payload?.["record_type"] === "case" &&
+      typeof statement?.["case"] === "string"
+    )
+      caseOf.set(record.capsule_id, statement["case"]);
+  }
+  slot.dispatchEvent(
+    new CustomEvent<ChartsPlaced>(CHARTS_PLACED_EVENT, { detail: { caseOf } }),
+  );
+}
 
 function presentationServices(
   context: VerifiedBundleContext,
@@ -5559,7 +5621,8 @@ async function renderVerifiedContext(
       result === undefined && !charted
         ? undefined
         : await contractReportWords(grouping, options.wording, {
-            singleContract: result !== undefined && citesOneContract(result),
+            singleContract:
+              result !== undefined && citesOneContract(result, grouping),
           });
     if (result !== undefined)
       strip = await coreStripModel(
@@ -6095,6 +6158,7 @@ async function renderVerifiedContext(
         host,
         presentationServices(context),
       );
+      placeChartsInSlot(host.L1, chartsNode, context);
       splitOpening();
       assertFrameIntact();
     } catch {

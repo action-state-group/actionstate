@@ -414,6 +414,12 @@ export const KNOWN: Record<string, string> = {
   // #691 item 5: opening every step of the ruled deal shows each step's sealed-words box and record line, as v14 does; the ruled
   // dispute's open page runs a little over 15 phone screens (15.3 measured).
   "R1 ruled dispute|393|V4-screens:open": "#691 item 5",
+  // #943: the EU page draws the design's six blocks (header pins, two
+  // reports, tiles, one card per decided obligation, the judge checked by
+  // people, the calendar) above the tests each card drills into; with every
+  // toggle open the two-session page runs about 18 phone screens (17.8
+  // measured). Kept for the coordinator's and Sherlock2's design review.
+  "C eu-groups|393|V4-screens:open": "#943",
   "H card-yours-sample|393|V8-private-not-local-named:f Nov 27, 2026, 03:12 UTC":
     "#556 step 4 (H History)",
   "H card-yours-sample|393|V8-private-not-local-named:d Oct 20, 2026, 10:00 UTC":

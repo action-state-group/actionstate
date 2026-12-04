@@ -89,19 +89,32 @@ const isObj = (v: unknown): v is Record<string, unknown> =>
  */
 const claimAt = new WeakMap<object, string>();
 
-/** Registers the claims of `claims` (parsed from the bundle's root Result) by their id. */
+/**
+ * Registers the claims of `claims` (parsed from the bundle's root Result) by their id. The claims list is where
+ * `resultDocument` (chart-dataset.ts) reads the document: the root's disclosed member (`root.member`, by default
+ * `agent_input`) itself, or, for a book-form Result such as a case set's, that member's `statement` (#950).
+ */
 export function registerClaims(
   claims: readonly { readonly id: string }[],
   bundle: unknown,
+  root: {
+    readonly capsuleId?: string;
+    readonly member?: string;
+    readonly form?: "payload" | "book";
+  } = {},
 ): void {
-  if (!isObj(bundle) || typeof bundle["root"] !== "string") return;
-  const root = bundle["root"];
+  if (!isObj(bundle)) return;
+  const id = root.capsuleId ?? bundle["root"];
+  if (typeof id !== "string") return;
+  const member = root.member ?? "agent_input";
+  const book = root.form === "book";
   const disclosures = bundle["disclosures"];
-  const doc = isObj(disclosures) ? disclosures[root] : undefined;
-  const input = isObj(doc) ? doc["agent_input"] : undefined;
-  const raw = isObj(input) ? input["claims"] : undefined;
+  const doc = isObj(disclosures) ? disclosures[id] : undefined;
+  const input = isObj(doc) ? doc[member] : undefined;
+  const document = book && isObj(input) ? input["statement"] : input;
+  const raw = isObj(document) ? document["claims"] : undefined;
   if (!Array.isArray(raw)) return;
-  const base = `/disclosures/${seg(root)}/agent_input/claims`;
+  const base = `/disclosures/${seg(id)}/${seg(member)}${book ? "/statement" : ""}/claims`;
   const index = new Map<string, number>();
   raw.forEach((c, i) => {
     if (isObj(c) && typeof c["id"] === "string" && !index.has(c["id"]))

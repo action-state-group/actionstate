@@ -272,9 +272,47 @@ export function totalsCaveats(
   };
 }
 
-/** Every claim cites the same `contract_ref` (contract-report/v1 section 3: only then do `row.*` and `group.*` apply). */
-export function citesOneContract(result: ResultRoot): boolean {
-  return new Set(result.claims.map((claim) => claim.contractRef)).size <= 1;
+/**
+ * The calibration claims a producer seals beside the requirement claims of
+ * one contract (evidencebook-skills calibration_claims.py): `type:
+ * "calibration"` under `<contract stem>-calibration@1`, the requirement
+ * contract's own calibration, drawn in the human-check section (#943).
+ */
+export function pairedCalibration(
+  result: ResultRoot,
+): ReadonlySet<ResultRoot["claims"][number]> {
+  const refs = new Set(
+    result.claims
+      .filter((c) => c.type !== "calibration")
+      .map((c) => c.contractRef),
+  );
+  if (refs.size !== 1) return new Set();
+  const ref = [...refs][0]!;
+  const at = ref.lastIndexOf("@");
+  if (at <= 0) return new Set();
+  const calibration = `${ref.slice(0, at)}-calibration@1`;
+  return new Set(
+    result.claims.filter(
+      (c) => c.type === "calibration" && c.contractRef === calibration,
+    ),
+  );
+}
+
+/**
+ * Every claim cites the same `contract_ref` (contract-report/v1 section 3:
+ * only then do `row.*` and `group.*` apply). On the EU card a calibration
+ * claim of that contract (`pairedCalibration`) is not another contract.
+ */
+export function citesOneContract(
+  result: ResultRoot,
+  grouping?: ContractReportInput["grouping"],
+): boolean {
+  const beside = grouping === "groups" ? pairedCalibration(result) : new Set();
+  return (
+    new Set(
+      result.claims.filter((c) => !beside.has(c)).map((c) => c.contractRef),
+    ).size <= 1
+  );
 }
 
 /**
@@ -300,6 +338,8 @@ export async function renderContractReport(
   coreCalendar = false,
   /** The dating note the core drew under that calendar (#942). */
   coreDating?: string,
+  /** The verified Result document, for its own `x-` statements (#943). */
+  resultDoc?: unknown,
 ): Promise<void> {
   // This render's own Result root: the page's case days belong to this
   // render, never to the root a context caches for every render of it.
@@ -310,11 +350,11 @@ export async function renderContractReport(
   // The card's own words carry their keys (#533); the core strip is handed plain ones.
   const w = markWords(
     await contractReportWords(input.grouping, wording, {
-      singleContract: citesOneContract(result),
+      singleContract: citesOneContract(result, input.grouping),
     }),
   );
   // Each claim's place in the bundle, so a value the card reads from one names its source (#533).
-  registerClaims(result.claims, bundle);
+  registerClaims(result.claims, bundle, result);
   const frame = FRAMES[input.grouping];
   // One frame per host region, so the frame's scoped stylesheet applies in
   // each; the stylesheet itself is written once, in L0. A bare element (an
@@ -486,6 +526,7 @@ export async function renderContractReport(
       trust,
       coreCalendar,
       coreDating,
+      resultDoc,
     );
   else
     await drawGeneric(
