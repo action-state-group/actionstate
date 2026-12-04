@@ -1,6 +1,9 @@
 """scripts/calendar_rows.py: the rows a report's calendar reads and the plan that selects them (#747)."""
+import os
 import pathlib
+import shutil
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
@@ -42,11 +45,11 @@ class DayRows(unittest.TestCase):
 
 
 class DatasetPlan(unittest.TestCase):
-    def test_the_window_is_exactly_the_reports_days_over_the_two_record_types(self):
+    def test_the_window_is_exactly_the_reports_days_over_the_three_record_types(self):
         plan = calendar_rows.dataset_plan("book-1", 7, "2026-10-05", "2026-10-07", "pack@1", "pack-a")
         population, window, pack = plan["nodes"]
         self.assertEqual(population["params"], {"book_id": "book-1", "through_seq": 7,
-                                                "record_types": ["case", "daily_run"]})
+                                                "record_types": ["case", "daily_run", "adjudication"]})
         self.assertEqual(window["params"], {"field": "event_time_claim", "from": "2026-10-05", "to": "2026-10-07"})
         self.assertEqual(window["inputs"], [{"by": "node", "node_id": "population"}])
         self.assertEqual(pack["params"], {"where": [{"field": "statement.pack", "equal": "pack-a"}]})
@@ -85,6 +88,85 @@ class AppendRows(unittest.TestCase):
         self.assertEqual(calls[1][:4], ("book", "record", "append", "case"))
         self.assertIn("--case-id", calls[1])
         self.assertEqual(calls[0][calls[0].index("--pack") + 1], "pack-a")
+
+
+
+class PlanBook(unittest.TestCase):
+    """The book the dataset plan reads (#862): the current window, through the highest seq of the rows in it."""
+
+    def test_a_windowed_store_reads_its_current_window(self):
+        appended = [{"book_id": "b/2026-12", "seq": 4}, {"book_id": "b/2026-12", "seq": 9}]
+        self.assertEqual(calendar_rows.plan_book("b/2026-12", appended), ("b/2026-12", 9, 0))
+
+    def test_a_row_held_in_an_earlier_window_is_counted_never_mixed_into_through_seq(self):
+        appended = [{"book_id": "b/2026-11", "seq": 50}, {"book_id": "b/2026-12", "seq": 3}]
+        self.assertEqual(calendar_rows.plan_book("b/2026-12", appended), ("b/2026-12", 3, 1))
+
+    def test_no_row_in_the_current_window_gives_no_book(self):
+        self.assertEqual(calendar_rows.plan_book("b/2026-12", [{"book_id": "b/2026-11", "seq": 5}]), (None, None, 1))
+
+    def test_a_store_without_windows_reads_its_one_book(self):
+        self.assertEqual(calendar_rows.plan_book(None, [{"book_id": "b", "seq": 2}, {"book_id": "b", "seq": 7}]),
+                         ("b", 7, 0))
+
+    def test_a_store_without_windows_whose_rows_name_two_books_stops(self):
+        with self.assertRaises(calendar_rows.capsulectl_calls.EvidenceUnavailable):
+            calendar_rows.plan_book(None, [{"book_id": "a", "seq": 1}, {"book_id": "b", "seq": 2}])
+
+
+class CapsulectlProbes(unittest.TestCase):
+    """current_book and appends_adjudications against a stand-in capsulectl that answers as told."""
+
+    def ctl(self, code, stdout="", stderr=""):
+        folder = pathlib.Path(tempfile.mkdtemp(prefix="calendar-rows-test-"))
+        self.addCleanup(shutil.rmtree, folder, True)
+        script = folder / "capsulectl"
+        script.write_text(f"#!/bin/sh\nprintf '%s' {shell_quote(stdout)}\nprintf '%s' {shell_quote(stderr)} >&2\nexit {code}\n")
+        os.chmod(script, 0o755)
+        return str(script)
+
+    def test_current_book_is_the_newest_window(self):
+        listed = '{"windows":[{"log_id":"b/2026-11"},{"log_id":"b/2026-12"}]}'
+        self.assertEqual(calendar_rows.current_book(self.ctl(0, listed), "p"), "b/2026-12")
+
+    def test_a_store_not_split_by_window_has_no_current_window(self):
+        self.assertIsNone(calendar_rows.current_book(
+            self.ctl(2, stderr="this profile's book store is not split by window: `book window init` creates one"), "p"))
+
+    def test_any_other_window_list_failure_or_reply_stops_the_run(self):
+        for ctl in (self.ctl(1, stderr="store locked"), self.ctl(0, "not json"), self.ctl(0, '{"windows":[]}'),
+                    self.ctl(0, '{"windows":[{"log_id":null}]}'), self.ctl(0, '{"windows":[{"log_id":""}]}')):
+            with self.assertRaises(calendar_rows.capsulectl_calls.EvidenceUnavailable):
+                calendar_rows.current_book(ctl, "p")
+
+    def test_the_kind_is_read_from_the_flag_list_not_a_parents_description(self):
+        own = "Usage:\n  capsulectl book record append adjudication [flags]\n\nFlags:\n      --rating-capsule-id string   The rating\n"
+        parent = ("Available Commands:\n  adjudication  Append an adjudication row: ... in the rating --rating-capsule-id "
+                  "this book holds\n  case  Append a case row\n")
+        self.assertTrue(calendar_rows.appends_adjudications(self.ctl(0, own)))
+        self.assertFalse(calendar_rows.appends_adjudications(self.ctl(0, parent)))
+
+    def test_a_probe_that_fails_stops_the_run(self):
+        with self.assertRaises(calendar_rows.capsulectl_calls.EvidenceUnavailable):
+            calendar_rows.appends_adjudications(self.ctl(1, stderr="plugin capsulectl-book failed to load"))
+
+
+def shell_quote(text):
+    """`text` as one single-quoted shell word."""
+    return "'" + text.replace("'", "'\\''") + "'"
+
+
+class AdjudicationAppend(unittest.TestCase):
+    def test_the_row_names_the_report_and_rating_and_passes_no_agreement(self):
+        calls = []
+        def run(capsulectl, *args):
+            calls.append(args)
+            return {"book_id": "b", "seq": 1}
+        calendar_rows.append_rows(run, "ctl", "p", [(calendar_rows.ADJUDICATION, "2026-12-01T09:30:00Z",
+                                                     {"report_digest": "r" * 64, "rating_capsule_id": "g" * 64})], "pk")
+        self.assertEqual(calls, [("book", "record", "append", "adjudication", "--at", "2026-12-01T09:30:00Z",
+                                  "--report-digest", "r" * 64, "--rating-capsule-id", "g" * 64, "--pack", "pk",
+                                  "--profile", "p")])
 
 
 if __name__ == "__main__":

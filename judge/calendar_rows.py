@@ -5,14 +5,16 @@ capsule-viewer's calendar draws from the sealed dataset of the Result: one `dail
 for every day the daily run evaluated (a day with none is drawn "not run", never zero) and
 one `case` row per judged case, both dated by `event_time_claim`
 (capsule-viewer docs/design/report-views.md section 1 and chart-spec.md "Runs and not run";
-reader: evidencebook report/charts.go:18,177-245). Nothing else writes them, so this module
-does:
+reader: evidencebook report/charts.go:18,177-245), and one `adjudication` row per person's blind
+re-grade of a judged report, dated by the rating's `rated_at` (the calendar's `◆ {n} recorded`,
+report-views.md "Calendar cells, timeline and co-failure"; evidencebook-skills#862). Nothing else
+writes them, so this module does:
 
     day_rows(day_result)              -> [("daily_run", at, statement), ("case", at, statement), ...]
     dataset_plan(...)                 -> the Plan IR v0 `book result build --plan` runs over the book
 
 and `append_rows` seals the rows through `capsulectl book record append` (evidencebook#1217).
-The row shapes are the viewer note's; the plan is a population over the two record types and
+The row shapes are the viewer note's; the plan is a population over the three record types and
 a window over `event_time_claim` that is exactly the report's days, so the viewer's "not run"
 covers the days inside the window and never the days after an open period.
 """
@@ -20,6 +22,7 @@ import argparse
 import datetime
 import json
 import pathlib
+import re
 import subprocess
 import sys
 
@@ -28,8 +31,9 @@ import chart_views
 
 DAILY_RUN = "daily_run"
 CASE = "case"
+ADJUDICATION = "adjudication"
 WINDOW_FIELD = "event_time_claim"
-PLAN_RECORD_TYPES = [CASE, DAILY_RUN]
+PLAN_RECORD_TYPES = [CASE, DAILY_RUN, ADJUDICATION]
 
 
 def day_end(day):
@@ -102,10 +106,66 @@ def append_rows(run, capsulectl, profile, rows, pack):
     for record_type, at, statement in rows:
         if record_type == DAILY_RUN:
             args = ["daily-run", "--at", at, "--judgment", statement["judgment"], "--pack", pack]
+        elif record_type == ADJUDICATION:
+            # No agreement is passed: capsulectl reads both capsules and seals it (evidencebook#1283).
+            args = ["adjudication", "--at", at, "--report-digest", statement["report_digest"],
+                    "--rating-capsule-id", statement["rating_capsule_id"], "--pack", pack]
         else:
             args = ["case", "--at", at, "--case-id", statement["case"], "--verdict", statement["verdict"], "--pack", pack]
         last = run(capsulectl, "book", "record", "append", *args, "--profile", profile)
     return last
+
+
+def appends_adjudications(capsulectl):
+    """Whether this capsulectl has `book record append adjudication` (evidencebook#1283). One without it
+    prints the parent's help for `adjudication --help` and exits 0 (capsulectl-book 36ce461), so the
+    probe looks for the kind's own flag in the help's flag list: a parent's help that lists the kind
+    names the flag only inside the kind's one-line description. A probe that fails (a plugin that does
+    not load, say) stops the run (EvidenceUnavailable): it is never read as an older capsulectl."""
+    probe = subprocess.run([capsulectl, "book", "record", "append", "adjudication", "--help"],
+                           capture_output=True, text=True)
+    if probe.returncode != 0:
+        raise capsulectl_calls.EvidenceUnavailable(
+            f"capsulectl book record append adjudication --help exited {probe.returncode}: {probe.stderr.strip()}")
+    return re.search(r"^\s+--rating-capsule-id\s", probe.stdout, re.M) is not None
+
+
+def current_book(capsulectl, profile):
+    """The book `book result build` writes into and a dataset plan must read (evidencebook
+    capsulectl/internal/book/resultplan.go): the profile's newest window (`book window list` lists
+    them oldest first), or None for a store not split by window, which has one book. Any other
+    failure stops the run (EvidenceUnavailable), as scripts/run_weekly.py `windowed` does."""
+    proc = subprocess.run([capsulectl, "book", "window", "list", "--profile", profile], capture_output=True, text=True)
+    if proc.returncode != 0:
+        if "not split by window" in proc.stderr + proc.stdout:
+            return None
+        raise capsulectl_calls.EvidenceUnavailable(
+            f"capsulectl book window list exited {proc.returncode}: {proc.stderr.strip()}")
+    try:
+        book = json.loads(proc.stdout)["windows"][-1]["log_id"]
+    except (ValueError, KeyError, IndexError, TypeError) as e:
+        raise capsulectl_calls.EvidenceUnavailable(f"capsulectl book window list printed no newest window: {e}") from e
+    if not isinstance(book, str) or not book:
+        raise capsulectl_calls.EvidenceUnavailable(f"capsulectl book window list names its newest window {book!r}")
+    return book
+
+
+def plan_book(current, appended):
+    """(book_id, through_seq, held elsewhere) for the dataset plan, given `current` (current_book) and the
+    rows `appended` (each append's printed result): through_seq is the highest seq of the rows in that book,
+    or in the one book a store not split by window has. A repeated row is returned where it was first
+    sealed, which can be an earlier window (evidencebook capsulectl/internal/book/record.go heldRow): such
+    rows are counted, never mixed into through_seq, since a plan reads one book. book_id is None when no row
+    is in that book."""
+    book = current
+    if book is None:
+        books = {a["book_id"] for a in appended}
+        if len(books) > 1:
+            raise capsulectl_calls.EvidenceUnavailable(
+                f"the calendar rows were appended to {len(books)} books of a store with no window")
+        book = next(iter(books), None)
+    here = [a["seq"] for a in appended if a["book_id"] == book]
+    return (book if here else None), (max(here) if here else None), len(appended) - len(here)
 
 
 def calendar_decl(spec_path):

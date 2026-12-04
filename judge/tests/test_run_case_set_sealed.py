@@ -15,6 +15,7 @@ import base64
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -83,13 +84,28 @@ class RegradesSealed(unittest.TestCase):
     def json(self, *argv):
         return json.loads(self.sh(*argv))
 
-    def run_eu(self, out):
+    def run_eu(self, out, period=("2025-11-03", "2025-11-09"), ctl=None):
         log = self.json(sys.executable, str(ROOT / "scripts" / "run_case_set.py"), "--profile", "t", "--spec", str(EU),
-                        "--capsulectl", self.ctl, "--date", "2026-12-03", "--generated-at", "2026-12-03T00:00:00Z",
-                        "--holder-checkpoint-key", self.checkpoint_key, "--from", "2025-11-03", "--to", "2025-11-09",
+                        "--capsulectl", ctl or self.ctl, "--date", "2026-12-03", "--generated-at", "2026-12-03T00:00:00Z",
+                        "--holder-checkpoint-key", self.checkpoint_key, "--from", period[0], "--to", period[1],
                         "--seal", "--out", out)
         self.assertEqual(log["report_build"]["verdict"], "VALID", log)
         return log
+
+    def judged_reports(self, period):
+        """[(capsule id, body)] of the judged clause reports on the shelf that decided met or not_met."""
+        from case_shelf import read_shelf  # noqa: E402
+        saved, cwd = {k: os.environ.get(k) for k in ("HOME", "XDG_CONFIG_HOME")}, os.getcwd()
+        os.environ.update(HOME=self.env["HOME"], XDG_CONFIG_HOME=self.env["XDG_CONFIG_HOME"])
+        os.chdir(self.tmp)
+        try:
+            _, shelf = read_shelf(self.ctl, "t", "all", "none", period)
+        finally:
+            os.chdir(cwd)
+            for k, v in saved.items():
+                os.environ.pop(k) if v is None else os.environ.__setitem__(k, v)
+        return sorted((cid, body) for case in shelf for cid, body in case.bodies
+                      if is_clause_report(body) and body.get("judge_pin_digest") and body.get("verdict") in ("met", "not_met"))
 
     def publish_own(self, record):
         request = self.tmp / f"own-{len(list(self.tmp.glob('own-*')))}.json"
@@ -106,18 +122,7 @@ class RegradesSealed(unittest.TestCase):
         sealed = json.loads((self.tmp / "first" / "work" / "result-sealed.json").read_text())
         self.assertEqual(sealed["x-human-regrades"]["state"], "none")
         # The judged reports of this Result, by capsule id: the case books' own records (shelf reader).
-        from case_shelf import read_shelf  # noqa: E402
-        saved, cwd = {k: os.environ.get(k) for k in ("HOME", "XDG_CONFIG_HOME")}, os.getcwd()
-        os.environ.update(HOME=self.env["HOME"], XDG_CONFIG_HOME=self.env["XDG_CONFIG_HOME"])
-        os.chdir(self.tmp)
-        try:
-            _, shelf = read_shelf(self.ctl, "t", "all", "none", ("2025-11-03", "2025-11-09"))
-        finally:
-            os.chdir(cwd)
-            for k, v in saved.items():
-                os.environ.pop(k) if v is None else os.environ.__setitem__(k, v)
-        judged = sorted((cid, body) for case in shelf for cid, body in case.bodies
-                        if is_clause_report(body) and body.get("judge_pin_digest") and body.get("verdict") in ("met", "not_met"))
+        judged = self.judged_reports(("2025-11-03", "2025-11-09"))
         self.assertTrue(judged, "the mock judge decided at least one judged clause met or not met")
         report_id, report = judged[0]
         verdict = report["verdict"]
@@ -156,6 +161,98 @@ class RegradesSealed(unittest.TestCase):
         self.assertNotIn(other_id, {p["rating"] for p in regrades["pairs"]})
         verified = self.json(self.ctl, "verify", "--profile", "t", "--bundle", "second/work/bundle.json")
         self.assertEqual(verified["verdict"], "VALID")
+
+    def records_of(self, record_type):
+        entries, after = [], 0
+        while True:
+            page = self.json(self.ctl, "cll", "list", "--profile", "t", "--all", "--after", str(after), "--limit", "1000")
+            if not page.get("entries"):
+                return [e for e in entries if e.get("record_type") == record_type]
+            entries += page["entries"]
+            after = page["next_after"]
+
+    def page_text(self, page):
+        """The page as headless Chrome draws it (the viewer draws the calendar in the browser), as
+        tests/quickstart_guide.sh reads it."""
+        chrome = next((c for c in (os.environ.get("CHROME"), "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                                   "google-chrome", "chromium", "chrome") if c and shutil.which(c)), None)
+        self.assertIsNotNone(chrome, "page text: NOT RUN (no Chrome; set CHROME), so this is not a pass")
+        dom = subprocess.run([chrome, "--headless=new", "--use-mock-keychain", "--password-store=basic",
+                              f"--user-data-dir={self.tmp / 'chrome'}", "--disable-gpu", "--window-size=1280,2400",
+                              "--virtual-time-budget=60000", "--dump-dom", f"file://{self.tmp / page}"],
+                             capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=300).stdout
+        body = dom[dom.find("<body"):]
+        return re.sub(r"<script.*?</script>", "", body, flags=re.S)
+
+    def test_the_calendar_counts_the_regrades_of_its_window(self):
+        """#862: a re-grade on a day with a run is `◆ 1` in that day's cell, one on a day with none is counted as
+        unplaced, one outside the window and one whose label is neither met nor not_met get no row, the EU
+        timeline still builds, and a capsulectl without the kind still builds the case calendar."""
+        period = ("2025-11-01", "2025-11-30")  # whole months: the viewer draws month windows
+        self.run_eu("first", period)
+        judged = self.judged_reports(period)
+        self.assertGreaterEqual(len(judged), 4, "the mock judge decided four clauses met or not met")
+        days = {body["period"] for _, body in judged}
+        self.assertEqual(days, {"day:2025-11-03", "day:2025-11-04"}, "the two conversations ran on the 3rd and 4th")
+        flip = {"met": "not_met", "not_met": "met"}
+        ratings = [(judged[0], flip[judged[0][1]["verdict"]], "2025-11-04T15:00:00Z"),  # differs, a day with a run
+                   (judged[1], judged[1][1]["verdict"], "2025-11-20T10:00:00Z"),        # concurs, a day with no run
+                   (judged[2], judged[2][1]["verdict"], "2025-12-02T10:00:00Z"),        # after the window
+                   (judged[3], "not_evaluable", "2025-11-04T16:00:00Z")]                # neither
+        ids = [self.publish_own(human_rating_record(body["case_id"], WEEK, rid, label, "rater-1", at))
+               for (rid, body), label, at in ratings]
+        contract = json.loads(EU.read_text())["contract"]
+        for summary in calibration_summaries([r for r, _, _ in ratings],
+                                             [{"report_id": r[0], "rating": label} for r, label, _ in ratings],
+                                             contract, WEEK, "2025-11-09T23:59:59Z"):
+            self.publish_own(summary)
+
+        # Sherlock2's refusal rule on evidencebook#1285, on this capsulectl: a not_evaluable pair seals nothing.
+        refused = subprocess.run([self.ctl, "book", "record", "append", "adjudication", "--at", ratings[3][2],
+                                  "--report-digest", judged[3][0], "--rating-capsule-id", ids[3], "--pack", "probe",
+                                  "--profile", "t"], capture_output=True, text=True, env=self.env, cwd=self.tmp,
+                                 stdin=subprocess.DEVNULL)
+        self.assertNotEqual(refused.returncode, 0, refused.stdout)
+        self.assertIn("not both met or not_met", refused.stderr + refused.stdout)
+        self.assertEqual(self.records_of("adjudication"), [])
+
+        second = self.run_eu("second", period)
+        self.assertEqual(second["calendar"], "rows appended")
+        self.assertEqual(second["adjudication_rows"], {"left_out": 1, "outside_window": 1, "appended": 2,
+                                                       "already_recorded": 0})
+        self.assertNotIn("warning", second)
+        self.assertEqual(len(self.records_of("adjudication")), 2, "the late and the neither rating have no row")
+        text = self.page_text("second/report.html")
+        cell = re.search(r'data-day="2025-11-04".*?</td>', text, flags=re.S).group(0)
+        self.assertIn('data-adjudications="1"', cell)
+        self.assertIn("◆</span> 1 adjudication recorded", cell)
+        self.assertNotIn("data-adjudications", re.search(r'data-day="2025-11-20".*?</td>', text, flags=re.S).group(0))
+        self.assertIn("1 record is dated on a day that did not run, so it is in no cell", text,
+                      "the re-grade of the 20th, a day with no run, is counted as unplaced")
+        self.assertNotIn("2025-12-02", text, "the late re-grade is not in the dataset")
+        # The EU timeline builds over a dataset with adjudication rows: they carry no statement.phase, so its
+        # close-out lane selects none (evidencebook report/charts.go, capsule-viewer ts/src/chart-spec.ts).
+        self.assertIn('data-view="timeline"', text)
+
+        # A capsulectl-book without the kind (as 36ce461 answers): its help for `adjudication` is the parent's,
+        # and the kind is unknown. The case calendar is still built and run.json says why no row was appended.
+        older = self.tmp / "older-capsulectl"
+        older.write_text(f"""#!/bin/sh
+if [ "$1 $2 $3 $4" = "book record append adjudication" ]; then
+  shift 4
+  case " $* " in *" --help "*) exec "{self.ctl}" book record append --help ;; esac
+  echo 'unknown command "adjudication" for "capsulectl book record append"' >&2
+  exit 2
+fi
+exec "{self.ctl}" "$@"
+""")
+        older.chmod(0o755)
+        third = self.run_eu("third", period, ctl=str(older))
+        self.assertEqual(third["calendar"], "rows appended")
+        self.assertIn("no `book record append adjudication`", third["adjudication_rows"]["skipped"])
+        text = self.page_text("third/report.html")
+        self.assertIn('data-view="calendar"', text)
+        self.assertNotIn("data-adjudications", text, "this calendar selects no re-grade row")
 
 
 if __name__ == "__main__":

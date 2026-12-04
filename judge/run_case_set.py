@@ -33,8 +33,10 @@ them, with a compiled pack contract, through the whole sequence and calls only c
     judged reports, paired by report digest as calibration claims, or that there are none (`x-human-regrades`).
  5. When the pack declares a calendar view and this capsulectl has `book record append`
     (evidencebook#1217), append the days' `daily_run` and `case` rows (scripts/calendar_rows.py's own
-    functions, each case on the UTC day its conversation says it happened) and build the Result over
-    the dataset plan that selects them, so the page draws the calendar. Then `book result build`, `cll checkpoint create`, `disclose --payloads all`, `verify --bundle`
+    functions, each case on the UTC day its conversation says it happened) and, when it has the
+    `adjudication` kind (evidencebook#1283), one row per paired re-grade whose label and verdict are both
+    met or not_met, on the UTC day it was rated (#862), and build the Result over the dataset plan that
+    selects them, so the page draws the calendar. Then `book result build`, `cll checkpoint create`, `disclose --payloads all`, `verify --bundle`
     (must read VALID), the pack's presentation block wired as report.sh does, `book report
     build --holder-checkpoint-key` and `book report coverage` (the third-party check).
 
@@ -72,9 +74,10 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "judges"))
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 import calendar_rows  # noqa: E402
 import calibration_claims  # noqa: E402
+import human_rating  # noqa: E402
 import report_spec  # noqa: E402
 from calibration_summary import URN as CALIBRATION_URN  # noqa: E402
-from capsulectl_calls import (EvidenceUnavailable, case_id_of, list_capsules, payload,  # noqa: E402
+from capsulectl_calls import (EvidenceUnavailable, case_id_of, list_capsules, parse_rfc3339, payload,  # noqa: E402
                               provenance_mode_of, run, seal_request)
 from judge_pin import DEFAULT_JUDGE_TIMEOUT, describe_judge, pin_input as build_pin_input  # noqa: E402
 from result_v0 import CASE_SEPARATOR, _digest_ref, report_title, resolve_contract_ref  # noqa: E402
@@ -554,9 +557,10 @@ def human_regrades(ctl, args, spec, document, report_of, pin, days):
     human ratings in the profile's own book (scripts/run_weekly.py seals them there), cited as calibration
     claims (scripts/calibration_claims.py) where a rating's `case.digest` is a clause report a claim of this
     Result rolls up, so each pairs with that claim (the judge's verdict) by report digest; ratings of other
-    reports are not cited. Appends the claims to `document` and returns the `x-human-regrades` statement: its
+    reports are not cited. Appends the claims to `document` and returns (the `x-human-regrades` statement: its
     state (`none`, `sampled_none_rated`, `rated`), the pairs, the summaries, and how many ratings of this
-    Result's reports no cited summary carries."""
+    Result's reports no cited summary carries; each distinct (report, rating capsule id, rating body) pair,
+    which the calendar's adjudication rows are made from (#862))."""
     # Only what the profile sealed itself (`own_capsule`), never a Capsule published into its book (#858), and
     # in log order, so the week's newest summary stands for it (calibration_records).
     bodies = [(e["capsule_id"], payload(ctl, args.profile, e["capsule_id"])) for e in list_capsules(ctl, args.profile)
@@ -571,6 +575,7 @@ def human_regrades(ctl, args, spec, document, report_of, pin, days):
         calibration_claims.add_calibration_claims(document, records, first, last, cited=set(claim_of))
     added = document["claims"][before:]
     rating_of = {r["capsule_id"]: r for r in records["ratings"]}
+    body_of = dict(bodies)
     pairs, summaries = [], []
     for claim in added:
         digests = [e["digest"] for e in claim["evidence"]]
@@ -583,52 +588,103 @@ def human_regrades(ctl, args, spec, document, report_of, pin, days):
     unpaired = sum(1 for r in records["ratings"] if r["case_digest"] in claim_of and r["capsule_id"] not in paired)
     state = ("rated" if pairs else "rated_awaiting_summary" if unpaired else "sampled_none_rated" if added
              else "none")
-    return {"state": state, "searched": {"log": log_id, "scope": "the newest window of this log that the book holds"},
-            "pairs": sorted(pairs, key=lambda p: (p["claim"], p["rating"])),
-            "summaries": summaries, "unpaired_ratings": unpaired,
-            "note": {"none": "No blind re-grade of this Result's judged reports is in the searched window.",
-                     "sampled_none_rated": "A week's re-grades were summarized; none is of this Result's judged "
-                                           "reports in the searched window.",
-                     "rated_awaiting_summary": "Re-grades of this Result's judged reports are in the searched window, "
-                                               "but no calibration summary of their week carries them yet.",
-                     "rated": "Each pair is a judged claim and a person's blind re-grade of the report it rests on."}[state]}
+    statement = {"state": state, "searched": {"log": log_id, "scope": "the newest window of this log that the book holds"},
+                 "pairs": sorted(pairs, key=lambda p: (p["claim"], p["rating"])),
+                 "summaries": summaries, "unpaired_ratings": unpaired,
+                 "note": {"none": "No blind re-grade of this Result's judged reports is in the searched window.",
+                          "sampled_none_rated": "A week's re-grades were summarized; none is of this Result's judged "
+                                                "reports in the searched window.",
+                          "rated_awaiting_summary": "Re-grades of this Result's judged reports are in the searched window, "
+                                                    "but no calibration summary of their week carries them yet.",
+                          "rated": "Each pair is a judged claim and a person's blind re-grade of the report it rests on."}[state]}
+    return statement, [(report, rating, body_of[rating]) for report, rating in sorted({(p["report"], p["rating"]) for p in pairs})]
 
 
-def calendar(ctl, args, spec, document, days, work, set_id):
+def adjudication_rows(pairs, verdict_of, first_day, last_day):
+    """The calendar's `adjudication` rows of the paired re-grades (#862) and what was left out: one row per
+    (report, rating capsule id, rating body) of `pairs` (human_regrades), dated by the rating's rated_at, with
+    no agreement (capsulectl works it out from the two capsules, evidencebook#1283). A pair has a row only
+    when the rating's label and the judged report's verdict (`verdict_of`: judged report capsule id -> its
+    verdict; a recomputed report is not a judge's output and has none) are both met or not_met, the pairs
+    scripts/human_rating.py counted_cases counts and the only ones `book record append adjudication` seals:
+    any other is neither agreement nor disagreement (`left_out`). A rating whose rated_at falls on a UTC day
+    outside [first_day, last_day] is not in this calendar's window and is not appended (`outside_window`)."""
+    rows, counts = [], {"left_out": 0, "outside_window": 0}
+    for report, rating, body in pairs:
+        if body.get("label") not in human_rating.COUNTED or verdict_of.get(report) not in human_rating.COUNTED:
+            counts["left_out"] += 1
+            continue
+        at = body.get("rated_at")
+        try:
+            when = parse_rfc3339(at)
+            if when.tzinfo is None:  # RFC 3339 always states an offset; a bare time would be read as local
+                raise ValueError("no UTC offset")
+            day = when.astimezone(datetime.timezone.utc).date()
+        except (AttributeError, ValueError, OverflowError) as e:  # OverflowError: a time UTC cannot hold
+            raise EvidenceUnavailable(f"the rating {rating} states no RFC 3339 rated_at ({at!r}), so its re-grade "
+                                      "cannot be put on the calendar") from e
+        if not first_day <= day.isoformat() <= last_day:
+            counts["outside_window"] += 1
+            continue
+        rows.append((calendar_rows.ADJUDICATION, at, {"report_digest": report, "rating_capsule_id": rating}))
+    return rows, counts
+
+
+def calendar(ctl, args, spec, claims, days, work, set_id, regrades, verdict_of):
     """The calendar's rows and the dataset plan the Result is built over (scripts/calendar_rows.py's own
     functions): each case's rows are dated by the day its conversation says, so the calendar shows the days
-    the cases happened on and "not run" between them. Returns the plan's path, or None when the pack
-    declares no calendar view or this capsulectl cannot append rows (the page is then built without one)."""
+    the cases happened on and "not run" between them, and each countable re-grade of a judged report in the
+    window (`regrades`, from human_regrades; adjudication_rows) is a row on the day it was rated (#862).
+    `claims` are the case claims only: a calibration claim names no case, so it never enters the per-day rows.
+    Returns (the plan's path, or None when the pack declares no calendar view, this capsulectl cannot append
+    rows, or a row is held in another book than the one the plan reads, and the page is then built without
+    one; what run.json's `calendar` says; its `adjudication_rows`)."""
     decl = calendar_rows.calendar_decl(args.spec)
     if decl is None:
-        return None
+        return None, "none (no calendar view declared)", None
     probe = subprocess.run([ctl, "book", "record", "append", "--help"], capture_output=True, text=True)
     if probe.returncode != 0:
-        return None
+        return None, "none (no `book record append`)", None
     _, good = decl
     contract_ref = spec.get("contract_ref") or spec["contract"]
     by_day = {}
-    for claim in document["claims"]:
+    for claim in claims:
         by_day.setdefault(days[claim["id"].split(CASE_SEPARATOR)[0]], []).append(claim)
-    rows = [(kind, f"{day}T00:00:00Z", statement) for day in sorted(by_day)
-            for kind, _, statement in calendar_rows.day_rows(day, {"claims": by_day[day]}, good)]
-    # Rows are tagged with the case set AND a digest of the rows themselves, so the plan selects exactly this
-    # run's rows: another selection, another judge pin's verdicts or a case judged otherwise in the same book
-    # (the case set can be the same when nothing new was published) never enter this calendar. Dated at the
-    # day's start, never its end: capsulectl refuses a row dated in the future, and a case of today is judged
-    # before today ends. The same day and verdict give the same row on a re-run.
-    digest = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
-    pack = f"{contract_ref}+{set_id[:8]}{digest[:8]}"
-    appended = [calendar_rows.append_rows(run, ctl, args.profile, [row], pack) for row in rows]
-    # An append that finds its row held returns the older seq, so the plan reads through the highest of all.
-    last = max(appended, key=lambda a: a["seq"])
     # The calendar spans the whole period when one is given, so its empty days read "not run".
     period = args.period or ()
     first_day, last_day = min([*by_day, *period[:1]]), max([*by_day, *period[1:]])
-    plan = calendar_rows.dataset_plan(last["book_id"], last["seq"], first_day, last_day, contract_ref, pack)
+    rows = [(kind, f"{day}T00:00:00Z", statement) for day in sorted(by_day)
+            for kind, _, statement in calendar_rows.day_rows(day, {"claims": by_day[day]}, good)]
+    regrade_rows, counts = adjudication_rows(regrades, verdict_of, first_day, last_day)
+    if regrade_rows and not calendar_rows.appends_adjudications(ctl):
+        counts["skipped"] = (f"{len(regrade_rows)} re-grade row(s) not appended: this capsulectl has no "
+                             "`book record append adjudication` (evidencebook#1283)")
+    else:
+        rows += regrade_rows
+    # Rows are tagged with the case set AND a digest of the rows themselves, so the plan selects exactly this
+    # run's rows: another selection, another judge pin's verdicts, a case judged otherwise or other re-grades in
+    # the same book (the case set can be the same when nothing new was published) never enter this calendar.
+    # Dated at the day's start, never its end: capsulectl refuses a row dated in the future, and a case of today
+    # is judged before today ends. The same day and verdict give the same row on a re-run.
+    digest = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
+    pack = f"{contract_ref}+{set_id[:8]}{digest[:8]}"
+    appended = [calendar_rows.append_rows(run, ctl, args.profile, [row], pack) for row in rows]
+    regrade_appends = [a for a, row in zip(appended, rows) if row[0] == calendar_rows.ADJUDICATION]
+    counts["appended"] = sum(1 for a in regrade_appends if not a.get("already_recorded"))
+    counts["already_recorded"] = len(regrade_appends) - counts["appended"]
+    # The plan reads one book, the profile's current one. A repeated row comes back from the book it was first
+    # sealed in, an earlier window after a roll; a plan over the current book cannot read it, and a calendar
+    # without it would show its day wrongly, so no calendar is drawn then.
+    book_id, through_seq, elsewhere = calendar_rows.plan_book(calendar_rows.current_book(ctl, args.profile),
+                                                              appended)
+    if elsewhere:
+        return None, (f"none drawn: {elsewhere} of this run's {len(appended)} calendar row(s) are held in an earlier "
+                      "window's book, which a plan over the current book cannot read, so the calendar is "
+                      "left out"), counts
+    plan = calendar_rows.dataset_plan(book_id, through_seq, first_day, last_day, contract_ref, pack)
     path = work / "calendar-plan.json"
     path.write_text(json.dumps(plan, indent=2))
-    return path
+    return path, "rows appended", counts
 
 
 def wire(args, spec_path, document, work):
@@ -781,17 +837,23 @@ def main(argv):
         log.update(case_set=final["set"], cases=len(records), judge_pin_digest=pin, reports_new=sealed)
         document, skipped, report_of = build_document(spec, args, final, records, bodies, pin, pin_input)
         log["cases_skipped"] = skipped
-        plan = calendar(args.capsulectl, args, spec, document, days, work, final["set"])
-        log["calendar"] = "rows appended" if plan else "none (no calendar view declared, or no `book record append`)"
         # #847: what the report states about its suite, the companion report and the human re-grades, as `x-`
-        # members of the signed Result. The calibration claims come after the calendar, which reads case claims.
-        cited_cases = {c["id"].split(CASE_SEPARATOR)[0] for c in document["claims"]}
+        # members of the signed Result. The case claims are taken before the calibration claims are added: the
+        # calendar's per-day rows read case claims only, and its adjudication rows the pairs (#862).
+        case_claims = list(document["claims"])
+        cited_cases = {c["id"].split(CASE_SEPARATOR)[0] for c in case_claims}
         document["x-evaluation-suite"] = suite_statement(conversations, cited_cases)
         comparison = companion_comparison(args.capsulectl, args, spec,
                                           [conversations[c][:2] for c in cited_cases], work)
         if comparison is not None:
             document["x-case-set-comparison"] = comparison
-        document["x-human-regrades"] = human_regrades(args.capsulectl, args, spec, document, report_of, pin, days)
+        document["x-human-regrades"], regrades = human_regrades(args.capsulectl, args, spec, document, report_of,
+                                                                pin, days)
+        # A re-grade row's judged side: the verdict of each judged clause report (a recomputed one names no pin).
+        verdict_of = {cid: body.get("verdict") for cid, body in bodies
+                      if isinstance(body, dict) and is_clause_report(body) and body.get("judge_pin_digest")}
+        plan, log["calendar"], log["adjudication_rows"] = calendar(
+            args.capsulectl, args, spec, case_claims, days, work, final["set"], regrades, verdict_of)
         log["evaluation_suite"] = document["x-evaluation-suite"]["suites"]
         log["companion"] = {k: comparison[k] for k in ("result", "same_members") if k in comparison} if comparison else None
         log["human_regrades"] = document["x-human-regrades"]["state"]

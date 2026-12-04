@@ -94,13 +94,28 @@ if verb == ["book", "case", "publish"]:
     out({"capsule_id": cid})
 if argv[:3] == ["book", "record", "append"]:
     if "--help" in argv:
+        # A capsulectl-book without the adjudication kind prints the parent's help and exits 0 (36ce461).
+        if argv[3:4] == ["adjudication"] and st.get("adjudication"):
+            print("Usage: capsulectl book record append adjudication [flags]\n  --rating-capsule-id string")
+            sys.exit(0)
         out({})
+    if argv[3] == "adjudication" and opts["--rating-capsule-id"] in st.get("refuse_adjudication", []):
+        sys.stderr.write("the rating's body is withheld\n")
+        save()
+        sys.exit(2)
     row = {"kind": argv[3], "at": opts["--at"], "case": opts.get("--case-id"), "verdict": opts.get("--verdict"),
-           "pack": opts.get("--pack")}
-    if row not in st["rows"]:
-        st["rows"].append(row)
-    # A row already held answers with the seq it was written at, as capsulectl does.
-    out({"book_id": "p", "seq": 100 + st["rows"].index(row), "record_id": h(json.dumps(row))})
+           "report": opts.get("--report-digest"), "rating": opts.get("--rating-capsule-id"), "pack": opts.get("--pack")}
+    held = row in [{k: v for k, v in r.items() if k != "book"} for r in st["rows"]]
+    if not held:
+        st["rows"].append({**row, "book": st.get("current_book", "p")})
+    n = [{k: v for k, v in r.items() if k != "book"} for r in st["rows"]].index(row)
+    # A row already held answers with the book and seq it was written at, as capsulectl does.
+    out({"book_id": st["rows"][n]["book"], "seq": 100 + n, "record_id": h(json.dumps(row)), "already_recorded": held})
+if argv[:3] == ["book", "window", "list"]:
+    if not st.get("windowed"):
+        sys.stderr.write("this profile's book store is not split by window\n")
+        sys.exit(2)
+    out({"windows": [{"log_id": "p/2026-11", "closed": True}, {"log_id": st.get("current_book", "p"), "closed": False}]})
 if verb == ["book", "result", "build"]:
     doc = json.load(open(opts["--result"]))
     st["plans"].append(json.load(open(opts["--plan"])) if "--plan" in opts else None)
@@ -879,6 +894,139 @@ class EuOutputGaps(ShelfFixture):
         code, log = self.run_case_set("second")
         self.assertEqual(code, 0, log)
         self.assertEqual(self.load()["results"][-1]["x-human-regrades"]["state"], "sampled_none_rated")
+
+
+class RegradeRows(ShelfFixture):
+    """#862: each paired re-grade whose label and verdict are both met or not_met is an `adjudication` row on the
+    day it was rated, in the same pack as the case rows and through the plan's seq; the others are counted."""
+    spec = AIRLINE
+    _publish_own, _reports = EuOutputGaps._publish_own, EuOutputGaps._reports
+
+    def setUp(self):
+        super().setUp()
+        st = self.load()
+        st["adjudication"] = True
+        self.save(st)
+
+    def rate(self, pin, ratings):
+        """A week-49 summary and one rating per (report, label, rated_at), as scripts/run_weekly.py seals them."""
+        contract = json.loads(AIRLINE.read_text())["contract"]
+        self._publish_own({"record_version": "calibration-summary/v1",
+                           "record_id": f"urn:evidencebook-skills:calibration-summary:{contract}:week:2026-W49:{pin[:16]}",
+                           "judge_pin": {"digest": pin}, "computed_at": "2026-12-06T23:59:59Z"})
+        return [self._publish_own({"record_version": "human-rating/v1", "record_id": f"urn:r:{n}:week:2026-W49",
+                                   "case": {"digest": report}, "label": label, "rated_at": at, "blind": True,
+                                   "rater_ref": "rater-1"})
+                for n, (report, label, at) in enumerate(ratings)]
+
+    def judged(self):
+        """The judged clause reports (a recomputed one names no judge pin), by capsule id."""
+        return sorted(r["capsule_id"] for book in self.load()["books"].values() for r in book
+                      if r["action_id"].startswith(run_case_set.REPORT_ACTION) and r["body"].get("judge_pin_digest"))
+
+    def regrade_rows(self):
+        return [r for r in self.load()["rows"] if r["kind"] == "adjudication"]
+
+    def test_only_countable_pairs_in_the_window_are_appended_and_the_rest_are_counted(self):
+        code, log = self.run_case_set("first")
+        self.assertEqual(code, 0, log)
+        a, b, c = self.judged()[:3]
+        counted, neither, late = self.rate(log["judge_pin_digest"], [
+            (a, "not_met", "2026-12-01T09:30:00Z"),       # the judge said met: a re-grade that differs
+            (b, "not_evaluable", "2026-12-01T10:00:00Z"),  # neither agreement nor disagreement
+            (c, "met", "2026-12-06T23:59:59Z")])           # rated after the calendar's last day
+        code, log = self.run_case_set("second")
+        self.assertEqual(code, 0, log)
+        rows = self.regrade_rows()
+        self.assertEqual([(r["at"], r["report"], r["rating"]) for r in rows], [("2026-12-01T09:30:00Z", a, counted)],
+                         "one row, dated by rated_at, with no agreement passed")
+        self.assertNotIn(late, {r["rating"] for r in rows}, "a rating outside the window is not appended")
+        self.assertEqual(log["adjudication_rows"], {"left_out": 1, "outside_window": 1,
+                                                    "appended": 1, "already_recorded": 0})
+        plan = self.load()["plans"][-1]
+        nodes = {n["id"]: n for n in plan["nodes"]}
+        self.assertIn("adjudication", nodes["population"]["params"]["record_types"])
+        self.assertEqual(nodes["pack"]["params"]["where"][0]["equal"], rows[0]["pack"], "the case rows' pack")
+        self.assertEqual(nodes["population"]["params"]["through_seq"], 100 + len(self.load()["rows"]) - 1)
+        # The calibration claim is not a case: it is in the Result but never in a per-day row.
+        self.assertTrue(any(c.get("type") == "calibration" for c in self.load()["results"][-1]["claims"]))
+        code, log = self.run_case_set("third")
+        self.assertEqual(code, 0, log)
+        self.assertEqual(len(self.regrade_rows()), 1, "a re-run adds no row")
+        self.assertEqual((log["adjudication_rows"]["appended"], log["adjudication_rows"]["already_recorded"]), (0, 1))
+
+    def test_a_recomputed_report_or_an_uncountable_verdict_has_no_row(self):
+        body = {"label": "met", "rated_at": "2026-12-01T09:30:00Z"}
+        rows, counts = run_case_set.adjudication_rows(
+            [("judged", "g1", body), ("recomputed", "g2", body), ("undecided", "g3", body),
+             ("judged", "g4", {"label": "met", "rated_at": "2026-12-01T23:59:59+00:00"}),
+             ("judged", "g5", {"label": "met", "rated_at": "2026-12-02T00:30:00+01:00"})],
+            {"judged": "not_met", "undecided": "not_evaluable"}, "2026-11-30", "2026-12-01")
+        self.assertEqual([r[2]["rating_capsule_id"] for r in rows], ["g1", "g4", "g5"],
+                         "a rated_at is placed on its UTC day: 00:30+01:00 is the 1st")
+        self.assertEqual(counts, {"left_out": 2, "outside_window": 0})
+        for bad in (None, "yesterday", "2026-12-01T09:30:00", "0001-01-01T00:00:00+01:00"):
+            with self.assertRaises(EvidenceUnavailable, msg=bad):
+                run_case_set.adjudication_rows([("judged", "g", {"label": "met", "rated_at": bad})],
+                                               {"judged": "met"}, "2026-11-30", "2026-12-01")
+
+    def test_a_capsulectl_without_the_kind_builds_the_case_calendar_and_says_why(self):
+        code, log = self.run_case_set("first")
+        self.assertEqual(code, 0, log)
+        st = self.load()
+        st["adjudication"] = False
+        self.save(st)
+        self.rate(log["judge_pin_digest"], [(self.judged()[0], "not_met", "2026-12-01T09:30:00Z")])
+        code, log = self.run_case_set("second")
+        self.assertEqual(code, 0, log)
+        self.assertEqual(self.regrade_rows(), [])
+        self.assertEqual(log["calendar"], "rows appended")
+        self.assertIn("no `book record append adjudication`", log["adjudication_rows"]["skipped"])
+        self.assertIsNotNone(self.load()["plans"][-1], "the case calendar is still built")
+
+    def test_an_append_the_capsulectl_refuses_stops_the_run_and_delivers_no_page(self):
+        code, log = self.run_case_set("out")
+        self.assertEqual(code, 0, log)
+        page = (self.dir / "out" / "report.html").read_bytes()
+        first, second = self.rate(log["judge_pin_digest"], [(self.judged()[0], "not_met", "2026-12-01T09:30:00Z"),
+                                                            (self.judged()[1], "met", "2026-11-30T12:00:00Z")])
+        st = self.load()
+        st["refuse_adjudication"] = [second]
+        self.save(st)
+        results = len(st["results"])
+        code, log = self.run_case_set("out")
+        self.assertEqual(code, 2, log)
+        self.assertIn("withheld", log["evidence_unavailable"])
+        self.assertIsNone(log["page_of_this_run"])
+        self.assertEqual((self.dir / "out" / "report.html").read_bytes(), page, "the earlier page stays as it was")
+        self.assertEqual(len(self.load()["results"]), results, "no Result is built")
+        st = self.load()
+        st["refuse_adjudication"] = []
+        self.save(st)
+        code, log = self.run_case_set("out")
+        self.assertEqual(code, 0, log)
+        self.assertEqual(sorted(r["rating"] for r in self.regrade_rows()), sorted([first, second]), "no row twice")
+        self.assertEqual((log["adjudication_rows"]["appended"], log["adjudication_rows"]["already_recorded"]), (1, 1))
+
+    def test_rows_held_in_an_earlier_windows_book_are_never_mixed_into_the_plan(self):
+        code, log = self.run_case_set("first")
+        self.assertEqual(code, 0, log)
+        st = self.load()
+        st.update(windowed=True, current_book="p/2026-12")  # the store rolled: every row is held in book "p"
+        self.save(st)
+        code, log = self.run_case_set("second")
+        self.assertEqual(code, 0, log)
+        self.assertTrue(log["calendar"].startswith("none drawn:"), log["calendar"])
+        self.assertIsNone(self.load()["plans"][-1], "no plan over a book that holds none of the rows")
+
+    def test_a_windowed_store_plans_over_its_current_window(self):
+        st = self.load()
+        st.update(windowed=True, current_book="p/2026-12")
+        self.save(st)
+        code, log = self.run_case_set("first")
+        self.assertEqual(code, 0, log)
+        population = self.load()["plans"][-1]["nodes"][0]["params"]
+        self.assertEqual(population["book_id"], "p/2026-12")
 
 
 class CompanionComparison(ShelfFixture):
