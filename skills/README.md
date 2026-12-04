@@ -22,6 +22,7 @@ holds that layout.
 | 7 | `buy-with-evidence` | [`buy-with-evidence/SKILL.md`](buy-with-evidence/SKILL.md) | agent skill; demo host, step A: the ARD demo's tools (`docs/design/ard-buyer-seller-skills.md`) |
 | 8 | `sell-with-evidence` | [`sell-with-evidence/SKILL.md`](sell-with-evidence/SKILL.md) | agent skill; demo host, step A: the ARD demo's seller process |
 | 9 | `adjudicate-deal` | [`adjudicate-deal/SKILL.md`](adjudicate-deal/SKILL.md) | agent skill; demo host, step A: the ARD demo's adjudicator window (its own capsulectl-deal profile) |
+| 10 | `otel-capsules` | [`otel-capsules/SKILL.md`](otel-capsules/SKILL.md) | agent skill; record and verify through capsule-emit's released Python library: add capsules to an app that already uses OpenTelemetry (capsule-emit#522) |
 | 4 | `capsulectl` (thin verb skill) | **not here** | ships with `capsule-cli` at `skills/capsulectl/`, generated from `spec.yaml` |
 
 ## Two kinds of skill: agent skills and pack-author skills
@@ -32,8 +33,9 @@ or a receipt. Each agent skill has one table, "The five verbs", that maps each v
 host tool or library call; no command is renamed or added. Commands outside the five (setting up a store or a
 profile, plugins, windows, judges, contracts, `x-deal-v0` sales) are expert commands: an agent skill names none
 of them in its own text, and keeps any it still needs in its `references/`. `tests/test_five_verbs.py` holds
-this. The agent skills here are `buy-with-evidence`, `sell-with-evidence`, `adjudicate-deal` and
-`evidencebook-report`.
+this. The agent skills here are `buy-with-evidence`, `sell-with-evidence`, `adjudicate-deal`,
+`evidencebook-report` and `otel-capsules`, which teaches a coding agent to record and verify through
+capsule-emit's library calls in an app that already uses OpenTelemetry.
 
 **Pack-author skills** are for whoever writes and runs a Terms Pack, and keep their authoring commands:
 `outcome-pack-author`, `daily-judge-and-close`, `weekly-blind-expert` and
