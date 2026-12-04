@@ -97,14 +97,28 @@ for j in "${jobs[@]}"; do eval "job_${j//-/_}() { echo \"ran $j\"; }"; done
 job_unit() { echo unit-out; sleep 1; }
 job_contracts() { echo contracts-out; exit 3; }
 job_tau2_live() {
+  echo "$tmp" >"$OUT/runner-tmp"  # for a test that kills the runner before it removes $tmp
   # A grandchild that ignores TERM, and checks that the run's $tmp is still there while it is being stopped.
   # set +e: the job's errexit would end it when TERM kills its sleep.
+  # Bounded (#895): it ends by itself once the runner ($$) is gone, as after a SIGKILL that skips the runner's cleanup,
+  # and after 120 seconds at most. The runner lives until its KILL stage, so neither ends it before that stage.
   ( set +e; trap '[[ -d "$tmp" ]] && echo kept >"$OUT/tmp-at-term"' TERM; echo $BASHPID >"$OUT/grandchild";
-    while :; do sleep 0.1; done ) &
+    end=$((SECONDS + 120)); while kill -0 $$ 2>/dev/null && ((SECONDS < end)); do sleep 0.1; done ) &
   [[ -n "${HANG:-}" ]] && wait
   kill -KILL $! 2>/dev/null; true
 }
 """
+
+    LEFTOVER_LIMIT = 5  # the stub checks for its runner every 0.1 seconds
+
+    def group_gone(self, pgid):
+        try:
+            os.killpg(pgid, 0)
+        except ProcessLookupError:
+            return True
+        except PermissionError:  # macOS answers EPERM for a group whose members have all exited but are not reaped yet
+            return True
+        return False
 
     def gone(self, pid):
         try:
@@ -171,6 +185,45 @@ job_tau2_live() {
         while not self.gone(grandchild):
             self.assertLess(time.monotonic(), deadline, f"process {grandchild} outlived the check")
             time.sleep(0.1)
+
+    def test_a_killed_runner_leaves_no_stub_process(self):
+        # SIGKILL to the runner alone, as a Python timeout sends it, skips its cleanup: the stub's grandchild must still
+        # end on its own, and with it the job's process group, within LEFTOVER_LIMIT seconds (#895).
+        env = {**self.env, "HANG": "1", "TMPDIR": str(self.dir)}  # where Linux's mktemp puts the runner's $tmp
+        proc = subprocess.Popen([str(self.repo / "scripts" / "check.sh"), "--full"], cwd=self.repo, env=env,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+        marker = self.dir / "grandchild"
+        group = []
+
+        def stop():  # a fallback only: the assertions below fail first if anything is left
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+            for pgid in group:  # only the job's own group, and only until the test has seen it end
+                try:
+                    os.killpg(pgid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError):
+                    pass
+            runner_tmp = self.dir / "runner-tmp"  # the killed runner never removed it (macOS mktemp ignores TMPDIR)
+            if runner_tmp.exists() and runner_tmp.read_text().strip():
+                shutil.rmtree(runner_tmp.read_text().strip(), ignore_errors=True)
+        self.addCleanup(stop)
+        deadline = time.monotonic() + 30
+        while not marker.exists() or not marker.read_text().strip():
+            self.assertLess(time.monotonic(), deadline, "the stub job never started its grandchild")
+            time.sleep(0.1)
+        grandchild = int(marker.read_text())
+        pgid = os.getpgid(grandchild)
+        self.assertNotIn(pgid, (os.getpgid(0), os.getpgid(proc.pid)), "the job runs in a process group of its own")
+        group.append(pgid)
+        proc.kill()
+        proc.wait()
+        deadline = time.monotonic() + self.LEFTOVER_LIMIT
+        while not (self.gone(grandchild) and self.group_gone(group[0])):
+            self.assertLess(time.monotonic(), deadline, f"runner {proc.pid} killed, but grandchild {grandchild} or "
+                                                        f"process group {group[0]} still runs")
+            time.sleep(0.1)
+        group.clear()  # it ended: its number may be another group's by the time the cleanup runs
 
 
 class DemoHomes(Stubbed):
