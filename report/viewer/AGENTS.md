@@ -1,5 +1,9 @@
 # Working in capsule-viewer
 
+## Before adding something new
+
+Before adding a new component, page, pack, format or pin, name the existing one it extends. If none fits, say why in the PR; a new kind of thing needs the product owner's approval.
+
 ## Before you push
 
 Before every push: `scripts/ci-local.sh` (its target is under 10 min on an
