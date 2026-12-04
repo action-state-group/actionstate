@@ -37,8 +37,10 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-#: capsule-anchor main at capsule-anchor#123: v0.1.4 (the release Action State's hosted witness runs) refuses the
-#: withheld copy capsulectl writes (payloads_mode "selected"); #123 accepts it when the bundle discloses nothing.
+#: The capsule-anchor commit a person's ``countersigner.py up`` installs: capsule-anchor main at capsule-anchor#123
+#: (v0.1.4 refuses the withheld copy capsulectl writes, payloads_mode "selected"; #123 accepts it when the bundle
+#: discloses nothing). CI and scripts/check.sh do not install it: they pass ARD_COUNTERSIGN_PYTHON, a fresh install of
+#: capsule-anchor main resolved once per run (evidencebook-skills#892).
 ANCHOR_REF = "e117b23b5592e9a9badea22de5ab6ae7929e97d5"
 ANCHOR_PIP = f"capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@{ANCHOR_REF}"
 #: Its name in the demo's countersigner directory, as the receipt says it (Sherlock2 on #383).
@@ -181,8 +183,9 @@ def env(d: str | Path) -> dict[str, str]:
 
 def _python(d: Path) -> Path:
     """The service's own Python (3.11 or later, capsule-anchor's pyproject), with capsule-anchor at :data:`ANCHOR_REF`;
-    made once per folder."""
-    if given := os.environ.get("ARD_COUNTERSIGN_PYTHON"):  # one with capsule-anchor at ANCHOR_REF already (check.sh)
+    made once per folder. ``ARD_COUNTERSIGN_PYTHON`` names one already made instead."""
+    # CI's ard-demo job and scripts/check.sh set it: capsule-anchor at the run's commit of its main (#892)
+    if given := os.environ.get("ARD_COUNTERSIGN_PYTHON"):
         return Path(given)
     py = d / "venv" / "bin" / "python"
     marker = d / "venv" / ".capsule-anchor-ref"

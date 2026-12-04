@@ -34,9 +34,9 @@
 # $tmp/tmp and each job under $tmp/jobtmp/JOB, all removed when the run ends. A job that leaves anything in its own
 # TMPDIR, other than what tools keep there by design (leaks below), fails, naming what it left.
 #
-# evidencebook, capsule-cli, capsule-engine, capsule-viewer and agent-action-capsule are taken at their current main, resolved
-# by each job when it starts (main_sha, which prints each commit) and cached by that commit (evidencebook-skills#513); the pins
-# that stay (the local witness, the judge pin in requirements.txt) are read from the workflow files. ard-demo's end-to-end test stamps on a witness started on
+# evidencebook, capsule-cli, capsule-engine, capsule-viewer, agent-action-capsule and capsule-anchor are taken at their current
+# main, resolved by each job when it starts (main_sha, which prints each commit) and cached by that commit (evidencebook-skills#513,
+# #892); the judge pin in requirements.txt stays. ard-demo's end-to-end test stamps on a witness started on
 # this machine, as CI's local leg does (local_witness below, evidencebook-skills#371,
 # #378); CI's hosted leg, nightly only, is not run here. Pinned checkouts,
 # built binaries and Python environments are kept in
@@ -119,15 +119,6 @@ export TMPDIR=$tmp/tmp/
 for tool in git gh go uv python3; do
   command -v "$tool" >/dev/null || { echo "check.sh: $tool is not on PATH" >&2; exit 2; }
 done
-
-# pin WORKFLOW JOB KEY: the value of KEY in JOB's env block of WORKFLOW.
-pin() {
-  local v
-  v=$(awk -v job="  $2:" -v key="$3:" '$0 == job { f = 1; next } f && /^  [A-Za-z0-9_-]+:/ { f = 0 }
-    f && $1 == key { print $2; exit }' ".github/workflows/$1")
-  [[ -n "$v" ]] || { echo "check.sh: no $3 in job $2 of $1" >&2; return 1; }
-  printf '%s\n' "$v"
-}
 
 # deps_lock / deps_unlock: hold the cache's lock while filling an entry, so two runs at the same time (two lanes'
 # checks under asg-gate's --heavy class, say) never build or delete the same entry at once. Each entry is keyed by
@@ -324,29 +315,29 @@ PY
 }
 
 # The witness ard-demo's end-to-end test stamps on, here as in CI's local leg (evidencebook-skills#371, #378):
-# capsule-anchor at tests.yml's LOCAL_WITNESS_REF (the release Action State's hosted witness runs), started by
-# capsule-anchor's own ci/local-witness/start.sh (#118, at LOCAL_WITNESS_START_REF) on https://localhost:<free port>
-# with a throwaway key, an in-memory store and a self-signed certificate that capsulectl trusts through SSL_CERT_FILE.
-# CI's hosted leg (nightly and by hand) keeps the hosted witness's path covered; the local check never loads it.
+# capsule-anchor at the run's commit of its main (#892), started by that commit's own ci/local-witness/start.sh (#118)
+# on https://localhost:<free port> with a throwaway key, an in-memory store and a self-signed certificate that
+# capsulectl trusts through SSL_CERT_FILE. CI's hosted leg (nightly and by hand) keeps the hosted witness's path
+# covered; the local check never loads it.
 
-# local_witness DIR: start that witness with its files under DIR; prints the url=, public-key=, ca-bundle= and log=
-# lines start.sh writes, and leaves its process id in DIR/local-witness/pid.
+# local_witness DIR SHA: start that witness from capsule-anchor at SHA with its files under DIR; prints the url=,
+# public-key=, ca-bundle= and log= lines start.sh writes, and leaves its process id in DIR/local-witness/pid.
 local_witness() {
-  local src tools out="$1/outputs"
-  src=$(checkout capsule-anchor "$(pin tests.yml ard-demo LOCAL_WITNESS_REF)")
-  tools=$(checkout capsule-anchor "$(pin tests.yml ard-demo LOCAL_WITNESS_START_REF)")
+  local src out="$1/outputs"
+  src=$(checkout capsule-anchor "$2")
   # start.sh pip-installs SRC, and setuptools writes build/ into the source it builds: a copy of this run's own, so two
   # runs never write into the shared cached checkout at once (evidencebook-skills#372).
   cp -R "$src" "$1/capsule-anchor"
   src=$1/capsule-anchor
   : >"$out"
   # BLOCK=false: blocking the hosted witness's names in /etc/hosts needs sudo; the end-to-end step routes every
-  # other host to a closed port instead (job_ard_demo).
+  # other host to a closed port instead (job_ard_demo). start.sh installs into a new venv under DIR, and
+  # PIP_NO_CACHE_DIR keeps pip's cache from standing in for what the index serves today (#892).
   # start.sh checks the witness on localhost with curl and urllib: an inherited proxy must not take those calls, while
   # it may still be what pip needs to install capsule-anchor.
   NO_PROXY="localhost,127.0.0.1${NO_PROXY:+,$NO_PROXY}" no_proxy="localhost,127.0.0.1${no_proxy:+,$no_proxy}" \
-    RUNNER_TEMP="$1" SRC="$src" BLOCK=false GITHUB_OUTPUT="$out" PYTHON="$(uv python find 3.12)" \
-    bash "$tools/ci/local-witness/start.sh" >&2
+    RUNNER_TEMP="$1" SRC="$src" BLOCK=false GITHUB_OUTPUT="$out" PYTHON="$(uv python find 3.12)" PIP_NO_CACHE_DIR=1 \
+    bash "$src/ci/local-witness/start.sh" >&2
   cat "$out"
 }
 
@@ -354,19 +345,20 @@ local_witness() {
 # and build caches below, keyed by this commit, never serve an older main), printed to stderr as well.
 main_sha() {
   local sha
-  sha=$(git ls-remote "https://github.com/action-state-group/$1.git" refs/heads/main | cut -f1)
-  [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "check.sh: could not resolve $1's main" >&2; return 1; }
+  # `|| sha=`: a failed ls-remote reaches the message below instead of ending the job at once (errexit, pipefail).
+  sha=$(git ls-remote "https://github.com/action-state-group/$1.git" refs/heads/main | cut -f1) || sha=
+  [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "check.sh: could not resolve $1's main (git ls-remote)" >&2; return 1; }
   echo "check.sh: $1 main at $sha" >&2
   printf '%s\n' "$sha"
 }
 
 # ard_setup: evidencebook, capsule-cli, capsule-engine and capsule-viewer at their current main (evidencebook-skills#513,
 # #525: the commits are printed), and the binaries and Python environments ard-demo's two jobs use, in the caller's locals
-# eb, ce, deal, core, cpy, py and vm (each is fetched or built once per commit and kept in the cache; vm is the folder
+# eb, ce, deal, core, py and vm (each is fetched or built once per commit and kept in the cache; vm is the folder
 # of capsule-viewer main's History script, which the demo's tests read as ARD_VIEWER_MAIN). A main that does not build
 # fails the job; there is no pin to fall back to.
 ard_setup() {
-  local eb_sha cli_sha ce_sha viewer_sha anchor_ref vw mods
+  local eb_sha cli_sha ce_sha viewer_sha vw mods
   eb_sha=$(main_sha evidencebook)
   cli_sha=$(main_sha capsule-cli)
   ce_sha=$(main_sha capsule-engine)
@@ -390,25 +382,23 @@ ard_setup() {
     deps_unlock
   fi
   core=$(gobuild "$(checkout capsule-cli "$cli_sha")" capsulectl "$cli_sha" ./cmd/capsulectl)
-  # The demo's countersigner (demo/ard/countersigner.py) at its own pin, installed here: the end-to-end step below
-  # reaches no host but this machine, so it cannot install capsule-anchor itself.
-  anchor_ref=$(sed -n 's/^ANCHOR_REF = "\([0-9a-f]*\)"$/\1/p' demo/ard/countersigner.py)
-  cpy=$(venv "countersigner-${anchor_ref:0:12}" "capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@$anchor_ref")
   py=$(venv ard cryptography pyyaml rfc8785 "mcp==2.3.0" "dns-aid==0.28.1" pytest pytest-xdist)
 }
 
 # ard-demo's tests but the end-to-end one, as tests.yml's ard-demo job runs them first.
 job_ard_demo_unit() {
   # The tests' directory as a variable, for the same reason as in job_tau2_live.
-  local eb ce deal core cpy py vm t=demo/ard/tests
+  local eb ce deal core py vm t=demo/ard/tests
   ard_setup
   ARD_VIEWER_MAIN="$vm" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_DEAL="$deal" PATH="$py/bin:$PATH" \
     python -m pytest -q --durations=20 -n 4 --dist loadfile "$t" --ignore "$t/test_e2e.py"
 }
 
 job_ard_demo() {
-  local eb ce deal core cpy py vm port t=demo/ard/tests wdir outs url key ca log
+  local eb ce deal core cpy py vm port t=demo/ard/tests wdir outs url key ca log anchor_sha got
   ard_setup
+  # capsule-anchor main, resolved once for this run (#892): the witness and the countersigner both run this commit.
+  anchor_sha=$(main_sha capsule-anchor)
   # Both deals end to end, on a witness this run starts (local_witness), as CI's local leg does. Every
   # host but this machine goes through a proxy on a closed port, so a call that still reaches for the hosted
   # witness fails the run instead of loading it.
@@ -416,7 +406,19 @@ job_ard_demo() {
   # The job runs in its own subshell, so this trap fires when the job ends, after its locals are gone: the path is
   # written into it now.
   trap "kill \"\$(cat '$wdir/local-witness/pid' 2>/dev/null)\" 2>/dev/null || true" EXIT
-  outs=$(local_witness "$wdir")
+  outs=$(local_witness "$wdir" "$anchor_sha")
+  echo "ard-demo: local witness at capsule-anchor $anchor_sha answered /health" >&2
+  # The demo's countersigner (demo/ard/countersigner.py), installed here because the end-to-end step below reaches no
+  # host but this machine: a new environment in this run's folder, from the same commit and with no uv cache, so
+  # nothing an earlier run built or resolved stands in for today's install.
+  cpy=$wdir/countersigner
+  uv venv -q --python 3.12 "$cpy" >&2
+  uv pip install -q --no-cache --python "$cpy/bin/python" \
+    "capsule-anchor @ git+https://github.com/action-state-group/capsule-anchor@$anchor_sha" >&2
+  got=$("$cpy/bin/python" -c 'import json, importlib.metadata as m
+print(json.loads(m.distribution("capsule-anchor").read_text("direct_url.json"))["vcs_info"]["commit_id"])')
+  [[ "$got" == "$anchor_sha" ]] || { echo "ard-demo: the countersigner installed capsule-anchor $got, not $anchor_sha" >&2; return 1; }
+  echo "ard-demo: countersigner at capsule-anchor $got" >&2
   url=$(sed -n 's/^url=//p' <<<"$outs")
   key=$(sed -n 's/^public-key=//p' <<<"$outs")
   ca=$(sed -n 's/^ca-bundle=//p' <<<"$outs")
