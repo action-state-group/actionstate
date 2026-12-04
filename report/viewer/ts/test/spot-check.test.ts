@@ -137,15 +137,15 @@ it("what the card does not show is said once, not drawn: who produced each messa
   expect(card.textContent).not.toMatch(/concur|adjudicator said/i);
 });
 
-it("a conversation not in the bundle says so in the first column and draws no turns or produced-by line", () => {
+it("a conversation the report does not tie says so in the first column and draws no turns or produced-by line", () => {
   const card = spotCheckCard(
     spot({ transcript: { state: "absent" } }),
     DEFAULT_WORDS.lines,
   );
   const happened = card.querySelector('[data-column="happened"]')!;
   expect(happened.querySelector("li.turn")).toBeNull();
-  expect(happened.querySelector(".absent")!.textContent).toContain(
-    "not in this bundle",
+  expect(happened.querySelector(".absent")!.textContent).toBe(
+    "This report ties no conversation to this case. Its case record is listed under Proofs.",
   );
   expect(happened.querySelector(".sc-gap")).toBeNull();
   expect(happened.querySelector(".sc-h")!.textContent).toBe("What happened");

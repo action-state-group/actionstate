@@ -13,6 +13,7 @@ import {
   statusWord,
   transcriptRows,
 } from "../src/outcome-report-view.js";
+import { recordAddress } from "../src/report-levels.js";
 import { jsonDigest } from "@action-state-group/agent-action-capsule";
 import { DEFAULT_WORDS } from "../src/contract-report-wording.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
@@ -20,6 +21,10 @@ import { ladderWords } from "./helpers/ladder-pack.js";
 import { citeCaseBundle } from "./helpers/case-bundle.js";
 
 type Obj = Record<string, unknown>;
+
+/** The card's note for an absent transcript when the reports name a case record (#962). */
+const ABSENT_NOTE =
+  "This report ties no conversation to this case. Its case record is listed under Proofs.";
 
 function fixture(name: string): Obj {
   return JSON.parse(
@@ -1105,7 +1110,9 @@ it("drill-down: says plainly the transcript is absent, and gives the record ids 
     conv.querySelector<HTMLElement>('details[data-section="conversation"]')!,
   );
   const absent = conv.querySelector<HTMLElement>('[data-transcript="absent"]')!;
-  expect(absent.textContent).toContain("not in this bundle");
+  expect(absent.textContent).toContain(
+    "Its case record is listed under Proofs.",
+  );
   expect(absent.textContent).not.toContain(
     anyReport.source_capsule_id as string,
   );
@@ -1125,6 +1132,86 @@ it("drill-down: says plainly the transcript is absent, and gives the record ids 
   // still a static page: no button, no script
   expect(root.querySelectorAll("button, script")).toHaveLength(0);
 });
+
+for (const cited of [false, true])
+  it(`a case record ${cited ? "the claims cite as a plain capsule" : "the bundle carries but no claim cites"}, holding the conversation: the card's note stays true beside the chat Records draws (#962)`, async () => {
+    // findTranscript reads only the input a cited book record carries, so
+    // the card's transcript is absent whether the case capsule is uncited or
+    // cited directly as a plain record; the page's Records section draws
+    // the capsule's own conversation either way. The card's note must stay
+    // true beside it: it says the report ties no conversation to the case,
+    // never that the copy holds none.
+    const original = fixture("outcome-report-bundle.json");
+    const reports = reportsByClaim(original);
+    const [claimId, report] = [...reports.entries()][0]!;
+    const caseId = claimId.split("::")[0]!;
+    const named = report.source_capsule_id as string;
+    const source = JSON.parse(
+      JSON.stringify(original).replaceAll(named, "case-record"),
+    ) as Obj;
+    (source.records as Obj[]).push({
+      capsule_id: "case-record",
+      references: [],
+    });
+    (source.disclosures as Obj)["case-record"] = {
+      agent_input: {
+        case: { benchmark: "tau2", domain: "airline", task_id: "0", trial: 0 },
+        agent_interaction: {
+          messages: [
+            { role: "user", content: "Please cancel EHGLP3." },
+            { role: "assistant", content: "CASE-RECORD-CHAT-TURN" },
+          ],
+        },
+      },
+    };
+    if (cited)
+      for (const claim of (
+        ((source.disclosures as Obj).result as Obj).agent_input as Obj
+      ).claims as Obj[])
+        if ((claim.id as string).startsWith(`${caseId}::`))
+          (claim.evidence as Obj[]).push({
+            digest_alg: "SHA-256",
+            digest: "case-record",
+          });
+    const { bundle, ids } = await sealEvidenceBundle(source);
+    const record = ids["case-record"]!;
+    const resultClaims = (
+      ((bundle.disclosures as Obj)[ids["result"]!] as Obj).agent_input as Obj
+    ).claims as Obj[];
+    expect(
+      resultClaims.some((c) =>
+        (c.evidence as Obj[]).some((e) => e.digest === record),
+      ),
+    ).toBe(cited);
+    const root = await render(bundle);
+    expect(root.querySelector('[data-verify="incomplete"]')).not.toBeNull();
+    expand(root);
+    const conv = open(
+      root.querySelector<HTMLElement>(
+        `article[data-conversation="${caseId}"]`,
+      )!,
+    );
+    for (const section of ["spot-check", "conversation"]) {
+      const toggle = open(
+        conv.querySelector<HTMLElement>(`details[data-section="${section}"]`)!,
+      );
+      const chat = toggle.querySelector<HTMLElement>("[data-transcript]")!;
+      expect(chat.dataset.transcript, section).toBe("absent");
+      expect(chat.textContent, section).toBe(ABSENT_NOTE);
+    }
+    // Proofs lists the record the reports name, the one the note points to.
+    expect(proofs(conv).textContent).toContain(record);
+    // Records draws that record's conversation.
+    const entry = root
+      .querySelector(`#${recordAddress(record)}`)!
+      .closest("details")!;
+    open(entry);
+    const body = entry.querySelector(".cv-record-body")!;
+    expect(
+      body.querySelector('[data-content-module="conversation"]'),
+    ).not.toBeNull();
+    expect(body.textContent).toContain("CASE-RECORD-CHAT-TURN");
+  });
 
 it("a rule not yet in force in every conversation leaves the rules table and is drawn only in the not-yet-in-force section", async () => {
   const source = fixture("outcome-report-bundle.json");

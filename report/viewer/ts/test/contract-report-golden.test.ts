@@ -86,3 +86,74 @@ for (const c of CASES)
     openAll(root);
     check(`${c.name}.open`, card());
   });
+
+// A conversation whose transcript is absent while the reports name its case
+// record (`renderChat`'s `chat.absent`): the note says the report ties no
+// conversation to the case and points to the case record under Proofs, so
+// Proofs must list that record (#962). In the Outcomes golden no claim cites a case
+// record, so every conversation is in this state.
+it("the Outcomes golden: each absent conversation's note points to a case record Proofs lists, once in its spot check and once in its fold", () => {
+  const ABSENT =
+    "This report ties no conversation to this case. Its case record is listed under Proofs.";
+  const page = document.createElement("div");
+  page.innerHTML = readFileSync(resolve(GOLDENS, "outcome.open.html"), "utf8");
+  type Obj = Record<string, unknown>;
+  const source = JSON.parse(
+    readFileSync(
+      resolve(process.cwd(), "test", "testdata", "outcome-report-bundle.json"),
+      "utf8",
+    ),
+  ) as { disclosures: Record<string, { agent_input?: Obj }> };
+  const claims = source.disclosures.result!.agent_input!.claims as {
+    id: string;
+    evidence: { digest: string }[];
+  }[];
+  /** The one case record every report of conversation `id` names. */
+  const caseRecord = (id: string): string => {
+    const named = new Set(
+      claims
+        .filter((c) => c.id.startsWith(`${id}::`))
+        .map(
+          (c) =>
+            source.disclosures[c.evidence[0]!.digest]?.agent_input
+              ?.source_capsule_id,
+        ),
+    );
+    expect(named.size, id).toBe(1);
+    return [...named][0] as string;
+  };
+  const count = (el: Element | null): number =>
+    [...(el?.querySelectorAll("p.absent") ?? [])].filter(
+      (p) => p.textContent === ABSENT,
+    ).length;
+  const articles = [
+    ...page.querySelectorAll<HTMLElement>("article[data-conversation]"),
+  ];
+  expect(articles.length).toBeGreaterThan(0);
+  for (const article of articles) {
+    const id = article.dataset.conversation!;
+    expect(
+      article.querySelectorAll('[data-transcript="absent"]').length,
+      id,
+    ).toBe(2);
+    expect(
+      count(article.querySelector('[data-section="spot-check"]')),
+      id,
+    ).toBe(1);
+    expect(
+      count(article.querySelector('[data-section="conversation"]')),
+      id,
+    ).toBe(1);
+    expect(count(article), id).toBe(2);
+    // Proofs (L2) lists this conversation's case record.
+    const proofs = page.querySelector(`[data-proofs-for="${id}"]`);
+    const row = [...(proofs?.querySelectorAll("dt") ?? [])].find(
+      (dt) => dt.textContent === "Case record",
+    );
+    // The record the reports name for this case, read from the fixture, not
+    // from the page: the id renderChat is given (sourceCapsuleId).
+    expect(row?.nextElementSibling?.textContent, id).toBe(caseRecord(id));
+  }
+  // The old words are gone.
+  expect(page.textContent).not.toContain("which this report does not disclose");
+});

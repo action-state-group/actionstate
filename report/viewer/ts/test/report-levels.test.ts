@@ -110,11 +110,13 @@ it("a transcript read from the case the claims cite (the reports withheld) is dr
   );
 });
 
-it("a missing or refused transcript says so in plain words and names the case record", () => {
+it("a missing or refused transcript says so in plain words and points to the case record under Proofs", () => {
   // The case record's digest is not printed here: it is in the report's Proofs (#594, V5).
+  // The note gives no reason: the viewer cannot tell whether the case record's
+  // contents are missing, hold no conversation, or are not tied (#962).
   const absent = renderChat({ state: "absent" }, "abc", W).textContent!;
-  expect(absent).toContain(
-    "not in this bundle. It is sealed in the case record,",
+  expect(absent).toBe(
+    "This report ties no conversation to this case. Its case record is listed under Proofs.",
   );
   expect(absent).not.toContain("abc");
   // With no case record stated, the note says the reports do not say which record holds it.

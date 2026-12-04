@@ -579,7 +579,9 @@ export function exactText(text: string): { text: string; indented: boolean } {
  * with its arguments. The words come from the transcript the caller has
  * already tied to the judged case by digest (`verified`), or to the case
  * every claim cites when the reports are withheld (`cited`, said as such);
- * nothing is reworded. Returns the "not in this bundle" note otherwise.
+ * nothing is reworded. Otherwise returns a note: that the report ties no
+ * conversation to the case (`absent`; the page's Records section may still
+ * draw a conversation the report does not tie, #962), or why it is not shown.
  */
 export function renderChat(
   transcript: ConversationTranscript,
@@ -597,7 +599,7 @@ export function renderChat(
         "absent",
         transcript.state === "absent"
           ? caseRecord !== undefined
-            ? w.t("chat.absent", { record: caseRecord })
+            ? w.t("chat.absent")
             : withheldRecord !== undefined
               ? w.t("chat.absent.withheld")
               : w.t("chat.absent.unstated")
