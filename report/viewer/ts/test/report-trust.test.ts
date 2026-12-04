@@ -330,7 +330,7 @@ describe.each([
     }
   });
 
-  it("puts the judge-calibration section above the trust section, with no human re-grade records said plainly", async () => {
+  it("puts the judge-calibration section above the trust section, with no blind check sealed said plainly", async () => {
     const root = await page(file);
     const l1 = root.querySelector<HTMLElement>('[data-region="L1"]')!;
     const cal = l1.querySelector('[data-section="human-checks"]')!;
@@ -339,7 +339,8 @@ describe.each([
     expect(
       cal.compareDocumentPosition(trust) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(cal.textContent).toContain("No human re-grade records");
+    expect(cal.textContent).toContain("No blind check sealed in this bundle.");
+    expect(cal.textContent).not.toMatch(/human|a person/iu);
   });
 
   it("holds keys and hashes only in the trust section's own rows (the check-it-yourself row)", async () => {

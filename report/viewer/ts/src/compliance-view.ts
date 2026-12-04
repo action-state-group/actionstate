@@ -83,7 +83,11 @@ import {
 } from "./report-view-render.js";
 import { expandableRow } from "./report-front.js";
 import { markNotMetRow } from "./core-strip.js";
-import { renderHumanChecks, calibrationOf } from "./report-calibration.js";
+import {
+  renderHumanChecks,
+  calibrationOf,
+  calibrationClaimsOf,
+} from "./report-calibration.js";
 import {
   renderTrustSection,
   renderClosingLine,
@@ -3153,7 +3157,13 @@ export async function drawGroups(
   // calibration summaries it cites, as before.
   if (model.statements.regrades !== undefined)
     renderJudgeChecked(levels.L1, model, w);
-  else renderHumanChecks(levels.L1, calibrationOf(result), w);
+  else
+    renderHumanChecks(
+      levels.L1,
+      calibrationOf(result),
+      w,
+      calibrationClaimsOf(result),
+    );
   const slot = el("div", "eu-charts");
   slot.dataset.chartsSlot = "";
   slot.addEventListener(CHARTS_PLACED_EVENT, (event) =>

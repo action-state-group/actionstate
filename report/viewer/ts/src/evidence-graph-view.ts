@@ -3700,6 +3700,11 @@ type WordedHost = PresentationHost & {
    * drops its own statement only when it says the same thing.
    */
   readonly coreDating?: string;
+  /**
+   * That calendar drew its Week column (#963), which says each week's sealed
+   * blind checks; `coreCalendar` alone does not say so (#987).
+   */
+  readonly coreWeek?: boolean;
 };
 
 /**
@@ -3758,6 +3763,8 @@ const resultOutcomeReportModule: PresentationModule<
       (host as WordedHost).caseDays,
       (host as WordedHost).coreCalendar === true,
       (host as WordedHost).coreDating,
+      undefined,
+      (host as WordedHost).coreWeek === true,
     );
   },
 };
@@ -3978,8 +3985,8 @@ const contractReportModule: PresentationModule<ContractReportModel> = {
       (host as WordedHost).caseDays,
       (host as WordedHost).coreCalendar === true,
       (host as WordedHost).coreDating,
-
       model.document,
+      (host as WordedHost).coreWeek === true,
     );
   },
 };
@@ -6205,6 +6212,10 @@ async function renderVerifiedContext(
       ...(chartsNode?.querySelector('figure[data-view="calendar"]') == null
         ? {}
         : { coreCalendar: true }),
+      ...(chartsNode?.querySelector('figure[data-view="calendar"] th.cv-wk') ==
+      null
+        ? {}
+        : { coreWeek: true }),
       ...(coreDatingOf(chartsNode) === undefined
         ? {}
         : { coreDating: coreDatingOf(chartsNode)! }),

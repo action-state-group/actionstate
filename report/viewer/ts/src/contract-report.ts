@@ -340,6 +340,8 @@ export async function renderContractReport(
   coreDating?: string,
   /** The verified Result document, for its own `x-` statements (#943). */
   resultDoc?: unknown,
+  /** That calendar drew its Week column (#963); an empty calibration section is not drawn beside it (#987). */
+  coreWeek = false,
 ): Promise<void> {
   // This render's own Result root: the page's case days belong to this
   // render, never to the root a context caches for every render of it.
@@ -513,6 +515,7 @@ export async function renderContractReport(
       trust,
       coreCalendar,
       coreDating,
+      coreWeek,
     );
   else if (input.grouping === "groups")
     await drawGroups(

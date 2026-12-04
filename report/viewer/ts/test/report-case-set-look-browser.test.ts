@@ -23,6 +23,7 @@ import { chromium, type Browser, type Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { emitEvidenceGraphHtml } from "../src/emitter.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
+import { calibrationBundle, SUMMARY } from "./helpers/calibration-bundle.js";
 
 function browserPath(): string | undefined {
   return [
@@ -93,14 +94,21 @@ describe.skipIf(executablePath === undefined)(
       notice: boolean,
       width: number,
       eu = false,
+      /** Another bundle, with no options (#987's calibration pages). */
+      other?: unknown,
     ): Promise<{
       page: Page;
       violations: string[];
       close: () => Promise<void>;
     }> {
-      let html = emitEvidenceGraphHtml(eu ? euBundle : bundle, runtime, {
-        bootstrap: `renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, ${JSON.stringify(eu ? euOptions : options)});`,
-      });
+      const opts = other !== undefined ? {} : eu ? euOptions : options;
+      let html = emitEvidenceGraphHtml(
+        other ?? (eu ? euBundle : bundle),
+        runtime,
+        {
+          bootstrap: `renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, ${JSON.stringify(opts)});`,
+        },
+      );
       if (notice) {
         const at = html.indexOf("<body>") + "<body>".length;
         expect(at).toBeGreaterThan(5);
@@ -315,6 +323,187 @@ describe.skipIf(executablePath === undefined)(
       expect(plain.week).toBe(0);
       expect(plain.note).toBe(1);
     }, 120_000);
+
+    // capsule-viewer#987 (Sherlock2 on #976): the airline page states the
+    // blind check once. With the Week column, its "none sealed" is the
+    // statement and the calibration section is not drawn; without it the
+    // section says so once; where the section shows, no "human" or "a
+    // person" (design note section 7).
+    it("the airline page says the blind check once: no calibration section beside the Week column, one plain line without it (#987)", async () => {
+      const read = async (notice: boolean) => {
+        const { page, close } = await open(notice, 1280);
+        try {
+          await page.waitForSelector("figure[data-view=calendar] table.cv-cal");
+          return await page.evaluate(() => {
+            const cal = document.querySelectorAll(
+              '[data-section="human-checks"]',
+            );
+            return {
+              refusal:
+                document.querySelector("[data-refusal]")?.textContent ?? null,
+              week: document.querySelectorAll("th.cv-wk").length,
+              none: document.querySelectorAll(".cv-wk-none").length,
+              sections: cal.length,
+              text: cal[0]?.textContent ?? "",
+              page: document.getElementById("app")?.textContent ?? "",
+            };
+          });
+        } finally {
+          await close();
+        }
+      };
+      const marked = await read(true);
+      expect(marked.refusal).toBeNull();
+      expect(marked.week).toBe(1);
+      expect(marked.none).toBeGreaterThan(0);
+      expect(marked.sections).toBe(0);
+      expect(marked.page).not.toContain("No blind check sealed");
+      expect(marked.page).not.toContain("Human spot checks");
+      const plain = await read(false);
+      expect(plain.refusal).toBeNull();
+      expect(plain.week).toBe(0);
+      expect(plain.sections).toBe(1);
+      expect(plain.text).toContain("Blind checks");
+      expect(
+        plain.text.split("No blind check sealed in this bundle."),
+      ).toHaveLength(2);
+      expect(plain.text).not.toMatch(/human|a person/iu);
+    }, 120_000);
+
+    // With the section gone, the Week cell is the only place the page says
+    // what is not sealed, so its "Blind check" label shows at phone width too
+    // (the UX tester's hand run of #992: at 393 px it read only "none
+    // sealed" under "WK").
+    for (const width of [393, 1280])
+      it(`at ${width} px every Week cell shows "Blind check" above "none sealed" (#987)`, async () => {
+        const { page, close } = await open(true, width);
+        try {
+          await page.waitForSelector("table.cv-cal td.cv-wk");
+          const cells = await page.evaluate(() =>
+            [...document.querySelectorAll<HTMLElement>("td.cv-wk")].map(
+              (cell) => cell.innerText.replace(/\s+/gu, " ").trim(),
+            ),
+          );
+          expect(cells.length).toBeGreaterThan(0);
+          for (const text of cells)
+            expect(text).toBe("Blind check none sealed");
+        } finally {
+          await close();
+        }
+      }, 120_000);
+
+    it("with calibration records the section keeps its detail and read-error lines, in the blind-check words (#987)", async () => {
+      const read = async (summary: Record<string, unknown> | undefined) => {
+        const { page, close } = await open(
+          true,
+          1280,
+          false,
+          await calibrationBundle(summary),
+        );
+        try {
+          await page.waitForSelector('[data-section="human-checks"]');
+          return await page.evaluate(() => {
+            const cal = document.querySelector(
+              '[data-section="human-checks"]',
+            )!;
+            const row = cal.querySelector(
+              '[data-clause="policy_compliance.refund"]',
+            );
+            return {
+              text: cal.textContent ?? "",
+              cells:
+                row === null
+                  ? []
+                  : [...row.querySelectorAll("td")].map((td) => td.textContent),
+              states: [
+                ...cal.querySelectorAll<HTMLElement>("[data-calibration]"),
+              ].map((n) => n.dataset.calibration),
+            };
+          });
+        } finally {
+          await close();
+        }
+      };
+      const read1 = await read(SUMMARY);
+      expect(read1.states).toEqual(["read"]);
+      expect(read1.cells.slice(0, 3)).toEqual([
+        "policy_compliance.refund",
+        "7 of 9",
+        "1 of 9",
+      ]);
+      const bad = await read({ ...SUMMARY, agreement: { k: 3, n: 4 } });
+      expect(bad.states).toEqual(["not_matching"]);
+      expect(bad.text).toContain("does not match its schema");
+      // A summary the reader does not read (another or no record_version)
+      // and one the bundle does not carry draw the same line: the reader
+      // does not say which (#987).
+      const other = await read({
+        ...SUMMARY,
+        record_version: "calibration-summary/v2",
+      });
+      expect(other.states).toEqual(["unread"]);
+      const { record_version: _dropped, ...unversioned } = SUMMARY;
+      const bare = await read(unversioned);
+      expect(bare.states).toEqual(["unread"]);
+      const missing = await read(undefined);
+      expect(missing.states).toEqual(["unread"]);
+      for (const unread of [other, bare, missing])
+        expect(unread.text).toContain(
+          "A blind check is cited, but this page cannot read its summary: it is withheld, missing from this bundle, or in a version this page does not read. Its counts are not shown.",
+        );
+      expect(missing.text).not.toContain("No blind check sealed");
+      for (const seen of [read1, bad, other, bare, missing]) {
+        expect(seen.text).toContain("Blind checks");
+        expect(seen.text).not.toMatch(/human|a person/iu);
+      }
+    }, 120_000);
+
+    // capsule-viewer#987 (Sherlock2 on #976): one word for could not decide,
+    // in the day cells, the opened day's heading and the legend.
+    for (const eu of [false, true])
+      it(`the calendar says "could not decide", never "undecided": day cells, the opened day's heading and the legend (${eu ? "EU AI Act" : "Outcomes"}, #987)`, async () => {
+        const { page, close } = await open(true, 1280, eu);
+        try {
+          await page.waitForSelector("figure[data-view=calendar] table.cv-cal");
+          const seen = await page.evaluate(() => {
+            const figure = document.querySelector(
+              "figure[data-view=calendar]",
+            )!;
+            const cell = [
+              ...figure.querySelectorAll<HTMLElement>("td.cv-day"),
+            ].find(
+              (td) =>
+                /could not decide/u.test(
+                  td.querySelector(".cv-jdg")?.textContent ?? "",
+                ) && td.querySelector("a.cv-day-link") !== null,
+            );
+            return {
+              cells: [...figure.querySelectorAll(".cv-jdg")].map(
+                (n) => n.textContent ?? "",
+              ),
+              legend: [...figure.querySelectorAll(".cv-legend li")].map((n) =>
+                (n.textContent ?? "").trim(),
+              ),
+              day: cell?.dataset.day ?? null,
+              text: figure.textContent ?? "",
+            };
+          });
+          expect(seen.cells.some((t) => /\d+ could not decide/u.test(t))).toBe(
+            true,
+          );
+          expect(seen.legend).toContain("some not met or could not decide");
+          expect(seen.text).not.toMatch(/undecided/iu);
+          expect(seen.day).not.toBeNull();
+          await page.click(`td.cv-day[data-day="${seen.day!}"] a.cv-day-link`);
+          const heading = page
+            .locator(`[data-day-section="${seen.day!}"] h3`)
+            .first();
+          await heading.waitFor({ state: "visible" });
+          expect(await heading.textContent()).toMatch(/\d+ could not decide/u);
+        } finally {
+          await close();
+        }
+      }, 120_000);
 
     it("in print, a closed card in an open list shows its body; a card in a closed list stays hidden", async () => {
       const { page, close } = await open(true, 1280);

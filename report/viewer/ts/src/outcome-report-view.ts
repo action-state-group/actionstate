@@ -68,7 +68,10 @@ import { idText } from "./case-nested.js";
 import { provenanceLines, statedJudgePin } from "./report-provenance.js";
 import { expandableRow } from "./report-front.js";
 import { markNotMetRow } from "./core-strip.js";
-import { renderHumanChecks } from "./report-calibration.js";
+import {
+  renderHumanChecks,
+  calibrationClaimsOf,
+} from "./report-calibration.js";
 import {
   renderTrustSection,
   renderClosingLine,
@@ -3584,6 +3587,11 @@ export async function drawLines(
   coreCalendar = false,
   /** The dating note the core drew under its calendar: the footnote drops the same statement (#942). */
   coreDating?: string,
+  /**
+   * That calendar drew its Week column, which says each week's sealed blind
+   * checks (#963): an empty calibration section is then not drawn (#987).
+   */
+  coreWeek = false,
 ): Promise<void> {
   const built = outcomeModelOf(result, options);
   const model: LinesModel =
@@ -3656,7 +3664,13 @@ export async function drawLines(
   // L1, why: rule by rule, led by who judged, who witnessed, what verified.
   renderRules(levels.L1, model, runInfo, result, w);
   renderNotYetInForce(levels.L1, model, w);
-  renderHumanChecks(levels.L1, model.calibration, w);
+  renderHumanChecks(
+    levels.L1,
+    model.calibration,
+    w,
+    calibrationClaimsOf(result),
+    coreWeek,
+  );
   const checks = trustChecks(
     await provenanceLines(result.records, claims, bundle, verified, w, "lines"),
     verified,

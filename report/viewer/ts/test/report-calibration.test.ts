@@ -13,6 +13,9 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderEvidenceGraph } from "../src/browser.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import type { CalibrationReading } from "@action-state-group/agent-action-capsule";
+import { DEFAULT_WORDS } from "../src/contract-report-wording.js";
+import { renderHumanChecks } from "../src/report-calibration.js";
 
 type Obj = Record<string, unknown>;
 
@@ -159,5 +162,52 @@ describe.each([
     expect(
       cal.querySelector('[data-calibration="ambiguous"]')!.textContent,
     ).toContain("more than one summary");
+  });
+});
+
+// capsule-viewer#987: the calendar's Week column already says "Blind check ·
+// none sealed" of every week, so a Result with no calibration claim draws no
+// section beside it; a cited claim the reader gave no reading is not "none
+// sealed", and readings keep their detail whatever the calendar draws.
+describe("the section beside the calendar's Week column (#987)", () => {
+  const draw = (
+    readings: readonly CalibrationReading[],
+    cited: number,
+    weekColumn: boolean,
+  ): HTMLElement | null => {
+    const host = document.createElement("div");
+    renderHumanChecks(host, readings, DEFAULT_WORDS.lines, cited, weekColumn);
+    return host.querySelector<HTMLElement>('[data-section="human-checks"]');
+  };
+  const ambiguous = {
+    state: "ambiguous",
+    claim: { id: "cal::summary" },
+  } as unknown as CalibrationReading;
+
+  it("no calibration claim: no section beside the Week column, one plain line without it", () => {
+    expect(draw([], 0, true)).toBeNull();
+    const plain = draw([], 0, false)!;
+    expect(plain.textContent).toContain(
+      "No blind check sealed in this bundle.",
+    );
+    expect(plain.textContent).not.toMatch(/human|a person/iu);
+  });
+
+  it("a cited claim with no reading says this page cannot read its summary, Week column or not, never 'none sealed'", () => {
+    for (const weekColumn of [true, false]) {
+      const cal = draw([], 1, weekColumn)!;
+      const line = cal.querySelector('[data-calibration="unread"]')!;
+      expect(line.textContent).toBe(DEFAULT_WORDS.lines.t("front.cal.unread"));
+      expect(line.textContent).toContain("cannot read its summary");
+      expect(cal.textContent).not.toContain("No blind check sealed");
+    }
+  });
+
+  it("a reading keeps its line beside the Week column", () => {
+    const cal = draw([ambiguous], 1, true)!;
+    expect(
+      cal.querySelector('[data-calibration="ambiguous"]')!.textContent,
+    ).toContain("more than one summary");
+    expect(cal.textContent).not.toMatch(/human|a person/iu);
   });
 });

@@ -23,7 +23,11 @@ import {
 } from "./report-levels.js";
 import { tagSource } from "./report-legend.js";
 import { provenanceLines } from "./report-provenance.js";
-import { renderHumanChecks, calibrationOf } from "./report-calibration.js";
+import {
+  renderHumanChecks,
+  calibrationOf,
+  calibrationClaimsOf,
+} from "./report-calibration.js";
 import {
   renderTrustSection,
   renderClosingLine,
@@ -778,7 +782,12 @@ export async function drawGeneric(
     tagSource(el("p", "rnote", w.t("generic.producer.note")), "core"),
   );
   levels.L1.append(section);
-  renderHumanChecks(levels.L1, calibrationOf(result), w);
+  renderHumanChecks(
+    levels.L1,
+    calibrationOf(result),
+    w,
+    calibrationClaimsOf(result),
+  );
   const checks = trustChecks(
     await provenanceLines(
       result.records,
