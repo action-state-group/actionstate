@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import html
+import importlib.util
 import json
 import re
 import subprocess
@@ -35,6 +36,32 @@ HERE = Path(__file__).resolve().parent
 
 # The viewer the repository pins (demo/ard vendors it; viewer-drift checks it against the newest release).
 VIEWER = sorted((records.REPO / "demo" / "ard" / "vendor").glob("capsule-viewer-*/history-view.iife.js"))
+
+
+def demo_goose_judge():
+    """This demo's goose_judge.py, loaded by its path: a bare ``import goose_judge`` finds
+    scripts/judges/goose_judge.py instead once that folder leads sys.path (evaluate.py's mock judge puts it there)."""
+    spec = importlib.util.spec_from_file_location("tau2_live_goose_judge", HERE / "goose_judge.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+# The judge ids the demo's default, unpinned Goose judge has recorded: today's (goose_judge.MODEL_ID, what
+# evaluate.py records) and the one it recorded before #879, which the committed sample holds. A pinned Goose judge
+# records goose:<provider>:<model> (scripts/judges/goose_judge.py, pinned_model) and gets no note; neither do the
+# jev-1.13.0 and mock ids.
+UNPINNED_GOOSE_IDS = frozenset({demo_goose_judge().MODEL_ID, "goose provider model (not the pinned jev-1.13.0 judge)"})
+# Wording: Sherlock2, ops a1b8043a (R3, u684: an unpinned run is labelled an experiment). On this page "judge"
+# alone names the adjudicator's copy, so the evaluator's model is never called the judge.
+UNPINNED_NOTE = ("This model id marks an unpinned run of the demo's evaluator on Goose, with the operator's own Goose "
+                 "provider and model, and names neither. So this verdict is an experiment, not one by the rubric's "
+                 "pinned judge model. A pinned Goose run is recorded as <code>{}</code>.")
+# Why the adjudicator's copy has no rows (evidencebook docs/design/461-deal-profile.md, rows_state; producer
+# dealprofile/xdealv1/report.go): a judge works each row out from the records it is handed, not from a party's
+# statement of the result. It is the rule for that copy, not an account of how this case's evaluator judged.
+WITHHELD_NOTE = ("a judge's copy leaves the row statuses out, since a judge works each row out from the records "
+                 "it is handed, not from one party's statement of the result.")
 
 
 def labels(case_dir: Path) -> tuple[dict[str, str], dict[str, str]]:
@@ -130,9 +157,11 @@ def page(case_dir: Path, summary: dict) -> str:
         rep = b.get("report") or {}
         rows = rep.get("rows") or []
         v = b["verify"]
+        state = rep.get('rows_state', 'none')
+        why = f": {e(WITHHELD_NOTE)}" if state == "withheld" else ""
         rows_html = "".join(f"<tr><td>{named(row_names, r.get('row') or r.get('id'))}</td>"
                             f"<td>{status_cell(r)}</td></tr>"
-                            for r in rows) or f"<tr><td colspan=2><em>rows {e(rep.get('rows_state', 'none'))}</em></td></tr>"
+                            for r in rows) or f"<tr><td colspan=2><em>rows {e(state)}</em>{why}</td></tr>"
         return f"""<section class="level"><h2>{'The airline’s own view (keep)' if level == 'keep' else 'The judge’s copy (adjudicator)'}</h2>
 <p class="verdict {'ok' if v.get('verdict') == 'VALID' else 'bad'}">capsulectl deal verify: <b>{e(v.get('verdict', 'no verdict'))}</b> (exit {e(v.get('exit_code'))})</p>
 <p>audience <code>{e(rep.get('audience'))}</code>, as of <code>{e(rep.get('as_of'))}</code></p>
@@ -141,7 +170,9 @@ def page(case_dir: Path, summary: dict) -> str:
 
     acts_html = "".join(f"<li><code>{e(a['tool'])}</code> perform <code>{e(a['perform'][:12])}</code> on span <code>{e(a.get('span_id'))}</code> (trace <code>{e(str(a.get('trace_id'))[:12])}…</code>), confirmed by message <code>{e(a['confirmation'][:12])}</code></li>" for a in acts) or "<li>no database change in this case</li>"
     eval_html = "<p>not evaluated yet</p>" if evaluation is None else (
-        f"<p>signed by the evaluator's own key, record <code>{e(evaluation['evaluation_capsule_id'])}</code>; judge <code>{e(evaluation['judge_model_id'])}</code></p>"
+        f"<p>signed by the evaluator's own key, record <code>{e(evaluation['evaluation_capsule_id'])}</code>; evaluator's model <code>{e(evaluation['judge_model_id'])}</code></p>"
+        + (f"<p class=\"note\">{UNPINNED_NOTE.format(e('goose:<provider>:<model>'))}</p>"
+           if isinstance(evaluation['judge_model_id'], str) and evaluation['judge_model_id'] in UNPINNED_GOOSE_IDS else "")
         + "<table><tr><th>check</th><th>verdict</th></tr>" + "".join(f"<tr><td>{named(row_names, k)}</td><td>{e(v)}</td></tr>" for k, v in evaluation["checks"].items()) + "</table>"
         + "<p>The evaluator's criteria, each with its verdict and rationale, are in this case's evaluation.json under <code>criteria</code>.</p>")
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

@@ -2,7 +2,9 @@
 """Unit tests that need no capsulectl, Goose or network."""
 from __future__ import annotations
 
+import html
 import json
+import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -267,3 +269,91 @@ def test_a_marker_on_a_line_of_its_own_keeps_the_line_breaks():
     assert roleplay.shown("First line.\n###STOP###\n- Second line.") == "First line.\n\n- Second line."
     assert roleplay.shown("First  \nSecond") == "First  \nSecond"  # a turn with no marker prints as said
 
+
+
+SEALED_JUDGE = "goose provider model (not the pinned jev-1.13.0 judge)"
+PIN_TEXT = "goose:&lt;provider&gt;:&lt;model&gt;"
+
+
+def visible_text(page: str) -> str:
+    """What a reader sees: the page's text with its tags gone and its entities read."""
+    from html.parser import HTMLParser
+
+    out: list[str] = []
+    parser = HTMLParser()
+    parser.handle_data = out.append
+    parser.feed(page)
+    return "".join(out)
+
+
+def test_the_sample_judge_line_prints_the_sealed_id_unchanged_and_says_it_is_the_unpinned_goose_judge():
+    assert json.loads((SAMPLE / "evaluation.json").read_text())["judge_model_id"] == SEALED_JUDGE
+    page = (SAMPLE / "report" / "report.html").read_text()
+    verdict = page.split("<h2>The evaluator's verdict")[1].split("<h2>")[0]
+    # The sealed value stays as recorded, and the note follows it at once, before the checks table.
+    assert (f"evaluator's model <code>{html.escape(SEALED_JUDGE)}</code></p><p class=\"note\">"
+            "This model id marks an unpinned run of the demo's evaluator on Goose") in verdict
+    assert "So this verdict is an experiment, not one by the rubric's pinned judge model." in visible_text(verdict)
+    assert verdict.index("an unpinned run") < verdict.index("<table>")
+    assert page.count("an unpinned run") == 1
+    # The format placeholder is escaped, so a reader sees it whole.
+    assert "A pinned Goose run is recorded as goose:<provider>:<model>." in visible_text(page)
+
+
+# What evaluate.py records today for the default, unpinned Goose judge (goose_judge.MODEL_ID).
+TODAY_UNPINNED = "goose:experiment (unpinned: the person's own Goose provider and model, not a pinned judge)"
+
+
+@pytest.mark.parametrize("model_id", [SEALED_JUDGE, TODAY_UNPINNED])
+def test_both_unpinned_goose_ids_get_the_note(tmp_path, model_id):
+    case = sample_copy(tmp_path)
+    ev = json.loads((case / "evaluation.json").read_text())
+    (case / "evaluation.json").write_text(json.dumps(dict(ev, judge_model_id=model_id)))
+    page = report.page(case, json.loads((SAMPLE / "report" / "summary.json").read_text()))
+    assert f"model <code>{html.escape(model_id)}</code></p><p class=\"note\">This model id marks" in page
+
+
+@pytest.mark.parametrize("model_id", ["goose:claude-acp:claude-sonnet-4-5", "jev-1.13.0 (mock backend, no model read the evidence)",
+                                      "goose:experiment", ["not", "a", "string"]])
+def test_a_pinned_jev_or_mock_judge_gets_no_unpinned_note(tmp_path, model_id):
+    case = sample_copy(tmp_path)
+    ev = json.loads((case / "evaluation.json").read_text())
+    (case / "evaluation.json").write_text(json.dumps(dict(ev, judge_model_id=model_id)))
+    page = report.page(case, json.loads((SAMPLE / "report" / "summary.json").read_text()))
+    assert f"evaluator's model <code>{html.escape(str(model_id))}</code></p>" in page
+    assert "an unpinned run" not in page and "experiment, not" not in page and PIN_TEXT not in page
+
+
+def test_the_judges_copy_says_why_its_rows_are_withheld_and_only_there():
+    page = (SAMPLE / "report" / "report.html").read_text()
+    keep, adjudicator = (part.split("</section>")[0] for part in page.split("<section class=\"level\">")[1:3])
+    clause = "<em>rows withheld</em>: a judge&#x27;s copy leaves the row statuses out, since a judge works each row out"
+    assert clause in adjudicator
+    assert "leaves the row statuses out" not in keep and page.count("leaves the row statuses out") == 1
+
+
+def test_a_card_with_rows_or_a_not_started_table_gets_no_withheld_clause(tmp_path):
+    summary = json.loads((SAMPLE / "report" / "summary.json").read_text())
+    adj = summary["bundles"]["adjudicator"]["report"]
+    assert adj["rows_state"] == "withheld"
+    # rows_state still says withheld but rows are present: the rows show and no clause is added.
+    adj["rows"] = [dict(summary["bundles"]["keep"]["report"]["rows"][0])]
+    page = report.page(sample_copy(tmp_path), summary)
+    assert "leaves the row statuses out" not in page and "<em>rows withheld</em>" not in page
+    assert page.split("<section class=\"level\">")[2].split("</section>")[0].count("<code>not_due</code>") == 1
+    adj.update(rows=[], rows_state="not_started")
+    (tmp_path / "again").mkdir()
+    page = report.page(sample_copy(tmp_path / "again"), summary)
+    assert "<tr><td colspan=2><em>rows not_started</em></td></tr>" in page
+    assert "leaves the row statuses out" not in page
+
+
+def test_the_report_loads_after_the_shared_judge_leads_sys_path(tmp_path):
+    # evaluate.py's mock judge puts scripts/judges first on sys.path; a report rendered later in that process
+    # must still find this demo's unpinned id, not the shared judge module of the same name.
+    script = (f"import sys; sys.path.insert(0, {str(HERE)!r}); "
+              f"sys.path.insert(0, {str(records.REPO / 'scripts' / 'judges')!r}); "
+              "import goose_judge; assert not hasattr(goose_judge, 'MODEL_ID'); "
+              "import report; print(sorted(report.UNPINNED_GOOSE_IDS))")
+    out = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, cwd=tmp_path, check=True).stdout
+    assert TODAY_UNPINNED in out and SEALED_JUDGE in out
