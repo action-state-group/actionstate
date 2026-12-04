@@ -523,13 +523,28 @@ class RecomputedGrant798(unittest.TestCase):
 
     def test_each_new_version_is_what_its_source_compiles_to(self):
         for source, ref in ((REPO_ROOT / "packs/inference-deals/pack-source.yaml", "inference-deals@0.1.4"),
-                            (EU_SOURCE, "eu-ai-act-obligations@0.5.1"),
+                            (EU_SOURCE, "eu-ai-act-obligations@0.5.2"),
                             (REPO_ROOT / "scripts/specs/agent-activity-starter.yaml", "agent-activity-starter@2"),
                             (REPO_ROOT / "scripts/specs/tau2-airline-no-judge.yaml", "tau2-airline-no-judge@2")):
             with self.subTest(ref=ref):
                 contract = ec.load_input(source)
                 self.assertEqual(ec.contract_ref(contract), ref)
                 self.assertEqual(ec.to_bytes(contract), ec.published_path(contract).read_bytes())
+
+    def test_eu_0_5_2_drops_only_the_art50_grant_and_a_result_copies_that(self):
+        # #880: the Art 50(1) row is never_out_of_scope from 0.5.2; 0.5.1, published, still grants it.
+        art50 = "art50.disclosure_clear_or_obvious"
+        before = _grants(_published("eu-ai-act-obligations@0.5.1"))
+        after = _grants(_published("eu-ai-act-obligations@0.5.2"))
+        self.assertEqual(before - after, {art50})
+        self.assertEqual(after - before, set())
+        # What a Result producer copies onto its claims (scripts/rollup_day.py, judge_bundle.py).
+        compiled = json.loads((REPO_ROOT / "packs/eu-ai-act-obligations/compiled/compiled.json").read_text())
+        self.assertEqual(compiled["contract_ref"], "eu-ai-act-obligations@0.5.2")
+        granted = {c["id"] for c in compiled["clauses"]
+                   if ec.grants_out_of_scope(c, compiled["switches"], compiled["contract_ref"])}
+        self.assertEqual(granted, after)
+        self.assertNotIn(art50, granted)
 
     def test_airline_and_everyday_rules_do_not_change(self):
         # Their rows that answer out_of_scope are all judged, granted before #798 as now.

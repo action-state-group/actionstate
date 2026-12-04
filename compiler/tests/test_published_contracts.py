@@ -54,7 +54,7 @@ class RealContracts(unittest.TestCase):
             self.assertEqual(pc.requirement_dates(ref), {}, ref)
 
     def test_a_wrong_version_of_a_dated_contract_is_refused_never_read_undated(self):
-        for ref in (f"{EU}@0.5.2", f"{EU}@v0.5.1"):
+        for ref in (f"{EU}@0.5.99", f"{EU}@v0.5.1"):
             with self.assertRaisesRegex(pc.PublishedContractError, "not published", msg=ref):
                 pc.requirement_dates(ref)
 

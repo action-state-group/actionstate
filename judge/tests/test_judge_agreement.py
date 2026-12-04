@@ -175,6 +175,20 @@ class Runner(tg.FakeGoose):
         self.assertEqual((row["agree"], row["errors"], row["n"]), (2, 0, 2))
         self.assertEqual(self.report()["calls"], 3)
 
+    def test_art50_is_never_offered_out_of_scope_and_an_out_of_scope_answer_is_an_error(self):
+        # #880: the prompt Goose gets lists out_of_scope for the other nine judged rows, never for
+        # Art 50(1), and an out_of_scope answer there is an error, never a verdict.
+        art50 = "art50.disclosure_clear_or_obvious"
+        self.set(verdict="out_of_scope")
+        self.run_main("--only", "eu50-not-evaluable")
+        [call] = self.calls()
+        criteria = json.loads(call["prompt"].split("criteria = ", 1)[1].split("\n\nevidence = ", 1)[0])
+        self.assertEqual(len(criteria), 10)
+        self.assertEqual({c["id"] for c in criteria if "out_of_scope" in c["verdicts"]},
+                         {c["id"] for c in criteria} - {art50})
+        row = next(r for r in self.report()["rows"] if r["clause_id"] == art50)
+        self.assertEqual((row["agree"], row["errors"], row["n"]), (0, 1, 1))
+
     def test_a_call_interrupted_before_its_result_is_an_unknown_outcome_never_resent_unasked(self):
         self.run_main("--only", "eu05a-met")
         (self.out / "attempts" / "eu05b-met.jsonl").write_text(json.dumps({"attempt": 1, "started_at": "t"}) + "\n")

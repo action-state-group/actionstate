@@ -9,6 +9,7 @@ import json
 import pathlib
 import sys
 import unittest
+from unittest import mock
 
 import yaml
 
@@ -20,6 +21,9 @@ import pack_compile  # noqa: E402
 from recompute import DECLARED_NOT_MEASURED, RECOMPUTE_CHECKS, check_declared_not_measured  # noqa: E402
 
 SOURCE_PATH = ROOT / "packs/eu-ai-act-obligations/pack-source.yaml"
+COMPILED_PATH = ROOT / "packs/eu-ai-act-obligations/compiled/compiled.json"
+# The one judged row with no "did not come up" branch (#880): never offered out_of_scope.
+ART50 = "art50.disclosure_clear_or_obvious"
 
 # capsule-engine's obligations-register.yaml, at 699d472: each of the 26 rows its compiler turns into a
 # deterministic contract, less EU-75 and EU-11, which #758 retired, with the clause's effective_from (None: the register states none).
@@ -66,7 +70,7 @@ def recomputed_register_rows(source):
 class OnePack(unittest.TestCase):
     def test_version_and_id(self):
         s = load()
-        self.assertEqual((s["pack_id"], s["pack_version"]), ("eu-ai-act-obligations", "0.5.1"))
+        self.assertEqual((s["pack_id"], s["pack_version"]), ("eu-ai-act-obligations", "0.5.2"))
         self.assertEqual(s["scope"]["kind"], "after_the_fact")
         self.assertEqual(pack_compile.validate_source(s), [])
 
@@ -186,6 +190,119 @@ class PublishedContract(unittest.TestCase):
         self.assertEqual([r.get("clause") for r in published["requirements"]], [r.get("clause") for r in built])
         modes = {r["id"]: r.get("mode") for r in ec.from_pack(load())["requirements"]}
         self.assertEqual(sum(1 for m in modes.values() if m == "judged"), 10)
+
+    def test_052_is_what_the_source_compiles_to_and_0_5_1_stays_as_published(self):
+        # #880: 0.5.2 drops the Art 50(1) row's out_of_scope grant; 0.5.1 keeps it.
+        built = ec.load_input(SOURCE_PATH)
+        self.assertEqual(ec.contract_ref(built), "eu-ai-act-obligations@0.5.2")
+        self.assertEqual(ec.to_bytes(built), (ROOT / "contracts/eu-ai-act-obligations/0.5.2.json").read_bytes())
+
+        def judged_grants(version):
+            contract = json.loads((ROOT / f"contracts/eu-ai-act-obligations/{version}.json").read_text())
+            return {r["id"] for r in contract["requirements"] if r.get("mode") == "judged" and r.get("out_of_scope_allowed")}
+        self.assertEqual(len(judged_grants("0.5.1")), 10)
+        self.assertEqual(judged_grants("0.5.1") - judged_grants("0.5.2"), {ART50})
+        self.assertEqual(len(judged_grants("0.5.2")), 9)
+
+
+class Art50NeverOutOfScope880(unittest.TestCase):
+    """#880: with the compiled pack, no judge entry point offers out_of_scope on the Art 50(1) row
+    or accepts it there, and each still does on the other nine judged rows."""
+
+    @classmethod
+    def setUpClass(cls):
+        spec = json.loads(COMPILED_PATH.read_text())
+        cls.allow = bool(spec["switches"]["out_of_scope_verdict"])
+        cls.judged = [c for c in spec["clauses"] if c["tier"] == "judged"]
+        cls.others = {c["id"] for c in cls.judged} - {ART50}
+
+    def test_the_switch_is_on_and_only_art50_is_never_out_of_scope(self):
+        self.assertTrue(self.allow)
+        self.assertEqual(len(self.judged), 10)
+        self.assertEqual({c["id"] for c in self.judged if c.get("never_out_of_scope")}, {ART50})
+
+    def offered(self, verdicts_by_id):
+        return {cid for cid, verdicts in verdicts_by_id.items() if "out_of_scope" in verdicts}
+
+    def test_run_daily_answer_check(self):
+        # run_daily.judge and judge_batch check every answer this way (run_case_set and
+        # judge_agreement reuse them).
+        import run_daily
+        self.assertEqual(self.offered({c["id"]: run_daily.valid_verdicts(c, self.allow) for c in self.judged}),
+                         self.others)
+        for c in self.judged:
+            answer = {"verdict": "out_of_scope", "rationale": "r"}
+            with self.subTest(clause=c["id"]):
+                if c["id"] == ART50:
+                    with self.assertRaisesRegex(run_daily.EvidenceUnavailable, "no valid verdict"):
+                        run_daily.checked_answer(answer, run_daily.valid_verdicts(c, self.allow))
+                else:
+                    self.assertEqual(run_daily.checked_answer(answer, run_daily.valid_verdicts(c, self.allow)),
+                                     answer)
+
+    def test_cli_judge_prompt_and_answer_check(self):
+        # The CLI judge, which scripts/judges/goose_judge.py reuses for its prompt and answer check.
+        sys.path.insert(0, str(ROOT / "scripts" / "judges"))
+        import cli_judge
+        for mode in cli_judge.MODES:
+            prompt = cli_judge.build_prompt(self.judged, {"messages": []}, self.allow, mode)
+            criteria = json.loads(prompt.split("criteria = ", 1)[1].split("\n\nevidence = ", 1)[0])
+            with self.subTest(mode=mode):
+                self.assertEqual(self.offered({c["id"]: c["verdicts"] for c in criteria}), self.others)
+
+        def answers(art50_verdict):
+            return {"answers": [{"id": c["id"], "rationale": "r",
+                                 "verdict": art50_verdict if c["id"] == ART50 else "out_of_scope"}
+                                for c in self.judged]}
+        with self.assertRaisesRegex(cli_judge.JudgeError, f"not allowed for '{ART50}'"):
+            cli_judge.checked_answers(answers("out_of_scope"), self.judged, self.allow)
+        got = cli_judge.checked_answers(answers("not_evaluable"), self.judged, self.allow)
+        self.assertEqual(got[ART50]["verdict"], "not_evaluable")
+        self.assertEqual({cid for cid, a in got.items() if a["verdict"] == "out_of_scope"}, self.others)
+
+    def test_jev_judge_single_and_batch(self):
+        sys.path.insert(0, str(ROOT / "scripts" / "judges"))
+        import jevals
+        import jev_judge
+        for mode in jev_judge.MODES:
+            evals = {c["id"]: jev_judge.build_eval(c, self.allow, mode=mode) for c in self.judged}
+            with self.subTest(mode=mode):
+                self.assertEqual(self.offered({cid: ev.options for cid, ev in evals.items()}), self.others)
+        base = {"case": {"benchmark": "tau2", "domain": "airline", "task_id": "1", "trial": 0},
+                "agent_interaction": {"messages": [{"role": "user", "content": "Hello?"},
+                                                   {"role": "assistant", "content": "Hi, how can I help?"}]},
+                "allow_out_of_scope": self.allow}
+
+        def backend(art50_verdict):
+            return jevals.MockBackend(fn=lambda qid, q, state: art50_verdict if qid.startswith(ART50 + ".")
+                                      else "out_of_scope")
+        for c in self.judged:  # the single-clause path, one request per row
+            with self.subTest(clause=c["id"]):
+                got = jev_judge.judge(dict(base, clause=c), backend=backend("not_evaluable"))
+                self.assertEqual(got["verdict"], "not_evaluable" if c["id"] == ART50 else "out_of_scope")
+        got = jev_judge.judge_many(dict(base, clauses=self.judged), backend=backend("not_evaluable"))
+        self.assertEqual(got[ART50]["verdict"], "not_evaluable")
+        self.assertEqual({cid for cid, a in got.items() if a["verdict"] == "out_of_scope"}, self.others)
+        # A backend answer of out_of_scope on every row, kept as sent (jevals' MockBackend would
+        # coerce a choice outside the options): refused on Art 50(1), taken on the other nine.
+        def every_row_out_of_scope(sample, evals, backend=None):
+            result = type("Result", (), {"error": None, "skipped": False, "answer": "out_of_scope",
+                                         "evidence": {"probabilities": {"out_of_scope": 1.0}, "confidence": 1.0}})
+            return {ev.name: result for ev in (evals if isinstance(evals, list) else [evals])}
+        with mock.patch.object(jev_judge.jevals, "evaluate", every_row_out_of_scope):
+            for c in self.judged:
+                with self.subTest(clause=c["id"], path="single"):
+                    if c["id"] == ART50:
+                        with self.assertRaisesRegex(jev_judge.JudgeError, "no valid verdict: 'out_of_scope'"):
+                            jev_judge.judge(dict(base, clause=c), backend=backend("met"))
+                    else:
+                        self.assertEqual(jev_judge.judge(dict(base, clause=c), backend=backend("met"))["verdict"],
+                                         "out_of_scope")
+            with self.assertRaisesRegex(jev_judge.JudgeError, "no valid verdict: 'out_of_scope'"):
+                jev_judge.judge_many(dict(base, clauses=self.judged), backend=backend("met"))
+            others = [c for c in self.judged if c["id"] != ART50]
+            got = jev_judge.judge_many(dict(base, clauses=others), backend=backend("met"))
+            self.assertEqual({cid for cid, a in got.items() if a["verdict"] == "out_of_scope"}, self.others)
 
 
 class Wanted758(unittest.TestCase):

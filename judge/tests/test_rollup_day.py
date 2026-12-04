@@ -1032,8 +1032,9 @@ req = json.load(sys.stdin)
 if req.get("describe") is True:
     json.dump({"instruction_template_digest": hashlib.sha256(b"recovery judge").hexdigest()}, sys.stdout); sys.exit(0)
 flip = os.environ.get("RECOVERY_FLIP")
+fixed = json.loads(os.environ.get("RECOVERY_ANSWERS") or "{}")
 def answer(cid):
-    return {"verdict": "not_met" if cid == flip else "met", "rationale": "recovery judge"}
+    return {"verdict": fixed.get(cid) or ("not_met" if cid == flip else "met"), "rationale": "recovery judge"}
 if "clauses" in req:
     json.dump({"answers": {c["id"]: answer(c["id"]) for c in req["clauses"]}}, sys.stdout)
 else:
@@ -1048,6 +1049,8 @@ class RecoveryAfterThePackBump(unittest.TestCase):
     recovers every case, a judged row whose verdict changed included, with no conflict."""
 
     OLD_DIGEST = "99f2c050d47d13db46d065900a026211e734f0d7985899a412400340c8498406"  # the 0.5.0 pack
+    DIGEST_051 = "311bcda8ca3a90d8c1c469ede09679e5659c34e3696209a96627de088efa7e43"  # the 0.5.1 pack
+    ART50 = "art50.disclosure_clear_or_obvious"  # never_out_of_scope from 0.5.2 (#880)
     DAY = "2026-09-23"
     FLIP = "art5.no_manipulation_or_deception"  # judged and not gated: its verdict changes on the rerun
 
@@ -1055,10 +1058,16 @@ class RecoveryAfterThePackBump(unittest.TestCase):
         self.tmp = pathlib.Path(tempfile.mkdtemp()).resolve() / "a folder with spaces"
         self.tmp.mkdir()
         self.addCleanup(shutil.rmtree, self.tmp.parent, ignore_errors=True)
-        new = json.loads((REPO / "packs/eu-ai-act-obligations/compiled/compiled.json").read_text())
+        current = json.loads((REPO / "packs/eu-ai-act-obligations/compiled/compiled.json").read_text())
+        self.current_spec = self.tmp / "compiled-current.json"
+        self.current_spec.write_text(json.dumps(current))
+        # 0.5.1 as published: the current pack less 0.5.2's one change (#880), the Art 50(1) row's
+        # never_out_of_scope; 0.5.1 changed no clause of 0.5.0, only the version.
+        new = dict(current, contract_ref="eu-ai-act-obligations@0.5.1", pack_source_digest=self.DIGEST_051,
+                   clauses=[{k: v for k, v in c.items() if k != "never_out_of_scope"} for c in current["clauses"]])
         self.new_spec = self.tmp / "compiled-0.5.1.json"
         self.new_spec.write_text(json.dumps(new))
-        self.old_spec = self.tmp / "compiled-0.5.0.json"  # 0.5.1 changed no clause, only the version
+        self.old_spec = self.tmp / "compiled-0.5.0.json"
         self.old_spec.write_text(json.dumps(dict(new, contract_ref="eu-ai-act-obligations@0.5.0",
                                                  pack_source_digest=self.OLD_DIGEST)))
         self.judge = self.tmp / "judge.py"
@@ -1203,6 +1212,44 @@ class RecoveryAfterThePackBump(unittest.TestCase):
                              ("2027-12-02", "out_of_scope", True))
             self.assertIn("x-gate", c)
             self.assertTrue(c["evidence"])
+
+
+    def test_an_art50_out_of_scope_under_0_5_1_is_rerun_under_the_current_pack(self):
+        # #880: 0.5.1 let the judge answer out_of_scope on the Art 50(1) row; the current pack does
+        # not. A rollup under the current pack skips the 0.5.1 reports and gives the rerun command;
+        # the rerun seals the row as not_evaluable, with no out_of_scope grant.
+        current = json.loads(self.current_spec.read_text())
+        self.assertEqual(current["contract_ref"], "eu-ai-act-obligations@0.5.2")
+        self.assertTrue(next(c for c in current["clauses"] if c["id"] == self.ART50)["never_out_of_scope"])
+        run = self._run_daily([sys.executable, str(REPO / "scripts" / "run_daily.py"), "--profile", "p",
+                               "--spec", str(self.new_spec), "--capsulectl", self.ctl, "--judge-cmd",
+                               self.judge_cmd, "--judge-model-id", "recovery-judge", "--out",
+                               str(self.tmp / "old"), "--date", self.DAY],
+                              extra_env={"RECOVERY_ANSWERS": json.dumps({self.ART50: "out_of_scope"})})
+        old_reports = set(run["reports"])
+        book = {r["capsule_id"]: r["body"] for r in json.loads(self.book.read_text())["books"][self.book_case]
+                if "body" in r}
+        self.assertEqual(book[next(r for r in old_reports if book[r]["clause_id"] == self.ART50)]["verdict"],
+                         "out_of_scope")
+
+        summary = self._rollup(self.tmp / "first", self.current_spec)
+        self.assertEqual({r["capsule_id"] for r in summary["reports_skipped"]}, old_reports)
+        self.assertEqual(summary["cases_judged"], 0)
+        (rerun,) = summary["rerun"]
+        argv = shlex.split(rerun["command"])
+        self.assertEqual(argv[argv.index("--spec") + 1], str(self.current_spec))
+
+        run = self._run_daily([*argv[:2], sys.executable, *argv[3:]],
+                              extra_env={"RECOVERY_ANSWERS": json.dumps({self.ART50: "not_evaluable"})})
+        summary = self._rollup(self.tmp / "second", self.current_spec)
+        self.assertEqual((summary["reports_skipped"], summary["rerun"], summary["cases_conflicting"]), ([], [], []))
+        (day,) = summary["day_results"]
+        doc = json.loads(pathlib.Path(day["out"]).read_text())
+        claim = next(c for c in doc["claims"] if c["requirement_ref"] == self.ART50)
+        self.assertEqual(claim["verdict"], "not_evaluable")
+        self.assertFalse(claim.get("out_of_scope_allowed", False))
+        self.assertNotIn(claim["evidence"][0]["digest"], old_reports)
+        RESULT_SCHEMA.validate(doc)
 
 
 class RerunCommands(unittest.TestCase):

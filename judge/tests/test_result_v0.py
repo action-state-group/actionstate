@@ -886,9 +886,9 @@ class EveryProducerCopiesTheDate(unittest.TestCase):
                     result_v0.contract_dates(f"bad@{i}", "2027-01-01T00:00:00Z")
 
     def test_an_unpublished_version_of_the_dated_contract_is_refused(self):
-        with self.assertRaisesRegex(RollupError, "eu-ai-act-obligations@0.5.2 is not published"):
+        with self.assertRaisesRegex(RollupError, "eu-ai-act-obligations@0.5.99 is not published"):
             build_result_v0("c", {"x": "met"}, {"x": "cd" * 32}, "2026-12-02T00:00:00Z", ("x",),
-                            "eu-ai-act-obligations@0.5.2", {"x": "judged"})
+                            "eu-ai-act-obligations@0.5.99", {"x": "judged"})
 
 
 class UndatedOutputUnchanged(unittest.TestCase):
