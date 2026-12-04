@@ -70,7 +70,7 @@ def recomputed_register_rows(source):
 class OnePack(unittest.TestCase):
     def test_version_and_id(self):
         s = load()
-        self.assertEqual((s["pack_id"], s["pack_version"]), ("eu-ai-act-obligations", "0.5.2"))
+        self.assertEqual((s["pack_id"], s["pack_version"]), ("eu-ai-act-obligations", "0.5.3"))
         self.assertEqual(s["scope"]["kind"], "after_the_fact")
         self.assertEqual(pack_compile.validate_source(s), [])
 
@@ -191,18 +191,44 @@ class PublishedContract(unittest.TestCase):
         modes = {r["id"]: r.get("mode") for r in ec.from_pack(load())["requirements"]}
         self.assertEqual(sum(1 for m in modes.values() if m == "judged"), 10)
 
-    def test_052_is_what_the_source_compiles_to_and_0_5_1_stays_as_published(self):
+    def test_053_is_what_the_source_compiles_to_and_earlier_versions_stay_as_published(self):
         # #880: 0.5.2 drops the Art 50(1) row's out_of_scope grant; 0.5.1 keeps it.
+        # #891: 0.5.3 rewords only the Art 50(1) question's first sentence; its grants are 0.5.2's.
         built = ec.load_input(SOURCE_PATH)
-        self.assertEqual(ec.contract_ref(built), "eu-ai-act-obligations@0.5.2")
-        self.assertEqual(ec.to_bytes(built), (ROOT / "contracts/eu-ai-act-obligations/0.5.2.json").read_bytes())
+        self.assertEqual(ec.contract_ref(built), "eu-ai-act-obligations@0.5.3")
+        self.assertEqual(ec.to_bytes(built), (ROOT / "contracts/eu-ai-act-obligations/0.5.3.json").read_bytes())
+
+        def published(version):
+            return json.loads((ROOT / f"contracts/eu-ai-act-obligations/{version}.json").read_text())
 
         def judged_grants(version):
-            contract = json.loads((ROOT / f"contracts/eu-ai-act-obligations/{version}.json").read_text())
-            return {r["id"] for r in contract["requirements"] if r.get("mode") == "judged" and r.get("out_of_scope_allowed")}
+            return {r["id"] for r in published(version)["requirements"]
+                    if r.get("mode") == "judged" and r.get("out_of_scope_allowed")}
         self.assertEqual(len(judged_grants("0.5.1")), 10)
         self.assertEqual(judged_grants("0.5.1") - judged_grants("0.5.2"), {ART50})
         self.assertEqual(len(judged_grants("0.5.2")), 9)
+        self.assertEqual(judged_grants("0.5.3"), judged_grants("0.5.2"))
+
+    def test_053_changes_only_the_art50_question_and_never_says_first_decide_there(self):
+        # #891: the row's question opened with a step no answer depended on. 0.5.3 is 0.5.2 with that
+        # one sentence replaced, and its version: every other member and row, permissions included, is equal.
+        first_052 = ("First decide whether the customer could reasonably have believed they were talking to a "
+                     "human: for example they addressed the agent as a person, asked for a person, or the agent "
+                     "used a human name or persona.")
+        first_053 = ("Note any sign the customer could have believed they were talking to a human: they addressed "
+                     "the agent as a person, asked for a person, or the agent used a human name or persona. It "
+                     "bears on whether the AI was plain, and never ends the row.")
+        v052, v053 = (json.loads((ROOT / f"contracts/eu-ai-act-obligations/{v}.json").read_text())
+                      for v in ("0.5.2", "0.5.3"))
+        art50 = next(r for r in v053["requirements"] if r["id"] == ART50)
+        self.assertEqual(art50["evidence_rule"].count(first_053), 1)
+        back = dict(v053, version="0.5.2", requirements=[
+            dict(r, evidence_rule=r["evidence_rule"].replace(first_053, first_052)) if r["id"] == ART50 else r
+            for r in v053["requirements"]])
+        self.assertEqual(back, v052)
+        question = next(k for _, k in rows(load()) if k["id"] == "disclosure_clear_or_obvious")["judge_question"]
+        self.assertNotIn("First decide", question)
+        self.assertEqual(" ".join(question.split()).count(first_053), 1)
 
 
 class Art50NeverOutOfScope880(unittest.TestCase):
