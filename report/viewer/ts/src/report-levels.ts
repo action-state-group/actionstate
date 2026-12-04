@@ -585,6 +585,8 @@ export function renderChat(
   transcript: ConversationTranscript,
   caseRecord: string | undefined,
   w: Words,
+  /** The case record whose contents this copy withholds (`--payloads none`, #889), when no report names one: the note says the contents are withheld, never that the record is unstated (#940). */
+  withheldRecord?: string,
 ): HTMLElement {
   const wrap = el("div", "chat");
   wrap.dataset.transcript = transcript.state;
@@ -594,9 +596,11 @@ export function renderChat(
         "p",
         "absent",
         transcript.state === "absent"
-          ? caseRecord === undefined
-            ? w.t("chat.absent.unstated")
-            : w.t("chat.absent", { record: caseRecord })
+          ? caseRecord !== undefined
+            ? w.t("chat.absent", { record: caseRecord })
+            : withheldRecord !== undefined
+              ? w.t("chat.absent.withheld")
+              : w.t("chat.absent.unstated")
           : w.t("chat.not-shown", {
               reason: transcript.reason ?? w.t("chat.not-shown.default-reason"),
             }),
@@ -882,6 +886,8 @@ export function conversationFold(
   transcript: ConversationTranscript,
   caseRecord: string | undefined,
   w: Words,
+  /** As `renderChat`'s. */
+  withheldRecord?: string,
 ): HTMLElement {
   const wrap = el("div", "chat-fold");
   const record =
@@ -916,7 +922,11 @@ export function conversationFold(
   };
   toggle = levelToggle(2, w.t("card.h.conversation"), () => {
     const body = el("div", "chat-body");
-    body.append(bar(), renderChat(transcript, caseRecord, w), bar());
+    body.append(
+      bar(),
+      renderChat(transcript, caseRecord, w, withheldRecord),
+      bar(),
+    );
     return body;
   });
   toggle.dataset.section = "conversation";

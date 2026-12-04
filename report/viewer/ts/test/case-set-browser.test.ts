@@ -383,6 +383,347 @@ describe.skipIf(executablePath === undefined)(
       text !== undefined && text.includes(part);
     const said = (c: string): string => transcriptOf(c)[1]!;
 
+    /** What a page's spot checks and rule lists say, once every one is built (#940). */
+    interface Spots {
+      /** Each spot check: its case, and the text of its "What happened" column and of the whole card. */
+      readonly spots: readonly { id: string; happened: string; card: string }[];
+      /** Each spot-check toggle, and whether its card was built. */
+      readonly toggles: number;
+      /** Each conversation fold: its case and its text. */
+      readonly folds: readonly { id: string; text: string }[];
+      /** Each rule of the Outcomes "What was checked" block: its `<check>.<criterion>` id, its tier line and its text. */
+      readonly terms: readonly { id: string; tier: string; text: string }[];
+      /** Each rule of the EU AI Act obligation detail: its criterion id and text. */
+      readonly obligations: readonly { id: string; text: string }[];
+      readonly violations: readonly string[];
+    }
+
+    /**
+     * Open every spot check of a page, the Outcomes or the EU AI Act one:
+     * open each conversation list (a button, or a rule row that opens its
+     * sessions), every toggle, and scroll each case into view so its body is
+     * built, until no new spot check appears.
+     */
+    async function openSpotChecks(
+      bundle: unknown,
+      options: Obj,
+    ): Promise<Spots> {
+      const file = join(directory, `page-${count++}.html`);
+      writeFileSync(
+        file,
+        emitEvidenceGraphHtml(bundle, runtime, {
+          bootstrap: `renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, ${JSON.stringify(options)});`,
+        }),
+      );
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      const violations: string[] = [];
+      page.on("console", (m) => {
+        if (/Content Security Policy/u.test(m.text()))
+          violations.push(m.text());
+      });
+      await page.goto(pathToFileURL(file).href);
+      // The blocks below the header are built when their toggles open, so
+      // the page is ready once it has drawn any section.
+      await page.waitForSelector("#app [data-section]", { state: "attached" });
+      const seen = await page.evaluate(async () => {
+        const settle = (): Promise<void> =>
+          new Promise((r) => setTimeout(r, 120));
+        let last = -1;
+        for (let round = 0; round < 12; round++) {
+          for (const b of Array.from(
+            document.querySelectorAll<HTMLElement>(
+              'button, summary, [aria-expanded="false"]',
+            ),
+          ))
+            if (
+              b.dataset.opened === undefined &&
+              (/^Show the \d+ conversations/u.test(b.textContent ?? "") ||
+                b.getAttribute("aria-expanded") === "false")
+            ) {
+              // Once each: a second click would close it again.
+              b.dataset.opened = "";
+              b.click();
+            }
+          for (const d of Array.from(document.querySelectorAll("details")))
+            d.open = true;
+          await settle();
+          for (const item of Array.from(
+            document.querySelectorAll("[data-conversation], [data-session]"),
+          )) {
+            item.scrollIntoView();
+            await new Promise((r) => setTimeout(r, 5));
+          }
+          await settle();
+          // Done once every spot-check toggle holds its built card, twice in
+          // a row: a body is built on its own `toggle` event.
+          const toggles = Array.from(
+            document.querySelectorAll('[data-section="spot-check"]'),
+          );
+          const built = toggles.every(
+            (t) => t.querySelector("[data-spot-check]") !== null,
+          );
+          const now = document.querySelectorAll("[data-spot-check]").length;
+          if (built && now === last) break;
+          last = now;
+        }
+        const text = (e: Element | null): string => e?.textContent ?? "";
+        const hostOf = (e: Element): string => {
+          const host = e.closest<HTMLElement>(
+            "[data-conversation], [data-session]",
+          );
+          return host?.dataset.conversation ?? host?.dataset.session ?? "";
+        };
+        return {
+          toggles: document.querySelectorAll('[data-section="spot-check"]')
+            .length,
+          folds: Array.from(
+            document.querySelectorAll('[data-section="conversation"]'),
+            (f) => ({ id: hostOf(f), text: text(f) }),
+          ),
+          spots: Array.from(
+            document.querySelectorAll("[data-spot-check]"),
+            (card) => {
+              const host = card.closest<HTMLElement>(
+                "[data-conversation], [data-session]",
+              );
+              return {
+                id: host?.dataset.conversation ?? host?.dataset.session ?? "",
+                happened: text(card.querySelector('[data-column="happened"]')),
+                card: text(card),
+              };
+            },
+          ),
+          terms: Array.from(
+            document.querySelectorAll<HTMLElement>(
+              '[data-section="terms"] li[data-criterion-id]',
+            ),
+            (li) => ({
+              id: `${li.closest<HTMLElement>("[data-check-id]")?.dataset.checkId}.${li.dataset.criterionId}`,
+              tier: text(li.querySelector(":scope > span")),
+              text: text(li),
+            }),
+          ),
+          obligations: Array.from(
+            document.querySelectorAll<HTMLElement>(
+              '[data-section="obligation-detail"] .ck',
+            ),
+            (row) => ({ id: row.dataset.criterionId ?? "", text: text(row) }),
+          ),
+        };
+      });
+      await context.close();
+      return { ...seen, violations };
+    }
+
+    /** How often `part` occurs in `text`. */
+    const times = (text: string, part: string): number =>
+      text.split(part).length - 1;
+    const WITHHELD_CHAT =
+      "The conversation is not in this copy: this copy withholds the contents of its case record, listed under Proofs.";
+    const UNSTATED_CHAT =
+      "The conversation is not in this bundle, and the reports do not say which record holds it.";
+    const WITHHELD_WORDING =
+      "This copy withholds the judge's reports, so it cannot show the rule's wording the judge was given.";
+
+    /** Each spot check gives the withheld reason once and never the unstated one, and every expected case has one (#940). */
+    function expectWithheldSpots(
+      seen: Spots,
+      expected: readonly string[],
+    ): void {
+      expect(seen.violations).toEqual([]);
+      const strip = (id: string): string => id.replace(/^urn:/u, "");
+      expect([...new Set(seen.spots.map((s) => strip(s.id)))].sort()).toEqual(
+        [...new Set(expected.map(strip))].sort(),
+      );
+      // Every spot-check toggle on the page was opened and built, not only
+      // one per case.
+      expect(seen.spots.length).toBe(seen.toggles);
+      for (const spot of seen.spots) {
+        expect(times(spot.happened, WITHHELD_CHAT), spot.id).toBe(1);
+        expect(times(spot.card, WITHHELD_CHAT), spot.id).toBe(1);
+        expect(times(spot.card, UNSTATED_CHAT), spot.id).toBe(0);
+      }
+      // The conversation fold beside it says the same, once.
+      expect([...new Set(seen.folds.map((f) => strip(f.id)))].sort()).toEqual(
+        [...new Set(expected.map(strip))].sort(),
+      );
+      for (const fold of seen.folds) {
+        expect(times(fold.text, WITHHELD_CHAT), fold.id).toBe(1);
+        expect(times(fold.text, UNSTATED_CHAT), fold.id).toBe(0);
+      }
+    }
+
+    /** The `<check>.<criterion>` ids the claims of a Result document judge. */
+    const ruleIds = (claims: readonly Obj[]): string[] =>
+      [...new Set(claims.map((c) => String(c.id).split("::")[1]!))].sort();
+
+    /** Each EU AI Act obligation rule is drawn and gives its own withheld sentence once. */
+    function expectWithheldObligations(
+      seen: Spots,
+      expected: readonly string[],
+    ): void {
+      expect([...new Set(seen.obligations.map((r) => r.id))].sort()).toEqual(
+        expected,
+      );
+      for (const rule of seen.obligations) {
+        expect(times(rule.text, WITHHELD_WORDING), rule.id).toBe(1);
+        expect(has(rule.text, "not stated"), rule.id).toBe(false);
+      }
+    }
+
+    /** An Outcomes case set whose every case is sealed `--payloads none`, over `period`. */
+    async function noneOutcomes(period: { from: string; to: string }): Promise<{
+      bundle: unknown;
+      options: Obj;
+      cases: string[];
+      rules: string[];
+    }> {
+      const source = JSON.parse(
+        readFileSync(
+          resolve(
+            process.cwd(),
+            "test",
+            "testdata",
+            "outcome-report-bundle.json",
+          ),
+          "utf8",
+        ),
+      ) as Obj;
+      const cases = conversationsOf(source);
+      const rules = ruleIds(
+        (((source.disclosures as Obj).result as Obj).agent_input as Obj)
+          .claims as Obj[],
+      );
+      makeCaseSet(source, period, () => `${period.from}T10:00:00Z`);
+      await statePins(source, () => "mock");
+      const { bundle, ids } = await sealEvidenceBundle(source);
+      const caseDays: Record<string, string> = {};
+      for (const c of cases) caseDays[ids[caseBundleId(c)]!] = period.from;
+      return { bundle, options: { caseDays }, cases, rules };
+    }
+
+    // capsule-viewer#940: the airline and EU AI Act week and month pages
+    // sealed --payloads none give one withheld reason per spot check and per
+    // rule, never "not stated".
+    it.each([
+      ["week", { from: "2025-06-02", to: "2025-06-08" }],
+      ["month", { from: "2025-06-01", to: "2025-06-30" }],
+    ])(
+      "an airline %s page sealed --payloads none says once, in each spot check and rule, that the reports are withheld",
+      async (_kind, period) => {
+        const { bundle, options, cases, rules } = await noneOutcomes(period);
+        const seen = await openSpotChecks(bundle, options);
+        expectWithheldSpots(seen, cases);
+        // What was checked: every rule is drawn, its line is its tier alone
+        // (never "not stated (judged)"), and the withheld reason follows once.
+        expect(seen.terms.map((r) => r.id).sort()).toEqual(rules);
+        for (const rule of seen.terms) {
+          expect(rule.tier, rule.id).toBe("judged");
+          expect(times(rule.text, WITHHELD_WORDING), rule.id).toBe(1);
+          expect(has(rule.text, "not stated"), rule.id).toBe(false);
+        }
+      },
+      180000,
+    );
+
+    it("the EU AI Act week page sealed --payloads none (the quickstart's) says once, in each spot check and obligation rule, that the reports are withheld", async () => {
+      const read = (name: string): Obj =>
+        JSON.parse(
+          readFileSync(
+            resolve(process.cwd(), "test", "testdata", name),
+            "utf8",
+          ),
+        ) as Obj;
+      const bundle = read("eu-case-set-week.bundle.json");
+      const expected = Object.values(bundle.disclosures as Obj).flatMap((d) => {
+        const input = (d as Obj).agent_input as Obj;
+        return input.record_type === "case_bundle"
+          ? [String((input.statement as Obj).case)]
+          : [];
+      });
+      expect(expected.length).toBe(10);
+      const result = Object.values(bundle.disclosures as Obj)
+        .map((d) => (d as Obj).agent_input as Obj)
+        .find((input) => input.record_type === "evidence_result")!;
+      const rules = ruleIds((result.statement as Obj).claims as Obj[]);
+      const seen = await openSpotChecks(
+        bundle,
+        read("eu-case-set-week.options.json"),
+      );
+      expectWithheldSpots(seen, expected);
+      // The obligations block keeps its own withheld sentence, once a rule.
+      expectWithheldObligations(seen, rules);
+    }, 180000);
+
+    it("an EU AI Act month page sealed --payloads none says once, in each spot check and obligation rule, that the reports are withheld", async () => {
+      const source = JSON.parse(
+        readFileSync(
+          resolve(process.cwd(), "test", "testdata", "compliance-bundle.json"),
+          "utf8",
+        ),
+      ) as Obj;
+      const cases = conversationsOf(source);
+      const rules = ruleIds(
+        (((source.disclosures as Obj).result as Obj).agent_input as Obj)
+          .claims as Obj[],
+      );
+      makeCaseSet(
+        source,
+        { from: "2025-06-01", to: "2025-06-30" },
+        () => "2025-06-01T10:00:00Z",
+      );
+      const { bundle, ids } = await sealEvidenceBundle(source);
+      const caseDays: Record<string, string> = {};
+      for (const c of cases) caseDays[ids[caseBundleId(c)]!] = "2025-06-01";
+      const seen = await openSpotChecks(bundle, { caseDays });
+      expectWithheldSpots(seen, cases);
+      expectWithheldObligations(seen, rules);
+    }, 180000);
+
+    it("a --payloads selected page keeps each nested case's conversation in its spot check; its header-only case says the contents are withheld (#940)", async () => {
+      const { bundle, options, cases } = await nested({ cases: 2 });
+      const seen = await openSpotChecks(bundle, options);
+      expect(seen.violations).toEqual([]);
+      const of = (c: string) => seen.spots.filter((s) => s.id === c);
+      for (const c of cases.slice(0, 2)) {
+        expect(of(c).length).toBeGreaterThan(0);
+        for (const spot of of(c)) {
+          expect(has(spot.happened, said(c))).toBe(true);
+          expect(times(spot.card, WITHHELD_CHAT)).toBe(0);
+          expect(times(spot.card, UNSTATED_CHAT)).toBe(0);
+        }
+      }
+      expect(of(cases[2]!).length).toBeGreaterThan(0);
+      for (const spot of of(cases[2]!)) {
+        expect(times(spot.happened, WITHHELD_CHAT)).toBe(1);
+        expect(times(spot.card, UNSTATED_CHAT)).toBe(0);
+      }
+    }, 180000);
+
+    it("a case whose case record cannot be confirmed as its own keeps the unstated note in its spot check (#940)", async () => {
+      const { bundle, options, cases } = await nested(
+        { cases: 0, payloads: "none" },
+        () => "2025-07-01T08:00:00Z",
+        (source) => {
+          const [first, second] = conversationsOf(source);
+          const header = (
+            (source.disclosures as Obj)[caseBundleId(first!)] as Obj
+          ).agent_input as Obj;
+          (header.statement as Obj).case = second;
+        },
+      );
+      const seen = await openSpotChecks(bundle, options);
+      const of = (c: string) => seen.spots.filter((s) => s.id === c);
+      expect(of(cases[0]!).length).toBeGreaterThan(0);
+      for (const spot of of(cases[0]!)) {
+        expect(times(spot.happened, UNSTATED_CHAT)).toBe(1);
+        expect(times(spot.card, WITHHELD_CHAT)).toBe(0);
+      }
+      for (const spot of of(cases[1]!))
+        expect(times(spot.happened, WITHHELD_CHAT)).toBe(1);
+    }, 180000);
+
     it("a --payloads selected page draws each cited case's own transcript from its nested bundle, tied to that case", async () => {
       const { bundle, options, cases } = await nested({ cases: 2 });
       const seen = await openDeep(bundle, options, cases.slice(0, 3));

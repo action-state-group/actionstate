@@ -70,6 +70,8 @@ export interface SpotCheckRule {
 export interface SpotCheck {
   readonly transcript: ConversationTranscript;
   readonly caseRecord?: string | undefined;
+  /** The case record this copy withholds the contents of, when no report names one (`renderChat`). */
+  readonly withheldCaseRecord?: string | undefined;
   readonly rules: readonly SpotCheckRule[];
 }
 
@@ -103,7 +105,7 @@ function happened(s: SpotCheck, w: Words): HTMLElement {
       : w.t("spot.col.happened"),
   );
   col.style.setProperty("--span", String(s.rules.length));
-  col.append(renderChat(s.transcript, s.caseRecord, w));
+  col.append(renderChat(s.transcript, s.caseRecord, w, s.withheldCaseRecord));
   if (shown) {
     const record = s.transcript.transcriptRecordId;
     if (record !== undefined) {

@@ -898,6 +898,7 @@ function conversationBody(
     {
       transcript: conversation.transcript,
       caseRecord: conversation.sourceCapsuleId,
+      withheldCaseRecord: withheldCaseRecord(conversation),
       rules: conversation.criteria.flatMap((criterion) => {
         if (criterion.claim === undefined) return [];
         const label = criterionLabel(
@@ -930,7 +931,12 @@ function conversationBody(
 
   // The conversation itself
   body.append(
-    conversationFold(conversation.transcript, conversation.sourceCapsuleId, w),
+    conversationFold(
+      conversation.transcript,
+      conversation.sourceCapsuleId,
+      w,
+      withheldCaseRecord(conversation),
+    ),
   );
 
   // The conversation's record ids and digests are not in the card: they are
@@ -3016,13 +3022,19 @@ function renderTerms(host: HTMLElement, model: LinesModel, w: Words): void {
       const termsBadge = editedBadge(model, ref, w);
       if (termsBadge !== undefined) label.append(termsBadge);
       item.append(label);
+      // A wording the withheld reports would state is said once, by the
+      // withheld line below: the rule keeps its tier, never "not stated"
+      // before that line (#940).
+      const wordingWithheld = wording.source === "unstated" && withheld;
       item.append(
         element(
           "span",
-          w.t("lines.terms.criterion", {
-            text: modelText(w, wording, "text", wording.text),
-            tier: tierLabel(tier, w),
-          }),
+          wordingWithheld
+            ? tierLabel(tier, w)
+            : w.t("lines.terms.criterion", {
+                text: modelText(w, wording, "text", wording.text),
+                tier: tierLabel(tier, w),
+              }),
         ),
       );
       if (wording.source !== "sealed")
@@ -3030,7 +3042,7 @@ function renderTerms(host: HTMLElement, model: LinesModel, w: Words): void {
           el(
             "small",
             "wsrc",
-            wording.source === "unstated" && withheld
+            wordingWithheld
               ? w.t("lines.gap.wording.withheld")
               : wordingFallback(wording.source, w),
           ),

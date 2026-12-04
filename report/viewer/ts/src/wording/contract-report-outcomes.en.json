@@ -261,6 +261,7 @@
     "chat.role.system": "Instructions given to the agent",
     "chat.absent": "The conversation is not in this bundle. It is sealed in the case record, which this report does not disclose, so this page cannot show it.",
     "chat.absent.unstated": "The conversation is not in this bundle, and the reports do not say which record holds it.",
+    "chat.absent.withheld": "The conversation is not in this copy: this copy withholds the contents of its case record, listed under Proofs.",
     "chat.record.not-stated": "(not stated)",
     "chat.not-shown": "The conversation is not shown: {reason}.",
     "chat.not-shown.default-reason": "the transcript in this bundle does not check against the case the judge read",
