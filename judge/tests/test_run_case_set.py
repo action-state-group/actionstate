@@ -43,12 +43,19 @@ def out(o):
     print(json.dumps(o))
     save()
     sys.exit(0)
+def roll_on(verb_name):
+    # The store's window rolls at the first write past its boundary: `rolls` = [{"on": a verb, "to": the new
+    # window's book}], the first applied before that verb next writes (capsulectl opens the current window to write).
+    rolls = st.get("rolls") or []
+    if rolls and rolls[0]["on"] == verb_name:
+        st.update(windowed=True, current_book=rolls.pop(0)["to"])
 verb = argv[:4] if argv[:3] == ["book", "case", "set"] else argv[:3] if argv[:2] in (["book", "case"], ["book", "result"], ["book", "report"], ["cll", "checkpoint"]) else argv[:2] if argv[:2] == ["judge", "pin"] else argv[:2] if argv[:2] == ["profile", "show"] else argv[:1]
 if verb == ["judge", "pin"]:
     out({"judge_pin_digest": h(open(argv[2]).read())})
 if verb == ["profile", "show"]:
     out({"Operator": "tau2-demo"})
 if verb == ["book", "case", "set", "seal"]:
+    roll_on("seal")
     mode = opts["--payloads"]
     st["seal_args"].append({k: v for k, v in opts.items() if k in ("--from", "--to", "--cases", "--payloads")})
     if st.get("refuse_seal"):
@@ -64,6 +71,7 @@ if verb == ["book", "case", "set", "seal"]:
                                           for r in recs]}
         cases.append({"case": case, "log_id": "p/case/" + case, "entries": len(recs), "record": rid})
     set_id = h("set|" + "|".join(c["record"] for c in cases))
+    st.setdefault("set_books", {})[set_id] = st.get("current_book", "p")  # the book the seal wrote into
     # The case_set record's statement, as a disclosed bundle carries it (read by the companion comparison).
     st.setdefault("sets", {})[set_id] = {"cases": cases, "selection": {
         "kind": "all" if opts["--cases"] == "all" else "person",
@@ -73,6 +81,7 @@ def next_seq():
     st["seq"] = st.get("seq", 0) + 1
     return st["seq"]
 if verb == ["get"]:
+    roll_on("get")  # stands for another process's write while this run reads
     cid = opts["--capsule-id"]
     for own in st.get("own", []):
         if own["capsule_id"] == cid:
@@ -93,6 +102,8 @@ if verb == ["book", "case", "publish"]:
         book.append({"capsule_id": cid, "action_id": req["capsule"]["ActionID"], "body": req["payload"]})
     out({"capsule_id": cid})
 if argv[:3] == ["book", "record", "append"]:
+    if "--help" not in argv:
+        roll_on("append")
     if "--help" in argv:
         # A capsulectl-book without the adjudication kind prints the parent's help and exits 0 (36ce461).
         if argv[3:4] == ["adjudication"] and st.get("adjudication"):
@@ -112,12 +123,40 @@ if argv[:3] == ["book", "record", "append"]:
     # A row already held answers with the book and seq it was written at, as capsulectl does.
     out({"book_id": st["rows"][n]["book"], "seq": 100 + n, "record_id": h(json.dumps(row)), "already_recorded": held})
 if argv[:3] == ["book", "window", "list"]:
+    roll_on("list")  # stands for another process's write just before this read
+    st["window_list_calls"] = st.get("window_list_calls", 0) + 1
+    if st["window_list_calls"] in st.get("window_list_fail", []):
+        sys.stderr.write("the store is locked\n")
+        save()
+        sys.exit(1)
     if not st.get("windowed"):
         sys.stderr.write("this profile's book store is not split by window\n")
         sys.exit(2)
     out({"windows": [{"log_id": "p/2026-11", "closed": True}, {"log_id": st.get("current_book", "p"), "closed": False}]})
 if verb == ["book", "result", "build"]:
+    roll_on("build")
+    if st.get("refuse_build"):
+        sys.stderr.write(st["refuse_build"] + "\n")
+        save()
+        sys.exit(2)
     doc = json.load(open(opts["--result"]))
+    if "--plan" in opts:  # the plan is checked against the book before the citations are (resultplan.go)
+        named = json.load(open(opts["--plan"]))["nodes"][0]["params"]["book_id"]
+        if named != st.get("current_book", "p"):
+            sys.stderr.write(f"--plan reads book {json.dumps(named)}, but this profile's book is "
+                             f"{json.dumps(st.get('current_book', 'p'))}; a plan runs only over the book it names\n")
+            save()
+            sys.exit(2)
+    # capsulectl resolves every cited digest in the current book only (resultbuild.go resolveResultCitations).
+    for claim in doc["claims"]:
+        for e in claim.get("evidence") or []:
+            held_in = st.get("set_books", {}).get(e["digest"])
+            if held_in is not None and held_in != st.get("current_book", "p"):
+                sys.stderr.write(f"claim {claim['id']} cites {e['digest']} as evidence, which is not in this book "
+                                 "(neither a published capsule nor a record id); a Result is sealed only over "
+                                 "evidence the book holds\n")
+                save()
+                sys.exit(2)
     st["plans"].append(json.load(open(opts["--plan"])) if "--plan" in opts else None)
     st["results"].append(doc)
     json.dump(doc, open(opts["--out"], "w"))
@@ -659,6 +698,55 @@ class NoJudgeSpec(unittest.TestCase):
         self.assertEqual(code, 0, log)
         self.assertEqual([s["--payloads"] for s in self.load()["seal_args"]], ["selected"])
 
+    def test_a_roll_the_builds_own_write_triggers_is_named_without_a_judge(self):
+        st = self.load()
+        st.update(windowed=True, current_book="p/2026-12-02", rolls=[{"on": "build", "to": "p/2026-12-03"}])
+        self.save(st)
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 2, log)
+        self.assertIsNone(log["page_of_this_run"])
+        for part in ("window rolled", "p/2026-12-02", "p/2026-12-03", "Rerun", "which is not in this book"):
+            self.assertIn(part, log["evidence_unavailable"])
+
+    def test_a_window_read_that_fails_keeps_the_run_or_the_build_error_unchanged(self):
+        st = self.load()
+        st.update(windowed=True, current_book="p/2026-12-02", window_list_fail=[1])
+        self.save(st)
+        code, log = self.run_case_set("first")
+        self.assertEqual(code, 0, log)
+        # The read after a failed build is the second: it fails, so capsulectl's refusal is returned as it was.
+        st = self.load()
+        st.update(window_list_calls=0, window_list_fail=[2], rolls=[{"on": "build", "to": "p/2026-12-03"}])
+        self.save(st)
+        code, log = self.run_case_set("second")
+        self.assertEqual(code, 2, log)
+        self.assertIn("which is not in this book", log["evidence_unavailable"])
+        self.assertNotIn("window rolled", log["evidence_unavailable"])
+
+    def test_a_roll_after_the_seal_while_the_cases_are_read_is_named(self):
+        # Another process's write opens the next window while this run reads the sealed cases.
+        st = self.load()
+        st.update(windowed=True, current_book="p/2026-12-02", rolls=[{"on": "get", "to": "p/2026-12-03"}])
+        self.save(st)
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 2, log)
+        for part in ("window rolled", "it was p/2026-12-02 before", "the newest window is p/2026-12-03",
+                     "which is not in this book"):
+            self.assertIn(part, log["evidence_unavailable"])
+
+    def test_a_refusal_that_names_no_book_says_only_the_newest_window_seen(self):
+        # The build refuses in p/2026-12-03, and another write opens p/2026-12-04 before the run reads the window
+        # again: the refusal does not say which book the build wrote into, so none is claimed.
+        st = self.load()
+        st.update(windowed=True, current_book="p/2026-12-02",
+                  rolls=[{"on": "build", "to": "p/2026-12-03"}, {"on": "list", "to": "p/2026-12-04"}])
+        self.save(st)
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 2, log)
+        message = log["evidence_unavailable"]
+        self.assertIn("after `book result build` refused, the newest window is p/2026-12-04", message)
+        self.assertNotIn("wrote into", message)
+
     def test_a_person_selection_is_not_titled_the_whole_shelf_nor_by_the_person(self):
         code, log = self.run_case_set("run", "--cases", "person=p1")
         self.assertEqual(code, 0, log)
@@ -1027,6 +1115,138 @@ class RegradeRows(ShelfFixture):
         self.assertEqual(code, 0, log)
         population = self.load()["plans"][-1]["nodes"][0]["params"]
         self.assertEqual(population["book_id"], "p/2026-12")
+
+
+class WindowRoll(ShelfFixture):
+    """#864: the store's window rolls between `book case set seal` and `book result build`, so the case set is in
+    the earlier window's book and the build, which resolves citations in the current book only, refuses. The run
+    stops through its error path with a refusal that names the roll, the two windows and the rerun. The pack
+    declares a calendar, so the run appends its rows between the seal and the build."""
+    spec = AIRLINE
+
+    def start_windowed(self, roll_on, to="p/2026-12-03"):
+        # A day window, not a month: the detection compares books, whatever the period (window_cmd.go:66-70).
+        st = self.load()
+        st.update(windowed=True, current_book="p/2026-12-02", rolls=[{"on": roll_on, "to": to}])
+        self.save(st)
+
+    def assert_refused_for_the_roll(self, code, log, out, refusal):
+        self.assertEqual(code, 2, log)
+        self.assertIsNone(log["page_of_this_run"])
+        message = log["evidence_unavailable"]
+        for part in ("window rolled", "it was p/2026-12-02 before the case set was sealed", "p/2026-12-03",
+                     "Rerun", "no Result and no page", refusal):
+            self.assertIn(part, message)
+        self.assertIn("window rolled", self.stderr)
+        self.assertFalse((self.dir / out / "report.html").exists(), "no page is built")
+
+    def test_a_roll_between_the_seal_and_the_build_is_named(self):
+        self.start_windowed("append")  # the calendar rows are the first write past the boundary
+        code, log = self.run_case_set("run")
+        # The rows and the plan are in the new window; the case set the Result cites is not.
+        self.assert_refused_for_the_roll(code, log, "run", "which is not in this book")
+        self.assertEqual(self.load()["results"], [], "no Result is built")
+
+    def test_a_roll_the_builds_own_first_write_triggers_is_named(self):
+        self.start_windowed("build")
+        code, log = self.run_case_set("run")
+        # The plan names the earlier window's book, and capsulectl refuses it before the citations.
+        self.assert_refused_for_the_roll(code, log, "run", '--plan reads book "p/2026-12-02"')
+
+    def test_the_earlier_page_is_kept_when_a_roll_stops_the_run(self):
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 0, log)
+        page = (self.dir / "run" / "report.html").read_bytes()
+        self.start_windowed("build")
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 2, log)
+        self.assertEqual(log["page_kept_from_earlier_run"]["sha256"], hashlib.sha256(page).hexdigest())
+        self.assertEqual((self.dir / "run" / "report.html").read_bytes(), page)
+
+    def test_an_ordinary_build_error_is_returned_unchanged(self):
+        for windowed in (True, False):
+            with self.subTest(windowed=windowed):
+                st = self.load()
+                st.update(refuse_build="claim c1: evidence is malformed", windowed=windowed, current_book="p/2026-12-02")
+                self.save(st)
+                code, log = self.run_case_set(f"run-{windowed}")
+                self.assertEqual(code, 2, log)
+                self.assertIn("claim c1: evidence is malformed", log["evidence_unavailable"])
+                self.assertNotIn("window rolled", log["evidence_unavailable"])
+
+    def test_an_unrelated_build_error_is_not_blamed_on_a_roll(self):
+        self.start_windowed("build")
+        st = self.load()
+        st["refuse_build"] = "--plan: open calendar-plan.json: no such file or directory"
+        self.save(st)
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 2, log)
+        self.assertIn("no such file or directory", log["evidence_unavailable"])
+        self.assertNotIn("window rolled", log["evidence_unavailable"])
+
+    def test_two_rolls_name_the_window_before_the_seal_and_the_one_the_build_wrote_into(self):
+        # The seal is the first write past one boundary and the build past the next: the build's book is the one
+        # capsulectl's plan refusal names, never a window read later.
+        st = self.load()
+        st.update(windowed=True, current_book="p/2026-12-01",
+                  rolls=[{"on": "seal", "to": "p/2026-12-02"}, {"on": "build", "to": "p/2026-12-03"}])
+        self.save(st)
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 2, log)
+        for part in ("it was p/2026-12-01 before the case set was sealed", "`book result build` wrote into p/2026-12-03",
+                     '--plan reads book "p/2026-12-02"'):
+            self.assertIn(part, log["evidence_unavailable"])
+
+    def test_a_window_list_that_fails_never_stops_the_run(self):
+        st = self.load()
+        st.update(windowed=True, current_book="p/2026-12-02", window_list_fail=[1])  # the read before the seal
+        self.save(st)
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 0, log)
+
+    def test_a_store_that_does_not_roll_builds_as_before(self):
+        st = self.load()
+        st.update(windowed=True, current_book="p/2026-12-02")
+        self.save(st)
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 0, log)
+
+
+class OtherBookRefusal(unittest.TestCase):
+    """#864: only capsulectl's own refusals of a record or plan the written book does not hold are renamed."""
+
+    def test_capsulectls_refusals_are_recognized(self):
+        cases = {
+            'claim c1 cites ab12 as evidence, which is not in this book (neither a published capsule nor a record id); '
+            'a Result is sealed only over evidence the book holds': (True, None),
+            '--plan reads book "p/2026-12", but this profile\'s book is "p/2027-01"; a plan runs only over the book '
+            'it names': (True, "p/2027-01"),
+            "the Result is refused: claims[3] cites ab12cd34..., which names no record among the records supplied; "
+            "its kind cannot be read": (True, None),
+        }
+        # A claim id may say anything, a file error's words too: the refusal is still recognized.
+        cases['claim 2026-12-02::permission denied: no such file or directory cites ab12 as evidence, which is not '
+              'in this book (neither a published capsule nor a record id)'] = (True, None)
+        for message, want in cases.items():
+            for lead in ("", "capsulectl: "):  # as capsulectl prints it (capsule-cli cli/narration.go exitTo)
+                self.assertEqual(run_case_set.other_book_refusal("capsulectl book exited 2: " + lead + message), want,
+                                 message)
+
+    def test_other_errors_are_not(self):
+        for message in ("--plan: open /tmp/which is not in this book/plan.json: no such file or directory",
+                        "input file not found: /tmp/claim c1 cites ab12 as evidence, which is not in this book "
+                        "(neither a published capsule nor a record id)/plan.json",
+                        "cannot read input file: /tmp/cites ab12cd34..., which names no record among the records "
+                        "supplied/plan.json",
+                        "capsulectl book exited 2: capsulectl: open /tmp/--plan reads book \"a\", but this profile's "
+                        "book is \"b\"/plan.json: permission denied",
+                        "capsulectl book exited 2: capsulectl: --plan: open /tmp/claim c1 cites ab as evidence, which "
+                        "is not in this book (neither a published capsule nor a record id): no such file or directory",
+                        "claims[0]: the headline does not recompute", ""):
+            self.assertEqual(run_case_set.other_book_refusal(message), (False, None), message)
+
+    def test_a_window_read_that_cannot_start_reads_as_unknown(self):
+        self.assertIsNone(run_case_set.window_now("/nonexistent/capsulectl", "p"))
 
 
 class CompanionComparison(ShelfFixture):
