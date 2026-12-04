@@ -402,7 +402,7 @@ $ python3 scripts/run_weekly.py --profile tau2 \
 ```
 
 It prints its log as JSON and exits with code 3. Check the line `"status":
-"awaiting the human's blind ratings for N packet(s) in
+"awaiting the designated rater's blind ratings for N packet(s) in
 eu-weekly/week-2025-W45-blind-packets"`, where N is the log's `"drawn"`. The
 sample takes up to 3 reports for each verdict the judge gave, by a fixed seed:
 the mock path draws 12 on every run, and a real judge may give another number.
