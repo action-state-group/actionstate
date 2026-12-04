@@ -26,6 +26,7 @@ import {
 } from "./helpers/case-set.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
+import { openAll } from "./helpers/layout-checks.js";
 
 // capsule-viewer#828 in a real browser: a page built over a case set (one
 // Result over many case books) draws one "Day by day" entry per UTC day on
@@ -395,18 +396,23 @@ describe.skipIf(executablePath === undefined)(
       readonly terms: readonly { id: string; tier: string; text: string }[];
       /** Each rule of the EU AI Act obligation detail: its criterion id and text. */
       readonly obligations: readonly { id: string; text: string }[];
+      /** The cases whose body a round found still pending, before it built them. */
+      readonly lazyPending: readonly string[];
       readonly violations: readonly string[];
     }
 
     /**
      * Open every spot check of a page, the Outcomes or the EU AI Act one:
      * open each conversation list (a button, or a rule row that opens its
-     * sessions), every toggle, and scroll each case into view so its body is
-     * built, until no new spot check appears.
+     * sessions), every toggle, and build every body the page builds only
+     * near the view (`openAll`), until nothing is left to open or build.
+     * With `unseen`, the page's IntersectionObserver never reports a case
+     * near the view, as on a runner that draws no frame while it scrolls.
      */
     async function openSpotChecks(
       bundle: unknown,
       options: Obj,
+      unseen = false,
     ): Promise<Spots> {
       const file = join(directory, `page-${count++}.html`);
       writeFileSync(
@@ -416,104 +422,145 @@ describe.skipIf(executablePath === undefined)(
         }),
       );
       const context = await browser.newContext();
-      const page = await context.newPage();
-      const violations: string[] = [];
-      page.on("console", (m) => {
-        if (/Content Security Policy/u.test(m.text()))
-          violations.push(m.text());
-      });
-      await page.goto(pathToFileURL(file).href);
-      // The blocks below the header are built when their toggles open, so
-      // the page is ready once it has drawn any section.
-      await page.waitForSelector("#app [data-section]", { state: "attached" });
-      const seen = await page.evaluate(async () => {
-        const settle = (): Promise<void> =>
-          new Promise((r) => setTimeout(r, 120));
-        let last = -1;
-        for (let round = 0; round < 12; round++) {
-          for (const b of Array.from(
-            document.querySelectorAll<HTMLElement>(
-              'button, summary, [aria-expanded="false"]',
-            ),
-          ))
-            if (
-              b.dataset.opened === undefined &&
-              (/^Show the \d+ conversations/u.test(b.textContent ?? "") ||
-                b.getAttribute("aria-expanded") === "false")
-            ) {
-              // Once each: a second click would close it again.
-              b.dataset.opened = "";
-              b.click();
-            }
-          for (const d of Array.from(document.querySelectorAll("details")))
-            d.open = true;
-          await settle();
-          for (const item of Array.from(
-            document.querySelectorAll("[data-conversation], [data-session]"),
-          )) {
-            item.scrollIntoView();
-            await new Promise((r) => setTimeout(r, 5));
-          }
-          await settle();
-          // Done once every spot-check toggle holds its built card, twice in
-          // a row: a body is built on its own `toggle` event.
-          const toggles = Array.from(
-            document.querySelectorAll('[data-section="spot-check"]'),
+      try {
+        const page = await context.newPage();
+        if (unseen)
+          await page.addInitScript(() => {
+            // Observes, never calls back: no case ever comes near the view.
+            window.IntersectionObserver = class {
+              observe(): void {}
+              unobserve(): void {}
+              disconnect(): void {}
+              takeRecords(): IntersectionObserverEntry[] {
+                return [];
+              }
+            } as unknown as typeof IntersectionObserver;
+          });
+        const violations: string[] = [];
+        page.on("console", (m) => {
+          if (/Content Security Policy/u.test(m.text()))
+            violations.push(m.text());
+        });
+        await page.goto(pathToFileURL(file).href);
+        // The blocks below the header are built when their toggles open, so
+        // the page is ready once it has drawn any section.
+        await page.waitForSelector("#app [data-section]", {
+          state: "attached",
+        });
+        const lazyPending = new Set<string>();
+        // A spot check's toggle is drawn inside its case's body, which the
+        // page builds only when the case comes near the view (lazyBody), so a
+        // pending body hides its spot check: scrolling past a case on a busy
+        // runner, with no frame drawn meanwhile, left one card short (#968).
+        // Each round opens the conversation lists, then every toggle and every
+        // pending body (openAll), and the page is done once a round finds
+        // nothing to open and nothing pending.
+        const openRound = async (): Promise<{
+          clicked: number;
+          closed: number;
+          pending: number;
+        }> => {
+          const { clicked, lazy } = await page.evaluate(() => {
+            let n = 0;
+            for (const b of Array.from(
+              document.querySelectorAll<HTMLElement>(
+                'button, summary, [aria-expanded="false"]',
+              ),
+            ))
+              if (
+                b.dataset.opened === undefined &&
+                (/^Show the \d+ conversations/u.test(b.textContent ?? "") ||
+                  b.getAttribute("aria-expanded") === "false")
+              ) {
+                // Once each: a second click would close it again.
+                b.dataset.opened = "";
+                b.click();
+                n++;
+              }
+            return {
+              clicked: n,
+              // A case body (lazyBody); a toggle's own pending body is the
+              // <details> itself.
+              lazy: Array.from(
+                document.querySelectorAll('[data-body="pending"]:not(details)'),
+                (body) => {
+                  const host = body.closest<HTMLElement>(
+                    "[data-conversation], [data-session]",
+                  );
+                  return (
+                    host?.dataset.conversation ?? host?.dataset.session ?? ""
+                  );
+                },
+              ),
+            };
+          });
+          for (const id of lazy) lazyPending.add(id);
+          return { clicked, ...(await page.evaluate(openAll)) };
+        };
+        for (let round = 0; round < 30; round++) {
+          const left = await openRound();
+          if (left.clicked === 0 && left.closed === 0 && left.pending === 0)
+            break;
+          await page.evaluate(
+            () => new Promise((r) => requestAnimationFrame(() => r(undefined))),
           );
-          const built = toggles.every(
-            (t) => t.querySelector("[data-spot-check]") !== null,
-          );
-          const now = document.querySelectorAll("[data-spot-check]").length;
-          if (built && now === last) break;
-          last = now;
         }
-        const text = (e: Element | null): string => e?.textContent ?? "";
-        const hostOf = (e: Element): string => {
-          const host = e.closest<HTMLElement>(
-            "[data-conversation], [data-session]",
-          );
-          return host?.dataset.conversation ?? host?.dataset.session ?? "";
-        };
-        return {
-          toggles: document.querySelectorAll('[data-section="spot-check"]')
-            .length,
-          folds: Array.from(
-            document.querySelectorAll('[data-section="conversation"]'),
-            (f) => ({ id: hostOf(f), text: text(f) }),
-          ),
-          spots: Array.from(
-            document.querySelectorAll("[data-spot-check]"),
-            (card) => {
-              const host = card.closest<HTMLElement>(
-                "[data-conversation], [data-session]",
-              );
-              return {
-                id: host?.dataset.conversation ?? host?.dataset.session ?? "",
-                happened: text(card.querySelector('[data-column="happened"]')),
-                card: text(card),
-              };
-            },
-          ),
-          terms: Array.from(
-            document.querySelectorAll<HTMLElement>(
-              '[data-section="terms"] li[data-criterion-id]',
+        expect(
+          await openRound(),
+          "every conversation list and toggle open, every body built",
+        ).toEqual({ clicked: 0, closed: 0, pending: 0 });
+        const seen = await page.evaluate(() => {
+          const text = (e: Element | null): string => e?.textContent ?? "";
+          const hostOf = (e: Element): string => {
+            const host = e.closest<HTMLElement>(
+              "[data-conversation], [data-session]",
+            );
+            return host?.dataset.conversation ?? host?.dataset.session ?? "";
+          };
+          return {
+            toggles: document.querySelectorAll('[data-section="spot-check"]')
+              .length,
+            folds: Array.from(
+              document.querySelectorAll('[data-section="conversation"]'),
+              (f) => ({ id: hostOf(f), text: text(f) }),
             ),
-            (li) => ({
-              id: `${li.closest<HTMLElement>("[data-check-id]")?.dataset.checkId}.${li.dataset.criterionId}`,
-              tier: text(li.querySelector(":scope > span")),
-              text: text(li),
-            }),
-          ),
-          obligations: Array.from(
-            document.querySelectorAll<HTMLElement>(
-              '[data-section="obligation-detail"] .ck',
+            spots: Array.from(
+              document.querySelectorAll("[data-spot-check]"),
+              (card) => {
+                const host = card.closest<HTMLElement>(
+                  "[data-conversation], [data-session]",
+                );
+                return {
+                  id: host?.dataset.conversation ?? host?.dataset.session ?? "",
+                  happened: text(
+                    card.querySelector('[data-column="happened"]'),
+                  ),
+                  card: text(card),
+                };
+              },
             ),
-            (row) => ({ id: row.dataset.criterionId ?? "", text: text(row) }),
-          ),
-        };
-      });
-      await context.close();
-      return { ...seen, violations };
+            terms: Array.from(
+              document.querySelectorAll<HTMLElement>(
+                '[data-section="terms"] li[data-criterion-id]',
+              ),
+              (li) => ({
+                id: `${li.closest<HTMLElement>("[data-check-id]")?.dataset.checkId}.${li.dataset.criterionId}`,
+                tier: text(li.querySelector(":scope > span")),
+                text: text(li),
+              }),
+            ),
+            obligations: Array.from(
+              document.querySelectorAll<HTMLElement>(
+                '[data-section="obligation-detail"] .ck',
+              ),
+              (row) => ({ id: row.dataset.criterionId ?? "", text: text(row) }),
+            ),
+          };
+        });
+        return { ...seen, lazyPending: [...lazyPending].sort(), violations };
+      } finally {
+        await context.close();
+      }
     }
 
     /** How often `part` occurs in `text`. */
@@ -627,34 +674,55 @@ describe.skipIf(executablePath === undefined)(
       180000,
     );
 
-    it("the EU AI Act week page sealed --payloads none (the quickstart's) says once, in each spot check and obligation rule, that the reports are withheld", async () => {
-      const read = (name: string): Obj =>
-        JSON.parse(
-          readFileSync(
-            resolve(process.cwd(), "test", "testdata", name),
-            "utf8",
-          ),
-        ) as Obj;
-      const bundle = read("eu-case-set-week.bundle.json");
-      const expected = Object.values(bundle.disclosures as Obj).flatMap((d) => {
-        const input = (d as Obj).agent_input as Obj;
-        return input.record_type === "case_bundle"
-          ? [String((input.statement as Obj).case)]
-          : [];
-      });
-      expect(expected.length).toBe(10);
-      const result = Object.values(bundle.disclosures as Obj)
-        .map((d) => (d as Obj).agent_input as Obj)
-        .find((input) => input.record_type === "evidence_result")!;
-      const rules = ruleIds((result.statement as Obj).claims as Obj[]);
-      const seen = await openSpotChecks(
-        bundle,
-        read("eu-case-set-week.options.json"),
-      );
-      expectWithheldSpots(seen, expected);
-      // The obligations block keeps its own withheld sentence, once a rule.
-      expectWithheldObligations(seen, rules);
-    }, 180000);
+    // capsule-viewer#968: a case body is built only when the case comes near
+    // the view, and the spot check is drawn inside it, so the second run
+    // reports no case near the view (a runner that draws no frame while it
+    // scrolls) and openSpotChecks must still find all ten spot checks.
+    it.each([
+      ["", false],
+      [", even when no case body was built by coming near the view", true],
+    ])(
+      "the EU AI Act week page sealed --payloads none (the quickstart's) says once, in each spot check and obligation rule, that the reports are withheld%s",
+      async (_when, unseen) => {
+        const read = (name: string): Obj =>
+          JSON.parse(
+            readFileSync(
+              resolve(process.cwd(), "test", "testdata", name),
+              "utf8",
+            ),
+          ) as Obj;
+        const bundle = read("eu-case-set-week.bundle.json");
+        const expected = Object.values(bundle.disclosures as Obj).flatMap(
+          (d) => {
+            const input = (d as Obj).agent_input as Obj;
+            return input.record_type === "case_bundle"
+              ? [String((input.statement as Obj).case)]
+              : [];
+          },
+        );
+        expect(expected.length).toBe(10);
+        const result = Object.values(bundle.disclosures as Obj)
+          .map((d) => (d as Obj).agent_input as Obj)
+          .find((input) => input.record_type === "evidence_result")!;
+        const rules = ruleIds((result.statement as Obj).claims as Obj[]);
+        const seen = await openSpotChecks(
+          bundle,
+          read("eu-case-set-week.options.json"),
+          unseen,
+        );
+        // Every case's body was still pending when a round reached it.
+        if (unseen)
+          expect(
+            seen.lazyPending.map((id) => id.replace(/^urn:/u, "")).sort(),
+          ).toEqual(
+            [...new Set(expected.map((id) => id.replace(/^urn:/u, "")))].sort(),
+          );
+        expectWithheldSpots(seen, expected);
+        // The obligations block keeps its own withheld sentence, once a rule.
+        expectWithheldObligations(seen, rules);
+      },
+      180000,
+    );
 
     it("an EU AI Act month page sealed --payloads none says once, in each spot check and obligation rule, that the reports are withheld", async () => {
       const source = JSON.parse(

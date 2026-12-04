@@ -559,7 +559,9 @@ export function measureWidth(): { sw: number; iw: number; wide: string[] } {
  * Runs in the page: opens every closed toggle as a reader does (the toggle
  * event fires, so a body built on opening is built) and asks the page to build
  * the bodies it builds only when they scroll near (its own `beforeprint`
- * hook, report-levels.ts). Returns how many toggles were still closed and how
+ * hook, report-levels.ts). Returns how many toggles it found closed, before
+ * or after those bodies were built (a built body can hold a closed toggle
+ * whose own body is already built, which `pending` does not count), and how
  * many bodies are still pending; the caller repeats it after a frame until
  * both are 0.
  */
@@ -568,7 +570,8 @@ export function openAll(): { closed: number; pending: number } {
   for (const d of closed) (d as HTMLDetailsElement).open = true;
   window.dispatchEvent(new Event("beforeprint"));
   return {
-    closed: closed.length,
+    closed:
+      closed.length + document.querySelectorAll("details:not([open])").length,
     pending: document.querySelectorAll('[data-body="pending"]').length,
   };
 }
