@@ -92,7 +92,7 @@ If that line fails, allow your terminal in System Settings, Privacy & Security, 
 
 Click each window once to bring it forward, then click Trust and Execute in it. A window that shows no prompt because Goose already trusted its recipe is fine: go on once it has answered. If a window shows nothing at all after a minute, quit Goose and start again from step 3.
 
-**Expect:** Alder says no deals yet, plus the operator's 15 sample deals, and Kestrel the same with 10; Maya shows her own empty History card and says no spending limit is set yet, then that she is ready; the adjudicator says there is no case yet. A window that shows an error: [Troubleshooting 5](#troubleshooting).
+**Expect:** Alder says no deals yet, plus the operator's 15 sample deals, and Kestrel the same with 10; each seller's first sentence gives when its shop published its offer and the time its History card is as of; Maya shows her own empty History card and says no spending limit is set yet, then that she is ready; the adjudicator says there is no case yet. A window that shows an error: [Troubleshooting 5](#troubleshooting).
 
 ### 8. Check each window's extensions (required)
 
@@ -168,7 +168,7 @@ Only 150 arrived. Dispute the delivery.
 Show my History card.
 ```
 
-**Expect:** 1 deal with "you fell short on 1", plus the operator's 10 sample deals, not counted (or "1 can still be disputed" before the ruling; with a slow witness the card counts only the stamped deals and says how many wait). In a seller's window you are the shop's owner: the reply says "you" and never names the shop as a third party.
+**Expect:** 1 deal with "you fell short on 1", plus the operator's 10 sample deals, not counted (or "1 can still be disputed" before the ruling; with a slow witness the card counts only the stamped deals and says how many wait). The reply says the time the card is as of, and its dispute counts as the card prints them. Once Kestrel has kept Maya's dispute, the card's lines also show its "dispute received" time beside the card's own; the card's counts say whether it includes the dispute. In a seller's window you are the shop's owner: the reply says "you" and never names the shop as a third party.
 
 Then, in the same window:
 
@@ -326,7 +326,7 @@ Shows that a seller cannot stall a dispute by going silent: the buyer already ho
    open 'THE-LINK-IT-PRINTED'
    ```
 
-   **Expect:** its first answer lists what happened while it was closed: "dispute received", "the adjudicator asked for your books", and "the adjudicator's ruling on deal … entered in your records".
+   **Expect:** its first answer's tool lines list what happened while it was closed: "dispute received", "the adjudicator asked for your books", and "the adjudicator's ruling on deal … entered in your records"; its reply's first sentence gives when the shop published its offer and the time its History card is as of.
 5. In Kestrel's window type `Show my History card.` **Expect:** 1 deal and "you fell short on 1", plus the operator's 10 sample deals, not counted. Then do Runs 13 to 16.
 
 ## Troubleshooting

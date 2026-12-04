@@ -1614,6 +1614,9 @@ def ard_show_card() -> None:
     print("  " + screens.card_line(card, own=True, samples=samples))
     if ROLE in SELLERS:
         print("  " + screens.own_sample_note(ROLE, flow.deals_made(p), _real(), counted=samples is not None))
+        latest = _latest_dispute(p)
+        if latest:
+            print("  " + latest)
         return
     s = session()
     s.pack = s.pack or packs.starting()
@@ -1627,6 +1630,26 @@ def ard_show_card() -> None:
         for line in screens.ruled_for_buyer(rep.get("report", rep), SELLERS[d.seller]["label"],
                                             flow.delivery_record(p, d.deal_id)):
             print(f"  deal {d.deal_id[5:13]} with {SELLERS[d.seller]['label']}: {line}")
+
+
+def _latest_dispute(p: pt.Party) -> str | None:
+    """The latest dispute this seller kept, as its activity line dates it (flow.SellerAgent._replay: its
+    ``handled/<deal>.dispute`` mark, one it rejected left out), printed under its own card beside the card's as-of time:
+    a fact to compare, never a claim about whether the card counts it (#826, Sherlock2 on PR 831). None when it kept none."""
+    handled = getattr(p, "dir", None)
+    if handled is None or not (handled / "handled").is_dir():
+        return None
+    kept = []
+    for f in (handled / "handled").glob("*.dispute"):
+        try:
+            if f.read_text() != "rejected":  # flow.SellerAgent._guard's mark for a dispute file it would not take
+                kept.append((f.stat().st_mtime, f.name.removesuffix(".dispute")))
+        except OSError:  # a mark gone since the listing
+            continue
+    if not kept:
+        return None
+    at, deal_id = max(kept)
+    return f"{flow._clock(at)}  {flow.dispute_line(deal_id)}"
 
 
 def _labelled(name: str, line: str) -> str:

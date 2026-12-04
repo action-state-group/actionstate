@@ -380,3 +380,83 @@ def test_the_lag_line_is_not_printed_when_no_ruling_line_was_shown(tmp_path, mon
     out = ds.ard_seller_activity()
     assert "its report could not be read" in out and LAG not in out, out
     assert not ds._later("2026-11-27T21:16:00", "2026-11-27T21:15:00Z")  # a time with no zone is never compared
+
+
+#: #826: the hand run of PR 825 (Run 8): Kestrel's card said "0 open" after Maya's dispute had reached Kestrel, and the
+#: reply gave no as-of time. Both seller card tools print the card's as-of time beside the shop's own dated lines, and the
+#: sellers' shared first message (test_recipes) has every card reply say it; #827: the activity also has the publish time.
+CHECKPOINT = "2026-11-27T21:15:00Z"
+
+
+@pytest.mark.parametrize("tool", ["activity", "card"])
+@pytest.mark.parametrize("role", SELLER_ROLES)
+def test_both_seller_card_tools_give_the_cards_as_of_time_and_the_activity_the_publish_time(tmp_path, monkeypatch, tool, role):
+    from types import SimpleNamespace
+    agent = _Agent(tmp_path)
+    agent.name, agent.label = role, ds.SELLERS[role]["label"]
+    real = agent.party
+    # the line flow.SellerAgent.advertise itself gives the window's log, with its clock time (its signing stubbed, as
+    # test_seed_hosted does)
+    agent.party = SimpleNamespace(notes=lambda kind: [1], node=None, key_id="0" * 64)
+    monkeypatch.setattr(flow.cm, "build", lambda node, settings: ({"lcap": {"policy_uri": "p.json"}}, b"{}"))
+    monkeypatch.setattr(flow.ard, "commitment_octets", lambda doc: b"{}")
+    agent.advertise()
+    agent.party = real
+    agent.party.dir = tmp_path / role
+    agent.party.dir.mkdir()
+    agent._mark("deal-fedcba9876543210", "dispute")  # kept after the card's checkpoint: the card says 0 open
+    agent.say(flow.dispute_line("deal-fedcba9876543210"))
+    monkeypatch.setattr(ds, "ROLE", role)
+    monkeypatch.setattr(ds, "seller", lambda: agent)
+    monkeypatch.setattr(ds, "_own", lambda: (agent.party, agent.label))
+    card = {"outcomes": {"of": 11, "held": 10, "did_not_hold": 0, "undecided": 1},
+            "disputes": {"received": {"of": 0, "by_outcome": {"of": 0, "open": 0}}}}
+    monkeypatch.setattr(flow, "read_card", lambda b: (card, {"anchor_time": CHECKPOINT}, None))
+    out = ds.ard_seller_activity() if tool == "activity" else ds.ard_show_card()
+    assert "REFUSED" not in out, out
+    assert f"as of your checkpoint at {screens.local_time(CHECKPOINT, date=True)}" in out, out
+    # both tools show the dispute's own time beside the card's, to compare (Sherlock2 on PR 831: Run 8 asks for the card)
+    assert re.search(r"^  \d\d:\d\d:\d\d \S+  dispute received: ", out, re.M), out
+    if tool == "activity":
+        assert re.search(r"^  \d\d:\d\d:\d\d \S+  your shop published its offer at ", out, re.M), out
+    assert not clean(out), clean(out)
+
+
+def test_a_sellers_card_with_no_dispute_shows_no_dispute_line(tmp_path, monkeypatch):
+    agent = _Agent(tmp_path)
+    monkeypatch.setattr(ds, "ROLE", "kestrel")
+    monkeypatch.setattr(ds, "seller", lambda: agent)
+    monkeypatch.setattr(ds, "_own", lambda: (agent.party, agent.label))
+    monkeypatch.setattr(flow, "read_card", lambda b: ({"outcomes": {"of": 10, "held": 10, "did_not_hold": 0, "undecided": 0}},
+                                                      {"anchor_time": CHECKPOINT}, None))
+    out = ds.ard_show_card()
+    assert "REFUSED" not in out and "dispute received" not in out, out
+
+
+def test_a_sellers_card_shows_only_its_latest_dispute_it_took(tmp_path, monkeypatch):  # Codex, PR round 4
+    import os
+    agent = _Agent(tmp_path)
+    (tmp_path / "kestrel").mkdir()
+    agent.say("deal agreed: 1,000 msat for 200 badges, dispute received: as the buyer wrote it")  # not a dispute
+    for deal_id, at, value in (("deal-aaaaaaaa00000000", 1_795_000_000, ""), ("deal-bbbbbbbb00000000", 1_795_000_100, ""),
+                               ("deal-cccccccc00000000", 1_795_000_200, "rejected")):
+        agent._mark(deal_id, "dispute", value)
+        os.utime(tmp_path / "kestrel" / "handled" / f"{deal_id}.dispute", (at, at))
+    monkeypatch.setattr(ds, "ROLE", "kestrel")
+    monkeypatch.setattr(ds, "_own", lambda: (agent.party, agent.label))
+    monkeypatch.setattr(flow, "read_card", lambda b: ({"outcomes": {"of": 10, "held": 10, "did_not_hold": 0, "undecided": 0}},
+                                                      {"anchor_time": CHECKPOINT}, None))
+    out = ds.ard_show_card()
+    lines = [line for line in out.splitlines() if "dispute received" in line]
+    assert lines == [f"  {flow._clock(1_795_000_100)}  {flow.dispute_line('deal-bbbbbbbb00000000')}"], out
+    assert "REFUSED" not in out, out
+
+
+def test_a_mark_is_written_whole(tmp_path, monkeypatch):  # Codex, PR round 5: no empty "rejected" mark is ever seen
+    import wire
+    agent = _Agent(tmp_path)
+    (tmp_path / "kestrel").mkdir()
+    seen = []
+    monkeypatch.setattr(wire, "write_atomic", lambda path, data: seen.append((path.name, data)))
+    agent._mark("deal-fedcba9876543210", "dispute", "rejected")
+    assert seen == [("deal-fedcba9876543210.dispute", b"rejected")]

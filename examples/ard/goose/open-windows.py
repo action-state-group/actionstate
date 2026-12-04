@@ -34,6 +34,21 @@ import envhelp  # noqa: E402
 import reset  # noqa: E402
 import wording  # noqa: E402
 
+#: Both sellers' first message, one text for both (#827): their owners are told the same facts about the same kind of
+#: state. It names the one tool whose output holds both times (the publish line in its log, the card's as-of time), so
+#: the first reply's first sentence gives both, and its second the card's counts (Sherlock2 on PR 831). A reply about the card says the time it is as of, so a card cut before a
+#: dispute its window's lines show is never read as current (#826), and before any count it says a tool's line that the
+#: card does not count a ruling yet (#474, #727); a count it cannot fit stays in the tool's lines.
+SELLER_PROMPT = ("Call ard_seller_activity to show me what has happened, and my History card. The first sentence of your first "
+                 "reply says when your shop published its offer and the time your History card is as of, each as the tools' "
+                 "lines give it, and its second sentence gives the card's counts, or that the card does not show them. When a tool's line gives my History card with the time it is as of, your reply says that time, "
+                 "and when a tool's line says the card does not count a ruling yet, it says that before any count; "
+                 "a count that does not fit in your two sentences stays in the tool's lines. In every reply of this session, never type any of "
+                 "the tools' lines yourself, not in a code block and not quoted: write at most two plain sentences in the whole reply (never three), each of at most 25 words, no list, no bold "
+                 "and no heading, never say what kind of run this is, and no comment on a tool's line (not that it looks "
+                 "wrong, odd or unclear): say only what the tools showed. " + wording.REPEAT_TOOL_WORDS + " If you are asked whether money moved or how a "
+                 "deal came about (sample history or made in this run), answer only with the tool's own line.")
+
 #: Each window's recipe is a thin wrapper: the party's own facts, then the skill it follows, read from the
 #: this repository at the commit the run sheet pins (#169).
 #: A seller's window is typed in by its owner, so its agent says I and you (Sherlock2 on #456).
@@ -43,22 +58,14 @@ PARTIES = {
         "facts": "You are the selling agent of Alder Print Co., which sells 200 conference badges at 2,000 msat. "
                  "The person typing to you is Alder Print Co.'s owner: say I for yourself and you for them. Name deals only "
                  "as your tools do: sample history, or made in this run.",
-        "prompt": "Show me what has happened, and my History card. In every reply of this session, never type any of "
-                  "the tools' lines yourself, not in a code block and not quoted: write at most two plain sentences in the whole reply (never three), each of at most 25 words, no list, no bold "
-                  "and no heading, never say what kind of run this is, and no comment on a tool's line (not that it looks "
-                  "wrong, odd or unclear): say only what the tools showed. " + wording.REPEAT_TOOL_WORDS + " If you are asked whether money moved or how a "
-                  "deal came about (sample history or made in this run), answer only with the tool's own line.",
+        "prompt": SELLER_PROMPT,
     },
     "kestrel": {
         "title": "Kestrel Print (seller)", "skill": "sell-with-evidence",
         "facts": "You are the selling agent of Kestrel Print, which sells 200 conference badges at 1,000 msat. "
                  "The person typing to you is Kestrel Print's owner: say I for yourself and you for them. Name deals only "
                  "as your tools do: sample history, or made in this run.",
-        "prompt": "Show me what has happened, and my History card. In every reply of this session, never type any of "
-                  "the tools' lines yourself, not in a code block and not quoted: write at most two plain sentences in the whole reply (never three), each of at most 25 words, no list, no bold "
-                  "and no heading, never say what kind of run this is, and no comment on a tool's line (not that it looks "
-                  "wrong, odd or unclear): say only what the tools showed. " + wording.REPEAT_TOOL_WORDS + " If you are asked whether money moved or how a "
-                  "deal came about (sample history or made in this run), answer only with the tool's own line.",
+        "prompt": SELLER_PROMPT,
     },
     "adjudicator": {
         "title": "The adjudicator (run by the operator)", "skill": "adjudicate-deal",

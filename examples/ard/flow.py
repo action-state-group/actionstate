@@ -376,9 +376,8 @@ class SellerAgent:
         return (self.party.dir / "handled" / f"{deal_id}.{kind}").exists()
 
     def _mark(self, deal_id: str, kind: str, value: str = "") -> None:
-        d = self.party.dir / "handled"
-        d.mkdir(exist_ok=True)
-        (d / f"{deal_id}.{kind}").write_text(value)
+        # whole or not at all: a reader never sees a "rejected" mark while it is still empty (Codex on PR 831)
+        wire.write_atomic(self.party.dir / "handled" / f"{deal_id}.{kind}", value.encode())
         self.active = time.monotonic()  # a deal step: the routine ticks go on (routine_ticks)
 
     def _step(self, deal_id: str, kind: str, make: Callable[[], str]) -> str:

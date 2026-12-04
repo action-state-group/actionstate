@@ -199,6 +199,7 @@ def test_a_sellers_own_card_line_names_its_sample_deals(monkeypatch, tmp_path):
     out = ds.ard_show_card()
     assert out.splitlines()[1].strip() == (
         "No deals yet (plus the operator's 15 sample deals, not counted), and no disputes."), out
+    assert "REFUSED" not in out, out  # a seller's card also reads its own kept disputes (#826)
 
 
 def test_a_sellers_activity_card_line_names_its_sample_deals(monkeypatch, tmp_path):
@@ -313,3 +314,4 @@ def test_a_sellers_card_says_its_sample_deals_once(monkeypatch, tmp_path):
     monkeypatch.setattr(flow, "deals_made", lambda party: 0)
     out = ds.ard_show_card()
     assert out.splitlines()[2].strip() == "No deal has been made in this run yet." and "Your first 15" not in out, out
+    assert "REFUSED" not in out, out  # a seller's card also reads its own kept disputes (#826)

@@ -116,6 +116,7 @@ def test_a_sellers_card_waits_for_the_stamp_too(monkeypatch):
     monkeypatch.setattr(ds, "_real", lambda: False)
     out = ds.ard_show_card()
     assert p.calls[0] == ("wait_checkpoint", pt.STAMP_WAIT_S) and out.startswith("Your own History card"), out
+    assert "REFUSED" not in out, out  # a seller's card also reads its own kept disputes (#826)
 
 
 def test_with_no_witness_the_wait_ends_at_the_cut_stamp(monkeypatch):

@@ -191,3 +191,21 @@ def test_a_seller_writes_amounts_and_names_as_the_tools_do():
     for role in ("alder", "kestrel"):
         facts = _recipe(ow.link(role, "fake"))["instructions"]
         assert 'never "millisatoshis"' in facts and 'never speak of "the selling process"' in facts, role
+
+
+def test_both_sellers_first_answers_are_asked_for_the_same_facts():
+    # #827 (the PR 825 hand run, step 7): Kestrel's first answer gave its publish time and its card's as-of time,
+    # Alder's neither. Both windows now open with one prompt, which asks the first reply for both times as the tools'
+    # lines give them, and every reply that gives the card with its as-of time for that time (#826).
+    prompts = {role: _recipe(ow.link(role, "fake"))["prompt"] for role in ("alder", "kestrel")}
+    assert prompts["alder"] == prompts["kestrel"] == ow.SELLER_PROMPT
+    assert ow.SELLER_PROMPT.startswith("Call ard_seller_activity to show me what has happened, and my History card. ")
+    assert ("The first sentence of your first reply says when your shop published its offer and the time your History card "
+            "is as of, each as the tools' lines give it, and its second sentence gives the card's counts, or that the card does "
+            "not show them.") in ow.SELLER_PROMPT
+    # Codex (plan review): a later card answer (Run 8) keeps the as-of time and the not-counted-yet line, before any count
+    # and only where a tool's line gives that time (a page tool gives none: Codex, PR round 1)
+    assert ("When a tool's line gives my History card with the time it is as of, your reply says that time, and when a "
+            "tool's line says the card does not count a ruling yet, it says that before any count; a count that "
+            "does not fit in your two sentences stays in the tool's lines.") in ow.SELLER_PROMPT
+    assert ow.PARTIES["alder"]["prompt"] is ow.PARTIES["kestrel"]["prompt"]
