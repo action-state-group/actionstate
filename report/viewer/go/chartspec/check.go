@@ -78,18 +78,23 @@ type Unit struct {
 func (c *Chart) Values() []map[string]interface{} {
 	out := make([]map[string]interface{}, 0, len(c.Groups))
 	for _, g := range c.Groups {
-		v := make(map[string]interface{}, len(g.Key)+1)
-		for k, x := range g.Key {
-			v[k] = x
-		}
-		if g.NotRun {
-			v["not_run"] = true
-		} else {
-			v[c.Aggregate] = g.Value
-		}
-		out = append(out, v)
+		out = append(out, valueOf(g, c.Aggregate))
 	}
 	return out
+}
+
+// valueOf is one group in the statement's values form.
+func valueOf(g Group, aggregate string) map[string]interface{} {
+	v := make(map[string]interface{}, len(g.Key)+1)
+	for k, x := range g.Key {
+		v[k] = x
+	}
+	if g.NotRun {
+		v["not_run"] = true
+	} else {
+		v[aggregate] = g.Value
+	}
+	return v
 }
 
 // sealedWindows reads the plan's traditional.window nodes' params: the
@@ -213,6 +218,102 @@ func Check(value interface{}, dataset *Dataset) (chart *Chart, err error) {
 
 func check(value interface{}, dataset *Dataset) *Chart {
 	spec := readChartSpec(value)
+	p := plot(spec, dataset)
+	st, keys := spec.statement, spec.keys
+
+	// 3. Population.
+	if float64(len(p.selected)) != st.population {
+		refuse(ReasonPopulationMismatch, fmt.Sprintf("%d rows pass the transform; the chart states %s", len(p.selected), jsNumber(st.population)), "/usermeta/capsule/population/count")
+	}
+
+	// 4. Values: every group of the domain, recomputed. The stated values
+	// list every group, so a domain of another size refuses before it is
+	// enumerated.
+	if size := p.size(); size != len(st.values) {
+		refuse(ReasonAggregateMismatch, fmt.Sprintf("the chart's domain has %d groups; the statement lists %d", size, len(st.values)), "/usermeta/capsule/values")
+	}
+	groups := p.groups()
+	var statedOrder []string
+	stated := map[string]obj{}
+	for i, v := range st.values {
+		key := map[string]interface{}{}
+		for _, name := range keys {
+			if x, ok := v[name]; ok {
+				key[name] = x
+			}
+		}
+		text := keyText(keys, key)
+		if _, dup := stated[text]; dup {
+			refuse(ReasonAggregateMismatch, "the group "+text+" is listed twice", indexOf("/usermeta/capsule/values", i))
+		}
+		stated[text] = v
+		statedOrder = append(statedOrder, text)
+	}
+	want := map[string]*Group{}
+	var wantOrder []string
+	for i := range groups {
+		text := keyText(keys, groups[i].Key)
+		if _, dup := want[text]; !dup {
+			wantOrder = append(wantOrder, text)
+		}
+		want[text] = &groups[i]
+	}
+	isKey := map[string]bool{}
+	for _, k := range keys {
+		isKey[k] = true
+	}
+	for _, text := range statedOrder {
+		v := stated[text]
+		g := want[text]
+		extra := false
+		for k := range v {
+			extra = extra || (k != "not_run" && k != spec.aggregate && !isKey[k])
+		}
+		ok := g != nil && !extra
+		if ok {
+			if g.NotRun {
+				ok = v["not_run"] == true && !has(v, spec.aggregate)
+			} else {
+				stated, isNumber := numberOf(v[spec.aggregate])
+				ok = !has(v, "not_run") && isNumber && stated == g.Value
+			}
+		}
+		if !ok {
+			message := "the stated group " + text + " is not in the chart's domain"
+			if g != nil {
+				message = "the stated group " + text + " does not match the data (" + valueText(g) + ")"
+			}
+			refuse(ReasonAggregateMismatch, message, "/usermeta/capsule/values")
+		}
+	}
+	for _, text := range wantOrder {
+		if _, ok := stated[text]; !ok {
+			refuse(ReasonAggregateMismatch, "the group "+text+" ("+valueText(want[text])+") is missing from the stated values", "/usermeta/capsule/values")
+		}
+	}
+
+	return p.chart(groups)
+}
+
+// plotted is what a spec draws from a dataset before any stated value is
+// read: the rows the transform selects, their keys and amounts, the window's
+// units, the run rows and each key channel's domain. Check compares the
+// statement with it; Fill writes the statement from it.
+type plotted struct {
+	spec      *chartSpec
+	selected  []*Row
+	keyOf     map[*Row]map[string]interface{}
+	amountOf  map[*Row]float64
+	window    *Window
+	timeUnits []string
+	runRowsOf map[string][]*Row
+	drawsRuns bool
+	domains   [][]interface{} // set by domain
+}
+
+// plot runs the checks that need no stated value, in the design note's
+// order (section 3): the dataset; withheld rows; fields; window; runs.
+func plot(spec *chartSpec, dataset *Dataset) *plotted {
 	if dataset == nil {
 		refuse(ReasonNoDataset, "the report's Result names no dataset (dataset_ref), or the bundle does not disclose it", "")
 	}
@@ -369,16 +470,24 @@ func check(value interface{}, dataset *Dataset) *Chart {
 		}
 	}
 
-	// 3. Population.
-	if float64(len(selected)) != st.population {
-		refuse(ReasonPopulationMismatch, fmt.Sprintf("%d rows pass the transform; the chart states %s", len(selected), jsNumber(st.population)), "/usermeta/capsule/population/count")
+	return &plotted{
+		spec: spec, selected: selected, keyOf: keyOf, amountOf: amountOf, window: window,
+		timeUnits: timeUnits, runRowsOf: runRowsOf, drawsRuns: drawsRuns,
 	}
+}
 
-	// 4. Values: every group of the domain, recomputed.
+// domain is each key channel's values: the window's units on the time
+// axis; each other key's values among the selected rows, sorted. Check
+// computes it only once the population matches.
+func (p *plotted) domain() [][]interface{} {
+	if p.domains != nil {
+		return p.domains
+	}
+	keys, temporal, selected, keyOf := p.spec.keys, p.spec.temporal, p.selected, p.keyOf
 	domains := make([][]interface{}, len(keys))
 	for i, name := range keys {
 		if name == temporal {
-			for _, u := range timeUnits {
+			for _, u := range p.timeUnits {
 				domains[i] = append(domains[i], u)
 			}
 			continue
@@ -394,18 +503,27 @@ func check(value interface{}, dataset *Dataset) *Chart {
 		d := domains[i]
 		sort.SliceStable(d, func(a, b int) bool { return compareScalar(d[a], d[b]) })
 	}
-	// The stated values list every group, so a domain of another size
-	// refuses before it is enumerated.
+	p.domains = domains
+	return domains
+}
+
+// size is the number of groups in the domain.
+func (p *plotted) size() int {
 	size := 1
-	for _, d := range domains {
+	for _, d := range p.domain() {
 		size *= len(d)
 	}
-	if size != len(st.values) {
-		refuse(ReasonAggregateMismatch, fmt.Sprintf("the chart's domain has %d groups; the statement lists %d", size, len(st.values)), "/usermeta/capsule/values")
-	}
+	return size
+}
+
+// groups enumerates every group of the domain, in key order, with its
+// recomputed value.
+func (p *plotted) groups() []Group {
+	keys, temporal := p.spec.keys, p.spec.temporal
+	aggregate := p.spec.channels[p.spec.aggregate]
 	rowsOf := map[string][]*Row{}
-	for _, row := range selected {
-		text := keyText(keys, keyOf[row])
+	for _, row := range p.selected {
+		text := keyText(keys, p.keyOf[row])
 		rowsOf[text] = append(rowsOf[text], row)
 	}
 	var groups []Group
@@ -415,22 +533,22 @@ func check(value interface{}, dataset *Dataset) *Chart {
 			counted := rowsOf[keyText(keys, key)]
 			var runRows []*Row
 			if temporal != "" {
-				runRows = runRowsOf[key[temporal].(string)]
+				runRows = p.runRowsOf[key[temporal].(string)]
 			}
-			g := Group{Key: key, NotRun: drawsRuns && len(runRows) == 0, Rows: counted, RunRows: runRows}
+			g := Group{Key: key, NotRun: p.drawsRuns && len(runRows) == 0, Rows: counted, RunRows: runRows}
 			if !g.NotRun {
 				if aggregate.Aggregate == "count" {
 					g.Value = float64(len(counted))
 				} else {
 					for _, row := range counted {
-						g.Value += amountOf[row]
+						g.Value += p.amountOf[row]
 					}
 				}
 			}
 			groups = append(groups, g)
 			return
 		}
-		for _, v := range domains[i] {
+		for _, v := range p.domain()[i] {
 			next := make(map[string]interface{}, len(key)+1)
 			for k, x := range key {
 				next[k] = x
@@ -442,83 +560,29 @@ func check(value interface{}, dataset *Dataset) *Chart {
 	// A unit with rows but no run record is still not run (§5.1: "a day
 	// without a run row was not run"); its rows stay in the population.
 	product(0, map[string]interface{}{})
+	return groups
+}
 
-	var statedOrder []string
-	stated := map[string]obj{}
-	for i, v := range st.values {
-		key := map[string]interface{}{}
-		for _, name := range keys {
-			if x, ok := v[name]; ok {
-				key[name] = x
-			}
-		}
-		text := keyText(keys, key)
-		if _, dup := stated[text]; dup {
-			refuse(ReasonAggregateMismatch, "the group "+text+" is listed twice", indexOf("/usermeta/capsule/values", i))
-		}
-		stated[text] = v
-		statedOrder = append(statedOrder, text)
-	}
-	want := map[string]*Group{}
-	var wantOrder []string
-	for i := range groups {
-		text := keyText(keys, groups[i].Key)
-		if _, dup := want[text]; !dup {
-			wantOrder = append(wantOrder, text)
-		}
-		want[text] = &groups[i]
-	}
-	isKey := map[string]bool{}
-	for _, k := range keys {
-		isKey[k] = true
-	}
-	for _, text := range statedOrder {
-		v := stated[text]
-		g := want[text]
-		extra := false
-		for k := range v {
-			extra = extra || (k != "not_run" && k != spec.aggregate && !isKey[k])
-		}
-		ok := g != nil && !extra
-		if ok {
-			if g.NotRun {
-				ok = v["not_run"] == true && !has(v, spec.aggregate)
-			} else {
-				stated, isNumber := numberOf(v[spec.aggregate])
-				ok = !has(v, "not_run") && isNumber && stated == g.Value
-			}
-		}
-		if !ok {
-			message := "the stated group " + text + " is not in the chart's domain"
-			if g != nil {
-				message = "the stated group " + text + " does not match the data (" + valueText(g) + ")"
-			}
-			refuse(ReasonAggregateMismatch, message, "/usermeta/capsule/values")
-		}
-	}
-	for _, text := range wantOrder {
-		if _, ok := stated[text]; !ok {
-			refuse(ReasonAggregateMismatch, "the group "+text+" ("+valueText(want[text])+") is missing from the stated values", "/usermeta/capsule/values")
-		}
-	}
-
+// chart is what the page draws.
+func (p *plotted) chart(groups []Group) *Chart {
+	spec := p.spec
 	out := &Chart{
 		Mark:       spec.mark,
 		Channels:   map[string]Channel{},
 		Aggregate:  spec.aggregate,
-		Keys:       keys,
-		Temporal:   temporal,
-		Population: len(selected),
-		Window:     window,
-		Runs:       drawsRuns,
+		Keys:       spec.keys,
+		Temporal:   spec.temporal,
+		Population: len(p.selected),
+		Window:     p.window,
+		Runs:       p.drawsRuns,
 		Groups:     groups,
 	}
-	if temporal != "" {
-		for _, u := range timeUnits {
-			out.Units = append(out.Units, Unit{Unit: u, NotRun: drawsRuns && len(runRowsOf[u]) == 0})
+	if spec.temporal != "" {
+		for _, u := range p.timeUnits {
+			out.Units = append(out.Units, Unit{Unit: u, NotRun: p.drawsRuns && len(p.runRowsOf[u]) == 0})
 		}
 	}
-	for name, c := range chans {
+	for name, c := range spec.channels {
 		out.Channels[name] = *c
 	}
 	return out
