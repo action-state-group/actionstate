@@ -34,7 +34,7 @@ and it takes the current `main` of this repository. If a step fails on a
 release newer than the one this page was last run on, say so in an issue on
 this repository instead of trying an older release by hand.
 
-Status: run by hand on released capsulectl v0.1.4 (2026-12-03, mock judge): step 1 from both its entry points (and again, installing nothing), then every command of steps 2 to 9 as they stood that day (the four reports, before step 9 gained the re-grades) works as written and all four pages verify. Step 6's `book window init --period none` (#842) was run by hand on v0.1.4 the same day, with steps 1 to 3 and 6 to 9 on a fresh setup: it prints the lines shown. Step 9's weekly blind check and its re-grades were run by hand on 2026-12-04, not on a release, with a model session as the rater: every command of step 9 works as written on main builds (capsule-cli 83a2b0b4, evidencebook c4de0c80, capsule-viewer ed9b0902), from a fresh setup through the sealed ratings and a verified EU week page. v0.1.4 (published 2026-12-02) predates capsule-viewer#953 (merged 2026-12-04), which the EU week page needs once it carries re-grades, so that page needs the release after v0.1.4 (capsule-cli#710). The pages on that release still lack some marks the guide names in step 10 (each with its issue); they come with the next viewer release. A record of what was run, not a pin: the page installs whatever is latest when you run it.
+Status: run by hand on released capsulectl v0.1.5 (core 4df4eb9f, book plugin 575f8dd1, pages by capsule-viewer 0.31.0) on 2026-12-05 with the mock judge: step 1 from a fresh `HOME` with `QUICKSTART_REF` set to commit adc75c0e (this page before this Status paragraph), then from its second entry point without it (it moved the checkout back to `main` and installed nothing) and with it again, then steps 2 to 9 as written, with a model session as step 9's rater. Every line the steps show matches the screen, all four pages verify, and the page text steps 7, 8 and 10 quote is on the pages. A record of what was run, not a pin: the page installs whatever is latest when you run it.
 
 ## 1. Set up, once
 
@@ -64,6 +64,22 @@ environment, `.venv`, with the packages the scripts import (`pyyaml`,
 
 **Expect:** the last lines say `Set-up is done at evidencebook-skills <commit>, capsulectl <version> (commit <commit>).`, then the two lines to type next. If it stops with `Set-up stopped: <reason>`, fix what it says and run the same line again: it skips what is already done, and installs a newer release when one has been published.
 
+To set up another commit or branch of this repository instead of `main`,
+such as a pull request's head before it merges, name it in `QUICKSTART_REF`
+(a full 40-character commit id or a branch name; a tag is refused). The
+set-up then runs that commit's own `demo/quickstart/setup.sh` and
+`install_capsulectl.sh`, not `main`'s. Read those two files at that commit
+first, and give the commit's full id: a branch name runs whatever the branch
+holds when the set-up runs, which may be newer than what you read. Replace
+`<commit>` in this line before you run it:
+
+```
+f=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/action-state-group/evidencebook-skills/main/demo/quickstart/setup.sh -o "$f" && QUICKSTART_REF='<commit>' /bin/bash "$f"
+```
+
+Name it on every later run of the set-up too: a run without it moves the
+checkout back to `main`.
+
 ## 2. In every terminal: enter the checkout
 
 Type the two lines step 1 printed, in this terminal and in every new one you
@@ -77,15 +93,17 @@ export PATH="$VIRTUAL_ENV/bin:$HOME/.local/bin:$PATH"
 ```
 
 **Expect:** nothing printed. `capsulectl book --help` now lists the book verbs
-(`book case set seal`, `book result build`, `book report build`, ...) that
-`run_case_set.py` calls. The release notes of capsulectl and of the book plugin
+in five groups (Record, Ask, Verify, Show, Expert); `case`, `result` and
+`report`, which `run_case_set.py` calls, are under Expert. The release notes of capsulectl and of the book plugin
 give a `gh attestation verify` command to check their build attestation too.
 
 Steps 3 onward all run from inside this checkout (`run_case_set.py` too: it
 reads the profile from there). Stay there: `capsulectl profile create` records
 its key-file paths exactly as given, so generating keys in one directory and
-sealing from another breaks the profile (seal fails with "invalid input or
-profile configuration").
+sealing from another breaks the profile: the seal stops with
+`capsulectl-book: cannot read the secret file producer.seed: it must exist, be
+a regular file, and be readable only by its owner (chmod 600)`, because
+`producer.seed` is looked for in the directory you seal from.
 
 A profile name is taken once per machine: to run this page again from the top,
 start with a new `HOME` or pick another `--name`, because `profile create`
@@ -168,8 +186,10 @@ input tokens in all. Jev's
 price per token is not published (OpenRouter lists `typesafe/jev-router` with a
 variable price), so no dollar figure is stated here, and `run_case_set.py`
 does not record what each call cost: read the spend from your Jev or OpenRouter
-account. The mock run takes about 35 seconds for the airline month. Do not
-start a real run before you have accepted that.
+account. For scale, the mock run took from 45 seconds to 1 minute 41 seconds
+for the airline month on the machines this page was run on, and from 2 to 4
+minutes for the EU month. Do not start a real run before you have accepted
+its cost.
 
 ## 6. Set up a book
 
@@ -221,10 +241,9 @@ tau2 airline results file, imported the way an agent host's logs are: a reader
 writes the rows, `capsulectl book backfill run --case-books` imports them in
 one pass, and each conversation becomes a **case book** (one book per source
 case, here one per support conversation) with `provenance_mode` `backfilled`,
-and the evidence states that they were imported. (On the release this
-page was last run on, the page itself does not yet mark them as imported;
-evidencebook#1227 and capsule-viewer#828 add that mark with the next viewer
-release.) A real producer seals its own agent
+and the evidence states that they were imported; the page's proofs say so
+("Every case holds records the holder marked as imported after the fact.").
+A real producer seals its own agent
 interactions here instead.
 
 ```console
@@ -317,11 +336,10 @@ for `"verification": "pass"`, `"verdict": "VALID"` and
 `"unsupported_claims": 0`.
 That checks the evidence chain, not the judging: on the mock backend the
 verdicts are a deterministic hash of each request, so the pages' met / not-met
-numbers are placeholders and resolve no conversation. On the release this
-page was last run on, the page does not say so beside its counts: only the
-judge's model id in the expanded proofs reads "mock backend, no model read the
-conversation" (capsule-viewer#828 adds a mock mark beside the counts with the
-next viewer release). **The page lands at
+numbers are placeholders and resolve no conversation. The page says so under
+its title, "Verdicts are from a mock judge and are placeholders.", and the
+judge's model id in its proofs reads "jev-1.13.0 (mock backend, no model read
+the conversation)". **The page lands at
 `./airline-month/report.html`** (and `./airline-week/report.html`); open it in
 any browser. It is self-contained (the viewer runtime, including its WebCrypto
 verification, is embedded) and it **verifies offline**, with no server and no
@@ -356,9 +374,8 @@ $ capsulectl book report check --profile tau2 --page edited.html
 The first prints `"page":"match"` and `"verification":"VALID"` (the evidence
 embedded in the page is verified separately, as the first bullet says). The
 second prints `"page":"mismatch"` and exits with code 5 and the line
-`capsulectl-book: stored state conflicts with the selected target or identity`
-(evidencebook#1267 is to say plainly that the page differs): that file is not
-the page the book issued.
+`capsulectl-book: stored state conflicts with the selected target or identity: this page matches no page the book sealed for this report (SHA-256 differs)`:
+that file is not the page the book issued.
 
 ## 9. The EU AI Act report, with a rater's re-grades
 
@@ -509,9 +526,8 @@ none; `./eu-week/run.json` counts them under `adjudication_rows`
 
 Every term a page prints (pack, version, criteria and their wording) is read
 from the sealed claims and reports; what they do not state, the page says is
-not stated (for example "The rule's wording is not in this bundle", or
-"Judge pin: not stated" in the proofs; capsule-viewer#907 is to read those
-from the bundle where it has them). The pack's
+not stated (for example "action time not stated" on each record in the
+proofs). The pack's
 `presentation.json` block (wording of the questions and criteria) is the
 producer's text, carried outside the signed records; the sealed Result pins
 its SHA-256, so a block changed after sealing reads as unsigned producer text.
@@ -530,25 +546,28 @@ Verdicts and counts always come from the signed claims.
   presentation text, not evidence.
 - **The calendar.** Each page draws the period on a calendar of November 2025:
   each day with conversations gives its count and its verdicts (for example
-  "2 cases, judged · 0 met · 2 not met"). A day in the period with no
-  conversation reads "Not run": nothing was there to judge, no check was skipped
-  (capsule-viewer#905 is to word it so). Every record in a day's list shows
-  00:00 UTC: the calendar rows are dated by day, by design, and carry no clock
-  time (capsule-viewer#909 is to drop the time column and say so). Further
-  down, the airline pages still show a second "Day by day" table with a single
-  row, "unknown"; capsule-viewer#828 dates it with the next viewer release. The record count in the footnotes counts the bundle's
-  records, so the week shows more (265) than the month (213)
-  (capsule-viewer#906). The airline pack card says "Period unknown" although
-  the title names the period (capsule-viewer#916).
+  "2 cases" and "judged · 0 met · 2 not met"). A day in the period with no
+  conversation reads "No cases": nothing was there to judge, no check was
+  skipped. The calendar dates records by day, with no clock time, and says so
+  under it: "Records are dated by day."
+- **The record counts.** The footnote on records counts the sealed records the
+  bundle carries and says how many this copy shows: the airline month carries
+  213 and shows 132 ("The other 81 are included sealed, with nothing of them
+  shown"), the airline week carries 265 and shows 30. The count follows the
+  bundle, not the period, so a week can count more records than its month.
+  The pack card states the period ("Selection period" 2025-11-01 – 2025-11-30
+  on the month).
 - **Conversation text.** The airline month and week are sealed with
   `--payloads selected`, so their bundles carry each conversation's text: share
-  them only where you may share the conversations. On the release this page
-  was last run on, the page itself still says "It does not include the
-  conversations' transcripts" and "Transcript: not in this bundle" on each
-  case; capsule-viewer#904 is to show the text it carries. The EU pages use the default
-  `--payloads none`: the text is withheld by digest, each case line says "its
-  conversation text is not in this copy", and the page shows verdicts and
-  evidence, not transcripts.
+  them only where you may share the conversations. Open a conversation on the
+  page (a task line under the results) and it shows the text, "The exact
+  conversation the judge read, checked on this page (see the proofs)." The EU
+  pages use the
+  default `--payloads none`: the text is withheld by digest. Their proofs say
+  "The conversation text the cases were judged on is not in this copy", each
+  case line there ends "its conversation text is not in this copy", and an
+  opened case reads "The text of this conversation is not in this copy.": the
+  page shows verdicts and evidence, not transcripts.
 
 ## What this page does not cover
 
