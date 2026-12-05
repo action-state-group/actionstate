@@ -1242,15 +1242,31 @@ describe.skipIf(executablePath === undefined)(
               counts: [...document.querySelectorAll("td.cv-day .cv-act")].every(
                 (e) => visibleLines(e) === 1,
               ),
-              // "No cases" is left to a screen reader on a phone; a note that
-              // shows ("Not run") is one line.
-              notes: [...document.querySelectorAll("td.cv-day > .cv-nr")].every(
-                (e) => visibleLines(e) <= 1,
-              ),
+              // A "Not run" note is one line. "No cases" shows at every
+              // width (Sherlock2, capsule-viewer#969 item 3) and may take two
+              // lines in a phone's narrow tile.
+              notes: [
+                ...document.querySelectorAll(
+                  "td.cv-day:not([data-no-cases]) > .cv-nr",
+                ),
+              ].every((e) => visibleLines(e) <= 1),
+              noCases: [
+                ...document.querySelectorAll(
+                  "td.cv-day[data-no-cases] > .cv-nr",
+                ),
+              ].every((e) => {
+                const n = visibleLines(e);
+                return n >= 1 && n <= 2;
+              }),
               split,
             };
           });
-          expect(lines).toEqual({ counts: true, notes: true, split: [] });
+          expect(lines).toEqual({
+            counts: true,
+            notes: true,
+            noCases: true,
+            split: [],
+          });
           const linked = tab.locator("td.cv-day[data-linked]");
           expect(await linked.count()).toBeGreaterThan(0);
           expect(
@@ -1320,6 +1336,81 @@ describe.skipIf(executablePath === undefined)(
           await tab.context().close();
         }
       }, 120000);
+
+    // capsule-viewer#969 item 3: an empty day says "No cases" at every width,
+    // a phone's included (Sherlock2: "the empty day says \"No cases\" at
+    // every width"). Below 600 px it used to sit in a 1 px clipped box, so
+    // the tile showed only its date. The unit words beside a count stay
+    // hidden on a phone (#947). Both airline weeks are checked: the case-set
+    // week adds a Week column, so its tiles are narrower.
+    for (const id of [
+      "report-airline-week",
+      "report-airline-week-case-set",
+    ] as const)
+      for (const width of [393, 1280] as const)
+        it(`${id} at ${width} px: an empty day's "No cases" shows inside its tile`, async () => {
+          const page = visualPages().find((p) => p.id === id)!;
+          const tab = await open(page, width, "light");
+          try {
+            const seen = await tab.evaluate(() => {
+              const empty = [
+                ...document.querySelectorAll("td.cv-day[data-no-cases]"),
+              ];
+              const labels = empty.map((td) => {
+                const nr = td.querySelector(":scope > .cv-nr");
+                if (nr === null) return "no label";
+                const text = (nr.textContent ?? "").trim();
+                const tile = td.getBoundingClientRect();
+                const range = document.createRange();
+                range.selectNodeContents(nr);
+                const lines = [...range.getClientRects()].filter(
+                  (q) => q.width > 1 && q.height > 1,
+                );
+                if (text === "" || lines.length === 0)
+                  return `not shown: ${text}`;
+                const out = lines.some(
+                  (q) =>
+                    q.left < tile.left - 0.5 ||
+                    q.right > tile.right + 0.5 ||
+                    q.top < tile.top - 0.5 ||
+                    q.bottom > tile.bottom + 0.5,
+                );
+                return out ? `outside its tile: ${text}` : "ok";
+              });
+              const units = [
+                ...document.querySelectorAll(".cv-cal .cv-act .cv-u"),
+              ].map((e) => e.getBoundingClientRect().width);
+              // The label wraps inside its column and does not widen it: an
+              // empty day's row keeps its day tiles equal (the case-set
+              // week sets each column to 12.5% on a phone; its Week tile
+              // differs at 1280 px by design, so only day tiles count).
+              const rowSpread = empty.map((td) => {
+                const w = [
+                  ...td.parentElement!.querySelectorAll(":scope > td.cv-day"),
+                ].map((c) => c.getBoundingClientRect().width);
+                return Math.max(...w) - Math.min(...w);
+              });
+              return {
+                empty: empty.length,
+                labels,
+                rowSpread: Math.max(0, ...rowSpread),
+                units: units.length,
+                widestUnit: Math.max(0, ...units),
+              };
+            });
+            expect(seen.empty).toBeGreaterThan(0);
+            expect(seen.rowSpread).toBeLessThanOrEqual(0.5);
+            expect(
+              seen.labels.every((l) => l === "ok"),
+              seen.labels.join("; "),
+            ).toBe(true);
+            expect(seen.units).toBeGreaterThan(0);
+            if (width === 393) expect(seen.widestUnit).toBeLessThanOrEqual(1);
+            else expect(seen.widestUnit).toBeGreaterThan(1);
+          } finally {
+            await tab.context().close();
+          }
+        }, 120000);
 
     it("lists no GEOMETRY_KNOWN violation a page no longer has", () => {
       const stale = Object.keys(GEOMETRY_KNOWN).filter((id) => !seen.has(id));

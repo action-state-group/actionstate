@@ -113,7 +113,7 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
 .cv-cal .cv-bar{height:6px;border-radius:99px;margin-top:6px}
 .cv-day-cases ul{margin:0 0 8px;padding-left:18px;font-size:13px}.cv-day-cases .cv-case-model{color:var(--slate);font-size:12px}.cv-view .cv-date{white-space:nowrap}
 .cv-view > p.cv-k{margin:4px 0;font-size:12.5px;color:var(--slate)}
-@media screen and (max-width:600px){.cv-view table.cv-cal{border-spacing:3px;margin:0}.cv-view .cv-view-table:has(>table.cv-cal){margin:0 -3px 8px}.cv-view table.cv-cal:has(td details){border-spacing:0}.cv-view .cv-cal td{height:56px;padding:4px}.cv-view .cv-cal th{padding:0;font-size:10px;letter-spacing:0;text-align:center}.cv-cal .cv-jdg{display:none}.cv-cal .cv-act{font-weight:700;color:var(--navy)}.cv-cal .cv-act .cv-n{font-size:14px}.cv-cal .cv-act .cv-u,.cv-cal td.cv-day[data-no-cases]>.cv-nr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.cv-view .cv-view-table:has(>table.cv-cal td details){margin:0 0 8px}.cv-cal .cv-adj{padding:0 2px}.cv-cal .cv-bar{height:4px}}
+@media screen and (max-width:600px){.cv-view table.cv-cal{border-spacing:3px;margin:0}.cv-view .cv-view-table:has(>table.cv-cal){margin:0 -3px 8px}.cv-view table.cv-cal:has(td details){border-spacing:0}.cv-view .cv-cal td{height:56px;padding:4px}.cv-view .cv-cal th{padding:0;font-size:10px;letter-spacing:0;text-align:center}.cv-cal .cv-jdg{display:none}.cv-cal .cv-act{font-weight:700;color:var(--navy)}.cv-cal .cv-act .cv-n{font-size:14px}.cv-cal td.cv-day[data-no-cases]>.cv-nr{font-size:9.5px}.cv-cal .cv-act .cv-u{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.cv-view .cv-view-table:has(>table.cv-cal td details){margin:0 0 8px}.cv-cal .cv-adj{padding:0 2px}.cv-cal .cv-bar{height:4px}}
 @media screen and (max-width:600px){.cv-cal{width:100%;min-width:0}.cv-view .cv-cal th,.cv-view .cv-cal td{padding:3px;overflow-wrap:anywhere}.cv-view table.cv-cal:has(td details) :is(th,td){padding:2px}.cv-view .cv-cal .cv-act,.cv-view .cv-cal .cv-nr{overflow-wrap:break-word}.cv-view .cv-cal td{font-size:10px}.cv-cal .cv-dn,.cv-cal .cv-act,.cv-cal .cv-jdg,.cv-cal .cv-adj{font-size:10px}.cv-cal .cv-ev summary{overflow-wrap:break-word;font-size:9px;margin-left:-2px}}
 .cv-cal th.cv-wk .cv-wk-short{display:none}
 @media (max-width:760px){.cv-cal th.cv-wk .cv-wk-long{display:none}.cv-cal th.cv-wk .cv-wk-short{display:inline}}
@@ -587,6 +587,7 @@ ${S} .cv-cal td.cv-wk .cv-wk-k,${S} .cv-cal td.cv-wk .cv-wk-r{color:var(--rpt-ra
 ${S} .cv-cal td.cv-wk .cv-wk-none{color:var(--rpt-muted);font-weight:400}
 ${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.36%}
 @media (max-width:760px){${S} .cv-view .cv-cal th.cv-wk{width:12.5%;padding-left:0;padding-right:0;text-align:center}${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.5%}${S} .cv-view .cv-cal td.cv-wk{padding:4px 3px;font-size:9.5px}}
+@media screen and (max-width:600px){${S} .cv-cal td.cv-day[data-no-cases]>.cv-nr{font-size:9.5px}}
 @media screen and (max-width:600px){${S} :is(.oi, .cc, .cv-charts) .cv-view table.cv-cal th{padding:0 0 4px;font-size:10px;letter-spacing:0}}
 `;
 }
