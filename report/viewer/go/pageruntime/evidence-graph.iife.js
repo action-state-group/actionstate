@@ -28812,10 +28812,10 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("d75baf856c73c099a68ea815fabfc60f4c95ce55");
+    return commitPrefix("6cb276fef22ca4c5914aa64d722155b6b475c72d");
   }
   var commit = builtCommit();
-  var unreleased = true;
+  var unreleased = false;
   var VIEWER_BUILD = {
     viewer: "@action-state-group/capsule-viewer",
     viewerVersion: "0.31.0",
