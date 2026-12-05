@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { jsonDigest } from "@action-state-group/agent-action-capsule";
 import { sealEvidenceBundle } from "./sealed-bundle.js";
+import { addRegrades } from "./regrades.js";
 
 type Obj = Record<string, unknown>;
 
@@ -259,6 +260,58 @@ export const CASES: readonly Case[] = [
     file: "compliance-bundle.json",
     page: "compliance",
     mutate: withholdAll,
+  },
+  {
+    // Three calibration figures on one card that differ (#1020): 6 re-grades
+    // of art5's rows, 1 comparable, 0 agreed; art50's one pair agrees.
+    name: "eu-regrades",
+    file: "compliance-bundle.json",
+    page: "compliance",
+    mutate: (s) => {
+      const art5 = (task: number): string =>
+        `tau2:airline:task-${task}:trial-0::art5.no_manipulation_or_deception`;
+      addRegrades(s, [
+        { alias: "r1", claim: art5(0), report: "s1.art5", label: "not_met" },
+        {
+          alias: "r2",
+          claim: art5(0),
+          report: "s1.art5",
+          label: "out_of_scope",
+        },
+        {
+          alias: "r3",
+          claim: art5(0),
+          report: "s1.art5",
+          label: "not_evaluable",
+        },
+        {
+          alias: "r4",
+          claim: art5(0),
+          report: "s1.art5",
+          label: "met",
+          withheld: true,
+        },
+        {
+          alias: "r5",
+          claim: art5(1),
+          report: "s2.art5",
+          label: "out_of_scope",
+        },
+        {
+          alias: "r6",
+          claim: art5(1),
+          report: "s2.art5",
+          label: "not_evaluable",
+        },
+        {
+          alias: "r7",
+          claim:
+            "tau2:airline:task-0:trial-0::art50.disclosure_clear_or_obvious",
+          report: "s1.art50j",
+          label: "not_met",
+        },
+      ]);
+    },
   },
   {
     name: "eu-pinned-witnessed",

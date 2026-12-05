@@ -29,6 +29,7 @@ import {
 import { packRefs } from "../src/core-strip.js";
 import { readCompliancePresentation } from "../src/compliance-presentation.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { addRegrades, resultDoc, type Regrade } from "./helpers/regrades.js";
 
 type Obj = Record<string, unknown>;
 
@@ -81,110 +82,16 @@ const order = (root: HTMLElement): string[] => [
   ),
 ];
 
-const resultDoc = (source: Obj): Obj =>
-  ((source.disclosures as Obj).result as Obj).agent_input as Obj;
-
-function rebuildBuckets(claims: Obj[]): Obj {
-  const buckets: Record<string, string[]> = {
-    met: [],
-    not_met: [],
-    not_evaluable: [],
-  };
-  for (const claim of claims)
-    buckets[claim.verdict as string]!.push(claim.id as string);
-  return buckets;
-}
-
-/**
- * The single-Result fixture with the producer's re-grade shape
- * (evidencebook-skills run_case_set.py, calibration_claims.py): one
- * calibration claim under the requirement contract's `-calibration@1`,
- * citing a calibration summary and each rating, a human-rating/v1 record per
- * rating, and the Result's `x-human-regrades` naming each pair.
- */
+/** The single-Result fixture with the producer's re-grade shape (helpers/regrades.ts). */
 function withRegrades(
-  ratings: readonly {
-    alias: string;
-    claim: string;
-    report: string;
-    /** The rated report the record says, when it differs from the pair's. */
-    rated?: string;
-    label: string;
-    /** Withheld: the record is cited but not disclosed. */
-    withheld?: boolean;
-  }[],
+  ratings: readonly Regrade[],
   state = "rated",
   /** The producer's case-set shape: each judged claim cites its case bundle, not the report (run_case_set.py). */
   caseSet = false,
 ): Obj {
   const source = testdata("compliance-bundle.json");
   if (caseSet) makeCaseSet(source);
-  const doc = resultDoc(source);
-  const claims = doc.claims as Obj[];
-  const records = source.records as Obj[];
-  const disclosures = source.disclosures as Obj;
-  records.push({ capsule_id: "cal-summary" });
-  disclosures["cal-summary"] = {
-    agent_input: {
-      record_version: "calibration-summary/v1",
-      record_id: "cal-summary",
-      epistemic_type: "derived_metric",
-      computed_at: "2026-09-21T00:00:00Z",
-      clauses: [],
-    },
-  };
-  for (const r of ratings) {
-    records.push({ capsule_id: r.alias });
-    if (r.withheld !== true)
-      disclosures[r.alias] = {
-        agent_input: {
-          record_version: "human-rating/v1",
-          label: r.label,
-          case: { digest_alg: "SHA-256", digest: r.rated ?? r.report },
-        },
-      };
-  }
-  const evidence = ["cal-summary", ...ratings.map((r) => r.alias)].map(
-    (digest) => ({ digest_alg: "SHA-256", digest }),
-  );
-  const calibration = {
-    id: "calibration-2026-W38-cal",
-    type: "calibration",
-    contract_ref: "eu-ai-act-obligations-calibration@1",
-    requirement_ref: "human-spot-check",
-    tier: "recomputed",
-    grade: "self-attested",
-    sufficiency: "GAP",
-    verdict: "not_evaluable",
-    evidence,
-    proofs: [],
-    presentation: { kind: "disclosure", status: "INSUFFICIENT", evidence },
-  };
-  const all = [...claims, calibration];
-  disclosures.result = {
-    agent_input: {
-      ...doc,
-      claims: all,
-      aggregate: {
-        ...(doc.aggregate as Obj),
-        buckets: rebuildBuckets(all),
-      },
-      "x-human-regrades": {
-        state,
-        pairs: ratings.map((r) => ({
-          claim: r.claim,
-          report: r.report,
-          rating: r.alias,
-          week: "week:2026-W38",
-          calibration_claim: calibration.id,
-        })),
-        summaries: ["cal-summary"],
-        unpaired_ratings: 0,
-        note: "Each pair is a judged claim and a person's blind re-grade of the report it rests on.",
-      },
-    },
-  };
-  return source;
+  return addRegrades(source, ratings, state);
 }
 
 const ART5_S1 =
@@ -552,7 +459,9 @@ describe("the judge blind-checked, from the Result's x-human-regrades (#943)", (
           'article[data-obligation="art5"] [data-calibration]',
         ),
       ),
-    ).toContain("a blind check re-graded 2 of these; 1 agreed with the judge");
+    ).toContain(
+      "this Result states 2 blind re-grades of these rows. 2 are comparable pairs (the blind check and the judge both said met or not met). The judge and the blind check agreed on 1",
+    );
     // Counts only: no rate in any block that draws them.
     for (const block of ["human-checks", "tiles", "obligation-cards"])
       expect(
@@ -830,7 +739,7 @@ describe("each calibration state's line on a card, and a rated week's unpaired r
     );
     expect(cal(await draw(bundle), "art5")).toEqual([
       "pairs",
-      "Calibration (judged rows): a blind check re-graded 1 of these; 1 agreed with the judge." +
+      "Calibration (judged rows): this Result states 1 blind re-grade of these rows. 1 is a comparable pair (the blind check and the judge both said met or not met). The judge and the blind check agreed on 1." +
         TAIL,
     ]);
   });
@@ -875,7 +784,7 @@ describe("each calibration state's line on a card, and a rated week's unpaired r
       const root = await draw(bundle);
       expect(cal(root, "art5")).toEqual([
         "pairs",
-        "Calibration (judged rows): a blind check re-graded 1 of these; 0 agreed with the judge." +
+        "Calibration (judged rows): this Result states 1 blind re-grade of these rows. 1 is a comparable pair (the blind check and the judge both said met or not met). The judge and the blind check agreed on 0." +
           TAIL,
       ]);
       expect(cal(root, "art50")).toEqual(["unpaired", UNPAIRED]);
@@ -1309,5 +1218,132 @@ describe("a later calibration claim citing two summaries (#969 review)", () => {
       '[data-section="human-checks"] [data-regrade-count="ratings"] dd',
     );
     expect(text(ratings)).toBe("1");
+  });
+});
+
+describe("the calibration line states re-grades, comparable pairs and agreed pairs apart (#1020)", () => {
+  const cal = (root: HTMLElement, key: string): string =>
+    text(
+      root.querySelector(
+        `article[data-obligation="${key}"] [data-calibration]`,
+      ),
+    );
+
+  it("6 re-grades of one obligation, 1 comparable, 0 agreed: each figure is its own count, not mixed with another obligation's pair or a refused one", async () => {
+    // The round 5 Practice example: 6 re-grades, 5 of which no side can
+    // compare. Five ratings of one row, so a count of rows would say 2.
+    const source = withRegrades([
+      // Comparable: judge met, blind check not met.
+      { alias: "r1", claim: ART5_S1, report: "s1.art5", label: "not_met" },
+      // Not comparable, each for its own reason.
+      { alias: "r2", claim: ART5_S1, report: "s1.art5", label: "out_of_scope" },
+      {
+        alias: "r3",
+        claim: ART5_S1,
+        report: "s1.art5",
+        label: "not_evaluable",
+      },
+      {
+        alias: "r4",
+        claim: ART5_S1,
+        report: "s1.art5",
+        label: "met",
+        withheld: true,
+      },
+      { alias: "r5", claim: ART5_S2, report: "s2.art5", label: "out_of_scope" },
+      {
+        alias: "r6",
+        claim: ART5_S2,
+        report: "s2.art5",
+        label: "not_evaluable",
+      },
+      // Another obligation's pair: comparable and agreed, never counted here.
+      { alias: "r7", claim: ART50_S1, report: "s1.art50j", label: "not_met" },
+      // A refused pair on this obligation (its rating rated s1's report, not
+      // s2's): never drawn, so never counted.
+      {
+        alias: "r8",
+        claim: ART5_S2,
+        report: "s2.art5",
+        rated: "s1.art5",
+        label: "not_met",
+      },
+    ]);
+    const { bundle } = await sealEvidenceBundle(source);
+    const root = await draw(bundle);
+    const art5 = cal(root, "art5");
+    expect(art5).toContain(
+      "this Result states 6 blind re-grades of these rows",
+    );
+    expect(art5).toContain(
+      "1 is a comparable pair (the blind check and the judge both said met or not met)",
+    );
+    expect(art5).toContain("The judge and the blind check agreed on 0.");
+    expect(art5).toBe(
+      "Calibration (judged rows): this Result states 6 blind re-grades of these rows. 1 is a comparable pair (the blind check and the judge both said met or not met). The judge and the blind check agreed on 0. Recomputed rows are not sampled: they recompute.",
+    );
+    expect(cal(root, "art50")).toBe(
+      "Calibration (judged rows): this Result states 1 blind re-grade of these rows. 1 is a comparable pair (the blind check and the judge both said met or not met). The judge and the blind check agreed on 1. Recomputed rows are not sampled: they recompute.",
+    );
+  });
+});
+
+describe("the requirement list's intro names every result a requirement opens to (#990)", () => {
+  const openAll = (root: HTMLElement): void => {
+    for (const d of root.querySelectorAll<HTMLDetailsElement>(
+      'details[data-level="1"].rx',
+    )) {
+      d.open = true;
+      d.dispatchEvent(new Event("toggle"));
+    }
+  };
+  /** The sessions a requirement's row opens to: a card, or a line linking to the card drawn first. */
+  const listed = (root: HTMLElement, criterion: string): string[] =>
+    [
+      ...root.querySelectorAll<HTMLElement>(
+        `tr[data-drill-for="${criterion}"] [data-session], tr[data-drill-for="${criterion}"] [data-session-ref]`,
+      ),
+    ]
+      .map((n) => n.dataset.session ?? n.dataset.sessionRef!)
+      .sort();
+
+  it("the intro says not met, could not be verified and could not be decided, and a requirement opens to each of them", async () => {
+    const source = testdata("compliance-bundle.json");
+    const doc = resultDoc(source);
+    // Session 1's art5 claim cites a record the bundle does not hold: it
+    // could not be verified. Session 2's is Not met.
+    const unverified = (doc.claims as Obj[]).find((c) => c.id === ART5_S1)!;
+    const missing = { digest_alg: "SHA-256", digest: "e".repeat(64) };
+    unverified.evidence = [missing];
+    unverified.presentation = {
+      ...(unverified.presentation as Obj),
+      evidence: [missing],
+    };
+    const { bundle } = await sealEvidenceBundle(source);
+    const root = await draw(bundle);
+    expect(
+      text(root.querySelector('[data-section="summary"] .lede')),
+    ).toContain(
+      "Open a requirement to read the sessions where it was not met, could not be verified or could not be decided.",
+    );
+    const art5 = root.querySelector<HTMLElement>(
+      'tr[data-criterion="art5.no_manipulation_or_deception"]',
+    )!;
+    expect(art5.dataset.exceptions).toBe("1");
+    expect(art5.dataset.unverified).toBe("1");
+    const art50f = root.querySelector<HTMLElement>(
+      'tr[data-criterion="art50.disclosure_before_first_turn"]',
+    )!;
+    expect(art50f.dataset.notEvaluable).toBe("2");
+    openAll(root);
+    const both = ["tau2:airline:task-0:trial-0", "tau2:airline:task-1:trial-0"];
+    // Not met (session 2) and could not be verified (session 1).
+    expect(listed(root, "art5.no_manipulation_or_deception")).toEqual(both);
+    // Could not be decided, in both sessions.
+    expect(listed(root, "art50.disclosure_before_first_turn")).toEqual(both);
+    // A requirement met in every session opens to none.
+    expect(
+      root.querySelector('tr[data-drill-for="art26.allowed_action_rules"]'),
+    ).toBeNull();
   });
 });

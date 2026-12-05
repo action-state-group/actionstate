@@ -488,7 +488,9 @@ describe.skipIf(executablePath === undefined)(
         );
         // Requirements and obligations named together (#888).
         expect(seen.sub).toMatch(/\d+ requirements? under \d+ obligations?/u);
-        expect(seen.lede).toContain("the sessions behind its Not met results");
+        expect(seen.lede).toContain(
+          "the sessions where it was not met, could not be verified or could not be decided",
+        );
       }, 90000);
     }
 

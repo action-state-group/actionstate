@@ -303,12 +303,14 @@ export function deriveReport(
           .filter((p) => p.judge === pairCell[1] && p.person === pairCell[2])
           .length.toLocaleString()
       : null;
-  const ofCard = /^pairs(compared|agreed):(.+)$/u.exec(how);
+  const ofCard = /^pairs(regraded|compared|agreed):(.+)$/u.exec(how);
   if (ofCard !== null) {
     if (!Array.isArray(v)) return null;
-    const compared = (v as Pair[]).filter(
-      (p) =>
-        p.obligationKey === ofCard[2] && decided(p.judge) && decided(p.person),
+    // Every re-grade of the obligation's rows, comparable or not (#1020).
+    const regraded = (v as Pair[]).filter((p) => p.obligationKey === ofCard[2]);
+    if (ofCard[1] === "regraded") return regraded.length.toLocaleString();
+    const compared = regraded.filter(
+      (p) => decided(p.judge) && decided(p.person),
     );
     return (
       ofCard[1] === "agreed"
