@@ -2640,10 +2640,16 @@ function renderObligationCards(
                 : regrades.state === "rated_awaiting_summary"
                   ? "awaiting"
                   : regrades.state === "none" ||
-                      regrades.state === "sampled_none_rated" ||
-                      regrades.state === "rated"
+                      regrades.state === "sampled_none_rated"
                     ? "none"
-                    : "unstated";
+                    : // A rated week whose pairs name none of these rows: the
+                      // producer says `rated` when any pair exists
+                      // (evidencebook-skills run_case_set.py, human_regrades),
+                      // so this says no pair, never that the sample drew none
+                      // of them or that none is in the window (#1011).
+                      regrades.state === "rated"
+                      ? "unpaired"
+                      : "unstated";
       const cal = el(
         "p",
         "cal",

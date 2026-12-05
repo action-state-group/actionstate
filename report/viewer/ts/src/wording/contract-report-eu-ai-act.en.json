@@ -683,6 +683,7 @@
     "groups.eu.cal.refused": "Calibration (judged rows): a re-grade stated for these rows does not check against the sealed records, so none is counted.",
     "groups.eu.cal.unstated": "Calibration (judged rows): not stated.",
     "groups.eu.cal.uncompared": "Calibration (judged rows): re-grades of these rows are stated, but none has both the blind check's and the judge's met or not met to compare here.",
+    "groups.eu.cal.unpaired": "Calibration (judged rows): no paired blind re-grade of these rows is in this comparison.",
     "groups.eu.cal.awaiting": "Calibration (judged rows): re-grades are in the window this Result searched, but no calibration summary carries them yet.",
     "groups.eu.cal.adj-note": "This calendar counts a blind-check pair only when it is comparable and was rated inside this calendar's dates: {records} here. The section above counts every re-grade sealed for this report.",
     "groups.eu.cal.pairs": "Calibration (judged rows): a blind check re-graded {n} of these; {k} agreed with the judge.",
