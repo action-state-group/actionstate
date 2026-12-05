@@ -253,9 +253,17 @@ it("every locked line is a default entry, and every default line that states wha
   // not the page's own account of its checking -- even though the words
   // for "not evaluable", "not met" and the tier's name read, in English,
   // like an honesty line.
+  // "could not decide" is the #996 ruling's verdict word, so the lines that
+  // count by it are verdict words too; "The report was sealed {date}." is
+  // the date of the Result's own seal (#834), not an account of a check.
   expect(unlocked.sort()).toEqual([
+    "card.dating.sealed",
     "generic.tier.recomputed",
     "generic.verdict.failed",
+    "groups.eu.day.not_evaluable",
+    "groups.eu.judge.reason.undecided",
+    "groups.eu.judged.body",
+    "groups.eu.row.counts",
     "groups.session.undecided",
     "groups.tier.recomputed",
     "groups.verdict.failed",
@@ -265,6 +273,7 @@ it("every locked line is a default entry, and every default line that states wha
     "groups.verdict.not_evaluable.withheld",
     "groups.verdict.unsupported",
     "lines.pf.verdict.failed",
+    "lines.pf.verdict.not_evaluable",
     "lines.rules.col.undecided",
     "lines.rules.col.unverified",
     "lines.sentence.unverified.undecided-note",

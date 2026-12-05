@@ -1101,7 +1101,11 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "lines.cal.source-says",
   "lines.cal.tz",
   "lines.cal.lede.dated",
-  "lines.cal.sealed",
+  "lines.cal.judged",
+  "card.sealed.none",
+  "card.dating.sealed.none",
+  "groups.eu.judge.reason.withheld",
+  "groups.eu.judge.reason.unreadable",
   "lines.tier.mixed",
   "lines.meta.what-checked.text",
   "lines.meta.covers",
@@ -1571,9 +1575,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "ba5c0bd4c9795ad4dc21937c6d230cf282771602bc90f2ed1aeb87ad568499b6",
-  groups: "eecce2d797eef98c22543e2e34777aebff5718f2ad55a43600c1562324dc3829",
-  generic: "3113e1d590afc36cda5afab5bd03875c7f758bf0554223eb86dabe9102593a20",
+  lines: "14ee72eaaab9c34e2f97eb569535541674739e8c73ea4b9a88f22e2234475914",
+  groups: "4fb8456a2c6d9f36dd37d0446986d99999ad8093b7276b666a651206229c34d9",
+  generic: "98a104502f469b64850046415b11a26b71e6de7900be0d345ca32af11ffe87bb",
 });
 
 export interface Words {

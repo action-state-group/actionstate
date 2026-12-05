@@ -93,7 +93,7 @@ describe("the Outcomes report (lines)", () => {
   it("names the month in the title when every dated conversation falls in one month", async () => {
     const root = await render(bundle, contract);
     expect(root.querySelector("h1.inv-title")?.textContent).toBe(
-      "Outcome report, September 2026",
+      "Outcome report: conversations of September 2026",
     );
   });
 

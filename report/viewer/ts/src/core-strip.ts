@@ -430,6 +430,7 @@ function renderAggregate(result: ResultRoot, w: Words): DocumentFragment {
     ["not_evaluable", result.buckets.notEvaluable, "buckets.not_evaluable"],
     ["out_of_scope", result.buckets.outOfScope, "buckets.out_of_scope"],
   ];
+  const dated = result.claims.some((claim) => claim.appliesFrom !== undefined);
   for (const [verdict, ids, field] of entries) {
     if (ids === undefined) continue;
     const figure = fieldCount(result, field, ids.length, ids);
@@ -448,10 +449,12 @@ function renderAggregate(result: ResultRoot, w: Words): DocumentFragment {
     box.append(caption);
     const marker = mismatchMarker(figure, field, w);
     if (marker !== undefined) box.append(marker);
-    if (verdict === "out_of_scope") {
+    if (verdict === "out_of_scope" && !dated) {
       // Beside its count (module spec section 2, "Copied facts"), in the
       // same grid cell right under the tile, never inside it: a note in the
-      // tile set the whole row's height (capsule-viewer#942).
+      // tile set the whole row's height (capsule-viewer#942). A dated
+      // Result states it once, in the as-of line right after this last
+      // tile, which labels both copied facts (capsule-viewer#995).
       const slot = el("div", "agg-slot");
       const fact = el("div", "agg-fact", contractFactNote(w));
       fact.dataset.contractFact = "out-of-scope";
@@ -461,29 +464,30 @@ function renderAggregate(result: ResultRoot, w: Words): DocumentFragment {
   }
   out.append(buckets);
 
-  const dated = result.claims.some((claim) => claim.appliesFrom !== undefined);
   if (dated) {
     // Module spec section 2, "Copied facts": the as-of date (the UTC date of
     // generated_at, through `applicability.as_of`, the bare date when the
-    // pack's word lacks exactly one {date}) and `contract_fact.note`, which
-    // also sits beside the out_of_scope count above. This line is drawn only
-    // with a date: a Result with the switch alone states the note once, beside
-    // the count; one with both states it at both places, as the spec asks.
+    // pack's word lacks exactly one {date}) and `contract_fact.note`. This
+    // line is drawn only with a date: a Result with the switch alone states
+    // the note once, beside the count. One with both draws the out-of-scope
+    // count as the buckets' last tile, right before this line, so the two
+    // places are adjacent and the note is printed once, here, labelling both
+    // (the spec's adjacent case; capsule-viewer#995).
     const copied = el("p", "agg-note");
-    if (dated) {
-      // A dated Result passed validation, so generated_at parses.
-      const date = utcDateOf(result.generatedAt) ?? result.generatedAt;
-      const word = w.section3("applicability.as_of");
-      copied.append(
-        word !== undefined && word.split("{date}").length === 2
-          ? word.replace("{date}", date)
-          : date,
-        " ",
-      );
-      copied.dataset.asOf = date;
-    }
+    // A dated Result passed validation, so generated_at parses.
+    const date = utcDateOf(result.generatedAt) ?? result.generatedAt;
+    const word = w.section3("applicability.as_of");
+    copied.append(
+      word !== undefined && word.split("{date}").length === 2
+        ? word.replace("{date}", date)
+        : date,
+      " ",
+    );
+    copied.dataset.asOf = date;
     copied.append(contractFactNote(w));
     copied.dataset.copiedFacts = "contract";
+    if (result.buckets.outOfScope !== undefined)
+      copied.dataset.contractFact = "out-of-scope";
     out.append(copied);
   }
   return out;

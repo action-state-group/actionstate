@@ -15,7 +15,10 @@ import {
   type JudgeTally,
 } from "../../src/report-provenance.js";
 import { parseJudgeProbabilities } from "@action-state-group/agent-action-capsule";
-import { NOT_STATED } from "@action-state-group/agent-action-capsule";
+import {
+  NOT_STATED,
+  utcDateOf,
+} from "@action-state-group/agent-action-capsule";
 import {
   obligationSessionCounts,
   type ObligationModel,
@@ -593,6 +596,17 @@ export function deriveReport(
     const index = drawn.findIndex((d) => el !== undefined && d.contains(el));
     return index < 0 ? null : (want[index] ?? null);
   }
+  if (how === "sealedday")
+    // outcome-report-view.ts sealedDateOf (#834): the UTC date of the Result's own seal time.
+    return typeof v === "string" ? (utcDateOf(v) ?? null) : null;
+  const pairReason = /^pairs:(.+)$/u.exec(how)?.[1];
+  if (pairReason !== undefined)
+    // compliance-view.ts renderJudgeChecked (#969 R3-3): the drawn pairs not compared for this one reason.
+    return Array.isArray(v)
+      ? (v as { uncompared?: string }[])
+          .filter((p) => p.uncompared === pairReason)
+          .length.toLocaleString()
+      : null;
   if (how === "firstyear") {
     // The year of the first day of the report's days (outcome-report-view.ts reportTitle).
     const date = Array.isArray(v)

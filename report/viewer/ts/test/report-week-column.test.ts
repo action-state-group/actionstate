@@ -2,9 +2,12 @@
 // @vitest-environment jsdom
 // capsule-viewer#963, design note section 7 (Sherlock2's rulings): a case-set
 // calendar ends each week row with a Week cell that names the sealed
-// rater_ref of each blind check rated that week, or says "none sealed". The
-// days come from the calibration readings the page already reads; when any
-// reading could not be read in full the page cannot know a week holds none,
+// rater_ref of each blind check of that week, or says "none sealed". A check
+// is placed in the Monday-to-Sunday UTC week its calibration summary was
+// computed, not the day its ratings were rated (#1004: a week's ratings can
+// be rated long after it). The weeks come from the calibration readings the
+// page already reads; when any reading could not be read in full, or its
+// summary's time cannot be placed, the page cannot know a week holds none,
 // so no Week column is drawn.
 import type { CalibrationReading } from "@action-state-group/agent-action-capsule";
 import { describe, expect, it } from "vitest";
@@ -25,22 +28,25 @@ import {
 
 type Obj = Record<string, unknown>;
 
-/** A calibration reading as the reader returns one, with the given ratings. */
+/** A calibration reading as the reader returns one, its summary computed at `computedAt`, with the given raters. */
 function reading(
-  ratings: { ratedAt: string; raterRef: string }[],
+  computedAt: string | undefined,
+  raters: string[],
   over: Obj = {},
 ): CalibrationReading {
   return {
     state: "read",
     ratingsNotMatching: 0,
-    ratings: ratings.map((rating, i) => ({
+    ...(computedAt === undefined ? {} : { summary: { computedAt } }),
+    ratings: raters.map((raterRef, i) => ({
       digest: `r${i}`,
-      rating,
+      // Rated long after the week, as round 3 of capsule-cli#710 was.
+      rating: { ratedAt: "2026-12-04T15:55:33-06:00", raterRef },
     })),
     claim: {
       evidence: [
         { digest: "summary" },
-        ...ratings.map((_, i) => ({ digest: `r${i}` })),
+        ...raters.map((_, i) => ({ digest: `r${i}` })),
       ],
       missing: [],
     },
@@ -48,19 +54,22 @@ function reading(
   } as unknown as CalibrationReading;
 }
 
-describe("the blind checks a page can read, by day (#963)", () => {
-  it("each sealed rater_ref once on the UTC day it was rated", () => {
-    const days = blindChecksFrom(
+describe("the blind checks a page can read, by week (#963, #1004)", () => {
+  it("each sealed rater_ref once, in the week its summary was computed, whenever it was rated", () => {
+    const weeks = blindChecksFrom(
       [
-        reading([
-          { ratedAt: "2026-09-02T23:30:00Z", raterRef: "ana" },
-          { ratedAt: "2026-09-02T08:00:00Z", raterRef: "ana" },
-          { ratedAt: "2026-09-03T00:10:00+02:00", raterRef: "bo" },
-        ]),
+        // Sunday's last second: the producer's stamp for the week of Sep 7.
+        reading("2026-09-13T23:59:59Z", ["ana", "ana"]),
+        // Monday 00:30 at +02:00 is still Sunday in UTC: the same week.
+        reading("2026-09-14T00:30:00+02:00", ["bo"]),
+        reading("2026-09-14T00:00:00Z", ["cy"]),
       ],
-      1,
+      3,
     )!;
-    expect([...days.entries()]).toEqual([["2026-09-02", ["ana", "bo"]]]);
+    expect([...weeks.entries()]).toEqual([
+      ["2026-09-07", ["ana", "bo"]],
+      ["2026-09-14", ["cy"]],
+    ]);
   });
 
   it("no calibration claim: every week has none", () => {
@@ -69,7 +78,7 @@ describe("the blind checks a page can read, by day (#963)", () => {
 
   it("a calibration claim the reader gave no reading (its summary not disclosed): unknown", () => {
     expect(blindChecksFrom([], 1)).toBeUndefined();
-    const one = reading([{ ratedAt: "2026-09-02T00:00:00Z", raterRef: "ana" }]);
+    const one = reading("2026-09-13T23:59:59Z", ["ana"]);
     expect(blindChecksFrom([one], 2)).toBeUndefined();
   });
 
@@ -91,17 +100,19 @@ describe("the blind checks a page can read, by day (#963)", () => {
     ],
   ])("%s: unknown, so no Week column", (_name, over) => {
     expect(
-      blindChecksFrom(
-        [reading([{ ratedAt: "2026-09-02T00:00:00Z", raterRef: "ana" }], over)],
-        1,
-      ),
+      blindChecksFrom([reading("2026-09-13T23:59:59Z", ["ana"], over)], 1),
     ).toBeUndefined();
   });
 
-  it("a rating with no readable time: unknown", () => {
-    expect(
-      blindChecksFrom([reading([{ ratedAt: "soon", raterRef: "ana" }])], 1),
-    ).toBeUndefined();
+  it.each([
+    ["no computed_at", undefined],
+    ["a time with no zone", "2026-09-13T23:59:59"],
+    ["a bare date", "2026-09-13"],
+    ["not a time", "soon"],
+    ["a day no calendar has", "2026-02-30T12:00:00Z"],
+    ["a UTC day past year 9999", "9999-12-31T23:00:00-02:00"],
+  ])("a summary with %s: unknown", (_name, at) => {
+    expect(blindChecksFrom([reading(at, ["ana"])], 1)).toBeUndefined();
   });
 });
 
@@ -157,7 +168,8 @@ async function calendar(raters?: CaseSetDays["raters"]): Promise<HTMLElement> {
 
 describe("the calendar's Week column (#963)", () => {
   it("a Week head, and each week row ends in one Week cell after its padded days", async () => {
-    const figure = await calendar(new Map([["2026-09-09", ["ana", "bo"]]]));
+    // The week of Monday 2026-09-07, which holds 2026-09-09.
+    const figure = await calendar(new Map([["2026-09-07", ["ana", "bo"]]]));
     const head = figure.querySelector("table.cv-cal thead th.cv-wk")!;
     expect(head.querySelector(".cv-wk-long")!.textContent).toBe("Week");
     expect(head.querySelector(".cv-wk-short")!.textContent).toBe("Wk");
@@ -192,10 +204,23 @@ describe("the calendar's Week column (#963)", () => {
     expect(last.children[6]!.localName).toBe("td");
   });
 
-  it("a rating outside the window's days of a week is not that week's", async () => {
+  it("a check of a week the window does not reach is no row's", async () => {
     const figure = await calendar(new Map([["2026-10-05", ["ana"]]]));
     for (const cell of figure.querySelectorAll<HTMLElement>("td.cv-wk"))
       expect(cell.dataset.blindChecks).toBe("0");
+  });
+
+  it("a week the window covers only part of still shows its check", async () => {
+    // The window ends 2026-09-30, a Wednesday: its last row is the week of
+    // Monday 2026-09-28, whose summary is stamped on Sunday 2026-10-04.
+    const figure = await calendar(new Map([["2026-09-28", ["ana"]]]));
+    const rows = [...figure.querySelectorAll("table.cv-cal tbody tr")];
+    const last = rows[rows.length - 1]!;
+    expect(last.querySelector('td[data-day="2026-09-30"]')).not.toBeNull();
+    expect(last.querySelector('td[data-day="2026-10-04"]')).toBeNull();
+    const cell = last.querySelector<HTMLElement>("td.cv-wk")!;
+    expect(cell.dataset.blindChecks).toBe("1");
+    expect(cell.querySelector(".cv-wk-r")!.textContent).toBe("ana");
   });
 
   it("no readings the page can trust: no Week column at all", async () => {

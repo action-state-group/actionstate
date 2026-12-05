@@ -27,6 +27,7 @@ import {
 import { caseDayOf, casePeriodOf, isDay } from "./case-day.js";
 import { withheldCaseOf, withheldSealedDay } from "./case-text-withheld.js";
 import { isNestedRecord, shownRecordId } from "./case-nested.js";
+import { calibrationOf } from "./report-calibration.js";
 import { buildDating, caseRecord, conversationDate } from "./record-dating.js";
 import { utcDateOf } from "@action-state-group/agent-action-capsule";
 import {
@@ -208,9 +209,13 @@ export interface CompliancePack {
 }
 
 export interface ComplianceDating extends OutcomeReportDating {
-  /** The first and last session date (`Session.day`), when any session is dated. */
+  /** The first and last session date (`Session.day`), when any session is dated, or the case set's stated period. */
   readonly from?: string;
   readonly to?: string;
+  /** `from` and `to` are the period the case set states, the one its sessions were selected from (#834). */
+  readonly stated?: boolean;
+  /** The Result's own seal time (`RecordTimes.sealTime`), as written. */
+  readonly sealTime?: string;
 }
 
 /** One tier's counts within a test (#943): a test can hold claims of both tiers, each drawn on its own row. */
@@ -271,8 +276,22 @@ export interface RegradePair {
   readonly obligationKey: string;
   /** The judged claim's own verdict. */
   readonly judge: TestVerdict;
-  /** The person's label from the cited human-rating/v1 record, when the bundle discloses it. */
+  /**
+   * The blind check's label from the cited human-rating/v1 record, when the
+   * bundle discloses one this page knows (`RATING_LABELS`).
+   */
   readonly person?: string;
+  /**
+   * Why a pair is not compared, when it is not (capsule-viewer#969 R3-3):
+   * each uncompared pair is in exactly one class, tried in this order. The
+   * rating is cited but not disclosed here (`withheld`); disclosed but not a
+   * `human-rating/v1` with a label this page knows (`unreadable`); the
+   * judged claim failed verification or is unsupported (`unverified`);
+   * either side said `out_of_scope`; otherwise one side could not decide
+   * (`undecided`: `not_evaluable`, which also covers unjudged and withheld
+   * judgments, #996).
+   */
+  readonly uncompared?: RegradeReason;
   /**
    * True when the claim cites the rated report itself; false when it cites a
    * case bundle (a case set), so the claim-to-report link is the producer's
@@ -280,6 +299,22 @@ export interface RegradePair {
    */
   readonly checked: boolean;
 }
+
+export type RegradeReason =
+  | "withheld"
+  | "unreadable"
+  | "unverified"
+  | "out_of_scope"
+  | "undecided";
+
+/** The order the reasons are tried in and said in. */
+export const REGRADE_REASONS: readonly RegradeReason[] = [
+  "withheld",
+  "unreadable",
+  "unverified",
+  "out_of_scope",
+  "undecided",
+];
 
 export interface ComplianceRegrades {
   readonly state: string;
@@ -289,10 +324,28 @@ export interface ComplianceRegrades {
   readonly refused: number;
   /** The obligations whose claims a refused pair names, when the claim is one this card counts. */
   readonly refusedKeys: readonly string[];
-  /** Pairs whose person's label and judge's verdict are both met or not met and agree. */
+  /** Pairs whose blind-check label and judge's verdict are both met or not met and agree. */
   readonly agreed: number;
   /** Pairs with both sides read as met or not met. */
   readonly compared: number;
+  /**
+   * The Result's calibration claims in force (not later), the same count
+   * the core strip's "calibration check of the judge" line gives.
+   */
+  readonly calibrationClaims: number;
+  /**
+   * The re-grades those claims cite: each distinct cited record other than
+   * the claim's calibration summary (`sealedRatings`), read or not, so a
+   * rating whose pair statement is refused still counts here. Undefined
+   * when a claim's summary could not be told from its ratings.
+   */
+  readonly sealedRatings: number | undefined;
+  /**
+   * Why `sealedRatings` is undefined, each with its own line on the page
+   * (Sherlock2 on #1010): a summary this page cannot read ("unread"), or a
+   * claim citing more than one ("ambiguous").
+   */
+  readonly sealedUnknown?: "unread" | "ambiguous";
 }
 
 export interface ComplianceModel {
@@ -307,6 +360,8 @@ export interface ComplianceModel {
   readonly runInfo: ComplianceRunInfo;
   readonly qualityProtocol: CompliancePresentation["qualityProtocol"];
   readonly capsuleId: string;
+  /** Every calibration claim the Result makes, in force or later, read or not. */
+  readonly calibrationClaims: number;
   /** The Result's requirement claims this card counts (the tile "requirement evaluations sealed"). */
   readonly evaluations: number;
   readonly statements: ComplianceStatements;
@@ -803,15 +858,19 @@ function buildFindings(
 function complianceDating(
   sessions: readonly Session[],
   /** The period the Result's case set states, when it does (case-day.ts): the card's period, not the span of the days that hold a session. */
-  stated?: { readonly from: string; readonly to: string },
+  stated: { readonly from: string; readonly to: string } | undefined,
+  sealTime: string | undefined,
 ): ComplianceDating {
-  if (stated !== undefined) return { ...buildDating(sessions), ...stated };
+  const seal = sealTime === undefined ? {} : { sealTime };
+  if (stated !== undefined)
+    return { ...buildDating(sessions), ...stated, stated: true, ...seal };
   const days = sessions
     .map((s) => s.day)
     .filter((d) => d !== NOT_STATED)
     .sort();
   return {
     ...buildDating(sessions),
+    ...seal,
     ...(days.length === 0
       ? {}
       : { from: days[0]!, to: days[days.length - 1]! }),
@@ -901,18 +960,60 @@ function isCaseBundle(
   );
 }
 
-/** A cited human-rating/v1 record's body, when the bundle discloses it. */
-function ratingBody(
+/** The labels a blind check's rating can carry that this page reads: the verdicts ER defines. */
+const RATING_LABELS = new Set([
+  "met",
+  "not_met",
+  "not_evaluable",
+  "out_of_scope",
+]);
+
+/**
+ * A cited rating as this page reads it: its human-rating/v1 body when
+ * disclosed, `withheld` when the bundle does not disclose it, `unreadable`
+ * when it is disclosed but is not a human-rating/v1 record or its label is
+ * not one `RATING_LABELS` holds.
+ */
+type RatingRead =
+  | {
+      readonly state: "read";
+      readonly body: ObjectValue;
+      readonly label: string;
+    }
+  /** A human-rating/v1 record whose label this page does not read keeps its body, so the report it rated is still checked. */
+  | { readonly state: "unreadable"; readonly body?: ObjectValue }
+  | { readonly state: "withheld"; readonly body?: undefined };
+
+function ratingOf(
   records: ReadonlyMap<string, CitedRecord>,
   digest: string,
-): ObjectValue | undefined {
+): RatingRead {
   const record = records.get(digest);
-  if (record === undefined) return undefined;
+  if (record === undefined) return { state: "withheld" };
   const input = record.carriedInput ?? record.agentInput;
-  if (input.state !== "disclosed" || !isObject(input.payload)) return undefined;
-  return input.payload.record_version === "human-rating/v1"
-    ? input.payload
-    : undefined;
+  if (input.state !== "disclosed") return { state: "withheld" };
+  if (
+    !isObject(input.payload) ||
+    input.payload.record_version !== "human-rating/v1"
+  )
+    return { state: "unreadable" };
+  const label = asString(input.payload.label);
+  return label !== undefined && RATING_LABELS.has(label)
+    ? { state: "read", body: input.payload, label }
+    : { state: "unreadable", body: input.payload };
+}
+
+/** Why a pair is not compared, or undefined when it is (`RegradePair.uncompared`). */
+function reasonOf(
+  judge: TestVerdict,
+  rating: RatingRead,
+): RegradeReason | undefined {
+  if (rating.state !== "read") return rating.state;
+  if (decided(judge) && decided(rating.label)) return undefined;
+  if (judge === "failed" || judge === "unsupported") return "unverified";
+  if (judge === "out_of_scope" || rating.label === "out_of_scope")
+    return "out_of_scope";
+  return "undecided";
 }
 
 /** A weekly check of the judge (core-strip.ts), not a requirement's evaluation. */
@@ -954,8 +1055,11 @@ function readRegrades(
     const calId = isObject(pair) ? asString(pair.calibration_claim) : undefined;
     const parsed = claimId === undefined ? undefined : byId.get(claimId);
     const cal = result.claims.find((c) => c.id === calId);
-    const body =
-      rating === undefined ? undefined : ratingBody(result.records, rating);
+    const read: RatingRead =
+      rating === undefined
+        ? { state: "withheld" }
+        : ratingOf(result.records, rating);
+    const body = read.body;
     const rated = isObject(body?.case) ? asString(body.case.digest) : undefined;
     const cites = parsed?.claim.evidence ?? [];
     // The clause report the viewer opened from the case (payloads selected)
@@ -995,12 +1099,14 @@ function readRegrades(
       continue;
     }
     seen.add(rating);
-    const person = body === undefined ? undefined : asString(body.label);
+    const judge = drawnVerdict(parsed.claim);
+    const uncompared = reasonOf(judge, read);
     pairs.push({
       claimId: parsed.claim.id,
       obligationKey: parsed.obligationKey,
-      judge: drawnVerdict(parsed.claim),
-      ...(person === undefined ? {} : { person }),
+      judge,
+      ...(read.state === "read" ? { person: read.label } : {}),
+      ...(uncompared === undefined ? {} : { uncompared }),
       checked,
     });
   }
@@ -1013,7 +1119,40 @@ function readRegrades(
     refusedKeys: [...refusedKeys],
     agreed: compared.filter((p) => p.judge === p.person).length,
     compared: compared.length,
+    calibrationClaims: result.claims.filter(
+      (c) => c.type === CALIBRATION_CLAIM && !c.later,
+    ).length,
+    ...sealedRatings(result),
   };
+}
+
+/**
+ * The distinct records the Result's in-force calibration claims cite, less
+ * each claim's calibration summary, as the calibration reader took it. A
+ * claim the reader gave no reading (its summary withheld, absent or not
+ * read) leaves its citations unsorted: which of them is the summary is not
+ * known here, so the count is undefined (drawn "not stated"), never one too
+ * many.
+ */
+function sealedRatings(
+  result: ResultRoot,
+): Pick<ComplianceRegrades, "sealedRatings" | "sealedUnknown"> {
+  const readingOf = new Map(calibrationOf(result).map((r) => [r.claim, r]));
+  const ratings = new Set<string>();
+  for (const claim of result.claims) {
+    if (claim.type !== CALIBRATION_CLAIM || claim.later) continue;
+    const reading = readingOf.get(claim);
+    if (reading === undefined)
+      return { sealedRatings: undefined, sealedUnknown: "unread" };
+    // A claim citing more than one summary reads "ambiguous" and names only
+    // the first: which of its records are re-grades is then not known.
+    if (reading.state === "ambiguous")
+      return { sealedRatings: undefined, sealedUnknown: "ambiguous" };
+    const summary = reading.summaryDigest;
+    for (const { digest } of claim.evidence)
+      if (digest !== summary) ratings.add(digest);
+  }
+  return { sealedRatings: ratings.size };
 }
 
 function buildStatements(
@@ -1129,13 +1268,15 @@ export function buildComplianceModel(
     sessions,
     findings: buildFindings(obligations),
     totalSessions: sessions.length,
-    dating: complianceDating(sessions, casePeriodOf(result)),
+    dating: complianceDating(sessions, casePeriodOf(result), result.sealTime),
     runInfo: buildRunInfo(result, sessions),
     qualityProtocol:
       presentation.qualityProtocol === undefined
         ? undefined
         : { ...presentation.qualityProtocol },
     capsuleId: result.capsuleId,
+    calibrationClaims: result.claims.filter((c) => c.type === CALIBRATION_CLAIM)
+      .length,
     evaluations: claims.length,
     statements: buildStatements(result, presentation, claims, given),
   };

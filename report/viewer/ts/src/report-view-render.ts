@@ -12,6 +12,7 @@ import type {
   CalibrationReading,
   ResultRoot,
 } from "@action-state-group/agent-action-capsule";
+import { utcDateOf } from "@action-state-group/agent-action-capsule";
 import type { Words } from "./contract-report-wording.js";
 import { calibrationOf } from "./report-calibration.js";
 import { compareScalar, resolveField } from "./chart-spec.js";
@@ -387,29 +388,42 @@ export interface CaseSetDays {
   readonly note?: string;
   /**
    * The calendar's Week column (capsule-viewer#963; Sherlock2's words in
-   * docs/design/report-visual-redesign.md section 7): each UTC day's sealed
-   * `rater_ref`s, from the blind checks the Result's calibration claims cite
-   * (`blindChecksOf`). Absent when a cited rating could not be read: the
-   * column would then say "none sealed" of a week that may hold one, so it is
-   * not drawn.
+   * docs/design/report-visual-redesign.md section 7): each Monday-to-Sunday
+   * week's sealed `rater_ref`s, keyed by the week's Monday, from the blind
+   * checks the Result's calibration claims cite (`blindChecksOf`). Absent
+   * when a check could not be placed: the column would then say "none
+   * sealed" of a week that may hold one, so it is not drawn.
    */
   readonly raters?: ReadonlyMap<string, readonly string[]>;
 }
 
 /**
- * The sealed blind checks of a Result, by the UTC day each was rated
- * (`rated_at`): each day's `rater_ref`s, once each. Read through
- * agent-action-capsule's one calibration reader (`calibrationOf`), so only a
- * rating a calibration claim cites, that matches `human-rating/v1`, counts.
- * Undefined when any calibration claim's citations could not all be read
- * (a summary not read, a rating not matching its schema, a cited record the
- * bundle does not carry or withholds) or a calibration claim gave no reading
- * at all (the reader skips a claim whose summary is not disclosed): a week
- * could then hold a rating the page cannot see.
+ * The sealed blind checks of a Result, by the week each covers: a
+ * calibration claim's cited ratings count for the Monday-to-Sunday UTC week
+ * its cited `calibration-summary/v1` was computed in (`computed_at`), each
+ * `rater_ref` once per week. A weekly check's summary is stamped in the week
+ * it checks (evidencebook-skills scripts/run_weekly.py stamps the week's
+ * last second), while its ratings can be rated any time after (round 3 of
+ * capsule-cli#710: rated 2026-12-04 for a 2025-11-03 week, capsule-viewer
+ * #1004), so `rated_at` does not say the week.
+ *
+ * Read through agent-action-capsule's one calibration reader
+ * (`calibrationOf`), so only a rating a calibration claim cites, that
+ * matches `human-rating/v1`, counts. Undefined when a check could not be
+ * placed: any calibration claim's citations could not all be read (a
+ * summary not read, a rating not matching its schema, a cited record the
+ * bundle does not carry or withholds), a calibration claim gave no reading
+ * at all (the reader skips a claim whose summary is not disclosed), a
+ * summary's `computed_at` is not an RFC 3339 time with an offset on a real
+ * calendar date (`utcDateOf`), or `awaiting`:
+ * the Result states re-grades that no summary carries yet (its
+ * `x-human-regrades` state `rated_awaiting_summary`).
  */
 export function blindChecksOf(
   result: ResultRoot,
+  awaiting = false,
 ): ReadonlyMap<string, readonly string[]> | undefined {
+  if (awaiting) return undefined;
   const claims = result.claims.filter((c) => c.type === "calibration").length;
   return blindChecksFrom(calibrationOf(result), claims);
 }
@@ -420,33 +434,36 @@ export function blindChecksFrom(
   claims: number,
 ): ReadonlyMap<string, readonly string[]> | undefined {
   if (new Set(readings.map((r) => r.claim)).size !== claims) return undefined;
-  const byDay = new Map<string, string[]>();
+  const byWeek = new Map<string, string[]>();
   for (const reading of readings) {
     const cited = new Set(reading.claim.evidence.map((e) => e.digest)).size;
+    // The UTC day of an RFC 3339 time with a stated offset, a real calendar
+    // date, or undefined (agent-action-capsule's one reading of a time).
+    const computed = reading.summary?.computedAt;
+    const day = computed === undefined ? undefined : utcDateOf(computed);
     if (
       reading.state !== "read" ||
       reading.ratingsNotMatching > 0 ||
       reading.claim.missing.length > 0 ||
-      cited > 1 + reading.ratings.length
+      cited > 1 + reading.ratings.length ||
+      day === undefined
     )
       return undefined;
-    for (const { rating } of reading.ratings) {
-      const at = Date.parse(rating.ratedAt);
-      if (Number.isNaN(at)) return undefined;
-      const day = isoOf(at);
-      const raters = byDay.get(day) ?? [];
+    const week = mondayOf(day);
+    const raters = byWeek.get(week) ?? [];
+    for (const { rating } of reading.ratings)
       if (!raters.includes(rating.raterRef)) raters.push(rating.raterRef);
-      byDay.set(day, raters);
-    }
+    byWeek.set(week, raters);
   }
-  return byDay;
+  return byWeek;
 }
 
 /**
  * A week row's Week cell: "Blind check" and each sealed `rater_ref` of the
- * row's days in the window, or "none sealed", drawn plainly (Sherlock2: a
- * week with none is not a failure, and the rater is whoever the user chose,
- * never "a person").
+ * row's week, or "none sealed", drawn plainly (Sherlock2: a week with none
+ * is not a failure, and the rater is whoever the user chose, never "a
+ * person"). The whole week counts, so a window that covers only part of it
+ * still shows the check stamped on its Sunday.
  */
 function weekCell(
   days: readonly string[],
@@ -454,7 +471,11 @@ function weekCell(
   w: Words,
 ): HTMLElement {
   const cell = el("td", "cv-wk");
-  const names = [...new Set(days.flatMap((day) => raters.get(day) ?? []))];
+  const names = [
+    ...new Set(
+      [...new Set(days.map(mondayOf))].flatMap((m) => raters.get(m) ?? []),
+    ),
+  ];
   cell.dataset.blindChecks = String(names.length);
   cell.append(el("div", "cv-wk-k", w.t("calendar.blind")));
   if (names.length === 0)

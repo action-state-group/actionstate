@@ -4,7 +4,7 @@
 // The EU AI Act report page's six blocks (capsule-viewer#943): the header
 // card and its pins, the two reports over the same sessions, the four tiles,
 // one card per decided obligation (each test split by tier), the judge
-// checked by people, and the month day by day. Every value is the sealed
+// blind-checked, and the month day by day. Every value is the sealed
 // Result's or the producer's block; a value neither states reads "not
 // stated". Drawn on a single Result (compliance-bundle.json) and on a case
 // set: the real eu-week case set evidencebook-skills#854 seals
@@ -315,7 +315,7 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     expect(target.dataset.obligation).toBe("art5");
   });
 
-  it("the judge, checked by people: the producer's empty state, no number", async () => {
+  it("the judge, blind-checked: the producer's empty state, no number", async () => {
     const root = await week();
     const section = root.querySelector<HTMLElement>(
       '[data-section="human-checks"]',
@@ -367,7 +367,7 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     ];
     expect(items.map((li) => li.dataset.obligation)).toContain("art4");
     for (const li of items) {
-      expect(text(li)).toMatch(/: \d+ sessions not evaluable$/u);
+      expect(text(li)).toMatch(/: could not be decided in \d+ sessions$/u);
       const href = li.querySelector("a")!.getAttribute("href")!;
       expect(root.querySelector(href), href).not.toBeNull();
     }
@@ -404,7 +404,7 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     expect(lists.length).toBeGreaterThan(0);
     // Each line names only its non-zero counts (Sherlock2, #953).
     const part =
-      "\\d+ (?:met|not met|could not be verified|not evaluable|out of scope)";
+      "\\d+ (?:met|not met|could not be verified|could not decide|out of scope)";
     for (const list of lists)
       for (const li of list.querySelectorAll<HTMLElement>(
         "li[data-obligation]",
@@ -421,7 +421,7 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     );
     expect(folded?.dataset.undecidedObligations?.split(" ")).toContain("art4");
     expect(text(folded)).toMatch(
-      /^Not evaluable in any of this day's sessions: .*Art 4\b/u,
+      /^Could not be decided in any of this day's sessions: .*Art 4\b/u,
     );
     expect(
       root.querySelector(
@@ -510,7 +510,7 @@ describe("the EU page on a single Result and on a case set built over it (#943)"
     });
 });
 
-describe("the judge checked by people, from the Result's x-human-regrades (#943)", () => {
+describe("the judge blind-checked, from the Result's x-human-regrades (#943)", () => {
   it("a paired rating: the 2x2 matrix, k of n, the tile and the card line from the same checked pairs", async () => {
     const source = withRegrades([
       { alias: "r1", claim: ART5_S1, report: "s1.art5", label: "met" },
@@ -537,9 +537,7 @@ describe("the judge checked by people, from the Result's x-human-regrades (#943)
       text(
         root.querySelector('[data-section="human-checks"] [data-agreement]'),
       ),
-    ).toBe(
-      "2 of 3 judged results a person re-checked blind agreed with the judge.",
-    );
+    ).toBe("2 of 3 judged results re-checked blind agreed with the judge.");
     expect(tiles(root).agreement).toBe("2 of 3");
     expect(
       text(
@@ -547,7 +545,7 @@ describe("the judge checked by people, from the Result's x-human-regrades (#943)
           'article[data-obligation="art5"] [data-calibration]',
         ),
       ),
-    ).toContain("a person re-graded 2 of these blind; 1 agreed with the judge");
+    ).toContain("a blind check re-graded 2 of these; 1 agreed with the judge");
     // Counts only: no rate in any block that draws them.
     for (const block of ["human-checks", "tiles", "obligation-cards"])
       expect(
@@ -748,7 +746,7 @@ describe("re-grade pairs are checked before they count (#943 review)", () => {
     ).toEqual(["Judge: met", "Judge: not met"]);
     expect(
       [...table.querySelectorAll('th[scope="row"]')].map((n) => text(n)),
-    ).toEqual(["Person: met", "Person: not met"]);
+    ).toEqual(["Blind check: met", "Blind check: not met"]);
   });
 });
 
@@ -949,5 +947,273 @@ describe("the day-tile label, the folded line and the CORE pack count (#953)", (
     expect(
       packRefs([claim("a@2"), claim("b-calibration@1", "calibration")]),
     ).toEqual(["a@2", "b-calibration@1"]);
+  });
+});
+
+describe("each uncompared re-grade under one reason, and the counts kept apart (#969 items 1-2, #1005)", () => {
+  const reasons = (root: HTMLElement): Record<string, number> =>
+    Object.fromEntries(
+      [
+        ...root.querySelectorAll<HTMLElement>(
+          '[data-section="human-checks"] li[data-reason]',
+        ),
+      ].map((li) => [li.dataset.reason!, Number(li.dataset.count)]),
+    );
+
+  it("mixed: one compared, one withheld, one out of scope, one undecided", async () => {
+    const source = withRegrades(
+      [
+        { alias: "r1", claim: ART5_S1, report: "s1.art5", label: "met" },
+        {
+          alias: "r2",
+          claim: ART5_S2,
+          report: "s2.art5",
+          label: "met",
+          withheld: true,
+        },
+        {
+          alias: "r3",
+          claim: ART50_S1,
+          report: "s1.art50j",
+          label: "out_of_scope",
+        },
+        {
+          alias: "r4",
+          claim:
+            "tau2:airline:task-0:trial-0::art26.consequential_actions_vs_instructions",
+          report: "s1.art26j",
+          label: "not_evaluable",
+        },
+      ],
+      "rated",
+      true,
+    );
+    const { bundle } = await sealEvidenceBundle(source);
+    const root = await draw(bundle);
+    const section = root.querySelector<HTMLElement>(
+      '[data-section="human-checks"]',
+    )!;
+    expect(reasons(root)).toEqual({
+      withheld: 1,
+      out_of_scope: 1,
+      undecided: 1,
+    });
+    expect(text(section)).toContain("3 re-grades are not in this comparison:");
+    expect(text(section)).toContain(
+      "1 whose blind-check label is not disclosed here",
+    );
+    const counts = Object.fromEntries(
+      [...section.querySelectorAll<HTMLElement>("[data-regrade-count]")].map(
+        (row) => [row.dataset.regradeCount!, text(row.querySelector("dd"))],
+      ),
+    );
+    expect(counts).toEqual({ claims: "1", ratings: "4", pairs: "1" });
+    expect(tiles(root).agreement).toBe("1 of 1");
+    // The producer's rated note calls the rater a person: never printed.
+    expect(text(section)).not.toContain("Each pair is");
+    expect(text(section)).not.toMatch(/\b(person|people|human)\b/iu);
+    // A Result with a blind check never says it has none.
+    expect(root.querySelector("[data-weekly-human-check]")).toBeNull();
+  });
+
+  it("every re-grade read and none comparable: a final zero, said as such", async () => {
+    const source = withRegrades([
+      {
+        alias: "r3",
+        claim: ART50_S1,
+        report: "s1.art50j",
+        label: "out_of_scope",
+      },
+    ]);
+    const { bundle } = await sealEvidenceBundle(source);
+    const root = await draw(bundle);
+    expect(tiles(root).agreement).toBe("no comparable pair");
+    expect(reasons(root)).toEqual({ out_of_scope: 1 });
+  });
+
+  it("none comparable with a re-grade this page cannot see: not stated, never a final zero", async () => {
+    const source = withRegrades([
+      {
+        alias: "r2",
+        claim: ART5_S2,
+        report: "s2.art5",
+        label: "met",
+        withheld: true,
+      },
+    ]);
+    const { bundle } = await sealEvidenceBundle(source);
+    const root = await draw(bundle);
+    expect(tiles(root).agreement).toBe("not stated");
+    expect(reasons(root)).toEqual({ withheld: 1 });
+  });
+});
+
+describe("the contract-facts note, once where its two places meet (#995)", () => {
+  const NOTE =
+    "Which dates each rule applies from, and which rules may be judged out of scope, come from the producer's copy of the contract; this page does not re-check them.";
+  const count = (root: HTMLElement): number =>
+    (
+      text(root.querySelector("[data-core-strip]")).match(
+        new RegExp(NOTE.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"), "gu"),
+      ) ?? []
+    ).length;
+
+  it("both facts on the real eu-week case set: printed once, in the as-of line that labels both", async () => {
+    const root = await draw(
+      testdata("eu-case-set-week.bundle.json"),
+      testdata("eu-case-set-week.options.json"),
+    );
+    expect(
+      root.querySelector('[data-core-strip] [data-bucket="out_of_scope"]'),
+    ).not.toBeNull();
+    const copied = root.querySelector<HTMLElement>("[data-copied-facts]")!;
+    expect(copied.dataset.asOf).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+    expect(copied.dataset.contractFact).toBe("out-of-scope");
+    expect(text(copied)).toContain(NOTE);
+    expect(count(root)).toBe(1);
+    // The as-of line follows the out-of-scope tile, its last.
+    const strip = root.querySelector("[data-core-strip]")!;
+    const tiles = [...strip.querySelectorAll<HTMLElement>("[data-bucket]")];
+    expect(tiles[tiles.length - 1]!.dataset.bucket).toBe("out_of_scope");
+  });
+});
+
+describe("re-grades awaiting their summary are never said to be none (#1004 review)", () => {
+  it("no Week column and no empty calibration section is drawn", async () => {
+    const source = withRegrades([], "rated_awaiting_summary", true);
+    const { bundle } = await sealEvidenceBundle(source);
+    if (document.querySelector("body > .aac-banner[data-case-set]") === null) {
+      const notice = document.createElement("details");
+      notice.className = "aac-banner";
+      notice.dataset.caseSet = "";
+      document.body.prepend(notice);
+    }
+    const { charts } = testdata("eu-case-set-week.options.json");
+    const root = await draw(bundle, { charts });
+    expect(root.querySelector('[data-section="charts"]')).not.toBeNull();
+    expect(root.querySelector("th.cv-wk")).toBeNull();
+    expect(text(root)).not.toContain("No blind check sealed in this bundle.");
+  });
+});
+
+describe("counts the page cannot tell are not stated, never a final zero (#969 review)", () => {
+  const counts = (root: HTMLElement): Record<string, string> =>
+    Object.fromEntries(
+      [
+        ...root.querySelectorAll<HTMLElement>(
+          '[data-section="human-checks"] [data-regrade-count]',
+        ),
+      ].map((row) => [
+        row.dataset.regradeCount!,
+        text(row.querySelector("dd")),
+      ]),
+    );
+
+  it("a withheld calibration summary: the sealed re-grades are not stated, not one too many", async () => {
+    const source = withRegrades([
+      { alias: "r1", claim: ART5_S1, report: "s1.art5", label: "met" },
+    ]);
+    delete (source.disclosures as Obj)["cal-summary"];
+    const { bundle } = await sealEvidenceBundle(source);
+    const root = await draw(bundle);
+    expect(counts(root).ratings).toBe("not stated");
+  });
+
+  it("one pair out of scope and one refused: not stated, never no comparable pair", async () => {
+    const source = withRegrades([
+      {
+        alias: "r3",
+        claim: ART50_S1,
+        report: "s1.art50j",
+        label: "out_of_scope",
+      },
+      // The record rated s1's report, not the pair's: refused.
+      {
+        alias: "r2",
+        claim: ART5_S2,
+        report: "s2.art5",
+        rated: "s1.art5",
+        label: "met",
+      },
+    ]);
+    const { bundle } = await sealEvidenceBundle(source);
+    const root = await draw(bundle);
+    expect(tiles(root).agreement).toBe("not stated");
+  });
+});
+
+describe("a calibration claim citing two summaries (#969 review)", () => {
+  it("its re-grades are not stated, and the calendar note is not drawn", async () => {
+    const source = withRegrades([
+      { alias: "r1", claim: ART5_S1, report: "s1.art5", label: "met" },
+    ]);
+    const disclosures = source.disclosures as Obj;
+    (source.records as Obj[]).push({ capsule_id: "cal-summary-2" });
+    disclosures["cal-summary-2"] = {
+      agent_input: {
+        ...((disclosures["cal-summary"] as Obj).agent_input as Obj),
+        record_id: "cal-summary-2",
+      },
+    };
+    const doc = resultDoc(source);
+    const calibration = (doc.claims as Obj[]).find(
+      (c) => c.type === "calibration",
+    )!;
+    const second = { digest_alg: "SHA-256", digest: "cal-summary-2" };
+    calibration.evidence = [...(calibration.evidence as Obj[]), second];
+    (calibration.presentation as Obj).evidence = calibration.evidence;
+    const { bundle } = await sealEvidenceBundle(source);
+    const root = await draw(bundle);
+    const ratings = root.querySelector(
+      '[data-section="human-checks"] [data-regrade-count="ratings"] dd',
+    );
+    expect(text(ratings)).toBe("not stated");
+    expect(root.querySelector(".eu-adj-note")).toBeNull();
+    // Its own cause, not the unread summary's (Sherlock2 on #1010).
+    const why = root.querySelector(
+      '[data-section="human-checks"] [data-summary-unknown]',
+    );
+    expect(text(why)).toBe(
+      "A calibration claim cites more than one summary, so none of them is read.",
+    );
+  });
+});
+
+describe("a later calibration claim citing two summaries (#969 review)", () => {
+  it("leaves the in-force count as it is", async () => {
+    const source = withRegrades([
+      { alias: "r1", claim: ART5_S1, report: "s1.art5", label: "met" },
+    ]);
+    const disclosures = source.disclosures as Obj;
+    (source.records as Obj[]).push({ capsule_id: "cal-summary-2" });
+    disclosures["cal-summary-2"] = {
+      agent_input: {
+        ...((disclosures["cal-summary"] as Obj).agent_input as Obj),
+        record_id: "cal-summary-2",
+      },
+    };
+    const doc = resultDoc(source);
+    const calibration = (doc.claims as Obj[]).find(
+      (c) => c.type === "calibration",
+    )!;
+    const evidence = [
+      ...(calibration.evidence as Obj[]),
+      { digest_alg: "SHA-256", digest: "cal-summary-2" },
+    ];
+    // Not in force until long after the Result was generated.
+    (doc.claims as Obj[]).push({
+      ...calibration,
+      id: `${String(calibration.id)}-later`,
+      requirement_ref: "human-spot-check-later",
+      applies_from: "2099-01-01",
+      evidence,
+      presentation: { ...(calibration.presentation as Obj), evidence },
+    });
+    const { bundle } = await sealEvidenceBundle(source);
+    const root = await draw(bundle);
+    const ratings = root.querySelector(
+      '[data-section="human-checks"] [data-regrade-count="ratings"] dd',
+    );
+    expect(text(ratings)).toBe("1");
   });
 });

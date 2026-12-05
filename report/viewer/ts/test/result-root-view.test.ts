@@ -101,6 +101,12 @@ it("a claim not yet in force is shown in its own section, after the in-force buc
   expect(copied.textContent).toBe(
     "In force as of 2026-09-16. Which dates each rule applies from, and which rules may be judged out of scope, come from the producer's copy of the contract; this page does not re-check them.",
   );
+  // Dates alone, no out-of-scope count: the note labels only the date (#995).
+  expect(
+    root.querySelector('[data-core-strip] [data-bucket="out_of_scope"]'),
+  ).toBeNull();
+  expect(copied.dataset.contractFact).toBeUndefined();
+  expect(root.querySelectorAll("[data-contract-fact]")).toHaveLength(0);
   const buckets = root.querySelector<HTMLElement>('[data-buckets="verdict"]')!;
   // never merged into not_evaluable: that bucket is empty
   const notEvaluableList = buckets.querySelector(

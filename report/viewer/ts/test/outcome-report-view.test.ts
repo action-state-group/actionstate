@@ -160,7 +160,10 @@ it("renders the header meta: pack id/version, period, conversation count, result
   expect(meta.textContent).toContain("tau2-airline-outcomes/v1 v1");
   expect(meta.textContent).not.toContain("Terms locked");
   expect(meta.textContent).not.toContain("2026-08-31");
-  expect(meta.textContent).toContain("Period2026-09-23");
+  // No conversation dates itself: the span is the days judged, and the
+  // Result's own seal date is said too (#834, u338).
+  expect(meta.textContent).toContain("Days judged2026-09-23");
+  expect(meta.textContent).toContain("Report sealed2026-09-14 (UTC)");
   expect(meta.textContent).toContain("50");
   // what was checked, in one plain sentence
   expect(
@@ -1938,7 +1941,7 @@ it("dating: backfilled case records put the calendar and period on the source's 
   expect(tiles[0]!.dataset.total).toBe("50");
   expect(
     tiles[0]!.querySelector<HTMLElement>("[data-sealed]")!.textContent,
-  ).toBe("sealed 2026-09-23");
+  ).toBe("judged 2026-09-23");
   expect(
     tiles[0]!.querySelector<HTMLElement>("[data-source-says]")!.dataset
       .sourceSays,
@@ -1954,13 +1957,15 @@ it("dating: backfilled case records put the calendar and period on the source's 
   )!;
   expect(note.dataset.dateNote).toBe("source");
   expect(note.textContent).toContain(
-    'Dates are the source\'s own timestamps for backfilled records ("source says"), as given, not when the records were sealed. Sealed 2026-09-23.',
+    'Dates are the source\'s own timestamps for backfilled records ("source says"), as given, not when the records were sealed. The report was sealed 2026-09-14 (UTC).',
   );
   expect(note.textContent).toContain("Timezone not stated on 50 of 50");
   const meta = root.querySelector<HTMLElement>('[data-section="meta"]')!;
-  expect(meta.textContent).toContain("Period2025-06-05");
+  expect(meta.textContent).toContain("Conversation dates2025-06-05");
+  // The seal row is the Result's own seal date, not the judged day (#834).
+  expect(meta.textContent).toContain("Report sealed2026-09-14 (UTC)");
   expect(meta.querySelector<HTMLElement>("[data-sealed]")!.textContent).toBe(
-    "Sealed2026-09-23",
+    "Report sealed2026-09-14 (UTC)",
   );
   // the period's note sits in the sheet's footnotes, under the figures
   expect(
@@ -2004,7 +2009,7 @@ it("dating: case records with no backfill are dated by their own timestamp, as g
   )!;
   expect(note.dataset.dateNote).toBe("record");
   expect(note.textContent).toBe(
-    "The period is when the conversations happened (each case record's own time, as given), not when they were judged. Sealed 2026-09-23.",
+    "The period is when the conversations happened (each case record's own time, as given), not when they were judged. The report was sealed 2026-09-14 (UTC).",
   );
   const meta = root.querySelector<HTMLElement>('[data-section="meta"]')!;
   expect(meta.textContent).toContain("2026-09-21 – 2026-09-22");
@@ -2016,7 +2021,12 @@ it("dating: with no case record cited, the calendar keeps the judged day and the
   const days = [...root.querySelectorAll<HTMLElement>("[data-day]")];
   expect(days.map((d) => d.dataset.day)).toEqual(["2026-09-23"]);
   expect(root.querySelector("[data-date-note]")).toBeNull();
-  expect(root.querySelector("[data-sealed]")).toBeNull();
+  // The one seal row is the Result's own, on every page (#834, u338); no
+  // day carries a judged span of its own.
+  const sealed = [...root.querySelectorAll<HTMLElement>("[data-sealed]")];
+  expect(sealed.map((n) => n.textContent)).toEqual([
+    "Report sealed2026-09-14 (UTC)",
+  ]);
   expand(root);
   const conv = open(root.querySelector<HTMLElement>("details.conv")!);
   const box = proofs(conv);

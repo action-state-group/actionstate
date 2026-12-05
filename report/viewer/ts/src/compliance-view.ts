@@ -15,6 +15,7 @@ import type { BundleVerificationResult } from "@action-state-group/agent-action-
 import {
   buildComplianceModel,
   obligationSessionCounts,
+  REGRADE_REASONS,
   type ComplianceComparison,
   type ComplianceGiven,
   type ComplianceModel,
@@ -31,6 +32,7 @@ import { COMPLIANCE_CSS } from "./compliance-styles.js";
 import {
   datedText,
   datingStatement,
+  sealedDateOf,
   notesGap,
   pinAbsence,
   span,
@@ -2116,26 +2118,25 @@ function renderWhatRan(
       ? []
       : [
           [
-            w.t("groups.ran.period"),
+            w.t(
+              model.dating.stated === true
+                ? "groups.ran.period.selection"
+                : model.dating.basis === "judged"
+                  ? "groups.ran.period.judged"
+                  : "groups.ran.period.conversations",
+            ),
             span([model.dating.from, model.dating.to], w, (end, day) =>
               modelText(w, model.dating, end === 0 ? "from" : "to", day),
             ),
             { period: "" },
           ] as [string, string, Record<string, string>],
         ]),
-    ...(model.dating.basis === "judged"
-      ? []
-      : [
-          [
-            w.t("groups.ran.sealed"),
-            span(
-              model.dating.judgedDays,
-              w,
-              spanOf(w, model.dating.judgedDays),
-            ),
-            { sealed: "" },
-          ] as [string, string, Record<string, string>],
-        ]),
+    // When the Result itself was sealed, on every page (#834, u338).
+    [
+      w.t("groups.ran.sealed"),
+      sealedDateOf(model.dating, w) ?? w.t("card.sealed.none"),
+      { sealed: "" },
+    ] as [string, string, Record<string, string>],
     [
       w.t("card.pf.result-capsule"),
       modelText(w, model, "capsuleId", model.capsuleId),
@@ -2172,7 +2173,7 @@ function renderVerificationDetails(
 
 // ---------------------------------------------------------------------------
 // The design's blocks (#943): header pins, two reports, tiles, obligation
-// cards, the judge checked by people. Every value is the model's (compliance.ts
+// cards, the judge blind-checked. Every value is the model's (compliance.ts
 // `statements`, `days`, each row's `byTier`), marked with its source (#533);
 // a value the Result does not state reads "not stated", never a sample.
 // ---------------------------------------------------------------------------
@@ -2387,22 +2388,7 @@ function renderEuTiles(
     w.t("groups.eu.tile.evaluations"),
   );
   const r = model.statements.regrades;
-  // k of n only over pairs read met or not met on both sides; otherwise the
-  // state in its own words: re-grades awaiting a summary are never "none".
-  tile(
-    "agreement",
-    r === undefined
-      ? w.t("groups.eu.not-stated")
-      : r.compared > 0
-        ? w.t("groups.eu.tile.agreement.value", {
-            k: modelText(w, r, "agreed", fmt(r.agreed), "number"),
-            n: modelText(w, r, "compared", fmt(r.compared), "number"),
-          })
-        : r.state === "none" || r.state === "sampled_none_rated"
-          ? w.t("groups.eu.tile.agreement.none")
-          : w.t("groups.eu.tile.agreement.uncounted"),
-    w.t("groups.eu.tile.agreement"),
-  );
+  tile("agreement", agreementValue(r, w), w.t("groups.eu.tile.agreement"));
   const n = model.statements.bundleRecords;
   tile(
     "records",
@@ -2412,6 +2398,39 @@ function renderEuTiles(
     w.t("groups.eu.tile.records"),
   );
   host.append(tiles);
+}
+
+/**
+ * The agreement tile's value: k of n only over pairs read met or not met on
+ * both sides; otherwise the state in its own words. Re-grades awaiting their
+ * summary are "not counted yet", never "none"; a rated week whose re-grades
+ * were all read and none compares is final, "no comparable pair" (#1005);
+ * one with a re-grade withheld or unreadable here, a stated pair refused, a
+ * calibration claim whose re-grades the page cannot count, or a state this
+ * page does not know, is "not stated", never a final zero.
+ */
+function agreementValue(r: ComplianceRegrades | undefined, w: Words): string {
+  if (r === undefined) return w.t("groups.eu.not-stated");
+  if (r.compared > 0)
+    return w.t("groups.eu.tile.agreement.value", {
+      k: modelText(w, r, "agreed", fmt(r.agreed), "number"),
+      n: modelText(w, r, "compared", fmt(r.compared), "number"),
+    });
+  if (r.state === "none" || r.state === "sampled_none_rated")
+    return w.t("groups.eu.tile.agreement.none");
+  if (r.state === "rated_awaiting_summary")
+    return w.t("groups.eu.tile.agreement.uncounted");
+  if (
+    r.state === "rated" &&
+    r.refused === 0 &&
+    r.sealedRatings !== undefined &&
+    r.pairs.length > 0 &&
+    r.pairs.every(
+      (p) => p.uncompared !== "withheld" && p.uncompared !== "unreadable",
+    )
+  )
+    return w.t("groups.eu.tile.agreement.uncompared");
+  return w.t("groups.eu.not-stated");
 }
 
 /** The id of an obligation's first heading in the tests table, where its card's drill lands. */
@@ -2691,7 +2710,7 @@ function renderObligationCards(
   host.append(wrap);
 }
 
-/** Block 5: the judge, checked by people, from the Result's `x-human-regrades`. */
+/** Block 5: the judge, blind-checked, from the Result's `x-human-regrades`. */
 function renderJudgeChecked(
   host: HTMLElement,
   model: ComplianceModel,
@@ -2725,6 +2744,48 @@ function renderJudgeChecked(
     section.append(p);
     host.append(section);
     return;
+  }
+  // The counts kept apart, each with what it counts (#969 items 1-2): the
+  // calendar's adjudication records, a fourth, are said under the calendar
+  // (decorateCalendar), which is placed after this section is drawn.
+  const counts = el("dl", "eu-regrade-counts");
+  counts.dataset.regradeCounts = "";
+  for (const [key, field, n] of [
+    ["claims", "calibrationClaims", r.calibrationClaims],
+    ["ratings", "sealedRatings", r.sealedRatings],
+    ["pairs", "compared", r.compared],
+  ] as const) {
+    const row = el("div", "");
+    row.dataset.regradeCount = key;
+    row.append(
+      el("dt", "", w.t(`groups.eu.judge.count.${key}`)),
+      el(
+        "dd",
+        "",
+        n === undefined
+          ? w.t("groups.eu.not-stated")
+          : modelText(w, r, field, fmt(n), "number"),
+      ),
+    );
+    counts.append(row);
+  }
+  section.append(counts);
+  // A count the page cannot make says why on the same page, each cause in
+  // its own words (R13, withheld shown as withheld; twin-4a and Sherlock2 on
+  // #1010): a cited summary this page cannot read, or a claim citing more
+  // than one. A refused pair has its own line below.
+  if (r.sealedUnknown !== undefined) {
+    const why = el(
+      "p",
+      "na",
+      w.t(
+        r.sealedUnknown === "ambiguous"
+          ? "front.cal.ambiguous"
+          : "front.cal.unread",
+      ),
+    );
+    why.dataset.summaryUnknown = r.sealedUnknown;
+    section.append(why);
   }
   if (r.compared > 0) {
     const cell = (judge: string, person: string): number =>
@@ -2803,19 +2864,41 @@ function renderJudgeChecked(
     stated.dataset.pairsStated = "";
     section.append(stated);
   }
-  // A pair read but not comparable is a person's re-grade; a refused pair
-  // is a statement that did not check, said apart.
+  // A pair drawn but not comparable is a blind check's re-grade, said by
+  // the one reason it is not compared (compliance.ts `RegradePair`), so
+  // each count says what it holds (#969 R3-3); a refused pair is a
+  // statement that did not check, said apart.
   const unread = r.pairs.length - r.compared;
-  if (unread > 0)
-    section.append(
+  if (unread > 0) {
+    const why = el("div", "na");
+    why.dataset.uncompared = String(unread);
+    why.append(
       el(
         "p",
-        "na",
+        "",
         w.p("groups.eu.judge.unread", unread, {
           n: modelDerived(w, "pairsunread", [[r]], fmt(unread)),
         }),
       ),
     );
+    const list = el("ul", "");
+    for (const reason of REGRADE_REASONS) {
+      const n = r.pairs.filter((p) => p.uncompared === reason).length;
+      if (n === 0) continue;
+      const li = el(
+        "li",
+        "",
+        w.t(`groups.eu.judge.reason.${reason}`, {
+          n: modelDerived(w, `pairs:${reason}`, [[r, "pairs"]], fmt(n)),
+        }),
+      );
+      li.dataset.reason = reason;
+      li.dataset.count = String(n);
+      list.append(li);
+    }
+    why.append(list);
+    section.append(why);
+  }
   if (r.refused > 0) {
     const refused = el(
       "p",
@@ -2827,7 +2910,11 @@ function renderJudgeChecked(
     refused.dataset.pairsRefused = String(r.refused);
     section.append(refused);
   }
-  if (r.note !== undefined) {
+  // The producer's note for a rated statement ("Each pair is a judged claim
+  // and a person's blind re-grade ...") is not printed: the counts above say
+  // what a pair is, in the pack's words, and it would call the rater a person
+  // (#993, #969 R3-3). Its notes for the other states still say the state.
+  if (r.note !== undefined && r.state !== "rated") {
     const note = maybeProducer(
       w,
       "p",
@@ -2973,6 +3060,7 @@ function decorateCalendar(
   caseOf: ReadonlyMap<string, string>,
 ): void {
   const cards = model.obligations.filter(isCardObligation);
+  const calibrationClaims = model.calibrationClaims;
   // Every in-force obligation, card or not: a day lists each one that has
   // a session that day, whatever its verdicts.
   const listed = model.obligations.filter(
@@ -3044,19 +3132,46 @@ function decorateCalendar(
       const legend = el("p", "cv-k eu-legend", w.t("groups.eu.day.legend"));
       figure.append(expandMarksIn(legend));
     }
-    // The weekly human check: said "not stated" only when this calendar's
-    // own adjudication lane counts nothing (#854 seals none).
     const adjudication = view.lanes.find((l) => l.role === "adjudication");
     const counted =
       adjudication?.chart.groups.some((g) => (g.value ?? 0) > 0) ?? false;
-    // Re-grades this Result states (x-human-regrades) are read in "The judge,
-    // checked by people"; the note is only for a Result that states none.
-    // A case-set calendar's Week column already says each week's sealed blind
-    // checks, from the calibration readings (#963, Sherlock2's section 7
-    // rulings), so the note is not drawn beside it.
+    const r = model.statements.regrades;
+    // The calendar's adjudication records are a third count beside the
+    // sealed re-grades and the comparable pairs (#969 item 1, #1004): the
+    // producer records only a comparable pair rated inside the calendar's
+    // dates (evidencebook-skills run_case_set.py adjudication_rows), so this
+    // calendar's own count, as its header prints it, is said with the two
+    // others. No adjudication lane, no line: never a zero it did not count.
+    if (
+      adjudication !== undefined &&
+      r !== undefined &&
+      r.sealedRatings !== undefined &&
+      r.sealedRatings > 0
+    ) {
+      const note = el(
+        "p",
+        "cv-k eu-adj-note",
+        w.t("groups.eu.cal.adj-note", {
+          records: fmt(adjudication.chart.population),
+        }),
+      );
+      note.dataset.adjudicationRecords = String(adjudication.chart.population);
+      figure.append(expandMarksIn(note));
+    }
+    // "Blind check: none sealed" (#993): only for a Result with no blind
+    // check at all, no calibration claim, no stated re-grade and no counted
+    // adjudication. One whose check the page cannot place (a summary it
+    // cannot read, re-grades awaiting their summary) is not said to have
+    // none. A case-set calendar's Week column already says each week's
+    // sealed blind checks (#963, Sherlock2's section 7 rulings), so the line
+    // is not drawn beside it.
     if (
       !counted &&
-      !statesRegrades(model.statements.regrades) &&
+      !statesRegrades(r) &&
+      (r === undefined ||
+        r.state === "none" ||
+        r.state === "sampled_none_rated") &&
+      calibrationClaims === 0 &&
       figure.querySelector("th.cv-wk") === null
     ) {
       const week = el("p", "cv-k eu-week", w.t("groups.eu.week"));
@@ -3155,7 +3270,7 @@ export async function drawGroups(
   renderEuTiles(levels.L0, model, w);
 
   // L1, why: one card per decided obligation, the tests behind them, the
-  // judge checked by people, then the month day by day (#943).
+  // judge blind-checked, then the month day by day (#943).
   renderObligationCards(levels.L1, model, w);
   renderSummary(levels.L1, model, presentation, result, w, tierOf, caseSet);
   renderFindings(levels.L1, model, w);

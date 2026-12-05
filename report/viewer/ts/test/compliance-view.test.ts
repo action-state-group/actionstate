@@ -290,7 +290,7 @@ it("every producer-supplied field is set in italics as the producer's, and no se
     "severities",
     "requirement names",
     "method",
-    "notes on undecided requirements and quality checks",
+    "notes on requirements that could not be decided, and on quality checks",
     "set in italics",
   ])
     expect(basis.textContent).toContain(field);
@@ -334,7 +334,7 @@ it("every producer-supplied field is set in italics as the producer's, and no se
   )!;
   expect(detail.querySelector('h5 i[data-source="producer"]')).not.toBeNull();
   expect(detail.querySelector(".na")!.textContent).toBe(
-    "Title, article, summary, method, requirement names and the undecided-session note: the producer's mapping, in italics, not a sealed record.",
+    "Title, article, summary, method, requirement names and the note on sessions that could not be decided: the producer's mapping, in italics, not a sealed record.",
   );
   // sealed values and the page's own words are never set as the producer's
   for (const sealed of root.querySelectorAll(
@@ -824,7 +824,10 @@ it("dating: a backfilled session is dated by its source's own time, labelled 'so
   expect(method.querySelector("[data-period]")!.textContent).toMatch(
     /^2025-09-03( – 2025-09-0\d)?$/,
   );
-  expect(method.querySelector("[data-sealed]")!.textContent).toBe("2026-09-23");
+  // "Report sealed" is the Result's own seal time, not the judged day (#834).
+  expect(method.querySelector("[data-sealed]")!.textContent).toBe(
+    "2026-09-14 (UTC)",
+  );
   const note = method.querySelector<HTMLElement>("[data-date-note]")!;
   expect(note.dataset.dateNote).toBe("source");
   expect(note.textContent).toContain(
@@ -845,7 +848,10 @@ it("dating: with no case record cited, a session keeps the day its reports were 
     "2026-09-23",
   );
   expect(method.querySelector("[data-period]")!.textContent).toBe("2026-09-23");
-  expect(method.querySelector("[data-sealed]")).toBeNull();
+  // The Result's own seal date, on every page (#834, u338).
+  expect(method.querySelector("[data-sealed]")!.textContent).toBe(
+    "2026-09-14 (UTC)",
+  );
   expect(method.querySelector("[data-date-note]")).toBeNull();
 });
 

@@ -995,6 +995,8 @@ const SKIP_FIXTURES = new Set([
   "eu-case-set-week.options.json",
   "eu-case-set-week-days.bundle.json",
   "eu-case-set-week-days.options.json",
+  "eu-case-set-week-rated.bundle.json",
+  "eu-case-set-week-rated.options.json",
   "countersigners.json",
   "witnesses-with-placeholder.json",
   "outcome-report-bundle.json",

@@ -151,7 +151,7 @@ describe("the outcome page over a case set", () => {
   const period = (root: HTMLElement): string | undefined =>
     root
       .querySelector<HTMLElement>('[data-section="meta"] [data-period]')
-      ?.textContent?.replace(/^Period/u, "");
+      ?.textContent?.replace(/^(Selection period|Conversation dates)/u, "");
 
   it("two source days: one 'Day by day' entry per day with its count, none `unknown`; the header shows the case set's period", async () => {
     const root = await renderCaseSet(
@@ -170,10 +170,17 @@ describe("the outcome page over a case set", () => {
       { day: "2025-06-04", total: "30" },
     ]);
     expect(period(root)).toBe("2025-06-01 – 2025-06-30");
+    // A stated period is the one the cases were selected from (#834).
+    expect(
+      root.querySelector('[data-section="meta"] [data-period]')!.textContent,
+    ).toMatch(/^Selection period/u);
     // The sealed day stays what the reports say (here, none are in the page).
+    // "Report sealed" is the Result's own seal, not the reports' days (#834).
     expect(
       root.querySelector('[data-section="meta"] [data-sealed]')!.textContent,
-    ).toContain("unknown");
+    ).toMatch(
+      /^Report sealed(\d{4}-\d{2}-\d{2} \(UTC\)|not stated in this bundle)$/u,
+    );
   });
 
   it("a case with no entry stays under the day its reports state; a day not given is not invented", async () => {

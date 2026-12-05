@@ -688,7 +688,8 @@ element. The open-day screenshots show the cards as they are today, open. Step 2
   a week with no blind check reads "none sealed" (not "not stated", which would suggest a check that happened but
   was not written down). The mockup writes "none sealed" in every week as a placeholder, from CSS, only to show the
   column. In step 2 the column is a real header cell and one cell per week, filled from the report's own data for
-  that week (the adjudication records the page already reads, `ts/src/report-view-render.ts`), and "none sealed"
+  that week (the blind checks the Result's calibration claims cite, placed in the Monday-to-Sunday UTC week their
+  calibration summary was computed, `blindChecksOf` in `ts/src/report-view-render.ts`; capsule-viewer#1004), and "none sealed"
   appears only for a week that has none, drawn plainly so it does not read as a failure; the words come from the
   wording pack.
 - The producer mark: roman text with a 2 px brown (`--rpt-accent-ink`) left rule instead of italics. Violet is the

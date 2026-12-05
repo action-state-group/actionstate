@@ -160,7 +160,9 @@ rules bind it:
 - **Copied facts are labelled as copied.** A claim's `applies_from` and `out_of_scope_allowed` are
   the producer's copy of the contract, and nothing here checks them against it (ER §4.2). The module
   shows `contract_fact.note` with the as-of date and beside the `out_of_scope` count, and never
-  presents either fact as verified.
+  presents either fact as verified. Where the two places are adjacent (the out-of-scope count is
+  the last tile and the as-of line follows the tiles), one note labels both and is printed once,
+  in the as-of line.
 - **Verdicts.** The kind shows the verdict values ER defines, and no others: `out_of_scope`, where
   present, is its own count, never part of `met`.
 

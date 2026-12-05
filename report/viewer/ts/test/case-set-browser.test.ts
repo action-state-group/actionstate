@@ -210,7 +210,7 @@ describe.skipIf(executablePath === undefined)(
       );
       // The page opens with its plain headline sentence.
       expect(seen.headline).toMatch(/^\d+ of 50 conversations met every rule/u);
-      expect(seen.title).toBe("Outcome report, June 2025");
+      expect(seen.title).toBe("Outcome report: conversations of June 2025");
       expect(seen.covers).toContain("This report covers the 50 conversations");
       expect(seen.order).toBe(true);
     });
@@ -876,9 +876,10 @@ describe.skipIf(executablePath === undefined)(
       );
       const seen = await openDeep(bundle, options, cases.slice(0, 3));
       // Header, date note and each day row: the day, never "unknown".
-      expect(has(seen.text, "Sealedunknown")).toBe(false);
-      expect(has(seen.text, "sealed unknown")).toBe(false);
-      expect(has(seen.text, "Sealed2025-07-01")).toBe(true);
+      // The day each case was judged and sealed under is said per day
+      // ("judged ..."); "Report sealed" is the Result's own seal (#834).
+      expect(has(seen.text, "judged unknown")).toBe(false);
+      expect(has(seen.text, "judged 2025-07-01")).toBe(true);
       for (const c of cases.slice(0, 3)) {
         expect(
           has(
@@ -968,7 +969,7 @@ describe.skipIf(executablePath === undefined)(
       });
       const seen = await openDeep(bundle, options, cases.slice(0, 1));
       expect(has(seen.text, "the day the case record was sealed")).toBe(false);
-      expect(has(seen.text, "Sealedunknown")).toBe(true);
+      expect(has(seen.text, "judged unknown")).toBe(true);
       expect(
         has(seen.proofs[cases[0]!], "(its contents are withheld in this copy)"),
       ).toBe(true);

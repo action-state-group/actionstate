@@ -284,7 +284,7 @@ describe("a case-set page's title and Day by day follow its period", () => {
     week.remove();
     const month = await page({ from: "2025-06-01", to: "2025-06-30" });
     expect(month.querySelector("h1")?.textContent).toBe(
-      "Outcome report, June 2025",
+      "Outcome report: conversations of June 2025",
     );
     month.remove();
   });

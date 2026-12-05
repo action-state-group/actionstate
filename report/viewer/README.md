@@ -243,7 +243,13 @@ or verdict moves, and nothing is re-judged.
   `ts/src/contract-report-wording.ts`) are fixed, because they are the page's
   account of its own checking, and a reworded one could claim a check that
   never ran. So are each claim's assurance words (`status.*`, `grade.*`,
-  `sufficiency.*`). A pack that breaks any of these, or does not hash to
+  `sufficiency.*`). A pack copied from an older default keeps that
+  default's entries, and is refused once a release changes a locked line
+  or the placeholders of an entry the copy sets (`card.dating.sealed` took
+  `{date}` for `{span}` in capsule-viewer#834): delete the locked lines
+  from the copy, so the page uses the built-in ones, give each other
+  entry the new default's placeholders, and set the copy's
+  `wording_sha256` again. A pack that breaks any of these, or does not hash to
   its `wording_sha256`, is refused: the live page draws the card with the
   built-in words and a visible notice, and `render-report.mjs` and the
   presentation builder refuse to write the page, naming every problem. The raw

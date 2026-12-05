@@ -501,6 +501,15 @@ CONTRACT_REPORT_MODULE = Move(
             "- **Copied facts are labelled as copied.**",
             "capsule-viewer#96: rows for requirements the run did not cover",
         ),
+        # Section 2: the copied-facts note is printed once where its two places
+        # meet (capsule-viewer#995; Sherlock2's ruling on #993, item 12).
+        (
+            "  presents either fact as verified.",
+            "  presents either fact as verified. Where the two places are adjacent (the out-of-scope count is\n"
+            "  the last tile and the as-of line follows the tiles), one note labels both and is printed once,\n"
+            "  in the as-of line.",
+            "capsule-viewer#995: the copied-facts note once where its places meet",
+        ),
         # Section 2: the core strip draws the sealed aggregate (capsule-viewer#81).
         (
             "- **Summary first.** It shows the Result's sealed `aggregate` as it is: coverage, then the",
