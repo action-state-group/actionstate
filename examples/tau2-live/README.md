@@ -30,9 +30,15 @@ both agents), and reported at two disclosure levels whose bundles both verify. T
   that crosses a month end has its conversation in two journal windows. `deal window roll` closes ended windows and `deal window chain`
   writes the chain a report over a range of windows is checked against.
 - **OpenTelemetry.** One trace per case: a span per turn and a child span per tool call. The only
-  link from a span to a record is `aac.capsule_id`, set by capsule-emit's `stamp_reverse_join`
-  while the span is open; the record stays in the book. Spans also carry plain attributes such
-  as the tool name and the gate's outcome.
+  link from a span to a record is a capsule reference, set while the span is open: the AAC
+  telemetry-binding profile's `receipt.digest` (the record's capsule id) and `action.verb` (the
+  tool name for an act, `message` for a turn), set by capsule-emit's `stamp_capsule_reference`.
+  With capsule-emit 0.18.0, which has no `stamp_capsule_reference`, it is `aac.capsule_id`, set
+  by `stamp_reverse_join`, as in the recorded sample. No span carries the profile's `decision`:
+  the policy check says `pass`, which is not one of the profile's decision values (`ALLOW`,
+  `DENY`, `MODIFY`, `STEP_UP`, `DEFER`). So each span carries a partial reference: it finds the
+  record, but it is not a conforming profile event. The record stays in the book. Spans also
+  carry plain attributes such as the tool name and the gate's outcome.
 - **The evaluator signs its own verdict** in its own book, with its own key. The airline's
   journal cites it; the verdict is cited, not applied to the airline's rows. The citation, like
   the airline's check before a write, names no record id: the case's `evaluations.jsonl` (one line
@@ -241,7 +247,7 @@ checks both. What it does not show:
 | `roleplay.py` | Opens the case's deal and relays the two Goose sessions turn by turn, sealing each turn and tracing it. |
 | `airline_mcp.py` | The airline tool server (MCP, stdio): tau²'s tools over the case's database copy, with the policy gate and the tool spans. |
 | `records.py` | The airline's windowed deal store and its x-deal-v1 records through capsulectl: offer, admission, intent, agreement, messages, check, perform. |
-| `telemetry.py` | OpenTelemetry setup: spans as JSON lines, the reverse join. |
+| `telemetry.py` | OpenTelemetry setup: spans as JSON lines, the capsule reference on a span. |
 | `evaluate.py` | The evaluator: the repository's contract path on the case, a signed verdict in its own book, cited by the airline. |
 | `report.py` | The sealed report, the two bundles, verify, and `report.html`. |
 | `export_walkthrough.py`, `walkthrough/` | The walkthrough's data file and page. |

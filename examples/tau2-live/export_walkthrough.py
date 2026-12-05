@@ -15,6 +15,8 @@ import argparse
 import json
 from pathlib import Path
 
+from telemetry import capsule_reference
+
 HERE = Path(__file__).resolve().parent
 
 
@@ -51,7 +53,7 @@ def export(case_dir: Path) -> dict:
                       "parent_id": (s.get("parent_id") or "").removeprefix("0x") or None,
                       "service": s["resource"]["attributes"].get("service.name"),
                       "start": s["start_time"], "end": s["end_time"],
-                      "capsule_id": s["attributes"].get("aac.capsule_id")})
+                      "capsule_id": capsule_reference(s["attributes"])})
     bundles = {}
     for level, b in ((report or {}).get("bundles") or {}).items():
         rep = b.get("report") or {}

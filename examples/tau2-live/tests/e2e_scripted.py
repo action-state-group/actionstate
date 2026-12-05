@@ -28,6 +28,7 @@ os.environ["JEV_JUDGE_BACKEND"] = "mock"
 
 import airline_mcp  # noqa: E402
 import evaluate  # noqa: E402
+import export_walkthrough  # noqa: E402
 import records  # noqa: E402
 import report  # noqa: E402
 import telemetry  # noqa: E402
@@ -59,6 +60,12 @@ async def over_stdio(store: records.Store, case_dir: Path) -> None:
 
 
 def main() -> None:
+    from importlib.metadata import distribution
+    # The run's own record of which capsule-emit it tested (its version, and the git commit when installed
+    # from one, since main can carry a released version number), and the attribute that one writes.
+    dist = distribution("capsule-emit")
+    source = json.loads(dist.read_text("direct_url.json") or "{}").get("vcs_info", {}).get("commit_id", "PyPI")
+    print(f"capsule-emit {dist.version} ({source}): spans carry {telemetry.CAPSULE_REFERENCE_ATTRIBUTE}", flush=True)
     state = Path(sys.argv[1]).resolve()
     state.mkdir(parents=True, exist_ok=True)
     store = records.Store(state=state)
@@ -77,7 +84,10 @@ def main() -> None:
     transcript = []
 
     def say(role: str, text: str) -> None:
-        cid = case.message("agent" if role == "assistant" else "counterparty", text)
+        speaker = "airline agent" if role == "assistant" else "customer"
+        with tracer.start_as_current_span(f"{speaker} message") as span:  # stamped as roleplay.py stamps a turn
+            cid = case.message("agent" if role == "assistant" else "counterparty", text)
+            telemetry.stamp(span, cid, case.MESSAGE_KIND)
         at_ns = time.time_ns()
         transcript.append({"role": role, "content": text, "at": records.utc(datetime.now(timezone.utc)),
                            "at_ns": at_ns, "capsule_id": cid})
@@ -95,7 +105,7 @@ def main() -> None:
     other = {"reservation_id": "3RK2T9", "passengers": [
         {"first_name": "Anya", "last_name": "Garcia", "dob": "1992-11-12"},
         {"first_name": "Mei", "last_name": "Smith", "dob": "1989-12-13"}]}
-    with tracer.start_as_current_span("support case scripted"):
+    with tracer.start_as_current_span("support case tau2 airline task 40 (scripted)"):
         say("assistant", "Hi! How can I help you today?")
         say("user", "Yes, please change Mei Lee's last name to Garcia on reservation 3RK2T9.")
         with tracer.start_as_current_span("turn 1 airline agent"):
@@ -149,8 +159,20 @@ def main() -> None:
     check(len(perform_file) == 1, "one perform file written")
     spans = [json.loads(x) for x in (case.dir / "spans.jsonl").read_text().splitlines()]
     tool_span = [s for s in spans if s["context"]["span_id"].removeprefix("0x") == acts[0]["span_id"]]
-    check(len(tool_span) == 1 and tool_span[0]["attributes"].get("aac.capsule_id") == acts[0]["perform"],
-          "the write's span carries the perform's capsule id")
+    stamped = tool_span[0]["attributes"] if len(tool_span) == 1 else {}
+    check(stamped.get(telemetry.CAPSULE_REFERENCE_ATTRIBUTE) == acts[0]["perform"],
+          f"the write's span carries the perform's capsule id ({telemetry.CAPSULE_REFERENCE_ATTRIBUTE})")
+    if telemetry.CAPSULE_REFERENCE_ATTRIBUTE == "receipt.digest":  # capsule-emit with stamp_capsule_reference
+        check(stamped.get("action.verb") == acts[0]["tool"] and "decision" not in stamped and "aac.capsule_id" not in stamped,
+              "the write's span names the tool as its action.verb and carries no decision")
+    said = {t["capsule_id"] for t in transcript}
+    messages = [s["attributes"] for s in spans if s["name"].endswith(" message")]
+    check(len(messages) == len(transcript) and {a.get(telemetry.CAPSULE_REFERENCE_ATTRIBUTE) for a in messages} == said
+          and not any(telemetry.STAMP_ERROR_ATTRIBUTE in s["attributes"] for s in spans),
+          "each sealed turn's span carries its message's capsule id")
+    if telemetry.CAPSULE_REFERENCE_ATTRIBUTE == "receipt.digest":
+        check(all(a.get("action.verb") == "message" and "decision" not in a for a in messages),
+              "each turn's span names message as its action.verb and carries no decision")
     check(len({s["context"]["trace_id"] for s in spans}) == 1, "every span is in the case's one trace")
 
     result = evaluate.evaluate(store, case.dir, evaluate.MOCK_JUDGE, "jev-1.13.0 (mock backend, no model read the evidence)")
@@ -179,7 +201,11 @@ def main() -> None:
     check(adj.get("rows_state") == "withheld" and not adj.get("rows"), "the adjudicator copy withholds the rows")
     keep_rows = summary["bundles"]["keep"]["report"].get("rows") or []
     check({r.get("status") for r in keep_rows} == {"not_due"}, "the airline's rows are not yet due")
-    check((case.dir / "report" / "report.html").exists(), "report.html written")
+    page = (case.dir / "report" / "report.html").read_text()
+    check(f"<code>{telemetry.CAPSULE_REFERENCE_ATTRIBUTE}</code>" in page, "report.html names the attribute the spans carry")
+    exported = export_walkthrough.export(case.dir)
+    check({s["capsule_id"] for s in exported["spans"] if s["capsule_id"]} == said | {acts[0]["perform"]},
+          "the walkthrough export reads every span's capsule reference")
     rolled = store.run("deal", "window", "roll", profile=case.book)
     check(rolled["current"]["label"] >= month, "deal window roll opens no window before the case's")
     # The chain covers ended windows only, and capsulectl has no external clock to end one in a

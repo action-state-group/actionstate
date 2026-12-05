@@ -30,6 +30,7 @@ import subprocess
 from pathlib import Path
 
 import records
+import telemetry
 
 HERE = Path(__file__).resolve().parent
 
@@ -168,7 +169,23 @@ def page(case_dir: Path, summary: dict) -> str:
 <table><tr><th>row</th><th>status</th></tr>{rows_html}</table>
 <p class="file">bundle: <code>{e(b['file'])}</code>, digest <code>{e(v.get('bundle_digest', ''))[:16]}…</code></p></section>"""
 
-    acts_html = "".join(f"<li><code>{e(a['tool'])}</code> perform <code>{e(a['perform'][:12])}</code> on span <code>{e(a.get('span_id'))}</code> (trace <code>{e(str(a.get('trace_id'))[:12])}…</code>), confirmed by message <code>{e(a['confirmation'][:12])}</code></li>" for a in acts) or "<li>no database change in this case</li>"
+    spans = telemetry.read_spans(case_dir / "spans.jsonl")
+    referenced = {s.get("context", {}).get("span_id", "").removeprefix("0x"): telemetry.capsule_reference(s.get("attributes") or {})
+                  for s in spans}
+
+    def unstamped(a: dict) -> str:
+        """Said of an act whose span (its tool_calls.jsonl span_id) carries no reference to its perform record."""
+        return "" if referenced.get(a.get("span_id")) == a["perform"] else ", <b>its span carries no reference to this record</b>"
+
+    # The note names the attribute this case's spans were written with (capsule-emit 0.18.0 wrote aac.capsule_id),
+    # and speaks of every act only when every act's span carries its reference.
+    each = "Each act's span" if not any(unstamped(a) for a in acts) else "Each act's span, except those marked above,"
+    span_note = (f"{each} carries only the record's capsule id (<code>aac.capsule_id</code>); the record stays in the book."
+                 if telemetry.reference_attribute(spans) == "aac.capsule_id" else
+                 f"{each} links to its record only by a reference: its capsule id (<code>receipt.digest</code>) "
+                 "and the act (<code>action.verb</code>); the record stays in the book.")
+
+    acts_html = "".join(f"<li><code>{e(a['tool'])}</code> perform <code>{e(a['perform'][:12])}</code> on span <code>{e(a.get('span_id'))}</code> (trace <code>{e(str(a.get('trace_id'))[:12])}…</code>), confirmed by message <code>{e(a['confirmation'][:12])}</code>{unstamped(a)}</li>" for a in acts) or "<li>no database change in this case</li>"
     eval_html = "<p>not evaluated yet</p>" if evaluation is None else (
         f"<p>signed by the evaluator's own key, record <code>{e(evaluation['evaluation_capsule_id'])}</code>; evaluator's model <code>{e(evaluation['judge_model_id'])}</code></p>"
         + (f"<p class=\"note\">{UNPINNED_NOTE.format(e('goose:<provider>:<model>'))}</p>"
@@ -187,7 +204,7 @@ table{{border-collapse:collapse;width:100%}}td,th{{border-bottom:1px solid #e6e9
 <div class="levels">{column('keep')}{column('adjudicator')}</div>
 <h2>The evaluator's verdict (side by side, not merged)</h2>{eval_html}
 <h2>Acts and their OTel spans</h2><ul>{acts_html}</ul>
-<p class="note">Each act's span carries only the record's capsule id (<code>aac.capsule_id</code>); the record stays in the book.
+<p class="note">{span_note}
 Every act shows <code>person_signature: missing</code>: no person's own signature format exists yet (agent-action-capsule#627).
 The deal store is split into windows; this case is in window <code>{e(summary.get('window'))}</code>. A report over a range of windows, with its coverage check, is not in this demo.
 The customer keeps no signed records of its own, so there is no counterparty copy here.</p>

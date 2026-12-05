@@ -119,6 +119,10 @@ class Case:
         path.write_text(json.dumps(value, indent=1) + "\n")
         return path
 
+    #: The deal event kind a sealed turn is (``deal note --kind``), and the verb a turn's span names
+    #: where capsule-emit has ``stamp_capsule_reference`` (0.18.0 stamps no verb).
+    MESSAGE_KIND = "message"
+
     def message(self, sender: str, text: str, sent_at: datetime | None = None) -> str:
         """Seal one turn as a message in the airline's journal; returns its capsule id.
 
@@ -127,7 +131,7 @@ class Case:
         if sent_at is not None:
             body["sent_at"] = utc(sent_at)
         path = self.write(f"msg-{os.urandom(4).hex()}.json", body)
-        return self.store.run("deal", "note", "--deal", self.deal_id, "--kind", "message",
+        return self.store.run("deal", "note", "--deal", self.deal_id, "--kind", self.MESSAGE_KIND,
                               "--input", str(path), profile=self.book)["capsule_id"]
 
     def check(self, tool: str, arguments: dict, confirmation: dict) -> dict:

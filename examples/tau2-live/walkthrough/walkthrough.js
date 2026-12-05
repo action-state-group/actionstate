@@ -197,7 +197,7 @@
     var w = Math.max(1, t1 - t0);
     stage.spans.slice().sort(function (a, b) { return Date.parse(a.start) - Date.parse(b.start); }).forEach(function (s) {
       var row = el("div", "span" + (s.service === "airline-tools" ? " s-tool" : "") + (!s.parent_id ? " root" : "") + (s.capsule_id && stage.stamped[s.capsule_id] ? " stamped" : ""));
-      var bar = el("div", "barx", s.name + (s.capsule_id ? "  aac.capsule_id=" + short(s.capsule_id) : ""));
+      var bar = el("div", "barx", s.name + (s.capsule_id ? "  capsule reference " + short(s.capsule_id) : ""));
       var left = 100 * (Date.parse(s.start) - t0) / w, width = Math.max(0.5, 100 * (Date.parse(s.end) - Date.parse(s.start)) / w);
       // A bar late in the trace grows leftward from its end, so its label stays on screen.
       if (left > 55) bar.style.right = Math.max(0, 100 - left - width) + "%"; else bar.style.left = left + "%";

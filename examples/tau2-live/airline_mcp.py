@@ -14,9 +14,10 @@ only the case's copy. Two things are added around each call:
   The airline's ``deal check`` reads that yes, then the write runs, then ``deal
   perform`` seals the act. A yes binds to one proposed action and authorizes it once.
 - **The OTel span.** Each call is a span in the case's trace, a child of the
-  current turn's span (roleplay.py writes its ``traceparent`` to the case directory). A sealed act's capsule id is stamped on the span with
-  capsule-emit's ``stamp_reverse_join`` before the span ends: the span carries a
-  reference to the record, never the record (AAC telemetry-binding profile).
+  current turn's span (roleplay.py writes its ``traceparent`` to the case directory). A sealed act's capsule id is stamped on the span before it ends
+  (telemetry.stamp), with the tool name as its verb where capsule-emit has
+  ``stamp_capsule_reference`` (not 0.18.0): the span carries a reference to the
+  record, never the record (AAC telemetry-binding profile).
 
 Environment: ``TAU2_CASE_DIR`` (the case directory roleplay.py prepared),
 ``TAU2_STATE`` (the demo's state directory).
@@ -173,7 +174,7 @@ class Airline:
                           "confirmation": conf["capsule_id"], "check": check["check_id"], "perform_error": str(err)}, span)
                 return ("The change was made but could not be recorded. Tell the customer, make no other change, "
                         f"and transfer to a human agent. ({err})")
-            telemetry.stamp(span, act["capsule_id"])
+            telemetry.stamp(span, act["capsule_id"], name)  # the act deal perform sealed (--act)
             span.set_attribute("tau2.gate", "passed")
             self.log({"tool": name, "arguments": arguments, "result": result, "kind": "write",
                       "confirmation": conf["capsule_id"], "check": check["check_id"], "perform": act["capsule_id"],

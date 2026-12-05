@@ -167,11 +167,11 @@ def run(args: argparse.Namespace) -> Path:
         root.set_attribute("evidencebook.book", case.book)
         root.set_attribute("evidencebook.window", case.window)
         with tracer.start_as_current_span("turn 0 airline greeting") as span:
-            telemetry.stamp(span, seal("assistant", GREETING))
+            telemetry.stamp(span, seal("assistant", GREETING), case.MESSAGE_KIND)
         reply = customer.say(CUSTOMER_BRIEF.format(guidelines=guidelines, scenario=json.dumps(task["user_scenario"]["instructions"], indent=1), first=GREETING))
         for turn in range(1, args.max_turns + 1):
             with tracer.start_as_current_span(f"turn {turn} customer") as span:
-                telemetry.stamp(span, seal("user", reply))
+                telemetry.stamp(span, seal("user", reply), case.MESSAGE_KIND)
             if any(tok in reply for tok in STOP_TOKENS):
                 break
             with tracer.start_as_current_span(f"turn {turn} airline agent") as span:
@@ -181,7 +181,7 @@ def run(args: argparse.Namespace) -> Path:
                 # reads the current turn's trace context from this file.
                 (case.dir / "traceparent").write_text(telemetry.traceparent())
                 answer = agent.say(text)
-                telemetry.stamp(span, seal("assistant", answer))
+                telemetry.stamp(span, seal("assistant", answer), case.MESSAGE_KIND)
             reply = customer.say(answer)
     telemetry.shutdown()
     records.set_status(case.dir, "complete")

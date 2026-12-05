@@ -2,7 +2,9 @@
 """Unit tests that need no capsulectl, Goose or network."""
 from __future__ import annotations
 
+import hashlib
 import html
+import shutil
 import json
 import subprocess
 import sys
@@ -16,8 +18,14 @@ sys.path.insert(0, str(HERE))
 
 import airline_mcp  # noqa: E402
 import evaluate  # noqa: E402
+import export_walkthrough  # noqa: E402
 import records  # noqa: E402
 import report  # noqa: E402
+import telemetry  # noqa: E402
+from capsule_emit.otel import processor  # noqa: E402
+
+#: The attribute the installed capsule-emit writes, read from the package itself, not from telemetry.py.
+INSTALLED_REFERENCE = "receipt.digest" if hasattr(processor, "stamp_capsule_reference") else "aac.capsule_id"
 
 UTC = timezone.utc
 
@@ -148,7 +156,7 @@ class NoteStore(records.Store):
         assert args[:2] == ("deal", "note")
         self.sealed = getattr(self, "sealed", [])
         self.sealed.append(json.loads(Path(args[args.index("--input") + 1]).read_text())["text"])
-        return {"capsule_id": f"capsule-{len(self.sealed)}"}
+        return {"capsule_id": hashlib.sha256(f"capsule-{len(self.sealed)}".encode()).hexdigest()}  # a real id's shape
 
 
 @pytest.mark.parametrize("customer, printed_last, airline_turns", [
@@ -157,6 +165,20 @@ class NoteStore(records.Store):
 ])
 def test_a_stop_marker_is_sealed_and_stops_the_run_but_is_not_printed(tmp_path, monkeypatch, capsys,
                                                                        customer, printed_last, airline_turns):
+    store, told_airline = run_roleplay(tmp_path, monkeypatch, customer)
+
+    out = capsys.readouterr().out
+    assert "###" not in out
+    assert out.strip().splitlines()[-3] == printed_last  # then a blank line and the case: line
+    assert store.sealed[-1] == customer[-1]  # sealed as said, marker included
+    assert json.loads((tmp_path / "case" / "transcript.json").read_text())[-1]["content"] == customer[-1]
+    assert len(told_airline) == airline_turns  # the marker stopped the run before the airline's next turn
+    assert records.sha256_file(tmp_path / "case" / "rubric.json") == records.sha256_file(records.RUBRIC)
+
+
+def run_roleplay(tmp_path, monkeypatch, customer):
+    """roleplay.run on canned Goose replies and a store that only seals messages; returns the store
+    and what the airline's agent was told."""
     import argparse
 
     import roleplay
@@ -192,14 +214,153 @@ def test_a_stop_marker_is_sealed_and_stops_the_run_but_is_not_printed(tmp_path, 
     monkeypatch.setattr(roleplay.records, "Store", lambda **_kw: store)
     monkeypatch.setattr(roleplay.records, "open_case", open_case)
     roleplay.run(argparse.Namespace(task="40", state=tmp_path / "state", window="month", max_turns=20))
+    return store, told_airline
 
-    out = capsys.readouterr().out
-    assert "###" not in out
-    assert out.strip().splitlines()[-3] == printed_last  # then a blank line and the case: line
-    assert store.sealed[-1] == customer[-1]  # sealed as said, marker included
-    assert json.loads((tmp_path / "case" / "transcript.json").read_text())[-1]["content"] == customer[-1]
-    assert len(told_airline) == airline_turns  # the marker stopped the run before the airline's next turn
-    assert records.sha256_file(tmp_path / "case" / "rubric.json") == records.sha256_file(records.RUBRIC)
+
+def spans_of(path: Path) -> list[dict]:
+    return [json.loads(x) for x in path.read_text().splitlines()]
+
+
+def test_each_turn_span_carries_the_installed_capsule_emits_reference(tmp_path, monkeypatch):
+    # The real stamp of whichever capsule-emit is installed: 0.18.0 writes aac.capsule_id,
+    # a capsule-emit with stamp_capsule_reference writes receipt.digest and action.verb.
+    run_roleplay(tmp_path, monkeypatch, ["Please change the passenger name.", "###STOP###"])
+    assert telemetry.CAPSULE_REFERENCE_ATTRIBUTE == INSTALLED_REFERENCE
+    turns = [s for s in spans_of(tmp_path / "case" / "spans.jsonl") if s["name"].startswith("turn ")]
+    sealed = [t["capsule_id"] for t in json.loads((tmp_path / "case" / "transcript.json").read_text())]
+    assert [s["name"] for s in turns] == ["turn 0 airline greeting", "turn 1 customer", "turn 1 airline agent", "turn 2 customer"]
+    assert [s["attributes"].get(INSTALLED_REFERENCE) for s in turns] == sealed
+    for s in turns:
+        if INSTALLED_REFERENCE == "receipt.digest":
+            assert s["attributes"]["action.verb"] == "message" and "decision" not in s["attributes"]
+            assert "aac.capsule_id" not in s["attributes"]
+        else:
+            assert "receipt.digest" not in s["attributes"] and "action.verb" not in s["attributes"]
+
+
+def record_stamps(monkeypatch) -> list[dict]:
+    """Route telemetry.stamp through a stand-in for stamp_capsule_reference that records each call."""
+    calls = []
+
+    def stamp_capsule_reference(span, capsule_id, **kwargs):
+        calls.append(dict(kwargs, capsule_id=capsule_id))
+
+    monkeypatch.setattr(telemetry, "_STAMP_REFERENCE", stamp_capsule_reference)
+    return calls
+
+
+def test_the_three_turn_stamps_name_message_and_no_decision(tmp_path, monkeypatch):
+    # On the stamp_capsule_reference path under either installed capsule-emit: the greeting, a customer
+    # turn and an airline turn each pass the verb their sealed record names (a deal event of kind message).
+    calls = record_stamps(monkeypatch)
+    run_roleplay(tmp_path, monkeypatch, ["Please change the passenger name.", "###STOP###"])
+    sealed = [t["capsule_id"] for t in json.loads((tmp_path / "case" / "transcript.json").read_text())]
+    assert calls == [{"capsule_id": c, "action_verb": "message"} for c in sealed] and len(calls) == 4
+
+
+class _DoneTools:
+    """tau2's tool surface for one write tool that does the write."""
+
+    class _Kind:
+        value = "write"
+
+    def tool_type(self, name):
+        return self._Kind()
+
+    def use_tool(self, name, **arguments):
+        return {"reservation_id": arguments["reservation_id"]}
+
+
+class _DoneCase:
+    ACT = hashlib.sha256(b"perform").hexdigest()
+
+    def check(self, tool, arguments, confirmation):
+        return {"check_id": "check-1", "verdict": "pass"}
+
+    def perform(self, check_id, tool):
+        return {"capsule_id": self.ACT, "person_signature": "missing"}
+
+
+def done_write(tmp_path) -> str:
+    server = airline_mcp.Airline.__new__(airline_mcp.Airline)
+    server.case_dir, server.db_path, server.tools, server.case = tmp_path, tmp_path / "db.json", _DoneTools(), _DoneCase()
+    server.db = type("DB", (), {"dump": lambda self, path: None})()
+    server.tracer = airline_mcp.telemetry.tracer("airline-tools", tmp_path / "spans.jsonl")
+    server.confirmation = lambda name, arguments: {"capsule_id": "msg-1", "text": "Yes."}
+    out = server.call("update_reservation_passengers", {"reservation_id": "3RK2T9"})
+    telemetry.shutdown()
+    return out
+
+
+def test_the_tool_stamp_names_the_tool_and_no_decision(tmp_path, monkeypatch):
+    calls = record_stamps(monkeypatch)
+    done_write(tmp_path)
+    assert calls == [{"capsule_id": _DoneCase.ACT, "action_verb": "update_reservation_passengers"}]
+
+
+def test_the_write_span_carries_the_installed_capsule_emits_reference(tmp_path):
+    assert '"3RK2T9"' in done_write(tmp_path)
+    span, = spans_of(tmp_path / "spans.jsonl")
+    assert span["attributes"][INSTALLED_REFERENCE] == _DoneCase.ACT
+    if INSTALLED_REFERENCE == "receipt.digest":
+        assert span["attributes"]["action.verb"] == "update_reservation_passengers" and "decision" not in span["attributes"]
+
+
+def test_a_refused_stamp_leaves_the_sealed_write_done(tmp_path, monkeypatch):
+    # The write ran and its act is sealed before the stamp: a stamp capsule-emit refuses says so on the span only.
+    def refuse(span, capsule_id, **kwargs):
+        raise ValueError("span already carries ['receipt.digest'] for another reference")
+
+    monkeypatch.setattr(telemetry, "_STAMP_REFERENCE", refuse)
+    assert '"3RK2T9"' in done_write(tmp_path)
+    entry, = [json.loads(x) for x in (tmp_path / "tool_calls.jsonl").read_text().splitlines()]
+    assert entry["perform"] == _DoneCase.ACT and "error" not in entry
+    span, = spans_of(tmp_path / "spans.jsonl")
+    assert "another reference" in span["attributes"][telemetry.STAMP_ERROR_ATTRIBUTE]
+    assert span["attributes"]["tau2.gate"] == "passed"
+
+
+def modern_copy(tmp_path) -> Path:
+    """The recorded sample with its spans rewritten as capsule-emit with stamp_capsule_reference writes them."""
+    case = tmp_path / "modern"
+    shutil.copytree(SAMPLE, case)
+    spans = spans_of(SAMPLE / "spans.jsonl")
+    for s in spans:
+        if "aac.capsule_id" in s["attributes"]:
+            s["attributes"]["receipt.digest"] = s["attributes"].pop("aac.capsule_id")
+            s["attributes"]["action.verb"] = s["attributes"].get("gen_ai.tool.name") or "message"
+    (case / "spans.jsonl").write_text("".join(json.dumps(s) + "\n" for s in spans))
+    return case
+
+
+def test_a_modern_trace_and_the_recorded_sample_export_the_same_capsule_links(tmp_path):
+    raw = {s["context"]["span_id"].removeprefix("0x"): s["attributes"].get("aac.capsule_id")
+           for s in spans_of(SAMPLE / "spans.jsonl")}
+    assert sum(1 for v in raw.values() if v) == 9 and sum(1 for v in raw.values() if not v) == 3
+    for case in (SAMPLE, modern_copy(tmp_path)):
+        assert {s["span_id"]: s["capsule_id"] for s in export_walkthrough.export(case)["spans"]} == raw
+
+
+def test_an_act_whose_span_lacks_its_reference_says_so_and_a_cut_line_is_skipped(tmp_path):
+    # A refused stamp, or a run stopped mid-write, leaves an act's span without its reference:
+    # the report says so beside that act, and a half-written line does not stop the page.
+    summary = json.loads((SAMPLE / "report" / "summary.json").read_text())
+    case = modern_copy(tmp_path)
+    act, = [json.loads(x) for x in (case / "tool_calls.jsonl").read_text().splitlines() if '"perform"' in x]
+    kept = [s for s in spans_of(case / "spans.jsonl") if s["context"]["span_id"].removeprefix("0x") != act["span_id"]]
+    (case / "spans.jsonl").write_text('{"name": "turn 0 airl\n' + "".join(json.dumps(s) + "\n" for s in kept))
+    page = report.page(case, summary)
+    assert page.count("its span carries no reference to this record") == 1 and "(<code>receipt.digest</code>)" in page
+    assert "Each act's span, except those marked above, links" in page and "Each act's span links" not in page
+    assert "its span carries no reference" not in report.page(SAMPLE, summary)
+
+
+def test_the_report_note_names_the_attribute_the_cases_spans_carry(tmp_path):
+    summary = json.loads((SAMPLE / "report" / "summary.json").read_text())
+    assert "(<code>aac.capsule_id</code>)" in report.page(SAMPLE, summary)
+    modern = report.page(modern_copy(tmp_path), summary)
+    assert "(<code>receipt.digest</code>)" in modern and "<code>action.verb</code>" in modern
+    assert "aac.capsule_id" not in modern
 
 
 def test_the_sample_report_page_is_a_fresh_render_that_fits_a_phone():
