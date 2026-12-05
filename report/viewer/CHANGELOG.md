@@ -9,6 +9,43 @@ here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/) once it reaches 1.0.
 
+## ts 0.31.0 and go 0.31.0 (2026-12-05)
+
+Both state viewer 0.31.0: `ts/v0.31.0`, then `go/v0.31.0` on the commit that ships its page runtime. Everything merged to main after ts 0.30.1 that changes either package. No `go/v0.30.1` was tagged, so the Go module also carries the changes in [ts 0.30.1](#ts-0301-2026-12-03) (#859, #867, #875, #876; #860 only reverted #856, which `go/v0.30.0` never had), which are new to Go users of `go/v0.30.0`. #1013 and #1014 change only the Go module. The pull requests in this release:
+
+- #886 test(core-counts): a row link whose claims span several case cards shows every claim (#880)
+- #914 fix(shell): reduced motion starts no transition, so the frame check reads the settled look (#894)
+- #921 feat(case-set): conversation tiles, legend last, out-of-scope fold and one word for Not met (#887, #888, #891, #892)
+- #920 feat(history-view): a sent card says what it states about received disputes (#900, #910, #911, #912)
+- #908 test(visual): pixel goldens of the nine page kinds in one pinned image, and geometry rules (#879)
+- #926 feat(history): a deal row's raw amount is drawn with amountText; a money-only row still draws its string (#841)
+- #932 feat(history-view): head a received card with its listing's name; sample tile without counts above (#923, #901)
+- #934 fix(receipt): one edge, one background, no sideways scroll and readable dark text on the receipt pages (#895, #896, #897, #898, #899)
+- #938 feat(history-view): a card someone was sent says its counts in Steven's words (#937)
+- #931 fix(case-set): none-page case record and sealed day, No cases and day-only rows, record count (#889, #905, #906, #909)
+- #947 fix(report): one column, one calendar and tiles sized to their counts on the report pages (#942)
+- #953 feat(compliance): the EU AI Act page's six blocks (#943)
+- #958 fix(wording): plain words for a received card's trust row and signature row (#913)
+- #961 fix(wording): no emoji in the receipt and History words; the trust line counts (#959)
+- #964 fix(receipt): refuse a duplicate key in the generator's JSON inputs; drop the second deal.sep.comma (#944)
+- #965 fix(case-set): one withheld reason on --payloads none pages (#940)
+- #967 fix(wording): the chat.absent note says the report ties no conversation (#962)
+- #970 fix(test): build every case body before counting spot checks (#968)
+- #976 feat(report): the case-set report's look and a fold per case (#963)
+- #988 fix(receipt): inset an opened deal step's boxes and keep its record line on one line (#986)
+- #992 fix(report): say the blind check once and "could not decide" on the case-set pages (#987)
+- #1006 fix(report): tables and case cards fit a 393 px phone; EU case-set pixel goldens (#994, #956, #977)
+- #1010 fix(report): blind-check words, kept-apart re-grade counts and dated seals on the EU week page
+- #1013 feat(chartspec): Fill completes a chart's statement from the dataset (#850)
+- #1014 feat(receipt): export the report line's receipt module set (#848)
+- #1024 fix(report): a rated week's unpaired rows say no paired re-grade, not none in the window (#1011)
+- #1029 fix(report): an empty calendar day says "No cases" on a phone (#969)
+- #1031 test(case-set-browser): wait on the page's state, not fixed sleeps (#972)
+- #1025 feat(receipt): a trust section on the provider receipt (#832)
+- #1021 test(ts): empty the jsdom body after every test (#971, #973)
+- #1033 fix(report): the EU intro names every result a requirement opens to; the calibration line states its three counts apart (#990, #1020)
+- #1035 fix(receipt): one count of checks on the provider and deal receipts; no countersignature as a fact line (#1027)
+
 ## ts 0.30.1 (2026-12-03)
 
 Everything merged to main after ts 0.30.0 that changes the package. The pull requests in this release:

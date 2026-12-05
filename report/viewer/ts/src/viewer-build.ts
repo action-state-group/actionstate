@@ -65,7 +65,7 @@ const unreleased =
 
 export const VIEWER_BUILD: ViewerBuild = {
   viewer: "@action-state-group/capsule-viewer",
-  viewerVersion: "0.30.1",
+  viewerVersion: "0.31.0",
   verifier: "@action-state-group/agent-action-capsule",
   verifierVersion: "0.17.1",
   cllVersion: "0.4.0",
