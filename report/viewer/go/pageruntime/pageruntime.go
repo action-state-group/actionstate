@@ -33,7 +33,7 @@ import (
 // Commit is the capsule-viewer commit the runtime was built from. The page's
 // "Verified by" line names it, so after a squash merge it may name a commit
 // only the pull request's ref still holds, until the next --write.
-const Commit = "d75baf856c73c099a68ea815fabfc60f4c95ce55"
+const Commit = "6cb276fef22ca4c5914aa64d722155b6b475c72d"
 
 // TsTree is the git tree id of ts/ at Commit. A squash merge keeps the tree
 // but drops Commit, so scripts/pageruntime.sh accepts a Commit that is not an
