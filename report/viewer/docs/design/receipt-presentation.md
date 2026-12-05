@@ -63,10 +63,13 @@ top to bottom by `drawDealTagged` (`go/receipt/receipt_core.js`):
    record of the copy states (the report's row `late` would; the page does not read it yet), and guessing it from the
    statements asserted a non-answer that was not one in each of three review rounds. A failed check is never the
    callout; it warns in the verdict layer.
-7. Three badges (Both sides signed, Witnessed, Countersigned), each with the state of its trust row. One checks list
+7. Three badges (Both sides signed, Witnessed, Countersigned), each with the state of its trust row, or a fact with its fact line (below). One checks list
    (`checkList`) feeds the badges, the pills and the rows, so they cannot disagree (V6). On the holder's own copy, a copy
    that carries no countersignature has no Countersigned row: the Checks section says "No countersignature" as a fact line
-   outside its rows (Steven's #790 ruling, #1027), and the badge keeps the entry's state.
+   outside its rows (Steven's #790 ruling, #1027), and the Countersigned badge says the same words as a fact (#1034): no
+   mark, a solid neutral ring, its label kept, "No countersignature" under it, the hint "What this means" and the tip
+   "Not countersigned in this copy. ..." (Sherlock2, Buzz thread 79ce90a8). V6 holds a fact badge to that fact line. The
+   Witnessed badge with no witness reading stays not checked: nothing on the page establishes the book has none.
 8. The steps ("n steps", no lede), one level of rows. A row shows human words only; the record kind, leg token, payment reference and
    record id are in the technical details (V5).
 9. "Checks": one legend line (✓ this page ran it · ◐ your verifier's answer · ○ not checked here), and one row per check that did not fold
@@ -92,7 +95,9 @@ failed, so these records may have been changed since they were sealed. Don't rel
 failure.
 
 The markup the page-structure checks read: `data-section="trust"`, `data-row` on a step, `data-badge`, `data-trust-row`,
-`data-state` (passed, reported, not-checked, failed), `data-by` (who ran the check), `data-headline`, `data-outcome`.
+`data-state` (passed, reported, not-checked, failed; a badge may also be `fact`), `data-by` (who ran the check),
+`data-trust-fact` (a fact line in the trust section, which a `fact` badge names), `data-fact-words` (the words a fact badge
+and its fact line both say), `data-headline`, `data-outcome`.
 
 Decisions in this step that Sherlock2 or Steven may overrule (marked in the PR; the first two are also drawn against recorded rulings: u236 lets an adjudicator's page name the source and time of each deciding record, while V10 keeps record and witness times out of the bytes, and V10 is followed; and the four-question trust line and "As offered" were ruled word by word and are replaced without a ruling that removes them): an adjudicator's copy carries both
 books by role and short key (Sherlock2's reading; V10 keeps names, payees, contact and record times out of its bytes); an

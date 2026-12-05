@@ -1104,6 +1104,7 @@
     "deal.badge.witnessed": "Witnessed",
     "deal.badge.countersigned": "Countersigned",
     "deal.badge.tip": "What this check means",
+    "deal.badge.tip.fact": "What this means",
     "deal.trust.title": "Checks",
     "deal.trust.legend": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed",
     "deal.trust.state.passed": "✓ passed",

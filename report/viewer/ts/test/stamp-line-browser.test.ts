@@ -60,7 +60,7 @@ const READ = `(() => {
     const bg = ds.backgroundColor.match(/[\\d.]+/gu).map(Number);
     out.stamps.push({
       state, joined: li.classList.contains("cv-rcpt-circle--joined"), expectJoined: i > 0 && prefix,
-      disc: [Math.round(dr.width), Math.round(dr.height)], opaque: bg.length < 4 || bg[3] === 1,
+      disc: [Math.round(dr.width), Math.round(dr.height)], opaque: bg.length < 4 || bg[3] === 1, ring: ds.borderTopStyle, nameWeight: name ? getComputedStyle(name).fontWeight : null,
       line: line && { y: lineY, centreY, style: line.borderTopStyle, width: parseFloat(line.width), left: parseFloat(line.left), li: li.getBoundingClientRect().width, dist },
       wordShown: !!wr && wr.width > 10 && wr.height > 6 && seen(word), tipHidden: !!tr && tr.width <= 2 && tr.height <= 2,
     });
@@ -102,6 +102,7 @@ describe.skipIf(executablePath === undefined)(
         let stamps = 0;
         let solid = 0;
         let dashed = 0;
+        let facts = 0;
         for (const file of PAGES) {
           const tab = await browser.newPage({
             viewport: { width, height: 900 },
@@ -116,6 +117,8 @@ describe.skipIf(executablePath === undefined)(
                 expectJoined: boolean;
                 disc: number[];
                 opaque: boolean;
+                ring: string;
+                nameWeight: string | null;
                 line: {
                   y: number;
                   centreY: number;
@@ -131,6 +134,15 @@ describe.skipIf(executablePath === undefined)(
             };
             for (const s of got.stamps) {
               stamps += 1;
+              // A fact (no countersignature on the holder's own copy, #1034) is a solid ring, never a check not run's dashed one.
+              if (s.state === "cv-rcpt-circle--fact") {
+                facts += 1;
+                expect(s.ring, `${file} fact ring`).toBe("solid");
+                // Its label is as muted as a not-checked one: an absence never reads as the strongest status (Sherlock2).
+                expect(s.nameWeight, `${file} fact label weight`).toBe("500");
+              }
+              if (s.state === "cv-rcpt-circle--not_checked")
+                expect(s.ring, `${file} not-checked ring`).toBe("dashed");
               expect(s.disc, `${file} ${s.state}`).toEqual([56, 56]);
               expect(s.opaque, `${file} ${s.state} disc is opaque`).toBe(true);
               expect(s.wordShown, `${file} ${s.state} state word`).toBe(true);
@@ -170,6 +182,7 @@ describe.skipIf(executablePath === undefined)(
         expect(stamps).toBeGreaterThan(0);
         expect(solid).toBeGreaterThan(0);
         expect(dashed).toBeGreaterThan(0);
+        expect(facts).toBeGreaterThan(0);
       }, 240000);
   },
 );

@@ -165,20 +165,16 @@
     }
    },
    {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-sr data-fact-words=countersigned",
+    "text": "No countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "What this check means"
+    "text": "What this means"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
@@ -198,7 +194,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
-    "text": "Not countersigned"
+    "text": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature."
    },
    {
     "at": ".cv-rcpt-h",
@@ -689,7 +685,7 @@
     "text": "Every test passed when this page was made. A ✓ is a test this page or your verifier checked; a ◐ is one someone else reported."
    },
    {
-    "at": ".cv-rcpt-stamp__text",
+    "at": ".cv-rcpt-stamp__text data-fact-words=countersigned",
     "text": "No countersignature"
    },
    {
@@ -6559,20 +6555,16 @@
     }
    },
    {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-sr data-fact-words=countersigned",
+    "text": "No countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "What this check means"
+    "text": "What this means"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
@@ -6600,7 +6592,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
-    "text": "Not countersigned"
+    "text": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature."
    },
    {
     "at": ".cv-rcpt-h",
@@ -6682,7 +6674,7 @@
     "text": "Every test passed when this page was made. A ✓ is a test this page or your verifier checked; a ◐ is one someone else reported."
    },
    {
-    "at": ".cv-rcpt-stamp__text",
+    "at": ".cv-rcpt-stamp__text data-fact-words=countersigned",
     "text": "No countersignature"
    },
    {
@@ -15898,20 +15890,16 @@
     }
    },
    {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-sr data-fact-words=countersigned",
+    "text": "No countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "What this check means"
+    "text": "What this means"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
@@ -15939,7 +15927,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
-    "text": "Not countersigned"
+    "text": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature."
    },
    {
     "at": ".cv-rcpt-h",
@@ -16078,7 +16066,7 @@
     "text": "Every test passed when this page was made. A ✓ is a test this page or your verifier checked; a ◐ is one someone else reported."
    },
    {
-    "at": ".cv-rcpt-stamp__text",
+    "at": ".cv-rcpt-stamp__text data-fact-words=countersigned",
     "text": "No countersignature"
    },
    {
@@ -20261,20 +20249,16 @@
     }
    },
    {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-sr data-fact-words=countersigned",
+    "text": "No countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "What this check means"
+    "text": "What this means"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
@@ -20302,7 +20286,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
-    "text": "Not countersigned"
+    "text": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature."
    },
    {
     "at": ".cv-rcpt-h",
@@ -20449,7 +20433,7 @@
     "text": "Every test passed when this page was made. A ✓ is a test this page or your verifier checked; a ◐ is one someone else reported."
    },
    {
-    "at": ".cv-rcpt-stamp__text",
+    "at": ".cv-rcpt-stamp__text data-fact-words=countersigned",
     "text": "No countersignature"
    },
    {
@@ -24620,20 +24604,16 @@
     }
    },
    {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-sr data-fact-words=countersigned",
+    "text": "No countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "What this check means"
+    "text": "What this means"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
@@ -24661,7 +24641,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
-    "text": "Not countersigned"
+    "text": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature."
    },
    {
     "at": ".cv-rcpt-h",
@@ -24800,7 +24780,7 @@
     "text": "Every test passed when this page was made. A ✓ is a test this page or your verifier checked; a ◐ is one someone else reported."
    },
    {
-    "at": ".cv-rcpt-stamp__text",
+    "at": ".cv-rcpt-stamp__text data-fact-words=countersigned",
     "text": "No countersignature"
    },
    {
@@ -28963,20 +28943,16 @@
     }
    },
    {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-sr data-fact-words=countersigned",
+    "text": "No countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "What this check means"
+    "text": "What this means"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
@@ -29004,7 +28980,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
-    "text": "Not countersigned"
+    "text": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature."
    },
    {
     "at": ".cv-rcpt-h",
@@ -29201,7 +29177,7 @@
     "text": "Every test passed when this page was made. A ✓ is a test this page or your verifier checked; a ◐ is one someone else reported."
    },
    {
-    "at": ".cv-rcpt-stamp__text",
+    "at": ".cv-rcpt-stamp__text data-fact-words=countersigned",
     "text": "No countersignature"
    },
    {
@@ -33701,20 +33677,16 @@
     }
    },
    {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-sr data-fact-words=countersigned",
+    "text": "No countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "What this check means"
+    "text": "What this means"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
@@ -33742,7 +33714,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
-    "text": "Not countersigned"
+    "text": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature."
    },
    {
     "at": ".cv-rcpt-h",
@@ -34048,7 +34020,7 @@
     "text": "Every test passed when this page was made. A ✓ is a test this page or your verifier checked; a ◐ is one someone else reported."
    },
    {
-    "at": ".cv-rcpt-stamp__text",
+    "at": ".cv-rcpt-stamp__text data-fact-words=countersigned",
     "text": "No countersignature"
    },
    {
@@ -47624,20 +47596,16 @@
     }
    },
    {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-sr data-fact-words=countersigned",
+    "text": "No countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "What this check means"
+    "text": "What this means"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
@@ -47665,7 +47633,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
-    "text": "Not countersigned"
+    "text": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature."
    },
    {
     "at": ".cv-rcpt-h",
@@ -47971,7 +47939,7 @@
     "text": "Every test passed when this page was made. A ✓ is a test this page or your verifier checked; a ◐ is one someone else reported."
    },
    {
-    "at": ".cv-rcpt-stamp__text",
+    "at": ".cv-rcpt-stamp__text data-fact-words=countersigned",
     "text": "No countersignature"
    },
    {
@@ -53045,20 +53013,16 @@
     }
    },
    {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-sr data-fact-words=countersigned",
+    "text": "No countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "What this check means"
+    "text": "What this means"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
@@ -53086,7 +53050,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
-    "text": "Not countersigned"
+    "text": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature."
    },
    {
     "at": ".cv-rcpt-h",
@@ -53392,7 +53356,7 @@
     "text": "Every test passed when this page was made. A ✓ is a test this page or your verifier checked; a ◐ is one someone else reported."
    },
    {
-    "at": ".cv-rcpt-stamp__text",
+    "at": ".cv-rcpt-stamp__text data-fact-words=countersigned",
     "text": "No countersignature"
    },
    {
@@ -58466,20 +58430,16 @@
     }
    },
    {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-sr data-fact-words=countersigned",
+    "text": "No countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "What this check means"
+    "text": "What this means"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
@@ -58507,7 +58467,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
-    "text": "Not countersigned"
+    "text": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature."
    },
    {
     "at": ".cv-rcpt-h",
@@ -58813,7 +58773,7 @@
     "text": "Every test passed when this page was made. A ✓ is a test this page or your verifier checked; a ◐ is one someone else reported."
    },
    {
-    "at": ".cv-rcpt-stamp__text",
+    "at": ".cv-rcpt-stamp__text data-fact-words=countersigned",
     "text": "No countersignature"
    },
    {
@@ -63867,20 +63827,16 @@
     }
    },
    {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-sr data-fact-words=countersigned",
+    "text": "No countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "What this check means"
+    "text": "What this means"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
@@ -63908,7 +63864,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
-    "text": "Not countersigned"
+    "text": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature."
    },
    {
     "at": ".cv-rcpt-h",
@@ -64252,7 +64208,7 @@
     "text": "Every test passed when this page was made. A ✓ is a test this page or your verifier checked; a ◐ is one someone else reported."
    },
    {
-    "at": ".cv-rcpt-stamp__text",
+    "at": ".cv-rcpt-stamp__text data-fact-words=countersigned",
     "text": "No countersignature"
    },
    {
@@ -69312,20 +69268,16 @@
     }
    },
    {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-sr data-fact-words=countersigned",
+    "text": "No countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "What this check means"
+    "text": "What this means"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
@@ -69353,7 +69305,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
-    "text": "Not countersigned"
+    "text": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature."
    },
    {
     "at": ".cv-rcpt-h",
@@ -69697,7 +69649,7 @@
     "text": "Every test passed when this page was made. A ✓ is a test this page or your verifier checked; a ◐ is one someone else reported."
    },
    {
-    "at": ".cv-rcpt-stamp__text",
+    "at": ".cv-rcpt-stamp__text data-fact-words=countersigned",
     "text": "No countersignature"
    },
    {
@@ -74781,20 +74733,16 @@
     }
    },
    {
-    "at": ".cv-rcpt-circle__disc",
-    "text": "○"
-   },
-   {
     "at": ".cv-rcpt-circle__label",
     "text": "Countersigned"
    },
    {
-    "at": ".cv-rcpt-sr",
-    "text": "○ not checked here"
+    "at": ".cv-rcpt-sr data-fact-words=countersigned",
+    "text": "No countersignature"
    },
    {
     "at": ".cv-rcpt-sr",
-    "text": "What this check means"
+    "text": "What this means"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=counterparty_half",
@@ -74822,7 +74770,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
-    "text": "Not countersigned"
+    "text": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature."
    },
    {
     "at": ".cv-rcpt-h",
@@ -75132,7 +75080,7 @@
     "text": "Every test passed when this page was made. A ✓ is a test this page or your verifier checked; a ◐ is one someone else reported."
    },
    {
-    "at": ".cv-rcpt-stamp__text",
+    "at": ".cv-rcpt-stamp__text data-fact-words=countersigned",
     "text": "No countersignature"
    },
    {

@@ -170,16 +170,7 @@ const WITHHELD: Record<string, { keep: string; strings: readonly string[] }> = {
 
 const ISSUE = "https://github.com/action-state-group/capsule-viewer/issues/556";
 /** What today's pages break, per page and violation id (one entry per occurrence). */
-// The holder's own copy with no countersignature says it as a fact line, not a row (#1027); the hero's Countersigned
-// circle still draws ○ from the same entry until #1034 makes it state the fact too.
-const KNOWN: { page: string; violation: string; issue: string }[] = [
-  "receipt deal/v1 / ruled-dispute",
-  "receipt deal/v1 / keep-copy",
-].map((page) => ({
-  page,
-  violation: "V6:badge countersigned has no trust row",
-  issue: "https://github.com/action-state-group/capsule-viewer/issues/1034",
-}));
+const KNOWN: { page: string; violation: string; issue: string }[] = [];
 
 /** Open a page offline from file:// and read it, every `details` opened first. */
 async function snapshotOf(
@@ -388,6 +379,62 @@ describe.skipIf(executablePath === undefined)(
         expect([...ALL_CHECKS.C!(malformed)].sort()).toEqual([
           'C:badge signed state "ok"',
           "C:duplicate trust row signed",
+        ]);
+      });
+
+      // A fact (an absence on the holder's own copy, #1027) is a badge with no row: it names the trust section's one fact
+      // line of its id, and both say the same words (#1034).
+      it("V6: a fact badge names its fact line, in the same words; a fact is never a trust row's state", async () => {
+        const badge = (words: string) =>
+          `<b data-badge="countersigned" data-state="fact"><span data-fact-words="countersigned">${words}</span></b>`;
+        const line = (words: string) =>
+          `<section data-section="trust"><p data-trust-fact="countersigned"><span data-fact-words="countersigned">${words}</span></p></section>`;
+        const ok = await open(
+          synthetic(badge("No countersignature") + line("No countersignature")),
+        );
+        expect(ALL_CHECKS.V6!(ok)).toEqual([]);
+        expect(ALL_CHECKS.C!(ok)).toEqual([]);
+        const differs = await open(
+          synthetic(badge("None here") + line("No countersignature")),
+        );
+        expect(ALL_CHECKS.V6!(differs)).toEqual([
+          'V6:badge countersigned says "None here", its fact line "No countersignature"',
+        ]);
+        const empty = await open(synthetic(badge("") + line("")));
+        expect(ALL_CHECKS.V6!(empty)).toEqual([
+          'V6:badge countersigned says "", its fact line ""',
+        ]);
+        // A fact line outside the trust section is not the trust section's fact line.
+        const outside = await open(
+          synthetic(
+            badge("No countersignature") +
+              '<p data-trust-fact="countersigned"><span data-fact-words="countersigned">No countersignature</span></p>',
+          ),
+        );
+        expect(ALL_CHECKS.V6!(outside)).toEqual([
+          "V6:badge countersigned is a fact with 0 fact lines",
+        ]);
+        const noLine = await open(synthetic(badge("No countersignature")));
+        expect(ALL_CHECKS.V6!(noLine)).toEqual([
+          "V6:badge countersigned is a fact with 0 fact lines",
+        ]);
+        const both = await open(
+          synthetic(
+            badge("No countersignature") +
+              line("No countersignature") +
+              '<ul><li data-trust-row="countersigned" data-state="not-checked" data-by="page"></li></ul>',
+          ),
+        );
+        expect(ALL_CHECKS.V6!(both)).toEqual([
+          "V6:badge countersigned is a fact, but its trust row is there too",
+        ]);
+        const factRow = await open(
+          synthetic(
+            '<ul><li data-trust-row="countersigned" data-state="fact" data-by="page"></li></ul>',
+          ),
+        );
+        expect(ALL_CHECKS.C!(factRow)).toEqual([
+          'C:trust row countersigned state "fact"',
         ]);
       });
 

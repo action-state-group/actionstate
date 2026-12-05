@@ -284,7 +284,7 @@ describe("the tiles and the badges", () => {
     const witnessed = { book_witnessed: { status: "verified", witness: "Action State's witness", at: "2026-11-25T14:31:31Z" } };
     const { host } = await draw(bundleOf(SELLER, asKeep), { assurance: witnessed });
     expect([...host.L0.querySelectorAll("[data-badge]")].map((b) => [q(b, ".cv-rcpt-circle__label").textContent, b.getAttribute("data-badge-state")])).toEqual([
-      ["Both sides signed", "reported"], ["Witnessed", "passed"], ["Countersigned", "not_checked"],
+      ["Both sides signed", "reported"], ["Witnessed", "passed"], ["Countersigned", "fact"],
     ]);
     // Each circle opens its tip, one at a time (#682): the tip is the row's own sentence.
     const witness = q(host.L0, '[data-badge="witnesses"] button');
@@ -296,9 +296,10 @@ describe("the tiles and the badges", () => {
     q(host.L0, '[data-badge="counterparty_half"] button').click();
     expect(tip.hasAttribute("hidden")).toBe(true);
     for (const [badgeKey, rowKey] of [["counterparty_half", "counterparty_half"], ["witnesses", "witnesses"]]) expect(badge(host, badgeKey)).toBe(row(host, rowKey));
-    // This copy carries no countersignature: the Checks section says it as a fact, not a row (#1027); the circle keeps its state.
+    // This copy carries no countersignature: the Checks section says it as a fact, not a row (#1027), and so does its circle (#1034).
     expect(q(host.L0, '[data-trust-row="countersigned"]')).toBeNull();
     expect(q(host.L0, '[data-surface="trust"] [data-trust-fact="countersigned"]').textContent).toBe("No countersignature");
+    expect(q(host.L0, '[data-badge="countersigned"] [data-fact-words]').textContent).toBe("No countersignature");
     expect(q(host.L0, '[data-trust-row="counterparty_half"]').textContent).toContain("Both sides signed the agreement, not its outcome.");
     // States by the failing check: each is its own.
     const failed = await draw(bundleOf(SELLER, asKeep), { assurance: { counterparty_half: "failed", book_witnessed: { status: "failed" }, countersigned: [{ kind: "invalid", name: null, at: null }] } });
@@ -346,8 +347,10 @@ describe("the tiles and the badges", () => {
   });
 
   it("COUNTERSIGNED never fills from the other side's verified half, nor from a countersignature this page did not check", async () => {
+    // The holder's own copy with none says it as a fact (#1034); a shared copy with none is not checked here.
     const none = await draw(bundleOf(SELLER, asKeep));
-    expect(badge(none.host, "countersigned")).toBe("not_checked");
+    expect(badge(none.host, "countersigned")).toBe("fact");
+    expect(badge((await draw(bundleOf(SELLER))).host, "countersigned")).toBe("not_checked");
     const unchecked = await draw(bundleOf(SELLER, asKeep), { assurance: { countersignatures: ["unverified"] } });
     expect(row(unchecked.host, "countersigned")).toBe("not_checked");
     expect(q(unchecked.host.L0, '[data-trust-row="countersigned"]').textContent).toContain("Not checked here");
@@ -383,11 +386,65 @@ describe("the tiles and the badges", () => {
     module.render(model, host, {});
     expect(fact(host)).toBeNull();
     expect(trustRow(host).getAttribute("data-check-state")).toBe("not_checked");
+    // Its circle keeps its check state too (#1034).
+    expect(q(host.L0, '[data-badge="countersigned"]').getAttribute("data-badge-state")).toBe("not_checked");
     // A failed copy's Checks hold only what failed (#557): no fact line either.
     const failedPage = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: { ...ALL_PASS, graph_closure: { status: "fail", findings: ["x"] } } } });
     expect(q(failedPage.host.L0, "[data-top-line]").getAttribute("data-top-line")).toBe("failed");
     expect(fact(failedPage.host)).toBeNull();
     expect(trustRow(failedPage.host)).toBeNull();
+  });
+
+  // Sherlock2 on #1034 (Buzz thread 79ce90a8): on the holder's own copy with no countersignature, the hero's Countersigned
+  // circle keeps its label and says the fact line's words under it, with no mark, no dashed ring and no check state; its
+  // hint is "What this means", not "What this check means"; its tip is the copy's own sentence. Every other state keeps
+  // its circle, and the Witnessed circle is unchanged.
+  it("the Countersigned circle states an absent countersignature on the holder's own copy as a fact (#1034)", async () => {
+    const circle = (host) => q(host.L0, '[data-surface="badges"] [data-badge="countersigned"]');
+    const fact = (host) => q(host.L0, '[data-surface="trust"] [data-trust-fact="countersigned"]');
+    const { host } = await draw(bundleOf(SELLER, asKeep));
+    const c = circle(host);
+    expect(c.getAttribute("data-badge-state")).toBe("fact");
+    expect(c.getAttribute("data-state")).toBe("fact");
+    expect(c.classList.contains("cv-rcpt-circle--fact")).toBe(true);
+    expect(c.classList.contains("cv-rcpt-circle--not_checked")).toBe(false);
+    expect(q(c, ".cv-rcpt-circle__label").textContent).toBe("Countersigned");
+    // No mark: the disc is empty.
+    expect(q(c, ".cv-rcpt-circle__disc").textContent).toBe("");
+    // Under the label, the Checks section's fact line's words, from the same node kind.
+    const words = q(c, "[data-fact-words]");
+    expect(words.textContent).toBe("No countersignature");
+    expect(words.textContent).toBe(q(fact(host), "[data-fact-words]").textContent);
+    // The button says no check state and no "check" anywhere, to a screen reader or on screen.
+    const button = q(c, "button");
+    expect(button.textContent).toBe("CountersignedNo countersignatureWhat this means");
+    expect(button.textContent).not.toMatch(/not checked|○|check/u);
+    // Its tip is the copy's own sentence, and it opens and closes as the others do.
+    const tip = q(host.L0, '[data-tip-for="countersigned"]');
+    expect(tip.textContent).toBe("Not countersigned in this copy. Another copy of this deal may carry its own countersignature.");
+    expect(tip.hasAttribute("hidden")).toBe(true);
+    button.click();
+    expect(tip.hasAttribute("hidden")).toBe(false);
+    button.click();
+    expect(tip.hasAttribute("hidden")).toBe(true);
+    // A fact is not a stamp reached: the line into it is not joined.
+    expect(c.classList.contains("cv-rcpt-circle--joined")).toBe(false);
+    // Every other state keeps its circle, its mark and its check words.
+    const keeps = async (assurance, edit, state, mark) => {
+      const other = circle((await draw(bundleOf(SELLER, edit), { assurance })).host);
+      expect(other.getAttribute("data-badge-state")).toBe(state);
+      expect(q(other, "[data-fact-words]")).toBeNull();
+      expect(q(other, ".cv-rcpt-circle__disc").textContent).toBe(mark);
+      expect(q(other, "button").textContent).toContain("What this check means");
+    };
+    await keeps({ countersignatures: ["unverified"] }, asKeep, "not_checked", "○");
+    await keeps({ countersigned: [{ kind: "invalid", name: null, at: null }] }, asKeep, "failed", "✗");
+    await keeps({}, undefined, "not_checked", "○");
+    // The Witnessed circle with no witness reading stays not checked (Sherlock2, part 2: nothing establishes the book has none).
+    expect(q(host.L0, '[data-badge="witnesses"]').getAttribute("data-badge-state")).toBe("not_checked");
+    // A copy that failed shows only its failed circles (#557): no fact circle.
+    const failedPage = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: { ...ALL_PASS, graph_closure: { status: "fail", findings: ["x"] } } } });
+    expect(circle(failedPage.host)).toBeNull();
   });
 
   it("a failed check makes the failed first screen (#557) and its row and pill, never the amber callout", async () => {

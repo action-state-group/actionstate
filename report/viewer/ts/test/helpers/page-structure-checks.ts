@@ -21,6 +21,11 @@
  *                                 the trust row it names (V6), and who ran the
  *                                 check: "page", or the verifier's name (V12).
  *                                 Both come from one checks list.
+ *   [data-trust-fact=<id>]        a fact line of the trust section, an absence
+ *                                 that is not a check (#1027); a badge in state
+ *                                 "fact" names it instead of a row, and both say
+ *                                 the same words, each in its
+ *                                 [data-fact-words] node (V6, #1034).
  *   [data-headline][data-outcome] the verdict headline and its outcome (V7).
  *   [data-headline-count]         the headline count, a number (V9); each row
  *                                 counted is a `[data-row]`, and a sample or
@@ -49,7 +54,14 @@ export interface PageSnapshot {
   }[];
   /** Text before the trust section, in document order, scripts and styles left out; null: no trust section. */
   readonly aboveTrust: string | null;
-  readonly badges: readonly { id: string; state: string }[];
+  /** Each badge, and the words its [data-fact-words] node says (a fact badge's), else null. */
+  readonly badges: readonly {
+    id: string;
+    state: string;
+    factWords: string | null;
+  }[];
+  /** The trust section's fact lines (`[data-trust-fact]`) and their words. */
+  readonly trustFacts: readonly { id: string; words: string | null }[];
   /** The ladder's rung statuses by rung number (a receipt page, #693 step 5). */
   readonly rungs: Readonly<Record<string, string>>;
   readonly trustRows: readonly {
@@ -101,6 +113,11 @@ export function readSnapshot(
     Array.from(document.querySelectorAll<T>(s));
   const clean = (s: string | null | undefined): string =>
     (s ?? "").replace(/\s+/gu, " ").trim();
+  // A fact's words, as its own node says them (a badge's or a fact line's), else null.
+  const factWords = (e: Element): string | null => {
+    const n = e.querySelector("[data-fact-words]");
+    return n === null ? null : clean(n.textContent);
+  };
   const trustStart = ((): Element | null => {
     const marked = document.querySelector('[data-section="trust"]');
     if (marked !== null) return marked;
@@ -233,7 +250,15 @@ export function readSnapshot(
     badges: q<HTMLElement>("[data-badge]").map((e) => ({
       id: e.dataset.badge ?? "",
       state: e.dataset.state ?? "",
+      factWords: factWords(e),
     })),
+    // Only the trust section's fact lines count: the same words elsewhere on the page are not its fact line.
+    trustFacts: q<HTMLElement>('[data-section="trust"] [data-trust-fact]').map(
+      (e) => ({
+        id: e.dataset.trustFact ?? "",
+        words: factWords(e),
+      }),
+    ),
     trustRows: q<HTMLElement>("[data-trust-row]").map((e) => ({
       id: e.dataset.trustRow ?? "",
       state: e.dataset.state ?? "",
@@ -361,9 +386,25 @@ export const v13ClosingLast: Check = (s) =>
         `V13:closing line "${s.closing.text.slice(0, 40)}" is not the last text`,
       ];
 
-/** V6: each badge's state is its trust row's, both read from the one list. */
+/**
+ * V6: each badge's state is its trust row's, both read from the one list. A fact badge (#1034) has no row: it names the
+ * trust section's one fact line of its id, and both say the same words, not empty.
+ */
 export const v6Badges: Check = (s) =>
   s.badges.flatMap((b) => {
+    if (b.state === "fact") {
+      const facts = s.trustFacts.filter((f) => f.id === b.id);
+      if (facts.length !== 1)
+        return [`V6:badge ${b.id} is a fact with ${facts.length} fact lines`];
+      if (s.trustRows.some((r) => r.id === b.id))
+        return [`V6:badge ${b.id} is a fact, but its trust row is there too`];
+      const said = facts[0]?.words ?? null;
+      if (b.factWords === null || b.factWords === "" || b.factWords !== said)
+        return [
+          `V6:badge ${b.id} says "${b.factWords ?? ""}", its fact line "${said ?? ""}"`,
+        ];
+      return [];
+    }
     const row = s.trustRows.find((r) => r.id === b.id);
     if (row === undefined) return [`V6:badge ${b.id} has no trust row`];
     return row.state === b.state
@@ -467,8 +508,10 @@ export const vContract: Check = (s) => {
     if (!STATES.has(r.state))
       out.push(`C:trust row ${r.id} state "${r.state}"`);
   }
+  // A badge may also be a fact (#1034); a trust row never is: a fact is a line of its own, not a row.
   for (const b of s.badges)
-    if (!STATES.has(b.state)) out.push(`C:badge ${b.id} state "${b.state}"`);
+    if (!STATES.has(b.state) && b.state !== "fact")
+      out.push(`C:badge ${b.id} state "${b.state}"`);
   return out;
 };
 

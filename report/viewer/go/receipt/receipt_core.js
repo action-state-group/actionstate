@@ -6165,6 +6165,16 @@
   function dashed(state) { return state.replace("_", "-"); }
   // The three status circles (v14/v11 mocks): a circle and its label, a chevron that opens its tip. A tip is the check's own
   // sentence and note, drawn closed; one tip is open at a time. Each keeps the badge's attributes (data-badge, its state).
+  // A fact's words (checkList's `fact`, #1027), one node per use: the Checks section's fact line and its status circle say the
+  // same words (#1034), so the two cannot disagree. Its words are the owner pages' and the provider's, "No countersignature"
+  // (Sherlock2's u332 item 1). `cls` is the node's class where it is drawn.
+  var FACT_WORDS = { countersigned: "deal.trust.fact.no_countersignature" };
+  P.factWord = function (c, cls) {
+    var node = w(FACT_WORDS[c.key]);
+    node.setAttribute("class", cls);
+    node.setAttribute("data-fact-words", c.key);
+    return node;
+  };
   P.badges = function (list, verdict) {
     var d = this.d, self = this;
     // The tips' ids count within one drawing, so the same copy drawn twice has the same markup.
@@ -6177,25 +6187,33 @@
     // up to the last stamp reached" (#713 step 3). A failed or not-checked stamp ends it, and nothing after it rejoins.
     var reachedSoFar = true;
     var items = shown.map(function (c, i) {
-      reachedSoFar = reachedSoFar && (c.state === "passed" || c.state === "reported");
+      // A fact (an absence on the holder's own copy, checkList's `fact`, #1027) is not a check (Steven's #790 ruling): its circle
+      // has no mark and no check state, and says the Checks section's fact line in its words (#1034). It is not a stamp reached.
+      var isFact = c.fact === true;
+      var state = isFact ? "fact" : c.state;
+      reachedSoFar = reachedSoFar && (state === "passed" || state === "reported");
       var id = "cv-rcpt-tip-" + (++self.tipCount);
       var button = d.el("button", { type: "button", class: "cv-rcpt-circle__button", "aria-expanded": "false", "aria-controls": id }, [
-        d.el("span", { class: "cv-rcpt-circle__disc", "aria-hidden": "true" }, [w("deal.mark." + c.state)]),
+        d.el("span", { class: "cv-rcpt-circle__disc", "aria-hidden": "true" }, isFact ? [] : [w("deal.mark." + state)]),
         // The label and its chevron are one line of text: the label wraps only between words, never inside one, at any width (#689).
         d.el("span", { class: "cv-rcpt-circle__name" }, [
           d.el("span", { class: "cv-rcpt-circle__label" }, [w("deal.badge." + c.badge)]),
         ]),
-        srWord("deal.trust.state." + c.state),
-        srWord("deal.badge.tip"),
+        // Under the label, where a check's circle says its state: the fact line's own words, read by a screen reader too.
+        isFact ? self.factWord(c, "cv-rcpt-sr") : srWord("deal.trust.state." + state),
+        // The hint names what opening the button shows; a fact's does not call it a check (Sherlock2 on #1034, part 3).
+        srWord(isFact ? "deal.badge.tip.fact" : "deal.badge.tip"),
       ]);
-      var tip = d.el("div", { class: "cv-rcpt-tip", id: id, hidden: "", "data-tip-for": c.key }, [d.el("p", {}, [typeof c.text === "string" ? c.text : c.text.cloneNode(true)])].concat(c.note ? [d.el("p", { class: "cv-rcpt-sub" }, [c.note.cloneNode(true)])] : [], c.key === "witnesses" && c.note ? [d.el("p", { class: "cv-rcpt-sub", "data-gloss": "history-card" }, [self.historyCardGloss()])] : []));
+      // A fact's tip is the copy's own sentence about the absence, scoped to this copy (another copy may carry one).
+      var tipText = isFact ? w("deal.countersign.none") : typeof c.text === "string" ? c.text : c.text.cloneNode(true);
+      var tip = d.el("div", { class: "cv-rcpt-tip", id: id, hidden: "", "data-tip-for": c.key }, [d.el("p", {}, [tipText])].concat(c.note ? [d.el("p", { class: "cv-rcpt-sub" }, [c.note.cloneNode(true)])] : [], c.key === "witnesses" && c.note ? [d.el("p", { class: "cv-rcpt-sub", "data-gloss": "history-card" }, [self.historyCardGloss()])] : []));
       button.addEventListener("click", function () {
         var open = button.getAttribute("aria-expanded") !== "true";
         tips.forEach(function (t) { t.button.setAttribute("aria-expanded", "false"); t.tip.setAttribute("hidden", ""); });
         if (open) { button.setAttribute("aria-expanded", "true"); tip.removeAttribute("hidden"); }
       });
       tips.push({ button: button, tip: tip });
-      return d.el("li", { class: "cv-rcpt-circle cv-rcpt-circle--" + c.state + (i > 0 && reachedSoFar ? " cv-rcpt-circle--joined" : ""), "data-badge": c.key, "data-badge-name": c.badge, "data-badge-state": c.state, "data-state": dashed(c.state) }, [button]);
+      return d.el("li", { class: "cv-rcpt-circle cv-rcpt-circle--" + state + (i > 0 && reachedSoFar ? " cv-rcpt-circle--joined" : ""), "data-badge": c.key, "data-badge-name": c.badge, "data-badge-state": state, "data-state": dashed(state) }, [button]);
     });
     return d.el("div", { class: "cv-rcpt-circles", "data-surface": "badges" }, [d.el("ul", { class: "cv-rcpt-badges" }, items)].concat(tips.map(function (t) { return t.tip; })));
   };
@@ -6263,7 +6281,7 @@
     return rowItems;
   };
   P.trustSection = function (model, list, verdict, after) {
-    var d = this.d;
+    var d = this.d, self = this;
     // The holder's own copy says the verifier is theirs; capsulectl itself is named once, above (Steven's #461 bar).
     var ownCopy = this.ownPage(model);
     var failedPage = verdict.line === "failed";
@@ -6307,7 +6325,7 @@
     if (!failedPage && this.closingKey(model, list, verdict) === "deal.closing.unchecked") parts.push(this.note(w("deal.seal.short"), { "data-trust-disclaimer": "" }));
     // A fact keeps the stamp's hooks (its detailed state, "open"), so what reads the stamp from the list still finds it. Its words are
     // the owner pages' and the provider's fact line, "No countersignature" (Sherlock2's u332 item 1: not "not countersigned").
-    facts.forEach(function (c) { parts.push(d.el("p", { "data-trust-fact": c.key, "data-stamp": c.stamp, "data-stamp-state": c.detail }, [d.el("span", { class: "cv-rcpt-stamp__text" }, [w("deal.trust.fact.no_countersignature")])])); });
+    facts.forEach(function (c) { parts.push(d.el("p", { "data-trust-fact": c.key, "data-stamp": c.stamp, "data-stamp-state": c.detail }, [self.factWord(c, "cv-rcpt-stamp__text")])); });
     parts.push(d.el("ul", { class: "cv-rcpt-proof" }, rowItems));
     // The rows after the list (about, challenge or problem, share, every record) are in the same card, as in v14 and v11.
     (after || []).forEach(function (n) { if (n) parts.push(n); });

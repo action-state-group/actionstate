@@ -85,7 +85,7 @@ async function draw(): Promise<{ root: HTMLElement; html: string }> {
 }
 
 describe("Both sides signed drawn checked, as the v14 mock has it (#701)", () => {
-  it("the first screen's stamps are: Both sides signed ✓, Witnessed ✓ (capsulectl checked it on your own book), Countersigned empty", async () => {
+  it("the first screen's stamps are: Both sides signed ✓, Witnessed ✓ (capsulectl checked it on your own book), Countersigned stated as the fact No countersignature (#1034)", async () => {
     const { root } = await draw();
     const circles = [
       ...root
@@ -98,8 +98,13 @@ describe("Both sides signed drawn checked, as the v14 mock has it (#701)", () =>
     expect(circles).toEqual([
       ["Both sides signed", "passed"],
       ["Witnessed", "passed"],
-      ["Countersigned", "not_checked"],
+      ["Countersigned", "fact"],
     ]);
+    // The holder's own copy carries none: a fact, not a check (Steven's #790 ruling), in the Checks section's words.
+    expect(
+      root.querySelector('[data-badge="countersigned"] [data-fact-words]')
+        ?.textContent,
+    ).toBe("No countersignature");
   });
 
   it("both-sides-checked.html is what the page draws now", async () => {
