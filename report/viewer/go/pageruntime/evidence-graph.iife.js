@@ -28591,7 +28591,7 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("a1eac586b4dc6150e3bb178f5312c5e864c21aec");
+    return commitPrefix("0038d6709253468de1264370105a62cd8445a799");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -30177,6 +30177,7 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "groups.eu.cal.refused": "Calibration (judged rows): a re-grade stated for these rows does not check against the sealed records, so none is counted.",
       "groups.eu.cal.unstated": "Calibration (judged rows): not stated.",
       "groups.eu.cal.uncompared": "Calibration (judged rows): re-grades of these rows are stated, but none has both the blind check's and the judge's met or not met to compare here.",
+      "groups.eu.cal.unpaired": "Calibration (judged rows): no paired blind re-grade of these rows is in this comparison.",
       "groups.eu.cal.awaiting": "Calibration (judged rows): re-grades are in the window this Result searched, but no calibration summary carries them yet.",
       "groups.eu.cal.adj-note": "This calendar counts a blind-check pair only when it is comparable and was rated inside this calendar's dates: {records} here. The section above counts every re-grade sealed for this report.",
       "groups.eu.cal.pairs": "Calibration (judged rows): a blind check re-graded {n} of these; {k} agreed with the judge.",
@@ -31948,7 +31949,7 @@ ${key}`);
   }
   var DEFAULT_PACK_SHA256 = Object.freeze({
     lines: "14ee72eaaab9c34e2f97eb569535541674739e8c73ea4b9a88f22e2234475914",
-    groups: "4fb8456a2c6d9f36dd37d0446986d99999ad8093b7276b666a651206229c34d9",
+    groups: "eaff185c7df6a2cb0a697cd979ca7421a5b265b394bc1fa7a3c681c3cf806341",
     generic: "98a104502f469b64850046415b11a26b71e6de7900be0d345ca32af11ffe87bb"
   });
   function fill(key, text3, vars) {
@@ -37941,7 +37942,14 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         const compared = pairs.filter(
           (p) => (p.judge === "met" || p.judge === "not_met") && (p.person === "met" || p.person === "not_met")
         );
-        const calState = compared.length > 0 ? "pairs" : regrades === void 0 ? "unstated" : pairs.length > 0 ? "uncompared" : regrades.refusedKeys.includes(o.key) ? "refused" : regrades.state === "rated_awaiting_summary" ? "awaiting" : regrades.state === "none" || regrades.state === "sampled_none_rated" || regrades.state === "rated" ? "none" : "unstated";
+        const calState = compared.length > 0 ? "pairs" : regrades === void 0 ? "unstated" : pairs.length > 0 ? "uncompared" : regrades.refusedKeys.includes(o.key) ? "refused" : regrades.state === "rated_awaiting_summary" ? "awaiting" : regrades.state === "none" || regrades.state === "sampled_none_rated" ? "none" : (
+          // A rated week whose pairs name none of these rows: the
+          // producer says `rated` when any pair exists
+          // (evidencebook-skills run_case_set.py, human_regrades),
+          // so this says no pair, never that the sample drew none
+          // of them or that none is in the window (#1011).
+          regrades.state === "rated" ? "unpaired" : "unstated"
+        );
         const cal = el13(
           "p",
           "cal",
