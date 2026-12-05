@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
-import { chromium, type Browser } from "playwright-core";
+import { chromium, type Browser, type Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { emitEvidenceGraphHtml } from "../src/emitter.js";
 import {
@@ -103,70 +103,79 @@ describe.skipIf(executablePath === undefined)(
         }),
       );
       const context = await browser.newContext();
-      const page = await context.newPage();
-      const violations: string[] = [];
-      page.on("console", (m) => {
-        if (/Content Security Policy/u.test(m.text()))
-          violations.push(m.text());
-      });
-      await page.goto(pathToFileURL(file).href);
-      await page.waitForSelector('[data-section="calendar"]', {
-        state: "attached",
-      });
-      const seen = await page.evaluate(() => {
-        const text = (selector: string): string | null =>
-          document.querySelector(selector)?.textContent ?? null;
-        return {
-          days: Array.from(
-            document.querySelectorAll<HTMLElement>(
-              '[data-section="calendar"] .day',
+      try {
+        const page = await context.newPage();
+        const violations: string[] = [];
+        page.on("console", (m) => {
+          if (/Content Security Policy/u.test(m.text()))
+            violations.push(m.text());
+        });
+        await page.goto(pathToFileURL(file).href);
+        await page.waitForSelector('[data-section="calendar"]', {
+          state: "attached",
+        });
+        const seen = await page.evaluate(() => {
+          const text = (selector: string): string | null =>
+            document.querySelector(selector)?.textContent ?? null;
+          return {
+            days: Array.from(
+              document.querySelectorAll<HTMLElement>(
+                '[data-section="calendar"] .day',
+              ),
+              (d) => ({
+                day: d.dataset.day!,
+                resolved: d.dataset.resolved!,
+                total: d.dataset.total!,
+              }),
             ),
-            (d) => ({
-              day: d.dataset.day!,
-              resolved: d.dataset.resolved!,
-              total: d.dataset.total!,
-            }),
-          ),
-          period: text('[data-section="meta"] [data-period]'),
-          mock: text('[data-section="mock-judge"]'),
-          headline: text("p.headline"),
-          title: text("h1.inv-title"),
-          covers: text("[data-covers]"),
-          order: (() => {
-            const at = (selector: string): Element | null =>
-              document.querySelector(selector);
-            const before = (a: Element | null, b: Element | null): boolean =>
-              a !== null &&
-              b !== null &&
-              (a.compareDocumentPosition(b) &
-                Node.DOCUMENT_POSITION_FOLLOWING) !==
-                0;
-            // The sample's order (capsule-viewer#887): the conversation
-            // tiles, the title, the pack card, what happened, then Day by day
-            // (its step 4); the legend comes last, as the sample has none.
-            return (
-              before(at('[data-surface="case-tiles"]'), at("h1.inv-title")) &&
-              before(at("h1.inv-title"), at('[data-section="meta"] .party')) &&
-              before(at('[data-section="meta"] .party'), at("[data-covers]")) &&
-              before(at("[data-covers]"), at('[data-section="lines"]')) &&
-              before(
-                at('[data-section="lines"]'),
-                at('[data-section="footnotes"]'),
-              ) &&
-              before(
-                at('[data-section="footnotes"]'),
-                at('[data-section="calendar"]'),
-              ) &&
-              before(
-                at('[data-section="calendar"]'),
-                at('[data-legend="words-and-toggles"]'),
-              )
-            );
-          })(),
-        };
-      });
-      await context.close();
-      return { ...seen, violations };
+            period: text('[data-section="meta"] [data-period]'),
+            mock: text('[data-section="mock-judge"]'),
+            headline: text("p.headline"),
+            title: text("h1.inv-title"),
+            covers: text("[data-covers]"),
+            order: (() => {
+              const at = (selector: string): Element | null =>
+                document.querySelector(selector);
+              const before = (a: Element | null, b: Element | null): boolean =>
+                a !== null &&
+                b !== null &&
+                (a.compareDocumentPosition(b) &
+                  Node.DOCUMENT_POSITION_FOLLOWING) !==
+                  0;
+              // The sample's order (capsule-viewer#887): the conversation
+              // tiles, the title, the pack card, what happened, then Day by day
+              // (its step 4); the legend comes last, as the sample has none.
+              return (
+                before(at('[data-surface="case-tiles"]'), at("h1.inv-title")) &&
+                before(
+                  at("h1.inv-title"),
+                  at('[data-section="meta"] .party'),
+                ) &&
+                before(
+                  at('[data-section="meta"] .party'),
+                  at("[data-covers]"),
+                ) &&
+                before(at("[data-covers]"), at('[data-section="lines"]')) &&
+                before(
+                  at('[data-section="lines"]'),
+                  at('[data-section="footnotes"]'),
+                ) &&
+                before(
+                  at('[data-section="footnotes"]'),
+                  at('[data-section="calendar"]'),
+                ) &&
+                before(
+                  at('[data-section="calendar"]'),
+                  at('[data-legend="words-and-toggles"]'),
+                )
+              );
+            })(),
+          };
+        });
+        return { ...seen, violations };
+      } finally {
+        await context.close();
+      }
     }
 
     /** A case-set page's bundle and the option the builder passes, two source days. */
@@ -245,12 +254,96 @@ describe.skipIf(executablePath === undefined)(
       readonly deadLinks: readonly string[];
     }
 
+    /**
+     * Opens everything a reader can open on `page`: each conversation list
+     * (a button, or a rule row that opens its sessions), every toggle, and
+     * every body still pending (`openAll`), until a round finds nothing left
+     * to open or build. It waits on the page's own
+     * state, never on a fixed time, so a case that withholds its content (it
+     * still builds a body that says so) ends the rounds like any other.
+     * Returns the cases whose body a round found still pending.
+     */
+    async function openEverything(page: Page): Promise<string[]> {
+      const lazyPending = new Set<string>();
+      // A spot check's toggle is drawn inside its case's body, which the
+      // page builds only when the case's toggle opens (deferBody in
+      // report-levels.ts) or the page prints, so a pending body hides its
+      // spot check: scrolling past a case on a busy runner left one card
+      // short (#968).
+      // Each round opens the conversation lists, then every toggle and every
+      // pending body (openAll), and the page is done once a round finds
+      // nothing to open and nothing pending.
+      const openRound = async (): Promise<{
+        clicked: number;
+        closed: number;
+        pending: number;
+      }> => {
+        const { clicked, lazy } = await page.evaluate(() => {
+          let n = 0;
+          for (const b of Array.from(
+            document.querySelectorAll<HTMLElement>(
+              'button, summary, [aria-expanded="false"]',
+            ),
+          ))
+            if (
+              b.dataset.opened === undefined &&
+              (/^Show the \d+ conversations/u.test(b.textContent ?? "") ||
+                b.getAttribute("aria-expanded") === "false")
+            ) {
+              // Once each: a second click would close it again.
+              b.dataset.opened = "";
+              b.click();
+              n++;
+            }
+          return {
+            clicked: n,
+            // A case body: since the fold (#963 section 6a) a case's card is
+            // itself the <details> whose body is pending; another toggle's
+            // own pending body is not a case's.
+            lazy: Array.from(
+              document.querySelectorAll(
+                '[data-body="pending"]:not(details), details[data-case-card][data-body="pending"]',
+              ),
+              (body) => {
+                const host = body.closest<HTMLElement>(
+                  "[data-conversation], [data-session]",
+                );
+                return (
+                  host?.dataset.conversation ?? host?.dataset.session ?? ""
+                );
+              },
+            ),
+          };
+        });
+        for (const id of lazy) lazyPending.add(id);
+        return { clicked, ...(await page.evaluate(openAll)) };
+      };
+      for (let round = 0; round < 30; round++) {
+        const left = await openRound();
+        if (left.clicked === 0 && left.closed === 0 && left.pending === 0)
+          break;
+        // A body is built by its toggle's toggle event, which the round only
+        // queued, so wait a frame for the page to run those events before the
+        // next round reads the state. A page that draws no frame, such as a
+        // hidden tab, would never call back, so the wait also ends after 1 s.
+        await page.evaluate(
+          () =>
+            new Promise((r) => {
+              const done = (): void => r(undefined);
+              requestAnimationFrame(done);
+              setTimeout(done, 1000);
+            }),
+        );
+      }
+      expect(
+        await openRound(),
+        "every conversation list and toggle open, every body built",
+      ).toEqual({ clicked: 0, closed: 0, pending: 0 });
+      return [...lazyPending].sort();
+    }
+
     /** Open every toggle of the page and read what it then says, per conversation. */
-    async function openDeep(
-      bundle: unknown,
-      options: Obj,
-      focus: readonly string[] = [],
-    ): Promise<Deep> {
+    async function openDeep(bundle: unknown, options: Obj): Promise<Deep> {
       const file = join(directory, `page-${count++}.html`);
       writeFileSync(
         file,
@@ -259,58 +352,20 @@ describe.skipIf(executablePath === undefined)(
         }),
       );
       const context = await browser.newContext();
-      const page = await context.newPage();
-      const violations: string[] = [];
-      page.on("console", (m) => {
-        if (/Content Security Policy/u.test(m.text()))
-          violations.push(m.text());
-      });
-      await page.goto(pathToFileURL(file).href);
-      await page.waitForSelector('[data-section="calendar"]', {
-        state: "attached",
-      });
-      const seen = await page.evaluate(
-        async (focus: string[]) => {
-          const settle = (): Promise<void> =>
-            new Promise((r) => setTimeout(r, 120));
-          // The list of conversations is built when its toggle is opened, and
-          // each conversation's body when its own toggles are: open those of the
-          // cases looked at, until nothing new appears.
-          for (const b of Array.from(
-            document.querySelectorAll<HTMLElement>("button, summary"),
-          ))
-            if (/^Show the \d+ conversations/u.test(b.textContent ?? ""))
-              b.click();
-          for (const d of Array.from(document.querySelectorAll("details")))
-            d.open = true;
-          await settle();
-          for (let round = 0; round < 4; round++) {
-            // A conversation's body is built when it scrolls near the view.
-            for (const id of focus)
-              for (const item of Array.from(
-                document.querySelectorAll(`[data-conversation="${id}"]`),
-              )) {
-                // The same case is listed under several toggles; open those
-                // around it so it can scroll into view, and its own card
-                // (the case's level-2 toggle, #963 section 6a).
-                for (
-                  let up: Element | null = item;
-                  up !== null;
-                  up = up.parentElement
-                )
-                  if (up instanceof HTMLDetailsElement) up.open = true;
-                item.scrollIntoView();
-                await settle();
-              }
-            for (const id of focus)
-              for (const d of Array.from(
-                document.querySelectorAll<HTMLDetailsElement>(
-                  `[data-conversation="${id}"] details, [data-proofs-for="${id}"] details`,
-                ),
-              ))
-                d.open = true;
-            await settle();
-          }
+      try {
+        const page = await context.newPage();
+        const violations: string[] = [];
+        page.on("console", (m) => {
+          if (/Content Security Policy/u.test(m.text()))
+            violations.push(m.text());
+        });
+        await page.goto(pathToFileURL(file).href);
+        await page.waitForSelector('[data-section="calendar"]', {
+          state: "attached",
+        });
+        // Every case's body is built, the cases a test looks at among them.
+        await openEverything(page);
+        const seen = await page.evaluate(() => {
           const by = (selector: string, key: string): Record<string, string> =>
             Object.fromEntries(
               Array.from(
@@ -335,11 +390,11 @@ describe.skipIf(executablePath === undefined)(
             conversation: by("[data-conversation]", "conversation"),
             proofs: by("[data-proofs-for]", "proofsFor"),
           };
-        },
-        [...focus],
-      );
-      await context.close();
-      return { ...seen, violations };
+        });
+        return { ...seen, violations };
+      } finally {
+        await context.close();
+      }
     }
 
     /** A case-set page whose first cases carry nested case bundles. */
@@ -448,71 +503,7 @@ describe.skipIf(executablePath === undefined)(
         await page.waitForSelector("#app [data-section]", {
           state: "attached",
         });
-        const lazyPending = new Set<string>();
-        // A spot check's toggle is drawn inside its case's body, which the
-        // page builds only when the case comes near the view (lazyBody), so a
-        // pending body hides its spot check: scrolling past a case on a busy
-        // runner, with no frame drawn meanwhile, left one card short (#968).
-        // Each round opens the conversation lists, then every toggle and every
-        // pending body (openAll), and the page is done once a round finds
-        // nothing to open and nothing pending.
-        const openRound = async (): Promise<{
-          clicked: number;
-          closed: number;
-          pending: number;
-        }> => {
-          const { clicked, lazy } = await page.evaluate(() => {
-            let n = 0;
-            for (const b of Array.from(
-              document.querySelectorAll<HTMLElement>(
-                'button, summary, [aria-expanded="false"]',
-              ),
-            ))
-              if (
-                b.dataset.opened === undefined &&
-                (/^Show the \d+ conversations/u.test(b.textContent ?? "") ||
-                  b.getAttribute("aria-expanded") === "false")
-              ) {
-                // Once each: a second click would close it again.
-                b.dataset.opened = "";
-                b.click();
-                n++;
-              }
-            return {
-              clicked: n,
-              // A case body: since the fold (#963 section 6a) a case's card is
-              // itself the <details> whose body is pending; another toggle's
-              // own pending body is not a case's.
-              lazy: Array.from(
-                document.querySelectorAll(
-                  '[data-body="pending"]:not(details), details[data-case-card][data-body="pending"]',
-                ),
-                (body) => {
-                  const host = body.closest<HTMLElement>(
-                    "[data-conversation], [data-session]",
-                  );
-                  return (
-                    host?.dataset.conversation ?? host?.dataset.session ?? ""
-                  );
-                },
-              ),
-            };
-          });
-          for (const id of lazy) lazyPending.add(id);
-          return { clicked, ...(await page.evaluate(openAll)) };
-        };
-        for (let round = 0; round < 30; round++) {
-          const left = await openRound();
-          if (left.clicked === 0 && left.closed === 0 && left.pending === 0)
-            break;
-          await page.evaluate(
-            () => new Promise((r) => requestAnimationFrame(() => r(undefined))),
-          );
-        }
-        expect(
-          await openRound(),
-          "every conversation list and toggle open, every body built",
-        ).toEqual({ clicked: 0, closed: 0, pending: 0 });
+        const lazyPending = await openEverything(page);
         const seen = await page.evaluate(() => {
           const text = (e: Element | null): string => e?.textContent ?? "";
           const hostOf = (e: Element): string => {
@@ -561,7 +552,7 @@ describe.skipIf(executablePath === undefined)(
             ),
           };
         });
-        return { ...seen, lazyPending: [...lazyPending].sort(), violations };
+        return { ...seen, lazyPending, violations };
       } finally {
         await context.close();
       }
@@ -675,7 +666,6 @@ describe.skipIf(executablePath === undefined)(
           expect(has(rule.text, "not stated"), rule.id).toBe(false);
         }
       },
-      180000,
     );
 
     // capsule-viewer#968: a case body is built only when the case comes near
@@ -725,7 +715,6 @@ describe.skipIf(executablePath === undefined)(
         // The obligations block keeps its own withheld sentence, once a rule.
         expectWithheldObligations(seen, rules);
       },
-      180000,
     );
 
     it("an EU AI Act month page sealed --payloads none says once, in each spot check and obligation rule, that the reports are withheld", async () => {
@@ -751,7 +740,7 @@ describe.skipIf(executablePath === undefined)(
       const seen = await openSpotChecks(bundle, { caseDays });
       expectWithheldSpots(seen, cases);
       expectWithheldObligations(seen, rules);
-    }, 180000);
+    });
 
     it("a --payloads selected page keeps each nested case's conversation in its spot check; its header-only case says the contents are withheld (#940)", async () => {
       const { bundle, options, cases } = await nested({ cases: 2 });
@@ -771,7 +760,7 @@ describe.skipIf(executablePath === undefined)(
         expect(times(spot.happened, WITHHELD_CHAT)).toBe(1);
         expect(times(spot.card, UNSTATED_CHAT)).toBe(0);
       }
-    }, 180000);
+    });
 
     it("a case whose case record cannot be confirmed as its own keeps the unstated note in its spot check (#940)", async () => {
       const { bundle, options, cases } = await nested(
@@ -794,15 +783,15 @@ describe.skipIf(executablePath === undefined)(
       }
       for (const spot of of(cases[1]!))
         expect(times(spot.happened, WITHHELD_CHAT)).toBe(1);
-    }, 180000);
+    });
 
     it("a --payloads selected page draws each cited case's own transcript from its nested bundle, tied to that case", async () => {
       const { bundle, options, cases } = await nested({ cases: 2 });
-      const seen = await openDeep(bundle, options, cases.slice(0, 3));
+      const seen = await openDeep(bundle, options);
       expect(seen.violations).toEqual([]);
       // Citing the nested reports and conversations leaves no link without a target.
       const plain = await nested({ cases: 0 });
-      const before = await openDeep(plain.bundle, plain.options, []);
+      const before = await openDeep(plain.bundle, plain.options);
       expect(seen.deadLinks).toEqual(before.deadLinks);
       // The page names a nested record by its own id, never by its lookup key.
       console.log(
@@ -833,7 +822,7 @@ describe.skipIf(executablePath === undefined)(
       expect(
         has(seen.proofs[cases[2]!], "(its contents are withheld in this copy)"),
       ).toBe(true);
-    }, 90000);
+    });
 
     it("tells a pin read from a report apart from the one the producer states on the claim", async () => {
       const { bundle, options } = await nested({ cases: 2 });
@@ -847,14 +836,14 @@ describe.skipIf(executablePath === undefined)(
       expect(before.text).toMatch(
         /450 of these are the pin the Result's producer states on its claim/u,
       );
-    }, 90000);
+    });
 
     it("a --payloads none page says the text is withheld, even when the bundle carries it", async () => {
       const { bundle, options, cases } = await nested({
         cases: 2,
         payloads: "none",
       });
-      const seen = await openDeep(bundle, options, cases.slice(0, 3));
+      const seen = await openDeep(bundle, options);
       expect(has(seen.text, said(cases[0]!))).toBe(false);
       expect(
         has(seen.text, "The text of this conversation is not in this copy."),
@@ -874,7 +863,7 @@ describe.skipIf(executablePath === undefined)(
         { cases: 2, payloads: "none" },
         () => "2025-07-01T10:18:07.23796Z",
       );
-      const seen = await openDeep(bundle, options, cases.slice(0, 3));
+      const seen = await openDeep(bundle, options);
       // Header, date note and each day row: the day, never "unknown".
       // The day each case was judged and sealed under is said per day
       // ("judged ..."); "Report sealed" is the Result's own seal (#834).
@@ -907,7 +896,7 @@ describe.skipIf(executablePath === undefined)(
       );
       // The text stays withheld: the guard of #791 holds.
       expect(has(seen.text, said(cases[0]!))).toBe(false);
-    }, 90000);
+    });
 
     it("each --payloads none case names its own case record and its own day, never another case's", async () => {
       const days = ["2025-07-01", "2025-07-02", "2025-07-03"];
@@ -920,7 +909,7 @@ describe.skipIf(executablePath === undefined)(
           return i < 3 ? `${days[i]!}T08:00:00Z` : undefined;
         },
       );
-      const seen = await openDeep(bundle, options, cases.slice(0, 3));
+      const seen = await openDeep(bundle, options);
       for (const [i, c] of cases.slice(0, 3).entries()) {
         const own = ids[caseBundleId(c)]!;
         expect(has(seen.proofs[c], own)).toBe(true);
@@ -936,7 +925,7 @@ describe.skipIf(executablePath === undefined)(
           expect(has(seen.proofs[c], days[j]!)).toBe(false);
         }
       }
-    }, 90000);
+    });
 
     it("a case record whose header names another case is not this case's: the row stays not stated", async () => {
       const { bundle, options, cases } = await nested(
@@ -950,7 +939,7 @@ describe.skipIf(executablePath === undefined)(
           (header.statement as Obj).case = second;
         },
       );
-      const seen = await openDeep(bundle, options, cases.slice(0, 2));
+      const seen = await openDeep(bundle, options);
       expect(has(seen.proofs[cases[0]!], "not stated by the reports")).toBe(
         true,
       );
@@ -960,34 +949,34 @@ describe.skipIf(executablePath === undefined)(
       expect(
         has(seen.proofs[cases[1]!], "(its contents are withheld in this copy)"),
       ).toBe(true);
-    }, 90000);
+    });
 
     it("a --payloads none case record with no commit time keeps the sealed day unknown, never a day invented", async () => {
       const { bundle, options, cases } = await nested({
         cases: 0,
         payloads: "none",
       });
-      const seen = await openDeep(bundle, options, cases.slice(0, 1));
+      const seen = await openDeep(bundle, options);
       expect(has(seen.text, "the day the case record was sealed")).toBe(false);
       expect(has(seen.text, "judged unknown")).toBe(true);
       expect(
         has(seen.proofs[cases[0]!], "(its contents are withheld in this copy)"),
       ).toBe(true);
-    }, 90000);
+    });
 
     it("a --payloads selected case keeps the day its own reports state, whatever its case record's commit time", async () => {
       const { bundle, options, cases } = await nested(
         { cases: 2 },
         () => "2025-07-01T10:18:07Z",
       );
-      const seen = await openDeep(bundle, options, cases.slice(0, 2));
+      const seen = await openDeep(bundle, options);
       for (const c of cases.slice(0, 2)) {
         expect(has(seen.proofs[c], "the day the case record was sealed")).toBe(
           false,
         );
         expect(has(seen.proofs[c], "(holds the transcript)")).toBe(true);
       }
-    }, 90000);
+    });
 
     it.each<[CaseFault]>([
       ["commitment"],
@@ -1006,7 +995,7 @@ describe.skipIf(executablePath === undefined)(
           cases: 2,
           fault: (i) => (i === 0 ? fault : undefined),
         });
-        const seen = await openDeep(bundle, options, cases.slice(0, 3));
+        const seen = await openDeep(bundle, options);
         const [bad, good] = [cases[0]!, cases[1]!];
         expect(has(seen.text, said(bad))).toBe(false);
         expect(has(seen.conversation[bad], said(good))).toBe(false);
@@ -1015,7 +1004,6 @@ describe.skipIf(executablePath === undefined)(
         // The honest neighbour is unaffected.
         expect(has(seen.conversation[good], said(good))).toBe(true);
       },
-      90000,
     );
 
     it("a criterion with two matching reports is left as it was, never one of them picked", async () => {
@@ -1023,7 +1011,7 @@ describe.skipIf(executablePath === undefined)(
         cases: 1,
         fault: () => "duplicate",
       });
-      const seen = await openDeep(bundle, options, cases.slice(0, 1));
+      const seen = await openDeep(bundle, options);
       const reasons = (req: string): string =>
         `the reasons of ${cases[0]!} for ${req}`;
       expect(
@@ -1034,14 +1022,14 @@ describe.skipIf(executablePath === undefined)(
       expect(
         has(seen.text, reasons("policy_compliance.within_fare_rules")),
       ).toBe(true);
-    }, 90000);
+    });
 
     it("a conversation record that is another case's is refused: its reports are read, its text is not shown", async () => {
       const { bundle, options, cases } = await nested({
         cases: 2,
         fault: (i) => (i === 0 ? "wrong-conversation" : undefined),
       });
-      const seen = await openDeep(bundle, options, cases.slice(0, 3));
+      const seen = await openDeep(bundle, options);
       const [bad, other] = [cases[0]!, cases[1]!];
       expect(has(seen.conversation[bad], said(other))).toBe(false);
       expect(has(seen.conversation[bad], said(bad))).toBe(false);
@@ -1053,11 +1041,11 @@ describe.skipIf(executablePath === undefined)(
       ).toBe(true);
       expect(has(seen.proofs[bad], "Transcript record")).toBe(false);
       expect(has(seen.proofs[bad], "(holds the transcript)")).toBe(false);
-    }, 90000);
+    });
 
     it("says a case's pin is the producer's when no report of that case states it, and reads it from the report when one does", async () => {
       const { bundle, options, cases } = await nested({ cases: 2 });
-      const seen = await openDeep(bundle, options, cases.slice(0, 3));
+      const seen = await openDeep(bundle, options);
       const producer =
         "stated by the Result's producer on this conversation's claims";
       // Case 3 has no nested bundle: its claims carry only the producer's pin.
@@ -1065,7 +1053,7 @@ describe.skipIf(executablePath === undefined)(
       // Cases 1 and 2 read their pin from their reports.
       for (const c of cases.slice(0, 2))
         expect(has(seen.proofs[c], producer)).toBe(false);
-    }, 90000);
+    });
 
     it("a report.sh Result (claims citing disclosed reports) is drawn as before: its reports' day, no case-set period", async () => {
       const source = JSON.parse(
