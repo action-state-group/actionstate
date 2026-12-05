@@ -20,6 +20,7 @@
 
 import {
   bundleVerified,
+  classifyCountersignatures,
   declaredProducerKeys,
   jcs,
   sha256Hex,
@@ -158,6 +159,45 @@ export function countersignedStamps(
       ...(kind === "resolved" && typeof at === "string" ? { at } : {}),
     };
   });
+}
+
+/** The provider receipt module's id (#832): its trust section reads the context providerReceiptContext gives. */
+export const PROVIDER_RECEIPT = "capsuleviewer.receipt.provider/v0";
+
+/**
+ * Each countersignature as this page classifies it: the declared producer
+ * key and the context's countersigners, the classification the page's
+ * banner and its own check list use. The provider receipt reads the same
+ * one (#832), so the page never gives one countersignature two kinds.
+ */
+export function pageCountersignatureStamps(
+  context: VerifiedBundleContext,
+): ReturnType<typeof classifyCountersignatures> {
+  return classifyCountersignatures(
+    context.countersignatures.map((entry) => entry.value),
+    context.verification.bundleDigest,
+    declaredProducerKeys(context.bundle),
+    context.countersigners,
+  );
+}
+
+/**
+ * The provider receipt's context (#832): the page's own classification of
+ * each countersignature (pageCountersignatureStamps), as `countersigned`,
+ * since AAC's own entries are always "unverified". Every entry point that
+ * builds a provider receipt's model uses this one copy; every other module
+ * keeps the context the page resolved with.
+ */
+export async function providerReceiptContext(
+  context: VerifiedBundleContext,
+  stamps?: Awaited<ReturnType<typeof classifyCountersignatures>>,
+): Promise<VerifiedBundleContext> {
+  return {
+    ...context,
+    countersigned: countersignedStamps(
+      stamps ?? (await pageCountersignatureStamps(context)),
+    ),
+  } as VerifiedBundleContext;
 }
 
 /** One of capsulectl's bundle checks, as its report states it. */

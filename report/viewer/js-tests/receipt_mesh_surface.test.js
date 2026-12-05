@@ -21,6 +21,14 @@ const UPDATE = process.env.UPDATE_GOLDENS === "1";
 const chromePath = findChrome();
 const WIDTHS = [393, 1440];
 
+// AAC's strict result for mesh-provider-selected in the page's runtime (ts/test/receipt-provider-trust.test.ts holds it equal).
+const PROVIDER_STRICT = {
+  verdict: "VALID",
+  kindOk: true,
+  claims: [["records", "pass"], ["signatures", "pass"], ["graph_closure", "pass"], ["checkpoint", "pass"], ["interval_coverage", "withheld"], ["per_record_membership", "pass"]].map(([name, status]) => ({ name, status })),
+  witnesses: { status: "withheld", findings: ["witness_receipt_absent"], receipts: [] },
+};
+
 const PAGES = [
   { name: "provider", kind: "provider", fixture: "mesh-provider-selected" },
   { name: "payer", kind: "unilateral", fixture: "mesh-payer-selected" },
@@ -29,7 +37,16 @@ const PAGES = [
 async function draw(page) {
   const c = receiptGolden().cases.find((x) => x.name === page.fixture && x.audience === "keep");
   const lib = loadScript(page.kind);
-  const { context, env } = caseInputs(c);
+  const inputs = caseInputs(c);
+  // The provider page draws its trust section from the page's own strict check (#832), which the twin's inputs do not
+  // carry: this is what the page's runtime returns for this fixture, pinned by ts/test/receipt-provider-trust.test.ts.
+  // The twin's inputs are keyed by their context object, so the copy with the strict result reads them through it.
+  const provider = page.kind === "provider";
+  const context = provider ? { ...inputs.context, strict: PROVIDER_STRICT } : inputs.context;
+  const back = (ctx) => (ctx === context ? inputs.context : ctx);
+  const env = provider
+    ? { ...inputs.env, verification: (ctx) => inputs.env.verification(back(ctx)), assurance: (ctx) => inputs.env.assurance(back(ctx)) }
+    : inputs.env;
   const module = lib.api.createModule(page.kind, env);
   expect(await module.canRender(context)).toBe(true);
   const model = await module.buildModel(context);

@@ -206,7 +206,12 @@ describe("the receipt export (#383)", () => {
       expect(text).toContain(
         "This is this node's own record of its half of the exchange. It is not a joint record: the other party keeps its own.",
       );
-      expect(text).not.toMatch(/countersign/i);
+      // The trust section (#832) says the file carries none, the fact line Sherlock2 ruled ("No countersignature",
+      // u332-1); nothing else on the page speaks of a countersignature.
+      expect(text.match(/countersign[a-z]*/gi)).toEqual(["countersignature"]);
+      expect(
+        shared.querySelector('[data-trust-fact="countersigned"]')?.textContent,
+      ).toBe("No countersignature");
       expect(shared.querySelector("h2")).toBeNull();
     },
   );

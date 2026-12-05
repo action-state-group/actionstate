@@ -27,6 +27,8 @@ import {
 import { dealStandaloneReport } from "./deal-standalone-report.js";
 import { paymentPreimageCheck } from "./payment-preimage.js";
 import {
+  PROVIDER_RECEIPT,
+  providerReceiptContext,
   verifierReportReading,
   withVerifierReport,
 } from "./verifier-report.js";
@@ -258,7 +260,12 @@ async function resolved(
   // The registry's canRender built the model once already; building it again
   // costs a second pass over a two-sided receipt's carried copies, which the
   // modules' contract (canRender, then buildModel) asks for.
-  const model = await resolution.module.buildModel(checked.context);
+  // The provider receipt's model reads the page's own countersignature classification (#832), as on a page.
+  const model = await resolution.module.buildModel(
+    resolution.module.manifest.id === PROVIDER_RECEIPT
+      ? await providerReceiptContext(checked.context)
+      : checked.context,
+  );
   return { ...checked, module: resolution.module, model };
 }
 

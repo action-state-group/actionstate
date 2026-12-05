@@ -229,6 +229,21 @@ body.cv-kit { margin: 0; }
 [data-receipt-module] .cv-receipt-word { overflow-wrap: normal; }
 
 /*
+ * The reported mark ◐ and the not-checked mark ○ (capsule-viewer#1026, #832).
+ * A sans face that carries its own ◐ draws it as a thin sliver (Liberation Sans,
+ * the pinned visual image's and many Linux readers' sans), so no fallback ever
+ * reaches a face that draws it whole. These two code points alone are drawn
+ * from a symbol face the reader's system has, in this order; every other
+ * character keeps the page's own font. local() loads nothing over the network.
+ */
+@font-face {
+  font-family: "cv-rcpt-marks";
+  src: local("Apple Symbols"), local("Segoe UI Symbol"), local("DejaVu Sans"), local("FreeSerif");
+  unicode-range: U+25CB, U+25D0;
+}
+[data-receipt-module] { font-family: "cv-rcpt-marks", var(--cv-font-sans); }
+
+/*
  * The v1 receipt's top surface (#382, Steven's design): a header, a hero card
  * with the seal and three cards, the stamps, then the steps beside the proof
  * panel. One column under 720px, so a phone shows the proof panel and a step's
@@ -480,11 +495,12 @@ body.cv-kit { margin: 0; }
   [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__drawer { padding-left: 2.75rem; }
 }
 
-/* Checks (#713 step 5): the passed rows fold into one row that opens to them; the rows that did not pass stay rows. */
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-proof__fold { border-top: 1px solid var(--cv-color-border); padding-top: 0.5rem; }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-proof--folded { margin-top: 0.5rem; padding-left: 1.75rem; }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-proof__head { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 0.5rem; }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-proof__fold > details > summary { grid-template-columns: minmax(0, 1fr) auto; }
+/* Checks (#713 step 5): the passed rows fold into one row that opens to them; the rows that did not pass stay rows. The provider receipt's trust
+   section draws the same rows (#832). */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-proof__fold, [data-receipt-module="capsuleviewer.receipt.provider/v0"] .cv-rcpt-proof__fold { border-top: 1px solid var(--cv-color-border); padding-top: 0.5rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-proof--folded, [data-receipt-module="capsuleviewer.receipt.provider/v0"] .cv-rcpt-proof--folded { margin-top: 0.5rem; padding-left: 1.75rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-proof__head, [data-receipt-module="capsuleviewer.receipt.provider/v0"] .cv-rcpt-proof__head { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: 0.5rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-proof__fold > details > summary, [data-receipt-module="capsuleviewer.receipt.provider/v0"] .cv-rcpt-proof__fold > details > summary { grid-template-columns: minmax(0, 1fr) auto; }
 
 /* No paper band behind the cards, and the header block inset like a card (#873). The receipt root used to paint --cv-color-paper, which covered only the
    module: a band that started under the verification pill the outer page draws and stopped above the pill it draws after, while the page around it kept

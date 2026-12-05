@@ -212,6 +212,9 @@ export const VIEWER_LINES = ['[data-rung="settlement"]', '[data-rung="counterpar
  * fixture: js-tests/receipt_recheck.test.js holds the block itself.
  */
 export const RECHECK_FIELD = "proof_file";
+/** The provider receipt's trust section (capsule-viewer#832): the viewer's own, which the twin never draws; its model field and its section. */
+export const TRUST_FIELD = "trust";
+export const TRUST_SECTION = '[data-surface="trust"]';
 export const RECHECK_LINE = '[data-surface="check"]';
 
 /**
@@ -224,6 +227,13 @@ export function withoutViewerFields(model) {
     delete out[field];
     if (out.receipt && typeof out.receipt === "object") delete out.receipt[field];
   }
+  return out;
+}
+
+/** The provider model without its trust list too (#832): the twin's provider has none; other kinds keep the field compared. */
+export function withoutProviderTrust(model) {
+  const out = withoutViewerFields(model);
+  delete out[TRUST_FIELD];
   return out;
 }
 /**

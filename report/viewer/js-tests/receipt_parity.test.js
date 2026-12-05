@@ -23,7 +23,7 @@
 // Run with RECEIPT_SCRIPT_DIR=<dir holding mutated receipt_*.js> to see it
 // fail on a mutant.
 import { beforeAll, describe, expect, it } from "vitest";
-import { canon, caseInputs, canonHtml, canonNodes, KINDS, levelNodes, loadScript, packAddsOnly, receiptGolden, renderInto, refusedCases, withAddedWords, withCurrentPack, VIEWER_FIELDS, withoutAmountCard, withoutSources, withoutViewerFields, withoutViewerLines } from "./receiptScripts.js";
+import { canon, caseInputs, canonHtml, canonNodes, KINDS, levelNodes, loadScript, packAddsOnly, receiptGolden, renderInto, refusedCases, withAddedWords, withCurrentPack, VIEWER_FIELDS, withoutAmountCard, withoutSources, withoutViewerFields, withoutViewerLines, TRUST_SECTION, withoutProviderTrust } from "./receiptScripts.js";
 // The receipt wording pack id, Go and Python alike (evidencebook#956, #439): never one named "example".
 const PACK_ID = "capsuleviewer.receipt.wording.en/v1";
 
@@ -283,11 +283,24 @@ describe("receipt scripts vs the Python modules (the oracle)", () => {
       const model = await module.buildModel(context);
       // The re-check block (#531) is the viewer's own: the model's proof_file and L1's one check block, which
       // the twin never draws; both are held apart here and by js-tests/receipt_recheck.test.js.
-      expect(withoutViewerFields(model), c.name).toEqual(py.model);
+      expect(withoutProviderTrust(model), c.name).toEqual(py.model);
       const host = renderInto(lib, module, model, "L2");
       const [l0, l1, l2] = levelNodes(host);
       expect(withoutViewerLines([l1])[0].childNodes.length, c.name).toBe(0);
       expect(l2.childNodes.length, c.name).toBe(0);
+      // The trust section (#832) is the viewer's own: held apart from the twin's page and asserted here directly. Under the
+      // twin's inputs the page's strict check gave no claims, so its signature rows say "not checked here", never passed.
+      const trust = l0.querySelector(TRUST_SECTION);
+      expect(trust, c.name).not.toBeNull();
+      const state = (key) => trust.querySelector(`[data-trust-row="${key}"]`)?.getAttribute("data-check-state") ?? null;
+      expect([state("producer_signatures"), state("checkpoint")], c.name).toEqual(["not_checked", "not_checked"]);
+      expect(state("exchange"), c.name).toBe("reported");
+      expect(state("payments"), c.name).toBe(model.payments.length ? "reported" : null);
+      // No witness entry and no countersignature: facts, not rows (u689).
+      expect([state("witnesses"), state("countersigned")], c.name).toEqual([null, null]);
+      expect(trust.querySelectorAll("[data-trust-fact]").length, c.name).toBe(2);
+      expect(trust.querySelectorAll('[data-check-state="passed"][data-by="producer"]').length, c.name).toBe(0);
+      trust.remove();
       const [title, ...page] = [...l0.children];
       // The owner's title: a failed or dispatched exchange was not served (#465).
       expect(canon(title)).toBe(

@@ -448,12 +448,15 @@ stylesheet each script inserts once at render).
   or added, and the provider's receipt with its records edited (#390), through both
   (`tests/receipt_oracle.py` prints the Python side): the same
   `canRender`, the same model field for field, and the same render at L0, L1 and L2 (both
-  parsed and serialised one canonical way). `js-tests/receipt_module_slot.test.js` also
+  parsed and serialised one canonical way), apart from the viewer's own additions the twin
+  never had: the re-check block, and the provider receipt's trust list and section (#832). `js-tests/receipt_module_slot.test.js` also
   holds the receipt goldens' pages to the same pixels in headless Chromium, and renders the
   copies capsulectl (capsule-cli main) cut.
 - **What the page's runtime does not hand a module:** the page's audience (a copy is shown
-  as the audience its own sealed report names, never relabelled), a witness result (the
-  page's verifier reports none, and the witness line says so) and a composition's carried
+  as the audience its own sealed report names, never relabelled), a witness result in the
+  module env (the page's verifier reports none, and the witness line says so; only the
+  provider receipt's trust section reads the page's own strict witness check from the
+  context, and the page's classification of each countersignature, #832) and a composition's carried
   copies as contexts of their own (the bilateral script asks the page's runtime to verify
   each carried copy).
 - **Selection beside capsulectl's deal view.** agent-action-capsule's registry never

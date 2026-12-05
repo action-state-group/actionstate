@@ -294,13 +294,17 @@ func TestProviderWordsNeverCallTheOtherPartyACountersigner(t *testing.T) {
 	require.NoError(t, json.Unmarshal(b, &pack))
 	seen := 0
 	for key, words := range pack.Entries {
-		if !strings.HasPrefix(key, "provider.") {
+		// The trust section (#832) says whether the file carries a countersignature at all, in
+		// Sherlock2's words (u332-1); it never names the other party as one.
+		if !strings.HasPrefix(key, "provider.") || strings.HasPrefix(key, "provider.trust.") {
 			continue
 		}
 		seen++
 		assert.NotContains(t, strings.ToLower(words), "countersign", key)
 	}
 	assert.Positive(t, seen, "the pack has provider.* words")
+	assert.Equal(t, "No countersignature", pack.Entries["provider.trust.fact.no_countersignature"])
+	assert.Equal(t, "This file carries a countersignature this page could not check.", pack.Entries["provider.trust.row.countersigned.carried"])
 	assert.Equal(t,
 		"This is this node's own record of its half of the exchange. It is not a joint record: the other party keeps its own.",
 		pack.Entries["provider.own_half"])
@@ -341,7 +345,8 @@ func TestProviderNotServedWords(t *testing.T) {
 		if class, ok := strings.CutPrefix(key, "provider.reason."); ok {
 			reasons[class] = words
 		}
-		if strings.HasPrefix(key, "provider.") && key != "provider.status.failed_reason" && key != "provider.status.failed_reason_unpaid" && key != "provider.received_count" && key != "provider.check.download.command" {
+		// The trust section's (#832) placeholders are a count, a key or a witness address.
+		if strings.HasPrefix(key, "provider.") && !strings.HasPrefix(key, "provider.trust.") && key != "provider.status.failed_reason" && key != "provider.status.failed_reason_unpaid" && key != "provider.received_count" && key != "provider.check.download.command" {
 			assert.NotContains(t, words, "{", key)
 		}
 	}
