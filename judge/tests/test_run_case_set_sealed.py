@@ -12,6 +12,7 @@ calibration claim with the summary and the one paired rating, whose label differ
         python3 -m unittest tests.test_run_case_set_sealed
 """
 import base64
+import hashlib
 import json
 import os
 import pathlib
@@ -46,9 +47,11 @@ def _has_jevals():
     return importlib.util.find_spec("jevals") is not None
 
 
-@unittest.skipUnless(_book_capsulectl() and _has_jevals(),
-                     "set CAPSULECTL and CAPSULECTL_PLUGIN_ROOTS (a capsulectl-book plugin), with jevals installed")
-class RegradesSealed(unittest.TestCase):
+class _Shelf(unittest.TestCase):
+    """A profile whose shelf holds the tau2 conversations of TASKS as case books, replayed one a day from
+    3 November 2025, as demo/quickstart/RUNBOOK.md steps 6 and 7 put them."""
+    TASKS = "0,1"
+
     def setUp(self):
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="regrades-sealed-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
@@ -67,7 +70,7 @@ class RegradesSealed(unittest.TestCase):
                 "--checkpoint-signing-key-file", "checkpoint.seed", "--checkpoint-trusted-key", keys["checkpoint"])
         self.sh(self.ctl, "store", "init", "--profile", "t")
         reader = str(ROOT / "demo" / "quickstart" / "tau2_reader.py")
-        self.sh(sys.executable, reader, "rows", "--results", str(RESULTS), "--tasks", "0,1", "--no-handoff",
+        self.sh(sys.executable, reader, "rows", "--results", str(RESULTS), "--tasks", self.TASKS, "--no-handoff",
                 "--replay-from", "2025-11-03", "--out", "tau2")
         (self.tmp / "tau2" / "pass.json").write_text(self.sh(
             self.ctl, "book", "backfill", "run", "--profile", "t", "--case-books", "--source", "tau2/rows.jsonl"))
@@ -84,6 +87,23 @@ class RegradesSealed(unittest.TestCase):
     def json(self, *argv):
         return json.loads(self.sh(*argv))
 
+    def page_text(self, page):
+        """The page as headless Chrome draws it (the viewer draws the calendar in the browser), as
+        tests/quickstart_guide.sh reads it."""
+        chrome = next((c for c in (os.environ.get("CHROME"), "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                                   "google-chrome", "chromium", "chrome") if c and shutil.which(c)), None)
+        self.assertIsNotNone(chrome, "page text: NOT RUN (no Chrome; set CHROME), so this is not a pass")
+        dom = subprocess.run([chrome, "--headless=new", "--use-mock-keychain", "--password-store=basic",
+                              f"--user-data-dir={self.tmp / 'chrome'}", "--disable-gpu", "--window-size=1280,2400",
+                              "--virtual-time-budget=60000", "--dump-dom", f"file://{self.tmp / page}"],
+                             capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=300).stdout
+        body = dom[dom.find("<body"):]
+        return re.sub(r"<script.*?</script>", "", body, flags=re.S)
+
+
+@unittest.skipUnless(_book_capsulectl() and _has_jevals(),
+                     "set CAPSULECTL and CAPSULECTL_PLUGIN_ROOTS (a capsulectl-book plugin), with jevals installed")
+class RegradesSealed(_Shelf):
     def run_eu(self, out, period=("2025-11-03", "2025-11-09"), ctl=None):
         log = self.json(sys.executable, str(ROOT / "scripts" / "run_case_set.py"), "--profile", "t", "--spec", str(EU),
                         "--capsulectl", ctl or self.ctl, "--date", "2026-12-03", "--generated-at", "2026-12-03T00:00:00Z",
@@ -171,19 +191,6 @@ class RegradesSealed(unittest.TestCase):
             entries += page["entries"]
             after = page["next_after"]
 
-    def page_text(self, page):
-        """The page as headless Chrome draws it (the viewer draws the calendar in the browser), as
-        tests/quickstart_guide.sh reads it."""
-        chrome = next((c for c in (os.environ.get("CHROME"), "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-                                   "google-chrome", "chromium", "chrome") if c and shutil.which(c)), None)
-        self.assertIsNotNone(chrome, "page text: NOT RUN (no Chrome; set CHROME), so this is not a pass")
-        dom = subprocess.run([chrome, "--headless=new", "--use-mock-keychain", "--password-store=basic",
-                              f"--user-data-dir={self.tmp / 'chrome'}", "--disable-gpu", "--window-size=1280,2400",
-                              "--virtual-time-budget=60000", "--dump-dom", f"file://{self.tmp / page}"],
-                             capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=300).stdout
-        body = dom[dom.find("<body"):]
-        return re.sub(r"<script.*?</script>", "", body, flags=re.S)
-
     def test_the_calendar_counts_the_regrades_of_its_window(self):
         """#862: a re-grade on a day with a run is `◆ 1` in that day's cell, one on a day with none is counted as
         unplaced, one outside the window and one whose label is neither met nor not_met get no row, the EU
@@ -253,6 +260,163 @@ exec "{self.ctl}" "$@"
         text = self.page_text("third/report.html")
         self.assertIn('data-view="calendar"', text)
         self.assertNotIn("data-adjudications", text, "this calendar selects no re-grade row")
+
+
+FIXTURE = ROOT / "tests" / "fixtures" / "informational-pack"
+INFORMATIONAL = "courtesy.courteous_tone"
+CASE_A, CASE_B, CASE_C = (f"tau2:airline:task-{n}:trial-0" for n in range(3))
+
+
+class _InformationalPack(_Shelf):
+    """capsule-viewer#1044 end to end: the fixture pack (tests/fixtures/informational-pack) judged by its table
+    judge over three conversations and reported through scripts/report.sh (its case-shelf path, so through
+    scripts/run_case_set.py too) with a real capsulectl, at two versions: 0.1.0 with one rule marked
+    informational, 0.2.0 without it. Case A meets both must-have rules and not the informational one, case B
+    misses a must-have rule, and case C has only the informational rule apply. The pack compiles under the
+    airline-support-outcomes id in a temporary copy of the repository, with its contracts published there,
+    so the airline calendar declaration draws its calendar; nothing is written under this repository."""
+    TASKS = "0,1,2"
+
+    def setUp(self):
+        super().setUp()
+        self.repo = self.tmp / "repo"
+        shutil.copytree(ROOT / "scripts", self.repo / "scripts")
+        (self.repo / "airline-data").mkdir()
+        for name in ("policy.md", "db.json"):  # run_daily.py DEFAULT_REFERENCE_FILES
+            shutil.copy(ROOT / "airline-data" / name, self.repo / "airline-data" / name)
+        source = (FIXTURE / "pack-source.yaml").read_text()
+        versions = {"0.1.0": source,
+                    "0.2.0": source[:source.index("  - id: courtesy")] + source[source.index("\njudge:") + 1:]}
+        self.assertNotIn("courteous_tone", versions["0.2.0"])
+        self.specs = {}
+        for version, text in versions.items():
+            src = self.tmp / f"pack-{version}.yaml"
+            src.write_text(text.replace('pack_version: "0.1.0"', f'pack_version: "{version}"'))
+            out = self.repo / "packs" / f"fixture-{version}" / "compiled"
+            self.sh(sys.executable, str(self.repo / "scripts" / "pack_compile.py"), "compile", str(src), "--out", str(out))
+            self.sh(sys.executable, str(self.repo / "scripts" / "evidence_contract.py"), "publish", str(src))
+            self.specs[version] = out / "compiled.json"
+
+    def contract(self, version):
+        return self.repo / "contracts" / "airline-support-outcomes" / f"{version}.json"
+
+    def report(self, version):
+        """report.sh --seal over November 2025 at `version`: (run_case_set.py's run.json, its work folder, page)."""
+        page = self.tmp / f"page-{version}.html"
+        self.sh("bash", str(self.repo / "scripts" / "report.sh"), "--spec", str(self.specs[version]), "--profile", "t",
+                "--date", "2025-11-03", "--period", "month", "--out", str(page), "--work", str(self.tmp / f"work-{version}"),
+                "--capsulectl", self.ctl, "--judge-cmd", f"{sys.executable} {FIXTURE / 'judge.py'}", "--seal")
+        run = (self.tmp / f"work-{version}" / "last-run").resolve() / "case-set"
+        return json.loads((run / "run.json").read_text()), run / "work", page
+
+    @staticmethod
+    def calendar(work):
+        """[(case, verdict)] of the case rows the sealed calendar dataset selects (the bundle's dataset
+        statement lists them by seq; each row's own record carries its statement)."""
+        bundle = json.loads((work / "bundle-wired.json").read_text())
+        inputs = [d.get("agent_input") or {} for d in bundle["disclosures"].values()]
+        dataset = next(i["statement"]["rows"] for i in inputs if isinstance(i.get("statement"), dict)
+                       and isinstance(i["statement"].get("rows"), list))
+        seqs = {r["seq"] for r in dataset if r["record_type"] == "case"}
+        return sorted((i["statement"]["case"], i["statement"]["verdict"]) for i in inputs
+                      if i.get("record_type") == "case" and i.get("seq") in seqs)
+
+
+@unittest.skipUnless(_book_capsulectl() and _has_jevals(),
+                     "set CAPSULECTL and CAPSULECTL_PLUGIN_ROOTS (a capsulectl-book plugin), with jevals installed")
+class InformationalPackSealed(_InformationalPack):
+    @staticmethod
+    def disclosures(work):
+        """{digest: agent_input} of the run's sealed bundle."""
+        bundle = json.loads((work / "bundle-wired.json").read_text())
+        return {k: d.get("agent_input") or {} for k, d in bundle["disclosures"].items()}
+
+    def cited_by(self, text, work, case):
+        """The page's "Cited by" line under `case`'s case bundle record: the verdict of each rule that cites it."""
+        (digest,) = [k for k, i in self.disclosures(work).items() if i.get("record_type") == "case_bundle"
+                     and (i.get("statement") or {}).get("case") == f"urn:{case}"]
+        line = re.search(rf"{digest} · case_bundle · checkpointed Cited by: (.*?)(?= [0-9a-f]{{64}} · | Show |$)", text)
+        self.assertIsNotNone(line, f"no Cited by line under {case}'s record")
+        return line.group(1)
+
+    def seed_case_set_rows(self, work, version):
+        """Append this report's calendar rows as the case-set path wrote them before #1044: tagged by the contract_ref,
+        the case set's id and a digest of rows that count the informational rule (so case A read not met, and case C,
+        whose only applying rule is informational, met)."""
+        sys.path.insert(0, str(self.repo / "scripts"))
+        import calendar_rows
+        (set_id,) = [k for k, i in self.disclosures(work).items() if i.get("record_type") == "case_set"]
+        claims = json.loads((work / "result-sealed.json").read_text())["claims"]
+        rows = []
+        for day, case in (("2025-11-03", CASE_A), ("2025-11-04", CASE_B), ("2025-11-05", CASE_C)):
+            mine = [c for c in claims if c["id"].startswith(case + "::")]
+            rows += [(kind, f"{day}T00:00:00Z", st) for kind, _, st in calendar_rows.day_rows(day, {"claims": mine})]
+        self.assertEqual([st["verdict"] for kind, _, st in rows if kind == "case"], ["not_met", "not_met", "met"])
+        digest = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
+        tag = f"airline-support-outcomes@{version}+{set_id[:8]}{digest[:8]}"
+        for kind, at, st in rows:
+            extra = ["--judgment", st["judgment"]] if kind == "daily_run" else ["--case-id", st["case"], "--verdict", st["verdict"]]
+            appended = self.json(self.ctl, "book", "record", "append", kind.replace("_", "-"), "--at", at, *extra,
+                                 "--pack", tag, "--profile", "t")
+            self.assertFalse(appended.get("already_recorded"), "the older rows are new rows in the book")
+
+    def test_the_page_reads_the_published_contract_and_the_calendar_agrees_with_the_rollup(self):
+        texts, seeded = {}, False
+        # 0.1.0 twice: between the runs the book gets the rows the code before #1044 wrote for this case set, so the
+        # second run shows they, and the first run's own rows, never count a case twice. Then 0.2.0, without the rule.
+        for version in ("0.1.0", "0.1.0", "0.2.0"):
+            log, work, page = self.report(version)
+            digest = hashlib.sha256(self.contract(version).read_bytes()).hexdigest()
+            ref = f"airline-support-outcomes@{version}"
+            self.assertEqual(log["contract"], {"contract_ref": ref, "sha256": digest})
+            build = log["report_build"]
+            self.assertEqual((build["contract_ref"], build["contract_sha256"], build["verdict"]), (ref, digest, "VALID"),
+                             "capsulectl read the contract the run checked")
+            # Each case once, older rows left out, and the informational rule set aside as the rollup sets it.
+            self.assertEqual(self.calendar(work), [(CASE_A, "met"), (CASE_B, "not_met"), (CASE_C, "not_evaluable")], version)
+            claims = {c["id"]: c["verdict"] for c in json.loads((work / "result-sealed.json").read_text())["claims"]}
+            self.assertEqual(claims.get(f"{CASE_A}::{INFORMATIONAL}"), "not_met" if version == "0.1.0" else None)
+            text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", self.page_text(page)))
+            # Case A's own line on the page: its informational rule shown with its verdict, at 0.1.0 only.
+            cited = self.cited_by(text, work, CASE_A)
+            if version == "0.1.0":
+                self.assertIn("Courteous tone · not met: 1", cited)
+            else:
+                self.assertNotIn("Courteous tone", cited)
+            texts[version] = text
+            if not seeded:
+                self.seed_case_set_rows(work, version)
+                seeded = True
+        # The second 0.1.0 run seals a new case set (the first run's seal added its reports to the books), so the
+        # older rows' set prefix keeps them out here; rows of one set with other verdicts get another tag through
+        # their digest (RowsTag, tests/test_calendar_rows.py).
+        # The deciding figures of cases A and B are the same with and without the informational rule.
+        for version, text in texts.items():
+            self.assertIn("1 Resolved · of 3 conversations", text, version)
+            self.assertIn("1 Missed · of 3 conversations", text, version)
+        self.assertIn("3 informational evaluations are reported apart", texts["0.1.0"])
+        self.assertRegex(texts["0.1.0"], r"Courteous tone Informational Judged")
+        self.assertNotIn("Courteous tone", texts["0.2.0"])
+
+
+# Step B (capsule-viewer#1044, the viewer's build step) changes how the page reads case C, a conversation where
+# only an informational rule applied, and adds the calendar legend's sentence. These assertions hold only once
+# step B's page runtime reaches capsulectl; the step B lane sets INFORMATIONAL_PAGE_STEP_B=1, scopes the
+# informational-only wording to case C's own row once its page draws one (as cited_by scopes case A above), checks
+# them, and adds this class to the run_no_skip lists in .github/workflows/fast.yml and scripts/check.sh.
+@unittest.skipUnless(_book_capsulectl() and _has_jevals() and os.environ.get("INFORMATIONAL_PAGE_STEP_B") == "1",
+                     "step B of capsule-viewer#1044: set INFORMATIONAL_PAGE_STEP_B=1 with a capsulectl whose page "
+                     "runtime has it, besides CAPSULECTL and CAPSULECTL_PLUGIN_ROOTS")
+class InformationalPageStepB(_InformationalPack):
+    def test_a_case_with_only_informational_results_reads_as_such(self):
+        texts = {}
+        for version in ("0.1.0", "0.2.0"):
+            _, _, page = self.report(version)
+            texts[version] = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", self.page_text(page)))
+        self.assertIn("Only informational rules applied", texts["0.1.0"])
+        self.assertIn("Not evaluable also covers cases where only informational rules applied.", texts["0.1.0"])
+        self.assertIn("1 Nothing applied", texts["0.2.0"])
+        self.assertNotIn("Nothing applied", texts["0.1.0"])
 
 
 if __name__ == "__main__":

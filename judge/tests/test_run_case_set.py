@@ -206,6 +206,17 @@ if argv[:1] == ["verify"]:
 if verb == ["book", "report", "check"]:
     out({"page": "mismatch" if os.environ.get("CHECK_MISMATCH") else "match", "verification": "VALID"})
 if verb == ["book", "report", "build"]:
+    if "--help" in argv:
+        # capsulectl's flag list; one from before --contract (evidencebook report/contract.go) lists neither flag.
+        print("Flags:\n      --charts string\n" + ("" if st.get("no_contract_flag") else
+              "      --contract string   The compiled Evidence Contract v0 the Result cites\n"
+              "      --contract-digest string   Lowercase hex SHA-256 of the --contract file's bytes\n"))
+        sys.exit(0)
+    # Every build's flags, saved before any refusal below, so a retried build is seen too.
+    st["report_builds"] = st.get("report_builds", []) + [argv]
+    if "--contract" in argv:  # the bytes the build read, as the run removes its copy when it ends
+        st["contract_reads"] = st.get("contract_reads", []) + [open(argv[argv.index("--contract") + 1], "rb").read().hex()]
+    save()
     st["seal_flags"] = st.get("seal_flags", []) + ["--seal" in argv]
     if "--charts" in opts and os.environ.get("CHARTS_WINDOW_REFUSED"):
         sys.stderr.write("charts[0]: the filled view is refused: view-window-not-months: a calendar's window runs from a month's first day\n")
@@ -665,6 +676,76 @@ class CalendarRows(unittest.TestCase):
         self.assertEqual(self.load()["rows"], [])
 
 
+class ContractHandoff(ShelfFixture):
+    """capsule-viewer#1044: the page is built with the pack's published contract, checked before anything is
+    judged or sealed; a refusal writes nothing to the book."""
+    spec = AIRLINE
+
+    def builds(self):
+        return self.load().get("report_builds", [])
+
+    def assert_nothing_written(self, code, log):
+        self.assertEqual(code, 2, log)
+        self.assertIn("nothing was judged or sealed", log["evidence_unavailable"])
+        st = self.load()
+        self.assertEqual(self.calls(), 0, "no case was judged")
+        self.assertEqual((st["seal_args"], st["results"], st["rows"], self.builds()), ([], [], [], []))
+
+    def test_the_published_contract_and_its_file_digest_reach_every_build(self):
+        os.environ["CHARTS_WINDOW_REFUSED"] = "1"
+        self.addCleanup(os.environ.pop, "CHARTS_WINDOW_REFUSED", None)
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 0, log)
+        source = ROOT / "contracts" / "airline-support-outcomes" / "1.6.1.json"
+        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        self.assertEqual(log["contract"], {"contract_ref": "airline-support-outcomes@1.6.1", "sha256": digest})
+        builds = self.builds()
+        self.assertEqual(len(builds), 2, "the build without the calendar is the retry")
+        for argv in builds:
+            snapshot = pathlib.Path(argv[argv.index("--contract") + 1])
+            self.assertEqual(argv[argv.index("--contract-digest") + 1], digest)
+            self.assertTrue(snapshot.is_relative_to((self.dir / "run").resolve()), "a snapshot in the run directory")
+            self.assertFalse(snapshot.exists(), "the run removes its copy when it ends")
+        self.assertEqual(self.load()["contract_reads"], [source.read_bytes().hex()] * 2, "every build read the checked bytes")
+
+    def test_a_pack_with_no_published_contract_builds_untiered(self):
+        self.spec = SPEC
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 0, log)
+        self.assertEqual(log["contract"], "none (no contract is published for tau2-airline-outcomes/v1@1)")
+        self.assertFalse(any("--contract" in argv for argv in self.builds()))
+
+    def test_a_contract_whose_tiers_differ_from_the_pack_writes_nothing(self):
+        spec = json.loads(AIRLINE.read_text())
+        spec["clauses"][0]["requirement_tier"] = "informational"
+        self.spec = self.dir / "compiled.json"
+        self.spec.write_text(json.dumps(spec))
+        code, log = self.run_case_set("run")
+        self.assert_nothing_written(code, log)
+        self.assertIn(f"{spec['clauses'][0]['id']} (informational in the pack, must_have in the contract)",
+                      log["evidence_unavailable"])
+        self.assertIsNone(log["page_of_this_run"])
+
+    def test_a_capsulectl_without_contract_writes_nothing_for_a_pack_with_an_informational_rule(self):
+        self.spec = ROOT / "packs" / "eu-ai-act-obligations" / "compiled" / "compiled.json"
+        st = self.load()
+        st["no_contract_flag"] = True
+        self.save(st)
+        code, log = self.run_case_set("run")
+        self.assert_nothing_written(code, log)
+        self.assertIn("has no --contract, so the page would count", log["evidence_unavailable"])
+
+    def test_a_capsulectl_without_contract_builds_untiered_and_says_so_otherwise(self):
+        st = self.load()
+        st["no_contract_flag"] = True
+        self.save(st)
+        code, log = self.run_case_set("run")
+        self.assertEqual(code, 0, log)
+        self.assertFalse(any("--contract" in argv for argv in self.builds()))
+        self.assertIn("has no --contract; the page is built without airline-support-outcomes@1.6.1's tiers", self.stderr)
+        self.assertIn("has no --contract", log["contract"])
+
+
 NO_JUDGE = ROOT / "scripts" / "specs" / "tau2-airline-no-judge.yaml"
 
 
@@ -709,6 +790,10 @@ class NoJudgeSpec(unittest.TestCase):
         self.assertEqual(log["metrics"]["cancellation_count"], 2)
         self.assertEqual(log["metrics"]["total_refunded"], 201)
         self.assertEqual(len(st["results"]), 1)
+        # A report spec has no compiled contract: no handoff, no --contract (capsule-viewer#1044).
+        self.assertNotIn("contract", log)
+        self.assertTrue(st["report_builds"])
+        self.assertFalse(any("--contract" in argv or "--help" in argv for argv in st["report_builds"]))
         doc = st["results"][0]
         # every conversation was imported, so the Result reads backfill-only, its evidence the case_bundles
         for requirement in doc["coverage_report"]["requirements"]:

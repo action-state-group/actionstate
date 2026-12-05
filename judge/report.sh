@@ -132,6 +132,16 @@
 # a failed run leaves no page there. Anything else is printed verbatim and the
 # page stays in the run directory as report.html: a page that does not check is
 # never handed over.
+#
+# On the judged path the page is built with the pack's published Evidence Contract
+# (contracts/<id>/<version>.json for the compiled pack's contract_ref): `book report build
+# --contract <a snapshot of its bytes> --contract-digest <their SHA-256>`, so the page reads each
+# rule's tier as the rollup does, an informational rule shown with its verdict and never deciding
+# (capsule-viewer#1044). scripts/published_contracts.py handoff checks it before anything is judged
+# or sealed and refuses a contract whose requirements or tiers differ from the compiled pack, a pack
+# that marks a rule informational with none published, and a capsulectl whose build has no
+# --contract when the pack marks one; with none published (tau2-outcomes, tau2-airline-policy, everyday-rules), or
+# such a capsulectl and no informational rule (a notice says so), the page is built untiered.
 set -euo pipefail
 
 usage() {
@@ -149,7 +159,7 @@ EOF
 
 SPEC= PROFILE= DATE= TO= PERIOD= OUT= WORK= CAPSULECTL=capsulectl CARD= JUDGE_CMD= JUDGE_MODEL_ID= JUDGE_BACKEND=mock
 TITLE_OVERRIDE= ATTACH_ORIGINALS=0 SEAL=0 PERIOD_POLICY= NOW= WORDING= WORDING_DIGEST= RECEIPTS= RECEIPTS_GIVEN=0
-HOLDER_KEY= JUDGE_CMD_GIVEN=0
+HOLDER_KEY= JUDGE_CMD_GIVEN=0 CONTRACT_ARGS=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --spec) SPEC=$2; shift 2 ;;
@@ -362,6 +372,23 @@ except jev_judge.JudgeError as e:
         || fail "could not resolve the judge route for the sealed model id (its output above says why)"
     fi
   fi
+  # The pack's published contract (contracts/<id>/<version>.json for its contract_ref) goes to the page build
+  # with the SHA-256 of its bytes, so the page reads each rule's tier as the rollup does: an informational rule
+  # is shown with its verdict and never decides (capsule-viewer#1044). Checked here, before anything is judged
+  # or sealed: a contract that disagrees with the compiled pack, a pack that marks a rule informational with no
+  # contract published, or a capsulectl whose build has no --contract when the pack marks one, is refused. A
+  # pack with none published (tau2-outcomes, tau2-airline-policy, everyday-rules) builds untiered, as before. A case shelf's
+  # page is built by run_case_set.py, which checks the same again before it reads the shelf.
+  CONTRACT_JSON=$(python3 "$REPO/scripts/published_contracts.py" handoff --spec "$SPEC" --capsulectl "$CAPSULECTL" \
+    --snapshot-dir "$WORK") \
+    || { echo "report.sh: the page cannot be built with the pack's contract (above); nothing was judged" >&2; exit 2; }
+  # Each value read on its own, as a whole (a path may hold any character), and a failed read stops the run.
+  CONTRACT_FILE=$(jq -er 'if (.args | length) == 0 then "" else .args[1] end' <<<"$CONTRACT_JSON") \
+    || fail "could not read the contract handoff (above); nothing was judged"
+  CONTRACT_DIGEST=$(jq -er '.sha256 // ""' <<<"$CONTRACT_JSON") || fail "could not read the contract handoff; nothing was judged"
+  CONTRACT_NOTICE=$(jq -er '.notice // ""' <<<"$CONTRACT_JSON") || fail "could not read the contract handoff; nothing was judged"
+  if [[ -n "$CONTRACT_FILE" ]]; then CONTRACT_ARGS=(--contract "$CONTRACT_FILE" --contract-digest "$CONTRACT_DIGEST"); fi
+  if [[ -n "$CONTRACT_NOTICE" ]]; then echo "report.sh: $CONTRACT_NOTICE" >&2; fi
   # Which way the range is reported, settled before anything is judged or sealed, so a report that cannot be
   # built is refused before a judge is paid. A store that cannot be read stops here, never read as no shelf.
   CASE_BOOKS=$("$CAPSULECTL" book case list --profile "$PROFILE" | jq -e '.cases | if type == "array" then length else error("no cases array") end') \
@@ -614,7 +641,8 @@ step "capsulectl book report build: render $PAGE (--card $CARD${REPORT_EXTRA[@]+
 build_page() {
   "$CAPSULECTL" book report build --profile "$PROFILE" --bundle "$BUNDLE" --card "$CARD" \
     --presentation "$PRESENTATION_FILE" --out "$PAGE" ${REPORT_EXTRA[@]+"${REPORT_EXTRA[@]}"} \
-    ${WORDING_ARGS[@]+"${WORDING_ARGS[@]}"} ${RECEIPTS_ARGS[@]+"${RECEIPTS_ARGS[@]}"} "$@"
+    ${WORDING_ARGS[@]+"${WORDING_ARGS[@]}"} ${RECEIPTS_ARGS[@]+"${RECEIPTS_ARGS[@]}"} \
+    ${CONTRACT_ARGS[@]+"${CONTRACT_ARGS[@]}"} "$@"
 }
 if ! build_page ${CHARTS_ARGS[@]+"${CHARTS_ARGS[@]}"} 2>"$WORK/report-build.err" | tee "$WORK/report-build.json"; then
   cat "$WORK/report-build.err" >&2

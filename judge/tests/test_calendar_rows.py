@@ -1,10 +1,12 @@
 """scripts/calendar_rows.py: the rows a report's calendar reads and the plan that selects them (#747)."""
+import json
 import os
 import pathlib
 import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 import calendar_rows  # noqa: E402
@@ -42,6 +44,95 @@ class DayRows(unittest.TestCase):
 
     def test_a_day_with_no_claims_still_states_that_it_ran(self):
         self.assertEqual([r[0] for r in self.rows()], ["daily_run"])
+
+
+class InformationalClaims(unittest.TestCase):
+    """capsule-viewer#1044: a claim of a rule the pack marks informational is set aside, as the rollup sets it
+    aside (rollup.all_required_met), so the calendar agrees with the Result."""
+
+    def rows(self, claims, informational=frozenset({"info"})):
+        result = {"claims": [{"id": f"{case}::{req}", "requirement_ref": req, "verdict": v} for case, req, v in claims]}
+        return {r[2]["case"]: r[2]["verdict"] for r in calendar_rows.day_rows("2026-10-05", result, "met", informational)[1:]}
+
+    def test_an_informational_rule_not_met_leaves_the_case_met(self):
+        self.assertEqual(self.rows([("a", "must", "met"), ("a", "info", "not_met")]), {"a": "met"})
+
+    def test_a_must_have_miss_still_decides(self):
+        self.assertEqual(self.rows([("a", "must", "not_met"), ("a", "info", "met")]), {"a": "not_met"})
+
+    def test_a_case_with_only_informational_results_keeps_its_row_and_reads_not_evaluable(self):
+        self.assertEqual(self.rows([("a", "must", "out_of_scope"), ("a", "info", "met")]), {"a": "not_evaluable"})
+        self.assertEqual(self.rows([("a", "info", "not_met")]), {"a": "not_evaluable"})
+
+    def test_without_the_set_every_claim_decides_as_before(self):
+        self.assertEqual(self.rows([("a", "must", "met"), ("a", "info", "not_met")], frozenset()), {"a": "not_met"})
+
+    def test_a_claim_without_requirement_ref_is_read_by_its_id(self):
+        result = {"claims": [{"id": "a::must", "verdict": "met"}, {"id": "a::info", "verdict": "not_met"}]}
+        rows = calendar_rows.day_rows("2026-10-05", result, "met", frozenset({"info"}))
+        self.assertEqual(rows[1][2]["verdict"], "met")
+
+
+class RowsTag(unittest.TestCase):
+    def test_the_tag_is_the_ref_and_a_digest_of_the_rows_and_changes_with_them(self):
+        a = calendar_rows.day_rows("2026-10-05", result(x=["met"]))
+        b = calendar_rows.day_rows("2026-10-05", result(x=["not_met"]))
+        self.assertRegex(calendar_rows.rows_tag("p@1", a), r"^p@1\+[0-9a-f]{16}$")
+        self.assertEqual(calendar_rows.rows_tag("p@1", a), calendar_rows.rows_tag("p@1", list(a)))
+        self.assertNotEqual(calendar_rows.rows_tag("p@1", a), calendar_rows.rows_tag("p@1", b))
+
+    def test_a_scope_takes_its_first_eight_characters_before_eight_of_the_digest(self):
+        a = calendar_rows.day_rows("2026-10-05", result(x=["met"]))
+        self.assertRegex(calendar_rows.rows_tag("p@1", a, "0123456789abcdef"), r"^p@1\+01234567[0-9a-f]{8}$")
+        # One case set (the case-set path's scope) whose rows read otherwise, as before an informational rule was set
+        # aside, gets another tag, so its older rows never join the new ones.
+        b = calendar_rows.day_rows("2026-10-05", result(x=["not_met"]))
+        self.assertNotEqual(calendar_rows.rows_tag("p@1", a, "0123456789abcdef"),
+                            calendar_rows.rows_tag("p@1", b, "0123456789abcdef"))
+
+
+class RerunOverOldRows(unittest.TestCase):
+    """report.sh's calendar (main) over a book that already holds this report's rows from before #1044, tagged by
+    the contract_ref alone and counting an informational claim: the plan selects only this run's rows, so each
+    case is counted once, and a second identical run selects the same rows again."""
+
+    def setUp(self):
+        self.dir = pathlib.Path(tempfile.mkdtemp(prefix="calendar-rows-rerun-"))
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        spec = {"contract": "airline-support-outcomes/v1", "contract_ref": "airline-support-outcomes@9",
+                "clauses": [{"id": "must"}, {"id": "info", "requirement_tier": "informational"}]}
+        (self.dir / "spec.json").write_text(json.dumps(spec))
+        day = {"claims": [{"id": "a::must", "requirement_ref": "must", "verdict": "met"},
+                          {"id": "a::info", "requirement_ref": "info", "verdict": "not_met"},
+                          {"id": "b::must", "requirement_ref": "must", "verdict": "not_met"}]}
+        (self.dir / "day.json").write_text(json.dumps(day))
+        # The book: an old run's rows, tagged by the bare contract_ref, with case a not met.
+        self.book = [{"kind": "daily-run", "pack": "airline-support-outcomes@9"},
+                     {"kind": "case", "case": "a", "verdict": "not_met", "pack": "airline-support-outcomes@9"},
+                     {"kind": "case", "case": "b", "verdict": "not_met", "pack": "airline-support-outcomes@9"}]
+
+    def run_main(self):
+        def run(ctl, *args):
+            opts = dict(zip(args, args[1:]))
+            row = {"kind": args[3], "pack": opts["--pack"],
+                   **({"case": opts["--case-id"], "verdict": opts["--verdict"]} if args[3] == "case" else {})}
+            if row not in self.book:
+                self.book.append(row)
+            return {"book_id": "b", "seq": self.book.index(row) + 1}
+        argv = ["--profile", "p", "--spec", str(self.dir / "spec.json"), "--capsulectl", "true", "--first",
+                "2026-10-05", "--last", "2026-10-05", "--plan-out", str(self.dir / "plan.json"),
+                "--day-result", f"2026-10-05={self.dir / 'day.json'}"]
+        with mock.patch.object(calendar_rows.capsulectl_calls, "run", run):
+            self.assertEqual(calendar_rows.main(argv), 0)
+        plan = json.loads((self.dir / "plan.json").read_text())
+        tag = plan["nodes"][2]["params"]["where"][0]["equal"]
+        return {r["case"]: r["verdict"] for r in self.book[:plan["nodes"][0]["params"]["through_seq"]]
+                if r["pack"] == tag and r["kind"] == "case"}
+
+    def test_each_case_is_counted_once_with_the_informational_claim_set_aside(self):
+        self.assertEqual(self.run_main(), {"a": "met", "b": "not_met"})
+        self.assertEqual(self.run_main(), {"a": "met", "b": "not_met"}, "a second run selects the same rows")
+        self.assertEqual(len(self.book), 6, "the second run appends nothing new")
 
 
 class DatasetPlan(unittest.TestCase):

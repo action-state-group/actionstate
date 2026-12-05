@@ -67,7 +67,10 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from rollup import CASE_SEPARATOR, RollupError, all_required_met, refuse_unknown_verdicts  # noqa: E402
 from day_record import merge_day_records  # noqa: E402
-from published_contracts import PublishedContractError, is_published, requirement_dates  # noqa: E402
+# resolve_contract_ref lives with the published contracts it names (scripts/published_contracts.py) and is
+# re-exported here for the Result producers that import it from this module.
+from published_contracts import (PublishedContractError, is_published, requirement_dates,  # noqa: E402,F401
+                                 resolve_contract_ref)
 from subject_history import merge_subject_history  # noqa: E402
 
 _VERDICTS = ("met", "not_met", "not_evaluable")
@@ -93,15 +96,6 @@ def legacy_ungranted(contract_ref):
 
 def _digest_ref(hex_digest):
     return {"digest_alg": "SHA-256", "digest": hex_digest}
-
-
-def resolve_contract_ref(spec):
-    """A compiled contract's contract_ref, or the "@1" placeholder fallback this
-    module's docstring documents for a contract compiled before that field existed
-    (e.g. packs/tau2-outcomes/compiled/compiled.json) -- never a bare, unversioned contract
-    id, which the <contract_id>@<version> schema shape (read from the PR diff)
-    does not accept."""
-    return spec.get("contract_ref") or f"{spec['contract']}@1"
 
 
 _DATE = re.compile(r"([0-9]{4})-([0-9]{2})-([0-9]{2})")

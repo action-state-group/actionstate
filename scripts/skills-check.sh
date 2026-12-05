@@ -510,7 +510,8 @@ job_report_grades() {
   # the sealed Result tests, a skip failing the job (#851), in the requirements.txt environment job_unit also uses
   py=$(venv "$(req_venv)" -r requirements.txt)
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" \
-    python tests/run_no_skip.py tests.test_result_v0.SealedByCapsulectl tests.test_run_case_set_sealed.RegradesSealed
+    python tests/run_no_skip.py tests.test_result_v0.SealedByCapsulectl tests.test_run_case_set_sealed.RegradesSealed \
+    tests.test_run_case_set_sealed.InformationalPackSealed
 }
 
 job_obligations_report() {

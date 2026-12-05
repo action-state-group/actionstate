@@ -7,6 +7,7 @@ stub that records the Result handed to `book result build`. That isolates
 what report.sh itself decides: which days it reports, which files it reads
 from --work, the judge backend it sets, and the title it seals.
 """
+import hashlib
 import json
 import os
 import pathlib
@@ -83,6 +84,8 @@ argv = sys.argv[1:]
 def opt(name):
     return argv[argv.index(name) + 1]
 cap = os.environ["STUB_CAPTURE"]
+with open(os.path.join(cap, "calls.log"), "a") as f:  # every call, a probe or a read included
+    f.write(json.dumps(argv) + "\n")
 if argv[:3] == ["book", "result", "build"]:
     shutil.copy(opt("--result"), os.path.join(cap, "sealed-result.json"))
     if "--plan" in argv:
@@ -116,7 +119,11 @@ elif argv[:1] == ["disclose"]:
 elif argv[:3] == ["book", "report", "build"]:
     if "--help" in argv:
         print("--receipts" if os.environ.get("STUB_NO_CHARTS") else "--receipts --charts")
+        if not os.environ.get("STUB_NO_CONTRACT"):
+            print("      --contract string\n      --contract-digest string")
         sys.exit(0)
+    with open(os.path.join(cap, "report-builds.log"), "a") as f:
+        f.write(json.dumps(argv) + "\n")
     if "--charts" in argv:
         if os.environ.get("STUB_REFUSE_CHARTS"):
             sys.exit(os.environ["STUB_REFUSE_CHARTS"])
@@ -353,11 +360,113 @@ class ReportShJudgedPath(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
         kinds = [a[3] for a in self.appends()]
         self.assertEqual(kinds, ["daily-run", "case", "daily-run", "case"])  # 10-02 is empty: no daily_run
-        self.assertTrue(all("airline-support-outcomes@9" in a for a in self.appends()))
+        # One tag on every row and in the plan's filter: the contract_ref and a digest of the rows (#1044), so a
+        # rerun with other verdicts, or before an informational rule was set aside, is never counted with these.
+        tags = {a[a.index("--pack") + 1] for a in self.appends()}
+        self.assertEqual(len(tags), 1, tags)
+        tag = tags.pop()
+        self.assertRegex(tag, r"^airline-support-outcomes@9\+[0-9a-f]{16}$")
         plan = json.loads((self.capture / "plan.json").read_text())
+        self.assertEqual(plan["nodes"][2]["params"]["where"], [{"field": "statement.pack", "equal": tag}])
         window = [n for n in plan["nodes"] if n["operator"] == "traditional.window"][0]["params"]
         self.assertEqual((window["from"], window["to"]), ("2026-10-01", "2026-10-03"))
         self.assertEqual(plan["nodes"][0]["params"]["through_seq"], 4)
+
+    # The pack's published contract goes to the page build (capsule-viewer#1044). The temp copy of scripts/ reads
+    # its contracts from the temp folder's contracts/ (scripts/published_contracts.py CONTRACTS_DIR).
+    def publish(self, ref, tiers):
+        id_, _, version = ref.partition("@")
+        path = self.tmp / "contracts" / id_ / f"{version}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"id": id_, "version": version,
+                                    "requirements": [{"id": c, "tier": t} for c, t in tiers.items()]}))
+        return path
+
+    def pack(self, informational=False):
+        """The calendar pack, its one clause marked informational when asked."""
+        self.calendar_pack()
+        spec = json.loads(self.spec.read_text())
+        if informational:
+            spec["clauses"][0]["requirement_tier"] = "informational"
+        self.spec.write_text(json.dumps(spec))
+
+    def builds(self):
+        path = self.capture / "report-builds.log"
+        return [json.loads(l) for l in path.read_text().splitlines()] if path.exists() else []
+
+    def ctl_calls(self):
+        path = self.capture / "calls.log"
+        return [json.loads(l) for l in path.read_text().splitlines()] if path.exists() else []
+
+    def assert_nothing_judged_or_read(self, proc):
+        self.assertEqual(proc.returncode, 2, proc.stderr + proc.stdout)
+        self.assertIn("nothing was judged", proc.stderr)
+        self.assertFalse(self.log.exists() and self.calls("run_daily"), "no day was judged")
+        # Only the build's own --help probe may have run: no shelf read, no write to the book.
+        self.assertTrue(all(c == ["book", "report", "build", "--help"] for c in self.ctl_calls()), self.ctl_calls())
+        self.assertFalse((self.tmp / "report.html").exists())
+
+    def test_a_published_contract_goes_to_every_page_build_with_its_file_digest(self):
+        self.pack(informational=True)
+        source = self.publish("airline-support-outcomes@9", {"c1": "informational"})
+        proc = self.run_report("--date", "2026-10-01", days="2026-10-01",
+                               env_extra={"STUB_REFUSE_CHARTS": "charts[0]: view-window-not-months"})
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        builds = self.builds()
+        self.assertEqual(len(builds), 2, "the build without the calendar is the retry")
+        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        for argv in builds:
+            snapshot = pathlib.Path(argv[argv.index("--contract") + 1])
+            self.assertEqual(argv[argv.index("--contract-digest") + 1], digest)
+            self.assertEqual(snapshot.read_bytes(), source.read_bytes())
+            self.assertTrue(snapshot.is_relative_to((self.tmp / "work").resolve()), "a snapshot in the run directory")
+
+    def test_the_contract_flags_survive_a_work_folder_whose_path_holds_a_newline(self):
+        self.pack()
+        source = self.publish("airline-support-outcomes@9", {"c1": "must_have"})
+        proc = self.run_report("--date", "2026-10-01", days="2026-10-01", work=self.tmp / "wo\nrk")
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        (argv,) = self.builds()
+        snapshot = argv[argv.index("--contract") + 1]
+        self.assertIn("wo\nrk", snapshot)
+        self.assertEqual(pathlib.Path(snapshot).read_bytes(), source.read_bytes())
+        self.assertEqual(argv[argv.index("--contract-digest") + 1], hashlib.sha256(source.read_bytes()).hexdigest())
+
+    def test_a_pack_with_no_published_contract_builds_untiered_as_before(self):
+        self.pack()
+        proc = self.run_report("--date", "2026-10-01", days="2026-10-01")
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertTrue(self.builds())
+        self.assertFalse(any("--contract" in argv for argv in self.builds()))
+        self.assertNotIn("--contract", proc.stderr)
+
+    def test_an_informational_rule_with_no_published_contract_is_refused_before_anything_is_judged(self):
+        self.pack(informational=True)
+        proc = self.run_report("--date", "2026-10-01", days="2026-10-01")
+        self.assert_nothing_judged_or_read(proc)
+        self.assertIn("no contract is published for airline-support-outcomes@9", proc.stderr)
+
+    def test_a_contract_whose_tiers_differ_from_the_pack_is_refused_before_anything_is_judged(self):
+        self.pack()
+        self.publish("airline-support-outcomes@9", {"c1": "informational"})
+        proc = self.run_report("--date", "2026-10-01", days="2026-10-01")
+        self.assert_nothing_judged_or_read(proc)
+        self.assertIn("c1 (must_have in the pack, informational in the contract)", proc.stderr)
+
+    def test_a_capsulectl_without_contract_is_refused_when_the_pack_marks_a_rule_informational(self):
+        self.pack(informational=True)
+        self.publish("airline-support-outcomes@9", {"c1": "informational"})
+        proc = self.run_report("--date", "2026-10-01", days="2026-10-01", env_extra={"STUB_NO_CONTRACT": "1"})
+        self.assert_nothing_judged_or_read(proc)
+        self.assertIn("has no --contract, so the page would count c1", proc.stderr)
+
+    def test_a_capsulectl_without_contract_builds_untiered_and_says_so_when_no_rule_is_informational(self):
+        self.pack()
+        self.publish("airline-support-outcomes@9", {"c1": "must_have"})
+        proc = self.run_report("--date", "2026-10-01", days="2026-10-01", env_extra={"STUB_NO_CONTRACT": "1"})
+        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        self.assertFalse(any("--contract" in argv for argv in self.builds()))
+        self.assertIn("has no --contract; the page is built without airline-support-outcomes@9's tiers", proc.stderr)
 
     def test_the_calendar_packs_chart_views_are_passed_to_the_page_build(self):
         self.calendar_pack()

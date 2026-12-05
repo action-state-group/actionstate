@@ -38,7 +38,12 @@ them, with a compiled pack contract, through the whole sequence and calls only c
     met or not_met, on the UTC day it was rated (#862), and build the Result over the dataset plan that
     selects them, so the page draws the calendar. Then `book result build`, `cll checkpoint create`, `disclose --payloads all`, `verify --bundle`
     (must read VALID), the pack's presentation block wired as report.sh does, `book report
-    build --holder-checkpoint-key` and `book report coverage` (the third-party check).
+    build --holder-checkpoint-key` and `book report coverage` (the third-party check). A pack whose contract
+    is published (contracts/<id>/<version>.json for its contract_ref) has its page built with it
+    (`--contract`, a snapshot of the checked bytes, and `--contract-digest`), so the page reads each rule's
+    tier as the rollup does (capsule-viewer#1044); that contract, the pack's tiers and this capsulectl's
+    `--contract` are checked before step 1 (scripts/published_contracts.py handoff), and a refusal judges
+    and seals nothing.
 
 A --spec that is a report-spec/v1 YAML (scripts/report_spec.py, e.g. scripts/specs/tau2-airline-no-judge.yaml)
 takes the NO-JUDGE path: nothing is judged or published into a case book. Step 1 reads each case's
@@ -73,6 +78,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "judges"))
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 import calendar_rows  # noqa: E402
+import published_contracts  # noqa: E402
 import calibration_claims  # noqa: E402
 import human_rating  # noqa: E402
 import report_spec  # noqa: E402
@@ -650,7 +656,8 @@ def calendar(ctl, args, spec, claims, days, work, set_id, regrades, verdict_of):
     if probe.returncode != 0:
         return None, "none (no `book record append`)", None
     _, good = decl
-    contract_ref = spec.get("contract_ref") or spec["contract"]
+    contract_ref = resolve_contract_ref(spec)
+    informational = informational_from_clauses(spec["clauses"])
     by_day = {}
     for claim in claims:
         by_day.setdefault(days[claim["id"].split(CASE_SEPARATOR)[0]], []).append(claim)
@@ -658,7 +665,7 @@ def calendar(ctl, args, spec, claims, days, work, set_id, regrades, verdict_of):
     period = args.period or ()
     first_day, last_day = min([*by_day, *period[:1]]), max([*by_day, *period[1:]])
     rows = [(kind, f"{day}T00:00:00Z", statement) for day in sorted(by_day)
-            for kind, _, statement in calendar_rows.day_rows(day, {"claims": by_day[day]}, good)]
+            for kind, _, statement in calendar_rows.day_rows(day, {"claims": by_day[day]}, good, informational)]
     regrade_rows, counts = adjudication_rows(regrades, verdict_of, first_day, last_day)
     if regrade_rows and not calendar_rows.appends_adjudications(ctl):
         counts["skipped"] = (f"{len(regrade_rows)} re-grade row(s) not appended: this capsulectl has no "
@@ -670,8 +677,7 @@ def calendar(ctl, args, spec, claims, days, work, set_id, regrades, verdict_of):
     # the same book (the case set can be the same when nothing new was published) never enter this calendar.
     # Dated at the day's start, never its end: capsulectl refuses a row dated in the future, and a case of today
     # is judged before today ends. The same day and verdict give the same row on a re-run.
-    digest = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
-    pack = f"{contract_ref}+{set_id[:8]}{digest[:8]}"
+    pack = calendar_rows.rows_tag(contract_ref, rows, set_id)
     appended = [calendar_rows.append_rows(run, ctl, args.profile, [row], pack) for row in rows]
     regrade_appends = [a for a, row in zip(appended, rows) if row[0] == calendar_rows.ADJUDICATION]
     counts["appended"] = sum(1 for a in regrade_appends if not a.get("already_recorded"))
@@ -754,9 +760,12 @@ def window_now(ctl, profile):
         return None
 
 
-def publish_report(ctl, args, result_path, presentation, card, work, out, plan=None, window_before_seal=None):
+def publish_report(ctl, args, result_path, presentation, card, work, out, plan=None, window_before_seal=None,
+                   contract_args=()):
     """Step 5: Result, checkpoint, one bundle, its check, the page, the third-party check. `window_before_seal` is
-    the profile's newest window read just before the case set was sealed (window_now), if any."""
+    the profile's newest window read just before the case set was sealed (window_now), if any. `contract_args`
+    are the `book report build` flags of the pack's published contract (contract_handoff), given to every
+    build of the page."""
     sealed = work / "result-sealed.json"
     # capsulectl will not write over a file an earlier run left (`disclose` and `report build` refuse with
     # an unreadable "operation failed"), so each output of this run starts from none.
@@ -817,7 +826,7 @@ def publish_report(ctl, args, result_path, presentation, card, work, out, plan=N
     def build(*extra):
         return run(ctl, "book", "report", "build", "--profile", args.profile, "--bundle", str(bundle), "--card", card,
                    "--presentation", str(title_file), "--holder-checkpoint-key", args.holder_checkpoint_key,
-                   "--out", str(built), *extra, *(["--seal"] if args.seal else []))
+                   "--out", str(built), *contract_args, *extra, *(["--seal"] if args.seal else []))
     warning = None
     try:
         page = build(*charts)
@@ -841,6 +850,20 @@ def publish_report(ctl, args, result_path, presentation, card, work, out, plan=N
                    "--holder-checkpoint-key", args.holder_checkpoint_key)
     return {"result_record": record_id, "bundle": str(bundle), "page_of_this_run": str(out),
             "report_build": page, "coverage": coverage, **({"warning": warning} if warning else {})}
+
+
+def contract_handoff(args, spec, work):
+    """The pack's published contract for the page build (scripts/published_contracts.py handoff), checked
+    before anything is judged or sealed: {"args", "contract_ref", "sha256", "notice"}. A refusal is
+    EvidenceUnavailable, so the run writes nothing to the book and run.json says why."""
+    try:
+        handed = published_contracts.handoff(spec, args.capsulectl, work)
+    except (published_contracts.PublishedContractError, KeyError, TypeError) as e:
+        raise EvidenceUnavailable(f"the page cannot be built with the pack's contract, so nothing was judged or "
+                                  f"sealed: {e}") from e
+    if handed["notice"]:
+        print(f"run_case_set: {handed['notice']}", file=sys.stderr)
+    return handed
 
 
 def main(argv):
@@ -896,6 +919,7 @@ def main(argv):
                          "payloads": args.payloads}}
     import os
     os.environ["JEV_JUDGE_BACKEND"] = "mock" if args.judge_backend == "mock" else "jev"
+    contract = None
     try:
         if no_judge:
             log.update(run_report_spec(args, work))
@@ -903,6 +927,9 @@ def main(argv):
             print(json.dumps(log, indent=2))
             return 0
         spec = json.loads(args.spec.read_text())
+        contract = contract_handoff(args, spec, work)
+        log["contract"] = ({"contract_ref": contract["contract_ref"], "sha256": contract["sha256"]}
+                           if contract["args"] else f"none ({contract['notice'] or 'no contract is published for ' + contract['contract_ref']})")
         with shelf_lock(args.profile):  # no other run judges these books between our read and our publish
             before_seal = window_now(args.capsulectl, args.profile)
             final, records, bodies, pin, pin_input, days, sealed, conversations = collect(args.capsulectl, args, spec, work)
@@ -931,7 +958,8 @@ def main(argv):
         log["human_regrades"] = document["x-human-regrades"]["state"]
         result_path, presentation, card = wire(args, args.spec, document, work)
         log.update(publish_report(args.capsulectl, args, result_path, presentation, card or "outcome", work,
-                                  args.out / "report.html", plan, window_before_seal=before_seal))
+                                  args.out / "report.html", plan, window_before_seal=before_seal,
+                                  contract_args=contract["args"]))
     except (EvidenceUnavailable, RollupError, report_spec.ReportSpecError, KeyError, TypeError) as e:
         log["evidence_unavailable"] = str(e) if not isinstance(e, (KeyError, TypeError)) else f"malformed input: missing or mistyped {e}"
         # This run built no page. Say so, and which page (if any) is still in --out from an earlier run, so
@@ -945,6 +973,12 @@ def main(argv):
         kept = " The page from an earlier run is kept." if "page_kept_from_earlier_run" in log else ""
         print(f"run_case_set: no page built: {log['evidence_unavailable']}{kept}", file=sys.stderr)
         return 2
+    finally:
+        if contract and contract["args"]:  # this run's own copy of the contract, read by its builds only
+            try:
+                pathlib.Path(contract["args"][1]).unlink(missing_ok=True)
+            except OSError as e:  # the run's outcome stands; the copy is only left behind
+                print(f"run_case_set: could not remove the contract copy {contract['args'][1]}: {e}", file=sys.stderr)
     (args.out / "run.json").write_text(json.dumps(log, indent=2))
     print(json.dumps(log, indent=2))
     return 0

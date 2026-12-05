@@ -3,9 +3,12 @@ copies from it (AAC spec/evidence-result-v0.md section 4.3, #799).
 
     python3 -m unittest discover -s tests -p 'test_published_contracts.py'
 """
+import hashlib
 import importlib.util
 import json
+import os
 import pathlib
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -18,6 +21,7 @@ sys.path.insert(0, str(ROOT / "scripts" / "studio"))
 import jsonschema  # noqa: E402
 
 import published_contracts as pc  # noqa: E402
+import result_v0  # noqa: E402
 
 EU = "eu-ai-act-obligations"
 SCHEMA = jsonschema.Draft202012Validator(json.loads((ROOT / "tests" / "fixtures" / "evidence-result-v0.json").read_text()))
@@ -186,6 +190,205 @@ class ProducersCopyTheDate(unittest.TestCase):
             self.assert_later(evaluator.evaluate(pack, inputs, generated_at), pack["contract_ref"], ids[0], "2026-11-24",
                               later)
 
+
+
+def _judged_packs():
+    """The compiled judged packs in packs/ (clauses and a judge): the ones an outcome page is built for."""
+    for path in sorted((ROOT / "packs").glob("*/compiled/compiled.json")):
+        spec = json.loads(path.read_text())
+        if "clauses" in spec and "judge" in spec:
+            yield path, spec
+
+
+class Handoff(unittest.TestCase):
+    """handoff: the published contract an outcome page build is given (capsule-viewer#1044)."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = pathlib.Path(tmp.name)
+        self.root = self.dir / "contracts"
+        self.ctl = self.capsulectl("Flags:\n      --contract string   x\n      --contract-digest string   y\n")
+
+    def capsulectl(self, help_text, code=0, name="capsulectl"):
+        path = self.dir / name
+        path.write_text(f"#!/bin/sh\ncat <<'EOF'\n{help_text}EOF\nexit {code}\n")
+        path.chmod(0o755)
+        return str(path)
+
+    def spec(self, informational=(), ref="pack@1.0.0"):
+        clauses = [{"id": c} for c in ("a", "b")]
+        for c in clauses:
+            if c["id"] in informational:
+                c["requirement_tier"] = "informational"
+        return {"contract": "pack/v1", "contract_ref": ref, "clauses": clauses, "judge": {"model_id": "m"}}
+
+    def publish(self, tiers, ref="pack@1.0.0", raw=None):
+        id_, _, version = ref.partition("@")
+        path = pc.published_path(id_, version, self.root)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(raw if raw is not None else json.dumps(
+            {"id": id_, "version": version, "requirements": [{"id": r, "tier": t} for r, t in tiers.items()]}).encode())
+        return path
+
+    def handoff(self, spec, ctl=None):
+        return pc.handoff(spec, ctl or self.ctl, self.dir / "run", self.root)
+
+    def test_a_published_contract_is_handed_over_as_a_snapshot_with_its_file_digest(self):
+        path = self.publish({"a": "must_have", "b": "informational"})
+        out = self.handoff(self.spec(informational=("b",)))
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        snapshot = pathlib.Path(out["args"][1])
+        self.assertEqual(out["args"], ["--contract", str(snapshot), "--contract-digest", digest])
+        self.assertEqual((out["contract_ref"], out["sha256"], out["notice"]), ("pack@1.0.0", digest, None))
+        self.assertEqual(snapshot.read_bytes(), path.read_bytes())
+        # A change to the published file after the check never reaches the build: it reads the snapshot.
+        path.write_text("{}")
+        self.assertEqual(hashlib.sha256(snapshot.read_bytes()).hexdigest(), digest)
+
+    def test_the_digest_is_of_the_files_bytes_not_a_canonical_form(self):
+        raw = b'{"version": "1.0.0", "id": "pack",\n "requirements": [{"tier": "must_have", "id": "a"}, {"id": "b", "tier": "must_have"}]}\n'
+        self.publish({}, raw=raw)
+        self.assertEqual(self.handoff(self.spec())["sha256"], hashlib.sha256(raw).hexdigest())
+
+    def test_no_published_contract_builds_untiered_without_probing(self):
+        out = self.handoff(self.spec(), ctl=str(self.dir / "absent"))
+        self.assertEqual(out, {"args": [], "contract_ref": "pack@1.0.0", "sha256": None, "notice": None})
+
+    def test_an_informational_rule_with_no_published_contract_is_refused(self):
+        with self.assertRaisesRegex(pc.PublishedContractError, "marks b informational, and no contract is published"):
+            self.handoff(self.spec(informational=("b",)))
+
+    def test_a_contract_that_disagrees_with_the_pack_is_refused(self):
+        cases = {
+            "tiers": ({"a": "must_have", "b": "informational"}, None, r"b \(must_have in the pack, informational"),
+            "a requirement the pack lacks": ({"a": "must_have", "b": "must_have", "c": "must_have"}, None,
+                                             r"only in the contract \['c'\]"),
+            "a requirement the contract lacks": ({"a": "must_have"}, None, r"only in the pack \['b'\]"),
+            "no tier": (None, b'{"id": "pack", "version": "1.0.0", "requirements": [{"id": "a"}, {"id": "b", "tier": "must_have"}]}',
+                        "has tier None"),
+            "another tier": (None, b'{"id": "pack", "version": "1.0.0", "requirements": [{"id": "a", "tier": "nice"}, {"id": "b", "tier": "must_have"}]}',
+                             "has tier 'nice'"),
+            "a duplicate": (None, b'{"id": "pack", "version": "1.0.0", "requirements": [{"id": "a", "tier": "must_have"}, {"id": "a", "tier": "must_have"}]}',
+                            "listed twice"),
+            "another ref": (None, b'{"id": "pack", "version": "2.0.0", "requirements": []}', "holds pack@2.0.0, not pack@1.0.0"),
+            "not JSON": (None, b"{", "is not strict UTF-8 JSON"),
+            "no requirements": (None, b'{"id": "pack", "version": "1.0.0"}', "no requirements list"),
+            "NaN": (None, b'{"id": "pack", "version": "1.0.0", "requirements": [{"id": "a", "tier": "must_have", "x": NaN}, {"id": "b", "tier": "must_have"}]}',
+                    "NaN is not a JSON value"),
+            "not UTF-8": (None, b'{"id": "pack", "version": "1.0.0", "requirements": [], "s": "\xff"}', "not strict UTF-8 JSON"),
+        }
+        for name, (tiers, raw, message) in cases.items():
+            with self.subTest(name):
+                self.publish(tiers or {}, raw=raw)
+                with self.assertRaisesRegex(pc.PublishedContractError, message):
+                    self.handoff(self.spec())
+
+    def test_a_version_that_is_a_number_is_refused_though_it_reads_as_the_ref(self):
+        self.publish({}, ref="pack@1", raw=b'{"id": "pack", "version": 1, "requirements": '
+                                          b'[{"id": "a", "tier": "must_have"}, {"id": "b", "tier": "must_have"}]}')
+        with self.assertRaisesRegex(pc.PublishedContractError, "id or version as other than a string"):
+            self.handoff(self.spec(ref="pack@1"))
+
+    def test_a_compiled_pack_that_could_be_read_two_ways_is_refused(self):
+        spec = self.spec(informational=("b",))
+        spec["clauses"].append({"id": "b"})  # an informational clause, then the same id unmarked
+        with self.assertRaisesRegex(pc.PublishedContractError, "lists b more than once"):
+            self.handoff(spec)
+        spec = self.spec()
+        spec["clauses"][0]["requirement_tier"] = "nice_to_have"
+        with self.assertRaisesRegex(pc.PublishedContractError, "gives a a requirement_tier that is not one of"):
+            self.handoff(spec)
+
+    def test_a_contract_file_that_is_a_link_or_not_a_regular_file_is_refused(self):
+        outside = self.dir / "elsewhere" / "1.0.0.json"
+        outside.parent.mkdir()
+        outside.write_text(json.dumps({"id": "pack", "version": "1.0.0", "requirements": [
+            {"id": "a", "tier": "must_have"}, {"id": "b", "tier": "must_have"}]}))
+        path = pc.published_path("pack", "1.0.0", self.root)
+        path.parent.mkdir(parents=True)
+        for name, make in (("a link to a file elsewhere", lambda: path.symlink_to(outside)),
+                           ("a dangling link, never read as unpublished", lambda: path.symlink_to(self.dir / "absent.json")),
+                           ("a pipe", lambda: os.mkfifo(path)),
+                           ("a linked folder on the way", lambda: (path.parent.rmdir(), path.parent.symlink_to(outside.parent)))):
+            with self.subTest(name):
+                make()
+                with self.assertRaisesRegex(pc.PublishedContractError, "regular file inside"):
+                    self.handoff(self.spec())
+                if path.parent.is_symlink():
+                    path.parent.unlink()
+                    path.parent.mkdir()
+                else:
+                    path.unlink()
+
+    def test_a_contracts_folder_that_is_a_link_is_refused(self):
+        elsewhere = self.dir / "elsewhere"
+        pc.published_path("pack", "1.0.0", elsewhere).parent.mkdir(parents=True)
+        pc.published_path("pack", "1.0.0", elsewhere).write_text(json.dumps({"id": "pack", "version": "1.0.0", "requirements": [
+            {"id": "a", "tier": "must_have"}, {"id": "b", "tier": "must_have"}]}))
+        self.root.symlink_to(elsewhere)
+        with self.assertRaisesRegex(pc.PublishedContractError, "regular file inside"):
+            self.handoff(self.spec())
+
+    def test_each_call_writes_a_snapshot_of_its_own_and_a_write_failure_is_a_refusal(self):
+        self.publish({"a": "must_have", "b": "must_have"})
+        first, second = self.handoff(self.spec())["args"][1], self.handoff(self.spec())["args"][1]
+        self.assertNotEqual(first, second)
+        blocked = self.dir / "a-file"
+        blocked.write_text("")
+        with self.assertRaisesRegex(pc.PublishedContractError, "cannot write the contract's snapshot"):
+            pc.handoff(self.spec(), self.ctl, blocked / "run", self.root)
+
+    def test_a_capsulectl_without_contract_builds_untiered_or_is_refused_when_a_rule_is_informational(self):
+        old = self.capsulectl("Flags:\n      --charts string\n      --contract-digest string\n", name="old")
+        self.publish({"a": "must_have", "b": "must_have"})
+        out = self.handoff(self.spec(), ctl=old)
+        self.assertEqual(out["args"], [])
+        self.assertIn("has no --contract; the page is built without pack@1.0.0's tiers", out["notice"])
+        self.publish({"a": "must_have", "b": "informational"})
+        with self.assertRaisesRegex(pc.PublishedContractError, "has no --contract, so the page would count b"):
+            self.handoff(self.spec(informational=("b",)), ctl=old)
+
+    def test_a_flag_named_only_in_a_description_does_not_count(self):
+        prose = self.capsulectl("Flags:\n      --charts string   unlike --contract, draws views\n", name="prose")
+        self.assertFalse(pc.builds_with_contract(prose))
+        self.assertTrue(pc.builds_with_contract(self.ctl))
+
+    def test_a_probe_that_cannot_run_or_fails_is_refused_never_read_as_old(self):
+        self.publish({"a": "must_have", "b": "must_have"})
+        for ctl in (str(self.dir / "absent"), self.capsulectl("plugin failed\n", code=1, name="broken")):
+            with self.subTest(ctl), self.assertRaises(pc.PublishedContractError):
+                self.handoff(self.spec(), ctl=ctl)
+
+    def test_the_cli_prints_the_flags_or_refuses_with_exit_2(self):
+        spec_path = self.dir / "compiled.json"
+        spec_path.write_text(json.dumps(self.spec(informational=("b",), ref="tau2-outcomes/v1@1")))
+        proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "published_contracts.py"), "handoff",
+                               "--spec", str(spec_path), "--capsulectl", self.ctl, "--snapshot-dir", str(self.dir / "run")],
+                              capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 2, proc.stdout)
+        self.assertIn("no contract is published for tau2-outcomes/v1@1", proc.stderr)
+        spec_path.write_text(json.dumps({"contract": "tau2-airline-outcomes/v1", "clauses": [{"id": "a"}], "judge": {}}))
+        proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "published_contracts.py"), "handoff",
+                               "--spec", str(spec_path), "--capsulectl", self.ctl, "--snapshot-dir", str(self.dir / "run")],
+                              capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout)["args"], [])
+
+    def test_every_judged_pack_in_this_repository_resolves(self):
+        tiered = {}
+        for path, spec in _judged_packs():
+            with self.subTest(str(path)):
+                ref, published, raw = pc.published_contract(spec)
+                self.assertEqual(ref, result_v0.resolve_contract_ref(spec))
+                tiered[ref] = raw is not None
+        self.assertTrue(tiered["airline-support-outcomes@1.6.1"])
+        self.assertTrue(tiered["eu-ai-act-obligations@0.5.3"])
+        self.assertFalse(tiered["tau2-airline-outcomes/v1@1"])
+        self.assertFalse(tiered["asg/everyday-rules@0.2.0"])
+
+    def test_result_v0_resolves_the_ref_the_same_way(self):
+        self.assertIs(result_v0.resolve_contract_ref, pc.resolve_contract_ref)
 
 if __name__ == "__main__":
     unittest.main()

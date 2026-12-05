@@ -108,6 +108,19 @@ Preconditions, checked before any verb runs:
   cover says so (`packs.py refuse`) and offers grade 1 or the History card.
 - For a judged pack, the pack's **judge pin** resolves, as `daily-judge-and-close` requires;
   step 1's judge run resolves it (by hand: [references/expert.md](references/expert.md)).
+- For a judged pack, the **contract the page is built with** is settled:
+  `python3 scripts/published_contracts.py handoff --spec SPEC --capsulectl CTL --snapshot-dir RUN_DIR`
+  prints the step 4 flags as JSON (`args`). A pack whose contract is published
+  (`contracts/<id>/<version>.json` for its compiled `contract_ref`, such as the airline
+  support and EU AI Act packs) gets `--contract <a snapshot of that file in RUN_DIR>
+  --contract-digest <SHA-256 of its bytes>`, so the page reads each rule's tier as the
+  rollup does: an informational rule is shown met or not met and never decides
+  (capsule-viewer#1044). A pack with none published (`tau2-outcomes`, `tau2-airline-policy`, `everyday-rules`)
+  gets no flags and an untiered page, and so does a `capsulectl` whose `book report build`
+  has no `--contract`, with a notice. It exits 2, and nothing is judged or sealed, when the
+  published contract's requirements or tiers differ from the compiled pack, or the pack
+  marks a rule informational and has no contract published or the `capsulectl` cannot take
+  it. `report.sh` and `run_case_set.py` run this check themselves.
 - The book profile is the holder's own (`--profile NAME`).
 
 Steps, in order; each one's output is the next one's input. For the airline support and
@@ -147,6 +160,8 @@ with no model; steps 2 to 5 are the same.
    `VALID`; `INCOMPLETE` or `INVALID` stops here and the person is told what is unmet.
 4. **Build and seal the page.**
    `capsulectl book report build --profile NAME --bundle BUNDLE.json --card CARD --presentation PRESENTATION.json --out report.html --seal`.
+   For a judged pack, add the `args` the contract check before step 1 printed
+   (`--contract FILE --contract-digest SHA256`), when it printed any.
    `--card` is the pack's card (table above). `--presentation` carries only a display
    name, a logo as a `data:image/` URL, and a title; nothing else goes in it. `--seal`
    writes the page's SHA-256 into the book and checkpoints it. Never deliver a `--dry-run`

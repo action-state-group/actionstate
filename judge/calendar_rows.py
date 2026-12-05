@@ -10,7 +10,7 @@ re-grade of a judged report, dated by the rating's `rated_at` (the calendar's `â
 report-views.md "Calendar cells, timeline and co-failure"; evidencebook-skills#862). Nothing else
 writes them, so this module does:
 
-    day_rows(day_result)              -> [("daily_run", at, statement), ("case", at, statement), ...]
+    day_rows(day_result, ...)         -> [("daily_run", at, statement), ("case", at, statement), ...]
     dataset_plan(...)                 -> the Plan IR v0 `book result build --plan` runs over the book
 
 and `append_rows` seals the rows through `capsulectl book record append` (evidencebook#1217).
@@ -20,6 +20,7 @@ covers the days inside the window and never the days after an open period.
 """
 import argparse
 import datetime
+import hashlib
 import json
 import pathlib
 import re
@@ -28,6 +29,8 @@ import sys
 
 import capsulectl_calls
 import chart_views
+from published_contracts import resolve_contract_ref
+from rollup import informational_from_clauses
 
 DAILY_RUN = "daily_run"
 CASE = "case"
@@ -45,16 +48,26 @@ def _case_of(claim_id):
     return claim_id.split("::", 1)[0]
 
 
-def day_rows(day, result, good_verdict="met"):
+def day_rows(day, result, good_verdict="met", informational=frozenset()):
     """The rows one day's Result v0 yields: a `daily_run` (the day was evaluated) and one `case`
     per case with its case-level verdict (Sherlock2's roll-up, #747): `not_met` if any requirement
     is not met, else `not_evaluable` if any could not be judged, else `good_verdict`, the pack's
     name for a case that met all (chart_views.py: `met` for the airline pack, `met_all` for the EU
     one). `out_of_scope` and `not_yet_in_force` stay out of the roll-up and never count as met: a
-    case with only those reads `not_evaluable`."""
+    case with only those reads `not_evaluable`.
+
+    A claim of a requirement in `informational` (the clause ids the pack marks informational,
+    rollup.informational_from_clauses) is set aside as the rollup sets it aside: it never decides the
+    case (Steven, 2026-11-01, evidencebook-skills#68). The case keeps its row, so a case whose only
+    results are informational reads `not_evaluable`, as one with only out_of_scope claims does; the
+    calendar has no value of its own for it (capsule-viewer#1044, Sherlock2's round 2; the legend
+    sentence is the viewer's)."""
     by_case = {}
     for claim in result.get("claims", []):
-        by_case.setdefault(_case_of(claim["id"]), []).append(claim["verdict"])
+        requirement = claim.get("requirement_ref") or claim["id"].split("::", 1)[-1]
+        verdicts = by_case.setdefault(_case_of(claim["id"]), [])
+        if requirement not in informational:
+            verdicts.append(claim["verdict"])
     at = day_end(day)
     rows = [(DAILY_RUN, at, {"judgment": f"{len(by_case)} cases judged"})]
     for case_id in sorted(by_case):
@@ -65,7 +78,7 @@ def day_rows(day, result, good_verdict="met"):
         elif judged and all(v == "met" for v in judged):
             verdict = good_verdict
         else:
-            verdict = "not_evaluable"  # also a case with only out_of_scope or not_yet_in_force claims
+            verdict = "not_evaluable"  # also a case with only out_of_scope, not_yet_in_force or informational claims
         rows.append((CASE, at, {"verdict": verdict, "case": case_id}))
     return rows
 
@@ -96,6 +109,16 @@ def dataset_plan(book_id, through_seq, first_day, last_day, contract_ref, pack):
                  [{"by": "node", "node_id": "window"}]),
         ],
     }
+
+
+def rows_tag(contract_ref, rows, scope=None):
+    """The tag (`statement.pack`) the rows are appended under and the plan selects by: the contract_ref, `+`,
+    and a digest of the rows themselves, after the first 8 characters of `scope` when given (the case-set
+    path's set id, scripts/run_case_set.py). Rows the same report wrote before with other verdicts, or before
+    an informational rule was set aside (capsule-viewer#1044), carry another tag, so a rerun never counts a
+    case twice; the same rows give the same tag."""
+    digest = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
+    return f"{contract_ref}+{scope[:8]}{digest[:8]}" if scope else f"{contract_ref}+{digest[:16]}"
 
 
 def append_rows(run, capsulectl, profile, rows, pack):
@@ -220,16 +243,18 @@ def main(argv):
         return 3
     pack_id, good = decl
     spec = json.loads(pathlib.Path(args.spec).read_text())
-    contract_ref = spec.get("contract_ref") or spec["contract"]
+    contract_ref = resolve_contract_ref(spec)
+    informational = informational_from_clauses(spec["clauses"])
     rows = []
     for item in args.day_result:
         day, _, path = item.partition("=")
-        rows += day_rows(day, json.loads(pathlib.Path(path).read_text()), good)
-    last = append_rows(capsulectl_calls.run, args.capsulectl, args.profile, rows, contract_ref)
-    if last is None:
+        rows += day_rows(day, json.loads(pathlib.Path(path).read_text()), good, informational)
+    if not rows:
         print("calendar rows: no day to record", file=sys.stderr)
         return 3
-    plan = dataset_plan(last["book_id"], last["seq"], args.first, args.last, contract_ref, contract_ref)
+    tag = rows_tag(contract_ref, rows)
+    last = append_rows(capsulectl_calls.run, args.capsulectl, args.profile, rows, tag)
+    plan = dataset_plan(last["book_id"], last["seq"], args.first, args.last, contract_ref, tag)
     args.plan_out.write_text(json.dumps(plan, indent=2))
     return 0
 
