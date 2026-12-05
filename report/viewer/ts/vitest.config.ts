@@ -28,6 +28,9 @@ const VISUAL = process.env["CV_VISUAL_INSIDE"] === "1";
 export default defineConfig({
   test: {
     include: VISUAL ? ["test/visual/**/*.visual.ts"] : ["test/**/*.test.ts"],
+    // Empties document.body after every test, so no test pays for the pages
+    // earlier tests in its file left behind (test/setup/dom-reset.ts).
+    setupFiles: ["test/setup/dom-reset.ts"],
     // One browser, one page at a time: a screenshot never shares the CPU with another file's.
     ...(VISUAL ? { fileParallelism: false } : {}),
     testTimeout: HANG_CEILING_MS,
