@@ -9,8 +9,11 @@ runs the repository's existing contract path on them (scripts/run_daily.py's
 case_answers over packs/tau2-outcomes/compiled/compiled.json: the judge for judged clauses,
 scripts/recompute.py's checkers where the contract asks), rolls the nine criteria
 up into the three checks, and publishes one signed verdict record in its own book.
-The airline's journal then cites that record by its capsule id: the airline holds
-the verdict, it does not restate it as its own.
+The airline's journal then cites that record: the airline holds the verdict, it does
+not restate it as its own. The citation names no record id (a digest's digit runs in
+the airline's own text can read as private values to capsulectl's share gate, #911):
+``evaluations.jsonl`` keeps one line per citation joining the verdict's capsule id to
+the citing record's, and ``evaluation.json`` is the latest evaluation.
 
 The default judge is goose_judge.py, the repository's Goose judge
 (scripts/judges/goose_judge.py) run as an experiment: the model your own Goose
@@ -142,12 +145,23 @@ def evaluate(store: records.Store, case_dir: Path, judge_cmd: str, judge_model_i
     case = records.load_case(store, case_dir)
     cite = case.write("evaluation-cite.json", {"about": "the evaluator's signed verdict on this case",
                                               "source": "evaluator_verdict",
-                                              "detail": f"tau2-evaluator verdict record {capsule_id}, signed by the evaluator's own key"})
+                                              "detail": "the tau2 evaluator's verdict record, signed by the evaluator's own key"})
     cited = store.run("deal", "note", "--deal", case.deal_id, "--kind", "evidence", "--input", str(cite), profile=case.book)
     result = {"evaluation_capsule_id": capsule_id, "checks": checks, "criteria": request["payload"]["criteria"],
               "judge_model_id": judge_model_id, "cited_by": cited.get("capsule_id")}
-    (case_dir / "evaluation.json").write_text(json.dumps(result, indent=1))
+    save(case_dir, result)
     return result
+
+
+def save(case_dir: Path, result: dict) -> None:
+    """Add the verdict-to-citation pairing to ``evaluations.jsonl``, then write ``evaluation.json``.
+
+    The history line goes first: every pairing ``evaluation.json`` has held is then in the history,
+    so a re-evaluation (or a retry after a failed write) never overwrites the only copy of one."""
+    with (case_dir / "evaluations.jsonl").open("a") as log:
+        log.write(json.dumps({"evaluation_capsule_id": result["evaluation_capsule_id"], "cited_by": result["cited_by"],
+                              "judge_model_id": result["judge_model_id"]}) + "\n")
+    (case_dir / "evaluation.json").write_text(json.dumps(result, indent=1))
 
 
 def main() -> None:

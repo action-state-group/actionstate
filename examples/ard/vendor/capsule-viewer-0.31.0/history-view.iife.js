@@ -162,6 +162,7 @@ var HistoryView = (() => {
       refused: "This page can't show this history: {reasons}",
       "card.title": "History",
       "card.title.named": "History \xB7 {name}",
+      "card.title.listed": "History \xB7 {name} (name from its listing, not checked)",
       "card.tag.private": "Your private copy",
       "card.tag.shared": "Copy made for you",
       "card.module.title": "History card",
@@ -174,11 +175,14 @@ var HistoryView = (() => {
       "card.trust.as_offered.sample": "Outcomes not shown here",
       "card.trust.heading": "How you can trust this history",
       "card.tile.counted": "Deals counted",
+      "card.tile.counted.one": "Deal counted",
       "card.tile.held": "Met",
       "card.tile.did_not_hold": "Not met",
       "card.tile.undecided": "Not final yet",
       "card.tile.sample.one": "sample deal, not counted above",
       "card.tile.sample.other": "sample deals, not counted above",
+      "card.tile.sample.unsplit.one": "sample deal",
+      "card.tile.sample.unsplit.other": "sample deals",
       "card.counts.sample_unsplit": "Outcome counts not shown: this history includes sample deals.",
       "card.proof.badge.signed": "Both sides signed the agreement, not its outcome",
       "card.proof.badge.countersigned": "Countersigned: another key also signed these records. Its row says whether it is independent of the sides.",
@@ -203,8 +207,23 @@ var HistoryView = (() => {
       "card.counts.other": "{n} deals",
       "card.counts.all.one": ", and it was met.",
       "card.counts.all": ", every one was met.",
+      "card.counts.all.theirs": ", every one went as agreed.",
+      "card.counts.all.one.theirs": ", and it went as agreed.",
       "card.counts.didnt": ", {k} not met",
+      "card.counts.didnt.theirs": ", {k} didn't go as agreed",
       "card.counts.open": ", {u} not final yet",
+      "card.disputes.received": "Disputes received from other parties, across all counted deals: {n} (",
+      "card.disputes.against": "{n} ruled against {name}",
+      "card.disputes.against.unnamed": "{n} ruled against them",
+      "card.disputes.open": "{n} still open",
+      "card.disputes.for": "{n} ruled for {name}",
+      "card.disputes.for.unnamed": "{n} ruled for them",
+      "card.disputes.split": "{n} split",
+      "card.disputes.no_finding": "{n} no finding",
+      "card.disputes.withdrawn": "{n} withdrawn",
+      "card.disputes.sep": ", ",
+      "card.disputes.end": ").",
+      "card.disputes.sample_unsplit": "Dispute counts not shown: this history includes sample deals.",
       "card.failed": `This card didn't verify, so its counts are not shown. See "Is this record intact?".`,
       "card.reported.owner": "As your own records show.",
       "card.reported": "As {name} reported.",
@@ -237,6 +256,7 @@ var HistoryView = (() => {
       "card.row.outcome.did_not_hold": "Not met",
       "card.row.outcome.undecided": "Not final, and this card does not say why",
       "card.row.amount.band": "{amount} or more (value band)",
+      "row.amount.floor": "{amount} or more",
       "card.row.agreed": "Agreed",
       "card.row.not_counted": "Not counted.",
       "card.row.both_halves": "Their signed agreement is in your records.",
@@ -286,7 +306,7 @@ var HistoryView = (() => {
       "card.proof.status.fail": "failed",
       "card.proof.status.withheld": "not checked here",
       "card.proof.status.absent": "not checked here",
-      "card.proof.producer_signatures": "Signed by the agent's device",
+      "card.proof.producer_signatures": "Each step is signed by the key that made it",
       "card.proof.interval_coverage": "No step missing from first to last",
       "card.proof.graph_closure": "Each step links to the one before",
       "card.proof.per_record_membership": "Every step is in this card's log",
@@ -689,23 +709,25 @@ var HistoryView = (() => {
       "noun.deals.lower": "deals",
       "layer.technical": "Technical details",
       "layer.caveats": "What this does not show",
-      "trust.warning": "\u26A0\uFE0F {answer}",
+      "trust.warning": "{answer}",
       "technical.content": "Content",
       "technical.payment_steps": "Payment steps",
       "technical.checks": "Checks",
-      "trust.rewritten.met": "Sealed and checkpointed",
-      "trust.rewritten.met.time_stamped": "Sealed and checkpointed \xB7 Time-stamped {at}",
-      "trust.rewritten.not_checkpointed": "Sealed, not yet checkpointed",
-      "trust.rewritten.not_checkpointed.time_stamped": "Sealed, not yet checkpointed \xB7 Time-stamped {at}",
-      "trust.rewritten.not_met": "Changed after sealing",
-      "trust.rewritten.not_checked": "Checkpoint not checked",
-      "trust.rewritten.gloss": "Sealed: signed when it was made. Checkpointed: logged, so a later change would show.",
+      "trust.rewritten.met": "Unchanged since it was logged",
+      "trust.rewritten.met.time_stamped": "Unchanged since it was logged \xB7 Time-stamped {at}",
+      "trust.rewritten.not_checkpointed": "Not logged yet",
+      "trust.rewritten.not_checkpointed.time_stamped": "Not logged yet \xB7 Time-stamped {at}",
+      "trust.rewritten.not_met": "Doesn't match its log",
+      "trust.rewritten.not_checked": "Log not checked here",
+      "trust.rewritten.gloss": "Logged: added to a log, so a later change would show.",
       "trust.same_story.met": "Confirmed by them",
       "trust.same_story.not_met": "They recorded something different",
       "trust.same_story.failed": "Their agreement didn't verify",
-      "trust.same_story.not_checked": "Their copy not checked",
-      "trust.as_offered.met": "As offered",
-      "trust.as_offered.not_met": "Not as offered",
+      "trust.same_story.not_checked": "Other side's records not checked here",
+      "trust.as_offered.met": "Every deal went as agreed",
+      "trust.as_offered.met.one": "The deal went as agreed",
+      "trust.as_offered.not_met": "{k} deals didn't go as agreed",
+      "trust.as_offered.not_met.one": "{k} deal didn't go as agreed",
       "trust.as_offered.absent": "No offer in this copy",
       "trust.as_offered.none_due": "No term came due",
       "trust.as_offered.open": "Terms not settled yet",
@@ -713,7 +735,7 @@ var HistoryView = (() => {
       "trust.stands_behind.met.not_independent": "Countersigned by {name} \xB7 not listed as independent",
       "trust.stands_behind.name_fallback": "{role} \xB7 {short_key}",
       "trust.stands_behind.not_met.owner": "Only your own signature",
-      "trust.stands_behind.not_met": "Only the holder's signature",
+      "trust.stands_behind.not_met": "Only the sender signed it",
       "trust.stands_behind.failed": "Countersignature didn't verify",
       "trust.stands_behind.not_checked": "Countersignature not checked",
       "trust.stands_behind.unsigned": "No signature on this card",
@@ -1628,6 +1650,8 @@ var HistoryView = (() => {
         "asked",
         "outcome",
         "money",
+        "amount",
+        "amount_is_floor",
         "opened_at",
         "last_at",
         "record",
@@ -1668,12 +1692,32 @@ var HistoryView = (() => {
         );
     if ("counterparty" in o && o["sample"] === true)
       r.refuse(`${path}.counterparty`, "is not for a sample deal");
+    const rowMoney = "money" in o ? r.string(o["money"], `${path}.money`, 200) : void 0;
+    const rowAmount = "amount" in o ? readAmount(
+      r,
+      o["amount"],
+      `${path}.amount`,
+      `input:${pointerOf(path)}/amount`
+    ) : void 0;
+    let floor = false;
+    if ("amount_is_floor" in o) {
+      if (o["amount_is_floor"] !== true)
+        r.refuse(
+          `${path}.amount_is_floor`,
+          "is only true, or left out for an exact amount"
+        );
+      else if (!("amount" in o))
+        r.refuse(`${path}.amount_is_floor`, "is given with no amount");
+      else floor = true;
+    }
     let band;
     if ("value_band" in o && ownerPage) {
       if ("sample" in o && o["sample"] === true)
         r.refuse(`${path}.value_band`, "is not for a sample deal");
       if ("money" in o)
         r.refuse(`${path}.value_band`, "is given beside money; send one");
+      if ("amount" in o)
+        r.refuse(`${path}.value_band`, "is given beside amount; send one");
       const bo = r.object(
         o["value_band"],
         `${path}.value_band`,
@@ -1730,7 +1774,9 @@ var HistoryView = (() => {
       at: pointerOf(path),
       asked: r.string(o["asked"], `${path}.asked`) ?? "",
       outcome: r.string(o["outcome"], `${path}.outcome`, 200) ?? "",
-      money: "money" in o ? r.string(o["money"], `${path}.money`, 200) : void 0,
+      money: rowAmount === void 0 ? rowMoney : void 0,
+      amount: rowAmount,
+      floor,
       counterparty: "counterparty" in o && ownerPage ? r.string(o["counterparty"], `${path}.counterparty`, 200) : void 0,
       opened: r.time(o["opened_at"], `${path}.opened_at`) ?? EPOCH,
       last: r.time(o["last_at"], `${path}.last_at`) ?? EPOCH,
@@ -1962,6 +2008,49 @@ var HistoryView = (() => {
     const num = grouped(whole) + (frac === void 0 ? "" : "." + frac);
     return currency === "USD" ? "$" + num : num + " " + currency;
   }
+  var DISPUTE_OUTCOMES = [
+    "against",
+    "open",
+    "for",
+    "split",
+    "no_finding",
+    "withdrawn"
+  ];
+  var DISPUTE_FORUMS = ["auto", "network", "rail", "external"];
+  function readReceivedDisputes(card) {
+    if (!("disputes" in card)) return {};
+    const bad = { disputesBad: "its card's received disputes are not a tally" };
+    const d = card["disputes"];
+    const rd = isObj(d) ? d["received"] : void 0;
+    const bo = isObj(rd) ? rd["by_outcome"] : void 0;
+    if (!isObj(rd) || !isObj(bo)) return bad;
+    if (Object.keys(bo).some(
+      (k) => k !== "of" && !DISPUTE_OUTCOMES.includes(k)
+    ))
+      return bad;
+    const of = count(rd["of"]);
+    const byOf = count(bo["of"]);
+    const n = DISPUTE_OUTCOMES.map((k) => count(bo[k]));
+    if (of === void 0 || byOf !== of || n.some((x) => x === void 0))
+      return bad;
+    if (n.reduce((a, x) => a + (x ?? 0), 0) !== of) return bad;
+    const bf = rd["by_forum"];
+    if (!isObj(bf) || Object.keys(bf).some(
+      (k) => k !== "of" && !DISPUTE_FORUMS.includes(k)
+    ) || count(bf["of"]) !== of)
+      return bad;
+    const f = DISPUTE_FORUMS.map((k) => count(bf[k]));
+    if (f.some((x) => x === void 0) || f.reduce((a, x) => a + (x ?? 0), 0) !== of)
+      return bad;
+    return {
+      disputesReceived: {
+        of,
+        ...Object.fromEntries(
+          DISPUTE_OUTCOMES.map((k, i) => [k, n[i]])
+        )
+      }
+    };
+  }
   var atCard = (t, ptr) => t === void 0 ? t : { ...t, at: `card:${ptr}` };
   var seg = (k) => String(k).replace(/~/gu, "~0").replace(/\//gu, "~1");
   function readCardObject(r, text) {
@@ -1981,7 +2070,10 @@ var HistoryView = (() => {
     };
     if (!isObj(doc)) return bad("is not a bundle");
     const records = doc["records"];
-    const root = Array.isArray(records) ? records[0] : void 0;
+    const rootId = doc["root"];
+    const ri = typeof rootId === "string" && Array.isArray(records) ? records.findIndex((x) => isObj(x) && x["capsule_id"] === rootId) : 0;
+    if (ri < 0) return bad("its root names no record it carries");
+    const root = Array.isArray(records) ? records[ri] : void 0;
     if (!isObj(root)) return bad("has no root record");
     const cid = root["capsule_id"];
     const disclosures = doc["disclosures"];
@@ -2004,8 +2096,9 @@ var HistoryView = (() => {
       return bad("its card's outcomes are not a tally");
     const nc = card["not_counted"];
     const waiting = isObj(nc) ? count(nc["no_witness_time"]) ?? 0 : 0;
+    const dr = readReceivedDisputes(card);
     const keyId = typeof root["key_id"] === "string" ? root["key_id"] : "";
-    const signedAt = typeof root["timestamp"] === "string" ? atCard(parseInstant(root["timestamp"]), "/records/0/timestamp") : void 0;
+    const signedAt = typeof root["timestamp"] === "string" ? atCard(parseInstant(root["timestamp"]), `/records/${ri}/timestamp`) : void 0;
     const cardP = `/disclosures/${seg(cid)}/agent_input`;
     const extP = "/extensions/x-standard-history~1v0";
     const ext = isObj(doc["extensions"]) ? doc["extensions"]["x-standard-history/v0"] : void 0;
@@ -2089,20 +2182,28 @@ var HistoryView = (() => {
     }
     return {
       refs: {
-        keyId: "card:/records/0/key_id",
+        keyId: `card:/records/${ri}/key_id`,
         derivation: `card:${cardP}/derivation`,
         deals: `card:${extP}/deals`,
         of: `card:${cardP}/outcomes/of`,
         held: `card:${cardP}/outcomes/held`,
         didNotHold: `card:${cardP}/outcomes/did_not_hold`,
         undecided: `card:${cardP}/outcomes/undecided`,
-        waiting: `card:${cardP}/not_counted/no_witness_time`
+        waiting: `card:${cardP}/not_counted/no_witness_time`,
+        ...Object.fromEntries(
+          DISPUTE_OUTCOMES.map((k) => [
+            `dr:${k}`,
+            `card:${cardP}/disputes/received/by_outcome/${k}`
+          ])
+        ),
+        "dr:of": `card:${cardP}/disputes/received/of`
       },
       derivation,
       keyId,
       signedAt,
       outcomes: { of, held, didNotHold, undecided },
       waiting,
+      ...dr,
       asOf,
       deals
     };
@@ -2137,10 +2238,20 @@ var HistoryView = (() => {
         r.refuse("overlay", "a neutral page takes no overlay");
       else words = readOverlay(r, overlay);
     }
-    const ho = "holder" in o || reader === "owner" ? r.object(o["holder"], "input.holder", ["name"], []) : void 0;
+    const ho = "holder" in o || reader === "owner" ? r.object(o["holder"], "input.holder", ["name", "listed_name"], []) : void 0;
     const name = ho && "name" in ho ? r.string(ho["name"], "input.holder.name", 200) : void 0;
     if (reader === "owner" && ho && !("name" in ho))
       r.refuse("input.holder.name", "is missing");
+    let listedName;
+    if (ho && "listed_name" in ho) {
+      if (reader === "owner")
+        r.refuse(
+          "input.holder.listed_name",
+          "is only for a card someone was sent"
+        );
+      else
+        listedName = r.string(ho["listed_name"], "input.holder.listed_name", 200);
+    }
     const au = r.object(o["audience"], "input.audience", ["kind"], ["kind"]);
     const audience = au ? r.oneOf(au["kind"], "input.audience.kind", ["private", "shared"]) : void 0;
     if (reader === "owner" && audience !== void 0 && audience !== "private")
@@ -2255,6 +2366,8 @@ var HistoryView = (() => {
         "is only for a passed witness check"
       );
     const obj = text !== void 0 ? readCardObject(r, text) : void 0;
+    if (obj?.disputesBad !== void 0 && reader === "recipient" && verdict === "VALID")
+      r.refuse("input.machine.text", obj.disputesBad);
     if (obj && reader === "recipient" && obj.deals !== void 0)
       r.refuse(
         "input.machine.text",
@@ -2359,6 +2472,7 @@ var HistoryView = (() => {
       owner: reader === "owner",
       words,
       name,
+      listedName,
       obj,
       extras,
       sample,
@@ -2406,7 +2520,13 @@ var HistoryView = (() => {
           "section",
           { class: "cvh-outcome" },
           parts.mood !== "" ? sealSvg(parts.mood, 96) : null,
-          parts.moodWords !== null ? el("p", { class: "cvh-sr" }, parts.moodWords) : null,
+          // The seal's words: shown on a card someone was sent, so a sighted buyer reads "Didn't go as agreed" too, not
+          // only the red count (#910); the holder's own card keeps them for screen readers, as its deals page does.
+          parts.moodWords !== null ? el(
+            "p",
+            owner ? { class: "cvh-sr" } : { class: "cvh-mood-words", "data-history": "outcome-words" },
+            parts.moodWords
+          ) : null,
           parts.hero,
           parts.tiles,
           parts.badges !== null ? el("p", { class: "cvh-backed" }, parts.backedBy) : null,
@@ -2492,7 +2612,14 @@ var HistoryView = (() => {
       el(
         "h1",
         { class: "cvh-title" },
-        name === void 0 ? say(owner ? "card.title" : "card.module.title") : say("card.title.named", { name: nameV })
+        name !== void 0 ? say("card.title.named", { name: nameV }) : (
+          // #923 (Sherlock2, u705): a listing's name, said to be the listing's and not checked; with no
+          // name of the reader's own, a card whose signature check failed keeps "History card", so a forged card
+          // never gets a listing's name.
+          f.listedName !== void 0 && !owner && sig !== "fail" ? say("card.title.listed", {
+            name: inputText("/holder/listed_name", f.listedName)
+          }) : say(owner ? "card.title" : "card.module.title")
+        )
       ),
       el(
         "p",
@@ -2521,8 +2648,37 @@ var HistoryView = (() => {
         download
       )
     );
+    const disputesLine = () => {
+      const d = obj.disputesReceived;
+      if (owner || d === void 0 || d.of === 0) return null;
+      const attrs = {
+        class: "cvh-hero-note",
+        "data-history": "disputes-received"
+      };
+      if (unsplit) return el("p", attrs, say("card.disputes.sample_unsplit"));
+      const num = (k, n) => {
+        const ref = obj.refs?.[`dr:${k}`];
+        const text = grouped(String(n));
+        return ref === void 0 ? text : markedDerived("grouped", [ref], text);
+      };
+      const named = (k) => name === void 0 ? `${k}.unnamed` : k;
+      return el(
+        "p",
+        attrs,
+        say("card.disputes.received", { n: num("of", d.of) }) + DISPUTE_OUTCOMES.filter((k) => d[k] > 0).map(
+          (k) => say(
+            k === "against" || k === "for" ? named(`card.disputes.${k}`) : `card.disputes.${k}`,
+            { n: num(k, d[k]), name: nameV }
+          )
+        ).join(say("card.disputes.sep")) + say("card.disputes.end")
+      );
+    };
     const oc = real;
-    const counts = unsplit ? say("card.counts.sample_unsplit") : oc.of === 0 ? say("card.counts.none") : plural("card.counts", oc.of, {}, cnt("of", oc.of)) + (oc.didNotHold === 0 && oc.undecided === 0 ? say(oc.of === 1 ? "card.counts.all.one" : "card.counts.all") : say("card.counts.didnt", { k: cnt("didNotHold", oc.didNotHold) }) + (oc.undecided > 0 ? say("card.counts.open", { u: cnt("undecided", oc.undecided) }) : ""));
+    const counts = unsplit ? say("card.counts.sample_unsplit") : oc.of === 0 ? say("card.counts.none") : plural("card.counts", oc.of, {}, cnt("of", oc.of)) + (oc.didNotHold === 0 && oc.undecided === 0 ? say(
+      oc.of === 1 ? owner ? "card.counts.all.one" : "card.counts.all.one.theirs" : owner ? "card.counts.all" : "card.counts.all.theirs"
+    ) : say(owner ? "card.counts.didnt" : "card.counts.didnt.theirs", {
+      k: cnt("didNotHold", oc.didNotHold)
+    }) + (oc.undecided > 0 ? say("card.counts.open", { u: cnt("undecided", oc.undecided) }) : ""));
     const heroLines = failed ? [
       el(
         "p",
@@ -2559,6 +2715,7 @@ var HistoryView = (() => {
         { class: "cvh-hero-note" },
         owner ? say("card.reported.owner") : name === void 0 ? say("card.reported.unnamed") : say("card.reported", { name: nameV })
       ),
+      disputesLine(),
       obj.waiting > 0 ? el(
         "p",
         { class: "cvh-hero-note" },
@@ -2624,14 +2781,30 @@ var HistoryView = (() => {
             )
           ]
         },
-        as_offered: unsplit ? { state: "neutral", text: [say("card.trust.as_offered.sample")] } : oc2.didNotHold > 0 ? { state: "not_met", text: [say2("trust.as_offered.not_met")] } : oc2.undecided > 0 ? { state: "neutral", text: [say2("trust.as_offered.open")] } : oc2.of === 0 ? (
+        as_offered: unsplit ? { state: "neutral", text: [say("card.trust.as_offered.sample")] } : oc2.didNotHold > 0 ? {
+          state: "not_met",
+          // The count of deals that didn't hold, in Steven's phrase (u711, #913).
+          text: [
+            say2(
+              oc2.didNotHold === 1 ? "trust.as_offered.not_met.one" : "trust.as_offered.not_met",
+              { k: cnt("didNotHold", oc2.didNotHold) }
+            )
+          ]
+        } : oc2.undecided > 0 ? { state: "neutral", text: [say2("trust.as_offered.open")] } : oc2.of === 0 ? (
           // An empty tally says no term came due only when nothing was left out of it: deals still waiting
           // for a time-stamp are not counted, and may have had terms fall due.
           obj.waiting > 0 ? { state: "neutral", text: [say2("trust.as_offered.open")] } : {
             state: "neutral",
             text: [say2("trust.as_offered.none_due")]
           }
-        ) : { state: "met", text: [say2("trust.as_offered.met")] },
+        ) : {
+          state: "met",
+          text: [
+            say2(
+              oc2.of === 1 ? "trust.as_offered.met.one" : "trust.as_offered.met"
+            )
+          ]
+        },
         stands_behind: {
           state: "neutral",
           text: [
@@ -2696,12 +2869,22 @@ var HistoryView = (() => {
         ["held", "held", real.held],
         ["did_not_hold", "didNotHold", real.didNotHold],
         ["undecided", "undecided", real.undecided]
-      ].map(([k, c, n]) => tile(k, cnt(c, n), say(`card.tile.${k}`))),
+      ].map(
+        ([k, c, n]) => tile(
+          k,
+          cnt(c, n),
+          // "1 Deal counted", never "1 Deals counted" (#911); the other tiles name an outcome, not a noun.
+          say(
+            k === "counted" && n === 1 ? "card.tile.counted.one" : `card.tile.${k}`
+          )
+        )
+      ),
       sampleN > 0 ? tile(
         "sample",
         inputDerived("grouped", ["/sample"], grouped(String(sampleN))),
+        // #901 (Sherlock2, u705): "not counted above" only where counts are shown above.
         plural(
-          "card.tile.sample",
+          unsplit ? "card.tile.sample.unsplit" : "card.tile.sample",
           sampleN,
           {},
           inputDerived(
@@ -3529,7 +3712,13 @@ var HistoryView = (() => {
       },
       waiting: num(nc["no_witness_time"]),
       asOf: typeof asOf === "string" ? parseInstant(asOf) : void 0,
-      deals
+      deals,
+      // A module card is drawn only after the card's own check accepted it, and that check refuses a `disputes` that
+      // is not a partitioned tally (standard-history-card.ts), so a bad tally never reaches a drawn module page. Its
+      // received disputes are said only when this page's own signature check passed: a card is drawn without a
+      // signature (NOT_PRESENT, NOT_CHECKED), and Steven's ruling draws nothing on a card that did not verify (ops
+      // u568), and an unsigned card is one this page did not verify.
+      ...mc.frame.signature.status === "PASS" ? readReceivedDisputes(card) : {}
     };
   }
   function historyModuleCardParts(mc) {
@@ -4087,11 +4276,24 @@ var HistoryView = (() => {
       );
     }
     if (r.reasons.length > 0) return { ok: false, reasons: r.reasons };
-    const say = (key, values = {}, ptr) => {
+    const say = (key, values = {}, ptr, when) => {
       const text = words[key] ?? BASE[key];
       if (text === void 0)
         throw new Error(`history-view: no words for ${key}`);
-      return markedWord(key, text, values, PLACEHOLDER, void 0, ptr);
+      return markedWord(key, text, values, PLACEHOLDER, when, ptr);
+    };
+    const rowAmount = (x) => {
+      const a = x.amount;
+      if (a === void 0) return void 0;
+      const ptr = `input:${x.at}/amount`;
+      const text = markedDerived("amount", [ptr], amountText(a));
+      if (!x.floor) return text;
+      return say(
+        "row.amount.floor",
+        { amount: text },
+        void 0,
+        `input:${x.at}/amount_is_floor`
+      );
     };
     const plural = (key, n, values = {}, nText = String(n)) => say(`${key}.${n === 1 ? "one" : "other"}`, { n: nText, ...values });
     const short = (id) => id.length > 12 ? id.slice(0, 12) : id;
@@ -4397,7 +4599,7 @@ var HistoryView = (() => {
       const items = rows.map((x) => {
         const detail = [
           inputText(`${x.at}/outcome`, x.outcome),
-          ...x.money !== void 0 ? [inputText(`${x.at}/money`, x.money)] : [],
+          ...x.amount !== void 0 ? [rowAmount(x)] : x.money !== void 0 ? [inputText(`${x.at}/money`, x.money)] : [],
           say("row.opened", { at: minuteOf(x.opened) }),
           say("row.last", { at: minuteOf(x.last) })
         ].join(" \xB7 ");
@@ -5265,12 +5467,12 @@ var HistoryView = (() => {
               " "
             ] : []
           ),
-          ...x.money !== void 0 || x.band !== void 0 ? [
+          ...x.amount !== void 0 || x.money !== void 0 || x.band !== void 0 ? [
             el(
               "span",
               { class: "cvh-deal-amount" },
               el("span", { class: "cvh-sep" }, " \xB7 "),
-              x.money !== void 0 ? inputText(`${x.at}/money`, x.money) : tierOf(x)
+              x.amount !== void 0 ? rowAmount(x) : x.money !== void 0 ? inputText(`${x.at}/money`, x.money) : tierOf(x)
             )
           ] : []
         ),
@@ -5532,10 +5734,10 @@ var HistoryView = (() => {
 .cv-history h1{font-size:22px;margin:0}.cv-history h2{font-size:15px;margin:0 0 8px;color:var(--cvh-navy)}
 .cvh-header p{margin:4px 0}.cvh-badge{display:inline-block;border:1px solid var(--cvh-line);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;letter-spacing:.02em}
 .cvh-badge[data-audience=private]{background:var(--cv-color-caution-bg);border-color:var(--cv-color-action-bg)}.cvh-built,.cvh-note,.cvh-unchecked{color:var(--cvh-slate);font-size:13px}
-.cvh-hero-line{font-size:20px;font-weight:700;margin:0}.cvh-hero-note{margin:6px 0 0;color:var(--cvh-slate)}
+.cvh-hero-line{font-size:20px;font-weight:700;margin:0}.cvh-hero-note{margin:6px 0 0;color:var(--cvh-slate)}.cvh-hero-note[data-warning]{color:var(--cvh-bad)}
 .cvh-chips{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.cvh-chip{background:var(--cvh-cream);border-radius:999px;padding:3px 10px;font-size:13px}
 .cvh-rows{list-style:none;padding:0;margin:0}.cvh-row{border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:10px 12px;margin:0 0 10px}
-.cvh-row p{margin:0 0 4px}.cvh-row-title{font-weight:700}.cvh-row-detail{color:var(--cvh-slate);font-size:14px}
+.cvh-row p{margin:0 0 4px}.cvh-row-title{font-weight:700}.cvh-row-detail{color:var(--cvh-slate);font-size:14px;overflow-wrap:anywhere}
 .cvh-proof summary{cursor:pointer;font-size:13px;color:var(--cvh-slate)}.cvh-proof code{font-size:12px;word-break:break-all}
 .cvh-stamps{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:8px}
 .cvh-seal-slot{border:2px solid var(--cvh-navy);border-radius:999px;padding:2px 10px;font-size:12px;color:var(--cvh-navy)}
@@ -5634,7 +5836,7 @@ var HistoryView = (() => {
 .cv-history[data-layout=deals] .cvh-share{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.cv-history[data-layout=deals] .cvh-share-button{display:inline-block;padding:7px 18px;font-size:14px}.cv-history[data-layout=deals] .cvh-share .cvh-note{text-align:left;font-size:12px;flex:1 1 14rem}
 .cvh-samples>summary.cvh-samples-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:baseline}.cvh-samples-title{grid-column:1;font-weight:600;color:var(--cv-color-text)}.cvh-samples-sub{grid-column:1;font-size:12px;color:var(--cvh-slate)}.cvh-samples>summary::after{grid-column:2;grid-row:1/span 2;align-self:center}
 /* The card page built on the v3 target's structure (targets-v3/kestrel-history.html; #713 step 8b): a 600 px column, the mono face for headings, numbers and labels, the header on one row, label-over-value tiles on hairlines, the Backed by row, and one Checks card. */
-.cv-history[data-layout=card]{grid-template-columns:minmax(0,600px);padding:20px 16px 64px;row-gap:12px;--cvh-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;color:var(--cv-color-text)}[data-layout=card] :is(h1,h2,h3,h4){font-family:var(--cvh-mono);font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:4px 4px 0}[data-layout=card] .cvh-top .cvh-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0;padding:0;border:0}[data-layout=card] .cvh-top .cvh-title{font-size:20px;margin:0}[data-layout=card] .cvh-top .cvh-tags{margin:0;gap:4px 8px;font-size:12px}[data-layout=card] .cvh-top .cvh-tag{background:none;border:0;padding:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-top .cvh-asof{margin:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-outcome{padding:28px 24px 24px;gap:22px;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-outcome .cvh-hero-line{font-family:var(--cvh-mono);font-size:23px;line-height:1.25;font-weight:600;text-wrap:balance;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line[data-outcome="not met"]{color:var(--cv-color-negative-fg)}[data-layout=card] .cvh-outcome .cvh-tiles{grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--cvh-line);border-radius:8px}[data-layout=card] .cvh-outcome .cvh-tile{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;padding:12px 14px;min-height:0}[data-layout=card] .cvh-outcome .cvh-tile-n{font-family:var(--cvh-mono);font-size:17px;font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-tile-label{font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-backed{font:600 11px var(--cvh-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cvh-slate);text-align:center;margin:0}[data-layout=card] .cvh-outcome .cvh-badge-item{font-size:13.5px}[data-layout=card] .cvh-outcome .cvh-stamp-name{font-weight:500}[data-layout=card] .cvh-outcome .cvh-stamp-state{font-size:12px}[data-layout=card] .cvh-checks{padding:0;overflow:hidden;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-checks>h2{font-size:17px;margin:0;padding:20px 24px 10px}[data-layout=card] .cvh-checks>.cvh-ran{margin:0 24px 10px;border:2.5px solid var(--cv-color-accent);padding:10px 14px;font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-ran::before{content:"\\25CB\\00a0\\00a0";content:"\\25CB\\00a0\\00a0" / "";font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>.cvh-trust-block{border:0;padding:0 24px 12px}[data-layout=card] .cvh-checks>.cvh-legend{margin:0;padding:0 24px 14px;font:12px var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-unchecked{margin:0;padding:0 24px 14px;font-size:12px;line-height:1.5;color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li{grid-template-columns:16px minmax(0,1fr) auto;column-gap:12px;padding:12px 24px;border-top:1px solid var(--cv-color-neutral-bg)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li::before{font-family:var(--cvh-mono);font-weight:600}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:3;font:12px var(--cvh-mono);color:var(--cvh-slate);text-align:right}[data-layout=card] .cvh-checks>.cvh-trust-block,[data-layout=card] .cvh-checks>.cvh-callout{margin:0;padding:0 24px;border:0;font-size:12px;line-height:1.5;color:var(--cvh-slate);display:inline}[data-layout=card] .cvh-checks>.cvh-trust-block{display:block;border-top:1px solid var(--cvh-line);padding-top:14px}[data-layout=card] .cvh-checks>.cvh-trust-block>*,[data-layout=card] .cvh-checks>.cvh-callout>*,[data-layout=card] .cvh-checks>.cvh-callout li{display:inline;margin:0;padding:0;font-size:12px;color:var(--cvh-slate);font-weight:400}[data-layout=card] .cvh-checks>.cvh-trust-block>h2,[data-layout=card] .cvh-checks>.cvh-callout>h2{display:none}[data-layout=card] .cvh-checks>.cvh-callout{display:block;padding:14px 24px;border-top:1px solid var(--cvh-line)}[data-layout=card] .cvh-checks>.cvh-callout li::after{content:" "}[data-layout=card] .cvh-checks>.cvh-trust-block>p+p::before{content:" "}[data-layout=card] .cvh-checks>.cvh-technical{margin:0;border-top:1px solid var(--cvh-line);padding:0}[data-layout=card] .cvh-checks>.cvh-technical>summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 24px;font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer;list-style:none}[data-layout=card] .cvh-checks>.cvh-technical>summary::before{content:"\\2699";content:"\\2699" / "";width:16px;font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>summary::after{content:"\\203A";content:"\\203A" / "";margin-left:auto;font:20px var(--cvh-mono);color:var(--cv-color-text-muted)}[data-layout=card] .cvh-checks>.cvh-technical[open]>summary::after{transform:rotate(90deg)}[data-layout=card] .cvh-checks>.cvh-technical>:not(summary){padding:0 24px}[data-layout=card] .cvh-footer,[data-layout=card] [data-history=footer]{text-align:center;font-size:12px;color:var(--cvh-slate)}
+.cv-history[data-layout=card]{grid-template-columns:minmax(0,600px);padding:20px 16px 64px;row-gap:12px;--cvh-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;color:var(--cv-color-text)}[data-layout=card] :is(h1,h2,h3,h4){font-family:var(--cvh-mono);font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:4px 4px 0}[data-layout=card] .cvh-top .cvh-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0;padding:0;border:0}[data-layout=card] .cvh-top .cvh-title{font-size:20px;margin:0;overflow-wrap:anywhere}.cv-history [data-ptr^="input:/holder/"]{unicode-bidi:isolate}[data-layout=card] .cvh-top .cvh-tags{margin:0;gap:4px 8px;font-size:12px}[data-layout=card] .cvh-top .cvh-tag{background:none;border:0;padding:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-top .cvh-asof{margin:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-outcome{padding:28px 24px 24px;gap:22px;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-outcome .cvh-mood-words{margin:0;font-size:15px;font-weight:600;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line{font-family:var(--cvh-mono);font-size:23px;line-height:1.25;font-weight:600;text-wrap:balance;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line[data-outcome="not met"]{color:var(--cv-color-negative-fg)}[data-layout=card] .cvh-outcome .cvh-tiles{grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--cvh-line);border-radius:8px}[data-layout=card] .cvh-outcome .cvh-tile{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;padding:12px 14px;min-height:0}[data-layout=card] .cvh-outcome .cvh-tile-n{font-family:var(--cvh-mono);font-size:17px;font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-tile-label{font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-backed{font:600 11px var(--cvh-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cvh-slate);text-align:center;margin:0}[data-layout=card] .cvh-outcome .cvh-badge-item{font-size:13.5px}[data-layout=card] .cvh-outcome .cvh-stamp-name{font-weight:500}[data-layout=card] .cvh-outcome .cvh-stamp-state{font-size:12px}[data-layout=card] .cvh-checks{padding:0;overflow:hidden;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-checks>h2{font-size:17px;margin:0;padding:20px 24px 10px}[data-layout=card] .cvh-checks>.cvh-ran{margin:0 24px 10px;border:2.5px solid var(--cv-color-accent);padding:10px 14px;font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-ran::before{content:"\\25CB\\00a0\\00a0";content:"\\25CB\\00a0\\00a0" / "";font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>.cvh-trust-block{border:0;padding:0 24px 12px}[data-layout=card] .cvh-checks>.cvh-legend{margin:0;padding:0 24px 14px;font:12px var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-unchecked{margin:0;padding:0 24px 14px;font-size:12px;line-height:1.5;color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li{grid-template-columns:16px minmax(0,1fr) auto;column-gap:12px;padding:12px 24px;border-top:1px solid var(--cv-color-neutral-bg)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li::before{font-family:var(--cvh-mono);font-weight:600}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:3;font:12px var(--cvh-mono);color:var(--cvh-slate);text-align:right}@media (max-width:480px){[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:2;text-align:left}}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{overflow-wrap:normal;word-break:normal}[data-layout=card] .cvh-checks>.cvh-trust-block,[data-layout=card] .cvh-checks>.cvh-callout{margin:0;padding:0 24px;border:0;font-size:12px;line-height:1.5;color:var(--cvh-slate);display:inline}[data-layout=card] .cvh-checks>.cvh-trust-block{display:block;border-top:1px solid var(--cvh-line);padding-top:14px}[data-layout=card] .cvh-checks>.cvh-trust-block>*,[data-layout=card] .cvh-checks>.cvh-callout>*,[data-layout=card] .cvh-checks>.cvh-callout li{display:inline;margin:0;padding:0;font-size:12px;color:var(--cvh-slate);font-weight:400}[data-layout=card] .cvh-checks>.cvh-trust-block>h2,[data-layout=card] .cvh-checks>.cvh-callout>h2{display:none}[data-layout=card] .cvh-checks>.cvh-callout{display:block;padding:14px 24px;border-top:1px solid var(--cvh-line)}[data-layout=card] .cvh-checks>.cvh-callout li::after{content:" "}[data-layout=card] .cvh-checks>.cvh-trust-block>p+p::before{content:" "}[data-layout=card] .cvh-checks>.cvh-technical{margin:0;border-top:1px solid var(--cvh-line);padding:0}[data-layout=card] .cvh-checks>.cvh-technical>summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 24px;font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer;list-style:none}[data-layout=card] .cvh-checks>.cvh-technical>summary::before{content:"\\2699";content:"\\2699" / "";width:16px;font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>summary::after{content:"\\203A";content:"\\203A" / "";margin-left:auto;font:20px var(--cvh-mono);color:var(--cv-color-text-muted)}[data-layout=card] .cvh-checks>.cvh-technical[open]>summary::after{transform:rotate(90deg)}[data-layout=card] .cvh-checks>.cvh-technical>:not(summary){padding:0 24px}[data-layout=card] .cvh-footer,[data-layout=card] [data-history=footer]{text-align:center;font-size:12px;color:var(--cvh-slate)}
 @media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}
 `;
   function historyViewDocument(input, overlay, title = "History") {

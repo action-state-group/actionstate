@@ -34,7 +34,9 @@ both agents), and reported at two disclosure levels whose bundles both verify. T
   while the span is open; the record stays in the book. Spans also carry plain attributes such
   as the tool name and the gate's outcome.
 - **The evaluator signs its own verdict** in its own book, with its own key. The airline's
-  journal cites it; the verdict is cited, not applied to the airline's rows.
+  journal cites it; the verdict is cited, not applied to the airline's rows. The citation, like
+  the airline's check before a write, names no record id: the case's `evaluations.jsonl` (one line
+  per citation) and `tool_calls.jsonl` join the records by capsule id (#911).
 - **Two disclosure levels** of the airline's sealed report: its own view (`keep`) and the
   judge's copy (`adjudicator`, rows withheld). Each is checked by `capsulectl deal verify --bundle`.
   A bundle carries the sealed report and the deal-book records it cites (the agreement and the

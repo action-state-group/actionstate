@@ -468,7 +468,7 @@ def _drawn_text(rows, tmp_path) -> str:
 
 
 def test_the_released_script_draws_a_countersigned_slot_with_its_coverage_and_refuses_nothing(monkeypatch, tmp_path):
-    """The slot's by, at and through are 0.30.1's own members, so a release set-up draws the page (it refuses unknown ones)."""
+    """The slot's by, at and through are 0.31.0's own members, so a release set-up draws the page (it refuses unknown ones)."""
     monkeypatch.delenv("ARD_VIEWER_MAIN", raising=False)
     monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path / "none"))
     part = {**STAMP, "rung": "countersigned_in_part", "through_step": 2}
@@ -807,11 +807,11 @@ def test_the_released_script_shows_the_real_ruled_against_deal_of_a_received_car
         (tmp_path / tag).mkdir()
         drawn[tag] = _drawn_text(view, tmp_path / tag)
     held = drawn["held"]
-    assert "Didn't go as agreed" in held and "1 deal , 1 not met" in held, held
+    assert "Didn't go as agreed" in held and "1 deal , 1 didn't go as agreed" in held, held
     assert "10 sample deals, not counted above" in held and "11 deals" not in held
     assert "Outcome counts not shown" not in held
     assert "Outcome counts not shown: this history includes sample deals." in drawn["older"] and "11 deals" not in drawn["older"]
-    assert "11 deals , 1 not met" in drawn["without"] and "sample deals" not in drawn["without"]
+    assert "11 deals , 1 didn't go as agreed" in drawn["without"] and "sample deals" not in drawn["without"]
 
 
 def test_a_history_page_body_has_no_margin_so_no_white_frame_shows_around_the_paper(monkeypatch, tmp_path):

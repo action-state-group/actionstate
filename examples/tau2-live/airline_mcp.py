@@ -152,13 +152,15 @@ class Airline:
             check = self.case.check(name, arguments, conf)
             if check.get("verdict") != "pass":
                 span.set_attribute("tau2.gate", "check_" + str(check.get("verdict")))
-                self.log({"tool": name, "arguments": arguments, "kind": "write", "gate": "check", "check": check}, span)
+                self.log({"tool": name, "arguments": arguments, "kind": "write", "gate": "check", "check": check,
+                          "confirmation": conf["capsule_id"]}, span)
                 return f"Not done: the policy check did not pass ({check.get('verdict')})."
             try:
                 result = as_text(self.tools.use_tool(name, **arguments))
             except Exception as err:  # the tool refused (tau2 raises ValueError on bad input)
                 self.reload()  # a tool that failed halfway may have changed the in-memory database
-                self.log({"tool": name, "arguments": arguments, "kind": "write", "error": str(err)}, span)
+                self.log({"tool": name, "arguments": arguments, "kind": "write", "error": str(err),
+                          "confirmation": conf["capsule_id"], "check": check["check_id"]}, span)
                 return f"Error: {err}"
             self.db.dump(str(self.db_path))
             self.spend(conf["capsule_id"])

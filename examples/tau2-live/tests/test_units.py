@@ -357,3 +357,84 @@ def test_the_report_loads_after_the_shared_judge_leads_sys_path(tmp_path):
               "import report; print(sorted(report.UNPINNED_GOOSE_IDS))")
     out = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, cwd=tmp_path, check=True).stdout
     assert TODAY_UNPINNED in out and SEALED_JUDGE in out
+
+
+class RecordingStore(records.Store):
+    """A store that keeps each capsulectl call's argv and the JSON of its --input file."""
+
+    def run(self, *args, profile=None):
+        self.calls = getattr(self, "calls", [])
+        argv = list(args)
+        sent = json.loads(Path(argv[argv.index("--input") + 1]).read_text()) if "--input" in argv else None
+        self.calls.append((argv, sent))
+        return {"check_id": "check-1", "verdict": "pass"}
+
+
+def test_the_check_before_a_write_names_no_record_id(tmp_path):
+    # A confirming message's capsule id is a random digest; one holding the digit run "2026" made capsulectl's
+    # share gate read the year on the judge's copy as a private value (#911). The check quotes the words only.
+    confirmation = {"capsule_id": "60a45b2026ae5ed2cf9273a3ecf8d3a80c846fcf1e3ba2a39cbfb08b8b93e593", "text": "Yes."}
+    store = RecordingStore(state=tmp_path)
+    case = records.Case(store, "airline", "deal-1", tmp_path)
+    case.check("update_reservation_passengers", {"reservation_id": "3RK2T9"}, confirmation)
+    (argv, sent), = store.calls
+    assert argv[:2] == ["deal", "check"]
+    assert sent["description"] == 'update_reservation_passengers {"reservation_id": "3RK2T9"}; customer confirmed: \'Yes.\''
+    assert confirmation["capsule_id"] not in json.dumps(sent) and "2026" not in json.dumps(sent)
+
+
+class _WriteTools:
+    """tau2's tool surface for one write tool that refuses its input."""
+
+    class _Kind:
+        value = "write"
+
+    def tool_type(self, name):
+        return self._Kind()
+
+    def use_tool(self, name, **arguments):
+        raise ValueError("no such passenger")
+
+
+class _Case:
+    def __init__(self, verdict):
+        self.verdict = verdict
+
+    def check(self, tool, arguments, confirmation):
+        return {"check_id": "check-1", "verdict": self.verdict}
+
+
+@pytest.mark.parametrize("verdict", ["fail", "pass"])
+def test_a_write_that_stops_after_the_check_still_joins_its_confirmation(tmp_path, monkeypatch, verdict):
+    # The check names no record id (#911), so the log is the one join from a sealed check to the confirming message,
+    # also when the check does not pass or the tool then refuses the write.
+    server = airline_mcp.Airline.__new__(airline_mcp.Airline)
+    server.case_dir, server.tools, server.case = tmp_path, _WriteTools(), _Case(verdict)
+    server.tracer = airline_mcp.telemetry.tracer("airline-tools", tmp_path / "spans.jsonl")
+    monkeypatch.setattr(server, "confirmation", lambda name, arguments: {"capsule_id": "msg-1", "text": "Yes."})
+    monkeypatch.setattr(server, "reload", lambda: None)
+    server.call("update_reservation_passengers", {"reservation_id": "3RK2T9"})
+    entry, = [json.loads(x) for x in (tmp_path / "tool_calls.jsonl").read_text().splitlines()]
+    assert entry["confirmation"] == "msg-1"
+    check = entry["check"]
+    assert (check["check_id"] if isinstance(check, dict) else check) == "check-1"
+    assert ("error" in entry) is (verdict == "pass")
+
+
+def test_every_pairing_evaluation_json_held_is_in_the_history(tmp_path, monkeypatch):
+    # The citation names no verdict id (#911): evaluations.jsonl is the join, written before evaluation.json, so a
+    # failed history write leaves the earlier evaluation.json (already in the history) in place.
+    first = {"evaluation_capsule_id": "verdict-1", "cited_by": "cite-1", "judge_model_id": "m"}
+    evaluate.save(tmp_path, first)
+    second = dict(first, evaluation_capsule_id="verdict-2", cited_by="cite-2")
+    real_open = Path.open
+    monkeypatch.setattr(Path, "open", lambda self, *a, **k: (_ for _ in ()).throw(OSError("disk full"))
+                        if self.name == "evaluations.jsonl" else real_open(self, *a, **k))
+    with pytest.raises(OSError):
+        evaluate.save(tmp_path, second)
+    assert json.loads((tmp_path / "evaluation.json").read_text())["cited_by"] == "cite-1"
+    monkeypatch.undo()
+    evaluate.save(tmp_path, second)
+    history = [json.loads(x) for x in (tmp_path / "evaluations.jsonl").read_text().splitlines()]
+    assert [h["cited_by"] for h in history] == ["cite-1", "cite-2"]
+    assert json.loads((tmp_path / "evaluation.json").read_text())["cited_by"] == "cite-2"
