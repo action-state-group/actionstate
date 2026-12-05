@@ -25904,31 +25904,35 @@ ${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.36%}
     const ms = typeof v === "string" ? Date.parse(v) : NaN;
     return Number.isNaN(ms) ? "" : new Date(ms).toISOString().slice(11, 16);
   }
-  function blindChecksOf(result2) {
+  function blindChecksOf(result2, awaiting = false) {
+    if (awaiting) return void 0;
     const claims = result2.claims.filter((c) => c.type === "calibration").length;
     return blindChecksFrom(calibrationOf(result2), claims);
   }
   function blindChecksFrom(readings2, claims) {
     if (new Set(readings2.map((r) => r.claim)).size !== claims) return void 0;
-    const byDay = /* @__PURE__ */ new Map();
+    const byWeek = /* @__PURE__ */ new Map();
     for (const reading of readings2) {
       const cited2 = new Set(reading.claim.evidence.map((e) => e.digest)).size;
-      if (reading.state !== "read" || reading.ratingsNotMatching > 0 || reading.claim.missing.length > 0 || cited2 > 1 + reading.ratings.length)
+      const computed = reading.summary?.computedAt;
+      const day = computed === void 0 ? void 0 : utcDateOf(computed);
+      if (reading.state !== "read" || reading.ratingsNotMatching > 0 || reading.claim.missing.length > 0 || cited2 > 1 + reading.ratings.length || day === void 0)
         return void 0;
-      for (const { rating } of reading.ratings) {
-        const at = Date.parse(rating.ratedAt);
-        if (Number.isNaN(at)) return void 0;
-        const day = isoOf(at);
-        const raters = byDay.get(day) ?? [];
+      const week = mondayOf(day);
+      const raters = byWeek.get(week) ?? [];
+      for (const { rating } of reading.ratings)
         if (!raters.includes(rating.raterRef)) raters.push(rating.raterRef);
-        byDay.set(day, raters);
-      }
+      byWeek.set(week, raters);
     }
-    return byDay;
+    return byWeek;
   }
   function weekCell(days, raters, w) {
     const cell2 = el5("td", "cv-wk");
-    const names2 = [...new Set(days.flatMap((day) => raters.get(day) ?? []))];
+    const names2 = [
+      ...new Set(
+        [...new Set(days.map(mondayOf))].flatMap((m) => raters.get(m) ?? [])
+      )
+    ];
     cell2.dataset.blindChecks = String(names2.length);
     cell2.append(el5("div", "cv-wk-k", w.t("calendar.blind")));
     if (names2.length === 0)
@@ -26898,6 +26902,13 @@ ${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.36%}
 
   // src/compliance.ts
   var CLAIM_ID_SEPARATOR2 = "::";
+  var REGRADE_REASONS = [
+    "withheld",
+    "unreadable",
+    "unverified",
+    "out_of_scope",
+    "undecided"
+  ];
   function drawnVerdict2(claim) {
     if (claim.failed) return "failed";
     if (claim.support === "unsupported") return "unsupported";
@@ -27231,11 +27242,14 @@ ${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.36%}
       }
     return findings;
   }
-  function complianceDating(sessions, stated2) {
-    if (stated2 !== void 0) return { ...buildDating2(sessions), ...stated2 };
+  function complianceDating(sessions, stated2, sealTime) {
+    const seal = sealTime === void 0 ? {} : { sealTime };
+    if (stated2 !== void 0)
+      return { ...buildDating2(sessions), ...stated2, stated: true, ...seal };
     const days = sessions.map((s) => s.day).filter((d) => d !== NOT_STATED).sort();
     return {
       ...buildDating2(sessions),
+      ...seal,
       ...days.length === 0 ? {} : { from: days[0], to: days[days.length - 1] }
     };
   }
@@ -27291,12 +27305,29 @@ ${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.36%}
     const input = records.get(digest2)?.agentInput;
     return input?.state === "disclosed" && isObject3(input.payload) && input.payload.record_type === "case_bundle";
   }
-  function ratingBody(records, digest2) {
+  var RATING_LABELS = /* @__PURE__ */ new Set([
+    "met",
+    "not_met",
+    "not_evaluable",
+    "out_of_scope"
+  ]);
+  function ratingOf(records, digest2) {
     const record = records.get(digest2);
-    if (record === void 0) return void 0;
+    if (record === void 0) return { state: "withheld" };
     const input = record.carriedInput ?? record.agentInput;
-    if (input.state !== "disclosed" || !isObject3(input.payload)) return void 0;
-    return input.payload.record_version === "human-rating/v1" ? input.payload : void 0;
+    if (input.state !== "disclosed") return { state: "withheld" };
+    if (!isObject3(input.payload) || input.payload.record_version !== "human-rating/v1")
+      return { state: "unreadable" };
+    const label = asString2(input.payload.label);
+    return label !== void 0 && RATING_LABELS.has(label) ? { state: "read", body: input.payload, label } : { state: "unreadable", body: input.payload };
+  }
+  function reasonOf(judge, rating) {
+    if (rating.state !== "read") return rating.state;
+    if (decided(judge) && decided(rating.label)) return void 0;
+    if (judge === "failed" || judge === "unsupported") return "unverified";
+    if (judge === "out_of_scope" || rating.label === "out_of_scope")
+      return "out_of_scope";
+    return "undecided";
   }
   var CALIBRATION_CLAIM2 = "calibration";
   var decided = (v) => v === "met" || v === "not_met";
@@ -27318,7 +27349,8 @@ ${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.36%}
       const calId = isObject3(pair) ? asString2(pair.calibration_claim) : void 0;
       const parsed = claimId === void 0 ? void 0 : byId.get(claimId);
       const cal = result2.claims.find((c) => c.id === calId);
-      const body = rating === void 0 ? void 0 : ratingBody(result2.records, rating);
+      const read = rating === void 0 ? { state: "withheld" } : ratingOf(result2.records, rating);
+      const body = read.body;
       const rated = isObject3(body?.case) ? asString2(body.case.digest) : void 0;
       const cites = parsed?.claim.evidence ?? [];
       const first = cites[0]?.digest;
@@ -27331,12 +27363,14 @@ ${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.36%}
         continue;
       }
       seen.add(rating);
-      const person = body === void 0 ? void 0 : asString2(body.label);
+      const judge = drawnVerdict2(parsed.claim);
+      const uncompared = reasonOf(judge, read);
       pairs.push({
         claimId: parsed.claim.id,
         obligationKey: parsed.obligationKey,
-        judge: drawnVerdict2(parsed.claim),
-        ...person === void 0 ? {} : { person },
+        judge,
+        ...read.state === "read" ? { person: read.label } : {},
+        ...uncompared === void 0 ? {} : { uncompared },
         checked: checked2
       });
     }
@@ -27348,8 +27382,28 @@ ${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.36%}
       refused,
       refusedKeys: [...refusedKeys],
       agreed: compared.filter((p) => p.judge === p.person).length,
-      compared: compared.length
+      compared: compared.length,
+      calibrationClaims: result2.claims.filter(
+        (c) => c.type === CALIBRATION_CLAIM2 && !c.later
+      ).length,
+      ...sealedRatings(result2)
     };
+  }
+  function sealedRatings(result2) {
+    const readingOf = new Map(calibrationOf(result2).map((r) => [r.claim, r]));
+    const ratings = /* @__PURE__ */ new Set();
+    for (const claim of result2.claims) {
+      if (claim.type !== CALIBRATION_CLAIM2 || claim.later) continue;
+      const reading = readingOf.get(claim);
+      if (reading === void 0)
+        return { sealedRatings: void 0, sealedUnknown: "unread" };
+      if (reading.state === "ambiguous")
+        return { sealedRatings: void 0, sealedUnknown: "ambiguous" };
+      const summary = reading.summaryDigest;
+      for (const { digest: digest2 } of claim.evidence)
+        if (digest2 !== summary) ratings.add(digest2);
+    }
+    return { sealedRatings: ratings.size };
   }
   function buildStatements(result2, presentation, claims, given) {
     const doc = isObject3(given.document) ? given.document : void 0;
@@ -27421,10 +27475,11 @@ ${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.36%}
       sessions,
       findings: buildFindings(obligations),
       totalSessions: sessions.length,
-      dating: complianceDating(sessions, casePeriodOf(result2)),
+      dating: complianceDating(sessions, casePeriodOf(result2), result2.sealTime),
       runInfo: buildRunInfo2(result2, sessions),
       qualityProtocol: presentation.qualityProtocol === void 0 ? void 0 : { ...presentation.qualityProtocol },
       capsuleId: result2.capsuleId,
+      calibrationClaims: result2.claims.filter((c) => c.type === CALIBRATION_CLAIM2).length,
       evaluations: claims.length,
       statements: buildStatements(result2, presentation, claims, given)
     };
@@ -28536,7 +28591,7 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("495661549719b923a4ab7165a157b2b8a9f5ccbc");
+    return commitPrefix("a1eac586b4dc6150e3bb178f5312c5e864c21aec");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -28670,7 +28725,7 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "lines.rtier.totals.failed": " Must-have evaluations that failed verification, still counted under their sealed verdict: {n}.",
       "lines.rtier.all-terms": "These totals count every rule in force: no contract was given to separate the must-have ones.",
       "lines.title": "Outcome report",
-      "lines.title.month": "Outcome report, {month} {year}",
+      "lines.title.month": "Outcome report: conversations of {month} {year}",
       "lines.share": "{count} of {total}",
       "lines.share.percent": "{p}%",
       "lines.rules.of": "of {total}",
@@ -28694,7 +28749,7 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "lines.producer-note.source": "Carried on this bundle's outcome-report/v1 presentation extension, outside the signed records: no claim backs this note and no number on this page is computed from it. Everything below is drawn only from the verified bundle.",
       "lines.pf.verdict.met": "met",
       "lines.pf.verdict.not_met": "not met",
-      "lines.pf.verdict.not_evaluable": "not evaluable",
+      "lines.pf.verdict.not_evaluable": "could not decide",
       "lines.pf.verdict.failed": "failed verification",
       "lines.pf.verdict.unsupported": "unsupported",
       "lines.pf.verdict.not_applicable": "not applicable",
@@ -28783,9 +28838,11 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "lines.pack-line": "{id} v{version}",
       "lines.meta.pack": "Outcomes pack",
       "lines.meta.locked": "Terms locked: {locked}",
-      "lines.meta.period": "Period",
+      "lines.meta.period.selection": "Selection period",
+      "lines.meta.period.conversations": "Conversation dates",
+      "lines.meta.period.judged": "Days judged",
       "lines.meta.no-conversations": "no conversations",
-      "lines.meta.sealed": "Sealed",
+      "lines.meta.sealed": "Report sealed",
       "lines.meta.conversations": "Conversations",
       "lines.meta.what-checked": "What was checked",
       "lines.meta.what-checked.text": "Each conversation against {rules} in {groups}: {questions}. A conversation is resolved when every rule that applies to it is met, and at least one applies.",
@@ -28809,9 +28866,9 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "lines.line.unverified": "Could not verify",
       "lines.line.unverified.help": 'No rule result was "not met", but a claim failed verification or the evidence it cites is not in this bundle, so the records do not say whether that rule was met. Neither resolved nor missed.',
       "lines.line.held": "Held for a person to decide",
-      "lines.line.held.help": "A person's spot check disagreed with a resolved result.",
+      "lines.line.held.help": "A blind check disagreed with a resolved result.",
       "lines.line.added": "Added after a person's check",
-      "lines.line.added.help": "a person's spot check graded a missed result as resolved",
+      "lines.line.added.help": "a blind check graded a missed result as resolved",
       "lines.headline.one": "{resolved} of {n} conversation met every rule that applied to it.",
       "lines.headline.other": "{resolved} of {n} conversations met every rule that applied to them.",
       "lines.headline.missed": "{n} missed at least one.",
@@ -28847,7 +28904,7 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "lines.cal.lede.dated": "Resolved conversations per day, by each conversation's own date, cited by this bundle's claims.",
       "lines.cal.source-says": "source says",
       "lines.cal.tz": "timezone not stated",
-      "lines.cal.sealed": "sealed {span}",
+      "lines.cal.judged": "judged {span}",
       "lines.cal.policy-changed": "policy changed",
       "front.cal.h": "Blind checks",
       "front.cal.lede": "Blind re-grades of the judge's rows, clause by clause, as this bundle's calibration summary states them.",
@@ -28879,10 +28936,10 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "lines.ran.judge-pin.recomputed": "{digest} (recomputed from the model, prompt, axes and sampling params shown here)",
       "lines.ran.judge-prompt": "Judge prompt digest",
       "lines.ran.judge-axes": "Judge axes digest",
-      "lines.ran.agent": "Agent / test suite / human-check protocol",
+      "lines.ran.agent": "Agent / test suite / blind-check protocol",
       "lines.ran.agent.value": "not stated \u2014 this evaluation-report/v1 shape carries none of these fields",
       "lines.ran.components-mismatch": "the judge pin components the reports carry do not recompute to the sealed judge pin digest \u2014 they are not shown",
-      "lines.ran.lock": "The judge pin digest covers model id, judge prompt and axes, and sampling params (capsulectl judge pin). It does not cover the human-check protocol name: this bundle seals no method lock, and this card never implies one exists.",
+      "lines.ran.lock": "The judge pin digest covers model id, judge prompt and axes, and sampling params (capsulectl judge pin). It does not cover the blind-check protocol name: this bundle seals no method lock, and this card never implies one exists.",
       "lines.ran.pin-mismatch": "what ran varies across the cited reports \u2014 the values above are drawn only when every one agrees, and are omitted ('not stated') here because they do not",
       "lines.vd.lede": "Repeat offline with the open-source verifier.",
       "lines.vd.note": "This bundle's own checkpoint \u2014 an append-only Merkle Mountain Range over the sealed records \u2014 not a month-level RFC 6962 tree computed in the browser. Repeat this check offline with the open-source verifier.",
@@ -28950,7 +29007,10 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "card.basis.source": "source says (backfilled record; the source's own timestamp, self-attested)",
       "card.basis.record": "the case record's own timestamp",
       "card.basis.judged": "the day the judgments were sealed (no case record date to read)",
-      "card.dating.sealed": "Sealed {span}.",
+      "card.dating.sealed": "The report was sealed {date}.",
+      "card.sealed.none": "not stated in this bundle",
+      "card.sealed.date": "{date} (UTC)",
+      "card.dating.sealed.none": "When the report was sealed is not stated in this bundle.",
       "card.dating.source": `Dates are the source's own timestamps for backfilled records ("source says"), as given, not when the records were sealed.`,
       "card.dating.record": "The period is when the conversations happened (each case record's own time, as given), not when they were judged.",
       "card.dating.mixed": "Dates are each conversation's own date, as given, not when the judgments were sealed:",
@@ -29510,10 +29570,10 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "groups.row.ok": "0 Not met",
       "groups.summary.h": "What was checked and what we found",
       "groups.summary.lede": "Each session (one conversation with the agent) was checked against {tests} under {obligations}. Results are counts of sessions: there is no overall score. Open a requirement to read the sessions behind its Not met results.",
-      "groups.summary.basis": `Every count and result is read from the sealed claims and reports in this bundle, or marked "not stated". The regulation named above, obligation titles, requirement names, the article, the plain-language summary, applicability, method, finding ids, severities, recommendations and the notes on undecided requirements and quality checks are the producer's mapping, set in italics: carried beside the signed records, not in them.`,
-      "groups.summary.basis.v2": `Every count and result is read from the sealed claims and reports in this bundle, or marked "not stated". The regulation named above, obligation titles, requirement names, the article, the plain-language summary, applicability, method, finding ids, what each finding observed, its owner and due date, and the notes on undecided requirements and quality checks are the producer's mapping, set in italics: carried beside the signed records, not in them.`,
-      "groups.summary.basis.pack-titles": `Every count and result is read from the sealed claims and reports in this bundle, or marked "not stated". The regulation named above, requirement names, the article, the plain-language summary, applicability, method, finding ids, severities, recommendations and the notes on undecided requirements and quality checks are the producer's mapping, set in italics: carried beside the signed records, not in them. Obligation titles are the Act's article headings, from this page's wording pack.`,
-      "groups.summary.basis.pack-titles.v2": `Every count and result is read from the sealed claims and reports in this bundle, or marked "not stated". The regulation named above, requirement names, the article, the plain-language summary, applicability, method, finding ids, what each finding observed, its owner and due date, and the notes on undecided requirements and quality checks are the producer's mapping, set in italics: carried beside the signed records, not in them. Obligation titles are the Act's article headings, from this page's wording pack.`,
+      "groups.summary.basis": `Every count and result is read from the sealed claims and reports in this bundle, or marked "not stated". The regulation named above, obligation titles, requirement names, the article, the plain-language summary, applicability, method, finding ids, severities, recommendations and the notes on requirements that could not be decided, and on quality checks, are the producer's mapping, set in italics: carried beside the signed records, not in them.`,
+      "groups.summary.basis.v2": `Every count and result is read from the sealed claims and reports in this bundle, or marked "not stated". The regulation named above, obligation titles, requirement names, the article, the plain-language summary, applicability, method, finding ids, what each finding observed, its owner and due date, and the notes on requirements that could not be decided, and on quality checks, are the producer's mapping, set in italics: carried beside the signed records, not in them.`,
+      "groups.summary.basis.pack-titles": `Every count and result is read from the sealed claims and reports in this bundle, or marked "not stated". The regulation named above, requirement names, the article, the plain-language summary, applicability, method, finding ids, severities, recommendations and the notes on requirements that could not be decided, and on quality checks, are the producer's mapping, set in italics: carried beside the signed records, not in them. Obligation titles are the Act's article headings, from this page's wording pack.`,
+      "groups.summary.basis.pack-titles.v2": `Every count and result is read from the sealed claims and reports in this bundle, or marked "not stated". The regulation named above, requirement names, the article, the plain-language summary, applicability, method, finding ids, what each finding observed, its owner and due date, and the notes on requirements that could not be decided, and on quality checks, are the producer's mapping, set in italics: carried beside the signed records, not in them. Obligation titles are the Act's article headings, from this page's wording pack.`,
       "groups.fn.records.one": "\xB9 Records are the {records} sealed items in this bundle. A session is one conversation with the agent, made of one or more records; this bundle has {n} session.",
       "groups.fn.records.other": "\xB9 Records are the {records} sealed items in this bundle. A session is one conversation with the agent, made of one or more records; this bundle has {n} sessions.",
       "groups.fn.records.split": "This copy shows {disclosed} of these records. The other {headers} are included sealed, with nothing of them shown, so that the book's membership can be proved. The count follows what the bundle carries, not the report's period, so a report of a shorter period can show more records.",
@@ -29543,8 +29603,8 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "groups.pin.none": "no judged sessions cited",
       "groups.rp.toggle": "Proofs for this report: method, requirement wording, what ran, and how to verify the whole bundle",
       "groups.od.h": "Method and the wording of each requirement's check",
-      "groups.od.mapped": "Title, article, summary, method, requirement names and the undecided-session note: the producer's mapping, in italics, not a sealed record.",
-      "groups.od.mapped.pack-titles": "Article, summary, method, requirement names and the undecided-session note: the producer's mapping, in italics, not a sealed record. The title is the Act's article heading, from this page's wording pack.",
+      "groups.od.mapped": "Title, article, summary, method, requirement names and the note on sessions that could not be decided: the producer's mapping, in italics, not a sealed record.",
+      "groups.od.mapped.pack-titles": "Article, summary, method, requirement names and the note on sessions that could not be decided: the producer's mapping, in italics, not a sealed record. The title is the Act's article heading, from this page's wording pack.",
       "groups.od.unmapped": "The producer's extension does not map this obligation: article, summary and method not stated.",
       "groups.od.judged-terms": "Judged terms: ",
       "groups.od.wording.sealed": "Wording run (sealed): {text}",
@@ -29565,8 +29625,10 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "groups.ran.contract.differs": "disagrees across sessions",
       "groups.ran.judge-pin": "Judge pin digest",
       "groups.ran.sessions": "Sessions",
-      "groups.ran.period": "Period",
-      "groups.ran.sealed": "Sealed",
+      "groups.ran.period.selection": "Selection period",
+      "groups.ran.period.conversations": "Conversation dates",
+      "groups.ran.period.judged": "Days judged",
+      "groups.ran.sealed": "Report sealed",
       "groups.vd.note": `This bundle's own checkpoint, an append-only Merkle Mountain Range over the sealed records. Repeat every check on this page offline with the open-source verifier. This report is drawn only when this page's checks let the records be shown: tamper with any sealed claim, record or checkpoint and the report is not drawn. The page then shows the red "\u2717 This bundle did not verify: do not rely on it" callout, the checks that failed and each record's id and status, with no record content.`,
       "groups.verdict.met": "met",
       "groups.verdict.not_met": "not met",
@@ -29621,7 +29683,10 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "card.basis.source": "source says (backfilled record; the source's own timestamp, self-attested)",
       "card.basis.record": "the case record's own timestamp",
       "card.basis.judged": "the day the judgments were sealed (no case record date to read)",
-      "card.dating.sealed": "Sealed {span}.",
+      "card.dating.sealed": "The report was sealed {date}.",
+      "card.sealed.none": "not stated in this bundle",
+      "card.sealed.date": "{date} (UTC)",
+      "card.dating.sealed.none": "When the report was sealed is not stated in this bundle.",
       "card.dating.source": `Dates are the source's own timestamps for backfilled records ("source says"), as given, not when the records were sealed.`,
       "card.dating.record": "The period is when the conversations happened (each case record's own time, as given), not when they were judged.",
       "card.dating.mixed": "Dates are each conversation's own date, as given, not when the judgments were sealed:",
@@ -30078,7 +30143,7 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "groups.eu.pin.rubric.value": "v{version}, one for the whole pack",
       "groups.eu.pin.adjudication": "Adjudication",
       "groups.eu.reports.h": "This report beside its companion report",
-      "groups.eu.reports.lede": "This report reads the sessions obligation by obligation, as n of m sessions, never one overall percentage. Every result is met, not met or not evaluable, and what is recomputed from the record is kept apart from what a judge decided.",
+      "groups.eu.reports.lede": "This report reads the sessions obligation by obligation, as n of m sessions, never one overall percentage. Every result reads met, not met or could not decide, and what is recomputed from the record is kept apart from what a judge decided.",
       "groups.eu.reports.same.one": "Compared member by member, these are the same {n} session (case book and conversation) as the {pack} report {result}. Each report seals its own set of cases; the comparison is the producer's, stated in this Result.",
       "groups.eu.reports.same.other": "Compared member by member, these are the same {n} sessions (case book and conversation) as the {pack} report {result}. Each report seals its own set of cases; the comparison is the producer's, stated in this Result.",
       "groups.eu.reports.differ": "Compared member by member with the {pack} report {result}: {both} sessions in both, {here} here and {there} there; {only_here} only here, {only_there} only there, {differs} whose conversation differs. The comparison is the producer's, stated in this Result.",
@@ -30087,66 +30152,76 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "groups.eu.recomputed.h": "facts and rules",
       "groups.eu.recomputed.body": "Worked out again from the sealed record, the same way every time. Not sampled, not judged.",
       "groups.eu.judged.h": "the words a rule can't capture",
-      "groups.eu.judged.body": "A judge reads the turns against the pack's rubric and seals one result per session: met, not met or not evaluable. People re-grade a blind sample.",
+      "groups.eu.judged.body": "A judge reads the turns against the pack's rubric and seals one result per session: met, not met or could not decide. A blind check re-grades a sample.",
       "groups.eu.tile.sessions": "Sessions this period",
       "groups.eu.tile.evaluations": "Requirement evaluations sealed",
-      "groups.eu.tile.agreement": "Human agreement (judged rows)",
+      "groups.eu.tile.agreement": "Blind-check agreement (judged rows)",
       "groups.eu.tile.agreement.value": "{k} of {n}",
       "groups.eu.tile.agreement.none": "no re-grades yet",
       "groups.eu.tile.agreement.uncounted": "not counted yet",
+      "groups.eu.tile.agreement.uncompared": "no comparable pair",
       "groups.eu.tile.records": "Sealed records in this bundle",
       "groups.eu.cards.h": "Obligations in scope",
       "groups.eu.cards.lede": "Each obligation in effect on {date} that at least one session was decided on: when it applies, the words a rule can't capture, and how each row is checked. Open a row's sessions to read them. That date is when this Result was generated, so an obligation that began after a session is still counted against it.",
       "groups.eu.terms": "The words a rule can't capture",
       "groups.eu.method": "How it is checked",
-      "groups.eu.row.counts": "{met} of {n} sessions met \xB7 {not_met} not met \xB7 {undecided} not evaluable",
+      "groups.eu.row.counts": "{met} of {n} sessions met \xB7 {not_met} not met \xB7 {undecided} could not decide",
       "groups.eu.row.out-of-scope": " \xB7 {n} out of scope",
       "groups.eu.row.later": " \xB7 {n} not yet in force",
       "groups.eu.row.unverified": " \xB7 {n} could not be verified",
       "groups.eu.row.rule": "Rule {id}",
       "groups.eu.both-tiers": "Never blended: this obligation has recomputed rows and judged rows, and each is counted on its own.",
       "groups.eu.cal.none": "Calibration (judged rows): no blind re-grade of these rows is in the window this Result searched.",
-      "groups.eu.undecided.h": "Also in force, not evaluable in any session here",
-      "groups.eu.undecided.count": ": {n} sessions not evaluable",
+      "groups.eu.undecided.h": "Also in force, could not be decided in any session here",
+      "groups.eu.undecided.count": ": could not be decided in {n} sessions",
       "groups.eu.cal.refused": "Calibration (judged rows): a re-grade stated for these rows does not check against the sealed records, so none is counted.",
       "groups.eu.cal.unstated": "Calibration (judged rows): not stated.",
-      "groups.eu.cal.uncompared": "Calibration (judged rows): re-grades of these rows are stated, but none has both a person's and the judge's met or not met to compare here.",
+      "groups.eu.cal.uncompared": "Calibration (judged rows): re-grades of these rows are stated, but none has both the blind check's and the judge's met or not met to compare here.",
       "groups.eu.cal.awaiting": "Calibration (judged rows): re-grades are in the window this Result searched, but no calibration summary carries them yet.",
-      "groups.eu.cal.pairs": "Calibration (judged rows): a person re-graded {n} of these blind; {k} agreed with the judge.",
+      "groups.eu.cal.adj-note": "This calendar counts a blind-check pair only when it is comparable and was rated inside this calendar's dates: {records} here. The section above counts every re-grade sealed for this report.",
+      "groups.eu.cal.pairs": "Calibration (judged rows): a blind check re-graded {n} of these; {k} agreed with the judge.",
       "groups.eu.cal.tail": " Recomputed rows are not sampled: they recompute.",
       "groups.eu.drill": "Drill into the sealed sessions",
-      "groups.eu.judge.h": "The judge, checked by people",
+      "groups.eu.judge.h": "The judge, blind-checked",
       "groups.eu.judge.lede": "Only judged rows are sampled: recomputed rows need no re-grade, they recompute. Protocol: {protocol}.",
       "groups.eu.judge.protocol": "{protocol}, {cadence}",
       "groups.eu.judge.judge-met": "Judge: met",
       "groups.eu.judge.judge-not-met": "Judge: not met",
-      "groups.eu.judge.person-met": "Person: met",
-      "groups.eu.judge.person-not-met": "Person: not met",
+      "groups.eu.judge.person-met": "Blind check: met",
+      "groups.eu.judge.person-not-met": "Blind check: not met",
       "groups.eu.judge.agreed": "agreed",
       "groups.eu.judge.stricter": "judge stricter",
       "groups.eu.judge.lenient": "judge more lenient",
-      "groups.eu.judge.summary": "{k} of {n} judged results a person re-checked blind agreed with the judge.",
-      "groups.eu.judge.unread.one": "{n} re-grade is not in this comparison: its person's label is not disclosed here, or one side is not evaluable.",
-      "groups.eu.judge.unread.other": "{n} re-grades are not in this comparison: their person's label is not disclosed here, or one side is not evaluable.",
+      "groups.eu.judge.summary": "{k} of {n} judged results re-checked blind agreed with the judge.",
+      "groups.eu.judge.unread.one": "{n} re-grade is not in this comparison:",
+      "groups.eu.judge.unread.other": "{n} re-grades are not in this comparison:",
+      "groups.eu.judge.reason.withheld": "{n} whose blind-check label is not disclosed here",
+      "groups.eu.judge.reason.unreadable": "{n} whose blind-check record this page cannot read",
+      "groups.eu.judge.reason.unverified": "{n} whose judged result could not be verified",
+      "groups.eu.judge.reason.out_of_scope": "{n} out of scope on one side or both",
+      "groups.eu.judge.reason.undecided": "{n} where one side could not decide",
+      "groups.eu.judge.count.claims": "Calibration checks of the judge (weekly blind checks, not counted as evaluations)",
+      "groups.eu.judge.count.ratings": "Re-grades sealed in those checks",
+      "groups.eu.judge.count.pairs": "Comparable pairs (the blind check and the judge both said met or not met)",
       "groups.eu.judge.stated": "On a case set, which report each judged claim rests on is the producer's statement: the report sits inside a case bundle this page does not open.",
       "groups.eu.judge.refused.one": "{n} stated pair does not check against the sealed records and is not counted.",
       "groups.eu.judge.refused.other": "{n} stated pairs do not check against the sealed records and are not counted.",
       "groups.eu.judge.empty": "No re-grade is stated in this Result.",
       "groups.eu.day.h": "This day, by obligation (sessions)",
-      "groups.eu.day.legend": "In each day: an obligation, then its sessions: \u2713 met, \u2717 not met, ? could not be verified (failed verification or evidence missing), \u2013 not evaluable, \u25CB out of scope; each day's list says them in words.",
+      "groups.eu.day.legend": "In each day: an obligation, then its sessions: \u2713 met, \u2717 not met, ? could not be verified (failed verification or evidence missing), \u2013 could not decide, \u25CB out of scope; each day's list says them in words.",
       "groups.eu.day.title": "{article}:",
       "groups.eu.day.met": "{n} met",
       "groups.eu.day.not_met": "{n} not met",
       "groups.eu.day.unverified": "{n} could not be verified",
-      "groups.eu.day.not_evaluable": "{n} not evaluable",
+      "groups.eu.day.not_evaluable": "{n} could not decide",
       "groups.eu.day.out_of_scope": "{n} out of scope",
       "groups.eu.dm.met": "\u2713{n}",
       "groups.eu.dm.not_met": "\u2717{n}",
       "groups.eu.dm.unverified": "?{n}",
       "groups.eu.dm.not_evaluable": "\u2013{n}",
       "groups.eu.dm.out_of_scope": "\u25CB{n}",
-      "groups.eu.day.undecided": "Not evaluable in any of this day's sessions:",
-      "groups.eu.week": "Weekly human check: not stated. This Result carries no adjudication by week."
+      "groups.eu.day.undecided": "Could not be decided in any of this day's sessions:",
+      "groups.eu.week": "Blind check: none sealed. This Result carries no adjudication by week."
     }
   };
 
@@ -30201,7 +30276,10 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "card.basis.source": "source says (backfilled record; the source's own timestamp, self-attested)",
       "card.basis.record": "the case record's own timestamp",
       "card.basis.judged": "the day the judgments were sealed (no case record date to read)",
-      "card.dating.sealed": "Sealed {span}.",
+      "card.dating.sealed": "The report was sealed {date}.",
+      "card.sealed.none": "not stated in this bundle",
+      "card.sealed.date": "{date} (UTC)",
+      "card.dating.sealed.none": "When the report was sealed is not stated in this bundle.",
       "card.dating.source": `Dates are the source's own timestamps for backfilled records ("source says"), as given, not when the records were sealed.`,
       "card.dating.record": "The period is when the conversations happened (each case record's own time, as given), not when they were judged.",
       "card.dating.mixed": "Dates are each conversation's own date, as given, not when the judgments were sealed:",
@@ -31569,7 +31647,11 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
     "lines.cal.source-says",
     "lines.cal.tz",
     "lines.cal.lede.dated",
-    "lines.cal.sealed",
+    "lines.cal.judged",
+    "card.sealed.none",
+    "card.dating.sealed.none",
+    "groups.eu.judge.reason.withheld",
+    "groups.eu.judge.reason.unreadable",
     "lines.tier.mixed",
     "lines.meta.what-checked.text",
     "lines.meta.covers",
@@ -31865,9 +31947,9 @@ ${key}`);
     return problems.map((p) => `${pack.id}: ${p}`);
   }
   var DEFAULT_PACK_SHA256 = Object.freeze({
-    lines: "ba5c0bd4c9795ad4dc21937c6d230cf282771602bc90f2ed1aeb87ad568499b6",
-    groups: "eecce2d797eef98c22543e2e34777aebff5718f2ad55a43600c1562324dc3829",
-    generic: "3113e1d590afc36cda5afab5bd03875c7f758bf0554223eb86dabe9102593a20"
+    lines: "14ee72eaaab9c34e2f97eb569535541674739e8c73ea4b9a88f22e2234475914",
+    groups: "4fb8456a2c6d9f36dd37d0446986d99999ad8093b7276b666a651206229c34d9",
+    generic: "98a104502f469b64850046415b11a26b71e6de7900be0d345ca32af11ffe87bb"
   });
   function fill(key, text3, vars) {
     return text3.replace(PLACEHOLDER, (whole, name) => {
@@ -33108,6 +33190,7 @@ header[data-presentation="header"] .cv-band-label{display:none}
       ["not_evaluable", result2.buckets.notEvaluable, "buckets.not_evaluable"],
       ["out_of_scope", result2.buckets.outOfScope, "buckets.out_of_scope"]
     ];
+    const dated = result2.claims.some((claim) => claim.appliesFrom !== void 0);
     for (const [verdict2, ids, field] of entries) {
       if (ids === void 0) continue;
       const figure = fieldCount(result2, field, ids.length, ids);
@@ -33125,7 +33208,7 @@ header[data-presentation="header"] .cv-band-label{display:none}
       box.append(caption);
       const marker = mismatchMarker(figure, field, w);
       if (marker !== void 0) box.append(marker);
-      if (verdict2 === "out_of_scope") {
+      if (verdict2 === "out_of_scope" && !dated) {
         const slot = el10("div", "agg-slot");
         const fact = el10("div", "agg-fact", contractFactNote(w));
         fact.dataset.contractFact = "out-of-scope";
@@ -33134,20 +33217,19 @@ header[data-presentation="header"] .cv-band-label{display:none}
       } else buckets.append(box);
     }
     out.append(buckets);
-    const dated = result2.claims.some((claim) => claim.appliesFrom !== void 0);
     if (dated) {
       const copied = el10("p", "agg-note");
-      if (dated) {
-        const date = utcDateOf(result2.generatedAt) ?? result2.generatedAt;
-        const word = w.section3("applicability.as_of");
-        copied.append(
-          word !== void 0 && word.split("{date}").length === 2 ? word.replace("{date}", date) : date,
-          " "
-        );
-        copied.dataset.asOf = date;
-      }
+      const date = utcDateOf(result2.generatedAt) ?? result2.generatedAt;
+      const word = w.section3("applicability.as_of");
+      copied.append(
+        word !== void 0 && word.split("{date}").length === 2 ? word.replace("{date}", date) : date,
+        " "
+      );
+      copied.dataset.asOf = date;
       copied.append(contractFactNote(w));
       copied.dataset.copiedFacts = "contract";
+      if (result2.buckets.outOfScope !== void 0)
+        copied.dataset.contractFact = "out-of-scope";
       out.append(copied);
     }
     return out;
@@ -34565,11 +34647,10 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     return datingStatement(model.dating, model.totalCount, w);
   }
   function datingStatement(dating, total, w) {
-    const { basis, counts: counts2, judgedDays, zoneNotStated } = dating;
+    const { basis, counts: counts2, zoneNotStated } = dating;
     if (basis === "judged") return void 0;
-    const sealed = w.t("card.dating.sealed", {
-      span: span(judgedDays, w, spanOf(w, judgedDays))
-    });
+    const date = sealedDateOf(dating, w);
+    const sealed = date === void 0 ? w.t("card.dating.sealed.none") : w.t("card.dating.sealed", { date });
     const parts2 = [];
     if (basis === "source") parts2.push(w.t("card.dating.source"));
     else if (basis === "record") parts2.push(w.t("card.dating.record"));
@@ -34659,19 +34740,19 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       details.append(line);
     };
     metaRow(
-      w.t("lines.meta.period"),
+      w.t(
+        stated2 !== void 0 ? "lines.meta.period.selection" : model.dating.basis === "judged" ? "lines.meta.period.judged" : "lines.meta.period.conversations"
+      ),
       stated2 !== void 0 ? stated2.from === stated2.to ? stated2.from : w.t("card.span", { from: stated2.from, to: stated2.to }) : first === void 0 || last === void 0 ? w.t("lines.meta.no-conversations") : first === last ? firstShown : w.t("card.span", { from: firstShown, to: lastShown })
     );
     if (stated2 !== void 0)
       details.lastElementChild.setAttribute("data-period", "case-set");
     const note = datingNote(model, w);
-    if (note !== void 0) {
-      metaRow(
-        w.t("lines.meta.sealed"),
-        span(model.dating.judgedDays, w, spanOf(w, model.dating.judgedDays))
-      );
-      details.lastElementChild.setAttribute("data-sealed", "");
-    }
+    metaRow(
+      w.t("lines.meta.sealed"),
+      sealedDateOf(model.dating, w) ?? w.t("card.sealed.none")
+    );
+    details.lastElementChild.setAttribute("data-sealed", "");
     metaRow(
       w.t("lines.meta.conversations"),
       modelText(w, model, "totalCount", fmtCount(model.totalCount), "number")
@@ -35468,7 +35549,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         const sealed = el12(
           "div",
           "sealed",
-          w.t("lines.cal.sealed", {
+          w.t("lines.cal.judged", {
             span: span(day.judgedDays, w, spanOf(w, day.judgedDays))
           })
         );
@@ -35941,16 +36022,30 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         changed = true;
       }
     }
-    if (!changed) return built;
+    if (!changed) return withSeal(built, result2);
     const daysOf2 = (list2) => [...new Set(list2.map((c) => c.judgedDay))].sort();
-    return {
-      ...built,
-      dating: { ...built.dating, judgedDays: daysOf2(built.conversations) },
-      days: built.days.map((d) => ({
-        ...d,
-        judgedDays: daysOf2(d.conversations)
-      }))
-    };
+    return withSeal(
+      {
+        ...built,
+        dating: { ...built.dating, judgedDays: daysOf2(built.conversations) },
+        days: built.days.map((d) => ({
+          ...d,
+          judgedDays: daysOf2(d.conversations)
+        }))
+      },
+      result2
+    );
+  }
+  function withSeal(built, result2) {
+    if (result2.sealTime === void 0) return built;
+    const dating = { ...built.dating, sealTime: result2.sealTime };
+    return { ...built, dating };
+  }
+  function sealedDateOf(dating, w) {
+    const date = dating.sealTime === void 0 ? void 0 : utcDateOf(dating.sealTime);
+    return date === void 0 ? void 0 : w.t("card.sealed.date", {
+      date: modelText(w, dating, "sealTime", date, "sealedday")
+    });
   }
   async function drawLines(levels, result2, options, bundle, verified, w, tierOf, trust, coreCalendar = false, coreDating, coreWeek = false) {
     installScrollCues(levels.L0.ownerDocument);
@@ -37460,7 +37555,9 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       ],
       ...model.dating.from === void 0 || model.dating.to === void 0 ? [] : [
         [
-          w.t("groups.ran.period"),
+          w.t(
+            model.dating.stated === true ? "groups.ran.period.selection" : model.dating.basis === "judged" ? "groups.ran.period.judged" : "groups.ran.period.conversations"
+          ),
           span(
             [model.dating.from, model.dating.to],
             w,
@@ -37469,16 +37566,11 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           { period: "" }
         ]
       ],
-      ...model.dating.basis === "judged" ? [] : [
-        [
-          w.t("groups.ran.sealed"),
-          span(
-            model.dating.judgedDays,
-            w,
-            spanOf(w, model.dating.judgedDays)
-          ),
-          { sealed: "" }
-        ]
+      // When the Result itself was sealed, on every page (#834, u338).
+      [
+        w.t("groups.ran.sealed"),
+        sealedDateOf(model.dating, w) ?? w.t("card.sealed.none"),
+        { sealed: "" }
       ],
       [
         w.t("card.pf.result-capsule"),
@@ -37668,14 +37760,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       w.t("groups.eu.tile.evaluations")
     );
     const r = model.statements.regrades;
-    tile2(
-      "agreement",
-      r === void 0 ? w.t("groups.eu.not-stated") : r.compared > 0 ? w.t("groups.eu.tile.agreement.value", {
-        k: modelText(w, r, "agreed", fmt5(r.agreed), "number"),
-        n: modelText(w, r, "compared", fmt5(r.compared), "number")
-      }) : r.state === "none" || r.state === "sampled_none_rated" ? w.t("groups.eu.tile.agreement.none") : w.t("groups.eu.tile.agreement.uncounted"),
-      w.t("groups.eu.tile.agreement")
-    );
+    tile2("agreement", agreementValue(r, w), w.t("groups.eu.tile.agreement"));
     const n = model.statements.bundleRecords;
     tile2(
       "records",
@@ -37683,6 +37768,23 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       w.t("groups.eu.tile.records")
     );
     host.append(tiles);
+  }
+  function agreementValue(r, w) {
+    if (r === void 0) return w.t("groups.eu.not-stated");
+    if (r.compared > 0)
+      return w.t("groups.eu.tile.agreement.value", {
+        k: modelText(w, r, "agreed", fmt5(r.agreed), "number"),
+        n: modelText(w, r, "compared", fmt5(r.compared), "number")
+      });
+    if (r.state === "none" || r.state === "sampled_none_rated")
+      return w.t("groups.eu.tile.agreement.none");
+    if (r.state === "rated_awaiting_summary")
+      return w.t("groups.eu.tile.agreement.uncounted");
+    if (r.state === "rated" && r.refused === 0 && r.sealedRatings !== void 0 && r.pairs.length > 0 && r.pairs.every(
+      (p) => p.uncompared !== "withheld" && p.uncompared !== "unreadable"
+    ))
+      return w.t("groups.eu.tile.agreement.uncompared");
+    return w.t("groups.eu.not-stated");
   }
   var obligationAnchor = (key) => `eu-ob-${key.replace(/[^A-Za-z0-9_-]/gu, "_")}`;
   function isCardObligation(o) {
@@ -37926,6 +38028,37 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       host.append(section);
       return;
     }
+    const counts2 = el13("dl", "eu-regrade-counts");
+    counts2.dataset.regradeCounts = "";
+    for (const [key, field, n] of [
+      ["claims", "calibrationClaims", r.calibrationClaims],
+      ["ratings", "sealedRatings", r.sealedRatings],
+      ["pairs", "compared", r.compared]
+    ]) {
+      const row2 = el13("div", "");
+      row2.dataset.regradeCount = key;
+      row2.append(
+        el13("dt", "", w.t(`groups.eu.judge.count.${key}`)),
+        el13(
+          "dd",
+          "",
+          n === void 0 ? w.t("groups.eu.not-stated") : modelText(w, r, field, fmt5(n), "number")
+        )
+      );
+      counts2.append(row2);
+    }
+    section.append(counts2);
+    if (r.sealedUnknown !== void 0) {
+      const why = el13(
+        "p",
+        "na",
+        w.t(
+          r.sealedUnknown === "ambiguous" ? "front.cal.ambiguous" : "front.cal.unread"
+        )
+      );
+      why.dataset.summaryUnknown = r.sealedUnknown;
+      section.append(why);
+    }
     if (r.compared > 0) {
       const cell2 = (judge, person) => r.pairs.filter((p) => p.judge === judge && p.person === person).length;
       const grid = el13("table", "matrix");
@@ -37996,16 +38129,36 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       section.append(stated2);
     }
     const unread = r.pairs.length - r.compared;
-    if (unread > 0)
-      section.append(
+    if (unread > 0) {
+      const why = el13("div", "na");
+      why.dataset.uncompared = String(unread);
+      why.append(
         el13(
           "p",
-          "na",
+          "",
           w.p("groups.eu.judge.unread", unread, {
             n: modelDerived(w, "pairsunread", [[r]], fmt5(unread))
           })
         )
       );
+      const list2 = el13("ul", "");
+      for (const reason of REGRADE_REASONS) {
+        const n = r.pairs.filter((p) => p.uncompared === reason).length;
+        if (n === 0) continue;
+        const li = el13(
+          "li",
+          "",
+          w.t(`groups.eu.judge.reason.${reason}`, {
+            n: modelDerived(w, `pairs:${reason}`, [[r, "pairs"]], fmt5(n))
+          })
+        );
+        li.dataset.reason = reason;
+        li.dataset.count = String(n);
+        list2.append(li);
+      }
+      why.append(list2);
+      section.append(why);
+    }
     if (r.refused > 0) {
       const refused = el13(
         "p",
@@ -38017,7 +38170,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       refused.dataset.pairsRefused = String(r.refused);
       section.append(refused);
     }
-    if (r.note !== void 0) {
+    if (r.note !== void 0 && r.state !== "rated") {
       const note = maybeProducer(
         w,
         "p",
@@ -38102,6 +38255,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   var laneId = (view, role) => view?.lanes.find((l) => l.role === role)?.id;
   function decorateCalendar(slot, model, w, caseOf2) {
     const cards = model.obligations.filter(isCardObligation);
+    const calibrationClaims = model.calibrationClaims;
     const listed = model.obligations.filter(
       (o) => o.mapped && o.applicability.status === "in_force"
     );
@@ -38168,7 +38322,19 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       }
       const adjudication = view.lanes.find((l) => l.role === "adjudication");
       const counted2 = adjudication?.chart.groups.some((g) => (g.value ?? 0) > 0) ?? false;
-      if (!counted2 && !statesRegrades(model.statements.regrades) && figure.querySelector("th.cv-wk") === null) {
+      const r = model.statements.regrades;
+      if (adjudication !== void 0 && r !== void 0 && r.sealedRatings !== void 0 && r.sealedRatings > 0) {
+        const note = el13(
+          "p",
+          "cv-k eu-adj-note",
+          w.t("groups.eu.cal.adj-note", {
+            records: fmt5(adjudication.chart.population)
+          })
+        );
+        note.dataset.adjudicationRecords = String(adjudication.chart.population);
+        figure.append(expandMarksIn(note));
+      }
+      if (!counted2 && !statesRegrades(r) && (r === void 0 || r.state === "none" || r.state === "sampled_none_rated") && calibrationClaims === 0 && figure.querySelector("th.cv-wk") === null) {
         const week = el13("p", "cv-k eu-week", w.t("groups.eu.week"));
         week.dataset.weeklyHumanCheck = "not-stated";
         figure.append(expandMarksIn(week));
@@ -43447,7 +43613,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
   async function drawCharts(context, result2, charts, digests, words, caseSet, caseDays) {
     const found = result2 === void 0 ? void 0 : caseSetDaysOf(result2, caseDays);
     const dated = found === void 0 ? void 0 : caseDatingNote(result2, caseDays, words);
-    const raters = found === void 0 || !caseSet ? void 0 : blindChecksOf(result2);
+    const awaiting = result2 !== void 0 && regradesAwaiting(context, result2);
+    const raters = found === void 0 || !caseSet ? void 0 : blindChecksOf(result2, awaiting);
     const cases = found === void 0 ? found : {
       ...found,
       ...dated === void 0 ? {} : { note: dated },
@@ -43478,6 +43645,10 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       }
     });
     return renderCharts(parts2);
+  }
+  function regradesAwaiting(context, result2) {
+    const regrades = resultDocument2(context, result2)?.["x-human-regrades"];
+    return typeof regrades === "object" && regrades !== null && regrades.state === "rated_awaiting_summary";
   }
   function citesCheckedSigners(selected) {
     if (selected === void 0 || selected.module !== resultModule) return false;
@@ -44114,6 +44285,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     let strip;
     let bandLabel;
     let chartsNode;
+    let awaiting = false;
     const chartDigests = await chartDigestsOf(options.charts);
     const contract = await pageContract(options.contract);
     const charted = options.charts !== void 0 && options.charts.length > 0;
@@ -44126,6 +44298,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       const caseSet = root2.ownerDocument.querySelector(CASE_SET_NOTICE) !== null;
       if (result2 !== void 0 && caseSet)
         bandLabel = words.t("page.band.label");
+      if (result2 !== void 0) awaiting = regradesAwaiting(context, result2);
       if (result2 !== void 0)
         strip = await coreStripModel(
           result2,
@@ -44430,7 +44603,11 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         // Only a calendar the checker accepted counts: a refused one draws a
         // notice, not a calendar.
         ...chartsNode?.querySelector('figure[data-view="calendar"]') == null ? {} : { coreCalendar: true },
-        ...chartsNode?.querySelector('figure[data-view="calendar"] th.cv-wk') == null ? {} : { coreWeek: true },
+        // The calendar says each week's blind checks, or the Result states
+        // re-grades awaiting their summary, with or without charts: either way
+        // an empty calibration section would contradict it, so none is drawn
+        // (#987, #1004).
+        ...chartsNode?.querySelector('figure[data-view="calendar"] th.cv-wk') == null && !awaiting ? {} : { coreWeek: true },
         ...coreDatingOf(chartsNode) === void 0 ? {} : { coreDating: coreDatingOf(chartsNode) },
         ...options.receipts === void 0 ? {} : {
           receipts: {
@@ -48648,7 +48825,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         )
       )
     );
-    const reasonOf = (k, verifierRan) => {
+    const reasonOf2 = (k, verifierRan) => {
       if (badgeChecks[k] !== "absent") return void 0;
       if (!verifierRan) return say2("card.proof.reason.withheld");
       if (k === "signed") {
@@ -48679,7 +48856,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       const verifierRan = k !== "signed" || ["producer_signatures", "graph_closure", "per_record_membership"].every(
         (c) => proof[c] === "pass"
       );
-      const reason = reasonOf(k, verifierRan);
+      const reason = reasonOf2(k, verifierRan);
       return proofRow(
         `badge_${k}`,
         badgeChecks[k],
