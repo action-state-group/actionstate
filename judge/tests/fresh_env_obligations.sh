@@ -155,4 +155,18 @@ if problems:
     sys.exit("\n".join(problems))
 print("finding rows on the page for the %d not-met requirement(s): %s" % (len(shown), ", ".join(sorted(shown))))
 PYEOF
+# The page quotes the pack's quality-protocol note as the producer's note; the rater is whoever the
+# user designates, so the note never calls it human (#903).
+python3 - "$work/report.dom" "$REPO/packs/eu-ai-act-obligations/compiled/presentation.json" <<'PYEOF' || fail "the page does not quote the pack's quality-protocol note as compiled (#903)"
+import html, json, re, sys
+text = open(sys.argv[1]).read()
+text = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", text, flags=re.S)
+text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", text)))
+note = json.load(open(sys.argv[2]))["eu-ai-act-obligations-report/v2"]["quality_protocol"]["note"]
+if note not in text:
+    sys.exit("the compiled quality-protocol note is not on the page")
+if re.search(r"\bhuman re-grades\b", text, re.I):
+    sys.exit("the page still calls the blind re-grades human")
+print("the quality-protocol note is on the page as compiled")
+PYEOF
 printf '\nFRESH-ENV-OBLIGATIONS: PASS (log: %s; capsulectl %s)\n' "$log" "$("$CTL" --version)"

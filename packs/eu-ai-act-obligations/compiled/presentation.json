@@ -1039,7 +1039,7 @@
     "quality_protocol": {
       "protocol": "blind-v2",
       "cadence": "weekly",
-      "note": "Blind human re-grades through skills/weekly-blind-expert: run_weekly.py draws per_stratum reports from each verdict stratum of this pack's judged reports; recomputed tests are not sampled, since no judge produced their verdicts. Each Result lists the blind re-grades of its judged reports that it finds in the window it searched, or says it found none."
+      "note": "Blind re-grades by the rater the user designates, through skills/weekly-blind-expert: run_weekly.py draws per_stratum reports from each verdict stratum of this pack's judged reports; recomputed tests are not sampled, since no judge produced their verdicts. Each Result lists the blind re-grades of its judged reports that it finds in the window it searched, or says it found none."
     },
     "precondition": {
       "intended_purpose": "Customer service for an airline: answering questions about, and changing or cancelling, reservations. It is not used for any purpose listed in Annex III (for example creditworthiness, point 5(b), or life and health insurance pricing, point 5(c)).",

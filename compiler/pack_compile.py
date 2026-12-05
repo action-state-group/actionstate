@@ -226,7 +226,7 @@ def _build_eu_ai_act_presentation(source):
         # The pack's rubric version (#847, D): the Result pins this block's digest, so it is bound with the rows.
         **({"rubric_version": str(source["rubric_version"])} if source.get("rubric_version") else {}),
         "obligations": obligations,
-        "quality_protocol": dict(source.get("quality_protocol") or {}),
+        "quality_protocol": _presented_quality_protocol(source),
     }
     # The declared precondition (who declared it, when) and the rows taken out of the pack, as
     # typed members: the visible columns and block are capsule-viewer#827's.
@@ -429,6 +429,37 @@ CONTRACT_REPORT_KEY = "contract-report/v1"
 # to pack-source.yaml would move both packs' judge pins and start a new pin
 # scope for work already judged. Opting in changes presentation.json only.
 CONTRACT_REPORT_PACKS = frozenset({"eu-ai-act-obligations", "airline-support-outcomes"})
+
+# A quality-protocol note reworded for the report only, keyed by pack_id: (the
+# SHA-256 of the source note it replaces, the note presentation.json carries).
+# For the same reason as CONTRACT_REPORT_PACKS, the new words are kept here
+# rather than in pack-source.yaml: editing the source moves pack_source_digest,
+# the judge pin and so every judged report's reuse. The replacement applies only
+# while the source note still has that digest, so an author's later edit wins;
+# the digest, not the text, keeps the superseded words in the source alone. Each
+# entry goes, with its source sentence, at the pack's next digest-moving change
+# (#905).
+QUALITY_NOTE_OVERRIDES = {
+    "eu-ai-act-obligations": (
+        "3a67aa769eeb5e8ef82f5a37440a1700050f5cd77e8f1ba3c7f9d8fa8a8ef0f2",
+        # Sherlock2's words (#903), in #875's phrase for the rater.
+        "Blind re-grades by the rater the user designates, through "
+        "skills/weekly-blind-expert: run_weekly.py draws per_stratum reports from "
+        "each verdict stratum of this pack's judged reports; recomputed tests are "
+        "not sampled, since no judge produced their verdicts. Each Result lists the "
+        "blind re-grades of its judged reports that it finds in the window it "
+        "searched, or says it found none.",
+    ),
+}
+
+
+def _presented_quality_protocol(source):
+    protocol = dict(source.get("quality_protocol") or {})
+    superseded, note = QUALITY_NOTE_OVERRIDES.get(source.get("pack_id"), (None, None))
+    current = protocol.get("note")
+    if superseded is not None and isinstance(current, str) and hashlib.sha256(current.encode()).hexdigest() == superseded:
+        protocol["note"] = note
+    return protocol
 
 
 def _validate_deterministic(source, checks):
