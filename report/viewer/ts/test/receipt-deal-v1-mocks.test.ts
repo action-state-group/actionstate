@@ -474,7 +474,14 @@ describe("round 5: countersignature wording by state, rows with no verifier answ
     return f;
   };
   it("a copy with no countersignature says it has none", async () => {
-    const none = await drawPage(run("kestrel-ruled"), null);
+    // The holder's own copy says it as a fact outside the rows (Steven's #790 ruling, #1027); a copy shown as a page
+    // for someone else keeps the row, which says it.
+    const own = await drawPage(run("kestrel-ruled"), null);
+    expect(own.querySelector('[data-trust-row="countersigned"]')).toBeNull();
+    expect(text(own.querySelector('[data-trust-fact="countersigned"]'))).toBe(
+      "No countersignature",
+    );
+    const none = await drawPage(run("kestrel-ruled"), "page");
     expect(
       text(
         none.querySelector(

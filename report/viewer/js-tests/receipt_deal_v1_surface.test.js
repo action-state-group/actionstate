@@ -295,7 +295,10 @@ describe("the tiles and the badges", () => {
     expect(witness.getAttribute("aria-expanded")).toBe("true");
     q(host.L0, '[data-badge="counterparty_half"] button').click();
     expect(tip.hasAttribute("hidden")).toBe(true);
-    for (const [badgeKey, rowKey] of [["counterparty_half", "counterparty_half"], ["witnesses", "witnesses"], ["countersigned", "countersigned"]]) expect(badge(host, badgeKey)).toBe(row(host, rowKey));
+    for (const [badgeKey, rowKey] of [["counterparty_half", "counterparty_half"], ["witnesses", "witnesses"]]) expect(badge(host, badgeKey)).toBe(row(host, rowKey));
+    // This copy carries no countersignature: the Checks section says it as a fact, not a row (#1027); the circle keeps its state.
+    expect(q(host.L0, '[data-trust-row="countersigned"]')).toBeNull();
+    expect(q(host.L0, '[data-surface="trust"] [data-trust-fact="countersigned"]').textContent).toBe("No countersignature");
     expect(q(host.L0, '[data-trust-row="counterparty_half"]').textContent).toContain("Both sides signed the agreement, not its outcome.");
     // States by the failing check: each is its own.
     const failed = await draw(bundleOf(SELLER, asKeep), { assurance: { counterparty_half: "failed", book_witnessed: { status: "failed" }, countersigned: [{ kind: "invalid", name: null, at: null }] } });
@@ -344,11 +347,47 @@ describe("the tiles and the badges", () => {
 
   it("COUNTERSIGNED never fills from the other side's verified half, nor from a countersignature this page did not check", async () => {
     const none = await draw(bundleOf(SELLER, asKeep));
-    expect(row(none.host, "countersigned")).toBe("not_checked");
-    expect(q(none.host.L0, '[data-trust-row="countersigned"]').textContent).toContain("Not countersigned");
+    expect(badge(none.host, "countersigned")).toBe("not_checked");
     const unchecked = await draw(bundleOf(SELLER, asKeep), { assurance: { countersignatures: ["unverified"] } });
     expect(row(unchecked.host, "countersigned")).toBe("not_checked");
     expect(q(unchecked.host.L0, '[data-trust-row="countersigned"]').textContent).toContain("Not checked here");
+  });
+
+  // Steven's #790 ruling ("no countersignature is shown as a fact and is not counted"), on the deal receipt (#1027): on the
+  // holder's own copy an absent countersignature is a line outside the rows and their folds; one the copy carries but this
+  // page could not check, or one that failed, stays a row; a shared copy keeps the row.
+  it("an absent countersignature on the holder's own copy is a fact line, not a row (#1027)", async () => {
+    const fact = (host) => q(host.L0, '[data-surface="trust"] [data-trust-fact="countersigned"]');
+    const trustRow = (host) => q(host.L0, '[data-surface="trust"] [data-trust-row="countersigned"]');
+    const absent = await draw(bundleOf(SELLER, asKeep));
+    expect(fact(absent.host).textContent).toBe("No countersignature");
+    expect(fact(absent.host).closest("ul, [data-trust-fold]")).toBeNull();
+    expect(trustRow(absent.host)).toBeNull();
+    // An empty classification is the same absence.
+    expect(trustRow((await draw(bundleOf(SELLER, asKeep), { assurance: { countersigned: [] } })).host)).toBeNull();
+    const carried = await draw(bundleOf(SELLER, asKeep), { assurance: { countersignatures: ["unverified"] } });
+    expect(fact(carried.host)).toBeNull();
+    expect(trustRow(carried.host).getAttribute("data-check-state")).toBe("not_checked");
+    const failed = await draw(bundleOf(SELLER, asKeep), { assurance: { countersigned: [{ kind: "invalid", name: null, at: null }] } });
+    expect(fact(failed.host)).toBeNull();
+    expect(trustRow(failed.host).getAttribute("data-check-state")).toBe("failed");
+    const shared = await draw(bundleOf(SELLER));
+    expect(fact(shared.host)).toBeNull();
+    expect(trustRow(shared.host).getAttribute("data-check-state")).toBe("not_checked");
+    // A holder's copy the page says is shared (trust.copy "shared") keeps the row too.
+    const lib = loadScript("deal");
+    const module = lib.api.createModule("deal", envOf());
+    const b = bundleOf(SELLER, asKeep);
+    const model = await module.buildModel({ bundle: b, records: b.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } });
+    const host = { L0: lib.document.createElement("div"), L1: lib.document.createElement("div"), L2: lib.document.createElement("div"), depth: "L2", trust: { copy: "shared" } };
+    module.render(model, host, {});
+    expect(fact(host)).toBeNull();
+    expect(trustRow(host).getAttribute("data-check-state")).toBe("not_checked");
+    // A failed copy's Checks hold only what failed (#557): no fact line either.
+    const failedPage = await draw(bundleOf(SELLER, asKeep), { assurance: { checks: { ...ALL_PASS, graph_closure: { status: "fail", findings: ["x"] } } } });
+    expect(q(failedPage.host.L0, "[data-top-line]").getAttribute("data-top-line")).toBe("failed");
+    expect(fact(failedPage.host)).toBeNull();
+    expect(trustRow(failedPage.host)).toBeNull();
   });
 
   it("a failed check makes the failed first screen (#557) and its row and pill, never the amber callout", async () => {
@@ -514,7 +553,7 @@ describe("is this record intact, and check it yourself", () => {
       // The reported rows fold into their own row after it, except the other side's half and the witness, which stay rows (step 6b).
       ["words_sealed", "passed"], ["checkpoint", "reported"],
       ["producer_signatures", "reported"], ["interval_coverage", "reported"], ["graph_closure", "reported"],
-      ["per_record_membership", "reported"], ["counterparty_half", "reported"], ["witnesses", "not_checked"], ["countersigned", "not_checked"], ["history", "not_checked"], ["key_owner", "not_checked"],
+      ["per_record_membership", "reported"], ["counterparty_half", "reported"], ["witnesses", "not_checked"], ["history", "not_checked"], ["key_owner", "not_checked"],
     ]);
     // The long sentence is kept for the cases that need it; here the chips and the one line say it (Sherlock2 on #699).
     expect(q(host.L0, "[data-proof]").hasAttribute("hidden")).toBe(true);
@@ -621,7 +660,8 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
     expect((await state([{ kind: "not-independent", name: null, at: null }]))[0]).toBe("not_checked");
     expect((await state([{ kind: "unresolved-signer", name: null, at: null }]))[0]).toBe("not_checked");
     expect((await state([{ kind: "unverified", name: null, at: null }]))[0]).toBe("not_checked");
-    expect((await state([]))[0]).toBe("not_checked");
+    // No countersignature at all is a fact on the holder's own copy, not a row (#1027).
+    expect(q((await draw(bundleOf(SELLER, asKeep), { assurance: { countersigned: [] } })).host.L0, '[data-trust-fact="countersigned"]')).not.toBeNull();
   });
 
   it("the trust row says what the Technical details line says when the page carries a countersigned copy (#544)", async () => {
@@ -666,11 +706,15 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
     expect(present.state).toBe("not_checked");
     expect(present.more).toContain("carries one that this page could not check");
     expect(present.more).not.toContain("This copy carries none");
-    // Uncountersigned: unchanged.
-    const none = await both({});
-    expect(none.more).toContain("This copy carries none");
-    expect(none.state).toBe("not_checked");
-    expect(none.line).toMatch(/^No countersignature in this copy/);
+    // Uncountersigned: the holder's own copy says it as a fact (#1027) and Technical details keep their line; a shared copy keeps
+    // the row, which says it has none.
+    const own = await draw(bundleOf(SELLER, asKeep));
+    expect(q(own.host.L0, '[data-trust-row="countersigned"]')).toBeNull();
+    expect(q(own.host.L2, '[data-rung="countersign"]').textContent).toMatch(/^No countersignature in this copy/);
+    const shared = await draw(bundleOf(SELLER));
+    const sharedRow = q(shared.host.L0, '[data-trust-row="countersigned"]');
+    expect(sharedRow.getAttribute("data-check-state")).toBe("not_checked");
+    expect(q(sharedRow, ".cv-rcpt-proof__more").textContent).toContain("This copy carries none");
   });
 
   it("an adjudicator's copy, whose terms are withheld, never reads as having no problems", async () => {

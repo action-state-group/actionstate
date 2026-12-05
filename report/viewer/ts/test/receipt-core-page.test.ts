@@ -93,14 +93,14 @@ describe("one check list, drawn by the core, on a receipt page", () => {
     expect(root.querySelector("[data-proof]")?.getAttribute("data-proof")).toBe(
       "passed",
     );
-    // A deal receipt's banner carries no count (#682): the check list counts what ran and who ran it; the section's own line keeps the
-    // full count, "top-level records" included.
+    // A deal receipt's banner carries no count (#682): the check list counts what ran and who ran it. The section's own line in
+    // Technical details says no count of the numbered checks either, a second tally in the refused "N of M" form (#1027).
     const summary = root.querySelector("[data-verify-summary]")?.textContent;
     expect(summary).toBe("");
-    expect(
-      root.querySelector("[data-checked] > summary, [data-checked] > h4")
-        ?.textContent,
-    ).toContain("10 of 10 checks passed · 1 top-level record");
+    const line = root.querySelector(
+      "[data-checked] > summary, [data-checked] > h4",
+    )?.textContent;
+    expect(line).toBe("How this page was checked · 1 top-level record");
   });
 
   it("a withheld verifier answer for a test this page also ran leaves the page's own rung as it is (#693 step 5)", async () => {
@@ -152,7 +152,11 @@ describe("one check list, drawn by the core, on a receipt page", () => {
       verifierReport: json("keep-copy.verify.json"),
       depth: "L2",
     });
-    expect(host.querySelectorAll("[data-trust-row]")).toHaveLength(11);
+    // Ten rows, and the holder's own copy's absent countersignature as a fact line (#1027).
+    expect(host.querySelectorAll("[data-trust-row]")).toHaveLength(10);
+    expect(
+      host.querySelectorAll('[data-trust-fact="countersigned"]'),
+    ).toHaveLength(1);
     expect(host.querySelector("[data-cites-core]")).toBeNull();
     expect(host.querySelector('[data-rung="witness"]')).not.toBeNull();
   });

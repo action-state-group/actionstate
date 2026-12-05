@@ -691,6 +691,13 @@ export function checkedSummaryLine(
      * in its Verify layer (#650).
      */
     readonly omitRecords?: boolean;
+    /**
+     * Say no count of the numbered checks when none failed: a deal or provider receipt (#1027), whose Checks section is
+     * the page's one count. Its numbers count the ten numbered checks, not the section's rows, so a count here would be a
+     * second tally that disagrees, and "N of M checks passed" is the refused form (u672 item 1, u332 item 2). A check that
+     * holds only against an unauthenticated checkpoint is still said (#542); a failure keeps its count.
+     */
+    readonly omitCounts?: boolean;
   },
 ): string {
   const { total, failed, passed, unanchored, notRun, pageFailed } =
@@ -711,7 +718,9 @@ export function checkedSummaryLine(
     leads.push(
       `${pageFailed} ${pageFailed === 1 ? "check" : "checks"} on this page failed`,
     );
-  if (failed === 0 && pageFailed === 0)
+  if (failed === 0 && pageFailed === 0 && verified && model.omitCounts === true)
+    leads.push(...(unanchoredNote === "" ? [] : [unanchoredNote.slice(2)]));
+  else if (failed === 0 && pageFailed === 0)
     leads.push(
       verified
         ? `${passed} of ${total} checks passed${notRunNote}`
@@ -2092,21 +2101,47 @@ async function renderVerificationPage(
       ],
     },
   };
-  const line = checkedSummaryLine(passed, summaryModel);
+  // A count-free receipt that drew its Checks section says no count of the numbered checks here either (#1027).
+  const countFree =
+    receipt?.countFreeBanner === true && receipt.checksDrawn === true;
+  const line = checkedSummaryLine(passed, {
+    ...summaryModel,
+    ...(countFree ? { omitCounts: true } : {}),
+  });
   const heading = element(inline ? "h4" : "summary");
-  heading.append(
-    element("strong", CHECKED_SECTION_TITLE),
-    document.createTextNode(` · ${line}`),
-  );
+  // A count-free receipt whose section is a toggle of its own (the provider's, which leaves no slot in Technical
+  // details) keeps the count off the closed toggle, which a reader sees beside the Checks section's own count (#1027):
+  // the count opens with the section, as its first line.
+  const countInside = countFree && !inline;
+  heading.append(element("strong", CHECKED_SECTION_TITLE));
+  // The verifier's own details line, its finding tokens included, which the count-free banner says in words: kept here,
+  // where checkers read the page's checks.
+  const verifierDetail =
+    receipt?.countFreeBanner === true &&
+    receipt.bannerDetail !== undefined &&
+    plainBannerDetail(receipt.bannerDetail) !== receipt.bannerDetail
+      ? receipt.bannerDetail
+      : undefined;
+  if (verifierDetail !== undefined) {
+    const said = element("p", verifierDetail);
+    said.dataset.checkedDetail = "";
+    section.prepend(said);
+  }
+  if (!countInside) heading.append(document.createTextNode(` · ${line}`));
+  else {
+    const opened = element("p", line);
+    opened.dataset.checkedLine = "";
+    section.prepend(opened);
+  }
   folded.append(heading, section);
   root.append(folded);
   // The banner repeats this line on the first screen. The Outcomes report's
   // first screen keeps only its scope line: the record count stays here, in
   // the Verify layer (#650).
-  // A deal receipt's first screen carries no count at all (#682): its check list counts what ran, by who ran it, and the banner's
-  // pill says only that the file is unchanged; a number here would be a second count that the list does not show. The
-  // section's own line keeps the full count.
-  if (receipt?.dealV1 === true)
+  // A deal or provider receipt's first screen carries no count at all (#682, #1027): its Checks section counts what ran, by
+  // who ran it; a number here would be a second count that the section does not show. The section's own line keeps the
+  // full count.
+  if (receipt?.countFreeBanner === true)
     return { line: "", counts: checkCounts(summaryModel) };
   return {
     line: styled
@@ -5155,6 +5190,18 @@ const BOOK_WITNESS_MODULES: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * The receipt modules whose banner carries no count of checks (#682, #1027):
+ * their Checks section is the page's one count ("✓ n passed"), so a second
+ * tally above it, in the refused "N of M checks passed" form, would read as
+ * a different count. Their banner's details line says its findings in words,
+ * never as a verifier token. The frozen x-deal-v0 receipts keep their banner.
+ */
+const COUNT_FREE_BANNER_MODULES: ReadonlySet<string> = new Set([
+  "capsuleviewer.receipt.deal/v1",
+  "capsuleviewer.receipt.provider/v0",
+]);
+
+/**
  * What the core draws differently on a receipt page (capsule-viewer#489,
  * row 3 of section 7 of docs/design/receipt-view-model.md): capsulectl's
  * answers in its one check list, the one witness line, the ladder once, the
@@ -5185,6 +5232,18 @@ interface ReceiptCore {
    * receipts keep their banner.
    */
   readonly dealV1?: boolean;
+  /** A receipt whose banner carries no count of checks and no token (COUNT_FREE_BANNER_MODULES). */
+  readonly countFreeBanner?: boolean;
+  /**
+   * The banner's details line as the verifier gave it, tokens and all: on a count-free receipt the banner says it in
+   * words, and the checked section keeps this sentence for checkers (#1027).
+   */
+  readonly bannerDetail?: string;
+  /**
+   * The receipt module drew its Checks section (`data-surface="trust"`), the page's one count; a receipt that drew only
+   * its can't-check line has none, so the checked section keeps its count in view (#1027).
+   */
+  readonly checksDrawn?: boolean;
 }
 
 /** The receipt page's core, or undefined when `module` is no receipt module. */
@@ -5225,6 +5284,9 @@ function receiptCoreOf(
     ...(countersignedCopy === null ? {} : { countersignedCopy }),
     ...(module.manifest.id === "capsuleviewer.receipt.deal/v1"
       ? { dealV1: true }
+      : {}),
+    ...(COUNT_FREE_BANNER_MODULES.has(module.manifest.id)
+      ? { countFreeBanner: true }
       : {}),
   };
 }
@@ -5789,14 +5851,17 @@ async function renderVerifiedContext(
       : undefined;
   // A drawn receipt keeps its witness out of the banner (#682); a receipt module that failed and was discarded brings it back.
   let receiptQuiet = receipt?.dealV1 === true;
+  // A count-free receipt's banner (#1027) holds only while its module's Checks section is on the page; a receipt module that
+  // failed and was discarded brings back the banner's count and its details line as the verifier gave it.
+  let receiptCountFree = receipt?.countFreeBanner === true;
   const drawFrame = (): void => {
     root.replaceChildren();
     root.classList.remove("cv-shell-chrome");
     renderPresentationHeader(root, bundle, bandLabel);
     bar = renderVerificationBanner(
       root,
-      // An Evidence Result page draws a trust section: its banner carries no token.
-      strip === undefined
+      // An Evidence Result page and a count-free receipt draw a trust section: their banner carries no token.
+      strip === undefined && !receiptCountFree
         ? bannerModel
         : { ...bannerModel, detail: plainBannerDetail(bannerModel.detail) },
       coverage,
@@ -6285,6 +6350,7 @@ async function renderVerifiedContext(
       // Everything the module wrote is discarded; no other module is tried.
       chrome = undefined;
       receiptQuiet = false;
+      receiptCountFree = false;
       drawFrame();
       frame = frameOf();
       refusal = "presentation-failed";
@@ -6320,6 +6386,7 @@ async function renderVerifiedContext(
     } catch {
       chrome = undefined;
       receiptQuiet = false;
+      receiptCountFree = false;
       drawFrame();
       refusal = "presentation-failed";
     }
@@ -6344,6 +6411,7 @@ async function renderVerifiedContext(
     } catch {
       chrome = undefined;
       receiptQuiet = false;
+      receiptCountFree = false;
       drawFrame();
       refusal = "presentation-failed";
     }
@@ -6465,9 +6533,15 @@ async function renderVerifiedContext(
     checkedSectionId(root),
     reportFailed,
     verdictLine,
-    receipt !== undefined && coreSlot !== null
-      ? { ...receipt, inline: true }
-      : receipt,
+    receipt === undefined
+      ? undefined
+      : {
+          ...receipt,
+          ...(coreSlot !== null ? { inline: true } : {}),
+          countFreeBanner: receiptCountFree,
+          bannerDetail: bannerModel.detail,
+          checksDrawn: root.querySelector('[data-surface="trust"]') !== null,
+        },
     copyOf(options) === "shared",
     explain,
     options.trust?.checkedAt instanceof Date

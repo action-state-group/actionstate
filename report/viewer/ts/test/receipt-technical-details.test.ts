@@ -125,7 +125,7 @@ describe("a receipt page's Countersignatures line agrees with its stamp (#518)",
   it("says Countersigned: none on an uncountersigned page, as the stamp does", async () => {
     const page = views(await receiptPage(null));
     expect(page.state).toBe("open");
-    expect(page.text).toBe("Not countersigned");
+    expect(page.text).toBe("No countersignature");
     expect(page.details).toEqual([
       { kind: "hollow", text: "Countersigned: none" },
     ]);

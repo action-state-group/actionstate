@@ -681,6 +681,13 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
       root.querySelector('[data-cannot-check-reason="report_rule"]'),
     ).not.toBeNull();
     expect(root.textContent).not.toContain(CAPSULECTL_LINE);
+    // No Checks section is drawn, so the checked section keeps its count in view (#1027).
+    expect(root.querySelector('[data-surface="trust"]')).toBeNull();
+    expect(root.querySelector("[data-checked-line]")).toBeNull();
+    expect(
+      root.querySelector("[data-checked] > summary, [data-checked] > h4")
+        ?.textContent,
+    ).toMatch(/^How this page was checked · \d+ of \d+ checks/u);
   });
 });
 

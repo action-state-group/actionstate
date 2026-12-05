@@ -64,7 +64,9 @@ top to bottom by `drawDealTagged` (`go/receipt/receipt_core.js`):
    statements asserted a non-answer that was not one in each of three review rounds. A failed check is never the
    callout; it warns in the verdict layer.
 7. Three badges (Both sides signed, Witnessed, Countersigned), each with the state of its trust row. One checks list
-   (`checkList`) feeds the badges, the pills and the rows, so they cannot disagree (V6).
+   (`checkList`) feeds the badges, the pills and the rows, so they cannot disagree (V6). On the holder's own copy, a copy
+   that carries no countersignature has no Countersigned row: the Checks section says "No countersignature" as a fact line
+   outside its rows (Steven's #790 ruling, #1027), and the badge keeps the entry's state.
 8. The steps ("n steps", no lede), one level of rows. A row shows human words only; the record kind, leg token, payment reference and
    record id are in the technical details (V5).
 9. "Checks": one legend line (✓ this page ran it · ◐ your verifier's answer · ○ not checked here), and one row per check that did not fold

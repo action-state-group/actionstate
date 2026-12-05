@@ -170,7 +170,16 @@ const WITHHELD: Record<string, { keep: string; strings: readonly string[] }> = {
 
 const ISSUE = "https://github.com/action-state-group/capsule-viewer/issues/556";
 /** What today's pages break, per page and violation id (one entry per occurrence). */
-const KNOWN: { page: string; violation: string; issue: string }[] = [];
+// The holder's own copy with no countersignature says it as a fact line, not a row (#1027); the hero's Countersigned
+// circle still draws ○ from the same entry until #1034 makes it state the fact too.
+const KNOWN: { page: string; violation: string; issue: string }[] = [
+  "receipt deal/v1 / ruled-dispute",
+  "receipt deal/v1 / keep-copy",
+].map((page) => ({
+  page,
+  violation: "V6:badge countersigned has no trust row",
+  issue: "https://github.com/action-state-group/capsule-viewer/issues/1034",
+}));
 
 /** Open a page offline from file:// and read it, every `details` opened first. */
 async function snapshotOf(

@@ -6076,7 +6076,12 @@
     var counterValues = {};
     if (counter.signer !== undefined) counterValues.signer = counter.signer;
     if (counter.k !== undefined) { counterValues.k = counter.k; counterValues.n = counter.n; }
-    out.push({ key: "countersigned", by: "page", stamp: "countersigned", detail: counter.state, badge: "countersigned", state: counterState, text: counter.at !== undefined ? this.timed(counterKey, counter.at, counterValues, counter.at_src) : w(counterKey, counterValues), note: null });
+    // On the holder's own copy, a copy that carries no countersignature at all is a fact, not a check (Steven's #790 ruling:
+    // "no countersignature is shown as a fact and is not counted"): the Checks section says it as a line outside its rows
+    // (#1027), as the provider's does. One it carries but could not check or use (a countersigned copy with no valid time
+    // included), or that failed, stays a row; a shared copy (an audience, a carrier, or the page's trust.copy "shared") keeps
+    // the row. The status circle reads the same entry and keeps its state.
+    out.push({ key: "countersigned", by: "page", stamp: "countersigned", detail: counter.state, badge: "countersigned", state: counterState, text: counter.at !== undefined ? this.timed(counterKey, counter.at, counterValues, counter.at_src) : w(counterKey, counterValues), note: null, fact: counter.state === "open" && !model.countersigned_copy && this.ownPage(model) && !drawShared });
     // The three checks this page runs itself in the browser (its verifier's graph closure, interval coverage and per-record
     // membership) are the same tests capsulectl reports: where both passed, the row is "passed" (checked here), not only reported.
     var PAGE_RAN = { graph_closure: "graph closure", interval_coverage: "interval coverage", per_record_membership: "per record membership" };
@@ -6268,7 +6273,9 @@
     var shown = list;
     // A failed copy's trust section holds only what failed (#557): no answer in another state, no gloss on Sealed.
     if (failedPage) shown = shown.filter(function (c) { return c.state === "failed"; });
-    var rowItems = this.trustRows(shown);
+    // A fact (an absence on the holder's own copy, checkList) is a line of its own outside the rows and their folds (#1027).
+    var facts = shown.filter(function (c) { return c.fact === true; });
+    var rowItems = this.trustRows(shown.filter(function (c) { return c.fact !== true; }));
     // The summary names the verifier whose answers the rows show, and says the page did not re-check them (V12).
     var checks = model.checks;
     var statuses = PROOF_ROWS.map(function (name) { return checks !== null && own(checks, name) ? checks[name].status : null; });
@@ -6298,6 +6305,9 @@
     // "Intact, not true" is said once, in the closing (Sherlock2, #713 step 6b). Only the closing that checked nothing does not carry it, so
     // that one case keeps the line under the Checks.
     if (!failedPage && this.closingKey(model, list, verdict) === "deal.closing.unchecked") parts.push(this.note(w("deal.seal.short"), { "data-trust-disclaimer": "" }));
+    // A fact keeps the stamp's hooks (its detailed state, "open"), so what reads the stamp from the list still finds it. Its words are
+    // the owner pages' and the provider's fact line, "No countersignature" (Sherlock2's u332 item 1: not "not countersigned").
+    facts.forEach(function (c) { parts.push(d.el("p", { "data-trust-fact": c.key, "data-stamp": c.stamp, "data-stamp-state": c.detail }, [d.el("span", { class: "cv-rcpt-stamp__text" }, [w("deal.trust.fact.no_countersignature")])])); });
     parts.push(d.el("ul", { class: "cv-rcpt-proof" }, rowItems));
     // The rows after the list (about, challenge or problem, share, every record) are in the same card, as in v14 and v11.
     (after || []).forEach(function (n) { if (n) parts.push(n); });

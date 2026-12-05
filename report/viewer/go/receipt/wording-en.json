@@ -664,6 +664,7 @@
     "deal.stamp.time_stamped.failed": "Didn't verify",
     "deal.stamp.countersigned": "Countersigned",
     "deal.stamp.countersigned.open": "Not countersigned",
+    "deal.trust.fact.no_countersignature": "No countersignature",
     "deal.stamp.countersigned.not_checked": "Not checked here",
     "deal.steps.lede": "{count} sealed steps in this copy. Tap a step to see the words that were sealed.",
     "deal.steps.none": "This copy carries no sealed steps.",

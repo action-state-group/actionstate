@@ -193,3 +193,92 @@ describe("the provider receipt's trust section on the real page (#832)", () => {
     root.remove();
   });
 });
+
+// The provider receipt's banner (#1027): the page's one count of checks is its Checks section ("✓ 3 passed"), so the banner
+// carries none, never in the refused "N of M checks passed" form (PM ruling 2026-11-30, u672 item 1), and its details line
+// says its finding in words, never as a verifier token. The full count stays in "How this page was checked", inside it.
+describe("the provider receipt's banner carries no second count and no token (#1027)", () => {
+  const draw = async (modules = receiptModules()): Promise<HTMLElement> => {
+    const registry = createPresentationRegistry();
+    for (const module of modules) registry.register(module);
+    const root = document.createElement("main");
+    document.body.append(root);
+    await renderEvidenceGraph(
+      receipt("mesh-provider-selected.bundle.json"),
+      root,
+      undefined,
+      {
+        audience: "keep",
+        registry,
+        verifierReport: receipt("mesh-provider-selected.verify.json"),
+      },
+    );
+    return root;
+  };
+  const TOKEN = /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/u;
+
+  it("draws no count in the banner and its details line in words", async () => {
+    const root = await draw();
+    expect(
+      root.querySelector(
+        '[data-receipt-module="capsuleviewer.receipt.provider/v0"]',
+      ),
+    ).not.toBeNull();
+    const bar = root.querySelector<HTMLElement>(".cv-shell-bar")!;
+    expect(bar.querySelector("[data-verify-summary]")?.textContent).toBe("");
+    expect(bar.textContent).not.toMatch(/\d+ of \d+ checks/u);
+    const detail = root.querySelector("[data-banner-detail]")?.textContent;
+    expect(detail).toBe("This page did not check interval coverage.");
+    expect(detail).not.toMatch(TOKEN);
+    // The Checks section is the page's one count.
+    expect(root.querySelector("[data-trust-summary]")?.textContent).toBe(
+      "✓ 3 passed · 2 reported by this node · 2 not checked here",
+    );
+    // "How this page was checked" says no count while closed; the count opens with it, as its first line.
+    const checked = root.querySelector<HTMLDetailsElement>(
+      "details[data-checked]",
+    )!;
+    expect(checked.open).toBe(false);
+    expect(checked.querySelector(":scope > summary")?.textContent).toBe(
+      "How this page was checked",
+    );
+    // Opened, it says no count of the numbered checks either (u672 item 1, u332 item 2): its numbers would count other
+    // things than the Checks section's rows.
+    expect(checked.querySelector("[data-checked-line]")?.textContent).toBe(
+      "3 top-level records",
+    );
+    expect(checked.textContent).not.toMatch(/\d+ of \d+ checks/u);
+    // The verifier's own sentence, its token included, stays where checkers read the page's checks.
+    expect(checked.querySelector("[data-checked-detail]")?.textContent).toBe(
+      "This page did not check interval coverage (selection_not_checkable).",
+    );
+    root.remove();
+  });
+
+  it("a provider module that fails and is discarded brings the banner's count and the verifier's details line back", async () => {
+    const modules = receiptModules().map((module) =>
+      module.manifest.id === "capsuleviewer.receipt.provider/v0"
+        ? {
+            ...module,
+            render: (): never => {
+              throw new Error("fails on purpose");
+            },
+          }
+        : module,
+    );
+    const root = await draw(modules);
+    expect(
+      root.querySelector('[data-refusal="presentation-failed"]'),
+    ).not.toBeNull();
+    expect(root.querySelector("[data-verify-summary]")?.textContent).toMatch(
+      /^9 of 10 checks passed, 1 not run/u,
+    );
+    expect(root.querySelector("[data-banner-detail]")?.textContent).toBe(
+      "This page did not check interval coverage (selection_not_checkable).",
+    );
+    expect(
+      root.querySelector("details[data-checked] > summary")?.textContent,
+    ).toMatch(/^How this page was checked · 9 of 10 checks passed/u);
+    root.remove();
+  });
+});

@@ -354,6 +354,31 @@ describe("checkedSummaryLine", () => {
     ).toBe("8 of 10 checks passed, 2 not run · 2 top-level records");
   });
 
+  // A deal or provider receipt (#1027): no count of the numbered checks when none failed, never "N of M checks passed"
+  // (u672 item 1, u332 item 2); the unanchored-checkpoint qualification (#542), the record count and a failure stay.
+  it("omitCounts: no pass tally, but the checkpoint qualification, the records and a failure stay", () => {
+    const model = (statuses: string[]) => ({
+      checks: statuses.map((status, i) => ({ status, name: `Check ${i}` })),
+      records: [1, 2, 3],
+      checkLists: { failed: [], notChecked: [] },
+      omitCounts: true,
+    });
+    expect(
+      checkedSummaryLine(true, model([...Array(9).fill("pass"), "withheld"])),
+    ).toBe("3 top-level records");
+    expect(
+      checkedSummaryLine(
+        true,
+        model([...Array(8).fill("pass"), "withheld", "unanchored"]),
+      ),
+    ).toBe(
+      "1 holds only against a checkpoint this page could not authenticate (Check 9) · 3 top-level records",
+    );
+    expect(
+      checkedSummaryLine(true, model([...Array(9).fill("pass"), "fail"])),
+    ).toBe("1 of 10 checks failed · 3 top-level records");
+  });
+
   it("says one record, and counts other checks not run here", () => {
     expect(
       checkedSummaryLine(true, {

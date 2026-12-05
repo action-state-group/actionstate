@@ -101,7 +101,8 @@ function technicalCountersignatures(
   }));
 }
 
-const UNFILLED = { state: "open", text: "Not countersigned" };
+// The holder's own copy with no countersignature says it as a fact line, in the owner pages' words (#1027, u332 item 1).
+const UNFILLED = { state: "open", text: "No countersignature" };
 const NOT_LISTED =
   " Its directory entry does not list it as independent of the parties.";
 
