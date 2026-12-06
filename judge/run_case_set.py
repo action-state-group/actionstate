@@ -31,12 +31,14 @@ them, with a compiled pack contract, through the whole sequence and calls only c
     report, how this Result's (case book, conversation Capsule) members compare with the newest companion
     Result's over the same selection and period (`x-case-set-comparison`), and the human re-grades of its
     judged reports, paired by report digest as calibration claims, or that there are none (`x-human-regrades`).
- 5. When the pack declares a calendar view and this capsulectl has `book record append`
-    (evidencebook#1217), append the days' `daily_run` and `case` rows (scripts/calendar_rows.py's own
+ 5. When the pack declares a calendar view, append the days' `daily_run` and `case` rows (scripts/calendar_rows.py's own
     functions, each case on the UTC day its conversation says it happened) and, when it has the
     `adjudication` kind (evidencebook#1283), one row per paired re-grade whose label and verdict are both
     met or not_met, on the UTC day it was rated (#862), and build the Result over the dataset plan that
-    selects them, so the page draws the calendar. Then `book result build`, `cll checkpoint create`, `disclose --payloads all`, `verify --bundle`
+    selects them, so the page draws the calendar. Such a pack gets its calendar or no page (#916): a
+    capsulectl that cannot append the rows or pass `--charts` is refused before anything is judged or sealed
+    (calendar_rows.preflight), and an older viewer's refusal of the calendar stops the run naming
+    capsulectl v0.1.5; run.json's `calendar` reads "drawn" once the page is built. Then `book result build`, `cll checkpoint create`, `disclose --payloads all`, `verify --bundle`
     (must read VALID), the pack's presentation block wired as report.sh does, `book report
     build --holder-checkpoint-key` and `book report coverage` (the third-party check). A pack whose contract
     is published (contracts/<id>/<version>.json for its contract_ref) has its page built with it
@@ -311,7 +313,7 @@ def run_report_spec(args, work):
     log = {"case_set": final["set"], "cases": len(records), "metrics": group["metrics"],
            **({"not_evaluable": group["not_evaluable"]} if group.get("not_evaluable") else {}),
            **({"out_of_scope": group["out_of_scope"]} if group.get("out_of_scope") else {}),
-           "calendar": "none (a report spec declares no calendar view)"}
+           "calendar": "none: a report spec declares no calendar view"}
     result = work / "result-v0.json"
     result.write_text(json.dumps(document, indent=2))
     card = args.card or (spec.get("presentation") or {}).get("card") or "outcome"
@@ -640,21 +642,18 @@ def adjudication_rows(pairs, verdict_of, first_day, last_day):
     return rows, counts
 
 
-def calendar(ctl, args, spec, claims, days, work, set_id, regrades, verdict_of):
+def calendar(ctl, args, spec, claims, days, work, set_id, regrades, verdict_of, decl):
     """The calendar's rows and the dataset plan the Result is built over (scripts/calendar_rows.py's own
     functions): each case's rows are dated by the day its conversation says, so the calendar shows the days
     the cases happened on and "not run" between them, and each countable re-grade of a judged report in the
     window (`regrades`, from human_regrades; adjudication_rows) is a row on the day it was rated (#862).
     `claims` are the case claims only: a calibration claim names no case, so it never enters the per-day rows.
-    Returns (the plan's path, or None when the pack declares no calendar view, this capsulectl cannot append
-    rows, or a row is held in another book than the one the plan reads, and the page is then built without
-    one; what run.json's `calendar` says; its `adjudication_rows`)."""
-    decl = calendar_rows.calendar_decl(args.spec)
+    `decl` is calendar_rows.preflight's answer, read before anything was sealed.
+    Returns (the plan's path, or None when the pack declares no calendar view; what run.json's `calendar` says
+    until the page is built; its `adjudication_rows`). A pack that declares one gets its plan or the run stops
+    (EvidenceUnavailable, #916)."""
     if decl is None:
-        return None, "none (no calendar view declared)", None
-    probe = subprocess.run([ctl, "book", "record", "append", "--help"], capture_output=True, text=True)
-    if probe.returncode != 0:
-        return None, "none (no `book record append`)", None
+        return None, "none: the pack declares no calendar view", None
     _, good = decl
     contract_ref = resolve_contract_ref(spec)
     informational = informational_from_clauses(spec["clauses"])
@@ -678,19 +677,21 @@ def calendar(ctl, args, spec, claims, days, work, set_id, regrades, verdict_of):
     # Dated at the day's start, never its end: capsulectl refuses a row dated in the future, and a case of today
     # is judged before today ends. The same day and verdict give the same row on a re-run.
     pack = calendar_rows.rows_tag(contract_ref, rows, set_id)
-    appended = [calendar_rows.append_rows(run, ctl, args.profile, [row], pack) for row in rows]
+    appended = calendar_rows.append_rows(run, ctl, args.profile, rows, pack)
     regrade_appends = [a for a, row in zip(appended, rows) if row[0] == calendar_rows.ADJUDICATION]
     counts["appended"] = sum(1 for a in regrade_appends if not a.get("already_recorded"))
     counts["already_recorded"] = len(regrade_appends) - counts["appended"]
-    # The plan reads one book, the profile's current one. A repeated row comes back from the book it was first
-    # sealed in, an earlier window after a roll; a plan over the current book cannot read it, and a calendar
-    # without it would show its day wrongly, so no calendar is drawn then.
+    # The plan reads one book, the profile's current one. The tag digests the whole case-set id, which names the
+    # window the set was sealed in, so a run after a roll seals its rows afresh; a row still held in another book
+    # means the window rolled during this run, and the run stops rather than build a calendar missing that row.
     book_id, through_seq, elsewhere = calendar_rows.plan_book(calendar_rows.current_book(ctl, args.profile),
                                                               appended)
-    if elsewhere:
-        return None, (f"none drawn: {elsewhere} of this run's {len(appended)} calendar row(s) are held in an earlier "
-                      "window's book, which a plan over the current book cannot read, so the calendar is "
-                      "left out"), counts
+    if elsewhere or book_id is None:
+        raise EvidenceUnavailable(
+            f"{elsewhere} of this run's {len(appended)} calendar row(s) are held in another book than the profile's "
+            "current one (the window rolled during this run), and the calendar's plan reads one book; no Result "
+            "and no page were built. Rerun scripts/run_case_set.py: it seals the case set and its rows again in "
+            "the current window")
     plan = calendar_rows.dataset_plan(book_id, through_seq, first_day, last_day, contract_ref, pack)
     path = work / "calendar-plan.json"
     path.write_text(json.dumps(plan, indent=2))
@@ -817,7 +818,15 @@ def publish_report(ctl, args, result_path, presentation, card, work, out, plan=N
     # The pack's chart views (calendar, by-period) are drawn from the dataset the plan seals, and only when the
     # build is given them: `book report build --charts`. Without a plan there is no dataset to draw from.
     charts = []
-    if plan is not None and calendar_rows.write_charts(args.spec, work / "charts.json"):
+    if plan is not None:
+        try:
+            written = calendar_rows.write_charts(args.spec, work / "charts.json")
+        except OSError as e:
+            raise EvidenceUnavailable(f"the pack's chart views could not be written ({e}), so the page would have no "
+                                      "calendar; no page was written") from e
+        if not written:
+            raise EvidenceUnavailable("the calendar's rows were planned but the pack's chart views could not be "
+                                      "written, so the page would have no calendar; no page was written")
         charts = ["--charts", str(work / "charts.json")]
     # The page is built in the run directory and reaches --out only once it is built (and, with --seal, once
     # `report check` says it is the page the book sealed, as report.sh --seal does): an earlier page at --out
@@ -827,19 +836,17 @@ def publish_report(ctl, args, result_path, presentation, card, work, out, plan=N
         return run(ctl, "book", "report", "build", "--profile", args.profile, "--bundle", str(bundle), "--card", card,
                    "--presentation", str(title_file), "--holder-checkpoint-key", args.holder_checkpoint_key,
                    "--out", str(built), *contract_args, *extra, *(["--seal"] if args.seal else []))
-    warning = None
     try:
         page = build(*charts)
     except EvidenceUnavailable as e:
-        # A viewer that draws only whole-month calendar windows (capsule-viewer#819 lifts it) refuses a week or
-        # an open month: the page is then built without the calendar and the run says so, as report.sh does.
-        # Any other refusal stops the run.
-        if not charts or "view-window-not-months" not in str(e):
-            raise
+        # An older viewer's refusal of the calendar (a week or open month before capsule-viewer#819, an empty
+        # lane before evidencebook#1226) stops the run and names the release that draws it; it is never rebuilt
+        # without the calendar (#916). Any other refusal stops it as it was.
         built.unlink(missing_ok=True)
-        warning = ("this capsulectl's viewer cannot draw the calendar over this window (view-window-not-months); "
-                   "the page is built without it")
-        page = build()
+        stop = calendar_rows.old_viewer_refusal(str(e)) if charts else None
+        if stop is None:
+            raise
+        raise EvidenceUnavailable(f"{stop}. capsulectl said: {e}") from e
     if args.seal:
         checked = run(ctl, "book", "report", "check", "--profile", args.profile, "--page", str(built), check=False)
         if (checked or {}).get("page") != "match" or checked.get("verification") != "VALID":
@@ -849,7 +856,7 @@ def publish_report(ctl, args, result_path, presentation, card, work, out, plan=N
     coverage = run(ctl, "book", "report", "coverage", "--bundle", str(bundle),
                    "--holder-checkpoint-key", args.holder_checkpoint_key)
     return {"result_record": record_id, "bundle": str(bundle), "page_of_this_run": str(out),
-            "report_build": page, "coverage": coverage, **({"warning": warning} if warning else {})}
+            "report_build": page, "coverage": coverage}
 
 
 def contract_handoff(args, spec, work):
@@ -930,6 +937,16 @@ def main(argv):
         contract = contract_handoff(args, spec, work)
         log["contract"] = ({"contract_ref": contract["contract_ref"], "sha256": contract["sha256"]}
                            if contract["args"] else f"none ({contract['notice'] or 'no contract is published for ' + contract['contract_ref']})")
+        # A pack that declares a calendar view gets its calendar or no page (#916): a capsulectl that cannot draw it
+        # is refused here, before anything is judged or sealed.
+        try:
+            decl = calendar_rows.preflight(args.spec, args.capsulectl)
+        except calendar_rows.CalendarUnavailable as e:
+            log["calendar"] = "none: this capsulectl cannot draw the pack's calendar view"
+            raise EvidenceUnavailable(f"nothing was judged or sealed: {e}") from e
+        # Until calendar() answers, a run that stops says so in report.sh's vocabulary (drawn, or none: <why>).
+        log["calendar"] = ("none: the pack declares no calendar view" if decl is None
+                           else "none: the run stopped before the calendar was planned")
         with shelf_lock(args.profile):  # no other run judges these books between our read and our publish
             before_seal = window_now(args.capsulectl, args.profile)
             final, records, bodies, pin, pin_input, days, sealed, conversations = collect(args.capsulectl, args, spec, work)
@@ -952,7 +969,7 @@ def main(argv):
         verdict_of = {cid: body.get("verdict") for cid, body in bodies
                       if isinstance(body, dict) and is_clause_report(body) and body.get("judge_pin_digest")}
         plan, log["calendar"], log["adjudication_rows"] = calendar(
-            args.capsulectl, args, spec, case_claims, days, work, final["set"], regrades, verdict_of)
+            args.capsulectl, args, spec, case_claims, days, work, final["set"], regrades, verdict_of, decl)
         log["evaluation_suite"] = document["x-evaluation-suite"]["suites"]
         log["companion"] = {k: comparison[k] for k in ("result", "same_members") if k in comparison} if comparison else None
         log["human_regrades"] = document["x-human-regrades"]["state"]
@@ -960,12 +977,16 @@ def main(argv):
         log.update(publish_report(args.capsulectl, args, result_path, presentation, card or "outcome", work,
                                   args.out / "report.html", plan, window_before_seal=before_seal,
                                   contract_args=contract["args"]))
+        if plan is not None:
+            log["calendar"] = "drawn"
     except (EvidenceUnavailable, RollupError, report_spec.ReportSpecError, KeyError, TypeError) as e:
         log["evidence_unavailable"] = str(e) if not isinstance(e, (KeyError, TypeError)) else f"malformed input: missing or mistyped {e}"
         # This run built no page. Say so, and which page (if any) is still in --out from an earlier run, so
         # run.json and report.html are never read as one run.
         old = args.out / "report.html"
         log["page_of_this_run"] = None
+        if log.get("calendar") == "rows appended":  # one vocabulary with report.sh: drawn, or none: <why>
+            log["calendar"] = "none: the rows are in the book but no page drew them (evidence_unavailable says why)"
         if old.is_file():
             log["page_kept_from_earlier_run"] = {"path": str(old), "sha256": hashlib.sha256(old.read_bytes()).hexdigest()}
         (args.out / "run.json").write_text(json.dumps(log, indent=2))

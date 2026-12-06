@@ -1,4 +1,6 @@
 """scripts/calendar_rows.py: the rows a report's calendar reads and the plan that selects them (#747)."""
+import contextlib
+import io
 import json
 import os
 import pathlib
@@ -81,14 +83,23 @@ class RowsTag(unittest.TestCase):
         self.assertEqual(calendar_rows.rows_tag("p@1", a), calendar_rows.rows_tag("p@1", list(a)))
         self.assertNotEqual(calendar_rows.rows_tag("p@1", a), calendar_rows.rows_tag("p@1", b))
 
-    def test_a_scope_takes_its_first_eight_characters_before_eight_of_the_digest(self):
+    def test_the_whole_scope_is_digested_with_the_rows(self):
         a = calendar_rows.day_rows("2026-10-05", result(x=["met"]))
-        self.assertRegex(calendar_rows.rows_tag("p@1", a, "0123456789abcdef"), r"^p@1\+01234567[0-9a-f]{8}$")
+        self.assertRegex(calendar_rows.rows_tag("p@1", a, "0123456789abcdef"), r"^p@1\+[0-9a-f]{16}$")
+        # Two case sets, or two windows' books, that share a prefix still give two tags (#916): rows sealed under
+        # one never stand for the other's.
+        self.assertNotEqual(calendar_rows.rows_tag("p@1", a, "urn:evidencebook:case-set:aaaa"),
+                            calendar_rows.rows_tag("p@1", a, "urn:evidencebook:case-set:bbbb"))
+        self.assertNotEqual(calendar_rows.rows_tag("p@1", a, ""), calendar_rows.rows_tag("p@1", a))
         # One case set (the case-set path's scope) whose rows read otherwise, as before an informational rule was set
         # aside, gets another tag, so its older rows never join the new ones.
         b = calendar_rows.day_rows("2026-10-05", result(x=["not_met"]))
         self.assertNotEqual(calendar_rows.rows_tag("p@1", a, "0123456789abcdef"),
                             calendar_rows.rows_tag("p@1", b, "0123456789abcdef"))
+
+
+# `book report build --help` of a capsulectl that takes --charts, as cobra lists the flag.
+CHARTS_HELP = "Flags:\n      --charts string   A JSON list of view entries\n      --out string\n"
 
 
 class RerunOverOldRows(unittest.TestCase):
@@ -122,7 +133,9 @@ class RerunOverOldRows(unittest.TestCase):
         argv = ["--profile", "p", "--spec", str(self.dir / "spec.json"), "--capsulectl", "true", "--first",
                 "2026-10-05", "--last", "2026-10-05", "--plan-out", str(self.dir / "plan.json"),
                 "--day-result", f"2026-10-05={self.dir / 'day.json'}"]
-        with mock.patch.object(calendar_rows.capsulectl_calls, "run", run):
+        with mock.patch.object(calendar_rows.capsulectl_calls, "run", run), \
+                mock.patch.object(calendar_rows, "_help", return_value=CHARTS_HELP), \
+                mock.patch.object(calendar_rows, "current_book", return_value="b"):
             self.assertEqual(calendar_rows.main(argv), 0)
         plan = json.loads((self.dir / "plan.json").read_text())
         tag = plan["nodes"][2]["params"]["where"][0]["equal"]
@@ -165,7 +178,7 @@ class DatasetPlan(unittest.TestCase):
 
 
 class AppendRows(unittest.TestCase):
-    def test_each_row_is_one_append_and_the_last_ones_book_position_is_returned(self):
+    def test_each_row_is_one_append_and_every_book_position_is_returned(self):
         calls = []
 
         def run(ctl, *args):
@@ -174,7 +187,7 @@ class AppendRows(unittest.TestCase):
 
         rows = calendar_rows.day_rows("2026-10-05", result(a=["met"]))
         out = calendar_rows.append_rows(run, "capsulectl", "p", rows, "pack-a")
-        self.assertEqual(out, {"book_id": "b", "seq": 2})
+        self.assertEqual(out, [{"book_id": "b", "seq": 1}, {"book_id": "b", "seq": 2}])
         self.assertEqual(calls[0][:4], ("book", "record", "append", "daily-run"))
         self.assertEqual(calls[1][:4], ("book", "record", "append", "case"))
         self.assertIn("--case-id", calls[1])
@@ -259,6 +272,115 @@ class AdjudicationAppend(unittest.TestCase):
                                   "--report-digest", "r" * 64, "--rating-capsule-id", "g" * 64, "--pack", "pk",
                                   "--profile", "p")])
 
+
+
+class CalendarOrStop(unittest.TestCase):
+    """#916: a pack that declares a calendar view gets its calendar or the run stops, naming the release that
+    draws it; a pack without one is untouched (Sherlock2, evidencebook-skills#916)."""
+
+    def setUp(self):
+        self.dir = pathlib.Path(tempfile.mkdtemp(prefix="calendar-or-stop-"))
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        self.spec = self.dir / "spec.json"
+        self.spec.write_text(json.dumps({"contract": "airline-support-outcomes/v1",
+                                         "contract_ref": "airline-support-outcomes@9", "clauses": [{"id": "c1"}]}))
+        self.plain = self.dir / "plain.json"
+        self.plain.write_text(json.dumps({"contract": "stub-pack", "clauses": [{"id": "c1"}]}))
+        (self.dir / "day.json").write_text(json.dumps({"claims": [{"id": "a::c1", "verdict": "met"}]}))
+
+    def helps(self, append=True, charts=True):
+        def help_(ctl, *verb):
+            if verb[:3] == ("book", "record", "append"):
+                return "usage" if append else None
+            return CHARTS_HELP if charts else "Flags:\n      --out string   (--charts is not here)\n"
+        return mock.patch.object(calendar_rows, "_help", help_)
+
+    def test_a_pack_with_no_calendar_view_needs_nothing_of_capsulectl(self):
+        with self.helps(append=False, charts=False):
+            self.assertIsNone(calendar_rows.preflight(self.plain, "ctl"))
+
+    def test_a_capsulectl_without_record_append_is_refused_naming_the_release(self):
+        with self.helps(append=False), self.assertRaises(calendar_rows.CalendarUnavailable) as e:
+            calendar_rows.preflight(self.spec, "ctl")
+        self.assertIn("no `book record append`", str(e.exception))
+        self.assertIn("capsulectl v0.1.5", str(e.exception))
+        self.assertIn("Days not recorded", str(e.exception))
+
+    def test_a_build_without_charts_is_refused_even_when_a_description_names_the_flag(self):
+        with self.helps(charts=False), self.assertRaises(calendar_rows.CalendarUnavailable) as e:
+            calendar_rows.preflight(self.spec, "ctl")
+        self.assertIn("has no --charts", str(e.exception))
+
+    def test_a_capsulectl_that_draws_it_passes(self):
+        with self.helps():
+            self.assertEqual(calendar_rows.preflight(self.spec, "ctl"), ("airline-support-outcomes", "met"))
+
+    def test_the_two_older_viewer_refusals_stop_the_run_and_others_are_the_builds_own(self):
+        for text in ("charts[0]: the filled view is refused: view-window-not-months: 2026-10-01 to 2026-10-07",
+                     "chart-unsupported-member: /usermeta/capsule/values must be a list of groups"):
+            stop = calendar_rows.old_viewer_refusal(text)
+            self.assertIsInstance(stop, calendar_rows.CalendarUnavailable, text)
+            self.assertIn("capsulectl v0.1.5", str(stop))
+        self.assertIsNone(calendar_rows.old_viewer_refusal("chart-unsupported-member: /usermeta/capsule/x-other"))
+
+    def main(self, *extra, appended=None, books=("b", "b")):
+        """calendar_rows.main over one day; `books` are current_book's answers before and after the appends."""
+        calls = []
+
+        def run(ctl, *args):
+            calls.append(args)
+            return (appended or {}).get(len(calls), {"book_id": books[1], "seq": len(calls)})
+        argv = ["--profile", "p", "--spec", str(self.spec), "--capsulectl", "ctl", "--first", "2026-10-05",
+                "--last", "2026-10-05", "--plan-out", str(self.dir / "plan.json"), *extra]
+        with self.helps(), mock.patch.object(calendar_rows.capsulectl_calls, "run", run), \
+                mock.patch.object(calendar_rows, "current_book", side_effect=list(books)):
+            return calendar_rows.main(argv), calls
+
+    def test_exit_3_only_for_a_pack_without_a_calendar_view_and_4_when_capsulectl_cannot_draw_it(self):
+        with self.helps():
+            self.assertEqual(calendar_rows.main(["--profile", "p", "--spec", str(self.plain), "--capsulectl", "c",
+                                                 "--first", "2026-10-05", "--last", "2026-10-05",
+                                                 "--plan-out", str(self.dir / "plan.json")]), 3)
+        with self.helps(append=False):
+            self.assertEqual(calendar_rows.main(["--profile", "p", "--spec", str(self.spec), "--capsulectl", "c",
+                                                 "--first", "2026-10-05", "--last", "2026-10-05",
+                                                 "--plan-out", str(self.dir / "plan.json")]), 4)
+        self.assertFalse((self.dir / "plan.json").exists())
+
+    def test_a_calendar_pack_with_no_day_to_record_stops(self):
+        rc, calls = self.main()
+        self.assertEqual(rc, 1)
+        self.assertEqual(calls, [])
+        self.assertFalse((self.dir / "plan.json").exists())
+
+    def test_rows_split_across_two_books_stop_the_run(self):
+        # The window rolled after the first append: the daily_run row is in the old book, the case row in the new.
+        rc, _ = self.main("--day-result", f"2026-10-05={self.dir / 'day.json'}",
+                          appended={1: {"book_id": "old", "seq": 7}}, books=("old", "new"))
+        self.assertEqual(rc, 1)
+        self.assertFalse((self.dir / "plan.json").exists())
+
+    def test_a_roll_before_the_first_append_stops_the_run(self):
+        # Every row is in the new book, but under a tag naming the old one: a rerun there would seal them again.
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            rc, _ = self.main("--day-result", f"2026-10-05={self.dir / 'day.json'}", books=("old", "new"))
+        self.assertEqual(rc, 1)
+        self.assertIn("rolled before the calendar rows were appended", err.getvalue())
+        self.assertNotIn("held in another book", err.getvalue())
+        self.assertFalse((self.dir / "plan.json").exists())
+
+    def test_the_plan_reads_every_row_and_the_tag_names_the_book(self):
+        day = f"2026-10-05={self.dir / 'day.json'}"
+        rc, calls = self.main("--day-result", day, books=("w2", "w2"))
+        self.assertEqual(rc, 0)
+        plan = json.loads((self.dir / "plan.json").read_text())
+        self.assertEqual(plan["nodes"][0]["params"]["book_id"], "w2")
+        self.assertEqual(plan["nodes"][0]["params"]["through_seq"], 2)
+        # A rerun after the window rolled tags its rows with the new book, so they are sealed afresh there.
+        tag = calls[0][calls[0].index("--pack") + 1]
+        _, again = self.main("--day-result", day, books=("w3", "w3"))
+        self.assertNotEqual(again[0][again[0].index("--pack") + 1], tag)
 
 if __name__ == "__main__":
     unittest.main()

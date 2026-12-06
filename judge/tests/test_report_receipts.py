@@ -97,6 +97,7 @@ class ReportShReceipts(unittest.TestCase):
         self.assertTrue(result_builds, "the Result is sealed after the evaluator ran")
         shutil.rmtree(self.capture)
         self.capture.mkdir()
+        (self.tmp / "report.html").unlink()  # the second run starts with no page at --out (#916)
         self.assertEqual(self.run_report(has_flag=False).returncode, 0)
         self.assertNotIn("--receipts", json.loads((self.capture / "eval-argv.json").read_text()))
 
@@ -152,6 +153,7 @@ class ReportShReceipts(unittest.TestCase):
         for args, carried in (([], False), (["--receipts", str(self.receipts)], True)):
             shutil.rmtree(self.capture)
             self.capture.mkdir()
+            (self.tmp / "report.html").unlink(missing_ok=True)  # each run starts with no page at --out (#916)
             proc = self.run_report(*args, bash="/bin/bash")
             self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
             self.assertEqual("--receipts" in self.build_argv(), carried)

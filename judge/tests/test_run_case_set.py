@@ -71,7 +71,9 @@ if verb == ["book", "case", "set", "seal"]:
                                            "provenance_mode": {"source_asserted_at": r.get("day", "2026-12-02") + "T10:00:00Z"}}
                                           for r in recs]}
         cases.append({"case": case, "log_id": "p/case/" + case, "entries": len(recs), "record": rid})
-    set_id = h("set|" + "|".join(c["record"] for c in cases))
+    # A record's id commits to the book it is sealed in (evidencebook book.go seal: ActionID is the book's record
+    # locator), so the same cases sealed in another window are another set.
+    set_id = h("set|" + st.get("current_book", "p") + "|" + "|".join(c["record"] for c in cases))
     st.setdefault("set_books", {})[set_id] = st.get("current_book", "p")  # the book the seal wrote into
     # The case_set record's statement, as a disclosed bundle carries it (read by the companion comparison).
     st.setdefault("sets", {})[set_id] = {"cases": cases, "selection": {
@@ -105,6 +107,9 @@ if verb == ["book", "case", "publish"]:
 if argv[:3] == ["book", "record", "append"]:
     if "--help" not in argv:
         roll_on("append")
+    if "--help" in argv and st.get("no_append"):
+        sys.stderr.write("unknown command \"record\" for \"capsulectl book\"\n")
+        sys.exit(1)
     if "--help" in argv:
         # A capsulectl-book without the adjudication kind prints the parent's help and exits 0 (36ce461).
         if argv[3:4] == ["adjudication"] and st.get("adjudication"):
@@ -208,7 +213,7 @@ if verb == ["book", "report", "check"]:
 if verb == ["book", "report", "build"]:
     if "--help" in argv:
         # capsulectl's flag list; one from before --contract (evidencebook report/contract.go) lists neither flag.
-        print("Flags:\n      --charts string\n" + ("" if st.get("no_contract_flag") else
+        print("Flags:\n" + ("" if st.get("no_charts_flag") else "      --charts string\n") + ("" if st.get("no_contract_flag") else
               "      --contract string   The compiled Evidence Contract v0 the Result cites\n"
               "      --contract-digest string   Lowercase hex SHA-256 of the --contract file's bytes\n"))
         sys.exit(0)
@@ -219,7 +224,8 @@ if verb == ["book", "report", "build"]:
     save()
     st["seal_flags"] = st.get("seal_flags", []) + ["--seal" in argv]
     if "--charts" in opts and os.environ.get("CHARTS_WINDOW_REFUSED"):
-        sys.stderr.write("charts[0]: the filled view is refused: view-window-not-months: a calendar's window runs from a month's first day\n")
+        open(opts["--out"], "w").write("<html>partial</html>")  # what a refused build may leave behind
+        sys.stderr.write(os.environ.get("CHARTS_REFUSAL", "charts[0]: the filled view is refused: view-window-not-months: a calendar's window runs from a month's first day") + "\n")
         sys.exit(2)
     st["charts"] = st.get("charts", []) + [json.load(open(opts["--charts"])) if "--charts" in opts else None]
     if os.path.exists(opts["--out"]):
@@ -477,7 +483,7 @@ class CalendarRows(unittest.TestCase):
         self.assertEqual(code, 0, log)
         st = self.load()
         self.assertEqual(len(st["results"]), 1, "cases on two days are still one Result")
-        self.assertEqual(log["calendar"], "rows appended")
+        self.assertEqual(log["calendar"], "drawn")
         runs = sorted(r["at"] for r in st["rows"] if r["kind"] == "daily-run")
         self.assertEqual(runs, ["2026-11-30T00:00:00Z", "2026-12-01T00:00:00Z"], "dated at the day's start, never in the future")
         cases = sorted((r["at"][:10], r["case"]) for r in st["rows"] if r["kind"] == "case")
@@ -634,14 +640,106 @@ class CalendarRows(unittest.TestCase):
         charts = self.load()["charts"][-1]
         self.assertTrue(charts and charts[0]["view"] == "calendar", "report build draws views only when given --charts")
 
-    def test_a_viewer_that_refuses_the_calendar_window_gets_a_page_without_it_and_a_warning(self):
+    # #916: a pack that declares a calendar view gets its calendar or no page (Sherlock2's answer), and an
+    # earlier page at --out stays as it was.
+    def refused(self, out, refusal=None):
         os.environ["CHARTS_WINDOW_REFUSED"] = "1"
         self.addCleanup(os.environ.pop, "CHARTS_WINDOW_REFUSED", None)
-        code, log = self.run_case_set("nowin")
+        if refusal:
+            os.environ["CHARTS_REFUSAL"] = refusal
+            self.addCleanup(os.environ.pop, "CHARTS_REFUSAL", None)
+        return self.run_case_set(out, "--seal")
+
+    def assert_stopped(self, code, log, out, earlier, *parts):
+        self.assertEqual(code, 2, log)
+        for part in ("capsulectl v0.1.5", "no page was written or replaced", *parts):
+            self.assertIn(part, log["evidence_unavailable"])
+        self.assertIsNone(log["page_of_this_run"])
+        page = self.dir / out / "report.html"
+        if earlier is None:
+            self.assertFalse(page.exists())
+            self.assertNotIn("page_kept_from_earlier_run", log)
+        else:
+            self.assertEqual(page.read_bytes(), earlier)
+            self.assertEqual(log["page_kept_from_earlier_run"]["sha256"], hashlib.sha256(earlier).hexdigest())
+
+    def test_an_older_viewers_refusal_of_the_window_stops_the_run_and_is_never_rebuilt_without_it(self):
+        code, log = self.refused("nowin")
+        self.assert_stopped(code, log, "nowin", None, "view-window-not-months")
+        builds = self.load()["report_builds"]
+        self.assertEqual(len(builds), 1, "never rebuilt without the calendar")
+        self.assertIn("--charts", builds[0])
+        self.assertEqual(log["calendar"], "none: the rows are in the book but no page drew them (evidence_unavailable says why)")
+
+    def test_a_refused_calendar_keeps_the_page_an_earlier_run_left(self):
+        code, log = self.run_case_set("out")
         self.assertEqual(code, 0, log)
-        self.assertIn("view-window-not-months", log["warning"])
-        self.assertEqual(self.load()["charts"][-1], None)
-        self.assertTrue((self.dir / "nowin" / "report.html").exists())
+        earlier = (self.dir / "out" / "report.html").read_bytes()
+        code, log = self.refused("out")
+        self.assert_stopped(code, log, "out", earlier, "view-window-not-months")
+
+    def test_an_empty_lane_refused_by_a_capsulectl_before_1226_stops_the_run(self):
+        code, log = self.refused("lane", "chart-unsupported-member: /usermeta/capsule/values must be a list of groups")
+        self.assert_stopped(code, log, "lane", None, "must be a list of groups")
+
+    def test_any_other_charted_refusal_stops_the_run_as_before(self):
+        code, log = self.refused("other", "chart-unsupported-member: /usermeta/capsule/x-other")
+        self.assertEqual(code, 2, log)
+        self.assertIn("x-other", log["evidence_unavailable"])
+        self.assertNotIn("v0.1.5", log["evidence_unavailable"])
+        self.assertFalse((self.dir / "other" / "report.html").exists())
+
+    def assert_refused_before_anything_is_sealed(self, code, log, missing):
+        self.assertEqual(code, 2, log)
+        self.assertIn("nothing was judged or sealed", log["evidence_unavailable"])
+        self.assertIn(missing, log["evidence_unavailable"])
+        self.assertIn("capsulectl v0.1.5", log["evidence_unavailable"])
+        st = self.load()
+        self.assertEqual((st["seal_args"], st["results"], st["rows"], st.get("report_builds", [])), ([], [], [], []))
+        self.assertEqual(log["calendar"], "none: this capsulectl cannot draw the pack's calendar view")
+
+    def test_a_capsulectl_without_record_append_is_refused_before_anything_is_sealed(self):
+        st = self.load()
+        st["no_append"] = True
+        self.save(st)
+        code, log = self.run_case_set("noappend")
+        self.assert_refused_before_anything_is_sealed(code, log, "no `book record append`")
+
+    def test_a_capsulectl_without_charts_is_refused_before_anything_is_sealed(self):
+        st = self.load()
+        st["no_charts_flag"] = True
+        self.save(st)
+        code, log = self.run_case_set("nocharts")
+        self.assert_refused_before_anything_is_sealed(code, log, "has no --charts")
+
+    def test_chart_views_that_cannot_be_written_stop_the_run(self):
+        # In this process, so the chart views can be made to fail; capsulectl is still the stub.
+        import contextlib
+        import io
+        import calendar_rows
+        import run_case_set
+        argv = ["--profile", "p", "--spec", str(self.spec), "--capsulectl", str(self.dir / "capsulectl"),
+                "--judge-cmd", f"{sys.executable} {self.dir / 'judge.py'}", "--judge-model-id", "test-judge/1",
+                "--date", "2026-12-02", "--generated-at", "2026-12-02T23:59:59Z",
+                "--out", str(self.dir / "noviews"), "--holder-checkpoint-key", KEY]
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with mock.patch.object(calendar_rows, "write_charts", return_value=False), \
+                contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            code = run_case_set.main(argv)
+        log = json.loads(stdout.getvalue())
+        self.assertEqual(code, 2, log)
+        self.assertIn("chart views could not be written", log["evidence_unavailable"])
+        self.assertFalse((self.dir / "noviews" / "report.html").exists())
+        # A write error is the same stop, recorded in this run's run.json, never a crash that leaves an earlier one.
+        stdout = io.StringIO()
+        with mock.patch.object(calendar_rows, "write_charts", side_effect=IsADirectoryError(21, "Is a directory")), \
+                contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(io.StringIO()):
+            code = run_case_set.main(argv)
+        log = json.loads(stdout.getvalue())
+        self.assertEqual(code, 2, log)
+        self.assertIn("Is a directory", log["evidence_unavailable"])
+        self.assertEqual(json.loads((self.dir / "noviews" / "run.json").read_text())["evidence_unavailable"],
+                         log["evidence_unavailable"])
 
     def test_the_title_names_the_period_asked_for(self):
         self.assertEqual(self.run_case_set("p", "--from", "2026-11-28", "--to", "2026-12-03")[0], 0)
@@ -674,6 +772,7 @@ class CalendarRows(unittest.TestCase):
         self.assertEqual(code, 0, log)
         self.assertEqual(self.load()["plans"], [None])
         self.assertEqual(self.load()["rows"], [])
+        self.assertEqual(log["calendar"], "none: the pack declares no calendar view")
 
 
 class ContractHandoff(ShelfFixture):
@@ -692,21 +791,19 @@ class ContractHandoff(ShelfFixture):
         self.assertEqual((st["seal_args"], st["results"], st["rows"], self.builds()), ([], [], [], []))
 
     def test_the_published_contract_and_its_file_digest_reach_every_build(self):
-        os.environ["CHARTS_WINDOW_REFUSED"] = "1"
-        self.addCleanup(os.environ.pop, "CHARTS_WINDOW_REFUSED", None)
         code, log = self.run_case_set("run")
         self.assertEqual(code, 0, log)
         source = ROOT / "contracts" / "airline-support-outcomes" / "1.6.1.json"
         digest = hashlib.sha256(source.read_bytes()).hexdigest()
         self.assertEqual(log["contract"], {"contract_ref": "airline-support-outcomes@1.6.1", "sha256": digest})
         builds = self.builds()
-        self.assertEqual(len(builds), 2, "the build without the calendar is the retry")
+        self.assertEqual(len(builds), 1)
         for argv in builds:
             snapshot = pathlib.Path(argv[argv.index("--contract") + 1])
             self.assertEqual(argv[argv.index("--contract-digest") + 1], digest)
             self.assertTrue(snapshot.is_relative_to((self.dir / "run").resolve()), "a snapshot in the run directory")
             self.assertFalse(snapshot.exists(), "the run removes its copy when it ends")
-        self.assertEqual(self.load()["contract_reads"], [source.read_bytes().hex()] * 2, "every build read the checked bytes")
+        self.assertEqual(self.load()["contract_reads"], [source.read_bytes().hex()], "the build read the checked bytes")
 
     def test_a_pack_with_no_published_contract_builds_untiered(self):
         self.spec = SPEC
@@ -1206,7 +1303,7 @@ class RegradeRows(ShelfFixture):
         code, log = self.run_case_set("second")
         self.assertEqual(code, 0, log)
         self.assertEqual(self.regrade_rows(), [])
-        self.assertEqual(log["calendar"], "rows appended")
+        self.assertEqual(log["calendar"], "drawn")
         self.assertIn("no `book record append adjudication`", log["adjudication_rows"]["skipped"])
         self.assertIsNotNone(self.load()["plans"][-1], "the case calendar is still built")
 
@@ -1234,16 +1331,34 @@ class RegradeRows(ShelfFixture):
         self.assertEqual(sorted(r["rating"] for r in self.regrade_rows()), sorted([first, second]), "no row twice")
         self.assertEqual((log["adjudication_rows"]["appended"], log["adjudication_rows"]["already_recorded"]), (1, 1))
 
-    def test_rows_held_in_an_earlier_windows_book_are_never_mixed_into_the_plan(self):
+    def test_a_run_after_the_window_rolled_seals_its_rows_afresh_and_draws_the_calendar(self):
         code, log = self.run_case_set("first")
         self.assertEqual(code, 0, log)
         st = self.load()
-        st.update(windowed=True, current_book="p/2026-12")  # the store rolled: every row is held in book "p"
+        st.update(windowed=True, current_book="p/2026-12")  # the store rolled: the first run's rows are in book "p"
         self.save(st)
         code, log = self.run_case_set("second")
         self.assertEqual(code, 0, log)
-        self.assertTrue(log["calendar"].startswith("none drawn:"), log["calendar"])
-        self.assertIsNone(self.load()["plans"][-1], "no plan over a book that holds none of the rows")
+        self.assertEqual(log["calendar"], "drawn")
+        # The case set sealed in the new window is another set, so its rows carry another tag and are sealed there.
+        self.assertEqual(self.load()["plans"][-1]["nodes"][0]["params"]["book_id"], "p/2026-12")
+        tags = {r["pack"] for r in self.load()["rows"]}
+        self.assertEqual({r["book"] for r in self.load()["rows"] if r["pack"] == self.load()["plans"][-1]["nodes"][2]["params"]["where"][0]["equal"]}, {"p/2026-12"})
+        self.assertEqual(len(tags), 2)
+
+    def test_rows_split_across_two_books_stop_the_run(self):
+        # The window rolls at the first calendar row and again at the second, so the rows are in two books.
+        st = self.load()
+        st.update(windowed=True, current_book="p/2026-12-01",
+                  rolls=[{"on": "append", "to": "p/2026-12-02"}, {"on": "append", "to": "p/2026-12-03"}])
+        self.save(st)
+        code, log = self.run_case_set("split")
+        self.assertEqual(code, 2, log)
+        self.assertEqual(self.load()["results"], [], "no Result is built")
+        self.assertIn("the calendar's plan reads one book", log["evidence_unavailable"])
+        self.assertIn("Rerun", log["evidence_unavailable"])
+        self.assertFalse((self.dir / "split" / "report.html").exists())
+        self.assertEqual(log["calendar"], "none: the run stopped before the calendar was planned")
 
     def test_a_windowed_store_plans_over_its_current_window(self):
         st = self.load()

@@ -113,19 +113,21 @@ def dataset_plan(book_id, through_seq, first_day, last_day, contract_ref, pack):
 
 def rows_tag(contract_ref, rows, scope=None):
     """The tag (`statement.pack`) the rows are appended under and the plan selects by: the contract_ref, `+`,
-    and a digest of the rows themselves, after the first 8 characters of `scope` when given (the case-set
-    path's set id, scripts/run_case_set.py). Rows the same report wrote before with other verdicts, or before
-    an informational rule was set aside (capsule-viewer#1044), carry another tag, so a rerun never counts a
-    case twice; the same rows give the same tag."""
-    digest = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
-    return f"{contract_ref}+{scope[:8]}{digest[:8]}" if scope else f"{contract_ref}+{digest[:16]}"
+    and 16 hex characters of a digest over `scope` and the rows. `scope` is the case-set path's whole set id
+    (scripts/run_case_set.py), or the book the rows go into on report.sh's path (main), so rows sealed in an
+    earlier window's book never stand for this run's: a plan reads one book (#916). Rows the same report wrote
+    before with other verdicts, or before an informational rule was set aside (capsule-viewer#1044), carry
+    another tag, so a rerun never counts a case twice; the same scope and rows give the same tag."""
+    body = json.dumps(rows, sort_keys=True) if scope is None else json.dumps([scope, rows], sort_keys=True)
+    return f"{contract_ref}+{hashlib.sha256(body.encode()).hexdigest()[:16]}"
 
 
 def append_rows(run, capsulectl, profile, rows, pack):
-    """Seal each row with `capsulectl book record append` and return the last append's printed
-    {book_id, seq, ...} (record_id, event_time_claim, already_recorded): the plan reads the book through that seq. `run(capsulectl, *args)` is
-    capsulectl_calls.run (the parsed JSON of the command)."""
-    last = None
+    """Seal each row with `capsulectl book record append` and return every append's printed
+    {book_id, seq, ...} (record_id, event_time_claim, already_recorded), in row order: plan_book reads the
+    book and seq the plan needs from all of them. `run(capsulectl, *args)` is capsulectl_calls.run (the parsed
+    JSON of the command)."""
+    appended = []
     for record_type, at, statement in rows:
         if record_type == DAILY_RUN:
             args = ["daily-run", "--at", at, "--judgment", statement["judgment"], "--pack", pack]
@@ -135,8 +137,8 @@ def append_rows(run, capsulectl, profile, rows, pack):
                     "--rating-capsule-id", statement["rating_capsule_id"], "--pack", pack]
         else:
             args = ["case", "--at", at, "--case-id", statement["case"], "--verdict", statement["verdict"], "--pack", pack]
-        last = run(capsulectl, "book", "record", "append", *args, "--profile", profile)
-    return last
+        appended.append(run(capsulectl, "book", "record", "append", *args, "--profile", profile))
+    return appended
 
 
 def appends_adjudications(capsulectl):
@@ -213,16 +215,96 @@ def write_charts(spec_path, out):
     return True
 
 
+# The first capsulectl release that draws every calendar a report asks for: `book record append` and a
+# keyed chart that selects no rows filled as an empty list (evidencebook#1217, #1226; v0.1.4), and a viewer
+# that takes a week or a partial month (capsule-viewer#819; v0.1.5's report module pins it).
+CALENDAR_RELEASE = "capsulectl v0.1.5"
+
+# The build's refusals of a calendar that an older capsulectl's viewer cannot draw (capsule-viewer#819,
+# evidencebook#1226). The run stops on them: a page built without its calendar would read "Days not
+# recorded" for days the book recorded (Sherlock2, evidencebook-skills#916).
+OLD_VIEWER_REFUSALS = ("view-window-not-months", "must be a list of groups")
+
+
+class CalendarUnavailable(Exception):
+    """A pack that declares a calendar view, and a capsulectl or a build that cannot draw it: the run stops
+    before a page is written (#916)."""
+
+
+def unavailable(what):
+    return CalendarUnavailable(
+        f"the pack declares a calendar view and {what}, so the page would read \"Days not recorded\" for days the "
+        f"book recorded; no page was written or replaced. Install {CALENDAR_RELEASE} or later and rerun")
+
+
+def old_viewer_refusal(text):
+    """The CalendarUnavailable for a charted build's refusal `text` when it is one an older viewer gives,
+    else None (any other refusal is the build's own failure)."""
+    found = next((r for r in OLD_VIEWER_REFUSALS if r in text), None)
+    return unavailable(f"this capsulectl's viewer refused to draw it ({found})") if found else None
+
+
+def _help(capsulectl, *verb):
+    """The full `--help` text of a capsulectl verb, or None when it exits non-zero (no such verb)."""
+    done = subprocess.run([capsulectl, *verb, "--help"], capture_output=True, text=True)
+    return done.stdout + done.stderr if done.returncode == 0 else None
+
+
+def preflight(spec_path, capsulectl):
+    """Before anything is judged or sealed: calendar_decl(spec_path), and for a pack that declares a calendar
+    view, whether this capsulectl can append its rows and pass the views to the page build. Raises
+    CalendarUnavailable when it cannot."""
+    decl = calendar_decl(spec_path)
+    if decl is None:
+        return None
+    if _help(capsulectl, "book", "record", "append") is None:
+        raise unavailable(f"{capsulectl} has no `book record append` (evidencebook#1217)")
+    build = _help(capsulectl, "book", "report", "build")
+    if build is None or not re.search(r"^\s+--charts\s", build, re.M):
+        raise unavailable(f"{capsulectl}'s `book report build` has no --charts")
+    return decl
+
+
 def main(argv):
+    """`charts --spec S --out F`: write the pack's chart views (exit 3: it declares none).
+    `preflight --spec S --capsulectl C`: print {"calendar": true|false}; exit 4 when the pack declares a calendar
+    view this capsulectl cannot draw.
+    `refusal`: read a charted build's stderr; exit 4 with the stop message when an older viewer refused the
+    calendar (OLD_VIEWER_REFUSALS), else exit 0.
+    Otherwise: append the window's rows to the book and write the dataset plan `book result build --plan` runs.
+    Exit 0: plan written. Exit 3: the pack declares no calendar view; report.sh then builds the Result without a
+    plan, as before. Exit 4: the pack declares one this capsulectl cannot draw. Any other failure exits 1: for a
+    pack with a calendar view, the run never goes on without it (#916)."""
+    try:
+        return _main(argv)
+    except CalendarUnavailable as e:
+        print(f"calendar: {e}", file=sys.stderr)
+        return 4
+    except capsulectl_calls.EvidenceUnavailable as e:
+        print(f"calendar rows: {e}", file=sys.stderr)
+        return 1
+
+
+def _main(argv):
     if argv[:1] == ["charts"]:
         ap = argparse.ArgumentParser(prog="calendar_rows.py charts")
         ap.add_argument("--spec", required=True)
         ap.add_argument("--out", required=True)
         args = ap.parse_args(argv[1:])
         return 0 if write_charts(args.spec, args.out) else 3
-    """Append the window's rows to the book and write the dataset plan `book result build --plan`
-    runs. Exit 0: plan written. Exit 3: nothing to draw (the pack declares no calendar, or this
-    capsulectl cannot append rows); report.sh then builds the Result without a plan, as before."""
+    if argv[:1] == ["refusal"]:
+        # A charted build's stderr on stdin: the stop message for an older viewer's refusal (exit 4), else exit 0.
+        found = old_viewer_refusal(sys.stdin.read())
+        if found:
+            raise found
+        return 0
+    if argv[:1] == ["preflight"]:
+        ap = argparse.ArgumentParser(prog="calendar_rows.py preflight")
+        ap.add_argument("--spec", required=True)
+        ap.add_argument("--capsulectl", default="capsulectl")
+        args = ap.parse_args(argv[1:])
+        print(json.dumps({"calendar": preflight(args.spec, args.capsulectl) is not None}))
+        return 0
     ap = argparse.ArgumentParser(description=main.__doc__)
     ap.add_argument("--profile", required=True)
     ap.add_argument("--spec", required=True)
@@ -232,14 +314,9 @@ def main(argv):
     ap.add_argument("--plan-out", required=True, type=pathlib.Path)
     ap.add_argument("--day-result", action="append", default=[], metavar="DAY=FILE")
     args = ap.parse_args(argv)
-    decl = calendar_decl(args.spec)
+    decl = preflight(args.spec, args.capsulectl)
     if decl is None:
         print("calendar rows: the pack declares no calendar view, none appended", file=sys.stderr)
-        return 3
-    probe = subprocess.run([args.capsulectl, "book", "record", "append", "--help"], capture_output=True, text=True)
-    if probe.returncode != 0:
-        print(f"calendar rows: {args.capsulectl} has no `book record append` (evidencebook#1217); "
-              "the page is built without a calendar", file=sys.stderr)
         return 3
     pack_id, good = decl
     spec = json.loads(pathlib.Path(args.spec).read_text())
@@ -250,11 +327,27 @@ def main(argv):
         day, _, path = item.partition("=")
         rows += day_rows(day, json.loads(pathlib.Path(path).read_text()), good, informational)
     if not rows:
-        print("calendar rows: no day to record", file=sys.stderr)
-        return 3
-    tag = rows_tag(contract_ref, rows)
-    last = append_rows(capsulectl_calls.run, args.capsulectl, args.profile, rows, tag)
-    plan = dataset_plan(last["book_id"], last["seq"], args.first, args.last, contract_ref, tag)
+        raise capsulectl_calls.EvidenceUnavailable("the pack declares a calendar view and no day was given to record")
+    # The rows are tagged with the book they go into, so a rerun after the window rolled seals them afresh in the
+    # new book rather than finding them held in the old one, which a plan over the new book cannot read.
+    current = current_book(args.capsulectl, args.profile)
+    tag = rows_tag(contract_ref, rows, current or "")
+    appended = append_rows(capsulectl_calls.run, args.capsulectl, args.profile, rows, tag)
+    after = current_book(args.capsulectl, args.profile)
+    book_id, through_seq, elsewhere = plan_book(after, appended)
+    if after != current and not elsewhere:
+        # The window rolled before the first append: every row is in the new book, under a tag naming the one
+        # read above, so a rerun there would seal them again under another tag. Stop and rerun instead.
+        raise capsulectl_calls.EvidenceUnavailable(
+            "the store's window rolled before the calendar rows were appended: they are in the current book under "
+            "a tag naming the previous one, so a rerun would seal them twice; nothing was built. Rerun: the rows "
+            "are then sealed and tagged in the current window")
+    if elsewhere or book_id is None:
+        raise capsulectl_calls.EvidenceUnavailable(
+            f"{elsewhere} of the {len(appended)} calendar rows are held in another book than the profile's current "
+            "one (the window rolled while they were appended), and a plan reads one book; nothing was built. "
+            "Rerun: the rows are then sealed in the current window")
+    plan = dataset_plan(book_id, through_seq, args.first, args.last, contract_ref, tag)
     args.plan_out.write_text(json.dumps(plan, indent=2))
     return 0
 

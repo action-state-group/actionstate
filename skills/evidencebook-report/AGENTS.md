@@ -133,8 +133,34 @@ When they are the profile's own book, it is
 `scripts/report.sh --spec SPEC --profile NAME --date FROM --to TO --out report.html --seal --judge-backend live`. `--judge-backend live` runs the pack's real judge (it
 needs `TYPESAFE_API_KEY`, or `OPENROUTER_API_KEY` for TypeSafe's `jev-1.13` via OpenRouter, and makes model calls); the default `mock` backend is for demos
 and tests, and its page says no model read the conversations, so it is never handed over
-as a report. The command stops at the first refusal, and it leaves no page
-unless `report check` says `match` with the embedded evidence `VALID`.
+as a report. The command stops at the first refusal, and it hands over no page of this
+run unless `report check` says `match` with the embedded evidence `VALID`. A page an
+earlier run left is treated differently by each: `report.sh --seal` removes it at the
+start, and `run_case_set.py` keeps it and names it in `run.json`
+(`page_kept_from_earlier_run`; the page this run built is `page_of_this_run`, null
+when it built none).
+
+A pack that declares a calendar view (the airline support and EU AI Act packs, whose
+views `scripts/chart_views.py` lists) is reported only through one of these two
+commands, never by steps 2 to 4 by hand: its Result is sealed over the calendar's
+dataset plan and its page built with `--charts`, which only they do. Each command
+draws the calendar or stops and hands over no page; it never builds the page without
+the calendar, which would read "Days not recorded" for days the book recorded
+(Steven's ruling on capsule-viewer#801: days not recorded are shown as such, never
+inferred; Sherlock2's answer on evidencebook-skills#916: such a run stops):
+
+- A `capsulectl` without `book record append` or without `book report build --charts`
+  is refused before anything is judged or sealed, naming what it lacks and capsulectl
+  v0.1.5, the first release that draws every calendar.
+- A build whose viewer refuses the calendar (`view-window-not-months` for a week or an
+  open month, `must be a list of groups` for an empty lane, both from a capsulectl older
+  than v0.1.5) stops the run, naming v0.1.5; it is never rebuilt without the calendar.
+- Calendar rows that landed in two books (the store's window rolled during the run)
+  stop the run; a rerun seals them in the current window.
+
+The run records which way the page went: `run.json`'s `calendar` (`run_case_set.py`)
+and `calendar.json` in report.sh's run directory read `drawn`, or say why there is no
+calendar.
 
 For a Mesh node's inference-deals pack the one command is
 `scripts/report.sh --spec packs/inference-deals/compiled/compiled.json --profile NAME --date DAY --out report.html --seal`,
@@ -160,6 +186,8 @@ with no model; steps 2 to 5 are the same.
    `VALID`; `INCOMPLETE` or `INVALID` stops here and the person is told what is unmet.
 4. **Build and seal the page.**
    `capsulectl book report build --profile NAME --bundle BUNDLE.json --card CARD --presentation PRESENTATION.json --out report.html --seal`.
+   Not for a pack that declares a calendar view: its page is built only by
+   `run_case_set.py` or `report.sh` (above), which draw the calendar or stop.
    For a judged pack, add the `args` the contract check before step 1 printed
    (`--contract FILE --contract-digest SHA256`), when it printed any.
    `--card` is the pack's card (table above). `--presentation` carries only a display

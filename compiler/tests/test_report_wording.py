@@ -325,6 +325,7 @@ class ReportShWording(unittest.TestCase):
         # macOS's /bin/bash is 3.2, where an empty array under `set -u` and `mapfile` break.
         for case in ([], self.digest_args()):
             shutil.rmtree(self.capture); self.capture.mkdir()
+            (self.tmp / "r.html").unlink(missing_ok=True)  # each run starts with no page at --out (#916)
             env = dict(os.environ, STUB_CAPTURE=str(self.capture),
                        PATH=f"{pathlib.Path(sys.executable).parent}{os.pathsep}{os.environ.get('PATH', '')}")
             proc = subprocess.run(["/bin/bash", str(self.tmp / "scripts" / "report.sh"), "--spec", str(self.spec),

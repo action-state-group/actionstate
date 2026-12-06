@@ -224,7 +224,7 @@ class RegradesSealed(_Shelf):
         self.assertEqual(self.records_of("adjudication"), [])
 
         second = self.run_eu("second", period)
-        self.assertEqual(second["calendar"], "rows appended")
+        self.assertEqual(second["calendar"], "drawn")
         self.assertEqual(second["adjudication_rows"], {"left_out": 1, "outside_window": 1, "appended": 2,
                                                        "already_recorded": 0})
         self.assertNotIn("warning", second)
@@ -255,7 +255,7 @@ exec "{self.ctl}" "$@"
 """)
         older.chmod(0o755)
         third = self.run_eu("third", period, ctl=str(older))
-        self.assertEqual(third["calendar"], "rows appended")
+        self.assertEqual(third["calendar"], "drawn")
         self.assertIn("no `book record append adjudication`", third["adjudication_rows"]["skipped"])
         text = self.page_text("third/report.html")
         self.assertIn('data-view="calendar"', text)
