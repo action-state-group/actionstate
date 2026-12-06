@@ -81,14 +81,26 @@ describe("a row's raw amount is drawn with amountText (#841)", () => {
         floor?: true,
       ): string =>
         amountOf(withAmount(make(), value, code, scale, floor), page);
-      it("says a whole sat as sat", () => {
+      it("says a whole sat as msat first, then sat (#815 item 4, #713 R5)", () => {
         const t = say("100", "BTC", 8);
-        expect(t).toContain("100 sat");
+        expect(t).toContain("100,000 msat · 100 sat");
         expect(t).not.toContain("or more");
+        expect(say("2000", "BTC", 11)).toContain("2,000 msat · 2 sat");
+        expect(say("1000", "BTC", 11)).toContain("1,000 msat · 1 sat");
       });
-      it("says a part of a sat as msat", () => {
-        expect(say("1500", "BTC", 11)).toContain("1,500 msat");
-        expect(say("1500", "BTC", 11)).not.toContain("1.5");
+      it("says a part of a sat as msat, then sat as a decimal, never rounded", () => {
+        expect(say("1500", "BTC", 11)).toContain("1,500 msat · 1.5 sat");
+        expect(say("1", "BTC", 11)).toContain("1 msat · 0.001 sat");
+        expect(say("1234567", "BTC", 11)).toContain(
+          "1,234,567 msat · 1,234.567 sat",
+        );
+      });
+      it("says a scale finer than msat in msat when no digit is lost, else as the decimal", () => {
+        expect(say("20000", "BTC", 12)).toContain("2,000 msat · 2 sat");
+        expect(say("20001", "BTC", 12)).toContain("0.000000020001 BTC");
+      });
+      it("says zero in both units", () => {
+        expect(say("0", "BTC", 11)).toContain("0 msat · 0 sat");
       });
       it("says another asset as its decimal value and code", () => {
         expect(say("190", "USD", 2)).toContain("1.90 USD");

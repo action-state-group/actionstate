@@ -252,5 +252,52 @@ describe.skipIf(executablePath === undefined)(
         expectedMood({ ...base, counts: { ...base.counts, of: null } }),
       ).toBeNull();
     });
+
+    // #815 item 1: the stamp ring is drawn only inside the outcome card; on a node page (no outcome card) it escaped to the
+    // title, and no row's stamp name may run past its row.
+    for (const width of [393, 1280])
+      it(`at ${width}px a node page draws no stamp ring over its title and no stamp name leaves its row`, async () => {
+        for (const name of [
+          "goose-advertised-policy.html",
+          "mesh-service-history.html",
+          "mesh-witnessed.html",
+        ]) {
+          const tab = await browser.newPage({
+            viewport: { width, height: 900 },
+          });
+          try {
+            await tab.goto(pathToFileURL(join(DIR, name)).href);
+            const r = await tab.evaluate(() => {
+              const rings = [
+                ...document.querySelectorAll(".cvh-badge-item .cvh-stamp-name"),
+              ].filter((e) => {
+                const c = getComputedStyle(e, "::before");
+                return c.content !== "none" && c.position === "absolute";
+              });
+              const inOutcome = (e: Element): boolean =>
+                e.closest(".cvh-outcome") !== null;
+              const over = [
+                ...document.querySelectorAll(".cvh-row .cvh-stamp-name"),
+              ]
+                .filter((e) => {
+                  const row = e.closest(".cvh-row")!.getBoundingClientRect();
+                  return e.getBoundingClientRect().right > row.right + 0.5;
+                })
+                .map((e) => e.textContent);
+              return {
+                stray: rings.filter((e) => !inOutcome(e)).length,
+                over,
+                scroll: document.documentElement.scrollWidth,
+                inner: window.innerWidth,
+              };
+            });
+            expect(r.stray, name).toBe(0);
+            expect(r.over, name).toEqual([]);
+            expect(r.scroll, name).toBeLessThanOrEqual(r.inner);
+          } finally {
+            await tab.close();
+          }
+        }
+      });
   },
 );

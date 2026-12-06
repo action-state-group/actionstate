@@ -471,7 +471,36 @@ export function historyElementToDom(
   for (const [n, v] of node.attrs) out.setAttribute(n, v);
   for (const child of node.children)
     out.appendChild(historyElementToDom(child, doc));
+  if (node.tag === "li") wireTile(out, node);
   return out;
+}
+
+/**
+ * A Backed-by tile of a scripted owner page opens its line in place (#918): the whole tile (ring, name and state) toggles the
+ * button's `aria-expanded` and the `hidden` of the line the button controls. It is wired here, where every caller's tree becomes
+ * DOM, so a page drawn with `buildHistoryView` and this function opens its tiles as `renderHistoryView` does.
+ */
+function wireTile(li: Element, node: HistoryElement): void {
+  const button = node.children.find(
+    (c): c is HistoryElement =>
+      typeof c !== "string" &&
+      c.tag === "button" &&
+      c.attrs.some(([n]) => n === "data-tile-button"),
+  );
+  if (button === undefined) return;
+  const id = button.attrs.find(([n]) => n === "aria-controls")?.[1];
+  if (id === undefined) return;
+  li.addEventListener("click", () => {
+    const control = li.querySelector("button[data-tile-button]");
+    // Looked up inside this History's own root, never the document: two Histories (or a shadow tree) never reach each other's lines.
+    const line = li
+      .closest(".cv-history")
+      ?.querySelector<HTMLElement>(`[id="${id}"]`);
+    if (control === null || line === null || line === undefined) return;
+    const open = control.getAttribute("aria-expanded") !== "true";
+    control.setAttribute("aria-expanded", open ? "true" : "false");
+    line.hidden = !open;
+  });
 }
 
 // --- reading the input -----------------------------------------------------
@@ -1388,6 +1417,33 @@ export function amountText(a: {
   const padded = a.value.padStart(a.scale + 1, "0");
   const whole = padded.slice(0, padded.length - a.scale);
   return `${grouped(whole)}.${padded.slice(padded.length - a.scale)} ${a.code}`;
+}
+
+/**
+ * A deal row's amount in words (#815 item 4, #713 R5): a bitcoin amount in msat first, then the same amount in sat beside it
+ * (one thousand msat beside one sat; a thousandth of a sat is a decimal, never rounded), any other asset as `amountText` says it.
+ */
+export function rowAmountText(a: {
+  readonly value: string;
+  readonly code: string;
+  readonly scale: number;
+}): string {
+  if (a.code !== "BTC") return amountText(a);
+  // A scale finer than msat is said in msat only when no digit is lost, else as the decimal it is.
+  const finer = a.scale - 11;
+  if (finer > 0 && !(a.value === "0" || a.value.endsWith("0".repeat(finer))))
+    return amountText(a);
+  const msat =
+    a.value === "0"
+      ? "0"
+      : finer > 0
+        ? a.value.slice(0, -finer)
+        : a.value + "0".repeat(-finer);
+  const whole = msat.length > 3 ? msat.slice(0, -3) : "0";
+  const thousandths = msat.slice(-3).padStart(3, "0").replace(/0+$/u, "");
+  const sat =
+    thousandths === "" ? grouped(whole) : `${grouped(whole)}.${thousandths}`;
+  return `${grouped(msat)} msat · ${sat} sat`;
 }
 
 /**
@@ -4821,8 +4877,9 @@ export function buildHistoryView(
     const a = x.amount;
     if (a === undefined) return undefined;
     const ptr = `input:${x.at}/amount`;
+    // A band's floor keeps one unit ("1,500 msat or more"); an exact amount reads msat first, then sat (#815 item 4).
+    if (!x.floor) return markedDerived("amount_pair", [ptr], rowAmountText(a));
     const text = markedDerived("amount", [ptr], amountText(a));
-    if (!x.floor) return text;
     return say(
       "row.amount.floor",
       { amount: text },
@@ -5323,7 +5380,7 @@ export function buildHistoryView(
           ? [rowAmount(x)!]
           : x.money !== undefined
             ? [inputText(`${x.at}/money`, x.money)]
-            : []),
+            : [say("row.amount.none")]),
         say("row.opened", { at: minuteOf(x.opened) }),
         say("row.last", { at: minuteOf(x.last) }),
       ].join(" · ");
@@ -5676,6 +5733,8 @@ export function buildHistoryView(
     by: string;
     text: TrustText;
     status?: CheckStatus;
+    /** What the check says in one line when its owner-page row or Backed-by tile is opened (#825, #918): one line, said once. */
+    line?: string;
   }[] = [
     ...(drawRows && !noTotals
       ? (
@@ -5709,6 +5768,14 @@ export function buildHistoryView(
                 ranBy),
           // The state is shown beside the explanation, as it is on the badge (one list, V6).
           text: `${rowLead(badgeStates[id])}${text}`,
+          // "None" is a fact: its opened line is the row's own words, "No countersignature" (u332).
+          line:
+            id === "countersigned" && countersignNone
+              ? say("deals.trust.sub.none")
+              : // A failed stamp says so on its opened line, as its row did before it opened.
+                badgeStates[id] === "failed"
+                ? `${rowLead("failed")}${text}`
+                : text,
         }))
       : []),
     ...checks.map((c) => ({
@@ -5723,6 +5790,17 @@ export function buildHistoryView(
               status: say(`trust.state.${stateWord(c.status, c.id)}`),
               name: say(`check.${c.id}`),
             }),
+      // A check not run here says what "not checked here" means (u331); one that passed says what it covers; any other
+      // state keeps the row's own words, so an opened row never claims what its mark does not.
+      line:
+        stateWord(c.status, c.id) === "not-checked"
+          ? say("unchecked.note")
+          : stateWord(c.status, c.id) === "passed"
+            ? say(`check.${c.id}`)
+            : say("check.line", {
+                status: say(`trust.state.${stateWord(c.status, c.id)}`),
+                name: say(`check.${c.id}`),
+              }),
     })),
   ];
   // The checkpoint chain: one row here, never rows above (#657). Its state is the checks that say what the chain's
@@ -5789,6 +5867,10 @@ export function buildHistoryView(
   // Anchors from a stamp to its check row are unique to this page: two Histories in one document never share an id.
   const anchorKey = `${(rows[0]?.record ?? "page").replace(/[^A-Za-z0-9_-]/gu, "_")}`;
   const checkAnchor = (k: string): string => `cvh-check-${anchorKey}-${k}`;
+  // The Backed-by tiles of a scripted owner page open their check's line under the row of tiles (#918); the lines are the rows' own.
+  // A static page has no script to open them, so its tiles stay links to the check rows.
+  const tileOpens = dealsMode && options.static !== true;
+  const tileLineId = (k: string): string => `cvh-tile-line-${anchorKey}-${k}`;
   let reached = true;
   const badges =
     drawRows && !noTotals
@@ -5813,7 +5895,11 @@ export function buildHistoryView(
                   : // The v3 stamp: its state, then how many deals it covers ("Unchecked · 11 of 11" in the target; #713 step 8b).
                     markedList(
                       [
-                        say(`trust.state.${badgeStates[k]}`),
+                        // A stamp not checked here leads with its mark alone; the legend beside the stamps names it (#815 item 2,
+                        // Sherlock2).
+                        badgeStates[k] === "not-checked"
+                          ? say("trust.lead.not-checked")
+                          : say(`trust.state.${badgeStates[k]}`),
                         say(
                           "tile.fraction",
                           {
@@ -5823,7 +5909,8 @@ export function buildHistoryView(
                           }[k],
                         ),
                       ],
-                      " · ",
+                      // The bare mark and its fraction read "○ 0 of 2" (Sherlock2); a state word keeps its dot.
+                      badgeStates[k] === "not-checked" ? " " : " · ",
                     );
             return el(
               "li",
@@ -5836,15 +5923,47 @@ export function buildHistoryView(
               },
               // The name goes to its check in "How you can trust this history" (an arrow: it goes elsewhere, #713 tap grammar), the state is
               // its own line beneath.
-              el(
-                "a",
-                { class: "cvh-stamp-name", href: `#${checkAnchor(k)}` },
-                say(`card.badge.${k}`),
-              ),
+              // On a scripted owner page the name is a button that opens its line in place, as the v3 targets do (#918); a static
+              // page keeps the jump to the check row.
+              tileOpens
+                ? el(
+                    "button",
+                    {
+                      type: "button",
+                      class: "cvh-stamp-name cvh-tile-button",
+                      "aria-expanded": "false",
+                      "aria-controls": tileLineId(k),
+                      "data-tile-button": k,
+                    },
+                    say(`card.badge.${k}`),
+                  )
+                : el(
+                    "a",
+                    { class: "cvh-stamp-name", href: `#${checkAnchor(k)}` },
+                    say(`card.badge.${k}`),
+                  ),
               " ",
               el("span", { class: "cvh-stamp-state" }, state),
             );
           }),
+        )
+      : null;
+
+  // The one place the stamps' bare ○ is named (#815 item 2): drawn only when a stamp shows it.
+  const badgeLegend =
+    badges !== null &&
+    (["signed", "witnessed", "countersigned"] as const).some(
+      (k) =>
+        badgeStates[k] === "not-checked" &&
+        !(k === "countersigned" && countersignNone),
+    )
+      ? el(
+          "p",
+          {
+            class: "cvh-legend cvh-stamp-legend",
+            "data-history": "stamp-legend",
+          },
+          say("card.legend.not_checked"),
         )
       : null;
 
@@ -6212,7 +6331,11 @@ export function buildHistoryView(
                 {
                   // `cvh-check` rows are the input's checks, one each, carrying its status; the badge rows are
                   // read from the rows' slots and are not checks of the input.
-                  class: r.status === undefined ? "cvh-badge-row" : "cvh-check",
+                  class:
+                    (r.status === undefined ? "cvh-badge-row" : "cvh-check") +
+                    (dealsMode && r.line !== undefined && !r.none
+                      ? " cvh-check-row"
+                      : ""),
                   ...(r.status !== undefined
                     ? { "data-status": r.status }
                     : {}),
@@ -6227,7 +6350,18 @@ export function buildHistoryView(
                   ...(r.none ? { "data-fact": "none" } : {}),
                 },
                 ...(dealsMode
-                  ? dealsTrustLine(r)
+                  ? r.line !== undefined && !r.none
+                    ? // A check row opens to one line saying what it covers and what it does not (#825), a native disclosure so a
+                      // static page opens it too.
+                      [
+                        el(
+                          "details",
+                          null,
+                          el("summary", null, ...dealsTrustLine(r)),
+                          el("p", { class: "cvh-check-line" }, r.line),
+                        ),
+                      ]
+                    : dealsTrustLine(r)
                   : [
                       ...(typeof r.text === "string" ? [r.text] : r.text),
                       // A failed owner page still says who ran each passed check (#793).
@@ -6533,22 +6667,19 @@ export function buildHistoryView(
                 ]
               : []),
           ),
-          ...(x.amount !== undefined ||
-          x.money !== undefined ||
-          x.band !== undefined
-            ? [
-                el(
-                  "span",
-                  { class: "cvh-deal-amount" },
-                  el("span", { class: "cvh-sep" }, " · "),
-                  x.amount !== undefined
-                    ? rowAmount(x)!
-                    : x.money !== undefined
-                      ? inputText(`${x.at}/money`, x.money)
-                      : tierOf(x),
-                ),
-              ]
-            : []),
+          // A row with no amount, money or band says so (#815 item 3), a fact about the record, not that nothing was paid.
+          el(
+            "span",
+            { class: "cvh-deal-amount" },
+            el("span", { class: "cvh-sep" }, " · "),
+            x.amount !== undefined
+              ? rowAmount(x)!
+              : x.money !== undefined
+                ? inputText(`${x.at}/money`, x.money)
+                : x.band !== undefined
+                  ? tierOf(x)
+                  : say("row.amount.none"),
+          ),
         ),
         // A ruled deal leads with the caller's own words, its result small beneath; any other deal leads with its result and keeps
         // the caller's words beneath (#713 step 8, the target's order).
@@ -6701,6 +6832,25 @@ export function buildHistoryView(
           ? null
           : el("p", { class: "cvh-backed" }, say("deals.backed")),
         badges,
+        badgeLegend,
+        badges !== null && tileOpens
+          ? el(
+              "div",
+              { class: "cvh-tile-lines", "data-history": "tile-lines" },
+              ...(["signed", "witnessed", "countersigned"] as const).map((k) =>
+                el(
+                  "p",
+                  {
+                    class: "cvh-tile-line",
+                    id: tileLineId(k),
+                    "data-tile-line": k,
+                    hidden: "",
+                  },
+                  trustRows.find((r) => r.id === k)?.line ?? "",
+                ),
+              ),
+            )
+          : null,
       ),
       el(
         "section",
@@ -6768,6 +6918,7 @@ export function buildHistoryView(
         tiles,
         callout,
         badges,
+        badgeLegend,
         rowList,
         periodBlock,
         shares,
@@ -6969,7 +7120,7 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}.cv-history{--cvh-ink:var
 .cvh-outcome .cvh-badge-item::before{content:"";display:grid;place-items:center;width:56px;height:56px;border-radius:50%;box-sizing:border-box;border:2.5px dashed var(--cvh-line);background:var(--cv-color-surface);position:relative;z-index:1;font-size:20px;font-weight:700;line-height:1;margin-bottom:6px}
 .cvh-outcome .cvh-badge-item::after{content:"";position:absolute;top:27px;right:50%;width:100%;border-top:2px dashed var(--cvh-line);z-index:0}.cvh-outcome .cvh-badge-item:first-child::after{display:none}.cvh-outcome .cvh-badge-joined::after{border-top-style:solid;border-top-color:var(--cv-color-text)}
 .cvh-outcome .cvh-badge-item[data-state=passed]::before{content:"\\2713";border:2.5px solid var(--cv-color-positive-fg);background:var(--cv-color-positive-bg);color:var(--cv-color-positive-fg)}.cvh-outcome .cvh-badge-item[data-state=reported]::before{content:"\\25D0";border:2.5px solid var(--cv-color-text);color:var(--cv-color-text-muted)}.cvh-outcome .cvh-badge-item[data-state=failed]::before{content:"\\2717";border:2.5px solid var(--cv-color-negative-fg);background:var(--cv-color-negative-bg);color:var(--cv-color-negative-fg)}
-.cvh-stamp-name{display:block;color:inherit;text-decoration:none;font-weight:600}.cvh-stamp-name::after{content:"\\00a0\\203A";content:"\\00a0\\203A" / ""}.cvh-badge-item .cvh-stamp-name::before{content:"";position:absolute;left:50%;top:9px;width:38px;height:38px;margin-left:-19px;border-radius:50%;z-index:1;pointer-events:none;background:repeating-conic-gradient(var(--cvh-line) 0 8deg,transparent 8deg 16deg);-webkit-mask:radial-gradient(circle,transparent 0 17px,var(--cv-color-text) 17.5px 19px,transparent 19.5px);mask:radial-gradient(circle,transparent 0 17px,var(--cv-color-text) 17.5px 19px,transparent 19.5px)}.cvh-badge-item[data-state=passed] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-positive-fg) 0 8deg,transparent 8deg 16deg)}.cvh-badge-item[data-state=failed] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-negative-fg) 0 8deg,transparent 8deg 16deg)}.cvh-badge-item[data-state=reported] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-text) 0 8deg,transparent 8deg 16deg)}.cvh-stamp-state{display:block;color:var(--cvh-slate);font-size:12px}
+.cvh-stamp-name{display:block;color:inherit;text-decoration:none;font-weight:600}.cvh-stamp-name::after{content:"\\00a0\\203A";content:"\\00a0\\203A" / ""}.cvh-outcome .cvh-badge-item .cvh-stamp-name::before{content:"";position:absolute;left:50%;top:9px;width:38px;height:38px;margin-left:-19px;border-radius:50%;z-index:1;pointer-events:none;background:repeating-conic-gradient(var(--cvh-line) 0 8deg,transparent 8deg 16deg);-webkit-mask:radial-gradient(circle,transparent 0 17px,var(--cv-color-text) 17.5px 19px,transparent 19.5px);mask:radial-gradient(circle,transparent 0 17px,var(--cv-color-text) 17.5px 19px,transparent 19.5px)}.cvh-badge-item[data-state=passed] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-positive-fg) 0 8deg,transparent 8deg 16deg)}.cvh-badge-item[data-state=failed] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-negative-fg) 0 8deg,transparent 8deg 16deg)}.cvh-badge-item[data-state=reported] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-text) 0 8deg,transparent 8deg 16deg)}.cvh-stamp-state{display:block;color:var(--cvh-slate);font-size:12px}
 /* A deal row's three stamps in the v3 form (#713 step 8b): a small circle mark with the name beside it and what its check found under the name, the three on one line and wrapping where they do not fit, not the 104 px discs the Backed by row keeps. */
 .cvh-row .cvh-stamps{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 0}
 .cvh-row .cvh-stamp{display:contents}
@@ -6995,6 +7146,28 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}.cv-history{--cvh-ink:var
 .cvh-samples>summary.cvh-samples-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:baseline}.cvh-samples-title{grid-column:1;font-weight:600;color:var(--cv-color-text)}.cvh-samples-sub{grid-column:1;font-size:12px;color:var(--cvh-slate)}.cvh-samples>summary::after{grid-column:2;grid-row:1/span 2;align-self:center}
 /* The card page built on the v3 target's structure (targets-v3/kestrel-history.html; #713 step 8b): a 600 px column, the mono face for headings, numbers and labels, the header on one row, label-over-value tiles on hairlines, the Backed by row, and one Checks card. */
 .cv-history[data-layout=card]{grid-template-columns:minmax(0,600px);padding:20px 16px 64px;row-gap:12px;--cvh-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;color:var(--cv-color-text)}[data-layout=card] :is(h1,h2,h3,h4){font-family:var(--cvh-mono);font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:4px 4px 0}[data-layout=card] .cvh-top .cvh-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0;padding:0;border:0}[data-layout=card] .cvh-top .cvh-title{font-size:20px;margin:0;overflow-wrap:anywhere}.cv-history [data-ptr^="input:/holder/"]{unicode-bidi:isolate}[data-layout=card] .cvh-top .cvh-tags{margin:0;gap:4px 8px;font-size:12px}[data-layout=card] .cvh-top .cvh-tag{background:none;border:0;padding:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-top .cvh-asof{margin:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-outcome{padding:28px 24px 24px;gap:22px;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-outcome .cvh-mood-words{margin:0;font-size:15px;font-weight:600;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line{font-family:var(--cvh-mono);font-size:23px;line-height:1.25;font-weight:600;text-wrap:balance;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line[data-outcome="not met"]{color:var(--cv-color-negative-fg)}[data-layout=card] .cvh-outcome .cvh-tiles{grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--cvh-line);border-radius:8px}[data-layout=card] .cvh-outcome .cvh-tile{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;padding:12px 14px;min-height:0}[data-layout=card] .cvh-outcome .cvh-tile-n{font-family:var(--cvh-mono);font-size:17px;font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-tile-label{font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-backed{font:600 11px var(--cvh-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cvh-slate);text-align:center;margin:0}[data-layout=card] .cvh-outcome .cvh-badge-item{font-size:13.5px}[data-layout=card] .cvh-outcome .cvh-stamp-name{font-weight:500}[data-layout=card] .cvh-outcome .cvh-stamp-state{font-size:12px}[data-layout=card] .cvh-checks{padding:0;overflow:hidden;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-checks>h2{font-size:17px;margin:0;padding:20px 24px 10px}[data-layout=card] .cvh-checks>.cvh-ran{margin:0 24px 10px;border:2.5px solid var(--cv-color-accent);padding:10px 14px;font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-ran::before{content:"\\25CB\\00a0\\00a0";content:"\\25CB\\00a0\\00a0" / "";font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>.cvh-trust-block{border:0;padding:0 24px 12px}[data-layout=card] .cvh-checks>.cvh-legend{margin:0;padding:0 24px 14px;font:12px var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-unchecked{margin:0;padding:0 24px 14px;font-size:12px;line-height:1.5;color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li{grid-template-columns:16px minmax(0,1fr) auto;column-gap:12px;padding:12px 24px;border-top:1px solid var(--cv-color-neutral-bg)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li::before{font-family:var(--cvh-mono);font-weight:600}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:3;font:12px var(--cvh-mono);color:var(--cvh-slate);text-align:right}@media (max-width:480px){[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:2;text-align:left}}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{overflow-wrap:normal;word-break:normal}[data-layout=card] .cvh-checks>.cvh-trust-block,[data-layout=card] .cvh-checks>.cvh-callout{margin:0;padding:0 24px;border:0;font-size:12px;line-height:1.5;color:var(--cvh-slate);display:inline}[data-layout=card] .cvh-checks>.cvh-trust-block{display:block;border-top:1px solid var(--cvh-line);padding-top:14px}[data-layout=card] .cvh-checks>.cvh-trust-block>*,[data-layout=card] .cvh-checks>.cvh-callout>*,[data-layout=card] .cvh-checks>.cvh-callout li{display:inline;margin:0;padding:0;font-size:12px;color:var(--cvh-slate);font-weight:400}[data-layout=card] .cvh-checks>.cvh-trust-block>h2,[data-layout=card] .cvh-checks>.cvh-callout>h2{display:none}[data-layout=card] .cvh-checks>.cvh-callout{display:block;padding:14px 24px;border-top:1px solid var(--cvh-line)}[data-layout=card] .cvh-checks>.cvh-callout li::after{content:" "}[data-layout=card] .cvh-checks>.cvh-trust-block>p+p::before{content:" "}[data-layout=card] .cvh-checks>.cvh-technical{margin:0;border-top:1px solid var(--cvh-line);padding:0}[data-layout=card] .cvh-checks>.cvh-technical>summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 24px;font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer;list-style:none}[data-layout=card] .cvh-checks>.cvh-technical>summary::before{content:"\\2699";content:"\\2699" / "";width:16px;font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>summary::after{content:"\\203A";content:"\\203A" / "";margin-left:auto;font:20px var(--cvh-mono);color:var(--cv-color-text-muted)}[data-layout=card] .cvh-checks>.cvh-technical[open]>summary::after{transform:rotate(90deg)}[data-layout=card] .cvh-checks>.cvh-technical>:not(summary){padding:0 24px}[data-layout=card] .cvh-footer,[data-layout=card] [data-history=footer]{text-align:center;font-size:12px;color:var(--cvh-slate)}
+/* An owner-page check row is a disclosure (#825): the row's grid moves from the li to its summary, one chevron says it opens (#713 step 2), and the opened line sits under the title. A Backed-by tile is a button that opens its line in place (#918). */
+.cv-history .cvh-trust-rows>li.cvh-check-row{display:block;padding:0}
+.cv-history .cvh-trust-rows>li.cvh-check-row[data-state]::before{content:none}
+.cvh-check-row>details>summary{display:grid;grid-template-columns:1.25rem minmax(0,1fr) auto 1rem;column-gap:10px;align-items:baseline;padding:12px 0;list-style:none;cursor:pointer}
+.cvh-check-row>details>summary::-webkit-details-marker{display:none}
+.cvh-check-row>details>summary::before{grid-column:1;grid-row:1/span 3;font-size:14px;color:var(--cvh-slate);content:"\\25CB";content:"\\25CB" / ""}
+.cvh-check-row[data-state=passed]>details>summary::before{content:"\\2713";content:"\\2713" / "";color:var(--cv-color-positive-fg)}
+.cvh-check-row[data-state=reported]>details>summary::before{content:"\\25D0";content:"\\25D0" / "";color:var(--cv-color-text)}
+.cvh-check-row[data-state=failed]>details>summary::before{content:"\\2717";content:"\\2717" / "";color:var(--cv-color-negative-fg)}
+.cvh-check-row>details>summary::after{content:"\\203A";content:"\\203A" / "";grid-column:4;grid-row:1;color:var(--cv-color-text-muted);font-size:20px;line-height:1}
+.cvh-check-row>details[open]>summary::after{transform:rotate(90deg)}
+.cvh-check-row>details>summary>.cvh-trust-title{grid-column:2;font-weight:600}
+.cvh-check-row>details>summary>.cvh-trust-sub{grid-column:3;text-align:right;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;max-width:16rem}
+.cvh-check-row[data-state=passed]>details>summary>.cvh-trust-sub{color:var(--cvh-ok)}
+.cvh-check-row[data-state=failed]>details>summary>.cvh-trust-sub{color:var(--cvh-bad)}
+.cvh-check-line{margin:0;padding:0 0 12px calc(1.25rem + 10px);font-size:12px;line-height:1.5;color:var(--cvh-slate)}
+@media (max-width:480px){.cvh-check-row>details>summary>.cvh-trust-sub{grid-column:2;grid-row:2;text-align:left;max-width:none}}
+.cvh-badge-item:has(>.cvh-tile-button){cursor:pointer}
+.cvh-tile-button{width:100%;padding:0;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:inherit}
+.cvh-tile-line{margin:0;font-size:13px;line-height:1.5;color:var(--cvh-slate);text-align:center}
+.cvh-tile-lines{display:contents}
+.cvh-stamp-legend{margin:0;font-size:12px;color:var(--cvh-slate);text-align:center}
 @media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}
 `;
 

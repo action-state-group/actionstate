@@ -429,5 +429,92 @@ describe.skipIf(executablePath === undefined)(
       );
       await context.close();
     });
+
+    // #918: the Backed-by tiles are buttons that open their line in place; #825: each Checks row opens to its own line.
+    describe("the owner page's Backed-by tiles and Checks rows (#918, #825)", () => {
+      const ownerPage = async (name: string, width: number) => {
+        const url = write(
+          `${name}-${width}.html`,
+          scriptedPage(iife, cases[name] as Json),
+        );
+        const context = await browser.newContext({
+          viewport: { width, height: 900 },
+        });
+        const page = await context.newPage();
+        await page.goto(url);
+        await page.waitForSelector('[data-history="tiles"]');
+        return { page, context };
+      };
+      for (const width of [393, 1280]) {
+        it(`each tile is a button that opens and closes its line, ${width} px`, async () => {
+          const { page, context } = await ownerPage("owner-deals-v5", width);
+          const keys = ["signed", "witnessed", "countersigned"];
+          for (const k of keys) {
+            const button = page.locator(`button[data-tile-button="${k}"]`);
+            const line = page.locator(`[data-tile-line="${k}"]`);
+            expect(await button.getAttribute("aria-expanded")).toBe("false");
+            expect(await line.isVisible()).toBe(false);
+            await button.click();
+            expect(await button.getAttribute("aria-expanded")).toBe("true");
+            expect(await line.isVisible()).toBe(true);
+            const said = (await line.innerText()).trim();
+            expect(said.length).toBeGreaterThan(0);
+            // one line, said once: the row that holds the same check says the same words when it is a check
+            const row = page.locator(`[data-trust-row="${k}"] .cvh-check-line`);
+            if ((await row.count()) > 0)
+              expect((await row.first().textContent())?.trim()).toBe(said);
+            await button.click();
+            expect(await button.getAttribute("aria-expanded")).toBe("false");
+            expect(await line.isVisible()).toBe(false);
+          }
+          await context.close();
+        });
+      }
+      it("the whole tile opens its line: the ring and the state word as well as the name (#918)", async () => {
+        const { page, context } = await ownerPage("owner-deals-v5", 393);
+        const button = page.locator('button[data-tile-button="witnessed"]');
+        await page.locator('[data-badge="witnessed"] .cvh-stamp-state').click();
+        expect(await button.getAttribute("aria-expanded")).toBe("true");
+        await page.locator('[data-badge="witnessed"]').click({
+          position: { x: 40, y: 20 },
+        });
+        expect(await button.getAttribute("aria-expanded")).toBe("false");
+        await context.close();
+      });
+      it("the opened lines say the words the issue and the rulings give", async () => {
+        const { page, context } = await ownerPage("owner-deals-v5", 393);
+        const text = async (k: string): Promise<string> => {
+          await page.locator(`button[data-tile-button="${k}"]`).click();
+          return (
+            await page.locator(`[data-tile-line="${k}"]`).innerText()
+          ).trim();
+        };
+        expect(await text("signed")).toBe(
+          "Both sides signed: this covers an agreement, not its outcome. 1 of 1 rows carry it.",
+        );
+        expect(await text("witnessed")).toBe(
+          "Witnessed: 1 of 1 rows carry the witness's time stamp.",
+        );
+        expect(await text("countersigned")).toBe("No countersignature");
+        await context.close();
+      });
+      it("a Checks row is a disclosure that opens to one line about itself", async () => {
+        const { page, context } = await ownerPage("owner-deals-v5", 393);
+        const rows = page.locator(".cvh-check-row");
+        expect(await rows.count()).toBeGreaterThanOrEqual(3);
+        for (let i = 0; i < (await rows.count()); i++) {
+          const row = rows.nth(i);
+          const details = row.locator("details");
+          expect(await details.getAttribute("open")).toBeNull();
+          expect(await row.locator(".cvh-check-line").isVisible()).toBe(false);
+          await row.locator("summary").click();
+          expect(await details.getAttribute("open")).not.toBeNull();
+          expect(
+            (await row.locator(".cvh-check-line").innerText()).trim().length,
+          ).toBeGreaterThan(0);
+        }
+        await context.close();
+      });
+    });
   },
 );

@@ -215,6 +215,7 @@
     "card.row.outcome.undecided": "Not final, and this card does not say why",
     "card.row.amount.band": "{amount} or more (value band)",
     "row.amount.floor": "{amount} or more",
+    "row.amount.none": "No amount recorded",
     "card.row.agreed": "Agreed",
     "card.row.not_counted": "Not counted.",
     "card.row.both_halves": "Their signed agreement is in your records.",

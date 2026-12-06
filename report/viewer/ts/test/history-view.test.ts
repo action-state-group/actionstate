@@ -117,6 +117,14 @@ describe("the History view's vectors", () => {
           .replace(/data-shape="(?:filled|reported)"/gu, 'data-shape="ran"')
           .replace(/data-filled="(?:yes|no)"/gu, 'data-filled="ran"')
           .replace(/<span class="cvh-sr">[^<]*<\/span>/gu, "")
+          // A scripted owner page's Backed-by tiles are buttons with their closed lines under them (#918); a static page's are links to
+          // the check rows.
+          .replace(/<div class="cvh-tile-lines".*?<\/div>/gu, "")
+          .replace(
+            /<button type="button" class="cvh-stamp-name cvh-tile-button"[^>]*>(.*?)<\/button>/gu,
+            "<a>$1</a>",
+          )
+          .replace(/<a class="cvh-stamp-name" href="[^"]*">/gu, "<a>")
           .replace(/data-by="[^"]*"/gu, 'data-by="who"')
           .replace(/✓ passed|◐ reported, not checked here/gu, "ran")
           .replace(/<li class="cvh-pill"[^>]*>[^<]*<\/li>/gu, "")

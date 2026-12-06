@@ -83,6 +83,30 @@ function amountWords(v: unknown): string | null {
   return `${grouped(padded.slice(0, padded.length - scale))}.${padded.slice(padded.length - scale)} ${code}`;
 }
 
+/** A deal row's amount: bitcoin as msat then sat beside it (#815 item 4), any other asset as amountWords says it. */
+function amountPairWords(v: unknown): string | null {
+  const a = v as { value?: unknown; assetCode?: unknown; assetScale?: unknown };
+  if (
+    typeof a?.value !== "string" ||
+    typeof a.assetCode !== "string" ||
+    typeof a.assetScale !== "number"
+  )
+    return null;
+  if (a.assetCode !== "BTC") return amountWords(v);
+  const finer = a.assetScale - 11;
+  if (finer > 0 && !(a.value === "0" || a.value.endsWith("0".repeat(finer))))
+    return amountWords(v);
+  const msat =
+    a.value === "0"
+      ? "0"
+      : finer > 0
+        ? a.value.slice(0, -finer)
+        : a.value + "0".repeat(-finer);
+  const whole = msat.length > 3 ? msat.slice(0, -3) : "0";
+  const frac = msat.slice(-3).padStart(3, "0").replace(/0+$/u, "");
+  return `${grouped(msat)} msat · ${grouped(whole)}${frac === "" ? "" : "." + frac} sat`;
+}
+
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -193,6 +217,8 @@ export function deriveHistory(
         : null;
     case "amount":
       return amountWords(v);
+    case "amount_pair":
+      return amountPairWords(v);
     case "nth": {
       // The n-th numbered term label of its side within the deal's row, when the deal has that many terms on that side.
       const mark = el?.closest("[data-key]");

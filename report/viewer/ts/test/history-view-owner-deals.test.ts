@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   buildHistoryView,
+  historyElementToDom,
   historyViewHtml,
   renderHistoryView,
 } from "../src/history-view.js";
@@ -46,10 +47,10 @@ describe("a row names the other side and the amount (#713 step 8, #706)", () => 
       "Alder Print Co.",
     );
     expect(row.querySelector(".cvh-deal-amount")?.textContent?.trim()).toBe(
-      "· 2 sat",
+      "· 2,000 msat · 2 sat",
     );
     expect(row.querySelector(".cvh-deal-meta")?.textContent).toMatch(
-      /^Sold · Alder Print Co\. · .+2 sat$/u,
+      /^Sold · Alder Print Co\. · .+2,000 msat · 2 sat$/u,
     );
     const sample = page.querySelector("li.cvh-deal[data-sample]")!;
     expect(sample.querySelector(".cvh-deal-with")).toBeNull();
@@ -748,5 +749,126 @@ describe("sample deals on the owner page (capsule-viewer#871)", () => {
     expect(failed.textContent).not.toMatch(/\b0 of 0\b/u);
     expect(page.textContent).not.toMatch(/\b0 of 0\b/u);
     expect(page.textContent).not.toMatch(/\b11 of 11\b/u);
+  });
+
+  it("an opened Checks row never says more than its mark: a failed check keeps the row's own words (#825)", () => {
+    const input = run();
+    for (const r of rowsOf(input)) r["sample"] = true;
+    const witness = (input["checks"] as Json[]).find(
+      (c) => c["id"] === "witness",
+    )!;
+    witness["status"] = "fail";
+    const row = pageOf(input).querySelector('[data-trust-row="witness"]')!;
+    expect(row.querySelector(".cvh-check-line")?.textContent).toContain(
+      "failed",
+    );
+  });
+
+  it("a failed stamp says so on its opened tile line and its row line (#918, #825)", () => {
+    const input = run();
+    (input["checks"] as Json[]).find((c) => c["id"] === "witness")!["status"] =
+      "fail";
+    const html = historyViewHtml(input);
+    const page = document.createElement("div");
+    renderHistoryView(input, page);
+    const staticPage = document.createElement("div");
+    staticPage.innerHTML = html;
+    expect(
+      staticPage.querySelector('[data-trust-row="witnessed"] .cvh-check-line')
+        ?.textContent,
+    ).toMatch(/^✗ failed: Witnessed:/u);
+    expect(
+      page.querySelector('[data-tile-line="witnessed"]')?.textContent,
+    ).toMatch(/^✗ failed: Witnessed:/u);
+    expect(
+      page.querySelector('[data-trust-row="witnessed"] .cvh-check-line')
+        ?.textContent,
+    ).toMatch(/^✗ failed: Witnessed:/u);
+  });
+
+  it("an owner row with no amount, money or band says so, and says nothing about payment (#815 item 3)", () => {
+    const input = run();
+    const row = rowsOf(input)[0]!;
+    delete row["amount"];
+    delete row["amount_is_floor"];
+    delete row["money"];
+    delete row["band"];
+    const text = pageOf(input).querySelector(".cvh-deal-amount")?.textContent;
+    expect(text).toBe(" · No amount recorded");
+    expect(text).not.toMatch(/paid/iu);
+  });
+
+  it("a stamp not checked here reads the mark and the fraction, with one legend naming the mark (#815)", () => {
+    const input = run();
+    for (const r of rowsOf(input)) r["witness"] = { state: "not_checked" };
+    const page = pageOf(input);
+    const chip = page.querySelector(
+      '[data-badge="witnessed"] .cvh-stamp-state',
+    );
+    expect(chip?.textContent).toMatch(/^○ \d+ of \d+$/u);
+    expect(
+      page.querySelector('[data-history="stamp-legend"]')?.textContent,
+    ).toBe("○ not checked here");
+  });
+
+  it("a tree drawn with buildHistoryView and historyElementToDom opens its tiles as renderHistoryView does (#918)", () => {
+    const built = buildHistoryView(run());
+    expect(built.ok).toBe(true);
+    if (!built.ok) return;
+    const host = document.createElement("div");
+    document.body.append(host);
+    host.append(historyElementToDom(built.tree, document));
+    const tile = host.querySelector('[data-badge="witnessed"]') as HTMLElement;
+    const line = host.querySelector(
+      '[data-tile-line="witnessed"]',
+    ) as HTMLElement;
+    expect(line.hidden).toBe(true);
+    tile.querySelector<HTMLElement>(".cvh-stamp-state")!.click();
+    expect(line.hidden).toBe(false);
+    expect(tile.querySelector("button")?.getAttribute("aria-expanded")).toBe(
+      "true",
+    );
+    tile.click();
+    expect(line.hidden).toBe(true);
+    host.remove();
+  });
+
+  it("two identical Histories in one document each open only their own tile line, and a detached one opens its own (#918)", () => {
+    const line = (root: Element): HTMLElement =>
+      root.querySelector<HTMLElement>('[data-tile-line="witnessed"]')!;
+    const tile = (root: Element): HTMLElement =>
+      root.querySelector<HTMLElement>('[data-badge="witnessed"]')!;
+    const first = document.createElement("div");
+    const second = document.createElement("div");
+    renderHistoryView(run(), first);
+    renderHistoryView(run(), second);
+    // both in the document: the same ids twice, yet each tile reaches only its own History's line
+    document.body.append(first, second);
+    tile(second).click();
+    expect(line(second).hidden).toBe(false);
+    expect(line(first).hidden).toBe(true);
+    tile(first).click();
+    expect(line(first).hidden).toBe(false);
+    tile(second).click();
+    expect(line(second).hidden).toBe(true);
+    expect(line(first).hidden).toBe(false);
+    first.remove();
+    second.remove();
+    // not attached at all: the line is still found inside its own root
+    const detached = document.createElement("div");
+    renderHistoryView(run(), detached);
+    tile(detached).click();
+    expect(line(detached).hidden).toBe(false);
+  });
+
+  it("a static page keeps its Backed-by names as links to the check rows; only a scripted page has buttons (#918)", () => {
+    const html = historyViewHtml(run());
+    expect(html).not.toContain("data-tile-button");
+    expect(html).toContain('<a class="cvh-stamp-name" href="#cvh-check-');
+    const scripted = document.createElement("div");
+    renderHistoryView(run(), scripted);
+    expect(scripted.querySelectorAll("button[data-tile-button]")).toHaveLength(
+      3,
+    );
   });
 });
