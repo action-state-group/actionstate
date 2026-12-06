@@ -25486,7 +25486,7 @@ ${s} .pill.ne{background:var(--gold-l);color:#8A5A12}
 ${s} dl.prov{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;margin:14px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:12.5px}
 ${s} dl.prov dt{color:var(--slate);font-weight:600}
 ${s} dl.prov dd{margin:0;color:var(--ink);word-break:break-word}
-@media (max-width:760px){${s} dl.pf,${s} dl.prov{grid-template-columns:1fr}${s} .chat li.turn{max-width:100%}${s} .conv-h{grid-template-columns:1fr auto}${s} .conv-h .cmodel{display:none}${s} details.lv2.conv > summary.conv-h{grid-template-columns:1em 1fr auto}${s} details.lv2.conv > summary.conv-h > :nth-child(n+4){grid-column:2 / -1}}
+@media (max-width:760px){${s} dl.pf,${s} dl.prov{grid-template-columns:1fr}${s} .chat li.turn{max-width:100%}${s} .conv-h{grid-template-columns:1fr auto}${s} .conv-h .cmodel{display:none}${s} details.lv2.conv > summary.conv-h{grid-template-columns:1em 1fr auto}${s} details.lv2.conv > summary.conv-h > :nth-child(n+4){grid-column:2 / -1}${s} .conv.session .conv-h .cid{white-space:nowrap}${s} .conv.session .conv-h .pill{white-space:normal}}
 `;
   }
 
@@ -28336,7 +28336,7 @@ ${coreTableReflowCss(`${S} `)}`;
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("9bf7b36842d9f435f2c991f0453a6960cf4b7388");
+    return commitPrefix("9ac377f5c5950bf32c471b27557676ac6601b19d");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -29360,6 +29360,7 @@ ${coreTableReflowCss(`${S} `)}`;
       "groups.session.undecided": "could not decide",
       "groups.session.ok": "0 Not met",
       "groups.session.none": "no requirement applied",
+      "groups.session.informational": "only informational requirements applied",
       "groups.h.test-by-test": "Requirement by requirement",
       "groups.unverified-note": "no verdict drawn: neither met nor an exception",
       "groups.pf.dated": "Dated",
@@ -30849,12 +30850,13 @@ ${coreTableReflowCss(`${S} `)}`;
       "groups.row.later",
       ["groups.row.ok", "groups.row.ok.all-decided"]
     ],
-    // A session's pill inside a test's drill-down (EU card).
+    // A session's pill on its EU card.
     [
       "groups.session.ok",
       "groups.session.undecided",
       "groups.session.unverified",
-      "groups.session.none"
+      "groups.session.none",
+      "groups.session.informational"
     ],
     // A conversation's "why" line (Outcomes card): the same {names} signature
     // on all three, so a pack could otherwise swap a missed conversation's
@@ -30965,6 +30967,7 @@ ${coreTableReflowCss(`${S} `)}`;
     "lines.line.none-counted": "informational-only",
     "lines.tile.none-counted": "informational-only",
     "groups.session.none": "not-applicable",
+    "groups.session.informational": "informational-only",
     // Judged out of scope (Result v0 section 4.2): it did not arise. Its own
     // count, never met, so it reads with did-not-apply, never with clean.
     "lines.verdict.out_of_scope": "not-applicable",
@@ -31787,7 +31790,7 @@ ${key}`);
   }
   var DEFAULT_PACK_SHA256 = Object.freeze({
     lines: "c37a5e8b519af18424cae15f51e032eacc98e1eef6ce77c203a1bf29d29c388b",
-    groups: "9bc9f50aa4b009d041154b0a76e72c3ebee6cc1d476bccdfd25a7c6e022ea345",
+    groups: "de1c45ca62a60ed629eafab0afc0288a58477d1598ebd0379153ef46a0a0b0c4",
     generic: "c2e4634d1b374e72cabaebc4ad2e632bd7c182b4f0ebff3e2ae7335236cfaa80"
   });
   function fill(key, text3, vars) {
@@ -38143,7 +38146,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   function isUnverified2(test) {
     return test.verdict === "failed" || test.verdict === "unsupported";
   }
-  function renderSession(session, model, presentation, w) {
+  function renderSession(session, model, presentation, w, tierOf) {
     const names2 = testNames(model, w);
     const exceptions = session.tests.filter(isException);
     const unverified = session.tests.filter(isUnverified2);
@@ -38158,8 +38161,12 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     item.dataset.case = session.conversationId;
     const head2 = el14("div", "conv-h");
     head2.append(el14("span", "cid", parts2.label));
+    const informationalOnly = sessionStatus(session, tierOf) === "none-counted";
     head2.append(
-      exceptions.length > 0 ? wordPill(
+      informationalOnly ? wordPill(
+        { word: w.t("groups.session.informational"), tone: "na" },
+        "informational"
+      ) : exceptions.length > 0 ? wordPill(
         {
           word: count(
             w,
@@ -38187,7 +38194,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       )
     );
     const why = el14("span", "cwhy");
-    (exceptions.length > 0 ? exceptions : unverified.length > 0 ? unverified : undecided).forEach((t, i) => {
+    (informationalOnly ? [] : exceptions.length > 0 ? exceptions : unverified.length > 0 ? unverified : undecided).forEach((t, i) => {
       if (i > 0) why.append(", ");
       why.append(names2(t.criterionId, "span", ""));
     });
@@ -39523,9 +39530,9 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     );
     if (caseSet) levels.L2.append(renderLegend(w));
     levels.L2.append(renderClosingLine(checks, w, trust));
-    return groupsViewSource(model, presentation, w);
+    return groupsViewSource(model, presentation, w, tierOf);
   }
-  function groupsViewSource(model, presentation, w) {
+  function groupsViewSource(model, presentation, w, tierOf) {
     const names2 = testNames(model, w);
     const requirements = /* @__PURE__ */ new Map();
     for (const o of model.obligations)
@@ -39564,7 +39571,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       cases: model.sessions.map((session) => ({
         id: session.conversationId,
         name: stripMarks(caseParts(session.conversationId, w).label),
-        card: () => renderSession(session, model, presentation, w)
+        card: () => renderSession(session, model, presentation, w, tierOf)
       }))
     };
   }
@@ -47368,8 +47375,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
   var DERIVATION_2 = "standard_history/2";
   var DERIVATION_3 = "standard_history/3";
   var DERIVATION_4 = "standard_history/4";
+  var DERIVATION_5 = "standard_history/5";
   function shelf(d) {
-    return d === DERIVATION_3 || d === DERIVATION_4;
+    return d === DERIVATION_3 || d === DERIVATION_4 || d === DERIVATION_5;
   }
   var CARD_PROPERTIES = [
     "card_form",
@@ -47457,7 +47465,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     ];
     return BASE_TALLIES.concat(
       derivation === DERIVATION_3 ? [["not_counted", NOT_COUNTED_3]] : [],
-      rest
+      rest,
+      derivation === DERIVATION_5 ? [["shop_preauth", ["count"]]] : []
     );
   }
   function membersOf(derivation) {
@@ -47480,6 +47489,15 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         "remedied",
         "not_honoured",
         "local_times"
+      ]);
+    if (derivation === DERIVATION_5)
+      return base.concat([
+        "unpriced",
+        "coverage_start",
+        "remedied",
+        "not_honoured",
+        "local_times",
+        "shop_preauth"
       ]);
     return derivation === DERIVATION_3 ? base.concat([
       "unpriced",
@@ -47576,7 +47594,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
   }
   function dealCounted(deal, derivation, window, anchorTime) {
     if (!inWindow(time(deal.agreed_at), window, time(anchorTime))) return false;
-    if (deal.counterparty_class === NOT_COUNTED) return false;
+    if (deal.counterparty_class === NOT_COUNTED && derivation !== DERIVATION_5)
+      return false;
     return !(derivation === DERIVATION_3 && own(deal, "left_out"));
   }
   function decade(amount) {
@@ -47634,7 +47653,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           `deal ${deal.deal}: ${name} ${JSON.stringify(deal[name])}`
         );
     if (v3) {
-      if (derivation === DERIVATION_4 && own(deal, "no_witness_time") && deal.no_witness_time !== true)
+      if (derivation !== DERIVATION_3 && own(deal, "no_witness_time") && deal.no_witness_time !== true)
         throw new InputError(
           `deal ${deal.deal}: no_witness_time ${JSON.stringify(deal.no_witness_time)}`
         );
@@ -47724,7 +47743,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       if (!inWindow(time(deal.agreed_at), window, anchor)) continue;
       t["in_window"].of += 1;
       const shop = deal.counterparty_class === NOT_COUNTED;
-      if (shop || derivation === DERIVATION_3 && own(deal, "left_out")) {
+      if (shop && derivation !== DERIVATION_5 || derivation === DERIVATION_3 && own(deal, "left_out")) {
         t["in_window"].not_counted += 1;
         if (derivation === DERIVATION_3) {
           t["not_counted"].of += 1;
@@ -47735,6 +47754,10 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       t["in_window"].counted += 1;
       t["class_missing"].of += 1;
       if (!own(deal, "counterparty_class")) t["class_missing"].count += 1;
+      if (derivation === DERIVATION_5) {
+        t["shop_preauth"].of += 1;
+        if (shop) t["shop_preauth"].count += 1;
+      }
       let result2 = deal.outcome;
       if (v3) {
         const r = outcomeOf(deal.rows);
@@ -47885,7 +47908,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     for (const [name, parts2] of talliesOf(derivation)) {
       const t = card2[name];
       if (!own(t, "of")) return false;
-      if (name === "class_missing" || name === "remedied" || name === "not_honoured" || name === "local_times") {
+      if (name === "class_missing" || name === "remedied" || name === "not_honoured" || name === "local_times" || name === "shop_preauth") {
         if (t.count > t.of) return false;
       } else if (!partitions(t, parts2)) return false;
     }
@@ -47893,6 +47916,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     if (["class_missing", "outcomes", "roles", "happened"].some(
       (n) => card2[n].of !== counted2
     ))
+      return false;
+    if (derivation === DERIVATION_5 && (card2.in_window.not_counted !== 0 || card2.shop_preauth.of !== counted2 || card2.shop_preauth.count + card2.class_missing.count > counted2))
       return false;
     if (v3 && (card2.local_times.of !== counted2 || derivation === DERIVATION_3 && card2.not_counted.of !== card2.in_window.not_counted))
       return false;
@@ -47920,7 +47945,10 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
   }
   var status2 = (ok3) => ok3 ? "PASS" : "FAIL";
   function checkCard(card2, policy, asOf, deals, derivation = DERIVATION) {
-    if (!has([DERIVATION, DERIVATION_2, DERIVATION_3, DERIVATION_4], derivation))
+    if (!has(
+      [DERIVATION, DERIVATION_2, DERIVATION_3, DERIVATION_4, DERIVATION_5],
+      derivation
+    ))
       throw new InputError(
         `not a standard_history token: ${JSON.stringify(derivation)}`
       );
@@ -50591,7 +50619,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
   }
   function moduleCardObject(mc) {
     const card2 = mc.card ?? {};
-    const byRows = card2["derivation"] === "standard_history/3" || card2["derivation"] === "standard_history/4";
+    const byRows = card2["derivation"] === "standard_history/3" || card2["derivation"] === "standard_history/4" || card2["derivation"] === "standard_history/5";
     const num2 = (v) => typeof v === "number" ? v : 0;
     const oc = isObj10(card2["outcomes"]) ? card2["outcomes"] : {};
     const nc = isObj10(card2["not_counted"]) ? card2["not_counted"] : {};
