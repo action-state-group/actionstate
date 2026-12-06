@@ -12995,17 +12995,17 @@ ${body}
         continue;
       }
       const recomputable = ratingsNotMatching === 0 && ratings.every((entry) => entry.judged !== void 0);
-      const clauses = summary.clauses.map((tally2) => {
-        const bound = recomputable ? ratings.filter((entry) => entry.judged.requirementRef === tally2.clauseRef && entry.agrees !== void 0) : [];
+      const clauses = summary.clauses.map((tally3) => {
+        const bound = recomputable ? ratings.filter((entry) => entry.judged.requirementRef === tally3.clauseRef && entry.agrees !== void 0) : [];
         if (bound.length === 0)
-          return { ...tally2, agreementCheck: "not_recomputable" };
+          return { ...tally3, agreementCheck: "not_recomputable" };
         const recomputed = {
           k: bound.filter((entry) => entry.agrees === true).length,
           n: bound.length
         };
-        const stated2 = tally2.agreement;
+        const stated2 = tally3.agreement;
         const agreementCheck = recomputed.k > stated2.k || recomputed.n - recomputed.k > stated2.n - stated2.k ? "mismatch" : recomputed.k === stated2.k && recomputed.n === stated2.n ? "matches" : "not_recomputable";
-        return { ...tally2, recomputedAgreement: recomputed, agreementCheck };
+        return { ...tally3, recomputedAgreement: recomputed, agreementCheck };
       });
       const clauseRefs = new Set(summary.clauses.map((c) => c.clauseRef));
       const ratingsOutsideClauses = ratings.filter((entry) => entry.judged !== void 0 && !clauseRefs.has(entry.judged.requirementRef)).length;
@@ -24199,10 +24199,10 @@ body.cv-kit { margin: 0; }
         return;
       }
       if (node2.nodeType === 1) {
-        const el17 = node2;
-        for (const a of Array.from(el17.attributes))
-          if (hasMarks(a.value)) el17.setAttribute(a.name, stripMarks(a.value));
-        if (el17.tagName === "STYLE" || el17.tagName === "SCRIPT") return;
+        const el18 = node2;
+        for (const a of Array.from(el18.attributes))
+          if (hasMarks(a.value)) el18.setAttribute(a.name, stripMarks(a.value));
+        if (el18.tagName === "STYLE" || el18.tagName === "SCRIPT") return;
       }
       node2.childNodes.forEach(visit);
     };
@@ -24442,7 +24442,28 @@ body.cv-kit { margin: 0; }
       if (isObject4(input) && typeof input.record_type === "string" && REPORT_TYPES.has(input.record_type) && typeof input.case_id === "string" && typeof input.clause_id === "string")
         reports.set(record.capsule_id, input);
     }
-    return { context, reports };
+    const commitments = root2.field_commitments;
+    const counterparty = isObject4(commitments) ? str2(commitments.counterparty_ref) : void 0;
+    return {
+      context,
+      reports,
+      ...counterparty !== void 0 && HEX644.test(counterparty) ? { counterparty } : {}
+    };
+  }
+  function noteContact(found, conflicted, caseId, contact) {
+    if (conflicted.has(caseId)) return;
+    const prior = found.get(caseId);
+    if (prior !== void 0 && prior !== contact) {
+      found.delete(caseId);
+      conflicted.add(caseId);
+    } else found.set(caseId, contact);
+  }
+  function committedContacts(found, conflicted) {
+    return found.size > 0 || conflicted.size > 0 ? found : void 0;
+  }
+  var contacts = /* @__PURE__ */ new WeakMap();
+  function caseContactsOf(root2) {
+    return contacts.get(root2);
   }
   function unboundAt(context, id) {
     return unboundRecordIds(context.verification).includes(id);
@@ -24493,6 +24514,8 @@ body.cv-kit { margin: 0; }
     const outer = isObject4(bundle) && isObject4(bundle.extensions) ? bundle.extensions : void 0;
     if (outer === void 0) return root2;
     const opened = /* @__PURE__ */ new Map();
+    const found = /* @__PURE__ */ new Map();
+    const conflicted = /* @__PURE__ */ new Set();
     const records = new Map(root2.records);
     let changed = false;
     const claims = [];
@@ -24511,6 +24534,9 @@ body.cv-kit { margin: 0; }
         opened.set(only.capsuleId, await openCase(outer, header));
       const nested = opened.get(only.capsuleId);
       const caseId = caseOf(claim);
+      const said = header.statement.case;
+      if (nested?.counterparty !== void 0 && (said === caseId || said === `urn:${caseId}`))
+        noteContact(found, conflicted, caseId, nested.counterparty);
       const matches = nested === void 0 ? [] : [...nested.reports].filter(([, report2]) => {
         const contract = str2(report2.contract_ref);
         return report2.case_id === caseId && report2.clause_id === claim.requirementRef && (contract === void 0 || claim.contractRef === "" || contract === claim.contractRef);
@@ -24546,7 +24572,10 @@ body.cv-kit { margin: 0; }
       claims.push(next);
       changed = true;
     }
-    return changed ? { ...root2, claims, records } : root2;
+    const out = changed ? { ...root2, claims, records } : root2;
+    const committed = committedContacts(found, conflicted);
+    if (committed !== void 0) contacts.set(out, committed);
+    return out;
   }
 
   // src/report-legend.ts
@@ -24752,6 +24781,7 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
     for (let at = node2.parentElement; at !== null; at = at.parentElement) {
       if (at.localName === "details" && !at.open)
         return false;
+      if (at.hidden) return false;
       const owner = bodyOwners.get(at);
       if (owner !== void 0 && !owner.open) return false;
     }
@@ -25127,6 +25157,13 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
       target = doc.getElementById(caseAddress(caseId));
       if (target === null) return;
     }
+    revealAround(target);
+  }
+  function revealAround(target) {
+    const panes = [];
+    for (let at = target.parentElement; at !== null; at = at.parentElement)
+      if (panelShowers.has(at)) panes.unshift(at);
+    for (const pane of panes) panelShowers.get(pane)();
     const shows = [];
     for (let at = target.parentElement; at !== null; at = at.parentElement) {
       if (at.localName === "details") shows.push(at);
@@ -25136,8 +25173,64 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
     for (const toggle of shows.reverse()) if (!toggle.open) openToggle(toggle);
     target.scrollIntoView?.();
   }
+  var VIEW_TOGGLES = "cv-views";
+  var pendingPanels = /* @__PURE__ */ new WeakMap();
+  var panelShowers = /* @__PURE__ */ new WeakMap();
+  function showsPanel(panel, show2) {
+    panelShowers.set(panel, show2);
+  }
+  function deferPanel(panel, build, show2, afterBuild = () => {
+  }) {
+    showsPanel(panel, show2);
+    panel.dataset.panel = "pending";
+    pendingPanels.set(panel, () => {
+      if (panel.dataset.panel !== "pending") return;
+      pendingPanels.delete(panel);
+      panel.dataset.panel = "built";
+      panel.append(expandMarksIn(build()));
+      anchorCases(panel);
+      openBuiltToDepth(panel);
+      afterBuild(panel);
+    });
+  }
+  function fillPanel(panel) {
+    const fill2 = pendingPanels.get(panel);
+    if (fill2 === void 0) return false;
+    fill2();
+    return true;
+  }
+  function fillPanels(root2) {
+    let built = 0;
+    for (; ; ) {
+      let more = 0;
+      for (const panel of root2.querySelectorAll(
+        '[data-panel="pending"]'
+      ))
+        if (fillPanel(panel)) more++;
+      if (more === 0) return built;
+      built += more;
+    }
+  }
+  function revealTarget(doc, id) {
+    let target = doc.getElementById(id);
+    if (target === null) {
+      const view = /^cv-(day|contact|obligation)-/u.exec(id)?.[1] ?? (id.startsWith("n-week-") ? "day" : void 0);
+      const panel = doc.querySelector(
+        `[data-view-panel="${view ?? "all"}"]`
+      );
+      if (panel !== null) {
+        fillPanel(panel);
+        target = doc.getElementById(id);
+        if (target === null && fillPanels(panel) > 0)
+          target = doc.getElementById(id);
+      }
+    }
+    if (target === null) return false;
+    revealAround(target);
+    return true;
+  }
   function anchorCases(root2) {
-    const cards = root2.querySelectorAll("[data-case]");
+    const cards = root2.querySelectorAll("[data-case]:not(a)");
     if (cards.length === 0) return 0;
     const top = root2.getRootNode();
     let held2;
@@ -25147,7 +25240,7 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
         held2 = new Set(
           [
             ...top.querySelectorAll(
-              "[data-case][id], [data-case] > [data-case-slot][id]"
+              "[data-case]:not(a)[id], [data-case]:not(a) > [data-case-slot][id]"
             )
           ].map((e) => e.id)
         );
@@ -25156,7 +25249,8 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
     }
     let anchored = 0;
     for (const card2 of cards) {
-      const address = caseAddress(card2.dataset.case);
+      const view = card2.closest("[data-view-panel]")?.dataset.viewPanel;
+      const address = view === void 0 || view === "all" ? caseAddress(card2.dataset.case) : `cv-${view}-${caseAddress(card2.dataset.case)}`;
       const holder = card2.querySelector(":scope > [data-case-slot]") ?? card2;
       if (holder.id !== "") continue;
       if (held2 === void 0 ? top.getElementById(address) !== null : held2.has(address))
@@ -25175,7 +25269,16 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
     const go = () => {
       const hash2 = view.location.hash;
       const prefix = hash2.startsWith("#record-") ? "#record-" : hash2.startsWith("#case-") ? "#case-" : void 0;
-      if (prefix === void 0) return;
+      if (prefix === void 0) {
+        if (hash2.length < 2) return;
+        try {
+          const id2 = decodeURIComponent(hash2.slice(1));
+          if (doc.getElementById(id2)?.checkVisibility?.() === true) return;
+          revealTarget(doc, id2);
+        } catch {
+        }
+        return;
+      }
       let id;
       try {
         id = decodeURIComponent(hash2.slice(prefix.length));
@@ -26061,12 +26164,12 @@ ${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.36%}
   var laneOf = (view, role) => view.lanes.find((l) => l.role === role);
   var keyOf = (chart) => chart.keys.find((k) => k !== "x");
   function tallyOf(lane, day) {
-    const tally2 = { good: 0, bad: 0, open: 0 };
+    const tally3 = { good: 0, bad: 0, open: 0 };
     for (const g of groupsOn(lane.chart, day)) {
       const cls = lane.classes[String(g.key[keyOf(lane.chart)])];
-      tally2[cls] += g.value ?? 0;
+      tally3[cls] += g.value ?? 0;
     }
-    return tally2;
+    return tally3;
   }
   var sumOf = (lane, day) => groupsOn(lane.chart, day).reduce((n, g) => n + (g.value ?? 0), 0);
   function scaleOf(t) {
@@ -26520,6 +26623,102 @@ ${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.36%}
     rows: sum2.rows,
     runRows: []
   });
+  function weeksOf(chart, noCases) {
+    const weeks = /* @__PURE__ */ new Map();
+    for (const u of chart.units ?? []) {
+      const monday = mondayOf(u.unit);
+      const week = weeks.get(monday) ?? {
+        days: [],
+        notRun: /* @__PURE__ */ new Set(),
+        noCases: /* @__PURE__ */ new Set()
+      };
+      week.days.push(u.unit);
+      if (u.notRun) week.notRun.add(u.unit);
+      if (noCases.has(u.unit)) week.noCases.add(u.unit);
+      weeks.set(monday, week);
+    }
+    return new Map([...weeks].sort(([a], [b]) => a.localeCompare(b)));
+  }
+  function weekNotes(td, all, none2, w) {
+    if (all - none2 > 0) {
+      const note = el5("small", "cv-nr", w.p("period.not_run_days", all - none2));
+      note.dataset.notRunDays = String(all - none2);
+      td.append(" ", note);
+    }
+    if (none2 > 0) {
+      const note = el5("small", "cv-nr", w.p("period.no_case_days", none2));
+      note.dataset.noCaseDays = String(none2);
+      td.append(" ", note);
+    }
+  }
+  function emptyWeekCell(td, all, none2, w) {
+    if (all === none2) {
+      td.dataset.noCases = "";
+      td.textContent = w.t("chart.no_cases");
+    } else {
+      td.dataset.notRun = "";
+      td.textContent = w.t("chart.not_run");
+    }
+  }
+  function renderCalendarWeeks(view, index, w, noCases) {
+    const first = view.lanes[0]?.chart;
+    const weeks = first === void 0 ? /* @__PURE__ */ new Map() : weeksOf(first, noCases);
+    const mondays = [...weeks.keys()];
+    const table3 = el5("table", "cv-period");
+    table3.dataset.calendarWeeks = String(index);
+    const head2 = el5("tr");
+    head2.append(el5("th"));
+    for (const monday of mondays) {
+      const th = el5("th", void 0, w.t("period.week", { date: monday }));
+      th.setAttribute("scope", "col");
+      th.dataset.week = monday;
+      head2.append(th);
+    }
+    const thead = el5("thead");
+    thead.append(head2);
+    const tbody = el5("tbody");
+    view.lanes.forEach((lane, l) => {
+      const tr = el5("tr");
+      tr.dataset.lane = lane.id;
+      const th = el5("th");
+      th.setAttribute("scope", "row");
+      th.append(laneLabel(lane.id, w));
+      tr.append(th);
+      mondays.forEach((monday, m) => {
+        const week = weeks.get(monday);
+        const td = el5("td");
+        td.dataset.week = monday;
+        if (week.notRun.size === week.days.length)
+          emptyWeekCell(td, week.notRun.size, week.noCases.size, w);
+        else {
+          const live = new Set(week.days.filter((d) => !week.notRun.has(d)));
+          const sum2 = { value: 0, rows: [] };
+          for (const g of lane.chart.groups) {
+            if (g.notRun || !live.has(g.key.x)) continue;
+            sum2.value += g.value ?? 0;
+            sum2.rows.push(...g.rows);
+          }
+          const key = `week-${String(index)}-l${String(l)}-w${String(m)}`;
+          const value = el5("span", void 0, String(sum2.value));
+          value.dataset.chartValue = key;
+          td.append(
+            value,
+            " ",
+            valueEvidence(key, `${lane.id} ${monday}`, groupOf(sum2), w)
+          );
+          weekNotes(td, week.notRun.size, week.noCases.size, w);
+        }
+        tr.append(td);
+      });
+      tbody.append(tr);
+    });
+    table3.append(thead, tbody);
+    const frame2 = el5("div", "cv-view");
+    const scroll = el5("div", "cv-view-table");
+    scroll.append(table3);
+    frame2.append(scroll);
+    return frame2;
+  }
   function renderByPeriod(view, index, sha2564, w, cases) {
     const parts2 = [view.count, ...view.columns];
     const figure = frame(view, index, sha2564, w, parts2);
@@ -26533,44 +26732,13 @@ ${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.36%}
         if (!requirements.some((r) => r === v)) requirements.push(v);
       }
     requirements.sort(compareScalar);
-    const weeks = /* @__PURE__ */ new Map();
-    for (const u of view.count.chart.units ?? []) {
-      const monday = mondayOf(u.unit);
-      const week = weeks.get(monday) ?? {
-        days: [],
-        notRun: /* @__PURE__ */ new Set(),
-        noCases: /* @__PURE__ */ new Set()
-      };
-      week.days.push(u.unit);
-      if (u.notRun) week.notRun.add(u.unit);
-      if (noCases.has(u.unit)) week.noCases.add(u.unit);
-      weeks.set(monday, week);
-    }
+    const weeks = weeksOf(view.count.chart, noCases);
     const windowNotRun = (view.count.chart.units ?? []).filter(
       (u) => u.notRun
     ).length;
     const windowNoCases = noCases.size;
-    const dayNotes = (td, all, none2) => {
-      if (all - none2 > 0) {
-        const note = el5("small", "cv-nr", w.p("period.not_run_days", all - none2));
-        note.dataset.notRunDays = String(all - none2);
-        td.append(" ", note);
-      }
-      if (none2 > 0) {
-        const note = el5("small", "cv-nr", w.p("period.no_case_days", none2));
-        note.dataset.noCaseDays = String(none2);
-        td.append(" ", note);
-      }
-    };
-    const emptyCell = (td, all, none2) => {
-      if (all === none2) {
-        td.dataset.noCases = "";
-        td.textContent = w.t("chart.no_cases");
-      } else {
-        td.dataset.notRun = "";
-        td.textContent = w.t("chart.not_run");
-      }
-    };
+    const dayNotes = (td, all, none2) => weekNotes(td, all, none2, w);
+    const emptyCell = (td, all, none2) => emptyWeekCell(td, all, none2, w);
     const windowDays = (view.count.chart.units ?? []).length;
     const mondays = [...weeks.keys()].sort();
     const table3 = el5("table", "cv-period");
@@ -27897,6 +28065,7 @@ ${S} [data-opening] .headline data[data-derive="number"]{font-weight: 700;}
   }
 
   // src/compliance-styles.ts
+  var L1 = `:is(.cc, .cc :where([data-view-panel="all"] > div))`;
   var COMPLIANCE_CSS = `
 .cc{${COMPLIANCE_FRAME_VARS}
   font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:var(--ink);background:#fff;display:block;max-width:1080px;margin:26px auto;padding:0 28px}
@@ -27984,9 +28153,9 @@ ${S} [data-opening] .headline data[data-derive="number"]{font-weight: 700;}
 .cc .l0-card .hd{background:transparent;color:var(--ink);padding:0;margin:0 0 24px;border-radius:0}
 .cc .l0-card .hd h1{color:var(--navy);font-size:30px;margin:0}
 .cc .l0-card .hd .sub{color:var(--slate);margin-top:8px}
-.cc > section{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:32px var(--inset);margin:0 0 16px}
-.cc > section.findings{padding:32px calc(var(--inset) - 3px)}
-.cc > section.rp{padding:0}.cc > section.rp>details.lv2{border:0;background:transparent;margin:0;padding:0}.cc > section.rp>details.lv2>summary{padding:16px var(--inset)}.cc > section.rp>details.lv2>summary~*{margin:0 var(--inset) var(--inset)}
+${L1} > section{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:32px var(--inset);margin:0 0 16px}
+${L1} > section.findings{padding:32px calc(var(--inset) - 3px)}
+${L1} > section.rp{padding:0}${L1} > section.rp>details.lv2{border:0;background:transparent;margin:0;padding:0}${L1} > section.rp>details.lv2>summary{padding:16px var(--inset)}${L1} > section.rp>details.lv2>summary~*{margin:0 var(--inset) var(--inset)}
 @media (min-width:821px){.cc table.grid th{white-space:nowrap}}
 .cc table.sum tbody tr.tier td{padding:28px 10px 8px;border-bottom:2px solid var(--navy)}
 .cc table.sum tr.tier b{display:block;font-family:Georgia,Cambria,serif;font-size:19px;color:var(--navy)}
@@ -28038,7 +28207,7 @@ ${S} [data-opening] .headline data[data-derive="number"]{font-weight: 700;}
 .cc .eu-row .counts{margin:4px 0 0;font-size:14px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
 .cc .eu-card .blend,.cc .eu-card .cal{font-size:13px;color:var(--slate);margin:8px 0 0}
 .cc .eu-card .drill{display:inline-block;margin-top:10px;font-weight:600;font-size:14px}
-.cc > .eu-judge .matrix{border-collapse:separate;border-spacing:6px;max-width:520px;margin:6px -6px}
+${L1} > .eu-judge .matrix{border-collapse:separate;border-spacing:6px;max-width:520px;margin:6px -6px}
 .cc .eu-judge .mh{font-size:12px;font-weight:400;color:var(--slate);text-align:left;vertical-align:bottom;padding:0}
 .cc .eu-judge .mh.row{vertical-align:middle;padding-right:6px}
 .cc .eu-judge .mc{border-radius:10px;padding:10px 12px;font-size:12.5px}
@@ -28064,6 +28233,7 @@ ${S} [data-opening] .headline data[data-derive="number"]{font-weight: 700;}
   caseSetFrontCss() + caseSetComplianceCss();
   function coreTableReflowCss(prefix) {
     const t = `${prefix}.cc table.grid.sum`;
+    const c = `${prefix}.cc [data-view-conversations]`;
     return `@media screen and (max-width:600px){
 ${t}{display:block;max-width:none;overflow:visible}
 ${t} > thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -28075,6 +28245,8 @@ ${t} > tbody > tr.test > td.n{text-align:left}
 ${t} > tbody > tr > td[data-head]::before{content:attr(data-head);display:block;margin:0 0 2px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--slate)}
 ${t} summary{white-space:normal}
 ${t} .ck .h{flex-wrap:wrap}
+${c} summary{white-space:normal}
+${c} .ck .h{flex-wrap:wrap}
 }
 `;
   }
@@ -28082,8 +28254,8 @@ ${t} .ck .h{flex-wrap:wrap}
     const B2 = REPORT_SCOPE;
     const S = REPORT_ROOT;
     return `
-${S} .cc > section{margin: 0 0 var(--rpt-gap); padding: var(--rpt-pad);}
-${S} .cc > section.rp{padding: 0;}
+${S} ${L1} > section{margin: 0 0 var(--rpt-gap); padding: var(--rpt-pad);}
+${S} ${L1} > section.rp{padding: 0;}
 ${S} .cc .pnote{margin: 0 0 var(--rpt-gap); padding: 22px var(--rpt-pad); border: 1px solid var(--rpt-note-line); border-left: 4px solid var(--rpt-accent); border-radius: var(--rpt-radius-card); background: var(--rpt-note-bg);}
 ${S} .cc .l0-card{padding: var(--rpt-pad); margin: 0 0 var(--rpt-gap);}
 ${S} .cc .l0-card .hd h1{font-size: var(--rpt-fs-xl); font-weight: 700; color: var(--rpt-brand);}
@@ -28145,735 +28317,6 @@ ${S} .cc .eu-dm .dm i.v{color: var(--rpt-open);}
 ${coreTableReflowCss(`${S} `)}`;
   }
 
-  // src/case-tiles.ts
-  function el6(tag, className, text3) {
-    const node2 = document.createElement(tag);
-    node2.className = className;
-    if (text3 !== void 0) node2.textContent = text3;
-    return node2;
-  }
-  function renderCaseTiles(tiles, unit, total) {
-    const row2 = el6("div", "case-tiles");
-    row2.dataset.surface = "case-tiles";
-    row2.dataset.unit = unit;
-    row2.dataset.total = String(total);
-    for (const tile2 of tiles) {
-      if (!tile2.always && tile2.count === 0) continue;
-      const box = el6("div", `case-tile ${tile2.status}`);
-      box.dataset.status = tile2.status;
-      box.dataset.count = String(tile2.count);
-      box.append(el6("b", "", tile2.shown));
-      const caption = el6("div", "case-tile-cap");
-      caption.append(
-        el6("span", "", tile2.label),
-        document.createTextNode(" \xB7 "),
-        el6("span", "case-tile-of", tile2.of)
-      );
-      box.append(caption);
-      row2.append(box);
-    }
-    return row2;
-  }
-  function caseTilesCss(scope) {
-    return `
-${scope} .case-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 28px}
-${scope} .case-tile{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:#fff}
-${scope} .case-tile b{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--navy)}
-${scope} .case-tile.resolved b{color:var(--ok)}
-${scope} .case-tile.missed b{color:var(--bad)}
-${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhere}
-`;
-  }
-
-  // src/subject-history.ts
-  var HEX645 = /^[0-9a-f]{64}$/u;
-  var BAND = /^e\+(\d{1,2})$/u;
-  var MAX_LABELS = 8;
-  var MAX_LABEL = 60;
-  var EXTENSION = /^x-[a-z0-9][a-z0-9._-]*$/u;
-  var isObj8 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-  function str3(value, max) {
-    return typeof value === "string" && value.length > 0 && value.length <= max ? value : void 0;
-  }
-  function readScope(value) {
-    if (!isObj8(value)) return void 0;
-    const pack = str3(value.pack, 120);
-    const salting = str3(value.salting, 60);
-    const saltId = str3(value.salt_id, 120);
-    if (pack === void 0 || salting === void 0 || saltId === void 0 || value.tier !== "operator" && value.tier !== "shared")
-      return void 0;
-    return { pack, tier: value.tier, salting, saltId };
-  }
-  function readEntry2(value, grouped2) {
-    if (!isObj8(value)) return void 0;
-    const labels = value.request_labels;
-    if (!Array.isArray(labels) || labels.length > MAX_LABELS || labels.some((l) => str3(l, MAX_LABEL) === void 0))
-      return void 0;
-    let bandExponent;
-    if (value.usd_band !== void 0) {
-      const band = typeof value.usd_band === "string" ? BAND.exec(value.usd_band) : null;
-      if (band === null) return void 0;
-      bandExponent = Number(band[1]);
-    }
-    let halves;
-    if (value.halves !== void 0) {
-      const h = value.halves;
-      if (!isObj8(h) || !Number.isSafeInteger(h.present) || !Number.isSafeInteger(h.of) || h.present < 0 || h.of < 1 || h.present > h.of)
-        return void 0;
-      halves = { present: h.present, of: h.of };
-    }
-    let handle;
-    let followUpOf;
-    if (grouped2) {
-      if (value.customer_handle !== void 0) {
-        if (typeof value.customer_handle !== "string" || !HEX645.test(value.customer_handle))
-          return void 0;
-        handle = value.customer_handle;
-      }
-      if (value.follow_up_of !== void 0) {
-        followUpOf = str3(value.follow_up_of, 200);
-        if (followUpOf === void 0) return void 0;
-      }
-    }
-    return {
-      requestLabels: labels,
-      ...bandExponent === void 0 ? {} : { bandExponent },
-      ...halves === void 0 ? {} : { halves },
-      ...handle === void 0 ? {} : { handle },
-      ...followUpOf === void 0 ? {} : { followUpOf }
-    };
-  }
-  function readSubjectHistory(document2) {
-    if (!isObj8(document2)) return void 0;
-    const found = Object.entries(document2).filter(
-      ([key, member]) => EXTENSION.test(key) && isObj8(member) && isObj8(member.subject_history)
-    );
-    if (found.length !== 1) return void 0;
-    const block = found[0][1].subject_history;
-    if (!isObj8(block.conversations)) return void 0;
-    const scope = readScope(block.handle_scope);
-    const operator = scope?.tier === "operator";
-    const grouped2 = operator || scope?.tier === "shared" && scope.salting === "per-share";
-    const entries = /* @__PURE__ */ new Map();
-    for (const [id, value] of Object.entries(block.conversations)) {
-      const entry = readEntry2(value, grouped2);
-      if (entry !== void 0) entries.set(id, entry);
-    }
-    if (entries.size === 0) return void 0;
-    return {
-      tier: operator ? "operator" : "shared",
-      grouped: grouped2,
-      ...grouped2 && scope !== void 0 ? { scope } : {},
-      entries
-    };
-  }
-  function usdRange(exponent) {
-    const low = 10n ** BigInt(exponent);
-    const high = 10n ** BigInt(exponent + 1) - 1n;
-    return `$${low.toLocaleString("en-US")}-${high.toLocaleString("en-US")}`;
-  }
-  function el7(tag, className, text3) {
-    const node2 = document.createElement(tag);
-    if (className !== "") node2.className = className;
-    if (text3 !== void 0) node2.textContent = text3;
-    return node2;
-  }
-  var fmt = (n) => n.toLocaleString("en-US");
-  function dayNumber2(date) {
-    return Date.parse(`${date}T00:00:00Z`) / 864e5;
-  }
-  function dateWords(date, w) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(date);
-    if (m === null) return date;
-    return `${w.t(`calendar.month.${Number(m[2])}`)} ${Number(m[3])}`;
-  }
-  var when = (c, w) => c.time === void 0 ? dateWords(c.date, w) : `${dateWords(c.date, w)} \xB7 ${c.time}`;
-  var requestOf = (e, w) => e.requestLabels.length === 0 ? w.t("lines.subject.request.none") : e.requestLabels.join(", ");
-  var bandOf = (e, w) => e.bandExponent === void 0 ? w.t("lines.subject.band.none") : w.t("lines.subject.band", { range: usdRange(e.bandExponent) });
-  var halvesOf = (e, w) => e.halves === void 0 ? w.t("lines.subject.halves.none") : w.t("lines.subject.halves", {
-    present: fmt(e.halves.present),
-    of: fmt(e.halves.of)
-  });
-  var shortHandle = (handle) => `${handle.slice(0, 6)}\u2026${handle.slice(-4)}`;
-  function squares(c) {
-    const box = el7("span", "sh-sq");
-    for (const term of c.terms) {
-      const sq = el7("i", `sq ${term.tone}`);
-      sq.dataset.term = term.ref;
-      sq.title = term.label;
-      box.append(sq);
-    }
-    return box;
-  }
-  function card(c, w) {
-    const body = el7("div", "sh-card");
-    const happened2 = el7("div", "sh-col");
-    happened2.append(el7("h5", "sh-h", w.t("lines.subject.card.happened")));
-    happened2.append(
-      el7(
-        "p",
-        "",
-        c.turns === void 0 || c.calls === void 0 ? w.t("lines.subject.card.no-transcript") : w.t("lines.subject.card.counts", {
-          turns: w.p("spot.turns", c.turns, { n: fmt(c.turns) }),
-          calls: w.p("chat.calls", c.calls, { n: fmt(c.calls) })
-        })
-      )
-    );
-    const terms = el7("div", "sh-col");
-    terms.append(el7("h5", "sh-h", w.t("lines.subject.card.terms")));
-    if (c.open.length === 0)
-      terms.append(el7("p", "", w.t("lines.subject.card.all-met")));
-    for (const o of c.open) {
-      terms.append(el7("p", "sh-term", o.label));
-      if (o.wording !== "") terms.append(el7("p", "sh-sub", o.wording));
-    }
-    const verdict2 = el7("div", "sh-col");
-    verdict2.append(el7("h5", "sh-h", w.t("lines.subject.card.verdict")));
-    if (c.open.length === 0) verdict2.append(el7("p", "", c.outcome.word));
-    for (const o of c.open) {
-      const line = el7("p", "");
-      line.append(el7("span", `pill ${o.tone}`, o.verdict), " ", o.note);
-      verdict2.append(line);
-    }
-    body.append(happened2, terms, verdict2);
-    return body;
-  }
-  function tile(className, big2, caption) {
-    const box = el7("div", `sh-tile ${className}`);
-    box.append(el7("b", "", big2), el7("span", "", caption));
-    return box;
-  }
-  function customerBlock(handle, rows, history, reportTotal, w, tiered) {
-    const block = el7("article", "sh-cust");
-    block.dataset.handle = handle;
-    const n = rows.length;
-    const count4 = (s) => rows.filter((r) => r.status === s).length;
-    const core = el7("p", "sh-core");
-    core.append(
-      el7(
-        "b",
-        "",
-        w.t("lines.subject.core.customer", { handle: shortHandle(handle) })
-      )
-    );
-    const scope = history.scope;
-    if (scope !== void 0)
-      core.append(
-        ` \xB7 ${w.t("lines.subject.core.scope", {
-          pack: scope.pack,
-          tier: scope.tier,
-          salting: scope.salting,
-          salt: scope.saltId
-        })}`
-      );
-    const halves = rows.flatMap((r) => {
-      const h = history.entries.get(r.id)?.halves;
-      return h === void 0 ? [] : [h];
-    });
-    if (halves.length > 0)
-      core.append(
-        ` \xB7 ${w.t("lines.subject.core.halves", {
-          present: fmt(halves.reduce((a, h) => a + h.present, 0)),
-          of: fmt(halves.reduce((a, h) => a + h.of, 0)),
-          k: fmt(halves.length),
-          n: fmt(n)
-        })}`
-      );
-    block.append(core);
-    const dates = rows.map((r) => r.date).sort();
-    const tiles = el7("div", "sh-tiles");
-    const of = (k) => w.t("lines.subject.share", { count: fmt(k), total: fmt(n) });
-    tiles.append(
-      tile(
-        "all",
-        fmt(n),
-        w.t("lines.subject.tile.conversations", {
-          first: dateWords(dates[0], w),
-          last: dateWords(dates[dates.length - 1], w),
-          total: fmt(reportTotal)
-        })
-      ),
-      tile(
-        "ok",
-        of(count4("resolved")),
-        w.t(`lines.subject.tile.resolved${tiered ? ".tiered" : ""}`)
-      ),
-      tile(
-        "bad",
-        of(count4("missed")),
-        w.t(`lines.subject.tile.missed${tiered ? ".tiered" : ""}`)
-      ),
-      tile("ne", of(count4("undecided")), w.t("lines.subject.tile.undecided"))
-    );
-    block.append(tiles);
-    const unverified = count4("unverified");
-    const keptOut = rows.filter(
-      (r) => r.status === "nothing-applied" && r.keptOut === true
-    ).length;
-    const nothing = count4("nothing-applied") - keptOut;
-    if (unverified + nothing + keptOut > 0) {
-      const rest = [
-        ...unverified > 0 ? [
-          w.t("lines.subject.note.unverified", {
-            n: fmt(unverified),
-            total: fmt(n)
-          })
-        ] : [],
-        ...nothing > 0 ? [
-          w.t("lines.subject.note.nothing-applied", {
-            n: fmt(nothing),
-            total: fmt(n)
-          })
-        ] : [],
-        ...keptOut > 0 ? [
-          w.t("lines.subject.note.none-counted", {
-            n: fmt(keptOut),
-            total: fmt(n)
-          })
-        ] : []
-      ];
-      block.append(el7("p", "sh-note", rest.join(" ")));
-    }
-    block.append(
-      el7("h3", "sh-head", w.t("lines.subject.headline", { n: fmt(n) }))
-    );
-    block.append(
-      el7(
-        "p",
-        "sh-lede",
-        w.t(
-          history.tier === "operator" ? "lines.subject.explain" : "lines.subject.explain.per-share",
-          { n: fmt(n) }
-        )
-      )
-    );
-    block.append(timeline(rows, history, w));
-    block.append(table(rows, history, w));
-    const legend = el7("p", "sh-legend");
-    for (const [tone, key] of [
-      ["ok", "met"],
-      ["bad", "not-met"],
-      ["ne", "undecided"]
-    ]) {
-      const item = el7("span", "sh-key");
-      item.append(el7("i", `sq ${tone}`), w.t(`lines.subject.legend.${key}`));
-      legend.append(item);
-    }
-    legend.append(el7("span", "sh-key", w.t("lines.subject.legend.order")));
-    block.append(legend);
-    return block;
-  }
-  function timeline(rows, history, w) {
-    const section = el7("div", "sh-time");
-    section.append(el7("h3", "sh-head", w.t("lines.subject.timeline.title")));
-    const first = dayNumber2(rows[0].date);
-    const span2 = dayNumber2(rows[rows.length - 1].date) - first;
-    const at = (c) => span2 <= 0 ? 50 : (dayNumber2(c.date) - first) / span2 * 100;
-    const track = el7("div", "sh-track");
-    const byId = new Map(rows.map((r) => [r.id, r]));
-    const list2 = el7("ol", "sh-steps");
-    for (const c of rows) {
-      const dot = el7("i", `sh-dot ${c.outcome.tone}`);
-      dot.style.setProperty("--at", `${at(c).toFixed(2)}%`);
-      dot.dataset.conversation = c.id;
-      track.append(dot);
-      const entry = history.entries.get(c.id);
-      const step = el7("li", "", `${when(c, w)} \xB7 ${requestOf(entry, w)} \xB7 `);
-      step.append(el7("span", `pill ${c.outcome.tone}`, c.outcome.word));
-      list2.append(step);
-    }
-    for (const c of rows) {
-      const target = byId.get(history.entries.get(c.id)?.followUpOf ?? "");
-      if (target === void 0 || target.id === c.id || target.date > c.date)
-        continue;
-      const days = dayNumber2(c.date) - dayNumber2(target.date);
-      const link = el7("span", "sh-link");
-      link.dataset.followUp = c.id;
-      link.dataset.of = target.id;
-      link.style.setProperty("--from", `${at(target).toFixed(2)}%`);
-      link.style.setProperty("--to", `${at(c).toFixed(2)}%`);
-      link.append(
-        el7(
-          "em",
-          "",
-          days === 0 ? w.t("lines.subject.follow.same-day") : w.p("lines.subject.follow", days, { n: fmt(days) })
-        )
-      );
-      track.append(link);
-    }
-    section.append(
-      track,
-      list2,
-      el7("p", "sh-note", w.t("lines.subject.timeline.note"))
-    );
-    return section;
-  }
-  function table(rows, history, w) {
-    const section = el7("div", "sh-table");
-    section.append(el7("h3", "sh-head", w.t("lines.subject.table.title")));
-    const head2 = el7("div", "sh-row sh-thead");
-    for (const key of ["when", "request", "terms", "band", "halves", "outcome"])
-      head2.append(
-        el7(
-          "span",
-          "",
-          key === "terms" ? w.t("lines.subject.col.terms", {
-            n: fmt(Math.max(...rows.map((r) => r.terms.length)))
-          }) : w.t(`lines.subject.col.${key}`)
-        )
-      );
-    section.append(head2);
-    for (const c of rows) {
-      const entry = history.entries.get(c.id);
-      const summary = el7("span", "sh-row");
-      summary.append(
-        el7("span", "", when(c, w)),
-        el7("span", "", requestOf(entry, w)),
-        squares(c),
-        el7("span", "sh-band", bandOf(entry, w)),
-        el7("span", "", halvesOf(entry, w))
-      );
-      const outcome = el7("span", `pill ${c.outcome.tone}`, c.outcome.word);
-      summary.append(outcome);
-      const row2 = levelToggle(2, summary, () => card(c, w), {
-        className: "sh-conv"
-      });
-      row2.dataset.conversation = c.id;
-      section.append(row2);
-    }
-    return section;
-  }
-  function renderSubjectHistory(rows, history, reportTotal, w, tiered = false) {
-    const drawn = rows.filter((r) => history.entries.has(r.id)).sort(
-      (a, b) => a.date === b.date ? a.id < b.id ? -1 : 1 : a.date < b.date ? -1 : 1
-    );
-    if (drawn.length === 0) return void 0;
-    const section = el7("section", "sec sh");
-    section.dataset.section = "subject-history";
-    section.dataset.tier = history.tier;
-    section.append(el7("h2", "sh-title", w.t("lines.subject.title")));
-    if (history.grouped) {
-      const groups = /* @__PURE__ */ new Map();
-      for (const r of drawn) {
-        const handle = history.entries.get(r.id)?.handle;
-        if (handle === void 0) continue;
-        groups.set(handle, [...groups.get(handle) ?? [], r]);
-      }
-      const repeat = [...groups].filter(([, list2]) => list2.length >= 2);
-      section.append(
-        el7(
-          "p",
-          "sh-slice",
-          w.t(
-            history.tier === "operator" ? "lines.subject.slice.operator" : "lines.subject.slice.per-share"
-          )
-        )
-      );
-      if (repeat.length === 0)
-        section.append(el7("p", "sh-lede", w.t("lines.subject.none")));
-      repeat.sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1));
-      for (const [handle, list2] of repeat)
-        section.append(
-          customerBlock(handle, list2, history, reportTotal, w, tiered)
-        );
-    } else {
-      section.append(el7("p", "sh-slice", w.t("lines.subject.slice.shared")));
-      section.append(table(drawn, history, w));
-    }
-    section.append(
-      el7("p", "sh-gap", w.t(`lines.subject.gap${tiered ? ".tiered" : ""}`))
-    );
-    return section;
-  }
-  var SUBJECT_HISTORY_CSS = `
-.oi .sh{max-width:1080px;margin:16px auto;padding:22px 24px;background:#fff;border:1px solid var(--line);border-radius:var(--r)}
-.oi .sh-title{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:22px;margin:0 0 10px}
-.oi .sh-slice{background:var(--gold-l);border:1px solid #F0D7A8;border-radius:8px;padding:8px 12px;font-size:13px;margin:0 0 14px}
-.oi .sh-cust{margin:0 0 22px;padding:14px 0 0;border-top:1px solid var(--line)}
-.oi .sh-core{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--slate);margin:0 0 10px;overflow-wrap:anywhere}
-.oi .sh-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 12px}
-.oi .sh-tile{display:flex;flex-direction:column;gap:4px;background:var(--cream);border-radius:10px;padding:10px 14px}
-.oi .sh-tile b{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
-.oi .sh-tile span{font-size:12.5px;color:var(--slate)}
-.oi .sh-tile.ok b{color:var(--ok)}.oi .sh-tile.bad b{color:var(--bad)}
-.oi .sh-head{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:18px;margin:16px 0 8px}
-.oi .sh-lede,.oi .sh-note,.oi .sh-gap{font-size:13px;color:var(--slate);margin:6px 0}
-.oi .sh-track{position:relative;height:34px;margin:8px 12px 4px;border-bottom:2px solid var(--line)}
-.oi .sh-dot{position:absolute;bottom:-7px;left:var(--at);width:12px;height:12px;margin-left:-6px;border-radius:50%;border:2px solid var(--slate);background:#fff}
-.oi .sh-dot.ok{border-color:var(--ok)}.oi .sh-dot.bad{border-color:var(--bad)}
-.oi .sh-link{position:absolute;bottom:2px;left:var(--from);width:calc(var(--to) - var(--from));border-top:2px dashed var(--bad);text-align:center}
-.oi .sh-link em{position:relative;top:-20px;font-size:11px;font-style:normal;color:var(--slate);white-space:nowrap}
-.oi .sh-steps{margin:10px 0 0;padding-left:18px;font-size:13px}
-.oi .sh-row{display:grid;grid-template-columns:minmax(110px,1fr) minmax(110px,1.4fr) minmax(130px,2fr) minmax(70px,.8fr) minmax(60px,.7fr) minmax(80px,.8fr);gap:8px;align-items:center;font-size:13px}
-.oi .sh-thead{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--slate);border-bottom:2px solid var(--ink);padding:6px 0}
-.oi .sh-conv{border-bottom:1px solid var(--line)}
-.oi .sh-conv>summary{padding:8px 0;cursor:pointer;list-style:none}
-.oi .sh-sq{display:inline-flex;gap:3px;flex-wrap:wrap}
-.oi .sq{display:inline-block;width:14px;height:14px;border:1px solid var(--slate);border-radius:3px;background:#fff}
-.oi .sq.ok{background:var(--ok-l);border-color:var(--ok)}.oi .sq.bad{background:var(--bad-l);border-color:var(--bad)}.oi .sq.ne,.oi .sq.na{background:#ECEAE4}
-.oi .sh-band{font-family:ui-monospace,Menlo,monospace}
-.oi .sh-card{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:4px 0 10px;padding:12px 14px;background:var(--cream);border:1px solid var(--line);border-radius:8px;font-size:13px}
-.oi .sh-h{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--slate);margin:0 0 6px}
-.oi .sh-term{font-weight:600;margin:0}.oi .sh-sub{margin:0 0 6px;color:var(--slate)}
-.oi .sh-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--slate);margin:10px 0 0}
-.oi .sh-key{display:inline-flex;gap:6px;align-items:center}
-@media (max-width:640px){.oi .sh{padding:16px}.oi .sh-row{grid-template-columns:1fr 1fr}.oi .sh-thead{display:none}}
-`;
-
-  // src/outcome-report-styles.ts
-  var OUTCOME_REPORT_CSS = `
-.oi{${OUTCOME_FRAME_VARS}
-  font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:var(--ink);background:#EEF0F3;display:block}
-.oi *{box-sizing:border-box}
-.oi h1,.oi h2,.oi h3{font-family:Georgia,"Iowan Old Style",Cambria,serif;color:var(--navy);margin:0}
-.oi a{color:var(--navy)}
-.oi .sheet{background:#fff;max-width:1080px;margin:26px auto;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.06);position:relative;overflow:hidden}
-.oi .sheet .pad{padding:64px 72px 56px}
-.oi .ih-row{display:flex;justify-content:space-between;align-items:flex-start;gap:40px;margin-bottom:48px}
-.oi .ih-title{text-align:right}
-.oi .ih-title .inv-title{font-size:28px}
-.oi [data-section="title"] .ih-row{margin-bottom:24px}
-.oi [data-section="title"] .ih-title{text-align:left}
-.oi .inv-title{font-family:Georgia,serif;font-size:30px;color:var(--navy);margin:0}
-.oi .inv-sub{color:var(--slate);font-size:14px;margin-top:4px}
-.oi .party .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);margin-bottom:6px;font-weight:700;color:var(--navy)}
-.oi .party .v{font-weight:600;color:var(--navy);font-size:16px}
-.oi .party .d{font-size:14px;color:var(--slate);line-height:1.7;margin-top:4px}
-.oi .meta{width:320px;flex:none;font-size:14px}
-.oi .meta div{display:grid;grid-template-columns:130px 1fr}
-.oi .meta span:first-child{color:var(--slate)}
-.oi .meta span:last-child{text-align:right;overflow-wrap:break-word;min-width:0}
-.oi .meta code{font-size:12.5px}
-.oi table.lines{width:100%;border-collapse:collapse;margin-top:40px;font-size:14.5px}
-.oi table.lines th{text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:2px solid var(--navy);padding:8px 10px}
-.oi table.lines td{border-bottom:1px solid var(--line);padding:16px 10px;vertical-align:top}
-.oi table.lines td.n,.oi table.lines th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.oi table.lines td.n{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:24px;font-weight:700;line-height:1.1;color:var(--navy)}
-.oi table.lines .desc b{color:var(--navy)}
-.oi table.lines .desc small{display:block;color:var(--slate);font-size:12.5px}
-.oi table.lines .src{font-size:11.5px;color:var(--slate);white-space:normal}
-.oi .notes{font-size:13px;color:var(--slate);margin-top:44px;max-width:640px}
-.oi .notes p{margin:0 0 8px;font-size:14px;color:var(--ink)}
-.oi .notes .nh{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);margin-bottom:6px}
-.oi .tamper-note{margin-top:24px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#FAF8F4;font-size:13.5px;color:var(--slate)}
-.oi .sec{background:#fff;max-width:1080px;margin:0 auto 22px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.06);padding:30px 42px}
-.oi .sec h2{font-size:22px}
-.oi .sec .lede{color:var(--slate);margin:6px 0 16px}
-.oi .cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
-.oi .day{border:1px solid var(--line);border-radius:10px;padding:8px 9px;min-height:84px;background:#fff;position:relative}
-.oi .day .dn{font-size:12px;color:var(--slate)}
-.oi .day[data-linked]{cursor:pointer}
-.oi .day .day-link{color:inherit;text-decoration:none}
-.oi .day[data-linked] .day-link::after{content:"";position:absolute;inset:0;border-radius:10px}
-.oi .day[data-linked]:hover{border-color:var(--gold)}
-.oi .day[data-linked] .day-link:focus-visible{outline:none}
-.oi .day[data-linked]:focus-within{outline:2px solid var(--navy);outline-offset:1px}
-.oi .day-list{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
-.oi .day-list h3{font-size:15px;margin:0 0 4px}
-.oi .day-list ul{margin:4px 0 0;padding-left:18px}
-.oi .day .v{font-weight:700;font-size:17px;color:var(--navy);font-variant-numeric:tabular-nums}
-.oi .day .v small{font-weight:400;color:var(--slate);font-size:12px}
-.oi .day .amt{font-size:11px;color:var(--slate);font-variant-numeric:tabular-nums}
-.oi .mini{height:6px;border-radius:99px;background:var(--bad-l);overflow:hidden;margin-top:6px}
-.oi .mini i{display:block;height:100%;background:var(--ok)}
-.oi .day .sealed{font-size:11px;color:var(--slate);margin-top:6px}
-.oi .day .src-says{display:inline-block;font-size:10.5px;font-weight:700;color:var(--navy);background:var(--gold-l);border:1px solid var(--gold);border-radius:999px;padding:0 6px;margin-top:2px}
-.oi .day .tz{font-size:11px;color:var(--bad);margin-top:2px}
-.oi p.date-note{margin:0}
-.oi .flag{position:absolute;top:7px;right:8px;font-size:11px;color:var(--gold)}
-.oi .flag:before{content:"";display:inline-block;width:6px;height:6px;margin-right:5px;background:var(--gold);transform:rotate(45deg);vertical-align:1px}
-.oi .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--slate);margin-top:12px}
-.oi .legend span i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.oi .hc-top{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px}
-.oi .hc-top div{padding:12px 14px;border-right:1px solid var(--line)}
-.oi .hc-top div:last-child{border-right:0}
-.oi .hc-top b{display:block;font-size:22px;color:var(--navy);font-variant-numeric:tabular-nums}
-.oi .hc-top span{font-size:12.5px;color:var(--slate)}
-.oi table.hct{width:100%;border-collapse:collapse;font-size:14px}
-.oi table.hct th{text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:2px solid var(--navy);padding:7px 10px}
-.oi table.hct td{padding:9px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
-.oi table.hct .n{text-align:right}
-.oi .track{height:14px;background:var(--bad-l);border-radius:99px;overflow:hidden}
-.oi .track i{display:block;height:100%;background:var(--ok);border-radius:99px}
-.oi h3{font-size:19px;margin:26px 0 12px}
-.oi .pack{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px}
-.oi .pk{padding:10px 14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
-.oi .pk:nth-child(3n){border-right:0}
-.oi .pk .k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate)}
-.oi .pk .v{color:var(--navy);font-weight:600;font-size:14px}
-.oi .outcome{border:2px solid var(--navy);border-radius:var(--r);padding:18px 20px;margin-bottom:14px;display:flex;gap:16px;align-items:center}
-.oi .outcome .t{font-size:13px;color:var(--slate);text-transform:uppercase;letter-spacing:.06em}
-.oi .outcome .v{font-family:Georgia,Cambria,serif;font-size:22px;color:var(--navy)}
-.oi .checks{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.oi .check{border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;background:#fff}
-.oi .check .ic{width:34px;height:34px;border-radius:10px;background:var(--gold-l);color:var(--navy);display:grid;place-items:center;margin-bottom:8px}
-.oi .outcome .oic{width:40px;height:40px;flex:none;border-radius:10px;background:var(--gold-l);color:var(--navy);display:grid;place-items:center}
-.oi svg{display:block}
-.oi .check .q{font-weight:700;color:var(--navy);font-size:17px}
-.oi .check .d{color:var(--slate);font-size:14px;margin-top:4px}
-.oi ul.subs{list-style:none;padding:0;margin:10px 0 0;border-top:1px solid var(--line)}
-.oi ul.subs li{padding:6px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
-.oi ul.subs li b{display:block;color:var(--navy);font-size:13px}
-.oi ul.subs li b:before{content:"";display:inline-block;width:5px;height:5px;margin-right:6px;border:1.5px solid var(--gold);border-radius:50%;vertical-align:2px}
-.oi ul.subs li span{color:var(--slate)}
-.oi .rule{margin-top:14px;font-size:14px;color:var(--slate)}
-.oi .rule b{color:var(--ink)}
-.oi .ran{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.oi .ran .it{background:var(--cream);border-radius:12px;padding:12px 14px}
-.oi .ran .k{font-size:13px;color:var(--slate)}
-.oi .ran .v{font-weight:600;color:var(--navy);word-break:break-word}
-.oi .ran .v code{font-size:13px}
-.oi .lock{margin-top:12px;font-size:14px;color:var(--slate)}
-.oi .tech{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;margin-top:12px;font-size:13px}
-.oi .tech .k{color:var(--slate)}
-.oi .tech .v{font-family:ui-monospace,Menlo,monospace;word-break:break-all;min-width:0}
-.oi .note{font-size:13px;color:var(--slate);margin-top:12px}
-.oi.oi-vp{padding:0 0 26px}
-.oi.oi-vp .sec{margin-bottom:0}
-.oi.oi-vp h4{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);margin:22px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
-.oi.oi-vp h2 + dl{margin-top:14px}
-.oi.oi-vp dl{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;margin:0;font-size:13px}
-.oi.oi-vp dt{color:var(--slate)}
-.oi.oi-vp dd{margin:0;font-family:ui-monospace,Menlo,monospace;word-break:break-all;color:var(--navy)}
-.oi.oi-vp p{font-size:14px;margin:6px 0}
-.oi.oi-vp ul,.oi.oi-vp ol{margin:6px 0;padding-left:22px;font-size:14px}
-.oi.oi-vp li{padding:2px 0}
-.oi.oi-vp ol li strong{color:var(--navy)}
-.oi.oi-vp [data-check-status="pass"] span,.oi.oi-vp [data-check-status="passed"] span{color:var(--ok)}
-.oi.oi-vp details{margin-top:8px;font-size:13px}
-.oi.oi-vp summary{cursor:pointer;color:var(--navy);font-weight:600}
-.oi.oi-vp details ul{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all;max-height:420px;overflow:auto}
-.oi.oi-vp .seal-checkpointed{color:var(--ok)}
-.oi.oi-vp .seal-uncheckpointed,.oi.oi-vp .seal-membership_invalid{color:var(--bad)}
-.oi.oi-vp > .sec > p:last-child{margin-top:18px;padding:12px 14px;border-radius:10px;background:var(--cream);color:var(--slate)}
-.oi .pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap;text-align:center}
-.oi .pill.ok{background:var(--ok-l);color:var(--ok)}
-.oi .pill.bad{background:var(--bad-l);color:var(--bad)}
-.oi .pill.na{background:#EEF0F3;color:var(--slate);border:1px dashed #BFC4CC}
-.oi .pill.ne{background:var(--gold-l);color:#8A5A12}
-.oi .tscroll{overflow-x:auto}
-.oi table.crit{width:100%;border-collapse:collapse;margin:0;font-size:12.5px}
-.oi table.lines table.crit th,.oi table.crit th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:1px solid var(--navy);padding:5px 8px}
-.oi table.lines table.crit td,.oi table.crit td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
-.oi table.crit td.cn{width:30%}
-.oi table.crit td.cn b{display:block;color:var(--navy);font-size:13px}
-.oi table.crit td.cn small{display:block;color:var(--slate);font-size:11.5px}
-.oi small.wsrc{display:block;font-style:italic;color:var(--slate);font-size:11px;margin-top:2px}
-.oi .pnote{max-width:1080px;margin:26px auto 0;box-sizing:border-box;background:var(--gold-l);border:1px solid var(--gold);border-left:6px solid var(--gold);border-radius:6px;padding:18px 26px}
-.oi .pnote .pn-k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);font-weight:700}
-.oi .pnote .pn-t{font-size:20px;color:var(--navy);margin:4px 0 8px}
-.oi .pnote .pn-l{margin:0;padding-left:20px;font-size:14.5px;line-height:1.55}
-.oi .pnote .pn-l li{margin:4px 0}
-.oi .pnote .pn-src{font-size:12px;color:var(--slate);margin:10px 0 0;font-style:italic}
-.oi span.edited{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;background:var(--gold-l);border:1px solid var(--gold);color:var(--navy);font-size:10.5px;font-weight:700;letter-spacing:.03em;vertical-align:1px;white-space:nowrap}
-.oi p[data-wording-note]{font-size:12.5px;color:var(--slate);margin:10px 0}
-.oi table.crit td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.oi table.crit td.rat code{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--slate);word-break:break-word;white-space:normal}
-.oi ul.why{margin:0;padding-left:20px}
-.oi ul.why li{padding:2px 0}
-.oi dl.chk{display:grid;grid-template-columns:190px 1fr;gap:4px 12px;margin:0;font-size:12px}
-.oi dl.chk dt{color:var(--slate)}
-.oi dl.chk dd{margin:0;font-family:ui-monospace,Menlo,monospace;word-break:break-all;color:var(--navy)}
-.oi ol.turns{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px;max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px;background:#FAF8F4}
-.oi li.turn{border-radius:10px;padding:6px 10px;max-width:88%;background:#fff;border:1px solid var(--line)}
-.oi li.turn.user{justify-self:end;background:var(--person-l);border-color:transparent}
-.oi li.turn.assistant{justify-self:start}
-.oi li.turn.tool{justify-self:center;max-width:96%;border-style:dashed}
-.oi li.turn .who{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate)}
-.oi li.turn .say{white-space:pre-wrap;word-break:break-word}
-.oi li.turn pre{margin:4px 0 0;font-family:ui-monospace,Menlo,monospace;font-size:11px;white-space:pre-wrap;word-break:break-all;max-height:160px;overflow:auto;color:var(--slate)}
-.oi li.turn pre.call{color:var(--navy);background:var(--gold-l);padding:3px 6px;border-radius:6px}
-.oi p.verdict-line{font-size:14.5px;color:var(--ink);margin:12px 0 4px;font-weight:600}
-.oi table.lines .desc small{margin-top:2px}
-.oi p.na-note{margin:0}
-.oi table.rules{width:100%;border-collapse:collapse;font-size:14px}
-.oi table.rules th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:2px solid var(--navy);padding:7px 10px}
-.oi table.rules th.n{text-align:right}
-.oi table.rules td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
-.oi table.rules td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;width:110px}
-.oi table.rules td.n.ok{color:var(--ok);font-weight:600}
-.oi table.rules td.n.bad{color:var(--bad);font-weight:700}
-.oi table.rules td.nr{text-align:right;color:var(--slate);font-style:italic}
-.oi table.rules tr.grp td{font-family:Georgia,Cambria,serif;color:var(--navy);font-size:16px;padding-top:18px;border-bottom:1px solid var(--navy)}
-.oi table.rules td.cn b{display:block;color:var(--navy)}
-.oi table.rules td.cn small{display:block;color:var(--slate);font-size:12px;max-width:620px}
-.oi .sec.rp{padding:18px 26px}
-.oi .rp-s{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
-.oi .rp-s h3{font-size:17px;margin:0 0 8px}
-.oi .rp .tamper-note{margin-top:18px}
-.oi table.crit td.mono{font-family:ui-monospace,Menlo,monospace;font-size:11px;word-break:break-all;color:var(--navy)}
-.oi table.crit td.rat .sealed{font-size:12.5px;color:var(--ink)}
-@media (max-width:820px){
-  .oi .ih-row{flex-direction:column;gap:16px}
-  .oi .ih-row .party:empty{display:none}
-  .oi .ih-title{text-align:left}
-  .oi .meta{width:100%}
-  .oi .meta div{grid-template-columns:auto minmax(0,1fr);column-gap:12px}
-  .oi .sheet .pad,.oi .sec{padding:22px}
-  .oi .hc-top{grid-template-columns:1fr 1fr}
-}
-@media (max-width:760px){
-  .oi .checks,.oi .ran{grid-template-columns:1fr}
-  .oi .cal{grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:4px}
-  .oi .day{min-height:64px;padding:6px 4px;min-width:0}
-  .oi .day .dn{font-size:11px}
-  .oi .day .v{font-size:14px}
-  .oi .tech,.oi.oi-vp dl,.oi dl.chk{grid-template-columns:1fr}
-}
-@media print{
-  .oi{background:#fff}
-  .oi .sheet,.oi .sec{box-shadow:none;margin:0 0 12px}
-}
-` + levelCss("oi") + legendCss("oi") + frontCss(".oi") + scrollCss(".oi") + caseTilesCss(".oi") + SUBJECT_HISTORY_CSS + // The page layout (one left edge, bordered cards 16px apart): last, so
-  // it wins over the card's older rules above. The page colour is the
-  // shell's (emitter-shell.html), so the frame itself stays transparent.
-  `
-.oi{background:transparent;display:flow-root;--inset:var(--aac-report-box,18px)}
-.oi .sheet{margin:16px auto;border:1px solid var(--line);border-radius:var(--r);box-shadow:none}
-.oi .sheet .pad{padding:40px var(--inset)}
-.oi .sec{margin:0 auto 16px;padding:32px var(--inset);border:1px solid var(--line);border-radius:var(--r);box-shadow:none}
-.oi .sec.rp{padding:0}.oi .sec.rp>details.lv2{border:0;background:transparent;margin:0}.oi .sec.rp>details.lv2>summary{padding:16px var(--inset)}.oi .sec.rp>details.lv2>summary~*{margin:0 var(--inset) var(--inset)}
-.oi .pnote{margin:0 auto 16px;padding:24px calc(var(--inset) - 5px);border-radius:var(--r)}
-@media (min-width:821px){.oi table.rules th{white-space:nowrap}}
-.oi table.rules tr.grp td{font-family:inherit;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--slate);padding-top:22px;border-bottom:1px solid var(--line)}
-@media (max-width:820px){.oi .sheet .pad,.oi .sec:not(.rp){padding:24px var(--inset)}}
-.oi table.rules tr.tier td{padding-top:28px;border-bottom:2px solid var(--navy)}
-.oi table.rules tr.tier b{display:block;font-family:Georgia,Cambria,serif;font-size:19px;color:var(--navy)}
-.oi table.rules tr.tier small{display:block;color:var(--slate);font-size:12.5px;margin-top:3px}
-.oi .rtier{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;margin-top:3px;background:var(--cream);color:var(--slate)}
-.oi .rtier[data-requirement-tier="must_have"]{background:#E6EEF6;color:#2B5A85}
-.oi .rtier[data-requirement-tier="informational"]{background:#FBEFD9;color:#8A5A00}
-.oi .tier-note{margin:0 0 12px;font-size:13px;color:var(--slate)}
-` + // The case-set look (capsule-viewer#963): last, so it wins over every rule above.
-  caseSetFrontCss() + caseSetOutcomeCss();
-  function caseSetOutcomeCss() {
-    const B2 = REPORT_SCOPE;
-    const S = REPORT_ROOT;
-    return `
-${S} .oi .sheet{margin: 0 0 var(--rpt-gap);}
-${S} .oi .sheet .pad{padding: var(--rpt-pad);}
-${S} .oi .case-tiles{gap: 12px; margin-bottom: 28px;}
-${S} .oi .case-tile b,${S} .oi .case-tile .n{font-family: var(--rpt-font); font-weight: 700; letter-spacing: -0.02em;}
-${S} .oi .inv-title{font-size: var(--rpt-fs-xl); font-weight: 700;}
-${S} .oi .ih-row{margin-bottom: 28px;}
-${S} .oi .party .k,${S} .oi .notes .nh{font-size: var(--rpt-fs-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rpt-muted);}
-${S} .oi .party .d{color: var(--rpt-ink-2); font-size: var(--rpt-fs-sm); line-height: 1.6;}
-${S} .oi .meta{font-size: var(--rpt-fs-sm);}
-${S} .oi .meta div{padding: 4px 0; border-bottom: 1px solid var(--rpt-line);}
-${S} .oi .meta span:first-child{color: var(--rpt-muted);}
-${S} .oi table.lines{margin-top: 12px; font-size: var(--rpt-fs-sm);}
-${S} .oi table.lines td{padding: 14px 10px; border-bottom: 1px solid var(--rpt-line);}
-${S} .oi table.lines .desc b{font-size: var(--rpt-fs-base); color: var(--rpt-ink);}
-${S} .oi table.lines .desc small{color: var(--rpt-muted); font-size: var(--rpt-fs-xs);}
-${S} .oi table.lines td.n{font-family: var(--rpt-font); font-size: 22px;}
-${S} .oi .sec{margin: 0 0 var(--rpt-gap); padding: var(--rpt-pad);}
-${S} .oi .sec.rp{padding: 0;}
-${S} .oi .pnote{margin: 0 0 var(--rpt-gap); padding: 22px var(--rpt-pad); border: 1px solid var(--rpt-note-line); border-left: 4px solid var(--rpt-accent); border-radius: var(--rpt-radius-card); background: var(--rpt-note-bg);}
-${S} .oi table.rules tr.tier b{font-family: var(--rpt-font); font-size: var(--rpt-fs-md); font-weight: 700;}
-${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
-`;
-  }
-
   // src/viewer-build.ts
   var COMMIT_SHA = /^[0-9a-f]{40}$/u;
   function commitPrefix(value) {
@@ -28881,7 +28324,7 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("03b99571da71ba88011d112cea37274007247159");
+    return commitPrefix("6bc4abdf71e30ab0c53163d37303492347ebed41");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -29778,7 +29221,24 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "front.trust.close.not-checked": "This page did not check the records. A check (see Check it yourself) shows whether this report's sealed results are unchanged and signed by the keys named in it. It does not show that the judgement was right, that items outside its scope were met, or who owns each key.",
       "front.trust.close.failed": "The records failed the check on this page, so this report's results may have been changed since they were sealed.",
       "front.trust.close.shared-tail": "This copy leaves out names, payees and contact.",
-      "front.trust.close.partial": "This page could not finish its check of the records, so it does not show them as unchanged or signed. Check it yourself shows how to run the checks and see which one did not finish. Even a full pass would not show that the judgement was right, that items outside its scope were met, or who owns each key."
+      "front.trust.close.partial": "This page could not finish its check of the records, so it does not show them as unchanged or signed. Check it yourself shows how to run the checks and see which one did not finish. Even a full pass would not show that the judgement was right, that items outside its scope were met, or who owns each key.",
+      "viewset.legend": "View",
+      "viewset.all": "All rules",
+      "viewset.day": "By day / week",
+      "viewset.contact": "By contact",
+      "viewset.obligation": "By rule",
+      "viewset.day.day": "Day",
+      "viewset.day.week": "Week",
+      "viewset.day.none": "Days not recorded: this report came with no day calendar, so its conversations are not dated.",
+      "viewset.day.undated.none": "Not dated",
+      "viewset.day.undated": "Not in the day calendar",
+      "viewset.week.partial": "through {date}, period open",
+      "viewset.contact.group": "Contact {contact}",
+      "viewset.contact.unknown": "No contact recorded",
+      "viewset.contact.none": "No contact is recorded for these conversations.",
+      "viewset.contact.ungrouped": "This copy withholds contacts, so its conversations are not grouped by contact.",
+      "viewset.contact.withheld": "Contact withheld in this copy",
+      "viewset.obligation.pick": "Rule"
     }
   };
 
@@ -29903,7 +29363,6 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "groups.od.wording.withheld": "This copy withholds the judge's reports, so it cannot show the rule's wording the judge was given.",
       "groups.exceptions.h": "Where requirements were Not met",
       "groups.exceptions.sep": ": not met in ",
-      "groups.session.ref": "{session}: its full card is shown once, under another requirement. Go to it.",
       "groups.q.h": "Quality of judged results",
       "groups.q.none": "No quality protocol declared in this pack.",
       "groups.q.protocol": "Protocol ",
@@ -30515,7 +29974,24 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "groups.eu.dm.not_evaluable": "\u2013{n}",
       "groups.eu.dm.out_of_scope": "\u25CB{n}",
       "groups.eu.day.undecided": "Could not be decided in any of this day's sessions:",
-      "groups.eu.week": "Blind check: none sealed. This Result carries no adjudication by week."
+      "groups.eu.week": "Blind check: none sealed. This Result carries no adjudication by week.",
+      "viewset.legend": "View",
+      "viewset.all": "All obligations",
+      "viewset.day": "By day / week",
+      "viewset.contact": "By contact",
+      "viewset.obligation": "By obligation",
+      "viewset.day.day": "Day",
+      "viewset.day.week": "Week",
+      "viewset.day.none": "Days not recorded: this report came with no day calendar, so its conversations are not dated.",
+      "viewset.day.undated.none": "Not dated",
+      "viewset.day.undated": "Not in the day calendar",
+      "viewset.week.partial": "through {date}, period open",
+      "viewset.contact.group": "Contact {contact}",
+      "viewset.contact.unknown": "No contact recorded",
+      "viewset.contact.none": "No contact is recorded for these conversations.",
+      "viewset.contact.ungrouped": "This copy withholds contacts, so its conversations are not grouped by contact.",
+      "viewset.contact.withheld": "Contact withheld in this copy",
+      "viewset.obligation.pick": "Obligation"
     }
   };
 
@@ -31062,7 +30538,24 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "front.trust.close.not-checked": "This page did not check the records. A check (see Check it yourself) shows whether this report's sealed results are unchanged and signed by the keys named in it. It does not show that the judgement was right, that items outside its scope were met, or who owns each key.",
       "front.trust.close.failed": "The records failed the check on this page, so this report's results may have been changed since they were sealed.",
       "front.trust.close.shared-tail": "This copy leaves out names, payees and contact.",
-      "front.trust.close.partial": "This page could not finish its check of the records, so it does not show them as unchanged or signed. Check it yourself shows how to run the checks and see which one did not finish. Even a full pass would not show that the judgement was right, that items outside its scope were met, or who owns each key."
+      "front.trust.close.partial": "This page could not finish its check of the records, so it does not show them as unchanged or signed. Check it yourself shows how to run the checks and see which one did not finish. Even a full pass would not show that the judgement was right, that items outside its scope were met, or who owns each key.",
+      "viewset.legend": "View",
+      "viewset.all": "All requirements",
+      "viewset.day": "By day / week",
+      "viewset.contact": "By contact",
+      "viewset.obligation": "By requirement",
+      "viewset.day.day": "Day",
+      "viewset.day.week": "Week",
+      "viewset.day.none": "Days not recorded: this report came with no day calendar, so its conversations are not dated.",
+      "viewset.day.undated.none": "Not dated",
+      "viewset.day.undated": "Not in the day calendar",
+      "viewset.week.partial": "through {date}, period open",
+      "viewset.contact.group": "Contact {contact}",
+      "viewset.contact.unknown": "No contact recorded",
+      "viewset.contact.none": "No contact is recorded for these conversations.",
+      "viewset.contact.ungrouped": "This copy withholds contacts, so its conversations are not grouped by contact.",
+      "viewset.contact.withheld": "Contact withheld in this copy",
+      "viewset.obligation.pick": "Requirement"
     }
   };
 
@@ -31799,6 +31292,17 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
     "evidence.label.interpretation",
     "evidence.no-evidence.one",
     "evidence.no-evidence.other",
+    // The views (capsule-viewer#801): what a view says it does not sort by
+    // states what the page was given, so none is a pack's to reword.
+    "viewset.day.none",
+    "viewset.day.undated",
+    "viewset.day.undated.none",
+    "viewset.week.partial",
+    "viewset.contact.group",
+    "viewset.contact.unknown",
+    "viewset.contact.none",
+    "viewset.contact.ungrouped",
+    "viewset.contact.withheld",
     // Charts (chart-view.ts): every word a chart draws states what the
     // checked data is (its count, window, units and labels), so none is a
     // pack's to reword.
@@ -32020,7 +31524,6 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
     "groups.q.none",
     "groups.exceptions.h",
     "groups.exceptions.sep",
-    "groups.session.ref",
     "groups.q.unspecified",
     "groups.q.tail",
     "groups.ran.contract.differs",
@@ -32241,9 +31744,9 @@ ${key}`);
     return problems.map((p) => `${pack.id}: ${p}`);
   }
   var DEFAULT_PACK_SHA256 = Object.freeze({
-    lines: "14ee72eaaab9c34e2f97eb569535541674739e8c73ea4b9a88f22e2234475914",
-    groups: "0384693862839c874cd7fe8ec3434c024cdd9c7a7cfea8a303a8fedcf0c1c0e6",
-    generic: "98a104502f469b64850046415b11a26b71e6de7900be0d345ca32af11ffe87bb"
+    lines: "e4b7dbdb84bc17e48a611253833d9baa5cabb370b8bc55792281ba4eaaa63b10",
+    groups: "8cfdab9e9b868c4022e0b5dadedc707d56a9923eb51bd159fb9636206da1d38d",
+    generic: "1405c3a13389cf09fffc698875c941ef64992099cf93ea1c034c243354e087f3"
   });
   function fill(key, text3, vars) {
     return text3.replace(PLACEHOLDER, (whole, name) => {
@@ -32507,23 +32010,23 @@ ${key}`);
       unnamed
     };
   }
-  var fmt2 = (n) => n.toLocaleString();
+  var fmt = (n) => n.toLocaleString();
   var quoted = (value) => JSON.stringify(value.length > 120 ? `${value.slice(0, 120)}\u2026` : value);
   var HEX_DIGEST2 = /^[0-9a-f]+$/iu;
   var short = (digest2) => HEX_DIGEST2.test(digest2) ? digest2.length > 12 ? `${digest2.slice(0, 12)}\u2026` : digest2 : quoted(digest2);
-  function judgedByMock(tally2) {
-    return tally2.pins.some(
+  function judgedByMock(tally3) {
+    return tally3.pins.some(
       (pin2) => pin2.model !== void 0 && /\bmock\b/i.test(pin2.model)
     );
   }
-  function judgeLine(tally2, w = DEFAULT_WORDS.lines, claims, population2 = "all") {
+  function judgeLine(tally3, w = DEFAULT_WORDS.lines, claims, population2 = "all") {
     const label = w.t("prov.judge.label");
     const t = (field, text3) => claims === void 0 || w.marked !== true ? text3 : claimsDerived(w, `judge@${population2}:${field}`, claims, text3);
     const of = (field, n) => w.t("prov.of", {
-      count: t(field, fmt2(n)),
-      total: t("cited", fmt2(tally2.cited))
+      count: t(field, fmt(n)),
+      total: t("cited", fmt(tally3.cited))
     });
-    if (tally2.cited === 0)
+    if (tally3.cited === 0)
       return {
         key: "judge",
         label,
@@ -32532,7 +32035,7 @@ ${key}`);
         state: "not-stated"
       };
     const parts2 = [];
-    for (const [i, pin2] of tally2.pins.entries()) {
+    for (const [i, pin2] of tally3.pins.entries()) {
       const model = (pin2.model === void 0 ? void 0 : t(`pin.${i}.model`, pin2.model)) ?? w.t(
         pin2.modelNotShown === "does_not_recompute" ? "prov.judge.model.does-not-recompute" : pin2.modelNotShown === "differs" ? "prov.judge.model.differs" : pin2.modelNotShown === "partly_stated" ? "prov.judge.model.partly-stated" : "prov.judge.model.not-stated"
       );
@@ -32542,35 +32045,35 @@ ${key}`);
           pin: t(`pin.${i}.digest`, short(pin2.digest)),
           of: of(`pin.${i}.count`, pin2.count)
         }) + (pin2.producerStated === void 0 ? "" : ` ${w.t("prov.judge.producer-stated", {
-          n: t(`pin.${i}.producerStated`, fmt2(pin2.producerStated))
+          n: t(`pin.${i}.producerStated`, fmt(pin2.producerStated))
         })}`)
       );
     }
-    if (tally2.withheld > 0)
+    if (tally3.withheld > 0)
       parts2.push(
         w.t(
-          tally2.withheld === tally2.cited ? "prov.judge.all-withheld" : "prov.judge.some-withheld",
-          { of: of("withheld", tally2.withheld) }
+          tally3.withheld === tally3.cited ? "prov.judge.all-withheld" : "prov.judge.some-withheld",
+          { of: of("withheld", tally3.withheld) }
         )
       );
-    if (tally2.notCarried > 0)
+    if (tally3.notCarried > 0)
       parts2.push(
-        w.t("prov.judge.not-carried", { of: of("notCarried", tally2.notCarried) })
+        w.t("prov.judge.not-carried", { of: of("notCarried", tally3.notCarried) })
       );
-    if (tally2.unread > 0)
-      parts2.push(w.t("prov.judge.unread", { of: of("unread", tally2.unread) }));
-    const recomputed = tally2.checkers.reduce((n, c) => n + c.count, 0) + tally2.recomputedUnnamed;
+    if (tally3.unread > 0)
+      parts2.push(w.t("prov.judge.unread", { of: of("unread", tally3.unread) }));
+    const recomputed = tally3.checkers.reduce((n, c) => n + c.count, 0) + tally3.recomputedUnnamed;
     if (recomputed > 0) {
-      const by = tally2.checkers.map(
+      const by = tally3.checkers.map(
         (c, i) => w.t("prov.judge.checker", {
           checker: t(`checker.${i}.ref`, quoted(c.ref)),
-          count: t(`checker.${i}.count`, fmt2(c.count))
+          count: t(`checker.${i}.count`, fmt(c.count))
         })
       );
-      if (tally2.recomputedUnnamed > 0)
+      if (tally3.recomputedUnnamed > 0)
         by.push(
           w.t("prov.judge.checker-not-stated", {
-            count: t("recomputedUnnamed", fmt2(tally2.recomputedUnnamed))
+            count: t("recomputedUnnamed", fmt(tally3.recomputedUnnamed))
           })
         );
       parts2.push(
@@ -32580,10 +32083,10 @@ ${key}`);
         })
       );
     }
-    if (tally2.unnamed > 0)
-      parts2.push(w.t("prov.judge.unnamed", { of: of("unnamed", tally2.unnamed) }));
-    const judged = tally2.pins.length;
-    const state = tally2.withheld === tally2.cited ? "withheld" : judged > 1 || judged === 1 && (tally2.withheld > 0 || tally2.notCarried > 0 || tally2.unread > 0 || tally2.unnamed > 0) ? "mixed" : judged === 1 ? "stated" : "not-stated";
+    if (tally3.unnamed > 0)
+      parts2.push(w.t("prov.judge.unnamed", { of: of("unnamed", tally3.unnamed) }));
+    const judged = tally3.pins.length;
+    const state = tally3.withheld === tally3.cited ? "withheld" : judged > 1 || judged === 1 && (tally3.withheld > 0 || tally3.notCarried > 0 || tally3.unread > 0 || tally3.unnamed > 0) ? "mixed" : judged === 1 ? "stated" : "not-stated";
     if (parts2.length === 0) parts2.push(w.t("prov.judge.nothing"));
     return {
       key: "judge",
@@ -32594,7 +32097,7 @@ ${key}`);
       // A mock judge is said once, by the L0 mark (report-front.ts,
       // decision D5 (b)); the brief leaves the judge out rather than say it
       // again. The judge's full line stays in the opened block.
-      brief: judgedByMock(tally2) ? "" : w.t(
+      brief: judgedByMock(tally3) ? "" : w.t(
         state === "mixed" && judged === 1 ? "prov.brief.judge.partial" : `prov.brief.judge.${state}`
       ),
       state
@@ -32703,7 +32206,7 @@ ${key}`);
             w,
             "number",
             ["bundle:/checkpoint/mmr_size"],
-            fmt2(page.checkpointSize)
+            fmt(page.checkpointSize)
           )
         })
       );
@@ -32747,7 +32250,7 @@ ${key}`);
         ...failed3.length === 0 ? [] : [w.t("prov.witness.failed", { witnesses: failed3.join("; ") })],
         ...unreadable === 0 ? [] : [
           w.p("prov.witness.invalid.unreadable", unreadable, {
-            n: fmt2(unreadable)
+            n: fmt(unreadable)
           })
         ],
         // AAC fails only on a failed receipt or an unreadable entry; should
@@ -32776,7 +32279,7 @@ ${key}`);
           w,
           "witnessstubs",
           ["bundle:/checkpoint/witnesses"],
-          fmt2(stubs)
+          fmt(stubs)
         )
       }),
       malformed === 0 ? "" : w.p("prov.witness.malformed", malformed, {
@@ -32784,7 +32287,7 @@ ${key}`);
           w,
           "witnessmalformed",
           ["bundle:/checkpoint/witnesses"],
-          fmt2(malformed)
+          fmt(malformed)
         )
       })
     ].filter((t) => t !== "");
@@ -32811,7 +32314,7 @@ ${key}`);
           w,
           "number",
           [`${at}/tree_size`],
-          fmt2(e.treeSize)
+          fmt(e.treeSize)
         )
       });
     };
@@ -32894,27 +32397,27 @@ ${key}`);
   }
 
   // src/report-front.ts
-  function el8(tag, className, text3) {
+  function el6(tag, className, text3) {
     const node2 = document.createElement(tag);
     if (className !== "") node2.className = className;
     if (text3 !== void 0) node2.textContent = text3;
     return node2;
   }
-  var fmt3 = (n) => n.toLocaleString("en-US");
+  var fmt2 = (n) => n.toLocaleString("en-US");
   function bundleObject(bundle) {
     return typeof bundle === "object" && bundle !== null && !Array.isArray(bundle) ? bundle : {};
   }
   function renderCheckYourself(bundle, w) {
     const b = bundleObject(bundle);
-    const section = el8("section", "check front-card");
+    const section = el6("section", "check front-card");
     section.dataset.section = "check-yourself";
-    section.append(el8("h2", "", w.t("front.check.h")));
-    const anchors = el8("div", "anchors");
+    section.append(el6("h2", "", w.t("front.check.h")));
+    const anchors = el6("div", "anchors");
     const v = (src, text3) => sourced(w, src, text3);
     const cell2 = (label, value, key) => {
-      const box = el8("div", "anchor");
+      const box = el6("div", "anchor");
       box.dataset.anchor = key;
-      box.append(el8("span", "k", label), el8("code", "", value));
+      box.append(el6("span", "k", label), el6("code", "", value));
       anchors.append(box);
     };
     const extensions2 = bundleObject(b.extensions);
@@ -32939,32 +32442,32 @@ ${key}`);
           w,
           "number-en",
           ["bundle:/checkpoint/mmr_size"],
-          fmt3(checkpoint.mmr_size)
+          fmt2(checkpoint.mmr_size)
         )}`,
         "checkpoint"
       );
     if (Array.isArray(b.records))
       cell2(
         w.t("front.check.records"),
-        sourcedDerived(w, "len-en", ["bundle:/records"], fmt3(b.records.length)),
+        sourcedDerived(w, "len-en", ["bundle:/records"], fmt2(b.records.length)),
         "records"
       );
     section.append(anchors);
     const receipts2 = witnessEntries(b.checkpoint).filter(
       (entry) => !entry.stub && !entry.malformed
     );
-    const steps = el8("ol", "steps");
+    const steps = el6("ol", "steps");
     steps.append(
-      el8("li", "", w.t("front.check.s1")),
-      el8("li", "", w.t("front.check.s2"))
+      el6("li", "", w.t("front.check.s1")),
+      el6("li", "", w.t("front.check.s2"))
     );
-    const compare3 = el8(
+    const compare3 = el6(
       "li",
       "",
       w.t(receipts2.length > 0 ? "front.check.s3.receipt" : "front.check.s3.none")
     );
     compare3.dataset.receipt = receipts2.length > 0 ? "present" : "absent";
-    steps.append(compare3, el8("li", "", w.t("front.check.s4")));
+    steps.append(compare3, el6("li", "", w.t("front.check.s4")));
     section.append(steps);
     return section;
   }
@@ -33007,6 +32510,1316 @@ ${key}`);
         ))
           toggle.open = true;
     }
+  }
+  function applyPaneDepth(pane, depth) {
+    if (depth === "L0") return;
+    for (const toggle of pane.querySelectorAll(
+      depth === "L2" ? "details.lv" : "details.lv:not([data-case-card])"
+    )) {
+      if (toggle.open) continue;
+      toggle.dataset.openedBy = "view";
+      openToggle(toggle);
+    }
+    if (depth === "L2")
+      for (const toggle of pane.querySelectorAll(
+        "details.cv-ev"
+      ))
+        toggle.open = true;
+  }
+  var VIEWS = ["all", "day", "contact", "obligation"];
+  function pageName(name) {
+    const taken = (n) => document.getElementsByName(n).length > 0;
+    if (!taken(name)) return name;
+    let k = 2;
+    while (taken(`${name}-${String(k)}`)) k++;
+    return `${name}-${String(k)}`;
+  }
+  function choiceGroup(name, legend, choices, noScript, kind, afterBuild = () => {
+  }) {
+    const group = el6("div", kind === "view" ? "vs" : "vs-choice");
+    group.dataset[kind === "view" ? "viewset" : "choiceGroup"] = name;
+    const unique = pageName(name);
+    const panes = /* @__PURE__ */ new Map();
+    const pane = (choice) => {
+      const node2 = el6("div", "vs-pane");
+      if (kind === "view") node2.dataset.viewPanel = choice.key;
+      else node2.dataset.choicePane = choice.key;
+      panes.set(choice.key, node2);
+      return node2;
+    };
+    if (noScript) {
+      choices.forEach((choice, i) => {
+        const toggle = document.createElement("details");
+        toggle.className = "vs-view";
+        toggle.setAttribute("name", unique);
+        toggle.dataset.viewChoice = choice.key;
+        if (i === 0) toggle.open = true;
+        const summary = el6("summary", "", choice.label);
+        const body = pane(choice);
+        toggle.append(summary, body);
+        group.append(toggle);
+        const open = () => {
+          toggle.open = true;
+        };
+        if (choice.build !== void 0)
+          deferPanel(body, choice.build, open, afterBuild);
+        else showsPanel(body, open);
+      });
+      if (kind === "choice") {
+        const first = panes.get(choices[0]?.key ?? "");
+        if (first !== void 0) fillPanel(first);
+      }
+      return { node: group, panes };
+    }
+    const pick = document.createElement("fieldset");
+    pick.className = "vs-pick";
+    pick.append(el6("legend", "", legend));
+    group.append(pick);
+    const inputs = /* @__PURE__ */ new Map();
+    const show2 = (key) => {
+      for (const [k, p] of panes) p.hidden = k !== key;
+      const input = inputs.get(key);
+      if (input !== void 0 && !input.checked) input.checked = true;
+      const shown2 = panes.get(key);
+      if (shown2 !== void 0) fillPanel(shown2);
+    };
+    choices.forEach((choice, i) => {
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = unique;
+      input.value = choice.key;
+      inputs.set(choice.key, input);
+      if (i === 0) input.checked = true;
+      input.addEventListener("change", () => {
+        if (input.checked) show2(choice.key);
+      });
+      label.append(input, el6("span", "", choice.label));
+      pick.append(label);
+      const body = pane(choice);
+      if (i !== 0) body.hidden = true;
+      group.append(body);
+      if (choice.build !== void 0)
+        deferPanel(body, choice.build, () => show2(choice.key), afterBuild);
+      else showsPanel(body, () => show2(choice.key));
+    });
+    if (kind === "choice") {
+      const first = panes.get(choices[0]?.key ?? "");
+      if (first !== void 0) fillPanel(first);
+    }
+    return { node: group, panes };
+  }
+  function viewSwitcher(w, builds, noScript, afterBuild = () => {
+  }) {
+    const { node: node2, panes } = choiceGroup(
+      VIEW_TOGGLES,
+      w.t("viewset.legend"),
+      VIEWS.map((key) => ({
+        key,
+        label: w.t(`viewset.${key}`),
+        ...key === "all" ? {} : { build: builds[key] }
+      })),
+      noScript,
+      "view",
+      afterBuild
+    );
+    return {
+      node: node2,
+      panels: {
+        all: panes.get("all"),
+        day: panes.get("day"),
+        contact: panes.get("contact"),
+        obligation: panes.get("obligation")
+      }
+    };
+  }
+  var VIEWSET_CSS = `
+.vs-pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:16px 0 12px;padding:0;border:0;min-width:0}
+.vs-pick legend{float:left;margin:0 6px 0 0;padding:0;font-weight:700}
+.vs-pick label{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--rpt-line,#d0d5dd);border-radius:999px;cursor:pointer;background:var(--rpt-surface,#fff)}
+.vs-pick label:has(input:checked){border-color:var(--rpt-brand,#1f3a5f);font-weight:700}
+.vs-pick input{margin:0}
+.vs-pane[hidden]{display:none}
+details.vs-view{margin:8px 0}
+details.vs-view>summary{cursor:pointer;font-weight:700;padding:8px 0}
+.vs-choice .vs-pick{margin:8px 0}
+.vs-row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.vs-group{margin:12px 0}
+.vs-group>h3{margin:0 0 6px;font-size:1em;overflow-wrap:anywhere}
+@media print{.vs-pick{display:none}}
+`;
+
+  // src/report-view-panels.ts
+  function gateSubjectHistory(slice2, statedCopy) {
+    if (slice2 === void 0) return void 0;
+    if (slice2.tier === "operator" && statedCopy !== "private") return void 0;
+    return slice2;
+  }
+  var VERDICTS2 = ["met", "not_met", "not_evaluable", "out_of_scope"];
+  function el7(tag, className = "", text3) {
+    const node2 = document.createElement(tag);
+    if (className !== "") node2.className = className;
+    if (text3 !== void 0) node2.textContent = text3;
+    return node2;
+  }
+  var verdictWord = (verdict2, w, source) => VERDICTS2.includes(verdict2) ? w.t(`front.agg.bucket.${verdict2}`) : capitalized(source.verdictWord?.(verdict2) ?? verdict2);
+  var capitalized = (word) => word.charAt(0).toLocaleUpperCase("en-US") + word.slice(1);
+  function tally(claims) {
+    const counts2 = /* @__PURE__ */ new Map();
+    for (const claim of claims)
+      counts2.set(claim.verdict, (counts2.get(claim.verdict) ?? 0) + 1);
+    return [...counts2].sort(
+      ([a], [b]) => (VERDICTS2.includes(a) ? VERDICTS2.indexOf(a) : VERDICTS2.length) - (VERDICTS2.includes(b) ? VERDICTS2.indexOf(b) : VERDICTS2.length) || a.localeCompare(b)
+    );
+  }
+  function viewCaseAddress(view, caseId) {
+    return view === "all" ? caseAddress(caseId) : `cv-${view}-${caseAddress(caseId)}`;
+  }
+  function compactRows(view, claims, source, w) {
+    const list2 = el7("ul", "vs-rows");
+    if (source.claimRow !== void 0) {
+      for (const claim of claims) {
+        const item = el7("li", "vs-row");
+        item.dataset.rowClaim = claim.id;
+        item.dataset.rowVerdicts = claim.verdict;
+        item.append(source.claimRow(claim));
+        list2.append(item);
+      }
+      return list2;
+    }
+    const byCase = /* @__PURE__ */ new Map();
+    for (const claim of claims) {
+      const key = claim.caseId ?? "";
+      byCase.set(key, [...byCase.get(key) ?? [], claim]);
+    }
+    const names2 = new Map(source.cases.map((c) => [c.id, c.name]));
+    const order = [
+      ...source.cases.map((c) => c.id).filter((id) => byCase.has(id)),
+      ...[...byCase.keys()].filter((id) => !names2.has(id))
+    ];
+    for (const caseId of order) {
+      const own2 = byCase.get(caseId);
+      const item = el7("li", "vs-row");
+      item.dataset.rowCase = caseId;
+      item.dataset.rowClaims = own2.map((c) => c.id).join(" ");
+      item.dataset.rowVerdicts = [...new Set(own2.map((c) => c.verdict))].join(
+        " "
+      );
+      if (names2.has(caseId)) {
+        const link = el7("a", "", names2.get(caseId));
+        link.setAttribute(
+          "href",
+          `#${encodeURIComponent(viewCaseAddress(view, caseId))}`
+        );
+        item.append(link);
+      } else item.append(el7("code", "", caseId === "" ? own2[0].id : caseId));
+      item.append(
+        el7(
+          "span",
+          "vs-verdicts",
+          tally(own2).map(
+            ([v, n]) => own2.length === 1 ? verdictWord(v, w, source) : `${verdictWord(v, w, source)} ${n}`
+          ).join(" \xB7 ")
+        )
+      );
+      list2.append(item);
+    }
+    return list2;
+  }
+  function claimGroup(view, id, title, claims, source, w, status3) {
+    const group = el7("div", "vs-group");
+    group.id = `cv-${view}-${id}`;
+    group.dataset.group = id;
+    group.dataset.groupClaims = String(claims.length);
+    group.append(el7("h3", "", title));
+    if (status3 !== void 0) group.append(el7("p", "vs-status", status3));
+    if (claims.length > 0) {
+      const counts2 = el7("p", "vs-counts");
+      const rows = compactRows(view, claims, source, w);
+      rows.id = `cv-${view}-${id}-rows`;
+      tally(claims).forEach(([verdict2, n], i) => {
+        if (i > 0) counts2.append(" \xB7 ");
+        const first = [...rows.children].find(
+          (row2) => row2.dataset.rowVerdicts?.split(" ").includes(verdict2)
+        );
+        const at = el7("span", "vs-at");
+        at.id = `cv-${view}-${id}-${verdict2}`;
+        first?.prepend(at);
+        const link = el7("a", "", `${verdictWord(verdict2, w, source)} ${n}`);
+        link.setAttribute("href", `#${first === void 0 ? rows.id : at.id}`);
+        link.dataset.verdict = verdict2;
+        counts2.append(link);
+      });
+      group.append(counts2, rows);
+    }
+    return group;
+  }
+  function conversationList(source) {
+    if (source.cases.length === 0) return void 0;
+    const list2 = el7("div", "vs-convs");
+    list2.dataset.viewConversations = "";
+    for (const c of source.cases) list2.append(c.card());
+    return list2;
+  }
+  var DAY3 = /^\d{4}-\d{2}-\d{2}$/u;
+  function sundayOf(day) {
+    const d = /* @__PURE__ */ new Date(`${mondayOf(day)}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + 6);
+    return d.toISOString().slice(0, 10);
+  }
+  function dayHeading(day, w) {
+    const d = /* @__PURE__ */ new Date(`${day}T00:00:00Z`);
+    return w.t("calendar.day.heading", {
+      weekday: w.t(
+        `calendar.weekday.long.${String((d.getUTCDay() + 6) % 7 + 1)}`
+      ),
+      month: w.t(`calendar.month.${String(d.getUTCMonth() + 1)}`),
+      day: d.getUTCDate()
+    });
+  }
+  function readCalendar(figure, caseOfRecord) {
+    const days = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const cell2 of figure.querySelectorAll(
+      "td[data-day]:not([data-outside])"
+    )) {
+      const day = cell2.dataset.day;
+      if (!DAY3.test(day) || seen.has(day)) continue;
+      seen.add(day);
+      days.push({
+        day,
+        notRun: cell2.dataset.notRun !== void 0,
+        noCases: cell2.dataset.noCases !== void 0
+      });
+    }
+    days.sort((a, b) => a.day.localeCompare(b.day));
+    const dayOf3 = /* @__PURE__ */ new Map();
+    const place = (caseId, day) => {
+      if (caseId !== void 0 && !dayOf3.has(caseId)) dayOf3.set(caseId, day);
+    };
+    for (const section of figure.querySelectorAll(
+      "[data-day-section]"
+    )) {
+      const day = section.dataset.daySection;
+      for (const link of section.querySelectorAll("a[data-case]"))
+        place(link.dataset.case, day);
+      for (const link of section.querySelectorAll(
+        'a[href^="#record-"]'
+      )) {
+        let record;
+        try {
+          record = decodeURIComponent(
+            link.getAttribute("href").slice("#record-".length)
+          );
+        } catch {
+          continue;
+        }
+        place(caseOfRecord.get(record), day);
+      }
+    }
+    return { days, dayOf: dayOf3 };
+  }
+  function buildDayView(panel, source, w, noScript, afterBuild, caseOfRecord = /* @__PURE__ */ new Map()) {
+    const body = el7("div", "vs-body");
+    const figure = panel.querySelector('figure[data-view="calendar"]');
+    if (figure === null) {
+      if (panel.querySelector("[data-chart-refused]") === null) {
+        const none2 = el7("p", "vs-none", w.t("viewset.day.none"));
+        none2.dataset.viewNone = "day";
+        body.append(none2);
+      }
+      body.append(
+        claimGroup(
+          "day",
+          "undated",
+          w.t("viewset.day.undated.none"),
+          source.claims,
+          source,
+          w
+        )
+      );
+    } else {
+      const calendar = readCalendar(figure, caseOfRecord);
+      const dated = /* @__PURE__ */ new Map();
+      const undated = [];
+      for (const claim of source.claims) {
+        const day = claim.caseId === void 0 ? void 0 : calendar.dayOf.get(claim.caseId);
+        if (day === void 0) undated.push(claim);
+        else dated.set(day, [...dated.get(day) ?? [], claim]);
+      }
+      const status3 = (notRun, noCases) => noCases ? w.t("chart.no_cases") : notRun ? w.t("chart.not_run") : void 0;
+      const last = calendar.days.at(-1)?.day;
+      const byDay = () => {
+        const out = el7("div");
+        for (const { day, notRun, noCases } of calendar.days)
+          out.append(
+            claimGroup(
+              "day",
+              `d-${day}`,
+              dayHeading(day, w),
+              dated.get(day) ?? [],
+              source,
+              w,
+              // Only what the calendar marks: a day that ran and dates no
+              // claim here says nothing (its cases may be counted elsewhere).
+              (dated.get(day) ?? []).length > 0 ? void 0 : status3(notRun, noCases)
+            )
+          );
+        return out;
+      };
+      const byWeek = () => {
+        const out = el7("div");
+        panel.querySelectorAll('figure[data-view="calendar"]').forEach((drawn, i) => {
+          const checked2 = calendarOf(drawn);
+          if (checked2 === void 0) return;
+          const noCases = new Set(
+            [
+              ...drawn.querySelectorAll(
+                "td[data-day][data-no-cases]"
+              )
+            ].map((cell2) => cell2.dataset.day)
+          );
+          out.append(renderCalendarWeeks(checked2, i, w, noCases));
+        });
+        const weeks = /* @__PURE__ */ new Map();
+        for (const d of calendar.days) {
+          const monday = mondayOf(d.day);
+          weeks.set(monday, [...weeks.get(monday) ?? [], d]);
+        }
+        for (const [monday, days] of weeks) {
+          const claims = days.flatMap((d) => dated.get(d.day) ?? []);
+          let title = w.t("period.week", { date: monday });
+          if (last !== void 0 && sundayOf(monday) > last && days.at(-1).day === last)
+            title += ` (${w.t("viewset.week.partial", { date: last })})`;
+          const notRun = days.filter((d) => d.notRun && !d.noCases).length;
+          const noCases = days.filter((d) => d.noCases).length;
+          const notes = [];
+          if (noCases === days.length) notes.push(w.t("chart.no_cases"));
+          else if (notRun + noCases === days.length)
+            notes.push(w.t("chart.not_run"));
+          else {
+            if (notRun > 0) notes.push(w.p("period.not_run_days", notRun));
+            if (noCases > 0) notes.push(w.p("period.no_case_days", noCases));
+          }
+          out.append(
+            claimGroup(
+              "day",
+              `w-${monday}`,
+              title,
+              claims,
+              source,
+              w,
+              notes.length === 0 ? void 0 : notes.join(" \xB7 ")
+            )
+          );
+        }
+        return out;
+      };
+      body.append(
+        choiceGroup(
+          "cv-day",
+          w.t("viewset.day"),
+          [
+            { key: "day", label: w.t("viewset.day.day"), build: byDay },
+            { key: "week", label: w.t("viewset.day.week"), build: byWeek }
+          ],
+          noScript,
+          "choice",
+          afterBuild
+        ).node
+      );
+      if (undated.length > 0)
+        body.append(
+          claimGroup(
+            "day",
+            "undated",
+            w.t("viewset.day.undated"),
+            undated,
+            source,
+            w
+          )
+        );
+    }
+    const list2 = conversationList(source);
+    if (list2 !== void 0) body.append(list2);
+    return body;
+  }
+  function requirementCounts(group, id, claims, source, w) {
+    const list2 = el7("ul", "vs-reqs");
+    const byId = new Map(claims.map((c) => [c.id, c]));
+    const rows = [...group.querySelectorAll(".vs-row")];
+    const holds = (row2, test) => (row2.dataset.rowClaims ?? row2.dataset.rowClaim ?? "").split(" ").some((claimId) => {
+      const claim = byId.get(claimId);
+      return claim !== void 0 && test(claim);
+    });
+    source.requirements.forEach((r, i) => {
+      const item = el7("li");
+      item.dataset.requirement = r.key;
+      item.append(el7("span", "vs-req", r.label), " ");
+      const own2 = claims.filter((c) => c.requirement === r.key);
+      if (own2.length === 0) {
+        const status3 = el7("span", "vs-status", w.t("chart.not_run"));
+        item.append(status3);
+      } else
+        tally(own2).forEach(([verdict2, count4], k) => {
+          if (k > 0) item.append(" \xB7 ");
+          const first = rows.find(
+            (row2) => holds(row2, (c) => c.requirement === r.key && c.verdict === verdict2)
+          );
+          const at = el7("span", "vs-at");
+          at.id = `cv-contact-${id}-r${String(i + 1)}-${verdict2}`;
+          first?.prepend(at);
+          const link = el7(
+            "a",
+            "",
+            `${verdictWord(verdict2, w, source)} ${String(count4)}`
+          );
+          link.setAttribute("href", `#${at.id}`);
+          link.dataset.verdict = verdict2;
+          item.append(link);
+        });
+      list2.append(item);
+    });
+    return list2;
+  }
+  function buildContactView(source, w) {
+    const body = el7("div", "vs-body");
+    const extra = source.contactExtra?.();
+    if (extra !== void 0) body.append(extra);
+    const groups = /* @__PURE__ */ new Map();
+    const withheld2 = [];
+    const unknown = [];
+    for (const claim of source.claims) {
+      const contact = claim.caseId === void 0 ? void 0 : source.contactOf?.(claim.caseId);
+      if (contact !== void 0)
+        groups.set(contact, [...groups.get(contact) ?? [], claim]);
+      else if (claim.caseId !== void 0 && source.contactWithheld?.(claim.caseId) === true)
+        withheld2.push(claim);
+      else unknown.push(claim);
+    }
+    if (groups.size === 0) {
+      const none2 = el7(
+        "p",
+        "vs-none",
+        w.t(
+          withheld2.length > 0 ? "viewset.contact.ungrouped" : "viewset.contact.none"
+        )
+      );
+      none2.dataset.viewNone = "contact";
+      body.append(none2);
+    }
+    const labels = /* @__PURE__ */ new Map();
+    let n = 0;
+    for (const [key, claims] of groups) {
+      const short3 = source.contactLabel?.(key) ?? key;
+      const seen = (labels.get(short3) ?? 0) + 1;
+      labels.set(short3, seen);
+      const id = `c-${++n}`;
+      const group = claimGroup(
+        "contact",
+        id,
+        w.t("viewset.contact.group", {
+          contact: seen === 1 ? short3 : `${short3} (${String(seen)})`
+        }),
+        claims,
+        source,
+        w
+      );
+      group.querySelector(":scope > .vs-counts")?.after(requirementCounts(group, id, claims, source, w));
+      body.append(group);
+    }
+    if (withheld2.length > 0)
+      body.append(
+        claimGroup(
+          "contact",
+          "withheld",
+          w.t("viewset.contact.withheld"),
+          withheld2,
+          source,
+          w
+        )
+      );
+    body.append(
+      claimGroup(
+        "contact",
+        "unknown",
+        w.t("viewset.contact.unknown"),
+        unknown,
+        source,
+        w
+      )
+    );
+    const list2 = conversationList(source);
+    if (list2 !== void 0) body.append(list2);
+    return body;
+  }
+  function buildObligationView(source, w, noScript, afterBuild) {
+    const body = el7("div", "vs-body");
+    const head2 = source.obligationHead?.();
+    if (head2 !== void 0) body.append(head2);
+    if (source.requirements.length > 0)
+      body.append(
+        choiceGroup(
+          "cv-obligation",
+          w.t("viewset.obligation.pick"),
+          source.requirements.map((r, i) => ({
+            key: r.key,
+            label: r.label,
+            build: () => {
+              const pane = el7("div");
+              const card2 = r.card?.();
+              if (card2 !== void 0) pane.append(card2);
+              pane.append(
+                claimGroup(
+                  "obligation",
+                  `r-${String(i + 1)}`,
+                  r.label,
+                  source.claims.filter((c) => c.requirement === r.key),
+                  source,
+                  w
+                )
+              );
+              return pane;
+            }
+          })),
+          noScript,
+          "choice",
+          afterBuild
+        ).node
+      );
+    const list2 = conversationList(source);
+    if (list2 !== void 0) body.append(list2);
+    return body;
+  }
+
+  // src/case-tiles.ts
+  function el8(tag, className, text3) {
+    const node2 = document.createElement(tag);
+    node2.className = className;
+    if (text3 !== void 0) node2.textContent = text3;
+    return node2;
+  }
+  function renderCaseTiles(tiles, unit, total) {
+    const row2 = el8("div", "case-tiles");
+    row2.dataset.surface = "case-tiles";
+    row2.dataset.unit = unit;
+    row2.dataset.total = String(total);
+    for (const tile2 of tiles) {
+      if (!tile2.always && tile2.count === 0) continue;
+      const box = el8("div", `case-tile ${tile2.status}`);
+      box.dataset.status = tile2.status;
+      box.dataset.count = String(tile2.count);
+      box.append(el8("b", "", tile2.shown));
+      const caption = el8("div", "case-tile-cap");
+      caption.append(
+        el8("span", "", tile2.label),
+        document.createTextNode(" \xB7 "),
+        el8("span", "case-tile-of", tile2.of)
+      );
+      box.append(caption);
+      row2.append(box);
+    }
+    return row2;
+  }
+  function caseTilesCss(scope) {
+    return `
+${scope} .case-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 28px}
+${scope} .case-tile{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:#fff}
+${scope} .case-tile b{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--navy)}
+${scope} .case-tile.resolved b{color:var(--ok)}
+${scope} .case-tile.missed b{color:var(--bad)}
+${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhere}
+`;
+  }
+
+  // src/subject-history.ts
+  var HEX645 = /^[0-9a-f]{64}$/u;
+  var BAND = /^e\+(\d{1,2})$/u;
+  var MAX_LABELS = 8;
+  var MAX_LABEL = 60;
+  var EXTENSION = /^x-[a-z0-9][a-z0-9._-]*$/u;
+  var isObj8 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  function str3(value, max) {
+    return typeof value === "string" && value.length > 0 && value.length <= max ? value : void 0;
+  }
+  function readScope(value) {
+    if (!isObj8(value)) return void 0;
+    const pack = str3(value.pack, 120);
+    const salting = str3(value.salting, 60);
+    const saltId = str3(value.salt_id, 120);
+    if (pack === void 0 || salting === void 0 || saltId === void 0 || value.tier !== "operator" && value.tier !== "shared")
+      return void 0;
+    return { pack, tier: value.tier, salting, saltId };
+  }
+  function readEntry2(value, grouped2) {
+    if (!isObj8(value)) return void 0;
+    const labels = value.request_labels;
+    if (!Array.isArray(labels) || labels.length > MAX_LABELS || labels.some((l) => str3(l, MAX_LABEL) === void 0))
+      return void 0;
+    let bandExponent;
+    if (value.usd_band !== void 0) {
+      const band = typeof value.usd_band === "string" ? BAND.exec(value.usd_band) : null;
+      if (band === null) return void 0;
+      bandExponent = Number(band[1]);
+    }
+    let halves;
+    if (value.halves !== void 0) {
+      const h = value.halves;
+      if (!isObj8(h) || !Number.isSafeInteger(h.present) || !Number.isSafeInteger(h.of) || h.present < 0 || h.of < 1 || h.present > h.of)
+        return void 0;
+      halves = { present: h.present, of: h.of };
+    }
+    let handle;
+    let followUpOf;
+    if (grouped2) {
+      if (value.customer_handle !== void 0) {
+        if (typeof value.customer_handle !== "string" || !HEX645.test(value.customer_handle))
+          return void 0;
+        handle = value.customer_handle;
+      }
+      if (value.follow_up_of !== void 0) {
+        followUpOf = str3(value.follow_up_of, 200);
+        if (followUpOf === void 0) return void 0;
+      }
+    }
+    return {
+      requestLabels: labels,
+      recordsHandle: typeof value.customer_handle === "string" && HEX645.test(value.customer_handle),
+      ...bandExponent === void 0 ? {} : { bandExponent },
+      ...halves === void 0 ? {} : { halves },
+      ...handle === void 0 ? {} : { handle },
+      ...followUpOf === void 0 ? {} : { followUpOf }
+    };
+  }
+  function readSubjectHistory(document2) {
+    if (!isObj8(document2)) return void 0;
+    const found = Object.entries(document2).filter(
+      ([key, member]) => EXTENSION.test(key) && isObj8(member) && isObj8(member.subject_history)
+    );
+    if (found.length !== 1) return void 0;
+    const block = found[0][1].subject_history;
+    if (!isObj8(block.conversations)) return void 0;
+    const scope = readScope(block.handle_scope);
+    const operator = scope?.tier === "operator";
+    const grouped2 = operator || scope?.tier === "shared" && scope.salting === "per-share";
+    const entries = /* @__PURE__ */ new Map();
+    for (const [id, value] of Object.entries(block.conversations)) {
+      const entry = readEntry2(value, grouped2);
+      if (entry !== void 0) entries.set(id, entry);
+    }
+    if (entries.size === 0) return void 0;
+    return {
+      tier: operator ? "operator" : "shared",
+      grouped: grouped2,
+      ...grouped2 && scope !== void 0 ? { scope } : {},
+      entries
+    };
+  }
+  function usdRange(exponent) {
+    const low = 10n ** BigInt(exponent);
+    const high = 10n ** BigInt(exponent + 1) - 1n;
+    return `$${low.toLocaleString("en-US")}-${high.toLocaleString("en-US")}`;
+  }
+  function el9(tag, className, text3) {
+    const node2 = document.createElement(tag);
+    if (className !== "") node2.className = className;
+    if (text3 !== void 0) node2.textContent = text3;
+    return node2;
+  }
+  var fmt3 = (n) => n.toLocaleString("en-US");
+  function dayNumber2(date) {
+    return Date.parse(`${date}T00:00:00Z`) / 864e5;
+  }
+  function dateWords(date, w) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(date);
+    if (m === null) return date;
+    return `${w.t(`calendar.month.${Number(m[2])}`)} ${Number(m[3])}`;
+  }
+  var when = (c, w) => c.time === void 0 ? dateWords(c.date, w) : `${dateWords(c.date, w)} \xB7 ${c.time}`;
+  var requestOf = (e, w) => e.requestLabels.length === 0 ? w.t("lines.subject.request.none") : e.requestLabels.join(", ");
+  var bandOf = (e, w) => e.bandExponent === void 0 ? w.t("lines.subject.band.none") : w.t("lines.subject.band", { range: usdRange(e.bandExponent) });
+  var halvesOf = (e, w) => e.halves === void 0 ? w.t("lines.subject.halves.none") : w.t("lines.subject.halves", {
+    present: fmt3(e.halves.present),
+    of: fmt3(e.halves.of)
+  });
+  var shortHandle = (handle) => `${handle.slice(0, 6)}\u2026${handle.slice(-4)}`;
+  function squares(c) {
+    const box = el9("span", "sh-sq");
+    for (const term of c.terms) {
+      const sq = el9("i", `sq ${term.tone}`);
+      sq.dataset.term = term.ref;
+      sq.title = term.label;
+      box.append(sq);
+    }
+    return box;
+  }
+  function card(c, w) {
+    const body = el9("div", "sh-card");
+    const happened2 = el9("div", "sh-col");
+    happened2.append(el9("h5", "sh-h", w.t("lines.subject.card.happened")));
+    happened2.append(
+      el9(
+        "p",
+        "",
+        c.turns === void 0 || c.calls === void 0 ? w.t("lines.subject.card.no-transcript") : w.t("lines.subject.card.counts", {
+          turns: w.p("spot.turns", c.turns, { n: fmt3(c.turns) }),
+          calls: w.p("chat.calls", c.calls, { n: fmt3(c.calls) })
+        })
+      )
+    );
+    const terms = el9("div", "sh-col");
+    terms.append(el9("h5", "sh-h", w.t("lines.subject.card.terms")));
+    if (c.open.length === 0)
+      terms.append(el9("p", "", w.t("lines.subject.card.all-met")));
+    for (const o of c.open) {
+      terms.append(el9("p", "sh-term", o.label));
+      if (o.wording !== "") terms.append(el9("p", "sh-sub", o.wording));
+    }
+    const verdict2 = el9("div", "sh-col");
+    verdict2.append(el9("h5", "sh-h", w.t("lines.subject.card.verdict")));
+    if (c.open.length === 0) verdict2.append(el9("p", "", c.outcome.word));
+    for (const o of c.open) {
+      const line = el9("p", "");
+      line.append(el9("span", `pill ${o.tone}`, o.verdict), " ", o.note);
+      verdict2.append(line);
+    }
+    body.append(happened2, terms, verdict2);
+    return body;
+  }
+  function tile(className, big2, caption) {
+    const box = el9("div", `sh-tile ${className}`);
+    box.append(el9("b", "", big2), el9("span", "", caption));
+    return box;
+  }
+  function customerBlock(handle, rows, history, reportTotal, w, tiered) {
+    const block = el9("article", "sh-cust");
+    block.dataset.contact = shortHandle(handle);
+    const n = rows.length;
+    const count4 = (s) => rows.filter((r) => r.status === s).length;
+    const core = el9("p", "sh-core");
+    core.append(
+      el9(
+        "b",
+        "",
+        w.t("lines.subject.core.customer", { handle: shortHandle(handle) })
+      )
+    );
+    const scope = history.scope;
+    if (scope !== void 0)
+      core.append(
+        ` \xB7 ${w.t("lines.subject.core.scope", {
+          pack: scope.pack,
+          tier: scope.tier,
+          salting: scope.salting,
+          salt: scope.saltId
+        })}`
+      );
+    const halves = rows.flatMap((r) => {
+      const h = history.entries.get(r.id)?.halves;
+      return h === void 0 ? [] : [h];
+    });
+    if (halves.length > 0)
+      core.append(
+        ` \xB7 ${w.t("lines.subject.core.halves", {
+          present: fmt3(halves.reduce((a, h) => a + h.present, 0)),
+          of: fmt3(halves.reduce((a, h) => a + h.of, 0)),
+          k: fmt3(halves.length),
+          n: fmt3(n)
+        })}`
+      );
+    block.append(core);
+    const dates = rows.map((r) => r.date).sort();
+    const tiles = el9("div", "sh-tiles");
+    const of = (k) => w.t("lines.subject.share", { count: fmt3(k), total: fmt3(n) });
+    tiles.append(
+      tile(
+        "all",
+        fmt3(n),
+        w.t("lines.subject.tile.conversations", {
+          first: dateWords(dates[0], w),
+          last: dateWords(dates[dates.length - 1], w),
+          total: fmt3(reportTotal)
+        })
+      ),
+      tile(
+        "ok",
+        of(count4("resolved")),
+        w.t(`lines.subject.tile.resolved${tiered ? ".tiered" : ""}`)
+      ),
+      tile(
+        "bad",
+        of(count4("missed")),
+        w.t(`lines.subject.tile.missed${tiered ? ".tiered" : ""}`)
+      ),
+      tile("ne", of(count4("undecided")), w.t("lines.subject.tile.undecided"))
+    );
+    block.append(tiles);
+    const unverified = count4("unverified");
+    const keptOut = rows.filter(
+      (r) => r.status === "nothing-applied" && r.keptOut === true
+    ).length;
+    const nothing = count4("nothing-applied") - keptOut;
+    if (unverified + nothing + keptOut > 0) {
+      const rest = [
+        ...unverified > 0 ? [
+          w.t("lines.subject.note.unverified", {
+            n: fmt3(unverified),
+            total: fmt3(n)
+          })
+        ] : [],
+        ...nothing > 0 ? [
+          w.t("lines.subject.note.nothing-applied", {
+            n: fmt3(nothing),
+            total: fmt3(n)
+          })
+        ] : [],
+        ...keptOut > 0 ? [
+          w.t("lines.subject.note.none-counted", {
+            n: fmt3(keptOut),
+            total: fmt3(n)
+          })
+        ] : []
+      ];
+      block.append(el9("p", "sh-note", rest.join(" ")));
+    }
+    block.append(
+      el9("h3", "sh-head", w.t("lines.subject.headline", { n: fmt3(n) }))
+    );
+    block.append(
+      el9(
+        "p",
+        "sh-lede",
+        w.t(
+          history.tier === "operator" ? "lines.subject.explain" : "lines.subject.explain.per-share",
+          { n: fmt3(n) }
+        )
+      )
+    );
+    block.append(timeline(rows, history, w));
+    block.append(table(rows, history, w));
+    const legend = el9("p", "sh-legend");
+    for (const [tone, key] of [
+      ["ok", "met"],
+      ["bad", "not-met"],
+      ["ne", "undecided"]
+    ]) {
+      const item = el9("span", "sh-key");
+      item.append(el9("i", `sq ${tone}`), w.t(`lines.subject.legend.${key}`));
+      legend.append(item);
+    }
+    legend.append(el9("span", "sh-key", w.t("lines.subject.legend.order")));
+    block.append(legend);
+    return block;
+  }
+  function timeline(rows, history, w) {
+    const section = el9("div", "sh-time");
+    section.append(el9("h3", "sh-head", w.t("lines.subject.timeline.title")));
+    const first = dayNumber2(rows[0].date);
+    const span2 = dayNumber2(rows[rows.length - 1].date) - first;
+    const at = (c) => span2 <= 0 ? 50 : (dayNumber2(c.date) - first) / span2 * 100;
+    const track = el9("div", "sh-track");
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const list2 = el9("ol", "sh-steps");
+    for (const c of rows) {
+      const dot = el9("i", `sh-dot ${c.outcome.tone}`);
+      dot.style.setProperty("--at", `${at(c).toFixed(2)}%`);
+      dot.dataset.conversation = c.id;
+      track.append(dot);
+      const entry = history.entries.get(c.id);
+      const step = el9("li", "", `${when(c, w)} \xB7 ${requestOf(entry, w)} \xB7 `);
+      step.append(el9("span", `pill ${c.outcome.tone}`, c.outcome.word));
+      list2.append(step);
+    }
+    for (const c of rows) {
+      const target = byId.get(history.entries.get(c.id)?.followUpOf ?? "");
+      if (target === void 0 || target.id === c.id || target.date > c.date)
+        continue;
+      const days = dayNumber2(c.date) - dayNumber2(target.date);
+      const link = el9("span", "sh-link");
+      link.dataset.followUp = c.id;
+      link.dataset.of = target.id;
+      link.style.setProperty("--from", `${at(target).toFixed(2)}%`);
+      link.style.setProperty("--to", `${at(c).toFixed(2)}%`);
+      link.append(
+        el9(
+          "em",
+          "",
+          days === 0 ? w.t("lines.subject.follow.same-day") : w.p("lines.subject.follow", days, { n: fmt3(days) })
+        )
+      );
+      track.append(link);
+    }
+    section.append(
+      track,
+      list2,
+      el9("p", "sh-note", w.t("lines.subject.timeline.note"))
+    );
+    return section;
+  }
+  function table(rows, history, w) {
+    const section = el9("div", "sh-table");
+    section.append(el9("h3", "sh-head", w.t("lines.subject.table.title")));
+    const head2 = el9("div", "sh-row sh-thead");
+    for (const key of ["when", "request", "terms", "band", "halves", "outcome"])
+      head2.append(
+        el9(
+          "span",
+          "",
+          key === "terms" ? w.t("lines.subject.col.terms", {
+            n: fmt3(Math.max(...rows.map((r) => r.terms.length)))
+          }) : w.t(`lines.subject.col.${key}`)
+        )
+      );
+    section.append(head2);
+    for (const c of rows) {
+      const entry = history.entries.get(c.id);
+      const summary = el9("span", "sh-row");
+      summary.append(
+        el9("span", "", when(c, w)),
+        el9("span", "", requestOf(entry, w)),
+        squares(c),
+        el9("span", "sh-band", bandOf(entry, w)),
+        el9("span", "", halvesOf(entry, w))
+      );
+      const outcome = el9("span", `pill ${c.outcome.tone}`, c.outcome.word);
+      summary.append(outcome);
+      const row2 = levelToggle(2, summary, () => card(c, w), {
+        className: "sh-conv"
+      });
+      row2.dataset.conversation = c.id;
+      section.append(row2);
+    }
+    return section;
+  }
+  function renderSubjectHistory(rows, history, reportTotal, w, tiered = false) {
+    const drawn = rows.filter((r) => history.entries.has(r.id)).sort(
+      (a, b) => a.date === b.date ? a.id < b.id ? -1 : 1 : a.date < b.date ? -1 : 1
+    );
+    if (drawn.length === 0) return void 0;
+    const section = el9("section", "sec sh");
+    section.dataset.section = "subject-history";
+    section.dataset.tier = history.tier;
+    section.append(el9("h2", "sh-title", w.t("lines.subject.title")));
+    if (history.grouped) {
+      const groups = /* @__PURE__ */ new Map();
+      for (const r of drawn) {
+        const handle = history.entries.get(r.id)?.handle;
+        if (handle === void 0) continue;
+        groups.set(handle, [...groups.get(handle) ?? [], r]);
+      }
+      const repeat = [...groups].filter(([, list2]) => list2.length >= 2);
+      section.append(
+        el9(
+          "p",
+          "sh-slice",
+          w.t(
+            history.tier === "operator" ? "lines.subject.slice.operator" : "lines.subject.slice.per-share"
+          )
+        )
+      );
+      if (repeat.length === 0)
+        section.append(el9("p", "sh-lede", w.t("lines.subject.none")));
+      repeat.sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1));
+      for (const [handle, list2] of repeat)
+        section.append(
+          customerBlock(handle, list2, history, reportTotal, w, tiered)
+        );
+    } else {
+      section.append(el9("p", "sh-slice", w.t("lines.subject.slice.shared")));
+      section.append(table(drawn, history, w));
+    }
+    section.append(
+      el9("p", "sh-gap", w.t(`lines.subject.gap${tiered ? ".tiered" : ""}`))
+    );
+    return section;
+  }
+  var SUBJECT_HISTORY_CSS = `
+.oi .sh{max-width:1080px;margin:16px auto;padding:22px 24px;background:#fff;border:1px solid var(--line);border-radius:var(--r)}
+.oi .sh-title{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:22px;margin:0 0 10px}
+.oi .sh-slice{background:var(--gold-l);border:1px solid #F0D7A8;border-radius:8px;padding:8px 12px;font-size:13px;margin:0 0 14px}
+.oi .sh-cust{margin:0 0 22px;padding:14px 0 0;border-top:1px solid var(--line)}
+.oi .sh-core{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--slate);margin:0 0 10px;overflow-wrap:anywhere}
+.oi .sh-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 12px}
+.oi .sh-tile{display:flex;flex-direction:column;gap:4px;background:var(--cream);border-radius:10px;padding:10px 14px}
+.oi .sh-tile b{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.oi .sh-tile span{font-size:12.5px;color:var(--slate)}
+.oi .sh-tile.ok b{color:var(--ok)}.oi .sh-tile.bad b{color:var(--bad)}
+.oi .sh-head{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:18px;margin:16px 0 8px}
+.oi .sh-lede,.oi .sh-note,.oi .sh-gap{font-size:13px;color:var(--slate);margin:6px 0}
+.oi .sh-track{position:relative;height:34px;margin:8px 12px 4px;border-bottom:2px solid var(--line)}
+.oi .sh-dot{position:absolute;bottom:-7px;left:var(--at);width:12px;height:12px;margin-left:-6px;border-radius:50%;border:2px solid var(--slate);background:#fff}
+.oi .sh-dot.ok{border-color:var(--ok)}.oi .sh-dot.bad{border-color:var(--bad)}
+.oi .sh-link{position:absolute;bottom:2px;left:var(--from);width:calc(var(--to) - var(--from));border-top:2px dashed var(--bad);text-align:center}
+.oi .sh-link em{position:relative;top:-20px;font-size:11px;font-style:normal;color:var(--slate);white-space:nowrap}
+.oi .sh-steps{margin:10px 0 0;padding-left:18px;font-size:13px}
+.oi .sh-row{display:grid;grid-template-columns:minmax(110px,1fr) minmax(110px,1.4fr) minmax(130px,2fr) minmax(70px,.8fr) minmax(60px,.7fr) minmax(80px,.8fr);gap:8px;align-items:center;font-size:13px}
+.oi .sh-thead{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--slate);border-bottom:2px solid var(--ink);padding:6px 0}
+.oi .sh-conv{border-bottom:1px solid var(--line)}
+.oi .sh-conv>summary{padding:8px 0;cursor:pointer;list-style:none}
+.oi .sh-sq{display:inline-flex;gap:3px;flex-wrap:wrap}
+.oi .sq{display:inline-block;width:14px;height:14px;border:1px solid var(--slate);border-radius:3px;background:#fff}
+.oi .sq.ok{background:var(--ok-l);border-color:var(--ok)}.oi .sq.bad{background:var(--bad-l);border-color:var(--bad)}.oi .sq.ne,.oi .sq.na{background:#ECEAE4}
+.oi .sh-band{font-family:ui-monospace,Menlo,monospace}
+.oi .sh-card{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:4px 0 10px;padding:12px 14px;background:var(--cream);border:1px solid var(--line);border-radius:8px;font-size:13px}
+.oi .sh-h{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--slate);margin:0 0 6px}
+.oi .sh-term{font-weight:600;margin:0}.oi .sh-sub{margin:0 0 6px;color:var(--slate)}
+.oi .sh-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--slate);margin:10px 0 0}
+.oi .sh-key{display:inline-flex;gap:6px;align-items:center}
+@media (max-width:640px){.oi .sh{padding:16px}.oi .sh-row{grid-template-columns:1fr 1fr}.oi .sh-thead{display:none}}
+`;
+
+  // src/outcome-report-styles.ts
+  var OUTCOME_REPORT_CSS = `
+.oi{${OUTCOME_FRAME_VARS}
+  font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:var(--ink);background:#EEF0F3;display:block}
+.oi *{box-sizing:border-box}
+.oi h1,.oi h2,.oi h3{font-family:Georgia,"Iowan Old Style",Cambria,serif;color:var(--navy);margin:0}
+.oi a{color:var(--navy)}
+.oi .sheet{background:#fff;max-width:1080px;margin:26px auto;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.06);position:relative;overflow:hidden}
+.oi .sheet .pad{padding:64px 72px 56px}
+.oi .ih-row{display:flex;justify-content:space-between;align-items:flex-start;gap:40px;margin-bottom:48px}
+.oi .ih-title{text-align:right}
+.oi .ih-title .inv-title{font-size:28px}
+.oi [data-section="title"] .ih-row{margin-bottom:24px}
+.oi [data-section="title"] .ih-title{text-align:left}
+.oi .inv-title{font-family:Georgia,serif;font-size:30px;color:var(--navy);margin:0}
+.oi .inv-sub{color:var(--slate);font-size:14px;margin-top:4px}
+.oi .party .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);margin-bottom:6px;font-weight:700;color:var(--navy)}
+.oi .party .v{font-weight:600;color:var(--navy);font-size:16px}
+.oi .party .d{font-size:14px;color:var(--slate);line-height:1.7;margin-top:4px}
+.oi .meta{width:320px;flex:none;font-size:14px}
+.oi .meta div{display:grid;grid-template-columns:130px 1fr}
+.oi .meta span:first-child{color:var(--slate)}
+.oi .meta span:last-child{text-align:right;overflow-wrap:break-word;min-width:0}
+.oi .meta code{font-size:12.5px}
+.oi table.lines{width:100%;border-collapse:collapse;margin-top:40px;font-size:14.5px}
+.oi table.lines th{text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:2px solid var(--navy);padding:8px 10px}
+.oi table.lines td{border-bottom:1px solid var(--line);padding:16px 10px;vertical-align:top}
+.oi table.lines td.n,.oi table.lines th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.oi table.lines td.n{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:24px;font-weight:700;line-height:1.1;color:var(--navy)}
+.oi table.lines .desc b{color:var(--navy)}
+.oi table.lines .desc small{display:block;color:var(--slate);font-size:12.5px}
+.oi table.lines .src{font-size:11.5px;color:var(--slate);white-space:normal}
+.oi .notes{font-size:13px;color:var(--slate);margin-top:44px;max-width:640px}
+.oi .notes p{margin:0 0 8px;font-size:14px;color:var(--ink)}
+.oi .notes .nh{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);margin-bottom:6px}
+.oi .tamper-note{margin-top:24px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#FAF8F4;font-size:13.5px;color:var(--slate)}
+.oi .sec{background:#fff;max-width:1080px;margin:0 auto 22px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.06);padding:30px 42px}
+.oi .sec h2{font-size:22px}
+.oi .sec .lede{color:var(--slate);margin:6px 0 16px}
+.oi .cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.oi .day{border:1px solid var(--line);border-radius:10px;padding:8px 9px;min-height:84px;background:#fff;position:relative}
+.oi .day .dn{font-size:12px;color:var(--slate)}
+.oi .day[data-linked]{cursor:pointer}
+.oi .day .day-link{color:inherit;text-decoration:none}
+.oi .day[data-linked] .day-link::after{content:"";position:absolute;inset:0;border-radius:10px}
+.oi .day[data-linked]:hover{border-color:var(--gold)}
+.oi .day[data-linked] .day-link:focus-visible{outline:none}
+.oi .day[data-linked]:focus-within{outline:2px solid var(--navy);outline-offset:1px}
+.oi .day-list{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.oi .day-list h3{font-size:15px;margin:0 0 4px}
+.oi .day-list ul{margin:4px 0 0;padding-left:18px}
+.oi .day .v{font-weight:700;font-size:17px;color:var(--navy);font-variant-numeric:tabular-nums}
+.oi .day .v small{font-weight:400;color:var(--slate);font-size:12px}
+.oi .day .amt{font-size:11px;color:var(--slate);font-variant-numeric:tabular-nums}
+.oi .mini{height:6px;border-radius:99px;background:var(--bad-l);overflow:hidden;margin-top:6px}
+.oi .mini i{display:block;height:100%;background:var(--ok)}
+.oi .day .sealed{font-size:11px;color:var(--slate);margin-top:6px}
+.oi .day .src-says{display:inline-block;font-size:10.5px;font-weight:700;color:var(--navy);background:var(--gold-l);border:1px solid var(--gold);border-radius:999px;padding:0 6px;margin-top:2px}
+.oi .day .tz{font-size:11px;color:var(--bad);margin-top:2px}
+.oi p.date-note{margin:0}
+.oi .flag{position:absolute;top:7px;right:8px;font-size:11px;color:var(--gold)}
+.oi .flag:before{content:"";display:inline-block;width:6px;height:6px;margin-right:5px;background:var(--gold);transform:rotate(45deg);vertical-align:1px}
+.oi .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--slate);margin-top:12px}
+.oi .legend span i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.oi .hc-top{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px}
+.oi .hc-top div{padding:12px 14px;border-right:1px solid var(--line)}
+.oi .hc-top div:last-child{border-right:0}
+.oi .hc-top b{display:block;font-size:22px;color:var(--navy);font-variant-numeric:tabular-nums}
+.oi .hc-top span{font-size:12.5px;color:var(--slate)}
+.oi table.hct{width:100%;border-collapse:collapse;font-size:14px}
+.oi table.hct th{text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:2px solid var(--navy);padding:7px 10px}
+.oi table.hct td{padding:9px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.oi table.hct .n{text-align:right}
+.oi .track{height:14px;background:var(--bad-l);border-radius:99px;overflow:hidden}
+.oi .track i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.oi h3{font-size:19px;margin:26px 0 12px}
+.oi .pack{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px}
+.oi .pk{padding:10px 14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.oi .pk:nth-child(3n){border-right:0}
+.oi .pk .k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate)}
+.oi .pk .v{color:var(--navy);font-weight:600;font-size:14px}
+.oi .outcome{border:2px solid var(--navy);border-radius:var(--r);padding:18px 20px;margin-bottom:14px;display:flex;gap:16px;align-items:center}
+.oi .outcome .t{font-size:13px;color:var(--slate);text-transform:uppercase;letter-spacing:.06em}
+.oi .outcome .v{font-family:Georgia,Cambria,serif;font-size:22px;color:var(--navy)}
+.oi .checks{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.oi .check{border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;background:#fff}
+.oi .check .ic{width:34px;height:34px;border-radius:10px;background:var(--gold-l);color:var(--navy);display:grid;place-items:center;margin-bottom:8px}
+.oi .outcome .oic{width:40px;height:40px;flex:none;border-radius:10px;background:var(--gold-l);color:var(--navy);display:grid;place-items:center}
+.oi svg{display:block}
+.oi .check .q{font-weight:700;color:var(--navy);font-size:17px}
+.oi .check .d{color:var(--slate);font-size:14px;margin-top:4px}
+.oi ul.subs{list-style:none;padding:0;margin:10px 0 0;border-top:1px solid var(--line)}
+.oi ul.subs li{padding:6px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+.oi ul.subs li b{display:block;color:var(--navy);font-size:13px}
+.oi ul.subs li b:before{content:"";display:inline-block;width:5px;height:5px;margin-right:6px;border:1.5px solid var(--gold);border-radius:50%;vertical-align:2px}
+.oi ul.subs li span{color:var(--slate)}
+.oi .rule{margin-top:14px;font-size:14px;color:var(--slate)}
+.oi .rule b{color:var(--ink)}
+.oi .ran{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.oi .ran .it{background:var(--cream);border-radius:12px;padding:12px 14px}
+.oi .ran .k{font-size:13px;color:var(--slate)}
+.oi .ran .v{font-weight:600;color:var(--navy);word-break:break-word}
+.oi .ran .v code{font-size:13px}
+.oi .lock{margin-top:12px;font-size:14px;color:var(--slate)}
+.oi .tech{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;margin-top:12px;font-size:13px}
+.oi .tech .k{color:var(--slate)}
+.oi .tech .v{font-family:ui-monospace,Menlo,monospace;word-break:break-all;min-width:0}
+.oi .note{font-size:13px;color:var(--slate);margin-top:12px}
+.oi.oi-vp{padding:0 0 26px}
+.oi.oi-vp .sec{margin-bottom:0}
+.oi.oi-vp h4{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);margin:22px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
+.oi.oi-vp h2 + dl{margin-top:14px}
+.oi.oi-vp dl{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;margin:0;font-size:13px}
+.oi.oi-vp dt{color:var(--slate)}
+.oi.oi-vp dd{margin:0;font-family:ui-monospace,Menlo,monospace;word-break:break-all;color:var(--navy)}
+.oi.oi-vp p{font-size:14px;margin:6px 0}
+.oi.oi-vp ul,.oi.oi-vp ol{margin:6px 0;padding-left:22px;font-size:14px}
+.oi.oi-vp li{padding:2px 0}
+.oi.oi-vp ol li strong{color:var(--navy)}
+.oi.oi-vp [data-check-status="pass"] span,.oi.oi-vp [data-check-status="passed"] span{color:var(--ok)}
+.oi.oi-vp details{margin-top:8px;font-size:13px}
+.oi.oi-vp summary{cursor:pointer;color:var(--navy);font-weight:600}
+.oi.oi-vp details ul{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all;max-height:420px;overflow:auto}
+.oi.oi-vp .seal-checkpointed{color:var(--ok)}
+.oi.oi-vp .seal-uncheckpointed,.oi.oi-vp .seal-membership_invalid{color:var(--bad)}
+.oi.oi-vp > .sec > p:last-child{margin-top:18px;padding:12px 14px;border-radius:10px;background:var(--cream);color:var(--slate)}
+.oi .pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap;text-align:center}
+.oi .pill.ok{background:var(--ok-l);color:var(--ok)}
+.oi .pill.bad{background:var(--bad-l);color:var(--bad)}
+.oi .pill.na{background:#EEF0F3;color:var(--slate);border:1px dashed #BFC4CC}
+.oi .pill.ne{background:var(--gold-l);color:#8A5A12}
+.oi .tscroll{overflow-x:auto}
+.oi table.crit{width:100%;border-collapse:collapse;margin:0;font-size:12.5px}
+.oi table.lines table.crit th,.oi table.crit th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:1px solid var(--navy);padding:5px 8px}
+.oi table.lines table.crit td,.oi table.crit td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
+.oi table.crit td.cn{width:30%}
+.oi table.crit td.cn b{display:block;color:var(--navy);font-size:13px}
+.oi table.crit td.cn small{display:block;color:var(--slate);font-size:11.5px}
+.oi small.wsrc{display:block;font-style:italic;color:var(--slate);font-size:11px;margin-top:2px}
+.oi .pnote{max-width:1080px;margin:26px auto 0;box-sizing:border-box;background:var(--gold-l);border:1px solid var(--gold);border-left:6px solid var(--gold);border-radius:6px;padding:18px 26px}
+.oi .pnote .pn-k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);font-weight:700}
+.oi .pnote .pn-t{font-size:20px;color:var(--navy);margin:4px 0 8px}
+.oi .pnote .pn-l{margin:0;padding-left:20px;font-size:14.5px;line-height:1.55}
+.oi .pnote .pn-l li{margin:4px 0}
+.oi .pnote .pn-src{font-size:12px;color:var(--slate);margin:10px 0 0;font-style:italic}
+.oi span.edited{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;background:var(--gold-l);border:1px solid var(--gold);color:var(--navy);font-size:10.5px;font-weight:700;letter-spacing:.03em;vertical-align:1px;white-space:nowrap}
+.oi p[data-wording-note]{font-size:12.5px;color:var(--slate);margin:10px 0}
+.oi table.crit td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.oi table.crit td.rat code{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--slate);word-break:break-word;white-space:normal}
+.oi ul.why{margin:0;padding-left:20px}
+.oi ul.why li{padding:2px 0}
+.oi dl.chk{display:grid;grid-template-columns:190px 1fr;gap:4px 12px;margin:0;font-size:12px}
+.oi dl.chk dt{color:var(--slate)}
+.oi dl.chk dd{margin:0;font-family:ui-monospace,Menlo,monospace;word-break:break-all;color:var(--navy)}
+.oi ol.turns{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px;max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px;background:#FAF8F4}
+.oi li.turn{border-radius:10px;padding:6px 10px;max-width:88%;background:#fff;border:1px solid var(--line)}
+.oi li.turn.user{justify-self:end;background:var(--person-l);border-color:transparent}
+.oi li.turn.assistant{justify-self:start}
+.oi li.turn.tool{justify-self:center;max-width:96%;border-style:dashed}
+.oi li.turn .who{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate)}
+.oi li.turn .say{white-space:pre-wrap;word-break:break-word}
+.oi li.turn pre{margin:4px 0 0;font-family:ui-monospace,Menlo,monospace;font-size:11px;white-space:pre-wrap;word-break:break-all;max-height:160px;overflow:auto;color:var(--slate)}
+.oi li.turn pre.call{color:var(--navy);background:var(--gold-l);padding:3px 6px;border-radius:6px}
+.oi p.verdict-line{font-size:14.5px;color:var(--ink);margin:12px 0 4px;font-weight:600}
+.oi table.lines .desc small{margin-top:2px}
+.oi p.na-note{margin:0}
+.oi table.rules{width:100%;border-collapse:collapse;font-size:14px}
+.oi table.rules th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:2px solid var(--navy);padding:7px 10px}
+.oi table.rules th.n{text-align:right}
+.oi table.rules td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
+.oi table.rules td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;width:110px}
+.oi table.rules td.n.ok{color:var(--ok);font-weight:600}
+.oi table.rules td.n.bad{color:var(--bad);font-weight:700}
+.oi table.rules td.nr{text-align:right;color:var(--slate);font-style:italic}
+.oi table.rules tr.grp td{font-family:Georgia,Cambria,serif;color:var(--navy);font-size:16px;padding-top:18px;border-bottom:1px solid var(--navy)}
+.oi table.rules td.cn b{display:block;color:var(--navy)}
+.oi table.rules td.cn small{display:block;color:var(--slate);font-size:12px;max-width:620px}
+.oi .sec.rp{padding:18px 26px}
+.oi .rp-s{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+.oi .rp-s h3{font-size:17px;margin:0 0 8px}
+.oi .rp .tamper-note{margin-top:18px}
+.oi table.crit td.mono{font-family:ui-monospace,Menlo,monospace;font-size:11px;word-break:break-all;color:var(--navy)}
+.oi table.crit td.rat .sealed{font-size:12.5px;color:var(--ink)}
+@media (max-width:820px){
+  .oi .ih-row{flex-direction:column;gap:16px}
+  .oi .ih-row .party:empty{display:none}
+  .oi .ih-title{text-align:left}
+  .oi .meta{width:100%}
+  .oi .meta div{grid-template-columns:auto minmax(0,1fr);column-gap:12px}
+  .oi .sheet .pad,.oi .sec{padding:22px}
+  .oi .hc-top{grid-template-columns:1fr 1fr}
+}
+@media (max-width:760px){
+  .oi .checks,.oi .ran{grid-template-columns:1fr}
+  .oi .cal{grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:4px}
+  .oi .day{min-height:64px;padding:6px 4px;min-width:0}
+  .oi .day .dn{font-size:11px}
+  .oi .day .v{font-size:14px}
+  .oi .tech,.oi.oi-vp dl,.oi dl.chk{grid-template-columns:1fr}
+}
+@media print{
+  .oi{background:#fff}
+  .oi .sheet,.oi .sec{box-shadow:none;margin:0 0 12px}
+}
+` + levelCss("oi") + legendCss("oi") + frontCss(".oi") + scrollCss(".oi") + caseTilesCss(".oi") + SUBJECT_HISTORY_CSS + // The page layout (one left edge, bordered cards 16px apart): last, so
+  // it wins over the card's older rules above. The page colour is the
+  // shell's (emitter-shell.html), so the frame itself stays transparent.
+  `
+.oi{background:transparent;display:flow-root;--inset:var(--aac-report-box,18px)}
+.oi .sheet{margin:16px auto;border:1px solid var(--line);border-radius:var(--r);box-shadow:none}
+.oi .sheet .pad{padding:40px var(--inset)}
+.oi .sec{margin:0 auto 16px;padding:32px var(--inset);border:1px solid var(--line);border-radius:var(--r);box-shadow:none}
+.oi .sec.rp{padding:0}.oi .sec.rp>details.lv2{border:0;background:transparent;margin:0}.oi .sec.rp>details.lv2>summary{padding:16px var(--inset)}.oi .sec.rp>details.lv2>summary~*{margin:0 var(--inset) var(--inset)}
+.oi .pnote{margin:0 auto 16px;padding:24px calc(var(--inset) - 5px);border-radius:var(--r)}
+@media (min-width:821px){.oi table.rules th{white-space:nowrap}}
+.oi table.rules tr.grp td{font-family:inherit;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--slate);padding-top:22px;border-bottom:1px solid var(--line)}
+@media (max-width:820px){.oi .sheet .pad,.oi .sec:not(.rp){padding:24px var(--inset)}}
+.oi table.rules tr.tier td{padding-top:28px;border-bottom:2px solid var(--navy)}
+.oi table.rules tr.tier b{display:block;font-family:Georgia,Cambria,serif;font-size:19px;color:var(--navy)}
+.oi table.rules tr.tier small{display:block;color:var(--slate);font-size:12.5px;margin-top:3px}
+.oi .rtier{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;margin-top:3px;background:var(--cream);color:var(--slate)}
+.oi .rtier[data-requirement-tier="must_have"]{background:#E6EEF6;color:#2B5A85}
+.oi .rtier[data-requirement-tier="informational"]{background:#FBEFD9;color:#8A5A00}
+.oi .tier-note{margin:0 0 12px;font-size:13px;color:var(--slate)}
+` + // The case-set look (capsule-viewer#963): last, so it wins over every rule above.
+  caseSetFrontCss() + caseSetOutcomeCss();
+  function caseSetOutcomeCss() {
+    const B2 = REPORT_SCOPE;
+    const S = REPORT_ROOT;
+    return `
+${S} .oi .sheet{margin: 0 0 var(--rpt-gap);}
+${S} .oi .sheet .pad{padding: var(--rpt-pad);}
+${S} .oi .case-tiles{gap: 12px; margin-bottom: 28px;}
+${S} .oi .case-tile b,${S} .oi .case-tile .n{font-family: var(--rpt-font); font-weight: 700; letter-spacing: -0.02em;}
+${S} .oi .inv-title{font-size: var(--rpt-fs-xl); font-weight: 700;}
+${S} .oi .ih-row{margin-bottom: 28px;}
+${S} .oi .party .k,${S} .oi .notes .nh{font-size: var(--rpt-fs-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rpt-muted);}
+${S} .oi .party .d{color: var(--rpt-ink-2); font-size: var(--rpt-fs-sm); line-height: 1.6;}
+${S} .oi .meta{font-size: var(--rpt-fs-sm);}
+${S} .oi .meta div{padding: 4px 0; border-bottom: 1px solid var(--rpt-line);}
+${S} .oi .meta span:first-child{color: var(--rpt-muted);}
+${S} .oi table.lines{margin-top: 12px; font-size: var(--rpt-fs-sm);}
+${S} .oi table.lines td{padding: 14px 10px; border-bottom: 1px solid var(--rpt-line);}
+${S} .oi table.lines .desc b{font-size: var(--rpt-fs-base); color: var(--rpt-ink);}
+${S} .oi table.lines .desc small{color: var(--rpt-muted); font-size: var(--rpt-fs-xs);}
+${S} .oi table.lines td.n{font-family: var(--rpt-font); font-size: 22px;}
+${S} .oi .sec{margin: 0 0 var(--rpt-gap); padding: var(--rpt-pad);}
+${S} .oi .sec.rp{padding: 0;}
+${S} .oi .pnote{margin: 0 0 var(--rpt-gap); padding: 22px var(--rpt-pad); border: 1px solid var(--rpt-note-line); border-left: 4px solid var(--rpt-accent); border-radius: var(--rpt-radius-card); background: var(--rpt-note-bg);}
+${S} .oi table.rules tr.tier b{font-family: var(--rpt-font); font-size: var(--rpt-fs-md); font-weight: 700;}
+${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
+`;
   }
 
   // src/for-checkers.ts
@@ -33084,7 +33897,7 @@ ${key}`);
       });
     return checks;
   }
-  function el9(tag, className, text3) {
+  function el10(tag, className, text3) {
     const node2 = document.createElement(tag);
     if (className !== "") node2.className = className;
     if (text3 !== void 0) node2.textContent = text3;
@@ -33126,10 +33939,10 @@ ${key}`);
     })}${tail}`;
   }
   function renderTrustSection(checks, bundle, w, options = {}, claims = []) {
-    const section = el9("section", "trust front-card");
+    const section = el10("section", "trust front-card");
     section.dataset.section = "trust";
-    section.append(el9("h2", "", w.t("front.trust.h")));
-    const pills = el9("div", "trust-pills");
+    section.append(el10("h2", "", w.t("front.trust.h")));
+    const pills = el10("div", "trust-pills");
     for (const state of CHECK_STATES) {
       const n = checks.filter((check) => check.state === state).length;
       if (n === 0) continue;
@@ -33138,7 +33951,7 @@ ${key}`);
       const [mark2 = "", ...rest] = plain2(said).split(" ");
       const part = (how, text3) => said === plain2(said) ? text3 : derivedText(how, [`entry:${stateKey}`], text3);
       const symbol = part("firstword", mark2);
-      const pill = el9(
+      const pill = el10(
         "span",
         `trust-pill ${state}`,
         w.t("front.trust.pill", {
@@ -33152,24 +33965,24 @@ ${key}`);
       pills.append(pill);
     }
     section.append(pills);
-    const list2 = el9("div", "trust-rows");
+    const list2 = el10("div", "trust-rows");
     for (const check of checks) {
       const row2 = levelToggle(
         1,
         (() => {
-          const head2 = el9("span", "trust-head");
-          const state = el9(
+          const head2 = el10("span", "trust-head");
+          const state = el10(
             "span",
             `trust-state ${check.state}`,
             w.t(`front.trust.state.${check.state}`)
           );
           state.dataset.state = check.state;
-          head2.append(el9("span", "trust-label", check.label), " ", state);
+          head2.append(el10("span", "trust-label", check.label), " ", state);
           return head2;
         })(),
         () => {
           const body = document.createDocumentFragment();
-          const text3 = el9("p", "trust-text", check.text);
+          const text3 = el10("p", "trust-text", check.text);
           if (check.prov !== void 0) {
             text3.dataset.prov = check.prov.key;
             text3.dataset.state = check.prov.state;
@@ -33216,18 +34029,18 @@ ${key}`);
     );
     if ((hint === void 0 || hint.trim() === "") && ran.length === 0)
       return void 0;
-    const block = el9("section", "for-checkers");
+    const block = el10("section", "for-checkers");
     block.dataset.section = "for-checkers";
-    block.append(el9("h4", "", FOR_CHECKERS_HEADING));
+    block.append(el10("h4", "", FOR_CHECKERS_HEADING));
     if (tool !== void 0)
-      block.append(el9("p", "trust-text", forCheckersToolLine(tool)));
+      block.append(el10("p", "trust-text", forCheckersToolLine(tool)));
     if (hint !== void 0 && hint.trim() !== "") {
-      const pre = el9("pre", "", hint);
+      const pre = el10("pre", "", hint);
       pre.dataset.verifierHint = "";
       block.append(pre);
     }
     for (const line of ran) {
-      const p = el9("p", "trust-text", line.text);
+      const p = el10("p", "trust-text", line.text);
       p.dataset.prov = line.key;
       p.dataset.state = line.state;
       block.append(p);
@@ -33237,7 +34050,7 @@ ${key}`);
   function renderClosingLine(checks, w, options = {}) {
     const records = checks.find((check) => check.key === "records");
     const recordsCheck = records?.state ?? "not-checked";
-    const closing = el9(
+    const closing = el10(
       "p",
       "trust-close",
       closingLine(w, options, recordsCheck, records?.partial === true)
@@ -33282,14 +34095,14 @@ header[data-presentation="header"] .cv-band-label{display:none}
 ` + REPORT_TOKENS_CSS + caseSetCoreCss();
   var CORE_COUNTS_ATTRIBUTE = "data-core-counts";
   function renderCoreCounts(words) {
-    const node2 = el10("section", "cv-counts");
+    const node2 = el11("section", "cv-counts");
     node2.setAttribute(CORE_COUNTS_ATTRIBUTE, "");
     node2.dataset.section = "check-counts";
     node2.dataset.notMetWord = words.t("front.agg.bucket.not_met");
-    const line = el10("p", "counts-line");
+    const line = el11("p", "counts-line");
     const part = (key) => {
-      const span2 = el10("span", "");
-      const figure = el10("b", "");
+      const span2 = el11("span", "");
+      const figure = el11("b", "");
       figure.dataset.count = key;
       const word = key === "notChecked" ? "not_checked" : key;
       span2.append(
@@ -33308,11 +34121,11 @@ header[data-presentation="header"] .cv-band-label{display:none}
       part("notChecked")
     );
     node2.append(line);
-    const label = el10("p", "counts-notmet");
-    const list2 = el10("ul", "counts-failed");
+    const label = el11("p", "counts-notmet");
+    const list2 = el11("ul", "counts-failed");
     list2.dataset.failedRows = "";
     const first = document.createElement("li");
-    first.append(el10("a", ""));
+    first.append(el11("a", ""));
     list2.append(first);
     node2.append(label, list2);
     return node2;
@@ -33346,14 +34159,14 @@ header[data-presentation="header"] .cv-band-label{display:none}
     label.textContent = node2.dataset.notMetWord ?? "";
     failedRows.forEach((row2, at) => {
       const item = at === 0 ? list2.firstElementChild : document.createElement("li");
-      const link = at === 0 ? item.querySelector("a") : item.appendChild(el10("a", ""));
+      const link = at === 0 ? item.querySelector("a") : item.appendChild(el11("a", ""));
       link.textContent = `${row2.text} \xB7 ${fmt4(row2.count)} ${node2.dataset.notMetWord ?? ""}`.trim();
       link.setAttribute("href", `#${row2.id}`);
       link.addEventListener("click", row2.open);
       if (at > 0) list2.append(item);
     });
   }
-  function el10(tag, className, text3) {
+  function el11(tag, className, text3) {
     const node2 = document.createElement(tag);
     if (className !== "") node2.className = className;
     if (text3 !== void 0) node2.textContent = text3;
@@ -33381,7 +34194,7 @@ header[data-presentation="header"] .cv-band-label{display:none}
   }
   function mismatchMarker(count4, field, w) {
     if (!count4.gap) return void 0;
-    const marker = el10(
+    const marker = el11(
       "span",
       "count mismatch",
       w.t("front.agg.mismatch", { recomputed: fmt4(count4.recomputed) })
@@ -33417,7 +34230,7 @@ header[data-presentation="header"] .cv-band-label{display:none}
         (claim) => JSON.stringify([claim.contractRef, claim.requirementRef])
       )
     ).size;
-    const line = el10("p", "agg-line");
+    const line = el11("p", "agg-line");
     const marked = (text3, field, figure) => {
       line.append(text3);
       const marker = mismatchMarker(figure, field, w);
@@ -33466,7 +34279,7 @@ header[data-presentation="header"] .cv-band-label{display:none}
     line.dataset.unknown = String(unknown.drawn);
     out.append(line);
     if (calibrationInForce.length > 0) {
-      const calibration = el10(
+      const calibration = el11(
         "p",
         "agg-calibration",
         w.p("front.agg.calibration", calibrationInForce.length, {
@@ -33476,7 +34289,7 @@ header[data-presentation="header"] .cv-band-label{display:none}
       calibration.dataset.calibration = String(calibrationInForce.length);
       out.append(calibration);
     }
-    const buckets = el10("div", "agg-buckets");
+    const buckets = el11("div", "agg-buckets");
     const of = w.t("front.agg.of", { n: fmt4(stated2.evaluatedPopulation) });
     const entries = [
       ["met", result2.buckets.met, "buckets.met"],
@@ -33488,23 +34301,23 @@ header[data-presentation="header"] .cv-band-label{display:none}
     for (const [verdict2, ids, field] of entries) {
       if (ids === void 0) continue;
       const figure = fieldCount(result2, field, ids.length, ids);
-      const box = el10("div", `agg-bucket ${verdict2}`);
+      const box = el11("div", `agg-bucket ${verdict2}`);
       box.dataset.bucket = verdict2;
       box.dataset.count = String(figure.drawn);
       box.dataset.of = String(stated2.evaluatedPopulation);
-      box.append(el10("b", "", fmt4(figure.drawn)));
-      const caption = el10("div", "agg-cap");
+      box.append(el11("b", "", fmt4(figure.drawn)));
+      const caption = el11("div", "agg-cap");
       caption.append(
-        tagSource(el10("span", "", w.t(`front.agg.bucket.${verdict2}`)), "pack"),
+        tagSource(el11("span", "", w.t(`front.agg.bucket.${verdict2}`)), "pack"),
         document.createTextNode(" \xB7 "),
-        el10("span", "agg-of", of)
+        el11("span", "agg-of", of)
       );
       box.append(caption);
       const marker = mismatchMarker(figure, field, w);
       if (marker !== void 0) box.append(marker);
       if (verdict2 === "out_of_scope" && !dated) {
-        const slot = el10("div", "agg-slot");
-        const fact = el10("div", "agg-fact", contractFactNote(w));
+        const slot = el11("div", "agg-slot");
+        const fact = el11("div", "agg-fact", contractFactNote(w));
         fact.dataset.contractFact = "out-of-scope";
         slot.append(box, fact);
         buckets.append(slot);
@@ -33512,7 +34325,7 @@ header[data-presentation="header"] .cv-band-label{display:none}
     }
     out.append(buckets);
     if (dated) {
-      const copied = el10("p", "agg-note");
+      const copied = el11("p", "agg-note");
       const date = utcDateOf(result2.generatedAt) ?? result2.generatedAt;
       const word = w.section3("applicability.as_of");
       copied.append(
@@ -33569,15 +34382,15 @@ header[data-presentation="header"] .cv-band-label{display:none}
       facts.push(w.t("front.core.pin", { digest: shortDigest(model.pins[0]) }));
     else if (model.pins.length > 1)
       facts.push(w.t("front.core.pins", { n: fmt4(model.pins.length) }));
-    const block = el10("div", "core-id cv-core-id");
+    const block = el11("div", "core-id cv-core-id");
     block.dataset.section = "core-identity";
     const top = tagSource(
-      el10("p", "agg-note core-kicker", kicker.join(" \xB7 ")),
+      el11("p", "agg-note core-kicker", kicker.join(" \xB7 ")),
       "core"
     );
     top.dataset.coreKicker = "";
     const rest = tagSource(
-      el10("p", "agg-note core-facts", facts.join(" \xB7 ")),
+      el11("p", "agg-note core-facts", facts.join(" \xB7 ")),
       "core"
     );
     rest.dataset.coreFacts = "";
@@ -33608,31 +34421,31 @@ header[data-presentation="header"] .cv-band-label{display:none}
   }
   async function coreStripModel(result2, words, document2, copy = "private") {
     registerStatedJudgePins(result2, document2);
-    const tally2 = await tallyJudges(result2.records, result2.claims);
+    const tally3 = await tallyJudges(result2.records, result2.claims);
     return {
       result: result2,
       imported: backfillOnly(document2),
       words,
-      mock: judgedByMock(tally2),
-      pins: tally2.pins.map((pin2) => pin2.digest),
+      mock: judgedByMock(tally3),
+      pins: tally3.pins.map((pin2) => pin2.digest),
       copy
     };
   }
   function renderCoreStrip(model) {
-    const strip = el10("section", "cv-strip");
+    const strip = el11("section", "cv-strip");
     strip.setAttribute(CORE_STRIP_ATTRIBUTE, "");
     strip.dataset.section = "aggregate";
     const style = document.createElement("style");
     style.textContent = CORE_STRIP_CSS;
     strip.append(style);
     if (model.mock) {
-      const mark2 = el10("p", "mockmark", model.words.t("front.mock"));
+      const mark2 = el11("p", "mockmark", model.words.t("front.mock"));
       mark2.dataset.section = "mock-judge";
       strip.append(mark2);
     }
     if (model.imported) {
       const note = tagSource(
-        el10("p", "agg-note imported", model.words.t("front.agg.imported")),
+        el11("p", "agg-note imported", model.words.t("front.agg.imported")),
         "core"
       );
       note.dataset.imported = "";
@@ -33657,7 +34470,7 @@ ${B2} > .aac-banner[data-case-set] summary{margin-top: 8px; color: var(--rpt-lin
 @media (max-width: 640px){${B2} > .aac-banner[data-case-set]{margin-inline: 12px; padding: 14px 16px;}${S}{padding: 0 12px 32px;}}
 ${S} > header[data-presentation="header"]{margin: 28px 0 14px;}
 ${S} > header[data-presentation="header"] strong{display: block; font-size: var(--rpt-fs-xl); line-height: 1.25; font-weight: 700; color: var(--rpt-brand); letter-spacing: -0.015em;}
-${S} :is(.cv-strip, .oi .sheet, .oi .sec, .cc .l0-card, .cc > section, .cc > .eu-reports, .cc .front-card, .oi .front-card, .cv-view, .cv-chart, .cc .eu-tile, .cc .eu-card){background: var(--rpt-surface); border: 1px solid var(--rpt-line); border-radius: var(--rpt-radius-card); box-shadow: var(--rpt-shadow);}
+${S} :is(.cv-strip, .oi .sheet, .oi .sec, .cc .l0-card, .cc > section, .cc :where([data-view-panel="all"] > div) > section, .cc > .eu-reports, .cc .front-card, .oi .front-card, .cv-view, .cv-chart, .cc .eu-tile, .cc .eu-card){background: var(--rpt-surface); border: 1px solid var(--rpt-line); border-radius: var(--rpt-radius-card); box-shadow: var(--rpt-shadow);}
 ${S} .cv-strip{padding: 20px var(--rpt-pad) 22px 44px; margin: 0 0 var(--rpt-gap);}
 ${S} .cv-strip:before{left: 20px; top: 24px; color: var(--rpt-muted);}
 ${S} .cv-strip .mockmark{margin: 0 0 12px; padding: 3px 12px; border: 1px solid var(--rpt-accent-line); border-radius: var(--rpt-radius-chip); background: var(--rpt-accent-bg); color: var(--rpt-accent-ink); font-size: var(--rpt-fs-xs);}
@@ -33685,7 +34498,7 @@ ${S} .cv-banner-detail{margin: 0 0 4px; padding: 0 4px 0 22px; font-size: var(--
 ${S} .cv-core-id{margin: 0 0 var(--rpt-gap); padding: 0 4px;}
 ${S} .cv-core-id .agg-note{font-size: var(--rpt-fs-2xs);}
 ${S} details.cv-checked{border-radius: var(--rpt-radius-card); box-shadow: var(--rpt-shadow); background: var(--rpt-surface);}
-@media print{${B2}{background: var(--rpt-page);}${S} :is(.cv-strip, .oi .sheet, .oi .sec, .cc .l0-card, .cc > section, .cv-view, .cc .eu-card, .cc .eu-tile){box-shadow: none;}}
+@media print{${B2}{background: var(--rpt-page);}${S} :is(.cv-strip, .oi .sheet, .oi .sec, .cc .l0-card, .cc > section, .cc :where([data-view-panel="all"] > div) > section, .cv-view, .cc .eu-card, .cc .eu-tile){box-shadow: none;}}
 ${S} .cv-shell-bar .cv-pill[data-verify="verified"]{color: var(--rpt-ok);}
 ${S} :is(.oi, .cc, .cv-charts, .cv-strip){--slate: var(--rpt-muted); --ink: var(--rpt-ink);}
 ${S} :is(.cv-strip, .cv-shell-bar, .cv-witness-notice)::before{color: var(--rpt-muted);}
@@ -33700,17 +34513,17 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   }
 
   // src/spot-check.ts
-  function el11(tag, className, text3) {
+  function el12(tag, className, text3) {
     const value = document.createElement(tag);
     value.className = className;
     if (text3 !== void 0) value.textContent = text3;
     return value;
   }
   function cell(kind, heading, rule) {
-    const col = el11("div", `sc-col sc-${kind}`);
+    const col = el12("div", `sc-col sc-${kind}`);
     col.dataset.column = kind;
     if (rule !== void 0) col.dataset.spotRule = rule;
-    col.append(el11("h5", "sc-h", heading));
+    col.append(el12("h5", "sc-h", heading));
     return col;
   }
   function happened(s, w) {
@@ -33730,28 +34543,28 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       const record = s.transcript.transcriptRecordId;
       if (record !== void 0) {
         col.dataset.record = record;
-        const link = el11("a", "chat-static", w.t("chat.read"));
+        const link = el12("a", "chat-static", w.t("chat.read"));
         link.setAttribute("href", `#${recordAddress(record)}`);
         link.hidden = true;
         col.append(link);
       }
-      col.append(el11("p", "sc-gap", w.t("spot.gap.produced")));
+      col.append(el12("p", "sc-gap", w.t("spot.gap.produced")));
     }
     return col;
   }
   function criterion(r, w) {
     const col = cell("criterion", w.t("spot.col.criterion"), r.ref);
-    col.append(el11("div", "sc-name", r.name));
-    const term = el11("div", "sc-box");
+    col.append(el12("div", "sc-name", r.name));
+    const term = el12("div", "sc-box");
     term.dataset.wording = r.wording.source;
     if (r.wording.source === "sealed") {
-      term.append(tagSource(el11("div", "sc-k", w.t("spot.term")), "pack"));
+      term.append(tagSource(el12("div", "sc-k", w.t("spot.term")), "pack"));
       term.append(
-        el11("blockquote", "sc-q", modelText(w, r.wording, "text", r.wording.text))
+        el12("blockquote", "sc-q", modelText(w, r.wording, "text", r.wording.text))
       );
     } else
       term.append(
-        el11(
+        el12(
           "p",
           "sc-gap",
           w.t(
@@ -33764,25 +34577,25 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   }
   function verdictCell(r, w) {
     const col = cell("verdict", w.t("spot.col.verdict"), r.ref);
-    const head2 = el11("div", `sc-box sc-v ${r.worded.tone}`);
+    const head2 = el12("div", `sc-box sc-v ${r.worded.tone}`);
     head2.append(wordPill(r.worded, r.verdict));
     if (r.rationale !== void 0) {
-      head2.append(tagSource(el11("div", "sc-k", w.t("spot.says")), "pack"));
+      head2.append(tagSource(el12("div", "sc-k", w.t("spot.says")), "pack"));
       head2.append(
-        el11(
+        el12(
           "p",
           "sc-q",
           judgeNote(r.rationale, r.drawnVerdict, w, r.rationaleFrom)
         )
       );
-    } else head2.append(el11("p", "sc-gap", r.noNote));
+    } else head2.append(el12("p", "sc-gap", r.noNote));
     col.append(head2);
     const parsed = r.rationale === void 0 ? {} : parseJudgeProbabilities(r.rationale);
     const facts = [];
     if (parsed.confidence !== void 0)
       facts.push(
         tagSource(
-          el11(
+          el12(
             "span",
             "",
             w.t("spot.confidence", {
@@ -33799,7 +34612,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         )
       );
     if (facts.length > 0) {
-      const line = el11("p", "sc-facts");
+      const line = el12("p", "sc-facts");
       facts.forEach(
         (fact, i) => line.append(...i > 0 ? [" \xB7 ", fact] : [fact])
       );
@@ -33809,9 +34622,9 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     return col;
   }
   function spotCheckCard(s, w) {
-    const card2 = el11("article", "sc-card");
+    const card2 = el12("article", "sc-card");
     card2.dataset.spotCheck = "";
-    const grid = el11("div", "sc-grid");
+    const grid = el12("div", "sc-grid");
     grid.append(happened(s, w));
     s.rules.forEach((rule, index) => {
       const row2 = index + 1;
@@ -33822,21 +34635,21 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       grid.append(c, v);
     });
     card2.append(grid);
-    const gaps = el11("div", "sc-gaps");
+    const gaps = el12("div", "sc-gaps");
     gaps.append(
-      el11("p", "sc-gap", w.t("spot.gap.when")),
-      el11("p", "sc-gap", w.t("spot.gap.adjudication"))
+      el12("p", "sc-gap", w.t("spot.gap.when")),
+      el12("p", "sc-gap", w.t("spot.gap.adjudication"))
     );
     card2.append(gaps);
     return card2;
   }
   function spotCheckToggle(s, w) {
     if (s.rules.length === 0) return void 0;
-    const block = el11("div", "sc-in-place");
+    const block = el12("div", "sc-in-place");
     block.dataset.section = "spot-check";
-    const body = el11("div", "sc-body");
+    const body = el12("div", "sc-body");
     body.append(spotCheckCard(s, w));
-    block.append(el11("h4", "sc-h", w.t("spot.toggle")), body);
+    block.append(el12("h4", "sc-h", w.t("spot.toggle")), body);
     return block;
   }
 
@@ -33915,7 +34728,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     if (text3 !== void 0) value.textContent = text3;
     return value;
   }
-  function el12(tag, className, text3) {
+  function el13(tag, className, text3) {
     const value = element4(tag, text3);
     value.className = className;
     return value;
@@ -34009,7 +34822,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   function editedBadge(model, ref, w) {
     const edited = model.options.editedCriteria?.find((e) => e.criterion === ref);
     if (edited === void 0) return void 0;
-    const badge = el12("span", "edited", edited.badge);
+    const badge = el13("span", "edited", edited.badge);
     badge.dataset.edited = ref;
     badge.title = w.t("lines.edited.title");
     return badge;
@@ -34017,14 +34830,14 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   function renderProducerNote(host, model, w) {
     const note = model.options.producerNote;
     if (note === void 0) return;
-    const box = el12("aside", "pnote");
+    const box = el13("aside", "pnote");
     box.dataset.producerNote = "true";
-    box.append(el12("div", "pn-k", w.t("lines.producer-note.kicker")));
-    box.append(el12("h2", "pn-t", note.title));
-    const list2 = tagSource(el12("ul", "pn-l"), "producer");
+    box.append(el13("div", "pn-k", w.t("lines.producer-note.kicker")));
+    box.append(el13("h2", "pn-t", note.title));
+    const list2 = tagSource(el13("ul", "pn-l"), "producer");
     for (const line of note.lines) list2.append(element4("li", line));
     box.append(list2);
-    box.append(el12("p", "pn-src", w.t("lines.producer-note.source")));
+    box.append(el13("p", "pn-src", w.t("lines.producer-note.source")));
     host.append(box);
   }
   var fmtP = (p) => p.toFixed(2);
@@ -34052,7 +34865,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     return gating2?.counted.get(conversation) ?? conversation;
   }
   function tierChip(tier, w) {
-    const chip = el12("span", "rtier", w.t(`requirement_tier.${tier}`));
+    const chip = el13("span", "rtier", w.t(`requirement_tier.${tier}`));
     chip.dataset.requirementTier = tier;
     return chip;
   }
@@ -34223,7 +35036,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         return w.t("lines.sentence.nothing-applied", {}, when2);
     }
   }
-  function renderConversation(conversation, model, runInfo, w, rule) {
+  function renderConversation(conversation, model, runInfo, w) {
     const status3 = conversationStatus(conversation, model.gating);
     const item = caseCard("conv");
     item.dataset.conversation = conversation.conversationId;
@@ -34231,14 +35044,14 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     const inAnswer = counted(conversation, model.gating);
     item.dataset.conversationVerdict = inAnswer.verdict;
     item.dataset.status = status3;
-    const head2 = el12("div", "conv-h");
+    const head2 = el13("div", "conv-h");
     const convWhen = modelSelf(conversation);
     const parts2 = caseParts(
       conversation.conversationId,
       w,
       modelRef(conversation, "conversationId")
     );
-    head2.append(el12("span", "cid", parts2.label));
+    head2.append(el13("span", "cid", parts2.label));
     head2.append(
       wordPill(statusWord(status3, conversation, w, model.gating), status3)
     );
@@ -34251,7 +35064,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       (c) => c.verdict === "out_of_scope"
     );
     head2.append(
-      el12(
+      el13(
         "span",
         "cwhy",
         status3 === "missed" ? w.t("lines.why.missed", { names: names(model, misses, w) }, convWhen) : status3 === "unverified" ? w.t(
@@ -34273,19 +35086,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         )
       )
     );
-    head2.append(el12("span", "cmodel", parts2.model ?? ""));
-    const own2 = rule === void 0 ? void 0 : conversation.criteria.find(
-      (c) => `${c.checkId}.${c.criterionId}` === rule
-    );
-    if (own2 !== void 0) {
-      const ruled = el12("span", "crule");
-      ruled.dataset.ruleResult = rule;
-      ruled.append(
-        `${criterionLabel(model, own2.checkId, own2.criterionId, w).label} `,
-        wordPill(criterionWord(own2, w), own2.verdict)
-      );
-      head2.append(ruled);
-    }
+    head2.append(el13("span", "cmodel", parts2.model ?? ""));
     const withheldNote = caseTextNote(
       "conversation",
       ...conversation.criteria.map((c) => c.claim)
@@ -34295,21 +35096,21 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     return item;
   }
   function conversationBody(conversation, model, runInfo, w) {
-    const body = el12("div", "conv-b");
-    const sentence = el12(
+    const body = el13("div", "conv-b");
+    const sentence = el13(
       "p",
       "verdict-line",
       resultSentence(conversation, model, w)
     );
     sentence.dataset.why = conversationStatus(conversation, model.gating);
     body.append(sentence);
-    body.append(el12("h4", "", w.t("lines.h.rule-by-rule")));
+    body.append(el13("h4", "", w.t("lines.h.rule-by-rule")));
     const hasNotes = conversation.criteria.some((c) => c.rationale !== void 0);
     const wordings = conversation.criteria.map(
       (c) => criterionLabel(model, c.checkId, c.criterionId, w).source
     );
     const anyWording = wordings.some((source) => source === "sealed");
-    const table3 = el12("table", "crit");
+    const table3 = el13("table", "crit");
     table3.dataset.criteriaTable = conversation.conversationId;
     const head2 = element4("thead");
     const headRow = element4("tr");
@@ -34333,8 +35134,8 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         criterion2.criterionId,
         w
       );
-      const nameCell = el12("td", "cn");
-      nameCell.append(el12("b", "", label.label));
+      const nameCell = el13("td", "cn");
+      nameCell.append(el13("b", "", label.label));
       const rowBadge = editedBadge(model, ref, w);
       if (rowBadge !== void 0) nameCell.append(rowBadge);
       const tier = criterionTier(criterion2, model.gating);
@@ -34343,11 +35144,11 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         nameCell.append(tierChip(tier, w));
       }
       if (label.source === "sealed") {
-        const wording = tagSource(el12("small", "", label.text), "producer");
+        const wording = tagSource(el13("small", "", label.text), "producer");
         wording.dataset.wording = label.source;
         nameCell.append(wording);
       } else if (anyWording) {
-        const wording = el12("small", "wsrc", wordingFallback(label.source, w));
+        const wording = el13("small", "wsrc", wordingFallback(label.source, w));
         wording.dataset.wording = label.source;
         nameCell.append(wording);
       }
@@ -34361,12 +35162,12 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         tbody.append(tr);
         continue;
       }
-      const noteCell = el12("td", "rat");
+      const noteCell = el13("td", "rat");
       if (criterion2.verdict === "not_applicable")
-        noteCell.append(el12("span", "muted", w.t("lines.note.not-applicable")));
+        noteCell.append(el13("span", "muted", w.t("lines.note.not-applicable")));
       else if (criterion2.rationale !== void 0)
         noteCell.append(
-          el12(
+          el13(
             "span",
             "sealed",
             judgeNote(
@@ -34377,12 +35178,12 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
             )
           )
         );
-      else noteCell.append(el12("span", "muted", noNoteText(criterion2, w)));
+      else noteCell.append(el13("span", "muted", noNoteText(criterion2, w)));
       tr.append(noteCell);
       tbody.append(tr);
     }
     table3.append(tbody);
-    const scroll = el12("div", "tscroll");
+    const scroll = el13("div", "tscroll");
     scroll.append(table3);
     body.append(scroll);
     const gaps = [];
@@ -34408,7 +35209,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         )
       );
     if (gaps.length > 0) {
-      const gap = el12("p", "small", gaps.join(" "));
+      const gap = el13("p", "small", gaps.join(" "));
       gap.dataset.gaps = "true";
       body.append(gap);
     }
@@ -34514,14 +35315,14 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     );
   }
   function renderConversationProofs(host, model, runInfo, w) {
-    const part = el12("div", "rp-s");
+    const part = el13("div", "rp-s");
     part.dataset.section = "conversation-proofs";
-    part.append(el12("h3", "", w.t("card.proofs.toggle")));
+    part.append(el13("h3", "", w.t("card.proofs.toggle")));
     for (const conversation of model.conversations) {
-      const box = el12("div", "cp");
+      const box = el13("div", "cp");
       box.dataset.conversationProofs = conversation.conversationId;
       box.append(
-        el12(
+        el13(
           "h5",
           "",
           caseParts(
@@ -34560,7 +35361,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     return digests.size === 0 ? void 0 : [...digests];
   }
   function conversationProofs(conversation, model, runInfo, w) {
-    const box = el12("div", "pf-b");
+    const box = el13("div", "pf-b");
     box.dataset.proofsFor = conversation.conversationId;
     const rows = [];
     rows.push([
@@ -34667,14 +35468,14 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     const dl = proofList(rows);
     dl.dataset.checkIt = conversation.conversationId;
     box.append(dl);
-    box.append(el12("h5", "", w.t("lines.pf.h.each-report")));
-    const table3 = el12("table", "crit pft");
+    box.append(el13("h5", "", w.t("lines.pf.h.each-report")));
+    const table3 = el13("table", "crit pft");
     const head2 = element4("thead");
     const headRow = element4("tr");
     headRow.append(
       element4("th", w.t("lines.pf.col.rule")),
       element4("th", w.t("lines.pf.col.verdict")),
-      el12("th", "n", w.t("lines.pf.col.p")),
+      el13("th", "n", w.t("lines.pf.col.p")),
       element4("th", w.t("lines.pf.col.report")),
       element4("th", w.t("lines.pf.col.rationale")),
       element4("th", w.t("card.pf.assurance"))
@@ -34694,7 +35495,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         element4("td", verdictText(criterion2.verdict, w, criterion2))
       );
       const p = verdictProbability(criterion2);
-      const pCell = el12(
+      const pCell = el13(
         "td",
         "n",
         p === void 0 ? "\u2013" : modelDerived(w, "verdictprob", [[criterion2]], fmtP(p))
@@ -34702,51 +35503,51 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       if (p !== void 0) pCell.dataset.p = fmtP(p);
       tr.append(pCell);
       tr.append(
-        el12(
+        el13(
           "td",
           "mono",
           criterion2.claim === void 0 ? w.t("lines.pf.no-claim") : `${criterion2.reportCapsuleId === void 0 ? w.t("lines.pf.not-cited") : idText2(w, criterion2, "reportCapsuleId", criterion2.reportCapsuleId)}${criterion2.reportRecordId === void 0 ? "" : ` (${idText2(w, criterion2, "reportRecordId", criterion2.reportRecordId)})`}`
         )
       );
-      const rationale = el12("td", "rat");
+      const rationale = el13("td", "rat");
       if (criterion2.rationale !== void 0) {
-        const sealed = el12(
+        const sealed = el13(
           "code",
           "sealed",
           modelText(w, criterion2, "rationale", criterion2.rationale)
         );
         sealed.dataset.rationale = "sealed";
         rationale.append(sealed);
-      } else rationale.append(el12("span", "muted", "\u2013"));
+      } else rationale.append(el13("span", "muted", "\u2013"));
       tr.append(rationale);
-      if (criterion2.claim === void 0) tr.append(el12("td", "muted", "\u2013"));
+      if (criterion2.claim === void 0) tr.append(el13("td", "muted", "\u2013"));
       else {
         const [, text3, data] = assuranceRow(criterion2.claim, w);
         const cell2 = element4("td", text3);
         for (const [key, value] of Object.entries(data))
           cell2.dataset[key] = value;
         const mark2 = withheldMark(criterion2.claim, w);
-        if (mark2 !== void 0) cell2.append(el12("br", ""), mark2);
+        if (mark2 !== void 0) cell2.append(el13("br", ""), mark2);
         tr.append(cell2);
       }
       tbody.append(tr);
     }
     table3.append(tbody);
-    const scroll = el12("div", "tscroll");
+    const scroll = el13("div", "tscroll");
     scroll.append(table3);
     box.append(scroll);
     const rationales = conversation.criteria.map((c) => c.rationale).filter((r) => r !== void 0);
     if (rationales.length > 0 && rationales.every((r) => /^jev choice:/u.test(r))) {
-      const derived2 = el12("p", "", w.t("lines.pf.derived"));
+      const derived2 = el13("p", "", w.t("lines.pf.derived"));
       derived2.dataset.rationaleLabel = "derived";
       box.append(derived2);
     } else if (rationales.length > 0) {
-      const shown2 = el12("p", "", w.t("lines.pf.sealed-rationale"));
+      const shown2 = el13("p", "", w.t("lines.pf.sealed-rationale"));
       shown2.dataset.rationaleLabel = "sealed";
       box.append(shown2);
     }
     box.append(
-      el12(
+      el13(
         "p",
         "",
         w.t("lines.pf.recompute", {
@@ -34792,15 +35593,41 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     return pinAbsence(runInfo, w) ?? w.t("lines.pin.not-stated");
   }
   function renderConversationList(conversations, model, runInfo, key, w) {
-    const list2 = el12("div", "convs");
+    const list2 = el13("div", "convs");
     list2.dataset.conversationsFor = key;
     list2.dataset.conversationCount = String(conversations.length);
     if (conversations.length === 0)
-      list2.append(el12("p", "small", w.t("lines.list.empty")));
+      list2.append(el13("p", "small", w.t("lines.list.empty")));
     const rule = key.startsWith("rule:") ? key.slice("rule:".length) : void 0;
     for (const conversation of conversations)
-      list2.append(renderConversation(conversation, model, runInfo, w, rule));
+      list2.append(conversationRow(conversation, model, w, rule));
     return list2;
+  }
+  function conversationRow(conversation, model, w, rule) {
+    const row2 = el13("div", "conv-row vs-row");
+    row2.dataset.rowCase = conversation.conversationId;
+    const parts2 = caseParts(
+      conversation.conversationId,
+      w,
+      modelRef(conversation, "conversationId")
+    );
+    const link = el13("a", "cid", parts2.label);
+    link.setAttribute("href", caseHref(conversation.conversationId));
+    row2.append(link);
+    if (parts2.model !== void 0) row2.append(el13("span", "cmodel", parts2.model));
+    const own2 = rule === void 0 ? void 0 : conversation.criteria.find(
+      (c) => `${c.checkId}.${c.criterionId}` === rule
+    );
+    if (own2 !== void 0) {
+      row2.dataset.ruleResult = rule;
+      row2.append(wordPill(criterionWord(own2, w), own2.verdict));
+    } else {
+      const status3 = conversationStatus(conversation, model.gating);
+      row2.append(
+        wordPill(statusWord(status3, conversation, w, model.gating), status3)
+      );
+    }
+    return row2;
   }
   function drill(label, build, key) {
     const details = levelToggle(1, label, build, { className: "line" });
@@ -34856,7 +35683,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     })).sort((a, b) => b.conversations.length - a.conversations.length);
   }
   function whyMissed(missed, model, runInfo, w) {
-    const box = el12("div", "why-missed");
+    const box = el13("div", "why-missed");
     box.dataset.section = "why-missed";
     const groups = groupMissedReasons(missed, model.terms, w, model.gating);
     const reasonLabel = (group) => modelDerived(
@@ -34872,7 +35699,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       fmtCount(group.conversations.length)
     );
     box.dataset.reasons = String(groups.length);
-    box.append(el12("h5", "", w.t("lines.why-missed.h")));
+    box.append(el13("h5", "", w.t("lines.why-missed.h")));
     const table3 = element4("table");
     const tbody = element4("tbody");
     for (const group of groups) {
@@ -34882,7 +35709,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       tr.dataset.count = String(group.conversations.length);
       tr.append(
         element4("td", reasonLabel(group)),
-        el12("td", "n", reasonCount(group))
+        el13("td", "n", reasonCount(group))
       );
       tbody.append(tr);
     }
@@ -34890,7 +35717,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     box.append(table3);
     const anyStructured = groups.some((g) => g.structured);
     box.append(
-      el12(
+      el13(
         "p",
         "small",
         w.t(
@@ -34899,7 +35726,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       )
     );
     for (const group of groups) {
-      const head2 = el12(
+      const head2 = el13(
         "div",
         "rsn-h",
         w.t("lines.why-missed.reason", {
@@ -34935,7 +35762,6 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       return w.t("card.span.unknown");
     return first === last ? mark2(0, first) : w.t("card.span", { from: mark2(0, first), to: mark2(1, last) });
   }
-  var spanOf = (w, days) => (end, day) => modelText(w, days, String(end === 0 ? 0 : days.length - 1), day);
   var basisText = (basis, w) => w.t(`card.basis.${basis}`);
   function datingNote(model, w) {
     return datingStatement(model.dating, model.totalCount, w);
@@ -34990,13 +35816,13 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     return stated2.from === `${year}-${month}-01` && stated2.to === `${year}-${month}-${String(last).padStart(2, "0")}`;
   }
   function titleBlock(model, w, stated2) {
-    const title = el12("div", "ih-title");
-    title.append(el12("h1", "inv-title", reportTitle(model, w, stated2)));
+    const title = el13("div", "ih-title");
+    title.append(el13("h1", "inv-title", reportTitle(model, w, stated2)));
     const summary = reportSummary(w);
     if (summary !== void 0) title.append(summary);
     if (model.terms.pack.locked !== NOT_STATED)
       title.append(
-        el12(
+        el13(
           "div",
           "inv-sub",
           w.t("lines.meta.locked", { locked: model.terms.pack.locked })
@@ -35005,25 +35831,25 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     return title;
   }
   function renderTitle(host, model, w, stated2) {
-    const section = el12("section", "");
+    const section = el13("section", "");
     section.dataset.section = "title";
-    const row2 = el12("div", "ih-row");
+    const row2 = el13("div", "ih-row");
     row2.append(titleBlock(model, w, stated2));
     section.append(row2);
     host.append(section);
   }
   function renderMeta(host, model, w, notes, stated2, titleApart = false, datedElsewhere = false) {
-    const section = el12("section", "");
+    const section = el13("section", "");
     section.dataset.section = "meta";
-    const row1 = el12("div", "ih-row");
-    const bill = el12("div", "party");
-    bill.append(el12("div", "k", w.t("lines.meta.pack")));
-    bill.append(el12("div", "v", packLine(model, w)));
+    const row1 = el13("div", "ih-row");
+    const bill = el13("div", "party");
+    bill.append(el13("div", "k", w.t("lines.meta.pack")));
+    bill.append(el13("div", "v", packLine(model, w)));
     row1.append(bill);
     if (!titleApart) row1.append(titleBlock(model, w, stated2));
     section.append(row1);
-    const row2 = el12("div", "ih-row");
-    const details = el12("div", "meta");
+    const row2 = el13("div", "ih-row");
+    const details = el13("div", "meta");
     const first = model.days[0]?.date;
     const last = model.days[model.days.length - 1]?.date;
     const firstShown = first === void 0 ? "" : modelText(w, model.days[0], "date", first);
@@ -35051,11 +35877,11 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       w.t("lines.meta.conversations"),
       modelText(w, model, "totalCount", fmtCount(model.totalCount), "number")
     );
-    const checked2 = el12("div", "party");
+    const checked2 = el13("div", "party");
     const rules = model.terms.checks.reduce((n, c) => n + c.criteria.length, 0);
-    checked2.append(el12("div", "k", w.t("lines.meta.what-checked")));
+    checked2.append(el13("div", "k", w.t("lines.meta.what-checked")));
     const groups = model.terms.checks.length;
-    const what = el12(
+    const what = el13(
       "div",
       "d",
       w.t("lines.meta.what-checked.text", {
@@ -35074,7 +35900,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     );
     what.dataset.whatChecked = String(rules);
     checked2.append(what);
-    const covers = el12(
+    const covers = el13(
       "div",
       "d",
       w.t("lines.meta.covers", {
@@ -35095,7 +35921,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     row2.append(checked2, details);
     section.append(row2);
     if (note !== void 0 && !datedElsewhere) {
-      const label = el12("p", "date-note", note);
+      const label = el13("p", "date-note", note);
       label.dataset.dateNote = model.dating.basis;
       notes.append(label);
     }
@@ -35147,12 +35973,12 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     );
   }
   function renderLines(host, model, runInfo, w, notes, opening, tiled = false) {
-    const section = el12("section", "");
+    const section = el13("section", "");
     section.dataset.section = "lines";
     const table3 = document.createElement("table");
     table3.className = "lines";
     table3.dataset.rows = "report-lines";
-    const headline = el12("p", "headline");
+    const headline = el13("p", "headline");
     headline.dataset.headline = "lines";
     opening.append(headline);
     const thead = document.createElement("thead");
@@ -35269,14 +36095,14 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     const counted2 = (key) => !tiled || !tiledKeys.has(key);
     const columns = lines.some((l) => counted2(l.key)) ? 2 : 1;
     if (columns === 2)
-      headRow.append(el12("th", "n", w.t("lines.lines.col.conversations")));
+      headRow.append(el13("th", "n", w.t("lines.lines.col.conversations")));
     for (const line2 of lines) {
       const tr = document.createElement("tr");
       tr.dataset.line = line2.key;
       tr.dataset.count = String(line2.count);
-      const desc = el12("td", "desc");
-      desc.append(el12("b", "", line2.label));
-      desc.append(el12("small", "", line2.help));
+      const desc = el13("td", "desc");
+      desc.append(el13("b", "", line2.label));
+      desc.append(el13("small", "", line2.help));
       if (line2.behind !== void 0 && line2.behind.length > 0) {
         const label = w.p("lines.drill.show", line2.behind.length, {
           n: sc(
@@ -35307,7 +36133,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           );
         desc.append(details);
       }
-      if (counted2(line2.key)) tr.append(desc, el12("td", "n", line2.shown));
+      if (counted2(line2.key)) tr.append(desc, el13("td", "n", line2.shown));
       else {
         if (columns === 2) desc.colSpan = 2;
         tr.dataset.countIn = "tiles";
@@ -35317,7 +36143,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     }
     table3.append(tbody);
     section.append(table3);
-    const na = el12(
+    const na = el13(
       "p",
       "na-note",
       w.p("lines.na-note", model.notApplicableCount, {
@@ -35334,7 +36160,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     na.dataset.count = String(model.notApplicableCount);
     notes.append(na);
     if (model.outOfScopeCount > 0) {
-      const oos = el12(
+      const oos = el13(
         "p",
         "na-note",
         w.p("lines.oos-note", model.outOfScopeCount, {
@@ -35360,28 +36186,28 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     ].filter((e) => e.later.length > 0);
     if (entries.length === 0) return;
     const total = entries.reduce((sum2, e) => sum2 + e.later.length, 0);
-    const section = el12("section", "sec");
+    const section = el13("section", "sec");
     section.dataset.section = "not-yet-in-force";
     section.dataset.count = String(total);
     section.append(
-      el12(
+      el13(
         "h2",
         "",
         w.t("applicability.not_yet_in_force.title", { n: fmtCount(total) })
       ),
-      el12("p", "lede", w.t("applicability.not_yet_in_force.note"))
+      el13("p", "lede", w.t("applicability.not_yet_in_force.note"))
     );
-    const list2 = el12("ul", "later-list");
+    const list2 = el13("ul", "later-list");
     for (const { c, later } of entries) {
       for (const cr of later) {
         const label = criterionLabel(model, cr.checkId, cr.criterionId, w);
-        const item = el12("li", "later-item");
+        const item = el13("li", "later-item");
         item.dataset.conversation = c.conversationId;
         item.dataset.rule = `${cr.checkId}.${cr.criterionId}`;
         item.append(
-          el12("b", "", label.label),
+          el13("b", "", label.label),
           document.createTextNode(` \xB7 ${c.conversationId} \xB7 `),
-          el12(
+          el13(
             "span",
             "readiness",
             `${w.t("lines.later.readiness")}: ${w.enumWord("verdict", cr.verdict)}`
@@ -35389,7 +36215,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         );
         if (cr.claim !== void 0) {
           const [, line, data] = assuranceRow(cr.claim, w);
-          const assurance = el12("small", "assurance", ` \xB7 ${line}`);
+          const assurance = el13("small", "assurance", ` \xB7 ${line}`);
           Object.assign(assurance.dataset, data);
           item.append(assurance);
         }
@@ -35401,11 +36227,11 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   }
   function renderRules(host, model, runInfo, result2, w) {
     const tierOf = model.gating?.tierOf;
-    const section = el12("section", "sec");
+    const section = el13("section", "sec");
     section.dataset.section = "rules";
-    section.append(el12("h2", "", w.t("lines.rules.h")));
-    section.append(el12("p", "lede", w.t("lines.rules.lede")));
-    const ofNote = el12(
+    section.append(el13("h2", "", w.t("lines.rules.h")));
+    section.append(el13("p", "lede", w.t("lines.rules.lede")));
+    const ofNote = el13(
       "p",
       "lede",
       w.p("lines.rules.of.note", model.totalCount, {
@@ -35420,7 +36246,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     );
     ofNote.dataset.note = "rule-counts";
     section.append(ofNote);
-    const table3 = el12("table", "rules");
+    const table3 = el13("table", "rules");
     table3.dataset.rows = "rules";
     const thead = element4("thead");
     const headRow = element4("tr");
@@ -35433,16 +36259,16 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     };
     headRow.append(
       element4("th", w.t("lines.col.rule")),
-      el12("th", "n", columnWord.not_met),
-      el12("th", "n", columnWord.met),
-      el12("th", "n", columnWord.undecided)
+      el13("th", "n", columnWord.not_met),
+      el13("th", "n", columnWord.met),
+      el13("th", "n", columnWord.undecided)
     );
     const anyUnverified = model.conversations.some(
       (c) => c.criteria.some((cr) => isUnverified(cr.verdict))
     );
-    if (anyUnverified) headRow.append(el12("th", "n", columnWord.unverified));
+    if (anyUnverified) headRow.append(el13("th", "n", columnWord.unverified));
     const anyOutOfScope = model.outOfScopeCount > 0;
-    if (anyOutOfScope) headRow.append(el12("th", "n", columnWord.out_of_scope));
+    if (anyOutOfScope) headRow.append(el13("th", "n", columnWord.out_of_scope));
     const columns = String(4 + (anyUnverified ? 1 : 0) + (anyOutOfScope ? 1 : 0));
     thead.append(headRow);
     table3.append(thead);
@@ -35470,13 +36296,13 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     for (const tier of sections) {
       if (tier !== void 0) {
         const inTier = [...tiers.values()].filter((t) => t === tier).length;
-        const heading = el12("tr", "tier");
+        const heading = el13("tr", "tier");
         heading.dataset.requirementTier = tier;
-        const cell2 = el12("td", "");
+        const cell2 = el13("td", "");
         cell2.setAttribute("colspan", columns);
         cell2.append(
-          el12("b", "", w.t(`lines.rtier.${tier}.title`, { n: fmtCount(inTier) })),
-          el12("small", "", w.t(`lines.rtier.${tier}.note`))
+          el13("b", "", w.t(`lines.rtier.${tier}.title`, { n: fmtCount(inTier) })),
+          el13("small", "", w.t(`lines.rtier.${tier}.note`))
         );
         heading.append(cell2);
         tbody.append(heading);
@@ -35486,12 +36312,12 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           (criterion2) => tiers.has(`${check.id}.${criterion2.id}`) && tiers.get(`${check.id}.${criterion2.id}`) === tier
         );
         if (criteria.length === 0) continue;
-        const group = el12("tr", "grp");
+        const group = el13("tr", "grp");
         group.dataset.checkId = check.id;
         group.dataset.passCount = String(
           model.checkPassCounts.get(check.id) ?? 0
         );
-        const cell2 = el12("td", "", groupTitle(check, w));
+        const cell2 = el13("td", "", groupTitle(check, w));
         cell2.setAttribute("colspan", columns);
         group.append(cell2);
         tbody.append(group);
@@ -35517,10 +36343,10 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           const undecided = of(picks.undecided);
           const countCell = (className, column, counted2) => {
             const pick = picks[column];
-            const cell4 = el12("td", className);
+            const cell4 = el13("td", className);
             cell4.dataset.column = column;
             cell4.append(
-              el12(
+              el13(
                 "span",
                 "nv",
                 modelDerived(
@@ -35530,7 +36356,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
                   fmtCount(counted2.length)
                 )
               ),
-              el12(
+              el13(
                 "span",
                 "nof",
                 ` ${w.t("lines.rules.of", { total: modelText(w, model, "totalCount", fmtCount(model.totalCount), "number") })}`
@@ -35550,7 +36376,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
             if (action !== void 0) cell4.append(action);
             return cell4;
           };
-          const tr = el12("tr", "rule");
+          const tr = el13("tr", "rule");
           tr.dataset.rule = ref;
           if (notMet.length > 0)
             markNotMetRow(
@@ -35570,8 +36396,8 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
             );
           tr.dataset.tier = model.criterionTiers.get(ref) ?? "unknown";
           const label = criterionLabel(model, check.id, criterion2.id, w);
-          const nameCell = el12("td", "cn");
-          const ruleName = el12("b", "", label.label);
+          const nameCell = el13("td", "cn");
+          const ruleName = el13("b", "", label.label);
           nameCell.append(ruleName);
           const badge = editedBadge(model, ref, w);
           if (badge !== void 0) nameCell.append(badge);
@@ -35581,7 +36407,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           }
           const how = model.criterionTiers.get(ref);
           if (how === "judged" || how === "recomputed") {
-            const chip = el12(
+            const chip = el13(
               "span",
               "rtier",
               w.t(
@@ -35594,7 +36420,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
             nameCell.append(" ", chip);
           }
           if (na.length > 0) {
-            const gap = el12(
+            const gap = el13(
               "small",
               "rdet",
               w.t("lines.rules.not_applied", {
@@ -35615,7 +36441,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
             )
           );
           if (laterHere.length > 0) {
-            const later = el12(
+            const later = el13(
               "small",
               "rdet",
               w.t("lines.rules.not_in_force", { k: fmtCount(laterHere.length) })
@@ -35624,16 +36450,16 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
             nameCell.append(later);
           }
           if (label.source === "sealed")
-            nameCell.append(el12("small", "", label.text));
+            nameCell.append(el13("small", "", label.text));
           const detail = w.row(ref, "detail");
           if (detail !== void 0) {
-            const line = el12("small", "rdet", detail);
+            const line = el13("small", "rdet", detail);
             line.dataset.wording = "pack";
             nameCell.append(line);
           }
           const undecidedNote = w.row(ref, "not_evaluable");
           if (undecidedNote !== void 0 && undecided.length > 0) {
-            const line = el12("small", "rdet", undecidedNote);
+            const line = el13("small", "rdet", undecidedNote);
             line.dataset.wording = "pack";
             line.dataset.note = "not-evaluable";
             nameCell.append(line);
@@ -35657,13 +36483,13 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
             tr.append(countCell("n", "out_of_scope", outOfScopeHere));
           tbody.append(tr);
           if (problems.length === 0 && na.length === 0) continue;
-          const drillRow = el12("tr", "drill-row");
+          const drillRow = el13("tr", "drill-row");
           drillRow.dataset.drillFor = ref;
           const cell3 = element4("td");
           cell3.setAttribute("colspan", columns);
           drillRow.append(cell3);
           if (na.length > 0) {
-            const naLine = el12(
+            const naLine = el13(
               "p",
               "rule-na",
               w.p("lines.rules.expand.na", na.length, {
@@ -35696,206 +36522,37 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       }
     }
     if (model.notRun.length > 0) {
-      const group = el12("tr", "grp");
+      const group = el13("tr", "grp");
       group.dataset.group = "not-run";
-      const heading = el12("td", "", w.t("lines.rules.not-run.h"));
+      const heading = el13("td", "", w.t("lines.rules.not-run.h"));
       heading.setAttribute("colspan", columns);
       group.append(heading);
       tbody.append(group);
       for (const ref of model.notRun) {
         const [checkId = "", ...rest] = ref.split(".");
         const label = criterionLabel(model, checkId, rest.join("."), w);
-        const tr = el12("tr", "rule not-run");
+        const tr = el13("tr", "rule not-run");
         tr.dataset.rule = ref;
         tr.dataset.notRun = "true";
-        const nameCell = el12("td", "cn");
-        nameCell.append(el12("b", "", label.label));
-        const status3 = el12("td", "nr", w.t("lines.rules.not-run"));
+        const nameCell = el13("td", "cn");
+        nameCell.append(el13("b", "", label.label));
+        const status3 = el13("td", "nr", w.t("lines.rules.not-run"));
         status3.setAttribute("colspan", String(Number(columns) - 1));
         tr.append(nameCell, status3);
         tbody.append(tr);
       }
     }
     table3.append(tbody);
-    const scroll = el12("div", "tscroll");
+    const scroll = el13("div", "tscroll");
     scroll.append(table3);
     section.append(scroll);
     host.append(section);
   }
-  function daysBetween(from, to) {
-    const out = [];
-    const at = /* @__PURE__ */ new Date(`${from}T00:00:00Z`);
-    const end = (/* @__PURE__ */ new Date(`${to}T00:00:00Z`)).getTime();
-    if (Number.isNaN(at.getTime()) || Number.isNaN(end)) return out;
-    for (at.setUTCDate(at.getUTCDate() + 1); at.getTime() < end; ) {
-      out.push(at.toISOString().slice(0, 10));
-      at.setUTCDate(at.getUTCDate() + 1);
-    }
-    return out;
-  }
-  function renderCalendar2(host, model, w, gaps = false) {
-    const section = el12("section", "sec");
-    section.dataset.section = "calendar";
-    section.append(el12("h2", "", w.t("lines.cal.h")));
-    const note = datingNote(model, w);
-    section.append(
-      el12(
-        "p",
-        "lede",
-        w.t(note === void 0 ? "lines.cal.lede" : "lines.cal.lede.dated")
-      )
-    );
-    const list2 = el12("div", "cal");
-    list2.dataset.days = String(model.days.length);
-    let previous;
-    for (const day of model.days) {
-      if (gaps && previous !== void 0 && isDay(day.date))
-        for (const empty of daysBetween(previous, day.date)) {
-          if (model.notYetInForce.some((c) => c.dated.date === empty)) continue;
-          const item2 = el12("div", "day");
-          item2.dataset.day = empty;
-          item2.dataset.noCases = "true";
-          item2.append(
-            el12(
-              "div",
-              "dn",
-              modelDerived(
-                w,
-                "gapday",
-                [[model.days], [model.notYetInForce]],
-                empty
-              )
-            ),
-            el12("div", "v", w.t("chart.no_cases"))
-          );
-          list2.append(item2);
-        }
-      if (isDay(day.date)) previous = day.date;
-      const resolved = day.conversations.filter(
-        (c) => conversationStatus(c, model.gating) === "resolved"
-      ).length;
-      const item = el12("div", "day");
-      item.dataset.day = day.date;
-      item.dataset.resolved = String(resolved);
-      item.dataset.total = String(day.conversations.length);
-      const date = modelText(w, day, "date", day.date);
-      if (day.conversations.length > 0 && isDay(day.date)) {
-        const link = el12("a", "day-link");
-        link.setAttribute("href", `#${calDayId(day.date)}`);
-        link.append(date);
-        item.dataset.linked = "";
-        const dn = el12("div", "dn");
-        dn.append(link);
-        item.append(dn);
-      } else item.append(el12("div", "dn", date));
-      if (note !== void 0) {
-        const bases = new Set(day.conversations.map((c) => c.dated.basis));
-        if (bases.has("source")) {
-          const chip = el12("div", "src-says", w.t("lines.cal.source-says"));
-          chip.dataset.sourceSays = String(
-            day.conversations.filter((c) => c.dated.basis === "source").length
-          );
-          item.append(chip);
-        }
-        const notStated = day.conversations.filter(
-          (c) => c.dated.zone === "not-stated"
-        ).length;
-        if (notStated > 0) {
-          const tz = el12("div", "tz", w.t("lines.cal.tz"));
-          tz.dataset.tzMarker = "not-stated";
-          item.append(tz);
-        }
-      }
-      item.append(
-        el12(
-          "div",
-          "v",
-          fmtShare(
-            resolved,
-            day.conversations.length,
-            model.options.percentages,
-            w,
-            {
-              count: modelDerived(
-                w,
-                "convstatus:resolved",
-                [[day.conversations]],
-                fmtCount(resolved)
-              ),
-              total: modelText(
-                w,
-                day,
-                "conversations",
-                fmtCount(day.conversations.length),
-                "len"
-              )
-            }
-          )
-        )
-      );
-      const mini = el12("div", "mini");
-      const share = day.conversations.length === 0 ? 0 : resolved / day.conversations.length;
-      const fill2 = element4("i");
-      fill2.style.width = `${Math.round(share * 100)}%`;
-      mini.append(fill2);
-      item.append(mini);
-      if (note !== void 0) {
-        const sealed = el12(
-          "div",
-          "sealed",
-          w.t("lines.cal.judged", {
-            span: span(day.judgedDays, w, spanOf(w, day.judgedDays))
-          })
-        );
-        sealed.dataset.sealed = day.judgedDays.join(" ");
-        item.append(sealed);
-      }
-      if (day.policyChanged !== null) {
-        const flag = el12("div", "flag", w.t("lines.cal.policy-changed"));
-        flag.dataset.policyChanged = day.policyChanged;
-        item.append(flag);
-      }
-      list2.append(item);
-    }
-    section.append(list2);
-    for (const day of model.days)
-      if (day.conversations.length > 0 && isDay(day.date))
-        section.append(dayConversations(day, w));
-    host.append(section);
-  }
-  var calDayId = (date) => `oi-day-${date}`;
-  function dayConversations(day, w) {
-    const date = day.date;
-    const conversations = day.conversations;
-    const wrap = el12("div", "day-list");
-    wrap.id = calDayId(date);
-    wrap.dataset.dayList = date;
-    wrap.append(el12("h3", "", modelText(w, day, "date", day.date)));
-    wrap.append(
-      el12("p", "small", w.p("calendar.day.cases", conversations.length))
-    );
-    const items = element4("ul");
-    for (const c of conversations) {
-      const id = c.conversationId;
-      const link = element4("a");
-      link.setAttribute("href", caseHref(id));
-      link.dataset.case = id;
-      link.append(
-        el12("code", "", modelText(w, c, "conversationId", c.conversationId))
-      );
-      link.addEventListener("click", () => revealCase(link, id));
-      const li = element4("li");
-      li.append(link);
-      items.append(li);
-    }
-    wrap.append(items);
-    return wrap;
-  }
   function renderTerms(host, model, w) {
-    const section = el12("div", "rp-s");
+    const section = el13("div", "rp-s");
     section.dataset.section = "terms";
-    section.append(el12("h3", "", w.t("lines.terms.h")));
-    const lede = el12(
+    section.append(el13("h3", "", w.t("lines.terms.h")));
+    const lede = el13(
       "p",
       "lede",
       model.terms.pack.agreement === NOT_STATED ? w.t("lines.terms.lede") : w.t("lines.terms.lede.agreed", {
@@ -35909,10 +36566,10 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     );
     lede.dataset.termsSource = "bundle";
     section.append(lede);
-    const pack = el12("div", "pack");
+    const pack = el13("div", "pack");
     const packField = (label, value) => {
-      const box = el12("div", "pk");
-      box.append(el12("div", "k", label), el12("div", "v", value));
+      const box = el13("div", "pk");
+      box.append(el13("div", "k", label), el13("div", "v", value));
       pack.append(box);
     };
     packField(
@@ -35936,15 +36593,15 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         modelText(w, model.terms.pack, "locked", model.terms.pack.locked)
       );
     section.append(pack);
-    const outcome = el12("div", "outcome");
-    const outcomeIcon = el12("div", "oic");
+    const outcome = el13("div", "outcome");
+    const outcomeIcon = el13("div", "oic");
     const target = icon("target");
     if (target !== void 0) outcomeIcon.append(target);
     outcome.append(outcomeIcon);
     const outcomeBody = element4("div");
-    outcomeBody.append(el12("div", "t", w.t("lines.terms.outcome")));
+    outcomeBody.append(el13("div", "t", w.t("lines.terms.outcome")));
     outcomeBody.append(
-      el12(
+      el13(
         "div",
         "v",
         modelText(
@@ -35957,21 +36614,21 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     );
     outcome.append(outcomeBody);
     section.append(outcome);
-    const checks = el12("div", "checks");
+    const checks = el13("div", "checks");
     checks.dataset.checks = String(model.terms.checks.length);
     const withheld2 = allWordingWithheld(model);
     for (const check of model.terms.checks) {
-      const card2 = el12("section", "check");
+      const card2 = el13("section", "check");
       card2.dataset.checkId = check.id;
-      const checkIcon = el12("div", "ic");
+      const checkIcon = el13("div", "ic");
       const drawn = icon(check.icon);
       if (drawn !== void 0) checkIcon.append(drawn);
       card2.append(checkIcon);
-      card2.append(el12("div", "q", groupTitle(check, w)));
+      card2.append(el13("div", "q", groupTitle(check, w)));
       card2.append(
-        el12("div", "d", modelText(w, check, "description", check.description))
+        el13("div", "d", modelText(w, check, "description", check.description))
       );
-      const criteria = el12("ul", "subs");
+      const criteria = el13("ul", "subs");
       for (const criterion2 of check.criteria) {
         const ref = `${check.id}.${criterion2.id}`;
         const tier = model.criterionTiers.get(ref) ?? "unknown";
@@ -35983,7 +36640,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           source: "unstated"
         };
         item.dataset.wording = wording.source;
-        const label = el12(
+        const label = el13(
           "b",
           "",
           w.row(ref, "label") ?? modelText(w, criterion2, "label", criterion2.label)
@@ -36003,7 +36660,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         );
         if (wording.source !== "sealed")
           item.append(
-            el12(
+            el13(
               "small",
               "wsrc",
               wordingWithheld2 ? w.t("lines.gap.wording.withheld") : wordingFallback(wording.source, w)
@@ -36015,11 +36672,11 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       checks.append(card2);
     }
     section.append(checks);
-    const note = el12("p", "small", wordingNote(model, w));
+    const note = el13("p", "small", wordingNote(model, w));
     note.dataset.wordingNote = "true";
     section.append(note);
     section.append(
-      el12(
+      el13(
         "div",
         "rule",
         modelText(
@@ -36033,18 +36690,18 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     host.append(section);
   }
   function renderWhatRan(host, runInfo, w, src = runInfo) {
-    const section = el12("div", "rp-s");
+    const section = el13("div", "rp-s");
     section.dataset.section = "what-ran";
-    section.append(el12("h3", "", w.t("lines.ran.h")));
-    const ran = el12("div", "ran");
+    section.append(el13("h3", "", w.t("lines.ran.h")));
+    const ran = el13("div", "ran");
     ran.dataset.pinned = String(runInfo.pinned);
     if (runInfo.judgePinRecomputes !== void 0)
       ran.dataset.pinRecomputes = String(runInfo.judgePinRecomputes);
     const box = (label, value, key) => {
-      const item = el12("div", "it");
+      const item = el13("div", "it");
       item.dataset.ran = key;
-      item.append(el12("div", "k", label));
-      item.append(el12("div", "v", value));
+      item.append(el13("div", "k", label));
+      item.append(el13("div", "v", value));
       ran.append(item);
     };
     const pin2 = runInfo.judgePinRecomputes === true ? runInfo.judgePin : void 0;
@@ -36079,32 +36736,32 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     box(w.t("lines.ran.agent"), w.t("lines.ran.agent.value"), "agent");
     section.append(ran);
     if (runInfo.judgePinRecomputes === false) {
-      const warning = el12("p", "", w.t("lines.ran.components-mismatch"));
+      const warning = el13("p", "", w.t("lines.ran.components-mismatch"));
       warning.dataset.pinComponentsMismatch = "true";
       section.append(warning);
     }
-    const lock = el12("div", "lock", w.t("lines.ran.lock"));
+    const lock = el13("div", "lock", w.t("lines.ran.lock"));
     section.append(lock);
     if (!runInfo.pinned) {
-      const warning = el12("p", "", w.t("lines.ran.pin-mismatch"));
+      const warning = el13("p", "", w.t("lines.ran.pin-mismatch"));
       warning.dataset.pinMismatch = "true";
       section.append(warning);
     }
     host.append(section);
   }
   function renderVerificationDetails(host, bundle, verified, w) {
-    const section = el12("div", "rp-s");
+    const section = el13("div", "rp-s");
     section.dataset.section = "verification-details";
-    section.append(el12("h3", "", w.t("card.vd.h")));
-    section.append(el12("p", "lede", w.t("lines.vd.lede")));
+    section.append(el13("h3", "", w.t("card.vd.h")));
+    section.append(el13("p", "lede", w.t("lines.vd.lede")));
     const model = buildVerificationPageModel(bundle, verified);
-    const tech = el12("div", "tech");
+    const tech = el13("div", "tech");
     const field = (label, value) => {
-      tech.append(el12("div", "k", label), el12("div", "v", value));
+      tech.append(el13("div", "k", label), el13("div", "v", value));
     };
     for (const [label, value] of verificationRows(model, w)) field(label, value);
     section.append(tech);
-    const note = el12("p", "note", w.t("lines.vd.note"));
+    const note = el13("p", "note", w.t("lines.vd.note"));
     note.dataset.checkpointKind = "mmr";
     section.append(note);
     host.append(section);
@@ -36151,13 +36808,13 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     ];
   }
   function renderReportProofs(host, model, runInfo, bundle, verified, w) {
-    const section = el12("section", "sec rp");
+    const section = el13("section", "sec rp");
     section.dataset.section = "report-proofs";
     const toggle = levelToggle(
       2,
       w.t("lines.rp.toggle"),
       () => {
-        const box = el12("div", "pf-b");
+        const box = el13("div", "pf-b");
         renderConversationProofs(box, model, runInfo, w);
         const ids = proofList([
           [
@@ -36172,7 +36829,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         renderTerms(box, model, w);
         renderWhatRan(box, runInfo, w, model.runInfo);
         renderVerificationDetails(box, bundle, verified, w);
-        const tamper = el12("p", "tamper-note", w.t("lines.rp.tamper"));
+        const tamper = el13("p", "tamper-note", w.t("lines.rp.tamper"));
         tamper.dataset.tamperNote = "verify-first";
         box.append(tamper);
         return box;
@@ -36244,7 +36901,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   function renderCanvasNotes(notes, model, bundle, w) {
     const records = bundle?.records;
     const note = (key, text3) => {
-      const p = el12("p", "", text3);
+      const p = el13("p", "", text3);
       p.dataset.footnote = key;
       notes.append(p);
     };
@@ -36341,7 +36998,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       date: modelText(w, dating, "sealTime", date, "sealedday")
     });
   }
-  async function drawLines(levels, result2, options, bundle, verified, w, tierOf, trust, coreCalendar = false, coreDating, coreWeek = false) {
+  async function drawLines(levels, result2, options, bundle, verified, w, tierOf, trust, coreCalendar = false, coreDating, coreWeek = false, views) {
     installScrollCues(levels.L0.ownerDocument);
     const built = outcomeModelOf(result2, options);
     const model = tierOf === void 0 ? built : { ...built, gating: gating(built.conversations, tierOf) };
@@ -36352,9 +37009,9 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     );
     const caseSet = isCaseSet(result2);
     if (!caseSet) levels.L0.append(renderLegend(w));
-    const sheet = el12("div", "sheet");
-    const pad = el12("div", "pad");
-    const notes = el12("aside", "footnotes");
+    const sheet = el13("div", "sheet");
+    const pad = el13("div", "pad");
+    const notes = el13("aside", "footnotes");
     notes.dataset.section = "footnotes";
     if (caseSet) {
       renderLinesTiles(pad, model, w);
@@ -36374,24 +37031,22 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     renderLines(pad, model, runInfo, w, notes, levels.L0open, caseSet);
     renderCanvasNotes(notes, model, bundle, w);
     if (notes.childElementCount > 0) pad.append(notes);
-    if (caseSet && !coreCalendar) renderCalendar2(pad, model, w, true);
     sheet.append(pad);
     levels.L0.append(sheet);
-    const slice2 = readSubjectHistory(await resultDocument3(result2, bundle));
-    if (slice2 !== void 0) {
-      const subject = renderSubjectHistory(
-        subjectConversations(model, w),
-        slice2,
-        model.totalCount,
-        w,
-        statesTiers(model)
-      );
-      if (subject !== void 0) levels.L0.append(subject);
-    }
-    renderRules(levels.L1, model, runInfo, result2, w);
-    renderNotYetInForce(levels.L1, model, w);
+    const recorded = readSubjectHistory(await resultDocument3(result2, bundle));
+    const slice2 = gateSubjectHistory(recorded, views.statedCopy);
+    const subject = () => slice2 === void 0 ? void 0 : renderSubjectHistory(
+      subjectConversations(model, w),
+      slice2,
+      model.totalCount,
+      w,
+      statesTiers(model)
+    );
+    const why = views.L1;
+    renderRules(why, model, runInfo, result2, w);
+    renderNotYetInForce(why, model, w);
     renderHumanChecks(
-      levels.L1,
+      why,
       model.calibration,
       w,
       calibrationClaimsOf(result2),
@@ -36403,11 +37058,51 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       w
     );
     levels.L1.append(renderTrustSection(checks, bundle, w, trust, claims));
-    if (!caseSet && !coreCalendar) renderCalendar2(levels.L2, model, w);
     renderProducerNote(levels.L2, model, w);
     renderReportProofs(levels.L2, model, runInfo, bundle, verified, w);
     if (caseSet) levels.L2.append(renderLegend(w));
     levels.L2.append(renderClosingLine(checks, w, trust));
+    return linesViewSource(model, runInfo, w, slice2, recorded, subject);
+  }
+  function linesViewSource(model, runInfo, w, slice2, recorded, subject) {
+    const requirements = /* @__PURE__ */ new Map();
+    const claims = [];
+    for (const c of model.conversations)
+      for (const cr of c.criteria) {
+        if (cr.claim === void 0) continue;
+        const key = `${cr.checkId}.${cr.criterionId}`;
+        if (!requirements.has(key))
+          requirements.set(key, {
+            key,
+            label: stripMarks(
+              criterionLabel(model, cr.checkId, cr.criterionId, w).label
+            )
+          });
+        claims.push({
+          id: cr.claim.id,
+          caseId: c.conversationId,
+          requirement: key,
+          // The verdict the lines table draws (failed verification and
+          // missing evidence are not the stated verdict).
+          verdict: cr.verdict
+        });
+      }
+    return {
+      requirements: [...requirements.values()],
+      claims,
+      cases: model.conversations.map((c) => ({
+        id: c.conversationId,
+        name: stripMarks(caseParts(c.conversationId, w).label),
+        card: () => renderConversation(c, model, runInfo, w)
+      })),
+      contactOf: (caseId) => slice2?.grouped === true ? slice2.entries.get(caseId)?.handle : void 0,
+      contactLabel: shortHandle,
+      // Recorded in the Result's subject history, but not grouped on this
+      // copy (a tier it may not group, or one the copy's scope holds back).
+      contactWithheld: (caseId) => recorded?.entries.get(caseId)?.recordsHandle === true && slice2?.grouped !== true,
+      contactExtra: subject,
+      verdictWord: (verdict2) => w.t(`lines.verdict.${verdict2}`)
+    };
   }
 
   // src/compliance-view.ts
@@ -36416,7 +37111,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     if (text3 !== void 0) value.textContent = text3;
     return value;
   }
-  function el13(tag, className, text3) {
+  function el14(tag, className, text3) {
     const value = element5(tag, text3);
     value.className = className;
     return value;
@@ -36429,8 +37124,8 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     return value;
   }
   function maybeProducer(w, tag, className, text3, producer) {
-    if (!producer) return el13(tag, className, text3);
-    const value = el13(tag, className);
+    if (!producer) return el14(tag, className, text3);
+    const value = el14(tag, className);
     value.append(producerText(w, text3));
     return value;
   }
@@ -36443,13 +37138,13 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   };
   function severityPill(severity, w, shown2 = severity) {
     const cls = Object.hasOwn(SEVERITY_CLASS, severity) ? SEVERITY_CLASS[severity] : void 0;
-    const pill = el13("span", cls === void 0 ? "sev" : `sev ${cls}`);
+    const pill = el14("span", cls === void 0 ? "sev" : `sev ${cls}`);
     pill.append(producerText(w, shown2));
     return pill;
   }
   function tierBadge(tier, w) {
     const key = tier === "judged" || tier === "recomputed" || tier === "mixed" ? tier : "unstated";
-    const badge = el13(
+    const badge = el14(
       "span",
       `kind ${tier === "judged" || tier === "recomputed" ? tier : "unstated"}`,
       w.t(`groups.tier.${key}`)
@@ -36459,10 +37154,10 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     return badge;
   }
   function statusPill(statusClass, text3) {
-    return el13("span", `st ${statusClass}`, text3);
+    return el14("span", `st ${statusClass}`, text3);
   }
   function packWord(tag, className, text3) {
-    const value = el13(tag, className, text3);
+    const value = el14(tag, className, text3);
     value.dataset.wording = "pack";
     return value;
   }
@@ -36620,9 +37315,9 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     return { kind: "clean", text: w.t("groups.ob.worst.clean") };
   }
   function renderHeader(host, model, w, tierOf, opening) {
-    const hd = el13("div", "hd");
+    const hd = el14("div", "hd");
     hd.dataset.section = "header";
-    hd.append(el13("h1", "", w.t("groups.kicker")));
+    hd.append(el14("h1", "", w.t("groups.kicker")));
     const summary = reportSummary(w);
     if (summary !== void 0) hd.append(summary);
     const pack = model.pack.id === NOT_STATED ? w.t("groups.pack.not-stated") : w.t("groups.pack", {
@@ -36653,7 +37348,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       )
     };
     hd.append(
-      el13(
+      el14(
         "div",
         "sub",
         period === void 0 ? w.t("groups.sub", vars) : w.t(
@@ -36664,7 +37359,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     );
     const sentence = headlineSentence(model, w, tierOf);
     if (sentence !== "") {
-      const headline = el13("p", "sub headline", sentence);
+      const headline = el14("p", "sub headline", sentence);
       headline.dataset.headline = "groups";
       opening.append(headline);
     }
@@ -36683,11 +37378,11 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     return totalSessions > 0 && row2.outOfScopeCount === totalSessions;
   }
   function renderOutOfScopeFold(rows, model, result2, w) {
-    const box = el13("div", "oos-fold");
+    const box = el14("div", "oos-fold");
     box.dataset.folded = "out-of-scope";
     box.dataset.count = String(rows.length);
     box.append(
-      el13(
+      el14(
         "p",
         "",
         // One session: "in the only session", never "in all 1 session"
@@ -36876,7 +37571,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   }
   function renderSummary(host, model, presentation, result2, w, tierOf, caseSet = false) {
     const anchored = /* @__PURE__ */ new Set();
-    const section = el13("section", "");
+    const section = el14("section", "");
     section.dataset.section = "summary";
     const regulation = maybeProducer(
       w,
@@ -36886,10 +37581,10 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       true
     );
     regulation.dataset.regulation = "";
-    section.append(regulation, el13("h2", "", w.t("groups.summary.h")));
+    section.append(regulation, el14("h2", "", w.t("groups.summary.h")));
     const tests = model.obligations.reduce((n, o) => n + o.rows.length, 0);
     section.append(
-      el13(
+      el14(
         "p",
         "lede",
         w.t("groups.summary.lede", {
@@ -36919,9 +37614,9 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     );
     if (failing.length > 0) {
       const names2 = testNames(model, w);
-      const box = el13("section", "exceptions");
+      const box = el14("section", "exceptions");
       box.dataset.section = "exceptions";
-      box.append(el13("h3", "", w.t("groups.exceptions.h")));
+      box.append(el14("h3", "", w.t("groups.exceptions.h")));
       const list2 = document.createElement("ul");
       for (const row2 of failing) {
         const item = document.createElement("li");
@@ -36941,7 +37636,6 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       box.append(list2);
       section.append(box);
     }
-    const drawn = /* @__PURE__ */ new Set();
     const table3 = document.createElement("table");
     table3.className = "grid sum";
     table3.dataset.rows = "summary";
@@ -36949,7 +37643,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     const headRow = document.createElement("tr");
     headRow.append(
       element5("th", w.t("groups.summary.col.test")),
-      el13("th", "n", w.t("groups.summary.col.checked-in")),
+      el14("th", "n", w.t("groups.summary.col.checked-in")),
       element5("th", w.t("groups.summary.col.result"))
     );
     thead.append(headRow);
@@ -36968,19 +37662,19 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       if (tier !== void 0 && !later) {
         const head2 = document.createElement("tbody");
         head2.dataset.requirementTier = tier;
-        const tr = el13("tr", "tier");
+        const tr = el14("tr", "tier");
         tr.dataset.requirementTier = tier;
-        const cell2 = el13("td", "");
+        const cell2 = el14("td", "");
         cell2.setAttribute("colspan", "3");
         cell2.append(
-          el13(
+          el14(
             "b",
             "",
             w.t(`groups.rtier.${tier}.title`, {
               n: fmt5(allRows.filter((r) => tierOfRow(r) === tier).length)
             })
           ),
-          el13("small", "", w.t(`groups.rtier.${tier}.note`))
+          el14("small", "", w.t(`groups.rtier.${tier}.note`))
         );
         tr.append(cell2);
         head2.append(tr);
@@ -36996,36 +37690,36 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         if (obligation.rows.length === 0) continue;
         const tbody = document.createElement("tbody");
         tbody.dataset.obligationGroup = obligation.key;
-        const row2 = el13("tr", "ob");
+        const row2 = el14("tr", "ob");
         row2.dataset.obligation = obligation.key;
         if (!anchored.has(obligation.key)) {
           anchored.add(obligation.key);
           row2.id = obligationAnchor(obligation.key);
         }
-        const title = el13("td", "");
+        const title = el14("td", "");
         title.setAttribute("colspan", "3");
-        const name = el13("b", "obn");
+        const name = el14("b", "obn");
         name.append(
           ...obligationName(
             w,
             // The model's own object: the copy above keeps its fields, not its place (#533).
             given,
-            el13("span", "art", modelText(w, given, "article", obligation.article))
+            el14("span", "art", modelText(w, given, "article", obligation.article))
           )
         );
         title.append(name);
         const worst = obligationWorst(obligation, model.totalSessions, w, model);
         if (worst !== void 0) {
-          const line = el13("div", "applic worst", worst.text);
+          const line = el14("div", "applic worst", worst.text);
           line.dataset.worst = worst.kind;
           title.append(line);
         }
         row2.append(title);
         tbody.append(row2);
         if (!isCardObligation(given)) {
-          const about = el13("tr", "drill-row ob-about");
+          const about = el14("tr", "drill-row ob-about");
           about.dataset.aboutFor = obligation.key;
-          const aboutCell = el13("td", "");
+          const aboutCell = el14("td", "");
           aboutCell.setAttribute("colspan", "3");
           about.append(aboutCell);
           expandableRow(
@@ -37033,7 +37727,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
             name,
             about,
             () => {
-              const body = el13("div", "ob-x");
+              const body = el14("div", "ob-x");
               if (obligation.plain !== NOT_STATED)
                 body.append(
                   maybeProducer(
@@ -37066,7 +37760,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           tbody.append(about);
         }
         for (const test of obligation.rows) {
-          const tr = el13("tr", "test");
+          const tr = el14("tr", "test");
           tr.dataset.criterion = test.criterionId;
           const counted2 = population(test, model.totalSessions);
           tr.dataset.population = String(counted2);
@@ -37075,8 +37769,8 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           tr.dataset.exceptions = String(test.notMetCount);
           tr.dataset.notEvaluable = String(test.notEvaluableCount);
           tr.dataset.unverified = String(test.unverifiedCount);
-          const nameCell = el13("td", "tn");
-          const head2 = el13("div", "tnh");
+          const nameCell = el14("td", "tn");
+          const head2 = el14("div", "tnh");
           const testName = rowName2(w, "b", "", test);
           head2.append(testName, tierBadge(test.tier, w));
           if (test.notMetCount > 0)
@@ -37091,7 +37785,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           const rowTier2 = tier ?? (later ? tierOfRow(test) : void 0);
           if (rowTier2 !== void 0) {
             tr.dataset.requirementTier = rowTier2;
-            const chip = el13("span", "rtier", w.t(`requirement_tier.${rowTier2}`));
+            const chip = el14("span", "rtier", w.t(`requirement_tier.${rowTier2}`));
             chip.dataset.requirementTier = rowTier2;
             head2.append(chip);
           }
@@ -37104,10 +37798,10 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
             ...test.sessionsByVerdict.get("unverified") ?? [],
             ...test.sessionsByVerdict.get("not_evaluable") ?? []
           ];
-          const checkedIn = el13("td", "n");
+          const checkedIn = el14("td", "n");
           checkedIn.dataset.column = "checked-in";
           checkedIn.append(
-            el13(
+            el14(
               "span",
               "nv",
               count(
@@ -37141,7 +37835,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           tr.append(nameCell, checkedIn, resultCell);
           tbody.append(tr);
           if (sessionIds.length > 0) {
-            const drillRow = el13("tr", "drill-row");
+            const drillRow = el14("tr", "drill-row");
             drillRow.dataset.drillFor = test.criterionId;
             const cell2 = document.createElement("td");
             cell2.setAttribute("colspan", "3");
@@ -37155,7 +37849,6 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
                 model,
                 presentation,
                 w,
-                drawn,
                 test.criterionId
               ),
               `test-${obligation.key}-${test.criterionId}${later ? "-later" : ""}`
@@ -37173,18 +37866,18 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     if (laterRows.length > 0) {
       const head2 = document.createElement("tbody");
       head2.dataset.section = "not-yet-in-force";
-      const tr = el13("tr", "tier later");
-      const cell2 = el13("td", "");
+      const tr = el14("tr", "tier later");
+      const cell2 = el14("td", "");
       cell2.setAttribute("colspan", "3");
       cell2.append(
-        el13(
+        el14(
           "b",
           "",
           w.t("applicability.not_yet_in_force.title", {
             n: fmt5(laterRows.length)
           })
         ),
-        el13("small", "", w.t("applicability.not_yet_in_force.note"))
+        el14("small", "", w.t("applicability.not_yet_in_force.note"))
       );
       tr.append(cell2);
       head2.append(tr);
@@ -37195,9 +37888,9 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     const foldedRows = model.obligations.flatMap((o) => o.rows.filter(folded));
     if (foldedRows.length > 0)
       section.append(renderOutOfScopeFold(foldedRows, model, result2, w));
-    const notes = el13("aside", "footnotes");
+    const notes = el14("aside", "footnotes");
     notes.dataset.section = "footnotes";
-    const basis = el13(
+    const basis = el14(
       "p",
       "",
       w.t(
@@ -37210,10 +37903,10 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     host.append(section);
   }
   function renderCanvasNotes2(host, model, bundle, w, tiered) {
-    const notes = el13("aside", "footnotes");
+    const notes = el14("aside", "footnotes");
     notes.dataset.section = "canvas-notes";
     const note = (key, text3) => {
-      const p = el13("p", "", text3);
+      const p = el14("p", "", text3);
       p.dataset.footnote = key;
       notes.append(p);
     };
@@ -37246,21 +37939,21 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   }
   function renderFindings(host, model, w) {
     if (model.findings.length === 0) return;
-    const section = el13("section", "findings");
+    const section = el14("section", "findings");
     section.dataset.section = "findings";
     section.dataset.producer = "";
     section.append(
-      el13("div", "plabel", w.t("front.findings.label")),
-      el13("h2", "", w.t("front.findings.h"))
+      el14("div", "plabel", w.t("front.findings.label")),
+      el14("h2", "", w.t("front.findings.h"))
     );
     for (const finding of model.findings)
       section.append(renderFinding(finding, w));
     host.append(section);
   }
   function renderFinding(finding, w) {
-    const box = el13("div", "fnd");
+    const box = el14("div", "fnd");
     box.dataset.finding = finding.id;
-    const fh = el13("div", "fh");
+    const fh = el14("div", "fh");
     fh.append(
       maybeProducer(
         w,
@@ -37296,41 +37989,51 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     const statement = finding.observed !== void 0 ? modelText(w, finding, "observed", finding.observed) : finding.recommendation !== void 0 ? modelText(w, finding, "recommendation", finding.recommendation) : void 0;
     if (statement !== void 0)
       box.append(maybeProducer(w, "div", "rec", statement, true));
-    const own2 = el13("div", "own", w.t("groups.finding.owner"));
+    const own2 = el14("div", "own", w.t("groups.finding.owner"));
     own2.append(
       producerText(w, modelText(w, finding, "ownerDue", finding.ownerDue))
     );
     box.append(own2);
     return box;
   }
-  function renderSessionList(conversationIds, model, presentation, w, drawn, criterionId) {
+  function renderSessionList(conversationIds, model, presentation, w, criterionId) {
     const byId = new Map(model.sessions.map((s) => [s.conversationId, s]));
-    const list2 = el13("div", "convs");
+    const list2 = el14("div", "convs");
     list2.dataset.sessionCount = String(conversationIds.length);
     for (const id of conversationIds) {
       const session = byId.get(id);
       if (session === void 0) continue;
-      if (drawn.has(id)) {
-        const ref = el13("p", "conv-ref");
-        ref.dataset.sessionRef = id;
-        ref.append(
-          sessionLink(
-            id,
-            w.t("groups.session.ref", {
-              session: caseParts(id, w, sessionIdRef(model, id)).label
-            })
-          )
-        );
-        list2.append(ref);
-        continue;
-      }
-      drawn.add(id);
-      list2.append(renderSession(session, model, presentation, w, criterionId));
+      list2.append(sessionRow(session, model, w, criterionId));
     }
     return list2;
   }
+  function sessionRow(session, model, w, criterionId) {
+    const row2 = el14("div", "conv-row vs-row");
+    row2.dataset.rowCase = session.conversationId;
+    row2.dataset.sessionRef = session.conversationId;
+    const parts2 = caseParts(
+      session.conversationId,
+      w,
+      sessionIdRef(model, session.conversationId)
+    );
+    const link = sessionLink(session.conversationId, parts2.label);
+    link.className = "cid";
+    row2.append(link);
+    if (parts2.model !== void 0) row2.append(el14("span", "cmodel", parts2.model));
+    const own2 = criterionId === void 0 ? void 0 : session.tests.find((t) => t.criterionId === criterionId);
+    if (own2 !== void 0) {
+      row2.dataset.ruleResult = own2.criterionId;
+      row2.append(
+        wordPill(
+          ruleWord(own2.verdict, judgedOf(own2.reportState, own2.judgePinDigest), w),
+          own2.verdict
+        )
+      );
+    }
+    return row2;
+  }
   function laterNote(test, w, tag) {
-    const note = el13(
+    const note = el14(
       tag,
       "applic",
       w.t("groups.later.note", { date: test.claim?.appliesFrom ?? "" })
@@ -37348,7 +38051,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   function isUnverified2(test) {
     return test.verdict === "failed" || test.verdict === "unsupported";
   }
-  function renderSession(session, model, presentation, w, criterionId) {
+  function renderSession(session, model, presentation, w) {
     const names2 = testNames(model, w);
     const exceptions = session.tests.filter(isException);
     const unverified = session.tests.filter(isUnverified2);
@@ -37361,8 +38064,8 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     const item = caseCard("conv session");
     item.dataset.session = session.conversationId;
     item.dataset.case = session.conversationId;
-    const head2 = el13("div", "conv-h");
-    head2.append(el13("span", "cid", parts2.label));
+    const head2 = el14("div", "conv-h");
+    head2.append(el14("span", "cid", parts2.label));
     head2.append(
       exceptions.length > 0 ? wordPill(
         {
@@ -37391,33 +38094,19 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         "none"
       )
     );
-    const why = el13("span", "cwhy");
+    const why = el14("span", "cwhy");
     (exceptions.length > 0 ? exceptions : unverified.length > 0 ? unverified : undecided).forEach((t, i) => {
       if (i > 0) why.append(", ");
       why.append(names2(t.criterionId, "span", ""));
     });
     head2.append(why);
     head2.append(
-      el13(
+      el14(
         "span",
         "cmodel",
         parts2.model ?? modelText(w, session, "day", session.day)
       )
     );
-    const own2 = criterionId === void 0 ? void 0 : session.tests.find((t) => t.criterionId === criterionId);
-    if (own2 !== void 0) {
-      const ruled = el13("span", "crule");
-      ruled.dataset.ruleResult = own2.criterionId;
-      ruled.append(
-        names2(own2.criterionId, "span", ""),
-        " ",
-        wordPill(
-          ruleWord(own2.verdict, judgedOf(own2.reportState, own2.judgePinDigest), w),
-          own2.verdict
-        )
-      );
-      head2.append(ruled);
-    }
     const withheldNote = caseTextNote(
       "conversation",
       ...session.tests.map((t) => t.claim)
@@ -37428,14 +38117,14 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   }
   function sessionBody(session, model, presentation, w) {
     const names2 = testNames(model, w);
-    const body = el13("div", "conv-b");
-    body.append(el13("h4", "", w.t("groups.h.test-by-test")));
+    const body = el14("div", "conv-b");
+    body.append(el14("h4", "", w.t("groups.h.test-by-test")));
     for (const test of session.tests) {
-      const box = el13("div", "ck");
+      const box = el14("div", "ck");
       box.dataset.crit = test.criterionId;
       box.dataset.critVerdict = test.verdict;
       if (test.claim !== void 0) box.dataset.claimRef = test.claim.id;
-      const h = el13("div", "h");
+      const h = el14("div", "h");
       h.append(
         wordPill(
           ruleWord(
@@ -37450,13 +38139,13 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       if (test.verdict !== "not_applicable" && test.verdict !== "not_yet_in_force")
         h.append(tierBadge(test.tier, w));
       if (test.verdict === "failed" || test.verdict === "unsupported")
-        h.append(el13("span", "applic", w.t("groups.unverified-note")));
+        h.append(el14("span", "applic", w.t("groups.unverified-note")));
       if (test.verdict === "not_yet_in_force")
         h.append(laterNote(test, w, "span"));
       box.append(h);
       if (test.rationale !== void 0)
         box.append(
-          el13(
+          el14(
             "div",
             "why",
             judgeNote(
@@ -37470,7 +38159,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       body.append(box);
     }
     if (session.tests.every((t) => t.rationale === void 0)) {
-      const gap = el13(
+      const gap = el14(
         "p",
         "small",
         notesGap(
@@ -37535,7 +38224,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   }
   function sessionProofs(session, model, w) {
     const names2 = testNames(model, w);
-    const box = el13("div", "pf-b");
+    const box = el14("div", "pf-b");
     box.dataset.proofsFor = session.conversationId;
     const dated = session.dated;
     const dating = dated.basis === "judged" ? [] : [
@@ -37587,9 +38276,9 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     const dl = proofList(rows);
     dl.dataset.checkIt = session.conversationId;
     box.append(dl);
-    box.append(el13("h5", "", w.t("groups.pf.h.each-report")));
+    box.append(el14("h5", "", w.t("groups.pf.h.each-report")));
     for (const test of session.tests) {
-      const ev = el13("div", "ev");
+      const ev = el14("div", "ev");
       ev.dataset.proofCrit = test.criterionId;
       const label = names2(test.criterionId, "b", "");
       label.append(": ");
@@ -37617,7 +38306,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
             )
           );
         if (test.rationale !== void 0) {
-          const sealed = el13(
+          const sealed = el14(
             "div",
             "sealed",
             w.t("groups.pf.rationale", {
@@ -37651,14 +38340,14 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     return pinAbsence(model.runInfo, w) ?? w.t("groups.pin.none");
   }
   function renderReportProofs2(host, model, bundle, verified, w, datedByCore = false) {
-    const section = el13("section", "rp");
+    const section = el14("section", "rp");
     section.dataset.section = "report-proofs";
     section.append(
       levelToggle(
         2,
         w.t("groups.rp.toggle"),
         () => {
-          const box = el13("div", "pf-b");
+          const box = el14("div", "pf-b");
           renderSessionProofs(box, model, w);
           renderObligationDetails(box, model, w);
           renderQuality(box, model, w);
@@ -37672,14 +38361,14 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     host.append(section);
   }
   function renderSessionProofs(host, model, w) {
-    const part = el13("div", "rp-s");
+    const part = el14("div", "rp-s");
     part.dataset.section = "session-proofs";
-    part.append(el13("h3", "", w.t("card.proofs.toggle")));
+    part.append(el14("h3", "", w.t("card.proofs.toggle")));
     for (const session of model.sessions) {
-      const box = el13("div", "sp");
+      const box = el14("div", "sp");
       box.dataset.sessionProofs = session.conversationId;
       box.append(
-        el13(
+        el14(
           "h5",
           "",
           caseParts(
@@ -37703,11 +38392,11 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     return claims.length > 0 && claims.every((c) => caseTextWithheld(c));
   }
   function renderObligationDetails(host, model, w) {
-    const part = el13("div", "rp-s");
+    const part = el14("div", "rp-s");
     part.dataset.section = "obligation-detail";
-    part.append(el13("h3", "", w.t("groups.od.h")));
+    part.append(el14("h3", "", w.t("groups.od.h")));
     for (const obligation of model.obligations) {
-      const box = el13("div", "obd");
+      const box = el14("div", "obd");
       box.dataset.obligationDetail = obligation.key;
       box.dataset.mapped = String(obligation.mapped);
       const heading = element5("h5");
@@ -37723,7 +38412,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       );
       box.append(heading);
       box.append(
-        el13(
+        el14(
           "p",
           "na",
           w.t(
@@ -37732,7 +38421,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         )
       );
       if (obligation.judgedTerms.length > 0) {
-        const terms = el13("p", "applic", w.t("groups.od.judged-terms"));
+        const terms = el14("p", "applic", w.t("groups.od.judged-terms"));
         terms.append(
           producerText(
             w,
@@ -37757,14 +38446,14 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         )
       );
       for (const row2 of obligation.rows) {
-        const rowBox = el13("div", "ck");
+        const rowBox = el14("div", "ck");
         rowBox.dataset.criterionId = row2.criterionId;
         rowBox.dataset.wording = row2.wording.source;
-        const h = el13("div", "h");
+        const h = el14("div", "h");
         h.append(rowName2(w, "span", "", row2), tierBadge(row2.tier, w));
         rowBox.append(h);
         rowBox.append(
-          el13(
+          el14(
             "div",
             "why",
             row2.wording.source === "sealed" ? w.t("groups.od.wording.sealed", {
@@ -37799,16 +38488,16 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     host.append(part);
   }
   function renderQuality(host, model, w) {
-    const part = el13("div", "rp-s");
+    const part = el14("div", "rp-s");
     part.dataset.section = "quality";
-    part.append(el13("h3", "", w.t("groups.q.h")));
+    part.append(el14("h3", "", w.t("groups.q.h")));
     const protocol = model.qualityProtocol;
     if (protocol === void 0) {
-      part.append(el13("p", "", w.t("groups.q.none")));
+      part.append(el14("p", "", w.t("groups.q.none")));
       host.append(part);
       return;
     }
-    const line = el13("p", "", w.t("groups.q.protocol"));
+    const line = el14("p", "", w.t("groups.q.protocol"));
     line.append(
       protocol.protocol === void 0 ? w.t("groups.q.unspecified") : producerText(w, modelText(w, protocol, "protocol", protocol.protocol))
     );
@@ -37832,9 +38521,9 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     host.append(part);
   }
   function renderWhatRan2(host, model, w, datedByCore = false) {
-    const part = el13("div", "rp-s");
+    const part = el14("div", "rp-s");
     part.dataset.section = "methodology";
-    part.append(el13("h3", "", w.t("groups.ran.h")));
+    part.append(el14("h3", "", w.t("groups.ran.h")));
     const dl = proofList([
       [
         w.t("groups.ran.contract"),
@@ -37876,26 +38565,26 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     part.append(dl);
     const note = datedByCore ? void 0 : datingStatement(model.dating, model.totalSessions, w);
     if (note !== void 0) {
-      const p = el13("p", "na", note);
+      const p = el14("p", "na", note);
       p.dataset.dateNote = model.dating.basis;
       part.append(p);
     }
     host.append(part);
   }
   function renderVerificationDetails2(host, bundle, verified, w) {
-    const part = el13("div", "rp-s");
+    const part = el14("div", "rp-s");
     part.dataset.section = "verification-details";
-    part.append(el13("h3", "", w.t("card.vd.h")));
+    part.append(el14("h3", "", w.t("card.vd.h")));
     const model = buildVerificationPageModel(bundle, verified);
     part.append(proofList(verificationRows(model, w)));
-    part.append(el13("p", "", w.t("groups.vd.note")));
+    part.append(el14("p", "", w.t("groups.vd.note")));
     host.append(part);
   }
   function pin(w, key, value) {
-    const chip = el13("span", "pin");
+    const chip = el14("span", "pin");
     chip.dataset.pin = key;
-    chip.append(el13("span", "pk", w.t(`groups.eu.pin.${key}`)));
-    const v = el13("span", "pv", value ?? w.t("groups.eu.not-stated"));
+    chip.append(el14("span", "pk", w.t(`groups.eu.pin.${key}`)));
+    const v = el14("span", "pv", value ?? w.t("groups.eu.not-stated"));
     if (value === void 0) v.dataset.notStated = "";
     chip.append(v);
     return chip;
@@ -37903,8 +38592,8 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   var short2 = (id) => /^[0-9a-f]{16,}$/u.test(id) ? `${id.slice(0, 8)}\u2026` : id;
   function renderPins(host, model, w) {
     const st = model.statements;
-    const meta = el13("div", "hd-meta");
-    const effect = el13(
+    const meta = el14("div", "hd-meta");
+    const effect = el14(
       "span",
       "in-effect",
       w.t("groups.eu.in-effect", {
@@ -37912,16 +38601,16 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       })
     );
     effect.dataset.inEffect = st.inEffectOn;
-    const deployer = el13("div", "deployer");
+    const deployer = el14("div", "deployer");
     deployer.dataset.deployer = "not-stated";
     deployer.append(
-      el13("span", "pk", w.t("groups.eu.deployer")),
+      el14("span", "pk", w.t("groups.eu.deployer")),
       " ",
-      el13("span", "pv", w.t("groups.eu.not-stated"))
+      el14("span", "pv", w.t("groups.eu.not-stated"))
     );
     meta.append(deployer, effect);
     host.append(meta);
-    const pins = el13("div", "pins");
+    const pins = el14("div", "pins");
     pins.dataset.section = "pins";
     const suite = st.suite;
     pins.append(
@@ -37986,10 +38675,10 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     return v === void 0 ? w.t("groups.eu.not-stated") : modelText(w, c, key, fmt5(v), "number");
   }
   function renderReports(host, model, w) {
-    const section = el13("section", "eu-reports");
+    const section = el14("section", "eu-reports");
     section.dataset.section = "reports";
-    section.append(el13("p", "kicker", w.t("groups.eu.reports.h")));
-    section.append(el13("p", "lede", w.t("groups.eu.reports.lede")));
+    section.append(el14("p", "kicker", w.t("groups.eu.reports.h")));
+    section.append(el14("p", "lede", w.t("groups.eu.reports.lede")));
     const c = model.statements.comparison;
     let line;
     if (c === void 0) line = w.t("groups.eu.reports.absent");
@@ -38015,32 +38704,32 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         only_there: countOrNot(w, c, "onlyThere"),
         differs: countOrNot(w, c, "conversationDiffers")
       });
-    const compared = el13("p", "compared", line);
+    const compared = el14("p", "compared", line);
     compared.dataset.comparison = c === void 0 ? "absent" : c.result === void 0 ? "none" : c.sameMembers && c.here === c.inBoth && c.there === c.inBoth ? "same" : "differs";
     section.append(compared);
-    const tiers = el13("div", "eu-tiers");
+    const tiers = el14("div", "eu-tiers");
     for (const tier of ["recomputed", "judged"]) {
-      const box = el13("div", `eu-tier ${tier}`);
+      const box = el14("div", `eu-tier ${tier}`);
       box.dataset.tierBox = tier;
-      const head2 = el13("div", "th");
+      const head2 = el14("div", "th");
       head2.append(
         tierBadge(tier, w),
         " ",
-        el13("b", "", w.t(`groups.eu.${tier}.h`))
+        el14("b", "", w.t(`groups.eu.${tier}.h`))
       );
-      box.append(head2, el13("p", "", w.t(`groups.eu.${tier}.body`)));
+      box.append(head2, el14("p", "", w.t(`groups.eu.${tier}.body`)));
       tiers.append(box);
     }
     section.append(tiers);
     host.append(section);
   }
   function renderEuTiles(host, model, w) {
-    const tiles = el13("div", "eu-tiles");
+    const tiles = el14("div", "eu-tiles");
     tiles.dataset.section = "tiles";
     const tile2 = (key, value, label) => {
-      const t = el13("div", "eu-tile");
+      const t = el14("div", "eu-tile");
       t.dataset.tile = key;
-      t.append(el13("div", "v", value), el13("div", "k", label));
+      t.append(el14("div", "v", value), el14("div", "k", label));
       tiles.append(t);
     };
     tile2(
@@ -38088,15 +38777,15 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     return o.mapped && o.applicability.status === "in_force" && !isCardObligation(o) && o.rows.some((r) => r.byTier.some((t) => t.notEvaluable > 0));
   }
   function tierRow(host, row2, t, w) {
-    const box = el13(
+    const box = el14(
       "div",
       `eu-row ${t.tier === "judged" || t.tier === "recomputed" ? t.tier : "unstated"}`
     );
     box.dataset.criterion = row2.criterionId;
     box.dataset.tier = t.tier;
-    const head2 = el13("div", "rh");
+    const head2 = el14("div", "rh");
     head2.append(tierBadge(t.tier, w), " ", rowName2(w, "b", "", row2));
-    const rule = el13("span", "rule");
+    const rule = el14("span", "rule");
     rule.append(
       row2.ruleId === void 0 ? w.t("groups.eu.row.rule", { id: w.t("groups.eu.not-stated") }) : producerText(
         w,
@@ -38139,7 +38828,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       counts2 += w.t("groups.eu.row.unverified", {
         n: modelText(w, t, "unverified", fmt5(t.unverified), "number")
       });
-    const line = el13("p", "counts", counts2);
+    const line = el14("p", "counts", counts2);
     line.dataset.met = String(t.met);
     line.dataset.notMet = String(t.notMet);
     line.dataset.notEvaluable = String(t.notEvaluable);
@@ -38156,15 +38845,15 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       );
     host.append(box);
   }
-  function renderObligationCards(host, model, w) {
+  function obligationCardsHead(model, w) {
     const cards = model.obligations.filter(isCardObligation);
     const undecided = model.obligations.filter(isUndecidedInForce);
-    if (cards.length === 0 && undecided.length === 0) return;
-    const wrap = el13("div", "eu-cards");
+    if (cards.length === 0 && undecided.length === 0) return void 0;
+    const wrap = el14("div", "eu-cards");
     wrap.dataset.section = "obligation-cards";
     wrap.append(
-      el13("h2", "", w.t("groups.eu.cards.h")),
-      el13(
+      el14("h2", "", w.t("groups.eu.cards.h")),
+      el14(
         "p",
         "lede",
         w.t("groups.eu.cards.lede", {
@@ -38177,124 +38866,15 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         })
       )
     );
-    const regrades = model.statements.regrades;
-    for (const o of cards) {
-      const card2 = el13("article", "eu-card");
-      card2.dataset.obligation = o.key;
-      const top = el13("div", "ct");
-      const art = el13("span", "art");
-      if (shortLabel(o.article) !== o.article && o.article.length > 32) {
-        art.classList.add("wide");
-        top.classList.add("wa");
-      }
-      art.append(producerText(w, modelText(w, o, "article", o.article)));
-      const title = el13("div", "ctt");
-      title.append(
-        maybeProducer(w, "h3", "", modelText(w, o, "title", o.title), true),
-        maybeProducer(w, "p", "plain", modelText(w, o, "plain", o.plain), true)
-      );
-      const badge = el13("span", "applies");
-      badge.dataset.applies = o.applicability.status;
-      badge.append(
-        producerText(
-          w,
-          modelText(w, o.applicability, "note", o.applicability.note)
-        )
-      );
-      top.append(art, title, badge);
-      card2.append(top);
-      const body = el13("div", "cb");
-      if (o.judgedTerms.length > 0) {
-        const terms = el13("div", "terms");
-        terms.append(el13("span", "eu-k", w.t("groups.eu.terms")));
-        o.judgedTerms.forEach((term, i) => {
-          const chip = el13("span", "term");
-          chip.append(
-            producerText(w, modelText(w, o.judgedTerms, String(i), term))
-          );
-          terms.append(chip);
-        });
-        body.append(terms);
-      }
-      const method = el13("div", "method");
-      method.append(el13("div", "eu-k", w.t("groups.eu.method")));
-      method.append(
-        maybeProducer(w, "p", "", modelText(w, o, "method", o.method), true)
-      );
-      body.append(method);
-      const tiers = /* @__PURE__ */ new Set();
-      for (const row2 of o.rows)
-        for (const t of row2.byTier) {
-          tiers.add(t.tier);
-          tierRow(body, row2, t, w);
-        }
-      if (tiers.has("recomputed") && tiers.has("judged"))
-        body.append(el13("p", "blend", w.t("groups.eu.both-tiers")));
-      if (tiers.has("judged")) {
-        const pairs = regrades?.pairs.filter((p) => p.obligationKey === o.key) ?? [];
-        const compared = pairs.filter(
-          (p) => (p.judge === "met" || p.judge === "not_met") && (p.person === "met" || p.person === "not_met")
-        );
-        const calState = compared.length > 0 ? "pairs" : regrades === void 0 ? "unstated" : pairs.length > 0 ? "uncompared" : regrades.refusedKeys.includes(o.key) ? "refused" : regrades.state === "rated_awaiting_summary" ? "awaiting" : regrades.state === "none" || regrades.state === "sampled_none_rated" ? "none" : (
-          // A rated week whose pairs name none of these rows: the
-          // producer says `rated` when any pair exists
-          // (evidencebook-skills run_case_set.py, human_regrades),
-          // so this says no pair, never that the sample drew none
-          // of them or that none is in the window (#1011).
-          regrades.state === "rated" ? "unpaired" : "unstated"
-        );
-        const cal = el13(
-          "p",
-          "cal",
-          (calState !== "pairs" ? w.t(`groups.eu.cal.${calState}`) : (
-            // Three figures, each its own count and never one "N of M"
-            // (Sherlock2, capsule-viewer#993 twin round, u672): every
-            // re-grade of these rows (a row may carry more than one rating,
-            // so never a count of rows), the comparable pairs, and those that
-            // agree (#1020). Each count picks its own singular or plural.
-            w.p("groups.eu.cal.pairs", pairs.length, {
-              n: modelDerived(
-                w,
-                `pairsregraded:${o.key}`,
-                [[regrades, "pairs"]],
-                fmt5(pairs.length)
-              ),
-              comparable: w.p("groups.eu.cal.comparable", compared.length, {
-                c: modelDerived(
-                  w,
-                  `pairscompared:${o.key}`,
-                  [[regrades, "pairs"]],
-                  fmt5(compared.length)
-                )
-              }),
-              k: modelDerived(
-                w,
-                `pairsagreed:${o.key}`,
-                [[regrades, "pairs"]],
-                fmt5(compared.filter((p) => p.judge === p.person).length)
-              )
-            })
-          )) + w.t("groups.eu.cal.tail")
-        );
-        cal.dataset.calibration = calState;
-        body.append(cal);
-      }
-      const drill2 = el13("a", "drill", w.t("groups.eu.drill"));
-      drill2.dataset.drillObligation = o.key;
-      drill2.setAttribute("href", `#${obligationAnchor(o.key)}`);
-      body.append(drill2);
-      card2.append(body);
-      wrap.append(card2);
-    }
     if (undecided.length > 0) {
-      const box = el13("div", "eu-undecided");
+      const box = el14("div", "eu-undecided");
       box.dataset.undecidedObligations = String(undecided.length);
-      box.append(el13("p", "eu-k", w.t("groups.eu.undecided.h")));
-      const list2 = el13("ul", "");
+      box.append(el14("p", "eu-k", w.t("groups.eu.undecided.h")));
+      const list2 = el14("ul", "");
       for (const o of undecided) {
-        const li = el13("li", "");
+        const li = el14("li", "");
         li.dataset.obligation = o.key;
-        const a = el13("a", "");
+        const a = el14("a", "");
         a.setAttribute("href", `#${obligationAnchor(o.key)}`);
         a.append(
           producerText(w, modelText(w, o, "article", o.article)),
@@ -38317,15 +38897,124 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       box.append(list2);
       wrap.append(box);
     }
-    host.append(wrap);
+    return wrap;
+  }
+  function obligationCard(o, model, w) {
+    const regrades = model.statements.regrades;
+    const card2 = el14("article", "eu-card");
+    card2.dataset.obligation = o.key;
+    const top = el14("div", "ct");
+    const art = el14("span", "art");
+    if (shortLabel(o.article) !== o.article && o.article.length > 32) {
+      art.classList.add("wide");
+      top.classList.add("wa");
+    }
+    art.append(producerText(w, modelText(w, o, "article", o.article)));
+    const title = el14("div", "ctt");
+    title.append(
+      maybeProducer(w, "h3", "", modelText(w, o, "title", o.title), true),
+      maybeProducer(w, "p", "plain", modelText(w, o, "plain", o.plain), true)
+    );
+    const badge = el14("span", "applies");
+    badge.dataset.applies = o.applicability.status;
+    badge.append(
+      producerText(
+        w,
+        modelText(w, o.applicability, "note", o.applicability.note)
+      )
+    );
+    top.append(art, title, badge);
+    card2.append(top);
+    const body = el14("div", "cb");
+    if (o.judgedTerms.length > 0) {
+      const terms = el14("div", "terms");
+      terms.append(el14("span", "eu-k", w.t("groups.eu.terms")));
+      o.judgedTerms.forEach((term, i) => {
+        const chip = el14("span", "term");
+        chip.append(
+          producerText(w, modelText(w, o.judgedTerms, String(i), term))
+        );
+        terms.append(chip);
+      });
+      body.append(terms);
+    }
+    const method = el14("div", "method");
+    method.append(el14("div", "eu-k", w.t("groups.eu.method")));
+    method.append(
+      maybeProducer(w, "p", "", modelText(w, o, "method", o.method), true)
+    );
+    body.append(method);
+    const tiers = /* @__PURE__ */ new Set();
+    for (const row2 of o.rows)
+      for (const t of row2.byTier) {
+        tiers.add(t.tier);
+        tierRow(body, row2, t, w);
+      }
+    if (tiers.has("recomputed") && tiers.has("judged"))
+      body.append(el14("p", "blend", w.t("groups.eu.both-tiers")));
+    if (tiers.has("judged")) {
+      const pairs = regrades?.pairs.filter((p) => p.obligationKey === o.key) ?? [];
+      const compared = pairs.filter(
+        (p) => (p.judge === "met" || p.judge === "not_met") && (p.person === "met" || p.person === "not_met")
+      );
+      const calState = compared.length > 0 ? "pairs" : regrades === void 0 ? "unstated" : pairs.length > 0 ? "uncompared" : regrades.refusedKeys.includes(o.key) ? "refused" : regrades.state === "rated_awaiting_summary" ? "awaiting" : regrades.state === "none" || regrades.state === "sampled_none_rated" ? "none" : (
+        // A rated week whose pairs name none of these rows: the
+        // producer says `rated` when any pair exists
+        // (evidencebook-skills run_case_set.py, human_regrades),
+        // so this says no pair, never that the sample drew none
+        // of them or that none is in the window (#1011).
+        regrades.state === "rated" ? "unpaired" : "unstated"
+      );
+      const cal = el14(
+        "p",
+        "cal",
+        (calState !== "pairs" ? w.t(`groups.eu.cal.${calState}`) : (
+          // Three figures, each its own count and never one "N of M"
+          // (Sherlock2, capsule-viewer#993 twin round, u672): every
+          // re-grade of these rows (a row may carry more than one rating,
+          // so never a count of rows), the comparable pairs, and those that
+          // agree (#1020). Each count picks its own singular or plural.
+          w.p("groups.eu.cal.pairs", pairs.length, {
+            n: modelDerived(
+              w,
+              `pairsregraded:${o.key}`,
+              [[regrades, "pairs"]],
+              fmt5(pairs.length)
+            ),
+            comparable: w.p("groups.eu.cal.comparable", compared.length, {
+              c: modelDerived(
+                w,
+                `pairscompared:${o.key}`,
+                [[regrades, "pairs"]],
+                fmt5(compared.length)
+              )
+            }),
+            k: modelDerived(
+              w,
+              `pairsagreed:${o.key}`,
+              [[regrades, "pairs"]],
+              fmt5(compared.filter((p) => p.judge === p.person).length)
+            )
+          })
+        )) + w.t("groups.eu.cal.tail")
+      );
+      cal.dataset.calibration = calState;
+      body.append(cal);
+    }
+    const drill2 = el14("a", "drill", w.t("groups.eu.drill"));
+    drill2.dataset.drillObligation = o.key;
+    drill2.setAttribute("href", `#${obligationAnchor(o.key)}`);
+    body.append(drill2);
+    card2.append(body);
+    return card2;
   }
   function renderJudgeChecked(host, model, w) {
-    const section = el13("section", "eu-judge");
+    const section = el14("section", "eu-judge");
     section.dataset.section = "human-checks";
-    section.append(el13("h2", "", w.t("groups.eu.judge.h")));
+    section.append(el14("h2", "", w.t("groups.eu.judge.h")));
     const q = model.qualityProtocol;
     section.append(
-      el13(
+      el14(
         "p",
         "lede",
         w.t("groups.eu.judge.lede", {
@@ -38338,24 +39027,24 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     );
     const r = model.statements.regrades;
     if (r === void 0) {
-      const p = el13("p", "", w.t("groups.eu.judge.empty"));
+      const p = el14("p", "", w.t("groups.eu.judge.empty"));
       p.dataset.regrades = "absent";
       section.append(p);
       host.append(section);
       return;
     }
-    const counts2 = el13("dl", "eu-regrade-counts");
+    const counts2 = el14("dl", "eu-regrade-counts");
     counts2.dataset.regradeCounts = "";
     for (const [key, field, n] of [
       ["claims", "calibrationClaims", r.calibrationClaims],
       ["ratings", "sealedRatings", r.sealedRatings],
       ["pairs", "compared", r.compared]
     ]) {
-      const row2 = el13("div", "");
+      const row2 = el14("div", "");
       row2.dataset.regradeCount = key;
       row2.append(
-        el13("dt", "", w.t(`groups.eu.judge.count.${key}`)),
-        el13(
+        el14("dt", "", w.t(`groups.eu.judge.count.${key}`)),
+        el14(
           "dd",
           "",
           n === void 0 ? w.t("groups.eu.not-stated") : modelText(w, r, field, fmt5(n), "number")
@@ -38365,7 +39054,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     }
     section.append(counts2);
     if (r.sealedUnknown !== void 0) {
-      const why = el13(
+      const why = el14(
         "p",
         "na",
         w.t(
@@ -38377,24 +39066,24 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     }
     if (r.compared > 0) {
       const cell2 = (judge, person) => r.pairs.filter((p) => p.judge === judge && p.person === person).length;
-      const grid = el13("table", "matrix");
+      const grid = el14("table", "matrix");
       grid.dataset.matrix = "";
-      const head2 = el13("tr", "");
-      head2.append(el13("td", "mh"));
+      const head2 = el14("tr", "");
+      head2.append(el14("td", "mh"));
       for (const key of [
         "groups.eu.judge.judge-met",
         "groups.eu.judge.judge-not-met"
       ]) {
-        const th = el13("th", "mh", w.t(key));
+        const th = el14("th", "mh", w.t(key));
         th.setAttribute("scope", "col");
         head2.append(th);
       }
-      const thead = el13("thead", "");
+      const thead = el14("thead", "");
       thead.append(head2);
-      const tbody = el13("tbody", "");
+      const tbody = el14("tbody", "");
       for (const person of ["met", "not_met"]) {
-        const tr = el13("tr", "");
-        const th = el13(
+        const tr = el14("tr", "");
+        const th = el14(
           "th",
           "mh row",
           w.t(
@@ -38405,16 +39094,16 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         tr.append(th);
         for (const judge of ["met", "not_met"]) {
           const n = cell2(judge, person);
-          const box = el13("td", `mc ${judge === person ? "agree" : "differ"}`);
+          const box = el14("td", `mc ${judge === person ? "agree" : "differ"}`);
           box.dataset.judge = judge;
           box.dataset.person = person;
           box.append(
-            el13(
+            el14(
               "b",
               "",
               modelDerived(w, `pairs:${judge}:${person}`, [[r, "pairs"]], fmt5(n))
             ),
-            el13(
+            el14(
               "span",
               "",
               w.t(
@@ -38428,7 +39117,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       }
       grid.append(thead, tbody);
       section.append(grid);
-      const agreement = el13(
+      const agreement = el14(
         "p",
         "",
         w.t("groups.eu.judge.summary", {
@@ -38440,16 +39129,16 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       section.append(agreement);
     }
     if (r.pairs.some((p) => !p.checked)) {
-      const stated2 = el13("p", "na", w.t("groups.eu.judge.stated"));
+      const stated2 = el14("p", "na", w.t("groups.eu.judge.stated"));
       stated2.dataset.pairsStated = "";
       section.append(stated2);
     }
     const unread = r.pairs.length - r.compared;
     if (unread > 0) {
-      const why = el13("div", "na");
+      const why = el14("div", "na");
       why.dataset.uncompared = String(unread);
       why.append(
-        el13(
+        el14(
           "p",
           "",
           w.p("groups.eu.judge.unread", unread, {
@@ -38457,11 +39146,11 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           })
         )
       );
-      const list2 = el13("ul", "");
+      const list2 = el14("ul", "");
       for (const reason of REGRADE_REASONS) {
         const n = r.pairs.filter((p) => p.uncompared === reason).length;
         if (n === 0) continue;
-        const li = el13(
+        const li = el14(
           "li",
           "",
           w.t(`groups.eu.judge.reason.${reason}`, {
@@ -38476,7 +39165,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       section.append(why);
     }
     if (r.refused > 0) {
-      const refused = el13(
+      const refused = el14(
         "p",
         "na",
         w.p("groups.eu.judge.refused", r.refused, {
@@ -38497,7 +39186,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       note.dataset.regrades = r.state;
       section.append(note);
     } else if (r.pairs.length === 0 && r.refused === 0) {
-      const p = el13("p", "", w.t("groups.eu.judge.empty"));
+      const p = el14("p", "", w.t("groups.eu.judge.empty"));
       p.dataset.regrades = r.state;
       section.append(p);
     }
@@ -38528,14 +39217,14 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   var SHORT_LABEL_CUT = /, (?![(\d])| \((?=[A-Za-z]{3})/u;
   var shortLabel = (article) => article.split(SHORT_LABEL_CUT)[0].trim();
   function dayMark(o, n, model, w) {
-    const mark2 = el13("span", "dm");
+    const mark2 = el14("span", "dm");
     mark2.setAttribute("aria-hidden", "true");
     mark2.dataset.obligation = o.key;
     mark2.dataset.met = String(n.met);
     mark2.dataset.notMet = String(n.notMet);
     mark2.dataset.unverified = String(n.unverified);
     mark2.dataset.notEvaluable = String(n.notEvaluable);
-    const label = el13(
+    const label = el14(
       "b",
       "",
       modelText(w, o, "article", shortLabel(o.article), "shortlabel")
@@ -38552,7 +39241,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       if (v > 0)
         mark2.append(
           " ",
-          el13(
+          el14(
             "i",
             cls,
             w.t(`groups.eu.dm.${verdict2}`, {
@@ -38597,9 +39286,9 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           (s) => cases.has(s.conversationId)
         );
         if (sessions.length === 0) continue;
-        const marks = el13("div", "eu-dm");
+        const marks = el14("div", "eu-dm");
         marks.dataset.euDay = day;
-        const list2 = el13("ul", "");
+        const list2 = el14("ul", "");
         const folded = [];
         for (const o of listed) {
           const n = obligationSessionCounts(sessions, o);
@@ -38610,12 +39299,12 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
             folded.push(o);
             continue;
           }
-          const li = el13("li", "", daySentence(o, n, model, w));
+          const li = el14("li", "", daySentence(o, n, model, w));
           li.dataset.obligation = o.key;
           list2.append(li);
         }
         if (folded.length > 0) {
-          const li = el13(
+          const li = el14(
             "li",
             "",
             `${w.t("groups.eu.day.undecided")} ${folded.map((o) => modelText(w, o, "article", o.article)).join("; ")}`
@@ -38626,21 +39315,21 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         if (cell2 !== null && marks.childElementCount > 0)
           cell2.append(expandMarksIn(marks));
         if (list2.childElementCount > 0) {
-          const box = el13("div", "eu-day-obs");
+          const box = el14("div", "eu-day-obs");
           box.dataset.euDayObligations = day;
-          box.append(el13("p", "cv-k", w.t("groups.eu.day.h")), list2);
+          box.append(el14("p", "cv-k", w.t("groups.eu.day.h")), list2);
           section.querySelector("h3")?.after(expandMarksIn(box));
         }
       }
       if (cards.length > 0) {
-        const legend = el13("p", "cv-k eu-legend", w.t("groups.eu.day.legend"));
+        const legend = el14("p", "cv-k eu-legend", w.t("groups.eu.day.legend"));
         figure.append(expandMarksIn(legend));
       }
       const adjudication = view.lanes.find((l) => l.role === "adjudication");
       const counted2 = adjudication?.chart.groups.some((g) => (g.value ?? 0) > 0) ?? false;
       const r = model.statements.regrades;
       if (adjudication !== void 0 && r !== void 0 && r.sealedRatings !== void 0 && r.sealedRatings > 0) {
-        const note = el13(
+        const note = el14(
           "p",
           "cv-k eu-adj-note",
           w.t("groups.eu.cal.adj-note", {
@@ -38651,7 +39340,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         figure.append(expandMarksIn(note));
       }
       if (!counted2 && !statesRegrades(r) && (r === void 0 || r.state === "none" || r.state === "sampled_none_rated") && calibrationClaims === 0 && figure.querySelector("th.cv-wk") === null) {
-        const week = el13("p", "cv-k eu-week", w.t("groups.eu.week"));
+        const week = el14("p", "cv-k eu-week", w.t("groups.eu.week"));
         week.dataset.weeklyHumanCheck = "not-stated";
         figure.append(expandMarksIn(week));
       }
@@ -38659,11 +39348,11 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   }
   async function complianceGiven(result2, bundle, resultDoc) {
     registerStatedJudgePins(result2, resultDoc);
-    const tally2 = await tallyJudges(
+    const tally3 = await tallyJudges(
       result2.records,
       result2.claims.filter((c) => c.type !== "calibration")
     );
-    const judgeModel = tally2.pins.length === 1 ? tally2.pins[0].model : void 0;
+    const judgeModel = tally3.pins.length === 1 ? tally3.pins[0].model : void 0;
     const records = bundle?.records;
     return {
       document: resultDoc,
@@ -38677,7 +39366,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     page: "compliance",
     css: COMPLIANCE_CSS
   };
-  async function drawGroups(levels, result2, presentation, bundle, verified, w, tierOf, trust, coreCalendar = false, coreDating, resultDoc) {
+  async function drawGroups(levels, result2, presentation, bundle, verified, w, tierOf, trust, coreCalendar = false, coreDating, resultDoc, views) {
     installScrollCues(levels.L0.ownerDocument);
     const model = buildComplianceModel(
       result2,
@@ -38690,27 +39379,26 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     );
     const caseSet = isCaseSet(result2);
     if (!caseSet) levels.L0.append(renderLegend(w));
-    const sheet = el13("div", "l0-card");
+    const sheet = el14("div", "l0-card");
     renderHeader(sheet, model, w, tierOf, levels.L0open);
     renderPins(sheet, model, w);
     levels.L0.append(sheet);
     renderReports(levels.L0, model, w);
     renderEuTiles(levels.L0, model, w);
-    renderObligationCards(levels.L1, model, w);
-    renderSummary(levels.L1, model, presentation, result2, w, tierOf, caseSet);
-    renderFindings(levels.L1, model, w);
-    renderCanvasNotes2(levels.L1, model, bundle, w, tierOf !== void 0);
+    const why = views.L1;
+    renderSummary(why, model, presentation, result2, w, tierOf, caseSet);
+    renderFindings(why, model, w);
+    renderCanvasNotes2(why, model, bundle, w, tierOf !== void 0);
     if (model.statements.regrades !== void 0)
-      renderJudgeChecked(levels.L1, model, w);
+      renderJudgeChecked(why, model, w);
     else
       renderHumanChecks(
-        levels.L1,
+        why,
         calibrationOf(result2),
         w,
         calibrationClaimsOf(result2)
       );
-    const slot = el13("div", "eu-charts");
-    slot.dataset.chartsSlot = "";
+    const slot = views.daySlot;
     slot.addEventListener(
       CHARTS_PLACED_EVENT,
       (event) => decorateCalendar(
@@ -38720,7 +39408,6 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         event.detail.caseOf
       )
     );
-    levels.L1.append(slot);
     const checks = trustChecks(
       await provenanceLines(
         result2.records,
@@ -38744,6 +39431,50 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     );
     if (caseSet) levels.L2.append(renderLegend(w));
     levels.L2.append(renderClosingLine(checks, w, trust));
+    return groupsViewSource(model, presentation, w);
+  }
+  function groupsViewSource(model, presentation, w) {
+    const names2 = testNames(model, w);
+    const requirements = /* @__PURE__ */ new Map();
+    for (const o of model.obligations)
+      for (const r of o.rows)
+        if (!requirements.has(r.criterionId))
+          requirements.set(r.criterionId, {
+            key: r.criterionId,
+            label: stripMarks(names2(r.criterionId, "span", "").textContent ?? ""),
+            card: () => isCardObligation(o) ? obligationCard(o, model, w) : void 0
+          });
+    const claims = [];
+    for (const session of model.sessions)
+      for (const test of session.tests) {
+        if (test.claim === void 0) continue;
+        if (!requirements.has(test.criterionId))
+          requirements.set(test.criterionId, {
+            key: test.criterionId,
+            label: stripMarks(
+              names2(test.criterionId, "span", "").textContent ?? ""
+            )
+          });
+        claims.push({
+          id: test.claim.id,
+          caseId: session.conversationId,
+          requirement: test.criterionId,
+          // The verdict the table draws: failed verification, missing
+          // evidence and not yet in force are not the stated verdict.
+          verdict: test.verdict
+        });
+      }
+    return {
+      requirements: [...requirements.values()],
+      obligationHead: () => obligationCardsHead(model, w),
+      verdictWord: (verdict2) => w.t(`groups.verdict.${verdict2}`),
+      claims,
+      cases: model.sessions.map((session) => ({
+        id: session.conversationId,
+        name: stripMarks(caseParts(session.conversationId, w).label),
+        card: () => renderSession(session, model, presentation, w)
+      }))
+    };
   }
 
   // src/generic-report-styles.ts
@@ -38797,7 +39528,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     if (claim.failed) return "failed";
     return claim.support === "supported" ? claim.verdict : "unsupported";
   }
-  function el14(tag, className, text3) {
+  function el15(tag, className, text3) {
     const node2 = document.createElement(tag);
     if (className !== "") node2.className = className;
     if (text3 !== void 0) node2.textContent = text3;
@@ -38832,15 +39563,15 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     pill.dataset.verdict = verdict2;
     return pill;
   }
-  function tally(row2, w, later) {
+  function tally2(row2, w, later) {
     const counts2 = /* @__PURE__ */ new Map();
     for (const claim of row2.claims) {
       const verdict2 = shownVerdict(claim);
       counts2.set(verdict2, (counts2.get(verdict2) ?? 0) + 1);
     }
-    const box = el14("div", "tally");
+    const box = el15("div", "tally");
     for (const [verdict2, n] of counts2) {
-      const part = el14("span", "");
+      const part = el15("span", "");
       part.dataset.tally = verdict2;
       if (later) part.append(w.t("generic.later.readiness"), " ");
       part.append(verdictPill(verdict2, w), " ");
@@ -38866,7 +39597,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     return box;
   }
   function claimProofs(claim, w) {
-    const body = el14("div", "pf-b");
+    const body = el15("div", "pf-b");
     const rows = [
       [
         w.t("generic.claim.contract"),
@@ -38899,7 +39630,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     const packText = found.keyable ? w.reason(claim.requirementRef, code2) : void 0;
     const coreText = packText === void 0 && found.core ? w.t(`generic.reason.token.${code2}`) : void 0;
     const text3 = packText ?? coreText;
-    const line = el14("p", "rreason");
+    const line = el15("p", "rreason");
     line.dataset.reasonCode = code2;
     line.dataset.reasonKind = found.kind;
     line.dataset.tone = found.kind === "finding" ? "warn" : "note";
@@ -38911,7 +39642,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       );
     line.append(
       tagSource(
-        el14(
+        el15(
           "span",
           "",
           text3 !== void 0 ? w.t("generic.reason.says", { text: text3 }) : w.t("generic.reason.unworded", { code: code2 })
@@ -38962,12 +39693,12 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   function receiptLine(claim, w, receipts2) {
     const deal = dealOf(claim, receipts2);
     if (deal === void 0) return [];
-    const line = el14("div", "rcpt");
+    const line = el15("div", "rcpt");
     line.dataset.receiptDeal = deal;
     const text3 = Object.prototype.hasOwnProperty.call(receipts2.texts, deal) ? receipts2.texts[deal] : void 0;
     if (typeof text3 !== "string") {
       const kind = text3 === null ? "withheld" : text3 !== void 0 && text3.state === "not-closed" ? "not-closed" : "not-carried";
-      const note = el14(
+      const note = el15(
         "p",
         "rcpt-note",
         w.t(
@@ -38979,12 +39710,12 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       return [line];
     }
     if (receipts2.different?.has(claim.id) === true) {
-      const note = el14("p", "rcpt-note", w.t("generic.receipt.different"));
+      const note = el15("p", "rcpt-note", w.t("generic.receipt.different"));
       note.dataset.receipt = "different";
       line.append(note);
       return [line];
     }
-    const button = el14(
+    const button = el15(
       "button",
       "",
       w.t("generic.receipt.open")
@@ -38992,7 +39723,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     button.setAttribute("type", "button");
     button.setAttribute("aria-expanded", "false");
     button.dataset.receipt = "open";
-    const panel = el14("div", "rcpt-panel");
+    const panel = el15("div", "rcpt-panel");
     panel.hidden = true;
     let state = "closed";
     button.addEventListener("click", () => {
@@ -39020,7 +39751,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         if (outcome === "opened") return;
         panel.replaceChildren(
           expandMarksIn(
-            el14(
+            el15(
               "p",
               "rcpt-note",
               w.t(
@@ -39036,16 +39767,16 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     return [line];
   }
   function claimItem(claim, w, reasons, receipts2) {
-    const item = el14("li", "");
+    const item = el15("li", "");
     item.dataset.claimRef = claim.id;
-    const head2 = el14("span", "");
+    const head2 = el15("span", "");
     const id = tagSource(
-      el14("code", "cid", claimText(w, claim, "id", claim.id)),
+      el15("code", "cid", claimText(w, claim, "id", claim.id)),
       "producer"
     );
     head2.append(id, " ", verdictPill(shownVerdict(claim), w));
-    const claimBox = el14("div", "claim");
-    claimBox.append(el14("div", "claim-head", ""), claimProofs(claim, w));
+    const claimBox = el15("div", "claim");
+    claimBox.append(el15("div", "claim-head", ""), claimProofs(claim, w));
     claimBox.firstElementChild.append(head2);
     const withheldNote = caseTextNote("claim", claim);
     item.append(
@@ -39058,13 +39789,13 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   }
   function rowItem(row2, w, later, tierOf, reasons, receipts2) {
     const label = w.row(row2.requirementRef, "label");
-    const name = el14("span", "rname");
+    const name = el15("span", "rname");
     if (label !== void 0)
-      name.append(tagSource(el14("span", "", label), "pack"));
+      name.append(tagSource(el15("span", "", label), "pack"));
     else
       name.append(
         tagSource(
-          el14(
+          el15(
             "code",
             "",
             claimText(w, row2.claims[0], "requirement_ref", row2.requirementRef)
@@ -39072,18 +39803,18 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           "producer"
         )
       );
-    const summary = el14("span", "");
+    const summary = el15("span", "");
     summary.append(name);
     const tier = tierOf?.(row2.contractRef, row2.requirementRef);
     if (tier !== void 0) {
-      const chip = el14("span", "rtier", w.t(`requirement_tier.${tier}`));
+      const chip = el15("span", "rtier", w.t(`requirement_tier.${tier}`));
       chip.dataset.requirementTier = tier;
       summary.append(" ", chip);
     }
-    summary.append(tally(row2, w, later));
+    summary.append(tally2(row2, w, later));
     const given = row2.claims.filter((claim) => reasons?.has(claim.id));
     if (given.length > 0) {
-      const flag = el14("span", "rflag", w.p("generic.reason.flag", given.length));
+      const flag = el15("span", "rflag", w.p("generic.reason.flag", given.length));
       flag.dataset.tone = given.some(
         (claim) => reasons.get(claim.id).kind === "finding"
       ) ? "warn" : "note";
@@ -39093,25 +39824,25 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       1,
       summary,
       () => {
-        const body = el14("div", "row-b");
+        const body = el15("div", "row-b");
         const detail = w.row(row2.requirementRef, "detail");
-        if (detail !== void 0) body.append(el14("p", "", detail));
+        if (detail !== void 0) body.append(el15("p", "", detail));
         const undecided = row2.claims.some(
           (claim) => !claim.failed && claim.verdict === "not_evaluable"
         );
         const note = w.row(row2.requirementRef, "not_evaluable");
-        if (undecided && note !== void 0) body.append(el14("p", "rnote", note));
+        if (undecided && note !== void 0) body.append(el15("p", "rnote", note));
         if (later)
           for (const date of new Set(
             row2.claims.flatMap(
               (claim) => claim.appliesFrom === void 0 ? [] : [claim.appliesFrom]
             )
           ))
-            body.append(el14("p", "rnote", w.t("generic.later.note", { date })));
-        const list2 = el14("ul", "claims");
+            body.append(el15("p", "rnote", w.t("generic.later.note", { date })));
+        const list2 = el15("ul", "claims");
         for (const claim of row2.claims)
           list2.append(claimItem(claim, w, reasons, receipts2));
-        body.append(el14("h3", "", w.t("generic.claims.h")), list2);
+        body.append(el15("h3", "", w.t("generic.claims.h")), list2);
         return body;
       },
       { className: "row" }
@@ -39128,7 +39859,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     return toggle;
   }
   function groupedRows(rows, w, later, tierOf, reasons, receipts2) {
-    const box = el14("div", "groups");
+    const box = el15("div", "groups");
     const order = [];
     const byGroup = /* @__PURE__ */ new Map();
     for (const row2 of rows) {
@@ -39141,13 +39872,13 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     }
     order.sort((a, b) => Number(a === void 0) - Number(b === void 0));
     for (const group of order) {
-      const part = el14("div", "group");
+      const part = el15("div", "group");
       if (group !== void 0) {
         part.dataset.group = group;
         const title = w.group(group);
-        const heading = el14("h3", "");
+        const heading = el15("h3", "");
         heading.append(
-          title !== void 0 ? tagSource(el14("span", "", title), "pack") : tagSource(el14("span", "", group), "producer")
+          title !== void 0 ? tagSource(el15("span", "", title), "pack") : tagSource(el15("span", "", group), "producer")
         );
         part.append(heading);
       }
@@ -39158,17 +39889,17 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     return box;
   }
   function contractHeading(contract, w) {
-    const heading = el14("h2", "", w.t("generic.contract.h"));
-    heading.append(" ", tagSource(el14("code", "", contract), "producer"));
+    const heading = el15("h2", "", w.t("generic.contract.h"));
+    heading.append(" ", tagSource(el15("code", "", contract), "producer"));
     return heading;
   }
   function byContract(rows, w, later, tierOf, reasons, receipts2) {
     const contracts = [...new Set(rows.map((row2) => row2.contractRef))];
     if (contracts.length <= 1)
       return groupedRows(rows, w, later, tierOf, reasons, receipts2);
-    const box = el14("div", "contracts");
+    const box = el15("div", "contracts");
     for (const contract of contracts) {
-      const part = el14("div", "contract");
+      const part = el15("div", "contract");
       part.dataset.contract = contract;
       part.append(
         contractHeading(contract, w),
@@ -39185,7 +39916,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     }
     return box;
   }
-  async function drawGeneric(levels, result2, bundle, verified, w, tierOf, reasons, given, trust) {
+  async function drawGeneric(levels, result2, bundle, verified, w, tierOf, reasons, given, trust, views) {
     const receipts2 = given === void 0 ? void 0 : { ...given, different: await differentReceipts(result2.claims, given) };
     const tierFor = (claim) => tierOf === void 0 ? "unstated" : tierOf(claim.contractRef, claim.requirementRef);
     const inForce = result2.claims.filter((claim) => !claim.later);
@@ -39193,11 +39924,11 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     const counted2 = inForce.filter(
       (claim) => !(tierOf !== void 0 && tierFor(claim) === "informational")
     );
-    const sheet = el14("div", "l0-card front-card");
-    sheet.append(el14("h1", "", w.t("generic.title")));
+    const sheet = el15("div", "l0-card front-card");
+    sheet.append(el15("h1", "", w.t("generic.title")));
     const summary = reportSummary(w);
     if (summary !== void 0) sheet.append(summary);
-    const counts2 = el14(
+    const counts2 = el15(
       "p",
       "counts",
       `${w.p("generic.counts.claims", counted2.length, {
@@ -39214,7 +39945,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     counts2.dataset.counts = "";
     levels.L0open.append(counts2);
     levels.L0.append(sheet);
-    const section = el14("section", "front-card");
+    const section = el15("section", "front-card");
     section.dataset.section = "rows";
     const rows = rowsOf(inForce);
     if (tierOf === void 0)
@@ -39225,27 +39956,27 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           (row2) => tierOf(row2.contractRef, row2.requirementRef) === tier
         );
         if (inTier.length === 0) continue;
-        const part = el14("div", "tier-section");
+        const part = el15("div", "tier-section");
         part.dataset.tierSection = tier;
         part.append(
-          el14(
+          el15(
             "h2",
             "",
             w.t(`generic.rtier.${tier}.title`, {
               n: inTier.length.toLocaleString()
             })
           ),
-          el14("p", "rnote", w.t(`generic.rtier.${tier}.note`)),
+          el15("p", "rnote", w.t(`generic.rtier.${tier}.note`)),
           byContract(inTier, w, false, tierOf, reasons, receipts2)
         );
         section.append(part);
       }
     if (later.length > 0) {
-      const part = el14("div", "later-section");
+      const part = el15("div", "later-section");
       part.dataset.section = "not-yet-in-force";
       const laterRows = rowsOf(later);
       part.append(
-        el14(
+        el15(
           "h2",
           "",
           w.t("generic.later.title", { n: later.length.toLocaleString() })
@@ -39255,15 +39986,11 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       section.append(part);
     }
     section.append(
-      tagSource(el14("p", "rnote", w.t("generic.producer.note")), "core")
+      tagSource(el15("p", "rnote", w.t("generic.producer.note")), "core")
     );
-    levels.L1.append(section);
-    renderHumanChecks(
-      levels.L1,
-      calibrationOf(result2),
-      w,
-      calibrationClaimsOf(result2)
-    );
+    const why = views.L1;
+    why.append(section);
+    renderHumanChecks(why, calibrationOf(result2), w, calibrationClaimsOf(result2));
     const checks = trustChecks(
       await provenanceLines(
         result2.records,
@@ -39278,6 +40005,45 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     );
     levels.L1.append(renderTrustSection(checks, bundle, w, trust, result2.claims));
     levels.L2.append(renderClosingLine(checks, w, trust));
+    return genericViewSource(inForce, w);
+  }
+  function genericViewSource(claims, w) {
+    const keyOf2 = (claim) => `${claim.contractRef}\0${claim.requirementRef}`;
+    const contracts = new Set(claims.map((c) => c.contractRef));
+    const requirements = /* @__PURE__ */ new Map();
+    for (const claim of claims)
+      if (!requirements.has(keyOf2(claim)))
+        requirements.set(keyOf2(claim), {
+          key: keyOf2(claim),
+          label: contracts.size > 1 ? `${claim.contractRef} \xB7 ${claim.requirementRef}` : claim.requirementRef
+        });
+    const verdictOf = new Map(
+      claims.map((c) => [c.id, shownVerdict(c)])
+    );
+    return {
+      requirements: [...requirements.values()],
+      claims: claims.map((claim) => ({
+        id: claim.id,
+        requirement: keyOf2(claim),
+        verdict: shownVerdict(claim)
+      })),
+      verdictWord: (verdict2) => w.t(`generic.verdict.${verdict2}`),
+      cases: [],
+      claimRow: (claim) => {
+        const row2 = el15("span", "vs-claim");
+        row2.append(el15("code", "", claim.id));
+        const verdict2 = verdictOf.get(claim.id) ?? claim.verdict;
+        row2.append(
+          " ",
+          el15(
+            "span",
+            "vs-verdicts",
+            ["met", "not_met", "not_evaluable", "out_of_scope"].includes(verdict2) ? w.t(`front.agg.bucket.${verdict2}`) : verdict2
+          )
+        );
+        return row2;
+      }
+    };
   }
 
   // src/contract-report.ts
@@ -39363,7 +40129,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       result2.claims.filter((c) => !beside.has(c)).map((c) => c.contractRef)
     ).size <= 1;
   }
-  async function renderContractReport(sealed, input, bundle, verified, host, wording, contract, receipts2, trust, caseDays, coreCalendar = false, coreDating, resultDoc, coreWeek = false) {
+  async function renderContractReport(sealed, input, bundle, verified, host, wording, contract, receipts2, trust, caseDays, coreCalendar = false, coreDating, resultDoc, coreWeek = false, views = { noScript: false }) {
     const result2 = { ...sealed };
     registerCaseDays(result2, caseDays);
     markCaseTextWithheld(result2);
@@ -39485,8 +40251,51 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       note.textContent = w.t(`${input.grouping}.rtier.sealed-note`);
       levels.L0.append(note);
     }
+    let source;
+    let caseOfRecord = /* @__PURE__ */ new Map();
+    const after = (pane) => applyPaneDepth(pane, regions.depth);
+    const switcher = viewSwitcher(
+      w,
+      {
+        day: () => buildDayView(
+          switcher.panels.day,
+          source,
+          w,
+          views.noScript,
+          after,
+          caseOfRecord
+        ),
+        contact: () => buildContactView(source, w),
+        obligation: () => buildObligationView(source, w, views.noScript, after)
+      },
+      views.noScript,
+      after
+    );
+    const slot = (view) => {
+      const node2 = document.createElement("div");
+      node2.className = input.grouping === "groups" ? "vs-charts eu-charts" : "vs-charts";
+      node2.dataset.chartsSlot = view;
+      switcher.panels[view].append(node2);
+      return node2;
+    };
+    slot("all");
+    const daySlot = slot("day");
+    daySlot.addEventListener(CHARTS_PLACED_EVENT, (event) => {
+      caseOfRecord = event.detail.caseOf;
+    });
+    slot("obligation");
+    const allL1 = document.createElement("div");
+    switcher.panels.all.append(allL1);
+    const viewRegions = {
+      L1: allL1,
+      daySlot,
+      ...views.statedCopy === void 0 ? {} : { statedCopy: views.statedCopy }
+    };
+    const viewStyle = document.createElement("style");
+    viewStyle.textContent = VIEWSET_CSS;
+    levels.L0.append(viewStyle);
     if (input.grouping === "lines")
-      await drawLines(
+      source = await drawLines(
         levels,
         result2,
         input.options,
@@ -39497,10 +40306,11 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         trust,
         coreCalendar,
         coreDating,
-        coreWeek
+        coreWeek,
+        viewRegions
       );
     else if (input.grouping === "groups")
-      await drawGroups(
+      source = await drawGroups(
         levels,
         result2,
         input.presentation,
@@ -39511,10 +40321,11 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         trust,
         coreCalendar,
         coreDating,
-        resultDoc
+        resultDoc,
+        viewRegions
       );
     else
-      await drawGeneric(
+      source = await drawGeneric(
         levels,
         result2,
         bundle,
@@ -39525,8 +40336,26 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         // citing one contract (the Words gate); the reason itself shows always.
         input.reasons,
         receipts2,
-        trust
+        trust,
+        viewRegions
       );
+    const committed = caseContactsOf(sealed);
+    if (committed !== void 0) {
+      const {
+        contactExtra: _extra,
+        contactWithheld: _withheld,
+        ...rest
+      } = source;
+      source = {
+        ...rest,
+        contactOf: (caseId) => committed.get(caseId),
+        contactLabel: shortHandle
+      };
+    }
+    const list2 = conversationList(source);
+    if (list2 !== void 0) switcher.panels.all.append(list2);
+    levels.L1.prepend(switcher.node);
+    anchorCases(switcher.panels.all);
     levels.L0open.hidden = levels.L0open.childElementCount === 0;
     regions.L0.append(expandMarksIn(levels.L0open));
     regions.L0.append(expandMarksIn(levels.L0));
@@ -40154,7 +40983,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     );
     return rungs;
   }
-  function el15(tag, className, text3) {
+  function el16(tag, className, text3) {
     const node2 = document.createElement(tag);
     if (className !== void 0) node2.className = className;
     if (text3 !== void 0) node2.textContent = text3;
@@ -40167,36 +40996,36 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     const { context, capsuleId } = input;
     const voice = input.voice;
     const raw = object12(context.recordIndex.get(capsuleId));
-    const card2 = el15("section", "l3-card");
+    const card2 = el16("section", "l3-card");
     card2.dataset.l3 = "envelope";
-    card2.append(el15("h4", "l3-k", w.t("record.envelope.title")));
+    card2.append(el16("h4", "l3-k", w.t("record.envelope.title")));
     const hex6 = typeof raw.signature === "string" ? raw.signature : void 0;
     const view = hex6 === void 0 ? void 0 : readEnvelope(hex6);
     if (hex6 === void 0) {
-      const none2 = el15("p", "l3-note", w.t("record.envelope.none"));
+      const none2 = el16("p", "l3-note", w.t("record.envelope.none"));
       none2.dataset.l3 = "no-envelope";
       card2.append(none2);
     } else if (view === void 0) {
-      const bad2 = el15("p", "l3-note", w.t("record.envelope.unreadable"));
+      const bad2 = el16("p", "l3-note", w.t("record.envelope.unreadable"));
       bad2.dataset.l3 = "unreadable-envelope";
       card2.append(bad2);
     } else {
       const covered = (cls, tag) => {
-        const chip = el15("span", `l3-chip ${cls}`, tag);
+        const chip = el16("span", `l3-chip ${cls}`, tag);
         return chip;
       };
-      const prot = el15("div", "l3-box l3-prot");
+      const prot = el16("div", "l3-box l3-prot");
       prot.dataset.l3 = "protected";
-      const ph = el15("p", "l3-h");
+      const ph = el16("p", "l3-h");
       ph.append(
-        el15("b", "", w.t("record.env.protected")),
+        el16("b", "", w.t("record.env.protected")),
         " ",
         covered("l3-green", w.t("record.env.covered"))
       );
       prot.append(ph);
-      const dl = el15("dl", "l3-kv");
+      const dl = el16("dl", "l3-kv");
       const row2 = (k, v) => {
-        dl.append(el15("dt", "", k), el15("dd", "", v));
+        dl.append(el16("dt", "", k), el16("dd", "", v));
       };
       if (view.alg !== void 0)
         row2(
@@ -40214,17 +41043,17 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           })
         );
       prot.append(dl);
-      const un = el15("div", "l3-box l3-unprot");
+      const un = el16("div", "l3-box l3-unprot");
       un.dataset.l3 = "unprotected";
-      const uh = el15("p", "l3-h");
+      const uh = el16("p", "l3-h");
       uh.append(
-        el15("b", "", w.t("record.env.unprotected")),
+        el16("b", "", w.t("record.env.unprotected")),
         " ",
         covered("l3-grey", w.t("record.env.not-signed"))
       );
       un.append(
         uh,
-        el15(
+        el16(
           "p",
           "",
           view.unprotectedEntries === 0 ? w.t("record.env.unprotected.empty") : w.t("record.env.unprotected.entries", {
@@ -40232,17 +41061,17 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           })
         )
       );
-      const pay = el15("div", "l3-box l3-payload");
+      const pay = el16("div", "l3-box l3-payload");
       pay.dataset.l3 = "payload";
-      const yh = el15("p", "l3-h");
+      const yh = el16("p", "l3-h");
       yh.append(
-        el15("b", "", w.t("record.env.payload")),
+        el16("b", "", w.t("record.env.payload")),
         " ",
         covered("l3-green", w.t("record.env.covered"))
       );
       pay.append(
         yh,
-        el15(
+        el16(
           "p",
           "",
           view.payloadHex !== void 0 && view.payloadHex === capsuleId ? w.t("record.env.payload.is-id", {
@@ -40250,14 +41079,14 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           }) : w.t("record.env.payload.other")
         )
       );
-      const sig = el15("div", "l3-box l3-sig");
+      const sig = el16("div", "l3-box l3-sig");
       sig.dataset.l3 = "signature";
       sig.append(
-        el15("p", "", w.t("record.env.signature", { bytes: view.signatureBytes }))
+        el16("p", "", w.t("record.env.signature", { bytes: view.signatureBytes }))
       );
       card2.append(prot, un, pay, sig);
     }
-    card2.append(el15("p", "l3-note", w.t(`record.envelope.foot.${voice}`)));
+    card2.append(el16("p", "l3-note", w.t(`record.envelope.foot.${voice}`)));
     return card2;
   }
   function tagWord(tag, w) {
@@ -40268,18 +41097,18 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     const raw = object12(
       input.timesWithheld === true ? withoutRecordTimes(stored) : stored
     );
-    const card2 = el15("section", "l3-card");
+    const card2 = el16("section", "l3-card");
     card2.dataset.l3 = "capsule";
-    card2.append(el15("h4", "l3-k", w.t("record.capsule.title")));
-    const dl = el15("dl", "l3-fields");
+    card2.append(el16("h4", "l3-k", w.t("record.capsule.title")));
+    const dl = el16("dl", "l3-fields");
     for (const row2 of fieldRows(raw)) {
-      const dt = el15("dt", "", row2.label);
-      const dd = el15("dd");
+      const dt = el16("dt", "", row2.label);
+      const dd = el16("dd");
       dd.append(row2.value);
       if (row2.note === "recomputed")
         dd.append(" \xB7 ", w.t("record.capsule.recomputed"));
       for (const tag of row2.tags) {
-        const chip = el15("span", `l3-chip l3-tag-${tag}`, tagWord(tag, w));
+        const chip = el16("span", `l3-chip l3-tag-${tag}`, tagWord(tag, w));
         chip.dataset.tag = tag;
         dd.append(" ", chip);
       }
@@ -40290,11 +41119,11 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   }
   function ladderCard(input, w) {
     const voice = input.voice;
-    const card2 = el15("section", "l3-card l3-ladder");
+    const card2 = el16("section", "l3-card l3-ladder");
     card2.dataset.l3 = "ladder";
-    card2.append(el15("h3", "l3-title", w.t("record.ladder.title")));
-    const table3 = el15("table", "l3-table");
-    const head2 = el15("tr");
+    card2.append(el16("h3", "l3-title", w.t("record.ladder.title")));
+    const table3 = el16("table", "l3-table");
+    const head2 = el16("tr");
     for (const key of [
       "record.ladder.col.n",
       "record.ladder.col.proof",
@@ -40302,28 +41131,28 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       "record.ladder.col.status",
       "record.ladder.col.check"
     ])
-      head2.append(el15("th", "", w.t(key)));
-    const thead = el15("thead");
+      head2.append(el16("th", "", w.t(key)));
+    const thead = el16("thead");
     thead.append(head2);
     table3.append(thead);
-    const body = el15("tbody");
+    const body = el16("tbody");
     for (const rung of ladder(input, w)) {
-      const tr = el15("tr");
+      const tr = el16("tr");
       tr.dataset.rung = String(rung.n);
       tr.dataset.rungStatus = rung.status;
-      tr.append(el15("td", "l3-n", String(rung.n)));
-      const name = el15("td", "l3-proof");
+      tr.append(el16("td", "l3-n", String(rung.n)));
+      const name = el16("td", "l3-proof");
       name.append(
-        el15("b", "", w.t(`record.rung.${rung.n}.title`)),
-        el15("div", "l3-sub", rung.sub)
+        el16("b", "", w.t(`record.rung.${rung.n}.title`)),
+        el16("div", "l3-sub", rung.sub)
       );
-      tr.append(name, el15("td", "", w.t(`record.rung.${rung.n}.proves.${voice}`)));
-      const status3 = el15("td");
-      const chip = el15("span", `l3-status l3-s-${rung.status}`, rung.status);
+      tr.append(name, el16("td", "", w.t(`record.rung.${rung.n}.proves.${voice}`)));
+      const status3 = el16("td");
+      const chip = el16("span", `l3-status l3-s-${rung.status}`, rung.status);
       chip.dataset.status = rung.status;
       status3.append(chip);
       if (rung.note !== void 0) status3.append(" ", rung.note);
-      tr.append(status3, el15("td", "l3-cmd", w.t(`record.rung.${rung.n}.check`)));
+      tr.append(status3, el16("td", "l3-cmd", w.t(`record.rung.${rung.n}.check`)));
       body.append(tr);
     }
     table3.append(body);
@@ -40331,12 +41160,12 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     return card2;
   }
   function footer(w) {
-    const foot = el15("section", "l3-card l3-foot");
+    const foot = el16("section", "l3-card l3-foot");
     foot.dataset.l3 = "foot";
     for (const key of ["order", "status", "sdk"]) {
-      const col = el15("p");
+      const col = el16("p");
       col.append(
-        el15("b", "", w.t(`record.foot.${key}.k`)),
+        el16("b", "", w.t(`record.foot.${key}.k`)),
         ` ${w.t(`record.foot.${key}`)}`
       );
       foot.append(col);
@@ -40345,19 +41174,19 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   }
   function renderRecordPage(input, w, options = {}) {
     const raw = object12(input.context.recordIndex.get(input.capsuleId));
-    const page = el15("div", "cv-l3");
+    const page = el16("div", "cv-l3");
     page.dataset.level = "3";
     page.dataset.recordPage = input.capsuleId;
     page.dataset.voice = input.voice;
     const actionId = typeof raw.action_id === "string" ? raw.action_id : "";
     page.append(
-      el15(
+      el16(
         "p",
         "l3-banner",
         w.t(`record.banner.${input.voice}`, { action: actionId })
       )
     );
-    const cols = el15("div", "l3-cols");
+    const cols = el16("div", "l3-cols");
     cols.append(envelopeCard(input, w), capsuleCard(input, w));
     page.append(cols);
     if (options.ladder !== false) page.append(ladderCard(input, w), footer(w));
@@ -40384,16 +41213,16 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         (rung) => withWitnessLine(rung, input.witnessLine)
       )
     }));
-    const page = el15("div", "cv-l3");
+    const page = el16("div", "cv-l3");
     page.dataset.pageLadder = "";
-    const card2 = el15("section", "l3-card l3-ladder");
+    const card2 = el16("section", "l3-card l3-ladder");
     card2.dataset.l3 = "ladder";
     card2.append(
-      el15("h3", "l3-title", w.t("record.ladder.title")),
-      el15("p", "l3-note", words.lede(n))
+      el16("h3", "l3-title", w.t("record.ladder.title")),
+      el16("p", "l3-note", words.lede(n))
     );
-    const table3 = el15("table", "l3-table");
-    const head2 = el15("tr");
+    const table3 = el16("table", "l3-table");
+    const head2 = el16("tr");
     for (const key of [
       "record.ladder.col.n",
       "record.ladder.col.proof",
@@ -40401,11 +41230,11 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       "record.ladder.col.status",
       "record.ladder.col.check"
     ])
-      head2.append(el15("th", "", w.t(key)));
-    const thead = el15("thead");
+      head2.append(el16("th", "", w.t(key)));
+    const thead = el16("thead");
     thead.append(head2);
     table3.append(thead);
-    const body = el15("tbody");
+    const body = el16("tbody");
     const rungCount = per[0]?.rungs.length ?? 0;
     for (let i = 0; i < rungCount; i++) {
       const number = per[0].rungs[i].n;
@@ -40414,14 +41243,14 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         const status4 = record.rungs[i].status;
         by.set(status4, [...by.get(status4) ?? [], record.capsuleId]);
       }
-      const tr = el15("tr");
+      const tr = el16("tr");
       tr.dataset.rung = String(number);
       tr.dataset.rungStatus = [...by.keys()].sort().join(" ");
-      tr.append(el15("td", "l3-n", String(number)));
-      const name = el15("td", "l3-proof");
+      tr.append(el16("td", "l3-n", String(number)));
+      const name = el16("td", "l3-proof");
       name.append(
-        el15("b", "", w.t(`record.rung.${number}.title`)),
-        el15(
+        el16("b", "", w.t(`record.rung.${number}.title`)),
+        el16(
           "div",
           "l3-sub",
           // A rung's line names one record's parent or log position on a
@@ -40431,15 +41260,15 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       );
       tr.append(
         name,
-        el15("td", "", w.t(`record.rung.${number}.proves.${input.voice}`))
+        el16("td", "", w.t(`record.rung.${number}.proves.${input.voice}`))
       );
-      const status3 = el15("td");
+      const status3 = el16("td");
       for (const state of STATUS_ORDER) {
         const ids = by.get(state);
         if (ids === void 0) continue;
-        const line = el15("div");
+        const line = el16("div");
         line.dataset.status = state;
-        const chip = el15("span", `l3-status l3-s-${state}`, state);
+        const chip = el16("span", `l3-status l3-s-${state}`, state);
         chip.dataset.status = state;
         line.append(chip, " ", words.count(ids.length, n));
         if (ids.length < n)
@@ -40456,7 +41285,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
               notes.set(note, [...notes.get(note) ?? [], record.capsuleId]);
           }
         for (const [note, about] of notes) {
-          const said = el15("div", "l3-sub", note === WITNESS_LINE ? "" : note);
+          const said = el16("div", "l3-sub", note === WITNESS_LINE ? "" : note);
           if (note === WITNESS_LINE && input.witnessLine !== void 0) {
             said.append(...Array.from(input.witnessLine.node.childNodes));
             said.dataset.witnessLine = input.witnessLine.answer;
@@ -40470,7 +41299,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           status3.append(said);
         }
       }
-      tr.append(status3, el15("td", "l3-cmd", w.t(`record.rung.${number}.check`)));
+      tr.append(status3, el16("td", "l3-cmd", w.t(`record.rung.${number}.check`)));
       body.append(tr);
     }
     table3.append(body);
@@ -43609,7 +44438,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         host.coreCalendar === true,
         host.coreDating,
         void 0,
-        host.coreWeek === true
+        host.coreWeek === true,
+        host.views
       );
     }
   };
@@ -43647,7 +44477,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         host.caseDays,
         host.coreCalendar === true,
         host.coreDating,
-        model.document
+        model.document,
+        false,
+        host.views
       );
     }
   };
@@ -43745,7 +44577,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         host.coreCalendar === true,
         host.coreDating,
         model.document,
-        host.coreWeek === true
+        host.coreWeek === true,
+        host.views
       );
     }
   };
@@ -43999,14 +44832,16 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
   }
   var OUTCOME_CHROME = "oi";
   var COMPLIANCE_CHROME = "cc";
-  function placeChartsInSlot(L1, charts, context) {
-    const slot = L1.querySelector("[data-charts-slot]");
-    if (slot === null) return;
+  function placeChartsInSlot(host, charts, context, specs = []) {
+    const slots = [
+      ...host.L0.querySelectorAll("[data-charts-slot]"),
+      ...host.L1.querySelectorAll("[data-charts-slot]")
+    ];
+    if (slots.length === 0) return;
     if (charts === void 0 || charts.parentElement === null) {
-      slot.remove();
+      for (const slot of slots) slot.remove();
       return;
     }
-    slot.append(charts);
     const caseOf2 = /* @__PURE__ */ new Map();
     for (const record of context.records) {
       const header = disclosureOf(context, record.capsule_id, "agent_input");
@@ -44016,9 +44851,51 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       if (payload?.["record_type"] === "case" && typeof statement?.["case"] === "string")
         caseOf2.set(record.capsule_id, statement["case"]);
     }
-    slot.dispatchEvent(
-      new CustomEvent(CHARTS_PLACED_EVENT, { detail: { caseOf: caseOf2 } })
+    const placed = (slot) => {
+      slot.dispatchEvent(
+        new CustomEvent(CHARTS_PLACED_EVENT, {
+          detail: { caseOf: caseOf2 }
+        })
+      );
+    };
+    const byView = new Map(
+      slots.map((slot) => [slot.dataset.chartsSlot ?? "", slot])
     );
+    if (!byView.has("all")) {
+      const slot = slots[0];
+      slot.append(charts);
+      placed(slot);
+      return;
+    }
+    const viewOf = (part) => {
+      let kind = part.dataset.view;
+      if (kind === void 0) {
+        const spec = specs[Number(part.getAttribute(CHART_ATTRIBUTE))];
+        const view = typeof spec === "object" && spec !== null ? spec["view"] : void 0;
+        if (typeof view === "string") kind = view;
+      }
+      return kind === "calendar" || kind === "timeline" || kind === "by-period" ? "day" : kind === "co-failure" ? "obligation" : "all";
+    };
+    const style = charts.querySelector(":scope > style");
+    const sections = /* @__PURE__ */ new Map();
+    for (const part of [...charts.children]) {
+      if (part === style) continue;
+      const view = viewOf(part);
+      let section = sections.get(view);
+      if (section === void 0) {
+        section = charts.cloneNode(false);
+        if (style !== null) section.append(style.cloneNode(true));
+        sections.set(view, section);
+      }
+      section.append(part);
+    }
+    charts.remove();
+    for (const [view, slot] of byView) {
+      const section = sections.get(view);
+      if (section === void 0) continue;
+      slot.append(section);
+      placed(slot);
+    }
   }
   function presentationServices(context) {
     return Object.freeze({
@@ -44954,6 +45831,13 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         // (#987, #1004).
         ...chartsNode?.querySelector('figure[data-view="calendar"] th.cv-wk') == null && !awaiting ? {} : { coreWeek: true },
         ...coreDatingOf(chartsNode) === void 0 ? {} : { coreDating: coreDatingOf(chartsNode) },
+        views: {
+          noScript: options.noScript === true,
+          // The copy as the caller stated it, not `copyOf`'s default: the
+          // contact view groups a holder-only handle only on a page stated
+          // to be the holder's own (docs/design/report-views.md, Contacts).
+          ...options.trust?.copy === void 0 ? {} : { statedCopy: options.trust.copy }
+        },
         ...options.receipts === void 0 ? {} : {
           receipts: {
             texts: options.receipts,
@@ -44974,7 +45858,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           host,
           presentationServices(context)
         );
-        placeChartsInSlot(host.L1, chartsNode, context);
+        placeChartsInSlot(host, chartsNode, context, options.charts);
         splitOpening();
         assertFrameIntact();
       } catch {
@@ -45627,6 +46511,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       "card.row.outcome.undecided": "Not final, and this card does not say why",
       "card.row.amount.band": "{amount} or more (value band)",
       "row.amount.floor": "{amount} or more",
+      "row.amount.none": "No amount recorded",
       "card.row.agreed": "Agreed",
       "card.row.not_counted": "Not counted.",
       "card.row.both_halves": "Their signed agreement is in your records.",
@@ -46791,12 +47676,12 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       band.of += 1;
       band[result2] += 1;
       for (const x of deal.disputes) {
-        const tally2 = disputes[x.side];
-        tally2.of += 1;
-        tally2.by_outcome.of += 1;
-        tally2.by_outcome[x.outcome] += 1;
-        tally2.by_forum.of += 1;
-        tally2.by_forum[x.forum] += 1;
+        const tally3 = disputes[x.side];
+        tally3.of += 1;
+        tally3.by_outcome.of += 1;
+        tally3.by_outcome[x.outcome] += 1;
+        tally3.by_forum.of += 1;
+        tally3.by_forum[x.forum] += 1;
       }
     }
     t["bands"] = order.sort(bandOrder);
@@ -47181,7 +48066,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
   };
   var ATTR_NAME = /^[a-zA-Z][a-zA-Z0-9-]*$/u;
   var ATTR_VALUE = /^[^<>"\u00a0]*$/u;
-  function el16(tag, attrs, ...children) {
+  function el17(tag, attrs, ...children) {
     const pairs = Object.entries(attrs ?? {}).map(
       ([name, value]) => [
         name,
@@ -47202,7 +48087,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     };
   }
   function roundStamp(name, state, shape2, line, reportedWords) {
-    return el16(
+    return el17(
       "li",
       {
         class: "cvh-stamp",
@@ -47210,23 +48095,23 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         "data-state": state,
         "data-shape": shape2
       },
-      el16(
+      el17(
         "span",
         { class: "cvh-stamp-disc" },
-        el16("span", { class: "cvh-stamp-mark", "aria-hidden": "true" }),
-        el16("span", { class: "cvh-stamp-name" }, name),
+        el17("span", { class: "cvh-stamp-mark", "aria-hidden": "true" }),
+        el17("span", { class: "cvh-stamp-name" }, name),
         // The ring's meaning for a reader who cannot see it.
-        (shape2 === "reported" || shape2 === "partial") && reportedWords !== void 0 ? el16("span", { class: "cvh-sr" }, reportedWords) : null
+        (shape2 === "reported" || shape2 === "partial") && reportedWords !== void 0 ? el17("span", { class: "cvh-sr" }, reportedWords) : null
       ),
       // A stamp this page did not check keeps its dashed ring but says so only to a screen reader: the page says what
       // "not checked here" means once, beside its Checks legend, instead of under every stamp (#601).
-      state === "not_checked" ? el16(
+      state === "not_checked" ? el17(
         "span",
         { class: "cvh-stamp-line" },
-        el16("span", { class: "cvh-sr" }, ...line)
+        el17("span", { class: "cvh-sr" }, ...line)
       ) : (
         // The found sentence is set under all three marks at full width, so it says which mark it belongs to (Sherlock2, #713 step 8b).
-        el16("span", { class: "cvh-stamp-line" }, name, ": ", ...line)
+        el17("span", { class: "cvh-stamp-line" }, name, ": ", ...line)
       )
     );
   }
@@ -47263,7 +48148,24 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     for (const [n, v] of node2.attrs) out.setAttribute(n, v);
     for (const child of node2.children)
       out.appendChild(historyElementToDom(child, doc));
+    if (node2.tag === "li") wireTile(out, node2);
     return out;
+  }
+  function wireTile(li, node2) {
+    const button = node2.children.find(
+      (c) => typeof c !== "string" && c.tag === "button" && c.attrs.some(([n]) => n === "data-tile-button")
+    );
+    if (button === void 0) return;
+    const id = button.attrs.find(([n]) => n === "aria-controls")?.[1];
+    if (id === void 0) return;
+    li.addEventListener("click", () => {
+      const control = li.querySelector("button[data-tile-button]");
+      const line = li.closest(".cv-history")?.querySelector(`[id="${id}"]`);
+      if (control === null || line === null || line === void 0) return;
+      const open = control.getAttribute("aria-expanded") !== "true";
+      control.setAttribute("aria-expanded", open ? "true" : "false");
+      line.hidden = !open;
+    });
   }
   var Reader2 = class {
     reasons = [];
@@ -47902,6 +48804,17 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     const whole = padded.slice(0, padded.length - a.scale);
     return `${grouped(whole)}.${padded.slice(padded.length - a.scale)} ${a.code}`;
   }
+  function rowAmountText(a) {
+    if (a.code !== "BTC") return amountText(a);
+    const finer = a.scale - 11;
+    if (finer > 0 && !(a.value === "0" || a.value.endsWith("0".repeat(finer))))
+      return amountText(a);
+    const msat = a.value === "0" ? "0" : finer > 0 ? a.value.slice(0, -finer) : a.value + "0".repeat(-finer);
+    const whole = msat.length > 3 ? msat.slice(0, -3) : "0";
+    const thousandths = msat.slice(-3).padStart(3, "0").replace(/0+$/u, "");
+    const sat = thousandths === "" ? grouped(whole) : `${grouped(whole)}.${thousandths}`;
+    return `${grouped(msat)} msat \xB7 ${sat} sat`;
+  }
   function tierFloorText(currency, decade2) {
     if (currency === "BTC")
       return amountText({
@@ -48396,7 +49309,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       }
     });
     const owner = reader === "owner";
-    const tree = el16(
+    const tree = el17(
       "section",
       {
         class: "cv-history cvh-card",
@@ -48409,7 +49322,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         "data-layout": "card"
       },
       // The v3 header row: the title on the left, the copy line (tag, SHARED chip, as-of) on the right.
-      el16(
+      el17(
         "div",
         { class: "cvh-top", "data-surface": "header" },
         parts2.header,
@@ -48418,30 +49331,30 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       // The shared order (#448): verdict (the hero), facts (the deals), trust (one line, then what this does not
       // show), then the one Technical details disclosure, and the footer. The tiles and badges follow the verdict
       // (#556 H1).
-      el16(
+      el17(
         "div",
         { class: "cvh-main" },
         // The outcome card (8a's): the seal above the count line, then the tiles and the stamps inside the same card.
-        el16(
+        el17(
           "section",
           { class: "cvh-outcome" },
           parts2.mood !== "" ? sealSvg(parts2.mood, 96) : null,
           // The seal's words: shown on a card someone was sent, so a sighted buyer reads "Didn't go as agreed" too, not
           // only the red count (#910); the holder's own card keeps them for screen readers, as its deals page does.
-          parts2.moodWords !== null ? el16(
+          parts2.moodWords !== null ? el17(
             "p",
             owner ? { class: "cvh-sr" } : { class: "cvh-mood-words", "data-history": "outcome-words" },
             parts2.moodWords
           ) : null,
           parts2.hero,
           parts2.tiles,
-          parts2.badges !== null ? el16("p", { class: "cvh-backed" }, parts2.backedBy) : null,
+          parts2.badges !== null ? el17("p", { class: "cvh-backed" }, parts2.backedBy) : null,
           parts2.badges
         ),
         parts2.rows,
         ...parts2.checks !== null ? [parts2.checks] : [parts2.trust, parts2.notProven]
       ),
-      el16(
+      el17(
         "div",
         { class: "cvh-wide" },
         parts2.checks !== null ? null : parts2.technical,
@@ -48495,14 +49408,14 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       ...values
     });
     const short3 = (id) => id.length > 16 ? `${id.slice(0, 8)}\u2026${id.slice(-4)}` : id;
-    const time2 = (t) => el16(
+    const time2 = (t) => el17(
       "time",
       { datetime: new Date(t.ms).toISOString(), "data-time": "minute" },
       minuteOf(t)
     );
     const sig = m ? (m.proof["producer_signatures"] ?? "absent") === "pass" ? "pass" : m.proof["producer_signatures"] === "fail" ? "fail" : "absent" : mod3?.signature.status === "PASS" ? "pass" : mod3?.signature.status === "FAIL" ? "fail" : mod3?.signature.status === "NOT_PRESENT" ? "none" : "absent";
     const signerKey = mod3?.signature.status === "PASS" && mod3.signature.key !== null ? mod3.signature.key : obj6.keyId;
-    const download = m ? el16(
+    const download = m ? el17(
       "a",
       {
         class: "cvh-button",
@@ -48512,10 +49425,10 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       },
       say2(owner ? "card.download.private" : "card.download")
     ) : null;
-    const header = !m ? null : el16(
+    const header = !m ? null : el17(
       "header",
       { class: "cvh-header", "data-history": "header" },
-      el16(
+      el17(
         "h1",
         { class: "cvh-title" },
         name !== void 0 ? say2("card.title.named", { name: nameV }) : (
@@ -48527,17 +49440,17 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           }) : say2(owner ? "card.title" : "card.module.title")
         )
       ),
-      el16(
+      el17(
         "p",
         { class: "cvh-tags" },
-        el16(
+        el17(
           "span",
           { class: "cvh-tag", "data-audience": owner ? "private" : "shared" },
           say2(owner ? "card.tag.private" : "card.tag.shared")
         ),
         // A card someone was sent with no name to give (the sealed card names no one; a name comes only from the reader's own
         // record) says whose key signed it, "Signed by" only where the signature check passed (#707).
-        !owner && name === void 0 && signerKey !== "" ? el16(
+        !owner && name === void 0 && signerKey !== "" ? el17(
           "span",
           { class: "cvh-signer", "data-history": "signer" },
           say2(
@@ -48546,7 +49459,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           )
         ) : null,
         // A card someone was sent also wears the round SHARED stamp (#481).
-        owner ? null : el16(
+        owner ? null : el17(
           "span",
           { class: "cvh-shared-stamp", "data-stamp": "shared" },
           say2("card.stamp.shared")
@@ -48561,14 +49474,14 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         class: "cvh-hero-note",
         "data-history": "disputes-received"
       };
-      if (unsplit) return el16("p", attrs, say2("card.disputes.sample_unsplit"));
+      if (unsplit) return el17("p", attrs, say2("card.disputes.sample_unsplit"));
       const num2 = (k, n) => {
         const ref = obj6.refs?.[`dr:${k}`];
         const text3 = grouped(String(n));
         return ref === void 0 ? text3 : markedDerived("grouped", [ref], text3);
       };
       const named = (k) => name === void 0 ? `${k}.unnamed` : k;
-      return el16(
+      return el17(
         "p",
         attrs,
         say2("card.disputes.received", { n: num2("of", d.of) }) + DISPUTE_OUTCOMES2.filter((k) => d[k] > 0).map(
@@ -48586,22 +49499,22 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       k: cnt("didNotHold", oc.didNotHold)
     }) + (oc.undecided > 0 ? say2("card.counts.open", { u: cnt("undecided", oc.undecided) }) : ""));
     const heroLines = failed3 ? [
-      el16(
+      el17(
         "p",
         { class: "cvh-hero-line", "data-history": "top-line" },
         say2(mod3 ? `card.module.${mod3.state}` : "card.failed")
       ),
       ...mod3?.state === "refused" ? [
-        el16(
+        el17(
           "ul",
           { class: "cvh-note", "data-history": "fails" },
           ...mod3.fails.map(
-            (p) => el16("li", null, say2(`card.module.property.${p}`))
+            (p) => el17("li", null, say2(`card.module.property.${p}`))
           )
         )
       ] : []
     ] : [
-      el16(
+      el17(
         "p",
         {
           class: "cvh-hero-line",
@@ -48616,13 +49529,13 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         },
         counts2
       ),
-      el16(
+      el17(
         "p",
         { class: "cvh-hero-note" },
         owner ? say2("card.reported.owner") : name === void 0 ? say2("card.reported.unnamed") : say2("card.reported", { name: nameV })
       ),
       disputesLine(),
-      obj6.waiting > 0 ? el16(
+      obj6.waiting > 0 ? el17(
         "p",
         { class: "cvh-hero-note" },
         plural2(
@@ -48636,7 +49549,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           )
         )
       ) : null,
-      mod3 !== void 0 && obj6.asOf !== void 0 ? el16(
+      mod3 !== void 0 && obj6.asOf !== void 0 ? el17(
         "p",
         { class: "cvh-hero-note" },
         say2("card.as_of.before"),
@@ -48644,7 +49557,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         say2("card.as_of.after")
       ) : null
     ];
-    const asOfBar = m === void 0 || failed3 || obj6.asOf === void 0 ? null : el16(
+    const asOfBar = m === void 0 || failed3 || obj6.asOf === void 0 ? null : el17(
       "p",
       { class: "cvh-asof", "data-history": "as-of" },
       say2(owner ? "card.asof.owner" : "card.asof.shared"),
@@ -48722,18 +49635,18 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       };
     };
     const answers = failed3 ? void 0 : trustAnswers();
-    const trustLine = answers === void 0 ? null : el16(
+    const trustLine = answers === void 0 ? null : el17(
       "div",
       { class: "cvh-trust-block", "data-section": "trust" },
-      el16("h2", null, say2("card.trust.heading")),
-      el16(
+      el17("h2", null, say2("card.trust.heading")),
+      el17(
         "p",
         { class: "cvh-hero-note cvh-trust", "data-history": "trust" },
         ...DEALING_WORDING.trust.flatMap((q, i) => {
           const a = answers[q];
           return [
             ...i > 0 ? [" \xB7 "] : [],
-            el16(
+            el17(
               "span",
               { "data-trust": q, "data-trust-state": a.state },
               ...a.text
@@ -48742,7 +49655,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         })
       ),
       // The one gloss on "Sealed" and "Checkpointed", under the line (Sherlock2, ops a556a39b).
-      el16(
+      el17(
         "p",
         { class: "cvh-note", "data-history": "trust-gloss" },
         dealing("trust.rewritten.gloss")
@@ -48754,20 +49667,20 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       if (!a.text.every((t) => typeof t === "string"))
         throw new Error(`history-view: ${q} not_met holds a node`);
       return [
-        el16(
+        el17(
           "p",
           { class: "cvh-hero-note", "data-warning": q },
           dealing("trust.warning", { answer: a.text.join("") })
         )
       ];
     });
-    const tile2 = (k, n, label) => el16(
+    const tile2 = (k, n, label) => el17(
       "li",
       { class: "cvh-tile", "data-tile": k },
-      el16("span", { class: "cvh-tile-n" }, n),
-      el16("span", { class: "cvh-tile-label" }, label)
+      el17("span", { class: "cvh-tile-n" }, n),
+      el17("span", { class: "cvh-tile-label" }, label)
     );
-    const tiles = failed3 || m === void 0 ? null : el16(
+    const tiles = failed3 || m === void 0 ? null : el17(
       "ul",
       { class: "cvh-tiles", "data-history": "tiles" },
       ...unsplit ? [] : [
@@ -48819,11 +49732,11 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         ) ? "fail" : [...extras.values()].some((e) => e.countersigned?.state === "passed") ? "reported" : "absent"
       };
     })();
-    const badges = answers === void 0 || m === void 0 ? null : el16(
+    const badges = answers === void 0 || m === void 0 ? null : el17(
       "ul",
       { class: "cvh-badges", "data-history": "badges" },
       ...["signed", "witnessed", "countersigned"].map((k) => [k, badgeChecks[k]]).map(([k, c]) => [k, c === "absent" ? "not_checked" : c]).map(
-        ([k, st], i, all) => el16(
+        ([k, st], i, all) => el17(
           "li",
           {
             // The line between stamps is solid only while every stamp so far is reached (a card stamp is at most reported), as on the
@@ -48832,9 +49745,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
             "data-badge": k,
             "data-state": STATE_WORD[st] ?? "not-checked"
           },
-          el16("span", { class: "cvh-stamp-name" }, say2(`card.badge.${k}`)),
+          el17("span", { class: "cvh-stamp-name" }, say2(`card.badge.${k}`)),
           " ",
-          el16(
+          el17(
             "span",
             { class: "cvh-stamp-state" },
             // v3 stamps carry one short state word under the name (the kestrel/maya targets); the legend and the
@@ -48846,7 +49759,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         )
       )
     );
-    const hero = el16(
+    const hero = el17(
       "section",
       { class: "cvh-hero", "data-history": "hero" },
       ...heroLines,
@@ -49032,7 +49945,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
             `input:/deals/${seg2(d.id)}/countersigned`
           )
         ];
-        return el16(
+        return el17(
           "li",
           {
             class: "cvh-row",
@@ -49042,53 +49955,53 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
             // A deal the card does not count (outside its window, left out) is marked and says so (V9).
             ...d.counted ? {} : { "data-sample": "" }
           },
-          d.counted ? null : el16(
+          d.counted ? null : el17(
             "p",
             { class: "cvh-row-detail", "data-history": "not-counted" },
             say2("card.row.not_counted")
           ),
-          el16(
+          el17(
             "div",
             { class: "cvh-row-head" },
             mood2 !== "" ? sealSvg(mood2) : null,
-            el16(
+            el17(
               "div",
               null,
-              el16("p", { class: "cvh-row-title" }, title),
-              x?.item !== void 0 ? el16(
+              el17("p", { class: "cvh-row-title" }, title),
+              x?.item !== void 0 ? el17(
                 "p",
                 { class: "cvh-row-item" },
                 x.at === void 0 ? x.item : markedDerived("text", [`${x.at}/item`], x.item)
               ) : null,
-              el16(
+              el17(
                 "p",
                 { class: "cvh-row-line", "data-history": "row-line" },
                 line
               ),
-              mood2 !== "" ? el16("p", { class: "cvh-sr" }, say2(`card.seal.${mood2}`)) : null
+              mood2 !== "" ? el17("p", { class: "cvh-sr" }, say2(`card.seal.${mood2}`)) : null
             )
           ),
-          el16("p", { class: "cvh-row-detail" }, ...facts),
-          termLine !== null ? el16("p", { class: "cvh-row-detail" }, termLine) : null,
+          el17("p", { class: "cvh-row-detail" }, ...facts),
+          termLine !== null ? el17("p", { class: "cvh-row-detail" }, termLine) : null,
           // A module page has nothing to fill a row's stamps with (the
           // holder's book is not in the bundle), so it draws none and keeps
           // the words for the other side's half.
-          mod3 && d.bothHalves ? el16(
+          mod3 && d.bothHalves ? el17(
             "p",
             { class: "cvh-row-detail", "data-history": "both-halves" },
             say2("card.row.both_halves")
           ) : null,
-          mod3 ? null : el16(
+          mod3 ? null : el17(
             "ul",
             { class: "cvh-stamps" },
             stamp("card.stamp.both_sides", bothState, bothLine, true),
             stamp("card.stamp.time_stamped", tsState, tsLine),
             stamp("card.stamp.countersigned", csState, csLine, true)
           ),
-          x?.receipt !== void 0 ? el16(
+          x?.receipt !== void 0 ? el17(
             "p",
             null,
-            el16(
+            el17(
               "a",
               {
                 class: "cvh-link",
@@ -49100,18 +50013,18 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           ) : null
         );
       });
-      rowList = el16(
+      rowList = el17(
         "section",
         { class: "cvh-rows-block" },
-        el16("h2", null, say2("card.rows.heading")),
-        el16("ol", { class: "cvh-rows", "data-history": "rows" }, ...items)
+        el17("h2", null, say2("card.rows.heading")),
+        el17("ol", { class: "cvh-rows", "data-history": "rows" }, ...items)
       );
     }
-    const signed = el16(
+    const signed = el17(
       "section",
       { class: "cvh-panel", "data-history": "signed" },
-      el16("h2", null, say2("card.signed.heading")),
-      el16(
+      el17("h2", null, say2("card.signed.heading")),
+      el17(
         "p",
         null,
         // "Signed by" only when the signature check passed; otherwise the page
@@ -49124,7 +50037,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         ...obj6.signedAt !== void 0 ? [" \xB7 ", time2(obj6.signedAt)] : []
       ),
       // What the signature shows is said only when the check passed.
-      el16(
+      el17(
         "p",
         {
           class: "cvh-note",
@@ -49140,7 +50053,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     const proofRow = (code2, status3, label, row2 = {
       id: code2,
       by: "capsulectl"
-    }) => el16(
+    }) => el17(
       "li",
       {
         class: "cvh-proof-row",
@@ -49150,25 +50063,25 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         "data-state": STATE_WORD[status3] ?? "not-checked",
         "data-by": row2.by
       },
-      el16(
+      el17(
         "span",
         { class: "cvh-mark", "data-status": status3 },
         STATE_MARK[STATE_WORD[status3] ?? "not-checked"] ?? "\u25CB"
       ),
-      el16(
+      el17(
         "span",
         null,
         // A reason begins with the state words itself (Sherlock2, #631), so the status line is not said twice.
-        row2.reason === void 0 ? el16(
+        row2.reason === void 0 ? el17(
           "span",
           { class: "cvh-sr" },
           // A countersignature is read from the copy; the verifier did not report it.
           `${say2(`card.proof.status.${status3 === "reported" && row2.by === "copy" ? "reported_copy" : status3}`)}: `
         ) : null,
-        el16("span", null, ...label),
-        row2.reason === void 0 ? null : el16("span", null, row2.reason),
+        el17("span", null, ...label),
+        row2.reason === void 0 ? null : el17("span", null, row2.reason),
         " ",
-        el16(
+        el17(
           "code",
           { class: "cvh-code" },
           m === void 0 ? code2.replace(/_/gu, " ") : markedDerived(
@@ -49260,11 +50173,11 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       ...badgeRows
     ];
     const ranLists = [
-      el16(
+      el17(
         "ul",
         { "data-checks": "capsulectl", hidden: "" },
         ...[...PROOF_CHECKS, "witnesses"].map(
-          (c) => el16("li", {
+          (c) => el17("li", {
             "data-check": `capsulectl-${c === "witnesses" ? "witnessed" : c}`,
             "data-check-status": proof[c] ?? "absent"
           })
@@ -49272,32 +50185,32 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       )
     ];
     const command = `capsulectl verify --bundle ${file ?? ""}`;
-    const callerProof = el16(
+    const callerProof = el17(
       "section",
       { class: "cvh-panel", "data-history": "proof" },
-      el16("h2", null, say2("card.proof.heading")),
-      el16(
+      el17("h2", null, say2("card.proof.heading")),
+      el17(
         "p",
         { class: "cvh-note", "data-proof": lede.split(".").pop() ?? "" },
         say2(lede)
       ),
-      el16("ul", { class: "cvh-proof-list" }, ...proofRows),
+      el17("ul", { class: "cvh-proof-list" }, ...proofRows),
       ...ranLists,
-      el16(
+      el17(
         "div",
         { class: "cvh-check", "data-history": "check" },
-        el16("p", { class: "cvh-check-title" }, say2("card.check.title")),
-        el16("p", { class: "cvh-note" }, say2("card.check.download")),
-        el16(
+        el17("p", { class: "cvh-check-title" }, say2("card.check.title")),
+        el17("p", { class: "cvh-note" }, say2("card.check.download")),
+        el17(
           "pre",
           { class: "cvh-command" },
-          el16(
+          el17(
             "code",
             { "data-verify-command": "download" },
             m === void 0 ? command : markedDerived("verifycmd", ["input:/machine/file"], command)
           )
         ),
-        el16(
+        el17(
           "p",
           { class: "cvh-note", "data-expect": digest2 ?? "" },
           say2("card.check.expect", {
@@ -49312,14 +50225,14 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       )
     );
     const proofPanel = mod3 ? moduleChecks(mod3, say2, time2) : callerProof;
-    const notProven = el16(
+    const notProven = el17(
       "section",
       { class: "cvh-panel cvh-callout", "data-history": "does-not-show" },
-      el16("h2", null, dealing("layer.caveats")),
-      el16(
+      el17("h2", null, dealing("layer.caveats")),
+      el17(
         "ul",
         null,
-        el16(
+        el17(
           "li",
           null,
           owner ? say2("card.not_proven.true.owner") : name === void 0 ? (
@@ -49329,7 +50242,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
             )
           ) : say2("card.not_proven.true", { name: nameV })
         ),
-        el16(
+        el17(
           "li",
           null,
           owner ? say2("card.not_proven.who.owner") : say2(
@@ -49337,47 +50250,47 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
             name === void 0 ? {} : { name: nameV }
           )
         ),
-        el16("li", null, say2("card.not_proven.outside"))
+        el17("li", null, say2("card.not_proven.outside"))
       )
     );
-    const technical = el16(
+    const technical = el17(
       "details",
       { class: "cvh-technical", "data-history": "technical" },
-      el16("summary", null, dealing("layer.technical")),
+      el17("summary", null, dealing("layer.technical")),
       // The shared Technical details parts (#448): a card has no content or payment steps of its own, so its one part is
       // Checks: who signed it, capsulectl's (or the module page's own) answer per check, then the ids and hashes.
-      el16("h3", { class: "cvh-technical-part" }, dealing("technical.checks")),
+      el17("h3", { class: "cvh-technical-part" }, dealing("technical.checks")),
       signed,
       proofPanel,
-      el16(
+      el17(
         "dl",
         null,
-        el16("dt", null, say2("card.technical.card")),
-        el16(
+        el17("dt", null, say2("card.technical.card")),
+        el17(
           "dd",
           null,
-          el16(
+          el17(
             "code",
             null,
             obj6.refs?.["derivation"] === void 0 ? obj6.derivation : markedDerived("text", [obj6.refs["derivation"]], obj6.derivation)
           )
         ),
-        el16("dt", null, say2("card.technical.key")),
-        el16(
+        el17("dt", null, say2("card.technical.key")),
+        el17(
           "dd",
           null,
-          el16(
+          el17(
             "code",
             null,
             obj6.refs?.["keyId"] === void 0 ? obj6.keyId : markedDerived("text", [obj6.refs["keyId"]], obj6.keyId)
           )
         ),
         ...m ? [
-          el16("dt", null, say2("card.technical.digest")),
-          el16(
+          el17("dt", null, say2("card.technical.digest")),
+          el17(
             "dd",
             null,
-            el16(
+            el17(
               "code",
               null,
               inputText("/machine/verify/bundle_digest", digest2 ?? "")
@@ -49385,12 +50298,12 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           )
         ] : [],
         ...owner && obj6.deals !== void 0 ? [
-          el16("dt", null, say2("card.technical.deals")),
-          el16(
+          el17("dt", null, say2("card.technical.deals")),
+          el17(
             "dd",
             null,
             ...obj6.deals.map(
-              (d) => el16(
+              (d) => el17(
                 "code",
                 { class: "cvh-id" },
                 d.at === void 0 ? d.id : markedDerived("text", [`${d.at}/deal`], d.id)
@@ -49400,16 +50313,16 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         ] : []
       )
     );
-    const footer2 = !m ? null : el16(
+    const footer2 = !m ? null : el17(
       "footer",
       { class: "cvh-footer", "data-history": "footer" },
-      el16("p", { "data-history": "times" }, say2("card.footer.utc")),
-      el16(
+      el17("p", { "data-history": "times" }, say2("card.footer.utc")),
+      el17(
         "p",
         null,
         owner ? say2("card.footer.private") : name === void 0 ? say2("card.footer.shared.unnamed") : say2("card.footer.shared", { name: nameV })
       ),
-      el16(
+      el17(
         "p",
         null,
         say2("card.footer.built.before"),
@@ -49423,15 +50336,15 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       return {
         k,
         state: STATE_WORD[st] ?? "not-checked",
-        row: el16(
+        row: el17(
           "li",
           {
             "data-check-row": k,
             "data-state": STATE_WORD[st] ?? "not-checked"
           },
-          el16("span", { class: "cvh-trust-title" }, say2(`card.badge.${k}`)),
+          el17("span", { class: "cvh-trust-title" }, say2(`card.badge.${k}`)),
           // The row's glyph is drawn on its left, so the state on the right is words alone (the v3 row form).
-          el16(
+          el17(
             "span",
             { class: "cvh-trust-sub" },
             say2(`card.checkrow.state.${st}`)
@@ -49439,15 +50352,15 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         )
       };
     });
-    const checks = checkRows.length === 0 ? null : el16(
+    const checks = checkRows.length === 0 ? null : el17(
       "section",
       {
         class: "cvh-trust-block cvh-checks",
         "data-section": "trust",
         "data-history": "checked"
       },
-      el16("h2", null, say2("deals.checks.heading")),
-      el16(
+      el17("h2", null, say2("deals.checks.heading")),
+      el17(
         "p",
         { class: "cvh-ran", "data-history": "ran" },
         say2("deals.checks.ran", {
@@ -49459,7 +50372,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           n: inputDerived("checks:shown", [""], String(checkRows.length))
         })
       ),
-      el16(
+      el17(
         "p",
         { class: "cvh-legend", "data-history": "legend" },
         markedList(
@@ -49470,12 +50383,12 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         )
       ),
       // What "not checked here" means, said once for the rows above and every deal's stamps below (#601).
-      checkRows.some((r) => r.state === "not-checked") || hasUncheckedStamp(rowList) ? el16(
+      checkRows.some((r) => r.state === "not-checked") || hasUncheckedStamp(rowList) ? el17(
         "p",
         { class: "cvh-unchecked", "data-history": "unchecked-note" },
         say2("unchecked.note")
       ) : null,
-      el16("ul", { class: "cvh-trust-rows" }, ...checkRows.map((r) => r.row)),
+      el17("ul", { class: "cvh-trust-rows" }, ...checkRows.map((r) => r.row)),
       // One short closing paragraph, as on the target; the trust line and its gloss move into Technical details.
       notProven,
       trustLine === null ? technical : {
@@ -49509,20 +50422,20 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
   function moduleChecks(mod3, say2, time2) {
     const mark2 = (status3) => status3 === "PASS" ? "\u2713" : status3 === "FAIL" ? "\u2717" : "\u2013";
     const rows = Object.entries(mod3.properties ?? {}).map(
-      ([p, status3]) => el16(
+      ([p, status3]) => el17(
         "li",
         { class: "cvh-proof-row", "data-check": p, "data-check-status": status3 },
-        el16("span", { class: "cvh-mark", "data-status": status3 }, mark2(status3)),
-        el16(
+        el17("span", { class: "cvh-mark", "data-status": status3 }, mark2(status3)),
+        el17(
           "span",
           null,
-          el16(
+          el17(
             "span",
             { class: "cvh-sr" },
             `${say2(`card.module.status.${status3}`)}: `
           ),
-          el16("span", null, say2(`card.module.property.${p}`)),
-          mod3.skipped.includes(p) ? el16("span", { class: "cvh-note" }, say2("card.module.skipped")) : null
+          el17("span", null, say2(`card.module.property.${p}`)),
+          mod3.skipped.includes(p) ? el17("span", { class: "cvh-note" }, say2("card.module.skipped")) : null
         )
       )
     );
@@ -49530,44 +50443,44 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     const at = (seconds) => typeof seconds === "number" && Number.isFinite(seconds) ? [time2({ ms: seconds * 1e3 })] : [];
     const w = mod3.witness;
     const reg = mod3.registration;
-    return el16(
+    return el17(
       "section",
       { class: "cvh-panel", "data-history": "card-checks" },
-      el16("h2", null, say2("card.module.checks.heading")),
-      el16("p", { class: "cvh-note" }, say2("card.module.checks.lead")),
-      el16("ul", { class: "cvh-proof-list" }, ...rows),
-      missing.length > 0 ? el16(
+      el17("h2", null, say2("card.module.checks.heading")),
+      el17("p", { class: "cvh-note" }, say2("card.module.checks.lead")),
+      el17("ul", { class: "cvh-proof-list" }, ...rows),
+      missing.length > 0 ? el17(
         "p",
         { class: "cvh-note", "data-history": "not-held" },
         say2("card.module.not_held", {
           what: missing.map((k) => say2(`card.module.not_held.${k}`)).join(", ")
         })
       ) : null,
-      w?.shown && w.witness !== void 0 ? el16(
+      w?.shown && w.witness !== void 0 ? el17(
         "p",
         { "data-history": "witness" },
         say2("card.module.witness.line", { witness: w.witness }),
         ...at(w.at).length > 0 ? [" \xB7 ", ...at(w.at)] : []
-      ) : w?.status === "NOT_CHECKED" ? el16(
+      ) : w?.status === "NOT_CHECKED" ? el17(
         "p",
         { class: "cvh-note", "data-history": "witness" },
         say2("card.module.witness.came")
       ) : null,
-      reg?.shown && reg.service !== void 0 ? el16(
+      reg?.shown && reg.service !== void 0 ? el17(
         "p",
         { "data-history": "registration" },
         say2("card.module.registration.line", { service: reg.service }),
         ...at(reg.at).length > 0 ? [" \xB7 ", ...at(reg.at)] : [],
-        el16(
+        el17(
           "span",
           { class: "cvh-note" },
           ` ${say2("card.module.registration.note")}`
         )
-      ) : reg?.status === "NOT_CHECKED" ? el16(
+      ) : reg?.status === "NOT_CHECKED" ? el17(
         "p",
         { class: "cvh-note", "data-history": "registration" },
         say2("card.module.registration.came")
-      ) : reg?.status === "FAIL" ? el16(
+      ) : reg?.status === "FAIL" ? el17(
         "p",
         { class: "cvh-note", "data-history": "registration" },
         say2("card.module.registration.failed")
@@ -49645,14 +50558,14 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       failed: failed3,
       module: mc.frame
     });
-    const header = mc.own ? null : el16(
+    const header = mc.own ? null : el17(
       "header",
       { class: "cvh-header", "data-history": "header" },
-      el16("h1", { class: "cvh-title" }, say0("card.module.title")),
-      el16(
+      el17("h1", { class: "cvh-title" }, say0("card.module.title")),
+      el17(
         "p",
         { class: "cvh-tags" },
-        el16(
+        el17(
           "span",
           { class: "cvh-tag", "data-audience": "shared" },
           say0("card.tag.shared")
@@ -49660,7 +50573,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         mc.keyId === "" ? null : (
           // "Signed by" only where this page's own check of the signature passed; any other state says the card names the
           // key, which claims nothing (a failed or unchecked signature is never a signer).
-          el16(
+          el17(
             "span",
             { class: "cvh-signer", "data-history": "signer" },
             markedWord(
@@ -49673,7 +50586,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         )
       )
     );
-    const region = (depth, ...children) => el16(
+    const region = (depth, ...children) => el17(
       "section",
       {
         class: "cv-history cvh-card cvh-module",
@@ -49691,7 +50604,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         header,
         parts2.hero,
         parts2.rows,
-        mc.dealsUnreadable && !failed3 ? el16(
+        mc.dealsUnreadable && !failed3 ? el17(
           "p",
           { class: "cvh-note", "data-history": "rows-unreadable" },
           say0("card.module.rows.unreadable")
@@ -49706,7 +50619,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
   }
   function sealSvg(mood, size = 48) {
     const shapes = sealShapes(mood, size);
-    return el16(
+    return el17(
       "svg",
       {
         viewBox: "0 0 120 120",
@@ -49717,7 +50630,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         class: "cvh-seal-art",
         "data-seal": mood
       },
-      ...shapes.map(([tag, attrs]) => el16(tag, attrs))
+      ...shapes.map(([tag, attrs]) => el17(tag, attrs))
     );
   }
   var TOP = [
@@ -50192,8 +51105,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       const a = x.amount;
       if (a === void 0) return void 0;
       const ptr = `input:${x.at}/amount`;
+      if (!x.floor) return markedDerived("amount_pair", [ptr], rowAmountText(a));
       const text3 = markedDerived("amount", [ptr], amountText(a));
-      if (!x.floor) return text3;
       return say2(
         "row.amount.floor",
         { amount: text3 },
@@ -50238,7 +51151,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       const key = witnessKey(raw);
       const full = !witnessSaid.has(key) || witnessNames.size > 1;
       witnessSaid.add(key);
-      return el16(
+      return el17(
         "span",
         {
           "data-witness-mention": "",
@@ -50275,7 +51188,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         throw new Error("history-view: a witness line lost its placeholder");
       return out;
     };
-    const timeEl = (t) => el16(
+    const timeEl = (t) => el17(
       "time",
       { datetime: new Date(t.ms).toISOString(), "data-time": "minute" },
       minuteOf(t)
@@ -50293,12 +51206,12 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     const badge = audienceKind === "private" ? say2("card.tag.private") : audienceKind === "shared" ? say2("badge.shared", {
       who: inputText("/audience/for", audienceFor ?? "")
     }) : say2("card.tag.anyone");
-    const badgeLine = el16(
+    const badgeLine = el17(
       "p",
       { class: "cvh-badge", "data-audience": audienceKind },
       badge
     );
-    const asOfBar = el16(
+    const asOfBar = el17(
       "p",
       { class: "cvh-asof", "data-history": "as-of" },
       ...dealsMode ? [] : [
@@ -50310,14 +51223,14 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       dealsMode ? timeEl(built) : minuteV(built),
       ...dealsMode ? [] : [" \xB7 ", say2("card.asof.newer")]
     );
-    const header = el16(
+    const header = el17(
       "header",
       {
         class: "cvh-header",
         "data-history": "header"
       },
-      el16("h1", { class: "cvh-title" }, title),
-      period ? el16(
+      el17("h1", { class: "cvh-title" }, title),
+      period ? el17(
         "p",
         { class: "cvh-scope" },
         say2("scope.period", {
@@ -50325,8 +51238,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           to: dateOf(period.to)
         })
       ) : null,
-      dealsMode ? el16("div", { class: "cvh-header-side" }, badgeLine, asOfBar) : badgeLine,
-      audienceKind === "anyone" ? el16("p", { class: "cvh-subtitle" }, say2("badge.anyone")) : null
+      dealsMode ? el17("div", { class: "cvh-header-side" }, badgeLine, asOfBar) : badgeLine,
+      audienceKind === "anyone" ? el17("p", { class: "cvh-subtitle" }, say2("badge.anyone")) : null
     );
     const heroLines = [];
     let drawRows = false;
@@ -50375,17 +51288,17 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           picked ? plural2("hero.deals.picked", rows.length, { name: nameV }, rowsN) : plural2("hero.deals", rows.length, {}, rowsN)
         );
     }
-    const hero = el16(
+    const hero = el17(
       "section",
       { class: "cvh-hero", "data-history": "hero" },
       // The seal's mood is this page's own result (#556): a history that did not verify frowns; any other has no mood,
       // and a page with no mood draws no seal, as the receipt does (Sherlock2, #677).
       failed3 ? sealSvg("not_as_agreed") : null,
-      el16(
+      el17(
         "div",
         { class: "cvh-hero-text" },
         ...heroLines.map(
-          (line, i) => el16(
+          (line, i) => el17(
             "p",
             i === 0 ? {
               class: "cvh-hero-line",
@@ -50490,60 +51403,60 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         slotLine(row2.second, true)
       )
     ];
-    const proof = (key, id, ptr) => el16(
+    const proof = (key, id, ptr) => el17(
       "details",
       { class: "cvh-proof" },
-      el16(
+      el17(
         "summary",
         null,
         say2(key, { id: inputDerived("short12", [ptr], short3(id)) })
       ),
-      el16("code", null, inputText(ptr, id))
+      el17("code", null, inputText(ptr, id))
     );
     let rowList = null;
     if (drawRows) {
       const items = rows.map((x) => {
         const detail = [
           inputText(`${x.at}/outcome`, x.outcome),
-          ...x.amount !== void 0 ? [rowAmount(x)] : x.money !== void 0 ? [inputText(`${x.at}/money`, x.money)] : [],
+          ...x.amount !== void 0 ? [rowAmount(x)] : x.money !== void 0 ? [inputText(`${x.at}/money`, x.money)] : [say2("row.amount.none")],
           say2("row.opened", { at: minuteOf(x.opened) }),
           say2("row.last", { at: minuteOf(x.last) })
         ].join(" \xB7 ");
-        return el16(
+        return el17(
           "li",
           { class: "cvh-row", "data-history": "row", "data-row": "" },
-          el16(
+          el17(
             "p",
             { class: "cvh-row-title" },
             inputText(`${x.at}/asked`, x.asked)
           ),
-          el16("p", { class: "cvh-row-detail" }, detail),
-          el16(
+          el17("p", { class: "cvh-row-detail" }, detail),
+          el17(
             "ul",
             { class: "cvh-stamps" },
             ...slotStamps(x)
           )
         );
       });
-      rowList = el16(
+      rowList = el17(
         "section",
         { class: "cvh-rows-block" },
-        el16("h2", null, say2("rows.heading.deals")),
-        el16("ol", { class: "cvh-rows", "data-history": "rows" }, ...items)
+        el17("h2", null, say2("rows.heading.deals")),
+        el17("ol", { class: "cvh-rows", "data-history": "rows" }, ...items)
       );
     }
-    const periodBlock = outcome === "answered" && !failed3 && periods.length > 0 ? el16(
+    const periodBlock = outcome === "answered" && !failed3 && periods.length > 0 ? el17(
       "section",
       { class: "cvh-periods", "data-history": "periods" },
-      el16("h2", null, say2("periods.heading")),
-      el16(
+      el17("h2", null, say2("periods.heading")),
+      el17(
         "ul",
         null,
         ...periods.map(
-          (p) => el16(
+          (p) => el17(
             "li",
             null,
-            el16(
+            el17(
               "p",
               null,
               say2("periods.row", {
@@ -50551,11 +51464,11 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
                 to: dateOf(p.to)
               })
             ),
-            el16(
+            el17(
               "ul",
               null,
               ...p.cells.map(
-                (c) => el16(
+                (c) => el17(
                   "li",
                   null,
                   c.value === void 0 ? say2("periods.cell.withheld", {
@@ -50571,11 +51484,11 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         )
       )
     ) : null;
-    const callout = outcome === "answered" && !failed3 ? el16(
+    const callout = outcome === "answered" && !failed3 ? el17(
       "aside",
       { class: "cvh-callout", "data-history": "does-not-show" },
-      el16("h2", null, dealing("layer.caveats")),
-      el16(
+      el17("h2", null, dealing("layer.caveats")),
+      el17(
         "p",
         null,
         isNode ? say2(rowsShared ? "callout.node.rows" : "callout.node.summary") : picked ? say2("callout.deals.picked", { name: nameV }) : personTitle ? say2("callout.deals.named", { name: nameV }) : say2("callout.deals")
@@ -50676,18 +51589,18 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
             )
           })
         );
-      shares = el16(
+      shares = el17(
         "section",
         { class: "cvh-shares", "data-history": "shares" },
-        el16("h2", null, say2("shares.heading")),
-        el16(
+        el17("h2", null, say2("shares.heading")),
+        el17(
           "ul",
           null,
           ...lines.map(
-            (l) => el16("li", null, ...typeof l === "string" ? [l] : l)
+            (l) => el17("li", null, ...typeof l === "string" ? [l] : l)
           )
         ),
-        el16(
+        el17(
           "p",
           { class: "cvh-note" },
           say2("shares.as_of", { at: minuteV(built) })
@@ -50771,7 +51684,12 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         state: badgeStates[id],
         by: id === "signed" && statusOf2("both_sides_signed") === void 0 ? "none" : checks.find((c) => c.id === CHECK_OF_BADGE_EARLY[id])?.ranBy ?? ranBy,
         // The state is shown beside the explanation, as it is on the badge (one list, V6).
-        text: `${rowLead(badgeStates[id])}${text3}`
+        text: `${rowLead(badgeStates[id])}${text3}`,
+        // "None" is a fact: its opened line is the row's own words, "No countersignature" (u332).
+        line: id === "countersigned" && countersignNone ? say2("deals.trust.sub.none") : (
+          // A failed stamp says so on its opened line, as its row did before it opened.
+          badgeStates[id] === "failed" ? `${rowLead("failed")}${text3}` : text3
+        )
       })) : [],
       ...checks.map((c) => ({
         id: c.id,
@@ -50779,6 +51697,12 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         state: stateWord(c.status, c.id),
         by: c.ranBy ?? ranBy,
         text: stateWord(c.status, c.id) === "not-checked" ? `${rowLead("not-checked")}${say2(`check.${c.id}`)}` : say2("check.line", {
+          status: say2(`trust.state.${stateWord(c.status, c.id)}`),
+          name: say2(`check.${c.id}`)
+        }),
+        // A check not run here says what "not checked here" means (u331); one that passed says what it covers; any other
+        // state keeps the row's own words, so an opened row never claims what its mark does not.
+        line: stateWord(c.status, c.id) === "not-checked" ? say2("unchecked.note") : stateWord(c.status, c.id) === "passed" ? say2(`check.${c.id}`) : say2("check.line", {
           status: say2(`trust.state.${stateWord(c.status, c.id)}`),
           name: say2(`check.${c.id}`)
         })
@@ -50812,15 +51736,15 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       ];
       trustRows.push({ id: "chain", state: rowState, by: ranBy, text: line });
     }
-    const tile2 = (k, n, label) => el16(
+    const tile2 = (k, n, label) => el17(
       "li",
       { class: "cvh-tile", "data-tile": k },
-      el16("span", { class: "cvh-tile-n" }, n),
-      el16("span", { class: "cvh-tile-label" }, label)
+      el17("span", { class: "cvh-tile-n" }, n),
+      el17("span", { class: "cvh-tile-label" }, label)
     );
     let tiles = null;
     if (drawRows && !noTotals)
-      tiles = el16(
+      tiles = el17(
         "ul",
         { class: "cvh-tiles", "data-history": "tiles" },
         tile2("deals", nShown, say2("tile.deals")),
@@ -50833,8 +51757,10 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       );
     const anchorKey = `${(rows[0]?.record ?? "page").replace(/[^A-Za-z0-9_-]/gu, "_")}`;
     const checkAnchor = (k) => `cvh-check-${anchorKey}-${k}`;
+    const tileOpens = dealsMode && options.static !== true;
+    const tileLineId = (k) => `cvh-tile-line-${anchorKey}-${k}`;
     let reached = true;
-    const badges = drawRows && !noTotals ? el16(
+    const badges = drawRows && !noTotals ? el17(
       "ul",
       { class: "cvh-badges", "data-history": "badges" },
       ...["signed", "witnessed", "countersigned"].map((k, i) => {
@@ -50849,7 +51775,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           // The v3 stamp: its state, then how many deals it covers ("Unchecked · 11 of 11" in the target; #713 step 8b).
           markedList(
             [
-              say2(`trust.state.${badgeStates[k]}`),
+              // A stamp not checked here leads with its mark alone; the legend beside the stamps names it (#815 item 2,
+              // Sherlock2).
+              badgeStates[k] === "not-checked" ? say2("trust.lead.not-checked") : say2(`trust.state.${badgeStates[k]}`),
               say2(
                 "tile.fraction",
                 {
@@ -50859,10 +51787,11 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
                 }[k]
               )
             ],
-            " \xB7 "
+            // The bare mark and its fraction read "○ 0 of 2" (Sherlock2); a state word keeps its dot.
+            badgeStates[k] === "not-checked" ? " " : " \xB7 "
           )
         );
-        return el16(
+        return el17(
           "li",
           {
             class: "cvh-badge-item" + (i > 0 && reached ? " cvh-badge-joined" : ""),
@@ -50871,15 +51800,37 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           },
           // The name goes to its check in "How you can trust this history" (an arrow: it goes elsewhere, #713 tap grammar), the state is
           // its own line beneath.
-          el16(
+          // On a scripted owner page the name is a button that opens its line in place, as the v3 targets do (#918); a static
+          // page keeps the jump to the check row.
+          tileOpens ? el17(
+            "button",
+            {
+              type: "button",
+              class: "cvh-stamp-name cvh-tile-button",
+              "aria-expanded": "false",
+              "aria-controls": tileLineId(k),
+              "data-tile-button": k
+            },
+            say2(`card.badge.${k}`)
+          ) : el17(
             "a",
             { class: "cvh-stamp-name", href: `#${checkAnchor(k)}` },
             say2(`card.badge.${k}`)
           ),
           " ",
-          el16("span", { class: "cvh-stamp-state" }, state)
+          el17("span", { class: "cvh-stamp-state" }, state)
         );
       })
+    ) : null;
+    const badgeLegend = badges !== null && ["signed", "witnessed", "countersigned"].some(
+      (k) => badgeStates[k] === "not-checked" && !(k === "countersigned" && countersignNone)
+    ) ? el17(
+      "p",
+      {
+        class: "cvh-legend cvh-stamp-legend",
+        "data-history": "stamp-legend"
+      },
+      say2("card.legend.not_checked")
     ) : null;
     const CHECK_OF_BADGE = {
       signed: "both_sides_signed",
@@ -50910,7 +51861,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       ["unchecked", ["reported", "not-checked"]],
       ["failed", ["failed"]]
     ];
-    const tally2 = dealsMode ? el16(
+    const tally3 = dealsMode ? el17(
       "ul",
       { class: "cvh-pills cvh-tally cvh-ran", "data-history": "tally" },
       ...TALLY.map(([group, states], i) => {
@@ -50918,7 +51869,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         const n = countedRows.filter((r2) => states.includes(r2.state)).length;
         const nText = inputDerived(`tally:${group}`, [""], String(n));
         if (verifierPassed && group !== "failed")
-          return el16(
+          return el17(
             "li",
             { class: "cvh-pill", "data-state": group },
             ...sep,
@@ -50931,7 +51882,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
               )
             ) : say2("deals.trust.unchecked.verifier", { n: nText })
           );
-        return el16(
+        return el17(
           "li",
           {
             class: "cvh-pill",
@@ -50958,7 +51909,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           const part = s2.state === "passed" && s2.through !== void 0 && s2.through.k < s2.through.n;
           if (!part && s2.state !== "failed") continue;
           items.push(
-            el16(
+            el17(
               "li",
               { "data-coverage": s2.state },
               inputText(`${x.at}/asked`, x.asked),
@@ -50976,7 +51927,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
             )
           );
         }
-      return items.length === 0 ? null : el16(
+      return items.length === 0 ? null : el17(
         "ul",
         { class: "cvh-coverage", "data-history": "coverage" },
         ...items
@@ -50985,7 +51936,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     const pills = ["passed", "reported", "not-checked", "failed"].flatMap((st) => {
       const n = trustRows.filter((r2) => r2.state === st).length;
       return n === 0 ? [] : [
-        el16(
+        el17(
           "li",
           { class: "cvh-pill", "data-state": st },
           say2(`trust.pill.${st}`, {
@@ -51020,21 +51971,21 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       if (words2 === void 0)
         return [
           ...[typeof r2.text === "string" ? r2.text : r2.text.join("")].map(
-            (t) => el16("span", { class: "cvh-trust-title" }, t)
+            (t) => el17("span", { class: "cvh-trust-title" }, t)
           )
         ];
       if (r2.none)
         return [
-          el16("span", { class: "cvh-trust-title" }, words2),
-          el16("span", { class: "cvh-trust-sub" }, say2("deals.trust.sub.none"))
+          el17("span", { class: "cvh-trust-title" }, words2),
+          el17("span", { class: "cvh-trust-sub" }, say2("deals.trust.sub.none"))
         ];
       const fraction = TRUST_FRACTION[r2.id];
       const partialCounter = r2.id === "countersigned" && r2.state === "passed" && countersigned > 0 && countersigned < nRows;
       if (partialCounter) {
         const noneN = counted2.filter((x) => x.second.state === "none").length;
         return [
-          el16("span", { class: "cvh-trust-title" }, words2),
-          el16(
+          el17("span", { class: "cvh-trust-title" }, words2),
+          el17(
             "span",
             { class: "cvh-trust-sub" },
             say2("trust.state.passed"),
@@ -51057,8 +52008,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         ];
       }
       return [
-        el16("span", { class: "cvh-trust-title" }, words2),
-        el16(
+        el17("span", { class: "cvh-trust-title" }, words2),
+        el17(
           "span",
           { class: "cvh-trust-sub" },
           say2(`trust.state.${r2.state}`),
@@ -51067,7 +52018,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         )
       ];
     };
-    const closing = outcome === "answered" && !failed3 && (drawRows || chain !== void 0) ? el16(
+    const closing = outcome === "answered" && !failed3 && (drawRows || chain !== void 0) ? el17(
       "p",
       {
         class: "cvh-closing",
@@ -51079,13 +52030,13 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       ),
       ...dealsMode ? [] : [" ", say2("closing.at", { at: minuteV(built) })]
     ) : null;
-    const countLine2 = countersignNone ? el16(
+    const countLine2 = countersignNone ? el17(
       "p",
       { class: "cvh-fact", "data-history": "count-fact" },
       say2("deals.checks.none")
     ) : null;
     const legendStates = ["passed", "reported", "not-checked", "failed"].filter((st) => countedRows.some((r2) => r2.state === st));
-    const legend = legendStates.length === 0 ? null : el16(
+    const legend = legendStates.length === 0 ? null : el17(
       "p",
       { class: "cvh-legend", "data-history": "legend" },
       markedList(
@@ -51093,51 +52044,51 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         " \xB7 "
       )
     );
-    const uncheckedNote = countedRows.some((r2) => r2.state === "not-checked") || hasUncheckedStamp(rowList) ? el16(
+    const uncheckedNote = countedRows.some((r2) => r2.state === "not-checked") || hasUncheckedStamp(rowList) ? el17(
       "p",
       { class: "cvh-unchecked", "data-history": "unchecked-note" },
       say2("unchecked.note")
     ) : null;
-    const trust = trustRows.length === 0 && records.length === 0 ? null : el16(
+    const trust = trustRows.length === 0 && records.length === 0 ? null : el17(
       "section",
       {
         class: "cvh-trust-block",
         "data-section": "trust",
         "data-history": "checked"
       },
-      el16(
+      el17(
         "h2",
         null,
         say2(dealsMode ? "deals.checks.heading" : "card.trust.heading")
       ),
-      (drawRows || chain !== void 0) && lockChecked ? el16(
+      (drawRows || chain !== void 0) && lockChecked ? el17(
         "p",
         null,
-        el16("strong", null, say2("seal.title")),
+        el17("strong", null, say2("seal.title")),
         " ",
         say2(isNode ? "seal.chain" : "seal.deals")
       ) : null,
       // v3 Checks card (#713 step 8b): a neutral strip says how many of the checks this page ran itself, one legend line
       // gives the marks the rows use; the pills are gone.
       // The tally is the one count above the rows, drawn as the Checks strip (#825); the fact line follows it.
-      dealsMode ? tally2 : null,
+      dealsMode ? tally3 : null,
       dealsMode ? countLine2 : null,
       dealsMode ? legend : null,
-      dealsMode ? null : pills.length > 0 ? el16("ul", { class: "cvh-pills" }, ...pills) : null,
+      dealsMode ? null : pills.length > 0 ? el17("ul", { class: "cvh-pills" }, ...pills) : null,
       // What "not checked here" means, said once for the rows below and every deal's stamps above (#601).
       dealsMode ? null : uncheckedNote,
       // A slot that covers only part of a deal's steps, or failed, is said row by row (the badge counts it whole).
       dealsMode ? coverage : null,
-      el16(
+      el17(
         "ul",
         { class: "cvh-trust-rows" },
         ...trustCounted.map(
-          (r2) => el16(
+          (r2) => el17(
             "li",
             {
               // `cvh-check` rows are the input's checks, one each, carrying its status; the badge rows are
               // read from the rows' slots and are not checks of the input.
-              class: r2.status === void 0 ? "cvh-badge-row" : "cvh-check",
+              class: (r2.status === void 0 ? "cvh-badge-row" : "cvh-check") + (dealsMode && r2.line !== void 0 && !r2.none ? " cvh-check-row" : ""),
               ...r2.status !== void 0 ? { "data-status": r2.status } : {},
               "data-trust-row": r2.id,
               ...r2.id === "signed" || r2.id === "witnessed" || r2.id === "countersigned" ? { id: checkAnchor(r2.id) } : {},
@@ -51145,7 +52096,18 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
               "data-by": r2.by,
               ...r2.none ? { "data-fact": "none" } : {}
             },
-            ...dealsMode ? dealsTrustLine(r2) : [
+            ...dealsMode ? r2.line !== void 0 && !r2.none ? (
+              // A check row opens to one line saying what it covers and what it does not (#825), a native disclosure so a
+              // static page opens it too.
+              [
+                el17(
+                  "details",
+                  null,
+                  el17("summary", null, ...dealsTrustLine(r2)),
+                  el17("p", { class: "cvh-check-line" }, r2.line)
+                )
+              ]
+            ) : dealsTrustLine(r2) : [
               ...typeof r2.text === "string" ? [r2.text] : r2.text,
               // A failed owner page still says who ran each passed check (#793).
               ...ownerNamed ? (() => {
@@ -51155,7 +52117,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
                 );
                 return ran === void 0 ? [] : [
                   " ",
-                  el16(
+                  el17(
                     "span",
                     { class: "cvh-trust-sub" },
                     say2("deals.trust.sub.verifier", ran)
@@ -51167,11 +52129,11 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         )
       ),
       // What the builder named as having run each passed check, for the page checks (V12). Markup only.
-      verifierPassed ? el16(
+      verifierPassed ? el17(
         "ul",
         { "data-checks": "named", hidden: "" },
         ...trustRows.filter((r2) => r2.state === "passed").map(
-          (r2) => el16("li", {
+          (r2) => el17("li", {
             "data-check": r2.id,
             "data-check-status": "pass",
             "data-by": r2.by
@@ -51179,7 +52141,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         )
       ) : null,
       // What this page itself ran, for the page checks (V12). Markup only: nothing a reader sees.
-      drawnWhere === "page" ? el16(
+      drawnWhere === "page" ? el17(
         "ul",
         { "data-checks": "page", hidden: "" },
         ...[
@@ -51188,9 +52150,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           ...trustRows.filter(
             (r2) => r2.status === void 0 && r2.by !== "none" && r2.state === "passed"
           ).map((r2) => r2.id)
-        ].map((id) => el16("li", { "data-check": id }))
+        ].map((id) => el17("li", { "data-check": id }))
       ) : null,
-      checks.some((c) => c.status === "pass" || c.status === "fail") ? el16(
+      checks.some((c) => c.status === "pass" || c.status === "fail") ? el17(
         "p",
         { class: "cvh-note" },
         drawnWhere === "page" ? say2("checked.where.page", {
@@ -51200,14 +52162,14 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           by: inputText("/checked/by", checkedBy)
         })
       ) : null,
-      outcome === "refused" && refusedReason !== void 0 ? el16(
+      outcome === "refused" && refusedReason !== void 0 ? el17(
         "p",
         { class: "cvh-note", "data-history": "refused-reason" },
         say2("hero.refused.reason", {
           reason: inputText("/outcome/reason", refusedReason)
         })
       ) : null,
-      directory !== void 0 ? el16(
+      directory !== void 0 ? el17(
         "p",
         { class: "cvh-note", "data-history": "directory" },
         say2("seal.directory", {
@@ -51216,18 +52178,18 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       ) : null,
       dealsMode ? closing : null,
       ...dealsMode && records.length > 0 ? [
-        el16(
+        el17(
           "details",
           { class: "cvh-records", "data-history": "records" },
-          el16(
+          el17(
             "summary",
             null,
-            el16(
+            el17(
               "span",
               { class: "cvh-trust-title" },
               dealing("layer.technical")
             ),
-            el16(
+            el17(
               "span",
               { class: "cvh-trust-sub" },
               plural2(
@@ -51277,14 +52239,14 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         (a, x) => a === void 0 || x.opened.ms > a.opened.ms ? x : a,
         void 0
       );
-      const tileOf = (k, label, value, note) => el16(
+      const tileOf = (k, label, value, note) => el17(
         "li",
         { class: "cvh-tile", "data-tile": k },
-        el16("span", { class: "cvh-tile-label" }, label),
-        el16("span", { class: "cvh-tile-n" }, value),
-        note === null ? null : el16("span", { class: "cvh-tile-note" }, note)
+        el17("span", { class: "cvh-tile-label" }, label),
+        el17("span", { class: "cvh-tile-n" }, value),
+        note === null ? null : el17("span", { class: "cvh-tile-note" }, note)
       );
-      const dealTiles = el16(
+      const dealTiles = el17(
         "ul",
         { class: "cvh-tiles", "data-history": "tiles" },
         tileOf(
@@ -51324,7 +52286,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           [at],
           tierFloorText(b.currency, b.decade + 1)
         );
-        return el16(
+        return el17(
           "span",
           {
             class: "cvh-tier",
@@ -51334,7 +52296,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         );
       };
       const moodOfDeal = (x) => x.sample || x.result === void 0 ? "" : x.result === "ruled_not_met" ? "not_as_agreed" : x.result === "open" || x.result === "not_met" ? "waiting" : x.result === "not_evaluable" ? "" : "done";
-      const dealRow = (x) => el16(
+      const dealRow = (x) => el17(
         "li",
         {
           class: "cvh-deal",
@@ -51345,16 +52307,16 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         },
         moodOfDeal(x) !== "" ? sealSvg(moodOfDeal(x), 44) : null,
         // First line: what and when on the left, the amount on the right (a sample row keeps its tag).
-        el16(
+        el17(
           "p",
           { class: "cvh-deal-meta" },
-          el16(
+          el17(
             "span",
             { class: "cvh-deal-when" },
             inputText(`${x.at}/asked`, x.asked),
             ...x.counterparty !== void 0 ? [
               " \xB7 ",
-              el16(
+              el17(
                 "span",
                 { class: "cvh-deal-with" },
                 inputText(`${x.at}/counterparty`, x.counterparty)
@@ -51364,7 +52326,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
             timeEl(x.opened),
             ...x.sample ? [
               " \xB7 ",
-              el16(
+              el17(
                 "span",
                 { class: "cvh-sample-tag" },
                 say2("deals.sample.tag")
@@ -51373,20 +52335,19 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
               " "
             ] : []
           ),
-          ...x.amount !== void 0 || x.money !== void 0 || x.band !== void 0 ? [
-            el16(
-              "span",
-              { class: "cvh-deal-amount" },
-              el16("span", { class: "cvh-sep" }, " \xB7 "),
-              x.amount !== void 0 ? rowAmount(x) : x.money !== void 0 ? inputText(`${x.at}/money`, x.money) : tierOf(x)
-            )
-          ] : []
+          // A row with no amount, money or band says so (#815 item 3), a fact about the record, not that nothing was paid.
+          el17(
+            "span",
+            { class: "cvh-deal-amount" },
+            el17("span", { class: "cvh-sep" }, " \xB7 "),
+            x.amount !== void 0 ? rowAmount(x) : x.money !== void 0 ? inputText(`${x.at}/money`, x.money) : x.band !== void 0 ? tierOf(x) : say2("row.amount.none")
+          )
         ),
         // A ruled deal leads with the caller's own words, its result small beneath; any other deal leads with its result and keeps
         // the caller's words beneath (#713 step 8, the target's order).
-        el16("p", { class: "cvh-deal-what" }, mainLine(x)),
+        el17("p", { class: "cvh-deal-what" }, mainLine(x)),
         ...(() => {
-          const side = x.otherSide !== void 0 && rows.some((y) => y.record === x.otherSide?.record) ? el16(
+          const side = x.otherSide !== void 0 && rows.some((y) => y.record === x.otherSide?.record) ? el17(
             "span",
             {
               class: "cvh-deal-side",
@@ -51396,7 +52357,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           ) : null;
           const status3 = isRuledResult(x) && x.outcome !== "" ? x.result === "ruled_not_met" ? say2("deals.tile.ruled") : resultLine(x) : x.result !== void 0 && !isRuledResult(x) ? inputText(`${x.at}/outcome`, x.outcome) : null;
           return status3 === null && side === null ? [] : [
-            el16(
+            el17(
               "p",
               { class: "cvh-deal-detail" },
               ...status3 === null ? [] : [status3],
@@ -51406,7 +52367,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           ];
         })(),
         // The last step, when it is not the opening: said in the reader's zone like every time here.
-        x.last.ms !== x.opened.ms && x.result !== "ruled_not_met" && x.result !== "ruled_for_holder" ? el16(
+        x.last.ms !== x.opened.ms && x.result !== "ruled_not_met" && x.result !== "ruled_for_holder" ? el17(
           "p",
           { class: "cvh-deal-detail" },
           say2("row.last", { at: minuteV(x.last) })
@@ -51419,11 +52380,11 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       ];
       const otherRows = rows.filter((x) => x.sample || !isRuled(x));
       const mood = !realKnown || real.length === 0 ? "" : ruledN > 0 ? "not_as_agreed" : real.some((x) => x.result === "open" || x.result === "not_met") ? "waiting" : real.some((x) => x.result === "not_evaluable") ? "" : "done";
-      dealsNext = shareHref !== void 0 ? el16(
+      dealsNext = shareHref !== void 0 ? el17(
         "section",
         { class: "cvh-share", "data-history": "share" },
-        el16("h2", null, say2("deals.next")),
-        el16(
+        el17("h2", null, say2("deals.next")),
+        el17(
           "a",
           {
             class: "cvh-share-button",
@@ -51431,19 +52392,19 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           },
           say2("deals.share.button")
         ),
-        el16("p", { class: "cvh-note" }, say2("deals.share.hint"))
+        el17("p", { class: "cvh-note" }, say2("deals.share.hint"))
       ) : null;
       dealsLayout = [
         // Who this is, small, above the card (not inside it: the v3 target has no such block; #692 keeps it).
-        site !== void 0 ? el16(
+        site !== void 0 ? el17(
           "div",
           { class: "cvh-seller", "data-history": "seller" },
-          el16(
+          el17(
             "p",
             { class: "cvh-seller-name" },
             say2("deals.seller.you", { name: nameV })
           ),
-          el16(
+          el17(
             "p",
             { class: "cvh-seller-site" },
             siteDemo === true ? say2("deals.seller.site", {
@@ -51453,18 +52414,18 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
             })
           )
         ) : null,
-        el16(
+        el17(
           "section",
           { class: "cvh-outcome", "data-history": "hero" },
-          el16(
+          el17(
             "div",
             { class: "cvh-hero" },
             mood !== "" ? sealSvg(mood, 96) : null,
-            mood !== "" ? el16("p", { class: "cvh-sr" }, say2(`deals.seal.${mood}`)) : null,
-            el16(
+            mood !== "" ? el17("p", { class: "cvh-sr" }, say2(`deals.seal.${mood}`)) : null,
+            el17(
               "div",
               { class: "cvh-hero-text" },
-              el16(
+              el17(
                 "p",
                 {
                   class: "cvh-hero-line",
@@ -51475,28 +52436,45 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
                 headline
               ),
               // The one line the design puts under the headline when sample rows exist (history-view.md:757-767).
-              samples.length > 0 ? el16(
+              samples.length > 0 ? el17(
                 "p",
                 { class: "cvh-cap", "data-history": "sample-cap" },
                 plural2("deals.cap.samples", samples.length, {}, sampleN)
               ) : null
             )
           ),
-          el16(
+          el17(
             "p",
             { class: "cvh-why", "data-history": "does-not-show" },
             say2("deals.why")
           ),
           dealTiles,
-          badges === null ? null : el16("p", { class: "cvh-backed" }, say2("deals.backed")),
-          badges
+          badges === null ? null : el17("p", { class: "cvh-backed" }, say2("deals.backed")),
+          badges,
+          badgeLegend,
+          badges !== null && tileOpens ? el17(
+            "div",
+            { class: "cvh-tile-lines", "data-history": "tile-lines" },
+            ...["signed", "witnessed", "countersigned"].map(
+              (k) => el17(
+                "p",
+                {
+                  class: "cvh-tile-line",
+                  id: tileLineId(k),
+                  "data-tile-line": k,
+                  hidden: ""
+                },
+                trustRows.find((r2) => r2.id === k)?.line ?? ""
+              )
+            )
+          ) : null
         ),
-        el16(
+        el17(
           "section",
           { class: "cvh-rows-block" },
-          el16("h2", null, say2("deals.heading")),
-          el16("p", { class: "cvh-note" }, say2("deals.sub")),
-          el16(
+          el17("h2", null, say2("deals.heading")),
+          el17("p", { class: "cvh-note" }, say2("deals.sub")),
+          el17(
             "ol",
             { class: "cvh-rows cvh-deals", "data-history": "rows" },
             ...ruledRows.map(dealRow),
@@ -51504,18 +52482,18 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           ),
           // The operator's sample deals are one chevron card that opens to them, marked and not counted (#706, #713 step 8): its
           // own two lines, the count and who made them.
-          samples.length === 0 ? null : el16(
+          samples.length === 0 ? null : el17(
             "details",
             { class: "cvh-samples", "data-history": "samples" },
-            el16(
+            el17(
               "summary",
               { class: "cvh-samples-head" },
-              el16(
+              el17(
                 "span",
                 { class: "cvh-samples-title" },
                 plural2("deals.samples.head", samples.length, {}, sampleN)
               ),
-              el16(
+              el17(
                 "span",
                 { class: "cvh-samples-sub" },
                 known(samples) ? say2("deals.samples.sub", {
@@ -51523,7 +52501,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
                 }) : say2("deals.samples.sub.bare")
               )
             ),
-            el16(
+            el17(
               "ol",
               { class: "cvh-rows cvh-deals cvh-sample-rows" },
               ...otherRows.filter((x) => x.sample).map(dealRow)
@@ -51532,7 +52510,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         )
       ];
     }
-    const tree = el16(
+    const tree = el17(
       "section",
       {
         class: "cv-history",
@@ -51544,7 +52522,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       },
       header,
       dealsMode ? null : asOfBar,
-      el16(
+      el17(
         "div",
         { class: "cvh-main cvh-wide" },
         ...dealsLayout ?? [
@@ -51552,6 +52530,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           tiles,
           callout,
           badges,
+          badgeLegend,
           rowList,
           periodBlock,
           shares
@@ -51560,7 +52539,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         dealsNext,
         // On the owner's page the closing sits inside the Checks card (v3); a page with no Checks card keeps it outside.
         dealsMode && trust !== null ? null : closing,
-        dealsMode ? el16(
+        dealsMode ? el17(
           "p",
           { class: "cvh-note", "data-history": "times" },
           say2("card.asof.newer")
@@ -51578,7 +52557,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     const doc = container.ownerDocument;
     const built = buildHistoryView(input, overlay);
     const node2 = built.ok ? historyElementToDom(built.tree, doc) : historyElementToDom(
-      el16(
+      el17(
         "p",
         { class: "cvh-refused", "data-history": "refused" },
         (BASE["refused"] ?? "").replace(
@@ -51717,7 +52696,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
 .cvh-outcome .cvh-badge-item::before{content:"";display:grid;place-items:center;width:56px;height:56px;border-radius:50%;box-sizing:border-box;border:2.5px dashed var(--cvh-line);background:var(--cv-color-surface);position:relative;z-index:1;font-size:20px;font-weight:700;line-height:1;margin-bottom:6px}
 .cvh-outcome .cvh-badge-item::after{content:"";position:absolute;top:27px;right:50%;width:100%;border-top:2px dashed var(--cvh-line);z-index:0}.cvh-outcome .cvh-badge-item:first-child::after{display:none}.cvh-outcome .cvh-badge-joined::after{border-top-style:solid;border-top-color:var(--cv-color-text)}
 .cvh-outcome .cvh-badge-item[data-state=passed]::before{content:"\\2713";border:2.5px solid var(--cv-color-positive-fg);background:var(--cv-color-positive-bg);color:var(--cv-color-positive-fg)}.cvh-outcome .cvh-badge-item[data-state=reported]::before{content:"\\25D0";border:2.5px solid var(--cv-color-text);color:var(--cv-color-text-muted)}.cvh-outcome .cvh-badge-item[data-state=failed]::before{content:"\\2717";border:2.5px solid var(--cv-color-negative-fg);background:var(--cv-color-negative-bg);color:var(--cv-color-negative-fg)}
-.cvh-stamp-name{display:block;color:inherit;text-decoration:none;font-weight:600}.cvh-stamp-name::after{content:"\\00a0\\203A";content:"\\00a0\\203A" / ""}.cvh-badge-item .cvh-stamp-name::before{content:"";position:absolute;left:50%;top:9px;width:38px;height:38px;margin-left:-19px;border-radius:50%;z-index:1;pointer-events:none;background:repeating-conic-gradient(var(--cvh-line) 0 8deg,transparent 8deg 16deg);-webkit-mask:radial-gradient(circle,transparent 0 17px,var(--cv-color-text) 17.5px 19px,transparent 19.5px);mask:radial-gradient(circle,transparent 0 17px,var(--cv-color-text) 17.5px 19px,transparent 19.5px)}.cvh-badge-item[data-state=passed] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-positive-fg) 0 8deg,transparent 8deg 16deg)}.cvh-badge-item[data-state=failed] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-negative-fg) 0 8deg,transparent 8deg 16deg)}.cvh-badge-item[data-state=reported] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-text) 0 8deg,transparent 8deg 16deg)}.cvh-stamp-state{display:block;color:var(--cvh-slate);font-size:12px}
+.cvh-stamp-name{display:block;color:inherit;text-decoration:none;font-weight:600}.cvh-stamp-name::after{content:"\\00a0\\203A";content:"\\00a0\\203A" / ""}.cvh-outcome .cvh-badge-item .cvh-stamp-name::before{content:"";position:absolute;left:50%;top:9px;width:38px;height:38px;margin-left:-19px;border-radius:50%;z-index:1;pointer-events:none;background:repeating-conic-gradient(var(--cvh-line) 0 8deg,transparent 8deg 16deg);-webkit-mask:radial-gradient(circle,transparent 0 17px,var(--cv-color-text) 17.5px 19px,transparent 19.5px);mask:radial-gradient(circle,transparent 0 17px,var(--cv-color-text) 17.5px 19px,transparent 19.5px)}.cvh-badge-item[data-state=passed] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-positive-fg) 0 8deg,transparent 8deg 16deg)}.cvh-badge-item[data-state=failed] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-negative-fg) 0 8deg,transparent 8deg 16deg)}.cvh-badge-item[data-state=reported] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-text) 0 8deg,transparent 8deg 16deg)}.cvh-stamp-state{display:block;color:var(--cvh-slate);font-size:12px}
 /* A deal row's three stamps in the v3 form (#713 step 8b): a small circle mark with the name beside it and what its check found under the name, the three on one line and wrapping where they do not fit, not the 104 px discs the Backed by row keeps. */
 .cvh-row .cvh-stamps{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 0}
 .cvh-row .cvh-stamp{display:contents}
@@ -51743,6 +52722,28 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
 .cvh-samples>summary.cvh-samples-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:baseline}.cvh-samples-title{grid-column:1;font-weight:600;color:var(--cv-color-text)}.cvh-samples-sub{grid-column:1;font-size:12px;color:var(--cvh-slate)}.cvh-samples>summary::after{grid-column:2;grid-row:1/span 2;align-self:center}
 /* The card page built on the v3 target's structure (targets-v3/kestrel-history.html; #713 step 8b): a 600 px column, the mono face for headings, numbers and labels, the header on one row, label-over-value tiles on hairlines, the Backed by row, and one Checks card. */
 .cv-history[data-layout=card]{grid-template-columns:minmax(0,600px);padding:20px 16px 64px;row-gap:12px;--cvh-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;color:var(--cv-color-text)}[data-layout=card] :is(h1,h2,h3,h4){font-family:var(--cvh-mono);font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:4px 4px 0}[data-layout=card] .cvh-top .cvh-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0;padding:0;border:0}[data-layout=card] .cvh-top .cvh-title{font-size:20px;margin:0;overflow-wrap:anywhere}.cv-history [data-ptr^="input:/holder/"]{unicode-bidi:isolate}[data-layout=card] .cvh-top .cvh-tags{margin:0;gap:4px 8px;font-size:12px}[data-layout=card] .cvh-top .cvh-tag{background:none;border:0;padding:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-top .cvh-asof{margin:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-outcome{padding:28px 24px 24px;gap:22px;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-outcome .cvh-mood-words{margin:0;font-size:15px;font-weight:600;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line{font-family:var(--cvh-mono);font-size:23px;line-height:1.25;font-weight:600;text-wrap:balance;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line[data-outcome="not met"]{color:var(--cv-color-negative-fg)}[data-layout=card] .cvh-outcome .cvh-tiles{grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--cvh-line);border-radius:8px}[data-layout=card] .cvh-outcome .cvh-tile{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;padding:12px 14px;min-height:0}[data-layout=card] .cvh-outcome .cvh-tile-n{font-family:var(--cvh-mono);font-size:17px;font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-tile-label{font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-backed{font:600 11px var(--cvh-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cvh-slate);text-align:center;margin:0}[data-layout=card] .cvh-outcome .cvh-badge-item{font-size:13.5px}[data-layout=card] .cvh-outcome .cvh-stamp-name{font-weight:500}[data-layout=card] .cvh-outcome .cvh-stamp-state{font-size:12px}[data-layout=card] .cvh-checks{padding:0;overflow:hidden;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-checks>h2{font-size:17px;margin:0;padding:20px 24px 10px}[data-layout=card] .cvh-checks>.cvh-ran{margin:0 24px 10px;border:2.5px solid var(--cv-color-accent);padding:10px 14px;font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-ran::before{content:"\\25CB\\00a0\\00a0";content:"\\25CB\\00a0\\00a0" / "";font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>.cvh-trust-block{border:0;padding:0 24px 12px}[data-layout=card] .cvh-checks>.cvh-legend{margin:0;padding:0 24px 14px;font:12px var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-unchecked{margin:0;padding:0 24px 14px;font-size:12px;line-height:1.5;color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li{grid-template-columns:16px minmax(0,1fr) auto;column-gap:12px;padding:12px 24px;border-top:1px solid var(--cv-color-neutral-bg)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li::before{font-family:var(--cvh-mono);font-weight:600}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:3;font:12px var(--cvh-mono);color:var(--cvh-slate);text-align:right}@media (max-width:480px){[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:2;text-align:left}}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{overflow-wrap:normal;word-break:normal}[data-layout=card] .cvh-checks>.cvh-trust-block,[data-layout=card] .cvh-checks>.cvh-callout{margin:0;padding:0 24px;border:0;font-size:12px;line-height:1.5;color:var(--cvh-slate);display:inline}[data-layout=card] .cvh-checks>.cvh-trust-block{display:block;border-top:1px solid var(--cvh-line);padding-top:14px}[data-layout=card] .cvh-checks>.cvh-trust-block>*,[data-layout=card] .cvh-checks>.cvh-callout>*,[data-layout=card] .cvh-checks>.cvh-callout li{display:inline;margin:0;padding:0;font-size:12px;color:var(--cvh-slate);font-weight:400}[data-layout=card] .cvh-checks>.cvh-trust-block>h2,[data-layout=card] .cvh-checks>.cvh-callout>h2{display:none}[data-layout=card] .cvh-checks>.cvh-callout{display:block;padding:14px 24px;border-top:1px solid var(--cvh-line)}[data-layout=card] .cvh-checks>.cvh-callout li::after{content:" "}[data-layout=card] .cvh-checks>.cvh-trust-block>p+p::before{content:" "}[data-layout=card] .cvh-checks>.cvh-technical{margin:0;border-top:1px solid var(--cvh-line);padding:0}[data-layout=card] .cvh-checks>.cvh-technical>summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 24px;font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer;list-style:none}[data-layout=card] .cvh-checks>.cvh-technical>summary::before{content:"\\2699";content:"\\2699" / "";width:16px;font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>summary::after{content:"\\203A";content:"\\203A" / "";margin-left:auto;font:20px var(--cvh-mono);color:var(--cv-color-text-muted)}[data-layout=card] .cvh-checks>.cvh-technical[open]>summary::after{transform:rotate(90deg)}[data-layout=card] .cvh-checks>.cvh-technical>:not(summary){padding:0 24px}[data-layout=card] .cvh-footer,[data-layout=card] [data-history=footer]{text-align:center;font-size:12px;color:var(--cvh-slate)}
+/* An owner-page check row is a disclosure (#825): the row's grid moves from the li to its summary, one chevron says it opens (#713 step 2), and the opened line sits under the title. A Backed-by tile is a button that opens its line in place (#918). */
+.cv-history .cvh-trust-rows>li.cvh-check-row{display:block;padding:0}
+.cv-history .cvh-trust-rows>li.cvh-check-row[data-state]::before{content:none}
+.cvh-check-row>details>summary{display:grid;grid-template-columns:1.25rem minmax(0,1fr) auto 1rem;column-gap:10px;align-items:baseline;padding:12px 0;list-style:none;cursor:pointer}
+.cvh-check-row>details>summary::-webkit-details-marker{display:none}
+.cvh-check-row>details>summary::before{grid-column:1;grid-row:1/span 3;font-size:14px;color:var(--cvh-slate);content:"\\25CB";content:"\\25CB" / ""}
+.cvh-check-row[data-state=passed]>details>summary::before{content:"\\2713";content:"\\2713" / "";color:var(--cv-color-positive-fg)}
+.cvh-check-row[data-state=reported]>details>summary::before{content:"\\25D0";content:"\\25D0" / "";color:var(--cv-color-text)}
+.cvh-check-row[data-state=failed]>details>summary::before{content:"\\2717";content:"\\2717" / "";color:var(--cv-color-negative-fg)}
+.cvh-check-row>details>summary::after{content:"\\203A";content:"\\203A" / "";grid-column:4;grid-row:1;color:var(--cv-color-text-muted);font-size:20px;line-height:1}
+.cvh-check-row>details[open]>summary::after{transform:rotate(90deg)}
+.cvh-check-row>details>summary>.cvh-trust-title{grid-column:2;font-weight:600}
+.cvh-check-row>details>summary>.cvh-trust-sub{grid-column:3;text-align:right;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;max-width:16rem}
+.cvh-check-row[data-state=passed]>details>summary>.cvh-trust-sub{color:var(--cvh-ok)}
+.cvh-check-row[data-state=failed]>details>summary>.cvh-trust-sub{color:var(--cvh-bad)}
+.cvh-check-line{margin:0;padding:0 0 12px calc(1.25rem + 10px);font-size:12px;line-height:1.5;color:var(--cvh-slate)}
+@media (max-width:480px){.cvh-check-row>details>summary>.cvh-trust-sub{grid-column:2;grid-row:2;text-align:left;max-width:none}}
+.cvh-badge-item:has(>.cvh-tile-button){cursor:pointer}
+.cvh-tile-button{width:100%;padding:0;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:inherit}
+.cvh-tile-line{margin:0;font-size:13px;line-height:1.5;color:var(--cvh-slate);text-align:center}
+.cvh-tile-lines{display:contents}
+.cvh-stamp-legend{margin:0;font-size:12px;color:var(--cvh-slate);text-align:center}
 @media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}
 `;
 
@@ -51778,7 +52779,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     executable: {
       carrier: "core-runtime",
       style_sha256: [
-        "8f2904254bc5232707b8fd5e0baa8330cdf82537e8a5fad68eb3370dea94a7b8"
+        "21291e1e9d42301690e43cfe27fad4357b1f1af7358ea093342a286554f27805"
       ]
     }
   });
@@ -52252,28 +53253,28 @@ details[data-hs="proof"] code{display:block;margin-top:4px;font:11px/1.4 ui-mono
       style.textContent = historySelectionStyles;
       doc.head.appendChild(style);
     }
-    const el17 = (tag, content, name) => {
+    const el18 = (tag, content, name) => {
       const node2 = doc.createElement(tag);
       if (content !== void 0) node2.textContent = content;
       if (name !== void 0) node2.dataset["hs"] = name;
       return node2;
     };
-    const page = el17("div", void 0, "page");
+    const page = el18("div", void 0, "page");
     page.dataset["historySelectionState"] = model.state;
     host.L0.setAttribute(
       "data-history-selection-module",
       HISTORY_SELECTION_MODULE_ID
     );
     if (model.state !== "pick") {
-      const refused = el17("section", void 0, "refused");
+      const refused = el18("section", void 0, "refused");
       refused.append(
-        el17(
+        el18(
           "h2",
           say(
             model.state === "unverified" ? "unverified.heading" : "refused.heading"
           )
         ),
-        el17(
+        el18(
           "p",
           say(model.state === "unverified" ? "unverified.text" : "refused.text")
         )
@@ -52284,79 +53285,79 @@ details[data-hs="proof"] code{display:block;margin-top:4px;font:11px/1.4 ui-mono
     }
     const rows = model.rows ?? [];
     const n = rows.length;
-    const header = el17("header", void 0, "header");
-    const lead = el17("div");
+    const header = el18("header", void 0, "header");
+    const lead = el18("div");
     lead.append(
-      el17("p", say("header.kind"), "kind"),
-      el17("p", say("header.by"), "by"),
-      el17("p", plural("header.line", n, { period: periodText(rows) }), "line")
+      el18("p", say("header.kind"), "kind"),
+      el18("p", say("header.by"), "by"),
+      el18("p", plural("header.line", n, { period: periodText(rows) }), "line")
     );
     if (model.recipient !== void 0)
       lead.append(
-        el17("p", say("header.for", { recipient: model.recipient.value }), "for")
+        el18("p", say("header.for", { recipient: model.recipient.value }), "for")
       );
-    header.append(lead, el17("p", say("header.shared"), "shared"));
+    header.append(lead, el18("p", say("header.shared"), "shared"));
     page.append(header);
-    const hero = el17("section", void 0, "hero");
+    const hero = el18("section", void 0, "hero");
     hero.append(
-      el17("p", String(n), "count"),
-      el17("p", plural("hero.label", n), "label"),
-      el17("p", say("hero.scope"), "scope")
+      el18("p", String(n), "count"),
+      el18("p", plural("hero.label", n), "label"),
+      el18("p", say("hero.scope"), "scope")
     );
-    const chips = el17("div", void 0, "chips");
+    const chips = el18("div", void 0, "chips");
     const recorded = rows.filter((r) => r.recorded).length;
     const failed3 = rows.filter((r) => r.failed).length;
-    chips.append(el17("span", plural("chip.steps", recorded)));
-    if (failed3 > 0) chips.append(el17("span", plural("chip.failed", failed3)));
-    chips.append(el17("span", say("chip.deliveries")));
+    chips.append(el18("span", plural("chip.steps", recorded)));
+    if (failed3 > 0) chips.append(el18("span", plural("chip.failed", failed3)));
+    chips.append(el18("span", say("chip.deliveries")));
     hero.append(chips);
     page.append(hero);
-    const deals = el17("section", void 0, "deals");
-    deals.append(el17("h3", say("panel.deals")));
-    const list2 = el17("ul", void 0, "rows");
+    const deals = el18("section", void 0, "deals");
+    deals.append(el18("h3", say("panel.deals")));
+    const list2 = el18("ul", void 0, "rows");
     for (const r of rows) {
-      const li = el17("li", void 0, "row");
+      const li = el18("li", void 0, "row");
       const day = r.at === void 0 ? say("row.date.unknown") : say("row.date", {
         date: `${parts(r.at.value).month} ${parts(r.at.value).day}`
       });
       li.append(
-        el17("b", day, "date"),
+        el18("b", day, "date"),
         doc.createTextNode(" \xB7 "),
-        el17(
+        el18(
           "span",
           r.recorded ? r.failed ? say("row.failed") : say("row.steps") : "",
           "steps"
         )
       );
-      if (r.later) li.append(el17("span", ` \xB7 ${say("row.later")}`, "later"));
-      const proof = el17("details", void 0, "proof");
+      if (r.later) li.append(el18("span", ` \xB7 ${say("row.later")}`, "later"));
+      const proof = el18("details", void 0, "proof");
       proof.append(
-        el17("summary", say("proof.chip")),
-        el17("code", say("proof.line", { id: r.deal_digest.value.slice(0, 12) }))
+        el18("summary", say("proof.chip")),
+        el18("code", say("proof.line", { id: r.deal_digest.value.slice(0, 12) }))
       );
       li.append(proof);
       list2.append(li);
     }
     deals.append(list2);
     page.append(deals);
-    const callout = el17("section", void 0, "callout");
+    const callout = el18("section", void 0, "callout");
     callout.append(
-      el17("h3", say("callout.heading")),
-      el17("p", plural("callout.pick", n)),
-      el17("p", say("callout.steps")),
-      el17("p", say("callout.withheld")),
-      el17("p", say("callout.rating"))
+      el18("h3", say("callout.heading")),
+      el18("p", plural("callout.pick", n)),
+      el18("p", say("callout.steps")),
+      el18("p", say("callout.withheld")),
+      el18("p", say("callout.rating"))
     );
     page.append(callout);
-    const seal = el17("section", void 0, "seal");
-    const stamp = el17("div", void 0, "stamp");
-    stamp.append(el17("span", say("seal.stamp")));
-    const words = el17("div", void 0, "sealWords");
+    const seal = el18("section", void 0, "seal");
+    const stamp = el18("div", void 0, "stamp");
+    stamp.append(el18("span", say("seal.stamp")));
+    const words = el18("div", void 0, "sealWords");
     words.append(
-      el17("h3", say("seal.heading")),
-      el17("p", say("seal.gloss"), "gloss"),
-      el17("p", plural("seal.text", n)),
-      el17("p", say("seal.sub"), "note")
+      el18("h3", say("seal.heading")),
+      el18("p", say("seal.gloss"), "gloss"),
+      el18("p", plural("seal.text", n)),
+      el18("p", say("seal.sub"), "note")
     );
     seal.append(stamp, words);
     page.append(seal);
