@@ -493,8 +493,11 @@ def test_the_main_viewer_draws_the_countersign_the_history_row_says(tmp_path, st
                 listing=listing, sealed={deal(n, role="bought")["deal"]: {"msat": 100000} for n in (1, 2)},
                 v5={"site": None, "disputes": {"open": 0, "decided": 0}})
     text = _drawn_text(rows, tmp_path)
-    line = text[text.index("Another key also signed"):]
-    assert count in line.split("Each deal's own report")[0] and "0 of 2" not in line.split("Each deal's own report")[0]
+    # Every place the page states the countersign says this count. Other "0 of 2" fractions on the page are not the
+    # countersign: since capsule-viewer #1050 the Backed-by tiles and Checks rows open in place and state the witness
+    # stamps' own fraction ("Witnessed: 0 of 2 rows carry the witness's time stamp."), which this book has none of.
+    said = re.findall(r"Another key also signed (\d+ of \d+) deals", text)
+    assert said and set(said) == {count}
     assert "or more" not in text and "100,000 msat" in text  # the owner's own page says the deal's own price (#674)
 
 

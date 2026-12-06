@@ -140,6 +140,18 @@ start, and `run_case_set.py` keeps it and names it in `run.json`
 (`page_kept_from_earlier_run`; the page this run built is `page_of_this_run`, null
 when it built none).
 
+A report over case books for a pack with a customer id (tau2) is built for the person's own use with
+`--subject-tier operator --subject-salt-file SALT`. When the person will hand the page to someone else (the person
+hands it over; you never do), build it with `--subject-tier shared --subject-salt-file SALT --subject-share-id ID`.
+SALT is the subject salt: at least 16 random bytes in a file kept outside the repository. Never print it, read it
+aloud or hand it over. ID is a new id for each share (`python3 -c 'import secrets; print(secrets.token_hex(16))'`);
+never reuse one. `run_case_set.py` and `report.sh` take the same flags. A shared build refuses `--payloads selected`,
+`--attach-input-originals` and `--cases person=ID`, and a profile without case books. Hand over only the page it built
+(`run.json` and the logs are yours). A handle is pseudonymous: it names a contact within one share, not outside it.
+A fresh share id gives a contact a different handle in each share, so a handle alone joins nothing across shares.
+Copies of one report stay linkable through their shared records, so someone holding two copies of the same report can
+match a contact across them.
+
 A pack that declares a calendar view (the airline support and EU AI Act packs, whose
 views `scripts/chart_views.py` lists) is reported only through one of these two
 commands, never by steps 2 to 4 by hand: its Result is sealed over the calendar's

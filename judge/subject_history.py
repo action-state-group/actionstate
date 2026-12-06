@@ -194,6 +194,31 @@ def build_subject_history(pack_id, tier, conversations, facts=None, salt=None, k
     return {"subject_history": {"conversations": out, "handle_scope": scope}}
 
 
+def read_subject_args(tier, salt_file, share_id):
+    """The salt bytes for a build that carries subject history, checked before anything is judged or sealed.
+    `tier` None means the build adds none (then neither other argument may be given). The `shared` tier
+    needs a salt and a share id; the `operator` tier needs a salt and takes no share id. Raises RollupError;
+    the message never holds the salt's bytes."""
+    if tier is None:
+        if salt_file is not None or share_id is not None:
+            raise RollupError("--subject-salt-file and --subject-share-id go with --subject-tier")
+        return None
+    if tier not in TIERS:
+        raise RollupError(f"subject tier must be one of {TIERS}, got {tier!r}")
+    if salt_file is None:
+        raise RollupError(f"--subject-tier {tier} needs --subject-salt-file")
+    try:
+        salt = open(salt_file, "rb").read()
+    except OSError as e:
+        raise RollupError(f"--subject-salt-file: {e.strerror or type(e).__name__}") from e
+    _check_salt(salt)
+    if tier == "shared":
+        share_key(salt, share_id)
+    elif share_id is not None:
+        raise RollupError("--subject-share-id goes with --subject-tier shared, and only with it")
+    return salt
+
+
 def extension_name(pack_id):
     return f"x-{pack_id}"
 
@@ -218,3 +243,27 @@ def merge_subject_history(members):
     if "handle_scope" in scope:
         out["handle_scope"] = scope["handle_scope"]
     return {"subject_history": out}
+
+
+def main(argv):
+    """`subject_history.py check --tier T --salt-file F --share-id ID`: exit 0 when a build may carry subject
+    history on those arguments, else 2 with the reason on stderr (scripts/report.sh asks before any judge runs)."""
+    import argparse
+    import sys
+    ap = argparse.ArgumentParser(prog="subject_history.py check")
+    ap.add_argument("check")
+    ap.add_argument("--tier", default=None)
+    ap.add_argument("--salt-file", default=None)
+    ap.add_argument("--share-id", default=None)
+    a = ap.parse_args(argv)
+    try:
+        read_subject_args(a.tier, a.salt_file, a.share_id)
+    except RollupError as e:
+        print(f"subject history: {e}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(main(sys.argv[1:]))

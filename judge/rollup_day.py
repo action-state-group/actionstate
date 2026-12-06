@@ -650,6 +650,8 @@ def main(argv):
         ap.error("--day-spans goes with --day-record")
     if args.subject_tier and not args.subject_salt_file:
         ap.error(f"--subject-tier {args.subject_tier} needs --subject-salt-file")
+    if args.subject_salt_file and not args.subject_tier:
+        ap.error("--subject-salt-file goes with --subject-tier")
     if (args.subject_tier == "shared") != (args.subject_share_id is not None):
         ap.error("--subject-share-id goes with --subject-tier shared, and only with it")
     # An explicit blank id (an unset shell variable, say) is a caller error,
@@ -722,11 +724,9 @@ def main(argv):
     # the per-case documents above. Built from the same sealed reports and tiers.
     try:
         subject_facts = json.loads(args.subject_facts.read_text()) if args.subject_facts else None
-        subject_salt = args.subject_salt_file.read_bytes() if args.subject_salt_file else None
-        if args.subject_tier:
-            subject_history.salt_id(subject_salt)
-        if args.subject_tier == "shared":
-            subject_history.share_key(subject_salt, args.subject_share_id)
+        # read_subject_args words a failure without the salt file's path (#950).
+        subject_salt = (subject_history.read_subject_args(args.subject_tier, args.subject_salt_file, args.subject_share_id)
+                        if args.subject_tier else None)
     except (OSError, ValueError, RollupError) as e:
         ap.error(f"--subject-*: {e}")
     try:

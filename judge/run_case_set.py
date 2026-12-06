@@ -84,6 +84,7 @@ import published_contracts  # noqa: E402
 import calibration_claims  # noqa: E402
 import human_rating  # noqa: E402
 import report_spec  # noqa: E402
+import subject_history  # noqa: E402
 from calibration_summary import URN as CALIBRATION_URN  # noqa: E402
 from capsulectl_calls import (EvidenceUnavailable, case_id_of, list_capsules, parse_rfc3339, payload,  # noqa: E402
                               provenance_mode_of, run, seal_request)
@@ -381,6 +382,33 @@ def collect(ctl, args, spec, work):
     final = seal_set(ctl, args.profile, args.cases, args.payloads, args.period)
     records = {cid: next(e["record"] for e in final["cases"] if e["case"] == book) for cid, book in book_case_of.items()}
     return final, records, all_bodies, pin, pin_input, days, sealed, conversations
+
+
+def add_subject_history(document, spec, args, conversations):
+    """The pack's `x-<pack>` subject_history member (scripts/subject_history.py) for the cases the Result
+    states, with the handle key of the tier the build was given: the operator's own copy keys it per pack, a
+    copy for someone else per share (evidencebook-skills#950).
+    main() reads the salt from --subject-salt-file (subject_history.read_subject_args); nothing written holds its
+    bytes. Case ids stay as they are (Sherlock2, #950:
+    copies of one report are linkable through their shared records; the handle never carries across shares)."""
+    if args.subject_tier is None:
+        return document
+    cited = sorted({c["id"].split(CASE_SEPARATOR)[0] for c in document["claims"]})
+    messages = {}
+    for case in cited:
+        body = conversations[case][2]
+        found = ((body or {}).get("agent_interaction") or {}).get("messages")
+        if not isinstance(found, list):
+            raise EvidenceUnavailable(f"case {case!r}: its conversation carries no agent_interaction.messages, so "
+                                      "its subject-history entry cannot be built")
+        messages[case] = found
+    pack_id = resolve_contract_ref(spec).rpartition("@")[0]
+    member = subject_history.build_subject_history(
+        pack_id, args.subject_tier, messages, None, args.subject_salt, known_cases=set(conversations),
+        share_id=args.subject_share_id)
+    document = copy.deepcopy(document)
+    document.setdefault(subject_history.extension_name(pack_id), {}).update(member)
+    return document
 
 
 def build_document(spec, args, final, records, bodies, pin, pin_input):
@@ -909,7 +937,32 @@ def main(argv):
     ap.add_argument("--period-label", default=None,
                     help="what the title says the Result covers; default: the --from/--to period, else the selection "
                          "(all cases on the shelf, or one person's cases)")
+    ap.add_argument("--subject-tier", choices=subject_history.TIERS, default=None,
+                    help="add the pack's subject-history member (scripts/subject_history.py): 'operator' for your own "
+                         "copy, 'shared' for a copy handed to someone else (handles salted per share, so a contact's "
+                         "handle never carries from one share to another). Judged packs only. Off by default")
+    ap.add_argument("--subject-salt-file", type=pathlib.Path, default=None,
+                    help="the producer's salt (at least 16 random bytes), kept outside this repository and never "
+                         "written to any output; required with --subject-tier")
+    ap.add_argument("--subject-share-id", default=None,
+                    help="with --subject-tier shared, required: an id picked fresh for each share")
     args = ap.parse_args(argv)
+    # Checked before anything is judged, sealed or written: a shared build with no salt or share id, or one
+    # that would put a raw customer id in the copy, delivers nothing (evidencebook-skills#950).
+    try:
+        args.subject_salt = subject_history.read_subject_args(args.subject_tier, args.subject_salt_file,
+                                                              args.subject_share_id)
+    except RollupError as e:
+        ap.error(str(e))
+    if args.subject_tier and args.spec.suffix in (".yaml", ".yml"):
+        ap.error("--subject-tier applies to a judged pack: a report spec's Result has one claim per question, "
+                 "not one row per conversation, so there is nothing to group by contact")
+    if args.subject_tier == "shared":
+        if args.payloads != "none":
+            ap.error("--subject-tier shared needs --payloads none: a conversation's text carries the customer's "
+                     "own id")
+        if args.cases != "all":
+            ap.error("--subject-tier shared needs --cases all: a person's id would be written into run.json")
     if bool(args.period_from) != bool(args.period_to):
         ap.error("--from and --to are given together")
     args.period = (args.period_from, args.period_to) if args.period_from else None
@@ -952,6 +1005,9 @@ def main(argv):
             final, records, bodies, pin, pin_input, days, sealed, conversations = collect(args.capsulectl, args, spec, work)
         log.update(case_set=final["set"], cases=len(records), judge_pin_digest=pin, reports_new=sealed)
         document, skipped, report_of = build_document(spec, args, final, records, bodies, pin, pin_input)
+        document = add_subject_history(document, spec, args, conversations)
+        if args.subject_tier:
+            log["subject_tier"] = args.subject_tier  # never the salt, its path or the share id
         log["cases_skipped"] = skipped
         # #847: what the report states about its suite, the companion report and the human re-grades, as `x-`
         # members of the signed Result. The case claims are taken before the calibration claims are added: the
