@@ -1204,6 +1204,8 @@ it("a pack word of one GUARDED_CATEGORY must not read like a word of a different
     ["lines", "lines.line.added"],
     ["groups", "groups.verdict.not_applicable"],
     ["groups", "groups.session.none"],
+    // the EU card's pill for a session whose only applicable tests are informational
+    ["groups", "groups.session.informational"],
   ] as const;
   for (const [grouping, key] of MORE_KEYS)
     expect(
@@ -2090,6 +2092,30 @@ it("the none-counted words cannot read as resolved, as no rule applied, or be re
   ])
     expect(LOCKED_ENTRIES.has(key), key).toBe(true);
   expect(LOCKED_ENTRIES.has("groups.headline.none-counted")).toBe(true);
+});
+
+it("the EU session pill for an informational-only session cannot read as ok, as no requirement applied, or as an exception (#1059)", () => {
+  const base = DEFAULT_PACKS.groups.entries;
+  expect(base["groups.session.informational"]).toBe(
+    "only informational requirements applied",
+  );
+  for (const sibling of [
+    "groups.session.ok",
+    "groups.session.none",
+    "groups.session.undecided",
+    "groups.session.unverified",
+  ])
+    expect(
+      wordingProblems(
+        {
+          id: "test/pill@1",
+          locale: "en",
+          entries: { "groups.session.informational": base[sibling]! },
+        },
+        DEFAULT_PACKS.groups,
+      ).join("\n"),
+      `the pill worded as ${sibling}`,
+    ).not.toBe("");
 });
 
 it("every default pack says Informational the same way, and each card's chip draws it", () => {

@@ -442,12 +442,13 @@ const DISTINCT: readonly (readonly (string | readonly string[])[])[] = [
     "groups.row.later",
     ["groups.row.ok", "groups.row.ok.all-decided"],
   ],
-  // A session's pill inside a test's drill-down (EU card).
+  // A session's pill on its EU card.
   [
     "groups.session.ok",
     "groups.session.undecided",
     "groups.session.unverified",
     "groups.session.none",
+    "groups.session.informational",
   ],
   // A conversation's "why" line (Outcomes card): the same {names} signature
   // on all three, so a pack could otherwise swap a missed conversation's
@@ -594,6 +595,7 @@ const GUARDED_CATEGORY: Readonly<Record<string, GuardedCategory>> = {
   "lines.line.none-counted": "informational-only",
   "lines.tile.none-counted": "informational-only",
   "groups.session.none": "not-applicable",
+  "groups.session.informational": "informational-only",
   // Judged out of scope (Result v0 section 4.2): it did not arise. Its own
   // count, never met, so it reads with did-not-apply, never with clean.
   "lines.verdict.out_of_scope": "not-applicable",
@@ -1606,7 +1608,7 @@ export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
   lines: "c37a5e8b519af18424cae15f51e032eacc98e1eef6ce77c203a1bf29d29c388b",
-  groups: "9bc9f50aa4b009d041154b0a76e72c3ebee6cc1d476bccdfd25a7c6e022ea345",
+  groups: "de1c45ca62a60ed629eafab0afc0288a58477d1598ebd0379153ef46a0a0b0c4",
   generic: "c2e4634d1b374e72cabaebc4ad2e632bd7c182b4f0ebff3e2ae7335236cfaa80",
 });
 

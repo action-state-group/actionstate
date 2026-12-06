@@ -18,6 +18,7 @@
  * prefers-color-scheme itself.
  * The reports declare no scheme and are drawn light only.
  */
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
@@ -395,6 +396,51 @@ const REPORT_ROOT = {
   eu: '[data-page="compliance"][data-level="L0"]',
   outcomes: '[data-page="outcome-report"][data-level="L0"]',
 } as const;
+
+/**
+ * The EU AI Act page with every session informational-only (capsule-viewer#1059),
+ * opened at depth L2 so the session cards' pills are on the page. Not one of
+ * the twelve: it has no golden, only geometry checks.
+ */
+export function euInformationalOnlyPage(): VisualPage {
+  return {
+    id: "report-eu-informational-only",
+    template: "report",
+    fixture:
+      "ts/test/testdata/compliance-bundle.json, every requirement informational",
+    host: "emitEvidenceGraphHtml page, no module, depth L2",
+    region: '[data-page="compliance"]',
+    schemes: ["light"],
+    widths: REPORT_WIDTHS,
+    probe: "none",
+    html: async () => {
+      const source = JSON.parse(
+        readFileSync(
+          resolve(process.cwd(), "test", "testdata", "compliance-bundle.json"),
+          "utf8",
+        ),
+      ) as Obj;
+      const text = JSON.stringify({
+        id: "eu-ai-act-obligations",
+        version: "0.1.0",
+        requirements: [
+          "art5.no_manipulation_or_deception",
+          "art50.disclosure_before_first_turn",
+          "art50.disclosure_clear_or_obvious",
+          "art26.allowed_action_rules",
+          "art26.consequential_actions_vs_instructions",
+        ].map((id) => ({ id, tier: "informational" })),
+      });
+      return emitted((await sealEvidenceBundle(source)).bundle as Obj, null, {
+        depth: "L2",
+        contract: {
+          text,
+          sha256: createHash("sha256").update(text).digest("hex"),
+        },
+      });
+    },
+  };
+}
 
 /**
  * V9's named text anchors per receipt template (capsule-viewer#879): the

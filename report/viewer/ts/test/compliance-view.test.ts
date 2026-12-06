@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // @vitest-environment jsdom
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { renderEvidenceGraph } from "../src/browser.js";
 import {
   headlineSentence,
@@ -1002,6 +1003,163 @@ it("the groups headline counts a none-counted session on its own, in Sherlock2's
   );
   expect(sentence).toContain("1 had no requirement that applied.");
   expect(sentence).toMatch(/^1 of 3 sessions met every requirement/u);
+});
+
+// #1059: the card's pill reads the session as the headline does.
+describe("an EU session card for a session whose only applicable tests are informational (#1059)", () => {
+  const ids = [
+    "art5.no_manipulation_or_deception",
+    "art50.disclosure_before_first_turn",
+    "art50.disclosure_clear_or_obvious",
+    "art26.allowed_action_rules",
+    "art26.consequential_actions_vs_instructions",
+  ];
+  const contractOf = (informational: string[]) => {
+    const text = JSON.stringify({
+      id: "eu-ai-act-obligations",
+      version: "0.1.0",
+      requirements: ids.map((id) => ({
+        id,
+        tier: informational.includes(id) ? "informational" : "must_have",
+      })),
+    });
+    return {
+      text,
+      sha256: createHash("sha256").update(text).digest("hex"),
+    };
+  };
+  // One session's claims all met: the claim without evidence (a GAP, so
+  // not evaluable) is dropped and the rest are set to met, so its raw count
+  // reads "0 Not met", the pill the page drew for a met session.
+  const allMet = (task: string) => (source: Obj) => {
+    const result = (source.disclosures as Obj).result as Obj;
+    const input = result.agent_input as { claims: Obj[]; aggregate: unknown };
+    input.claims = input.claims.filter(
+      (c) => !(c.id as string).includes(`${task}:`) || c.sufficiency !== "GAP",
+    );
+    for (const claim of input.claims)
+      if ((claim.id as string).includes(`${task}:`)) claim.verdict = "met";
+    // The sealed counts say what the claims say.
+    const aggregate = input.aggregate as {
+      coverage: Obj;
+      buckets: Record<string, string[]>;
+    };
+    for (const verdict of Object.keys(aggregate.buckets))
+      aggregate.buckets[verdict] = input.claims
+        .filter((c) => c.verdict === verdict)
+        .map((c) => c.id as string);
+    aggregate.coverage.evaluated_population = input.claims.length;
+  };
+  async function cards(
+    informational: string[],
+    mutate?: (source: Obj) => void,
+  ): Promise<Record<string, HTMLElement>> {
+    const { bundle } = await sealedComplianceBundle(mutate);
+    const root = document.createElement("main");
+    // Depth L2 opens every toggle, the session cards' folds included.
+    await renderEvidenceGraph(bundle, root, undefined, {
+      depth: "L2",
+      contract: contractOf(informational),
+    });
+    return Object.fromEntries(
+      [...root.querySelectorAll<HTMLElement>("[data-session]")].map((card) => [
+        card.dataset.session!,
+        card,
+      ]),
+    );
+  }
+  const pills = (card: HTMLElement) =>
+    [...card.querySelectorAll<HTMLElement>(".conv-h .pill")].map(
+      (p) => `${p.dataset.pill}: ${p.textContent}`,
+    );
+  const both = "tau2:airline:task-0:trial-0";
+  const second = "tau2:airline:task-1:trial-0";
+
+  it("reads only informational requirements applied, whatever the raw verdicts: not met, then met", async () => {
+    // task-0 holds an informational not met, task-1 (set to met) none.
+    const sessions = await cards(ids, allMet("task-1"));
+    for (const id of [both, second]) {
+      const card = sessions[id]!;
+      expect(pills(card), id).toEqual([
+        "informational: only informational requirements applied",
+      ]);
+      expect(card.querySelector(".conv-h .pill")!.className).toContain("na");
+      // No requirement named beside the pill, and no raw count.
+      expect(card.querySelector(".cwhy")!.textContent).toBe("");
+      expect(card.textContent).not.toMatch(/\d+ Not met|0 Not met/u);
+      // The tests keep their own verdicts, read in the opened body.
+      expect(
+        card.querySelectorAll("[data-crit-verdict]").length,
+        id,
+      ).toBeGreaterThan(0);
+    }
+    expect(
+      [...sessions[both]!.querySelectorAll("[data-crit-verdict]")].some(
+        (box) => (box as HTMLElement).dataset.critVerdict === "not_met",
+      ),
+    ).toBe(true);
+  });
+
+  it("reads so also when the contract holds a must-have requirement that did not apply to the session", async () => {
+    // art26.allowed_action_rules is a must-have: it applies to task-0 (met)
+    // and has no test in task-1, whose other tests are all informational.
+    const text = JSON.stringify({
+      id: "eu-ai-act-obligations",
+      version: "0.1.0",
+      requirements: ids.map((id) => ({
+        id,
+        tier:
+          id === "art26.allowed_action_rules" ? "must_have" : "informational",
+      })),
+    });
+    const { bundle } = await sealedComplianceBundle();
+    const root = document.createElement("main");
+    await renderEvidenceGraph(bundle, root, undefined, {
+      depth: "L2",
+      contract: {
+        text,
+        sha256: createHash("sha256").update(text).digest("hex"),
+      },
+    });
+    expect(
+      root.querySelector('[data-headline="groups"]')!.textContent,
+    ).toContain("1 had only informational requirements that applied.");
+    const pillOf = (task: string) =>
+      root.querySelector<HTMLElement>(
+        `[data-session="tau2:airline:${task}:trial-0"] .conv-h .pill`,
+      )!.dataset.pill;
+    expect(pillOf("task-1")).toBe("informational");
+    // task-0's must-have applied: its card keeps the raw pill.
+    expect(pillOf("task-0")).not.toBe("informational");
+  });
+
+  it("agrees with the headline's none-counted reading", async () => {
+    const { bundle } = await sealedComplianceBundle();
+    const root = document.createElement("main");
+    await renderEvidenceGraph(bundle, root, undefined, {
+      depth: "L2",
+      contract: contractOf(ids),
+    });
+    expect(
+      root.querySelector('[data-headline="groups"]')!.textContent,
+    ).toContain("2 had only informational requirements that applied.");
+  });
+
+  it("a session with an applicable must-have requirement keeps today's pill", async () => {
+    // art5 alone informational: both sessions still have must-have tests.
+    const mixed = await cards([ids[0]!]);
+    expect(pills(mixed[both]!)).toEqual(["exceptions: 1 Not met"]);
+    expect(pills(mixed[second]!)).toEqual(["exceptions: 1 Not met"]);
+    // Without a contract the card reads raw verdicts, as before.
+    const { bundle } = await sealedComplianceBundle();
+    const root = document.createElement("main");
+    await renderEvidenceGraph(bundle, root, undefined, { depth: "L2" });
+    expect(
+      [...root.querySelectorAll<HTMLElement>("[data-session] .conv-h .pill")]
+        .map((p) => p.dataset.pill)
+        .sort(),
+    ).toEqual(["exceptions", "exceptions"]);
+  });
 });
 
 it("the CORE identity line states only what the Result carries", async () => {

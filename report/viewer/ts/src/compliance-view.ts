@@ -1539,6 +1539,7 @@ function renderSession(
   model: ComplianceModel,
   presentation: CompliancePresentation,
   w: Words,
+  tierOf: TierOf | undefined,
 ): HTMLElement {
   const names = testNames(model, w);
   const exceptions = session.tests.filter(isException);
@@ -1555,48 +1556,59 @@ function renderSession(
   item.dataset.case = session.conversationId;
   const head = el("div", "conv-h");
   head.append(el("span", "cid", parts.label));
+  // The card reads the session as the headline does (`sessionStatus`): a
+  // session whose only applicable tests are informational is neither an
+  // exception nor ok, and names no test beside the pill (#1059).
+  const informationalOnly = sessionStatus(session, tierOf) === "none-counted";
   head.append(
-    exceptions.length > 0
+    informationalOnly
       ? wordPill(
-          {
-            word: count(
-              w,
-              "exception",
-              exceptions.length,
-              modelDerived(
-                w,
-                "sessionexceptions",
-                [[session]],
-                fmt(exceptions.length),
-              ),
-            ),
-            tone: "bad",
-          },
-          "exceptions",
+          { word: w.t("groups.session.informational"), tone: "na" },
+          "informational",
         )
-      : unverified.length > 0
+      : exceptions.length > 0
         ? wordPill(
-            { word: w.t("groups.session.unverified"), tone: "ne" },
-            "unverified",
-          )
-        : undecided.length > 0
-          ? wordPill(
-              { word: w.t("groups.session.undecided"), tone: "ne" },
-              "undecided",
-            )
-          : session.tests.some((t) => t.verdict === "met")
-            ? wordPill({ word: w.t("groups.session.ok"), tone: "ok" }, "ok")
-            : wordPill(
-                { word: w.t("groups.session.none"), tone: "na" },
-                "none",
+            {
+              word: count(
+                w,
+                "exception",
+                exceptions.length,
+                modelDerived(
+                  w,
+                  "sessionexceptions",
+                  [[session]],
+                  fmt(exceptions.length),
+                ),
               ),
+              tone: "bad",
+            },
+            "exceptions",
+          )
+        : unverified.length > 0
+          ? wordPill(
+              { word: w.t("groups.session.unverified"), tone: "ne" },
+              "unverified",
+            )
+          : undecided.length > 0
+            ? wordPill(
+                { word: w.t("groups.session.undecided"), tone: "ne" },
+                "undecided",
+              )
+            : session.tests.some((t) => t.verdict === "met")
+              ? wordPill({ word: w.t("groups.session.ok"), tone: "ok" }, "ok")
+              : wordPill(
+                  { word: w.t("groups.session.none"), tone: "na" },
+                  "none",
+                ),
   );
   const why = el("span", "cwhy");
-  (exceptions.length > 0
-    ? exceptions
-    : unverified.length > 0
-      ? unverified
-      : undecided
+  (informationalOnly
+    ? []
+    : exceptions.length > 0
+      ? exceptions
+      : unverified.length > 0
+        ? unverified
+        : undecided
   ).forEach((t, i) => {
     if (i > 0) why.append(", ");
     why.append(names(t.criterionId, "span", ""));
@@ -3372,7 +3384,7 @@ export async function drawGroups(
   if (caseSet) levels.L2.append(renderLegend(w));
   // The page's last text (#593): after the core's section and the detail.
   levels.L2.append(renderClosingLine(checks, w, trust));
-  return groupsViewSource(model, presentation, w);
+  return groupsViewSource(model, presentation, w, tierOf);
 }
 
 /**
@@ -3384,6 +3396,7 @@ function groupsViewSource(
   model: ComplianceModel,
   presentation: CompliancePresentation,
   w: Words,
+  tierOf: TierOf | undefined,
 ): ViewSource {
   const names = testNames(model, w);
   const requirements = new Map<string, ViewRequirement>();
@@ -3424,7 +3437,7 @@ function groupsViewSource(
     cases: model.sessions.map((session) => ({
       id: session.conversationId,
       name: stripMarks(caseParts(session.conversationId, w).label),
-      card: () => renderSession(session, model, presentation, w),
+      card: () => renderSession(session, model, presentation, w, tierOf),
     })),
   };
 }

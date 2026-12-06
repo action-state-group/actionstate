@@ -55,6 +55,7 @@ import {
   LIGHT_DARK_HOST,
   RECEIPT_ANCHORS,
   SCHEME_ONLY_HOST,
+  euInformationalOnlyPage,
   visualPages,
   WIDTHS,
   type Scheme,
@@ -1161,6 +1162,47 @@ describe.skipIf(executablePath === undefined)(
             await tab.context().close();
           }
         }, 120000);
+
+    // capsule-viewer#1059: the longer pill of an informational-only EU
+    // session ("only informational requirements applied") wraps in its own
+    // cell; it never squeezes the session's name into a column of words.
+    for (const width of [393, 1280] as const)
+      it(`report-eu-informational-only at ${width} px: the session label stays on one line beside its pill (#1059)`, async () => {
+        const tab = await open(euInformationalOnlyPage(), width, "light");
+        try {
+          const heads = await tab.evaluate(() =>
+            [...document.querySelectorAll<HTMLElement>("[data-session]")].map(
+              (card) => {
+                const cid = card.querySelector<HTMLElement>(".conv-h .cid")!;
+                const pill = card.querySelector<HTMLElement>(".conv-h .pill")!;
+                const box = cid.getBoundingClientRect();
+                const edge = pill.getBoundingClientRect();
+                return {
+                  label: cid.textContent,
+                  pill: pill.textContent,
+                  labelHeight: box.height,
+                  lineHeight: parseFloat(getComputedStyle(cid).fontSize) * 1.8,
+                  pillRight: edge.right,
+                  innerWidth: window.innerWidth,
+                  pillVisible: edge.width > 0 && edge.height > 0,
+                };
+              },
+            ),
+          );
+          expect(heads.length).toBeGreaterThan(0);
+          for (const h of heads) {
+            expect(h.pill).toBe("only informational requirements applied");
+            expect(h.pillVisible, h.label ?? "").toBe(true);
+            // One line: a wrapped label is two or more lines tall.
+            expect(h.labelHeight, h.label ?? "").toBeLessThanOrEqual(
+              h.lineHeight,
+            );
+            expect(h.pillRight).toBeLessThanOrEqual(h.innerWidth);
+          }
+        } finally {
+          await tab.context().close();
+        }
+      }, 120000);
 
     // capsule-viewer#942 (Ethan: "calendar 怎么有两个，而且每天的都不能
     // click"): the quickstart airline week draws one calendar, the
