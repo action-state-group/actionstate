@@ -15,11 +15,14 @@
 # Needs Go (it builds tests/aacverify, the neutral AAC bundle verifier). No model runs anywhere: the judge is
 # tests/stub_judge.py and the rater tests/stub_rater.py, both deterministic stand-ins that say so.
 #
-# What a fresh store cannot show, and where it is shown instead:
-# - capsulectl stamps every record with the wall clock (it refuses SOURCE_DATE_EPOCH on a case shelf), so the
-#   tickets' books are made today, and the Close for their (ended) replay day covers none of their records: the
-#   window is empty, which is the day rule's own consequence. Which later Close covers them is shown with a
-#   clock the test sets, in tests/test_cron_day_rule.py.
+# The days these tests replay onto are past days, and the Close for each covers the tickets' own records: the
+# backfill (`book backfill run --case-books --place-at-stated-time`, an opt-in) commits a case's records (root, import
+# record, conversation Capsule) at the case's stated day, each
+# record saying so itself (`placement`: a self-attested time and the time the book really committed it), and
+# `book case publish --backfilled` places the conversation the same way (evidencebook#1325, evidencebook-skills#794).
+# The judge's reports are committed on the day the run happens, so they are in the Close for that day, not for the
+# ticket's. The daily run states how many records of each window are a backfill's (`window_backfilled`).
+# tests/test_cron_day_rule.py shows the other case, an ordinary late import, with a clock the test sets.
 #
 # The profile's own book is one book with no window (`book window init --period none`, then `store init`, #842),
 # so any ended week closes. The week this test uses is the newest ended ISO week that spans two months: the
@@ -127,9 +130,14 @@ daily "$day" | tee "$work/daily.json"
 [[ $(jq '.reports | length' "$work/daily.json") -eq "$CASES" ]] || fail "not one report per case"
 [[ $(jq '.reports_new' "$work/daily.json") -eq "$CASES" ]] || fail "the run did not judge every case itself"
 [[ $(jq '.closes | length' "$work/daily.json") -eq "$CASES" ]] || fail "not one Close per case book of $day"
-jq -e 'all(.closes[]; .already_closed == false and .unilateral and .window[0] > .window[1])' "$work/daily.json" >/dev/null \
-  || fail "a Close for $day was already sealed, or its window holds a record (the books were made today)"
-python3 - "$work/daily.json" "$day" "$CTL" <<'PYEOF' || fail "a report does not state its case's day"
+# Each real Close window holds the case's intended records: its root, its import record and its conversation Capsule
+# (seq 1 to 3), all three backfilled; the judge's reports and the books' index records are committed today.
+jq -e 'all(.closes[]; .already_closed == false and .unilateral and .window == [1, 3]
+                      and .window_records == 3 and .window_backfilled == 3)' "$work/daily.json" >/dev/null \
+  || fail "a Close for $day was already sealed, or its window is not the case's root, import and conversation, all backfilled: $(jq -c '[.closes[] | [.window, .window_records, .window_backfilled]]' "$work/daily.json")"
+jq -e --argjson n "$CASES" '.window_records == 3 * $n and .window_backfilled == 3 * $n' "$work/daily.json" >/dev/null \
+  || fail "the run log's totals do not state the day's backfilled records: $(jq -c '[.window_records, .window_backfilled]' "$work/daily.json")"
+report_days() { python3 - "$1" "$2" "$CTL" <<'PYEOF' || fail "a report does not state its case's day"
 import json, subprocess, sys
 run, day, ctl = json.load(open(sys.argv[1])), sys.argv[2], sys.argv[3]
 for cid in run["reports"]:
@@ -137,8 +145,10 @@ for cid in run["reports"]:
                                     capture_output=True, text=True).stdout)
     body = next(a["content"] for a in got["artifacts"] if isinstance(a.get("content"), dict))
     assert body["period"] == f"day:{day}", (cid, body["period"])
-print(f"{len(run['reports'])} reports, each `period: day:{day}`, one empty-window Close per case book")
+print(f"{len(run['reports'])} reports, each `period: day:{day}`, one Close per case book over its three backfilled records")
 PYEOF
+}
+report_days "$work/daily.json" "$day"
 
 step "daily-judge-and-close again for $day: nothing new is sealed"
 shelf_state >"$work/state-before"
@@ -173,6 +183,10 @@ listed=$("$CTL" book case list --profile tau2 | jq '.cases | length')
 [[ "$listed" -eq $((CASES + CASES2)) ]] || fail "capsulectl lists $listed case books, not $((CASES + CASES2))"
 daily "$day2" >"$work/daily2.json"
 [[ $(jq '.reports | length' "$work/daily2.json") -eq "$CASES2" ]] || fail "not one report per case of $day2"
+jq -e --argjson n "$CASES2" 'all(.closes[]; .already_closed == false and .window == [1, 3] and .window_records == 3 and .window_backfilled == 3)
+                             and (.closes | length) == $n and .window_backfilled == 3 * $n' "$work/daily2.json" >/dev/null \
+  || fail "$day2's Closes are not each one case's root, import and conversation, all backfilled: $(jq -c '[.closes[] | [.window, .window_records, .window_backfilled]]' "$work/daily2.json")"
+report_days "$work/daily2.json" "$day2"
 
 step "weekly-blind-expert: sample, then pause for the designated rater"
 set +e
@@ -259,6 +273,48 @@ for i, c in enumerate(sealed["cases"]):
         if "evidence_record_header" in r:
             print(r["capsule_id"])
 PYEOF
+step "each case's records are dated to its day and say they are a backfill's; its reports are live"
+# From each case_bundle: the records the backfill placed (root, import record, conversation: seq 1 to 3) carry the
+# case's day as committed_at, the header member `placement` (a stated, self-attested time, never `witnessed`) and the
+# time the book really committed them (`actual_commit_at`, after the day: when the backfill ran); every other record
+# (the judge's reports, index and disclosure records, the Closes) is committed after the day, has no `placement`, and a
+# Close states how many records of its window are placed.
+python3 - "$work/case-bundles" "$work/daily.json" "$work/daily2.json" "$day" "$day2" <<'PYEOF' || fail "a case book's records are not dated to its case's day, or do not say they are a backfill's"
+import datetime, glob, json, sys
+folder, days = sys.argv[1], {}
+for path, day in ((sys.argv[2], sys.argv[4]), (sys.argv[3], sys.argv[5])):
+    for close in json.load(open(path))["closes"]:
+        days[close["case"]] = day
+seen = set()
+for path in sorted(glob.glob(f"{folder}/case-*.json")):
+    bundle = json.load(open(path))
+    headers = {}
+    for d in bundle["disclosures"].values():
+        h = d.get("agent_input", {})
+        if "seq" in h and "committed_at" in h:
+            headers[h["seq"]] = h
+    for r in bundle["records"]:
+        h = r.get("evidence_record_header")
+        if h:
+            headers[h["seq"]] = h
+    case = next(h["book_id"] for h in headers.values() if h.get("book_id"))[len("tau2-airline/case/"):]
+    day = days[case]
+    seen.add(case)
+    placed = {s: h for s, h in headers.items() if "placement" in h}
+    assert sorted(placed) == [1, 2, 3], (case, sorted(placed))
+    for s, h in placed.items():
+        assert h["committed_at"][:10] == day, (case, s, h["committed_at"], day)
+        assert h["placement"]["clock"] == "stated" and h["placement"]["time_rung"] == "self_attested", (case, s, h["placement"])
+        assert h["placement"]["actual_commit_at"][:10] > day, (case, s, h["placement"])
+    for s, h in headers.items():
+        if s not in placed:
+            assert h["committed_at"][:10] > day and "placement" not in h, (case, s, h)
+    closes = [h for h in headers.values() if h.get("record_type") == "close"]
+    assert any(h.get("placed_records") == 3 for h in closes), (case, closes)
+assert seen == set(days), (sorted(seen), sorted(days))
+print(f"{len(seen)} case books: root, import record and conversation at the case's day, self-attested, with the real commit time; reports, indexes and Closes live")
+PYEOF
+
 # The profile book's Capsules: what it published and what this profile sealed itself (the weekly run's
 # manifest, ratings, calibration summary and skill actions are own_capsule entries).
 "$CTL" cll list --profile tau2 --all --limit 1000 \
@@ -290,6 +346,6 @@ for bundle in $bundles; do
 done
 
 step "summary"
-jq -c '{day, cases, verdicts, closes: (.closes | length)}' "$work/daily.json"
+jq -c '{day, cases, verdicts, closes: (.closes | length), window_records, window_backfilled}' "$work/daily.json"
 jq -c '{week, frame, drawn, rated, shortfall, agreement, close, evidence_unavailable}' "$work/weekly.json"
 printf 'elapsed: %ss\nFRESH-ENV: PASS (weekly Close %s for the week of %s and %s)\n' "$(($(date +%s) - start))" "$weekly_close" "$day" "$day2"

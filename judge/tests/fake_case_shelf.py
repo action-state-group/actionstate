@@ -167,6 +167,14 @@ def main(argv):
         case = opts.get("--case")
         book = st["books"][case] if case else st["profile_book"]
         key = f"{case}|{opts['--period']}|{day}"
+        def stated(covered):  # a Close's statement of its window and its header's placed_records, as capsulectl prints them
+            kinds = {}
+            for r in covered:
+                kinds[r["kind"]] = kinds.get(r["kind"], 0) + 1
+            placed = sum(1 for r in covered if r.get("placed"))
+            # as capsulectl's output: the field is left out when no record of the window is placed
+            return {"close": {"counts_by_kind": kinds}, **({"placed_records": placed} if placed else {})}
+
         def outputs(record_id):  # written on a repeat too, as closeOutputs does after either path
             for flag in ("--capsule-out", "--bundle-out"):
                 if flag in opts:
@@ -175,15 +183,17 @@ def main(argv):
 
         if key in st["closes"]:
             outputs(st["closes"][key]["record_id"])
-            return out({"record_id": st["closes"][key]["record_id"], "already_closed": True})
+            return out({"record_id": st["closes"][key]["record_id"], "already_closed": True,
+                        **stated(st["closes"][key]["records"])})
         window = [i + 1 for i, r in enumerate(book) if day_of(r["committed_at"]) == day]
         seqs = (window[0], window[-1]) if window else (len(book) + 1, len(book))
         record_id = h(key)
-        st["closes"][key] = {"record_id": record_id, "covers": [book[s - 1]["capsule_id"] for s in window]}
+        st["closes"][key] = {"record_id": record_id, "covers": [book[s - 1]["capsule_id"] for s in window],
+                             "records": [book[s - 1] for s in window]}
         book.append({"capsule_id": record_id, "action_id": f"p/case/{case}#{len(book) + 1}", "kind": "close",
                      "committed_at": NOW})
         outputs(record_id)
-        return out({"record_id": record_id, "already_closed": False,
+        return out({"record_id": record_id, "already_closed": False, **stated(st["closes"][key]["records"]),
                     "reconciliation": {"from_seq": seqs[0], "to_seq": seqs[1]}})
     return refuse(f"fake case shelf: unsupported verb {argv!r}")
 

@@ -122,7 +122,12 @@ daily tau2 "$SPEC" "$work/runs" | tee "$work/daily.json"
 [[ $(jq '.reports | length' "$work/daily.json") -eq "$expected_reports" ]] || fail "not nine reports per case ($expected_reports expected)"
 [[ $(jq '.closes | length' "$work/daily.json") -eq "$CASES" ]] && jq -e 'all(.closes[]; .already_closed == false)' "$work/daily.json" >/dev/null \
   || fail "not one new Close per case book"
-printf '%s cases x %s clauses = %s clause reports sealed, %s Closes\n' "$CASES" "$CRITERIA" "$expected_reports" "$CASES"
+# Each Close window holds the case's root, import record and conversation, all committed at the case's stated day
+# (a backfill, evidencebook#1325), and the run log says so rather than leaving it to read as live traffic.
+jq -e --argjson n "$CASES" '.window_records == 3 * $n and .window_backfilled == 3 * $n
+                            and all(.closes[]; .window == [1, 3] and .window_records == 3 and .window_backfilled == 3)' \
+  "$work/daily.json" >/dev/null || fail "a Close window is not the case's three backfilled records: $(jq -c '[.closes[] | [.window, .window_records, .window_backfilled]]' "$work/daily.json")"
+printf '%s cases x %s clauses = %s clause reports sealed, %s Closes, each over 3 backfilled records\n' "$CASES" "$CRITERIA" "$expected_reports" "$CASES"
 
 step "daily-judge-and-close again for $day: nothing new is sealed"
 shelf_state tau2 >"$work/state-before"
@@ -246,7 +251,13 @@ range_dir=$work/range-runs/last-run
 for d in "$first" "$day"; do
   jq -e '.cases == 1 and .reports_new == 0 and all(.closes[]; .already_closed)' "$range_dir/runs/day-$d/run.json" >/dev/null \
     || fail "report.sh's rerun with the right key judged or closed $d's case again: $(jq -c . "$range_dir/runs/day-$d/run.json")"
-  diff <(jq -c '[.reports, [.closes[].record_id]] | map(sort)' "$work/range-wrong/last-run/runs/day-$d/run.json") \
+  # a rerun into another folder reads the counts from `book close`'s output (a repeat reads the sealed Close), so they are the first run's
+  diff <(jq -c '[.closes[] | [.case, .window_records, .window_backfilled]] | sort' "$work/range-wrong/last-run/runs/day-$d/run.json") \
+       <(jq -c '[.closes[] | [.case, .window_records, .window_backfilled]] | sort' "$range_dir/runs/day-$d/run.json") >/dev/null \
+    || fail "the rerun for $d reports other window counts than the run that sealed the Close"
+  jq -e '.window_backfilled == 3' "$range_dir/runs/day-$d/run.json" >/dev/null \
+    || fail "the rerun for $d does not state its window's backfilled records: $(jq -c '[.window_records, .window_backfilled]' "$range_dir/runs/day-$d/run.json")"
+diff <(jq -c '[.reports, [.closes[].record_id]] | map(sort)' "$work/range-wrong/last-run/runs/day-$d/run.json") \
        <(jq -c '[.reports, [.closes[].record_id]] | map(sort)' "$range_dir/runs/day-$d/run.json") >/dev/null \
     || fail "the rerun for $d holds other reports or Closes than the wrong-key run sealed"
 done

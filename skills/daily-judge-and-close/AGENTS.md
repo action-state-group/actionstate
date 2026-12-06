@@ -14,8 +14,8 @@ There is no approval point in this loop by design — every judgment is pinned a
 seal either succeeds or the run stops and says so; nothing here waits on a human.
 
 Runnable with `capsulectl` built from `capsule-cli` main and its `capsulectl-book` plugin, over a book
-profile whose case shelf holds one case book per support ticket (`book backfill run --case-books`, then
-`book case publish --case` for each conversation). [`../../scripts/run_daily.py`](../../scripts/run_daily.py)
+profile whose case shelf holds one case book per support ticket (`book backfill run --case-books`, with `--place-at-stated-time` for a dated backfill, then
+`book case publish --case` for each conversation, with `--backfilled` for a backfill so the conversation is committed at the ticket's stated day like the rest of its book). [`../../scripts/run_daily.py`](../../scripts/run_daily.py)
 performs exactly the steps below for one day; `tests/fresh_env.sh` and `tests/fresh_env_outcomes.sh` run it
 end to end on case books, and `tests/test_cron_day_rule.py` shows the day rule below with a ticket imported
 long after its day. Still pending: the `capsulectl-engine` plugin. Until it exists, a `tier: recomputed`
@@ -70,9 +70,16 @@ self-attested, not witnessed. A Close covers what its book committed in its peri
 - `book close --case CASE --period day --date DAY --counterparty BOOK_ID [--peer FILE --peer-checkpoint-key HEX]`
   — seal the day's Closes, one per case book: every book of the day, and every book that
   committed an import record, its conversation Capsule or a clause report on the day. Each
-  covers what its book committed that day, so a ticket imported long after its day is in
-  the Close for its import day, not for its own day (whose Close for that book then holds
-  no record). `capsulectl` requires a counterparty: the one the contract
+  covers what its book committed that day, so a ticket imported late by an ordinary import is
+  in the Close for its import day, not for its own day (whose Close for that book then holds
+  no record). A dated backfill is different (`book backfill run --case-books --place-at-stated-time`, then
+  `book case publish --backfilled`): it commits the ticket's records at the ticket's stated
+  day, each record saying so itself (`placement`: a self-attested time, plus the time the book
+  really committed it), so the Close for that day covers them, and the Close states how many of
+  its window's records are placed (`placed_records`). The run log reports it per Close
+  (`window_records`, `window_backfilled`) and in total, read from `book close`'s output (a repeat reads the sealed Close), and a
+  reader says a window with `window_backfilled > 0` holds records imported for that day, never
+  records observed on it. `capsulectl` requires a counterparty: the one the contract
   names. With no peer bundle held, the Close is unilateral (every correlated exchange in
   it reads `INSUFFICIENT`) and the run log says so; it is not a lesser Close, it is an
   honest one for a single-party contract. A contract with no counterparty passes the

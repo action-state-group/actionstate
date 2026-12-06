@@ -456,6 +456,18 @@ def _bundle_root(path):
         return None
 
 
+def window_records(closed):
+    """(records in the Close's window, how many of them are backfilled), from `book close`'s own output, which
+    reads the sealed Close on a repeat too: the statement's `counts_by_kind` is what its window holds, and
+    `placed_records` how many of those records were committed at a stated past time (a backfill's self-attested
+    day, never the time anything was observed; evidencebook#1325)."""
+    try:
+        return sum(closed["close"]["counts_by_kind"].values()), closed.get("placed_records", 0)
+    except (KeyError, TypeError, AttributeError) as e:
+        raise EvidenceUnavailable(f"`book close` does not state Close {closed.get('record_id')}'s window "
+                                  f"(close.counts_by_kind, placed_records): {e!r}") from e
+
+
 def close_case(ctl, profile, book_case, day, counterparty, folder):
     """`book close --case` for one case book and day. The Close is written as a capsule (close.json) on
     every call, which capsulectl leaves alone when it already holds those bytes; its bundle (bundle.json)
@@ -485,8 +497,10 @@ def close_case(ctl, profile, book_case, day, counterparty, folder):
     else:
         kept = json.loads(window_file.read_text()) if window_file.exists() else {}
         window = kept.get("window") if kept.get("record_id") == closed["record_id"] else None
+    records, backfilled = window_records(closed)
     return {"case": book_case, "record_id": closed["record_id"], "already_closed": closed["already_closed"],
             "unilateral": not closed.get("peer_bundle"), "window": window,
+            "window_records": records, "window_backfilled": backfilled,
             "capsule": str(capsule_out), "bundle": str(bundle_out)}
 
 
@@ -578,6 +592,10 @@ def main(argv):
             log["closes"] = [close_case(ctl, profile, book_case, day, spec["counterparty"],
                                         close_dir(out / "closes", book_case))
                              for book_case in closes_due(shelf, day)]
+            # How much of what the day's Closes cover is a backfill's stated day, not records committed on it: a
+            # window read as live traffic when it is imported is a wrong reading (evidencebook#1325).
+            log["window_records"] = sum(c["window_records"] for c in log["closes"])
+            log["window_backfilled"] = sum(c["window_backfilled"] for c in log["closes"])
             # The same seal once more (the seal alone; nothing is read back): the books changed, so a re-run's
             # read finds every case bundle and the case_set current and writes nothing.
             if shelf:
