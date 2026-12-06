@@ -111,7 +111,9 @@ const CASE_SET_KNOWN = [
 ];
 /** How many of each CASE_SET_KNOWN problem main draws on each case-set fixture. */
 const CASE_SET_KNOWN_COUNTS: Readonly<Record<string, readonly number[]>> = {
-  "outcome-case-set-none": [336, 2, 27],
+  // 50, one per conversation: each card is drawn once on the page
+  // (capsule-viewer#801), where the drawers and days drew copies (336).
+  "outcome-case-set-none": [50, 2, 27],
   "eu-case-set-none": [2, 0, 8],
 };
 

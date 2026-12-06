@@ -141,6 +141,8 @@ export interface NestedOptions {
   readonly payloads?: "selected" | "none";
   /** A case's fault, by its index. */
   readonly fault?: (index: number) => CaseFault | undefined;
+  /** A case's committed contact (`field_commitments.counterparty_ref`, 64 hex) on its subject root, by its index. */
+  readonly contact?: (index: number) => string | undefined;
 }
 
 /** The text a case's conversation says, distinct per case so a page cannot show one case's as another's. */
@@ -207,6 +209,13 @@ export async function nestCases(
               subject_id: `urn:${fault === "case" ? other : conversation}`,
               subject_kind: "case",
             },
+            ...(options.contact?.(index) === undefined
+              ? {}
+              : {
+                  field_commitments: {
+                    counterparty_ref: options.contact(index),
+                  },
+                }),
           },
         },
       } as Obj,

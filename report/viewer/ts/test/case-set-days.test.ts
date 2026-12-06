@@ -141,19 +141,21 @@ describe("the compliance card over a case set", () => {
 
 describe("the outcome page over a case set", () => {
   const FILE = "outcome-report-bundle.json";
-  const calendar = (root: HTMLElement) =>
-    [
-      ...root.querySelectorAll<HTMLElement>('[data-section="calendar"] .day'),
-    ].map((d) => ({
-      day: d.dataset.day,
-      total: d.dataset.total,
-    }));
+  // The page's own Day by day was retired (capsule-viewer#801): days come
+  // only from a checked day calendar, which caseDays is not, so the page
+  // draws no calendar of its own and By day / week dates no conversation.
+  const noOwnCalendar = (root: HTMLElement): void => {
+    expect(root.querySelector('[data-section="calendar"]')).toBeNull();
+    expect(
+      root.querySelector<HTMLElement>('[data-view-panel="day"]')!.dataset.panel,
+    ).toBe("pending");
+  };
   const period = (root: HTMLElement): string | undefined =>
     root
       .querySelector<HTMLElement>('[data-section="meta"] [data-period]')
       ?.textContent?.replace(/^(Selection period|Conversation dates)/u, "");
 
-  it("two source days: one 'Day by day' entry per day with its count, none `unknown`; the header shows the case set's period", async () => {
+  it("two source days: no day calendar of the page's own; the header shows the case set's period", async () => {
     const root = await renderCaseSet(
       FILE,
       (conversations) =>
@@ -165,10 +167,7 @@ describe("the outcome page over a case set", () => {
         ),
       { from: "2025-06-01", to: "2025-06-30" },
     );
-    expect(calendar(root)).toEqual([
-      { day: "2025-06-03", total: "20" },
-      { day: "2025-06-04", total: "30" },
-    ]);
+    noOwnCalendar(root);
     expect(period(root)).toBe("2025-06-01 – 2025-06-30");
     // A stated period is the one the cases were selected from (#834).
     expect(
@@ -183,24 +182,12 @@ describe("the outcome page over a case set", () => {
     );
   });
 
-  it("a case with no entry stays under the day its reports state; a day not given is not invented", async () => {
-    const root = await renderCaseSet(FILE, (conversations) => ({
-      [conversations[0]!]: "2025-06-03",
-    }));
-    const days = calendar(root);
-    expect(days.find((d) => d.day === "2025-06-03")).toEqual({
-      day: "2025-06-03",
-      total: "1",
-    });
-    expect(days.reduce((n, d) => n + Number(d.total), 0)).toBe(50);
-  });
-
-  it("without caseDays the calendar is the one the reports give (a report.sh Result is unchanged)", async () => {
+  it("without caseDays the page states no period and draws no calendar of its own", async () => {
     const source = fixture(FILE);
     const { bundle } = await sealEvidenceBundle(source);
     const root = document.body.appendChild(document.createElement("main"));
     await renderEvidenceGraph(bundle, root);
-    expect(calendar(root)).toEqual([{ day: "2026-09-23", total: "50" }]);
+    noOwnCalendar(root);
     expect(period(root)).toBeUndefined();
   });
 });

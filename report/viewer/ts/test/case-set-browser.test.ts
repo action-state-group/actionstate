@@ -50,7 +50,10 @@ const executablePath = browserPath();
 type Obj = Record<string, unknown>;
 
 interface Seen {
-  readonly days: readonly { day: string; resolved: string; total: string }[];
+  /** What By day / week says with no producer calendar (capsule-viewer#801): never a day inferred. */
+  readonly dayNone: string | null;
+  /** Claims By day / week lists under "Not dated". */
+  readonly undated: string | null;
   readonly period: string | null;
   readonly mock: string | null;
   readonly headline: string | null;
@@ -111,23 +114,22 @@ describe.skipIf(executablePath === undefined)(
             violations.push(m.text());
         });
         await page.goto(pathToFileURL(file).href);
-        await page.waitForSelector('[data-section="calendar"]', {
-          state: "attached",
-        });
+        await page.waitForSelector("[data-viewset]", { state: "attached" });
         const seen = await page.evaluate(() => {
           const text = (selector: string): string | null =>
             document.querySelector(selector)?.textContent ?? null;
+          // By day / week, as a reader opens it.
+          document
+            .querySelector<HTMLInputElement>(
+              '[data-viewset] > .vs-pick input[value="day"]',
+            )!
+            .click();
           return {
-            days: Array.from(
-              document.querySelectorAll<HTMLElement>(
-                '[data-section="calendar"] .day',
-              ),
-              (d) => ({
-                day: d.dataset.day!,
-                resolved: d.dataset.resolved!,
-                total: d.dataset.total!,
-              }),
-            ),
+            dayNone: text('[data-view-panel="day"] [data-view-none="day"]'),
+            undated:
+              document.querySelector<HTMLElement>(
+                '[data-view-panel="day"] [data-group="undated"]',
+              )?.dataset.groupClaims ?? null,
             period: text('[data-section="meta"] [data-period]'),
             mock: text('[data-section="mock-judge"]'),
             headline: text("p.headline"),
@@ -162,10 +164,6 @@ describe.skipIf(executablePath === undefined)(
                 ) &&
                 before(
                   at('[data-section="footnotes"]'),
-                  at('[data-section="calendar"]'),
-                ) &&
-                before(
-                  at('[data-section="calendar"]'),
                   at('[data-legend="words-and-toggles"]'),
                 )
               );
@@ -204,15 +202,17 @@ describe.skipIf(executablePath === undefined)(
       return { bundle, options: { caseDays } };
     }
 
-    it("draws one 'Day by day' entry per source day with its count, the period of the case set, and the mock-judge section for mock pins", async () => {
+    // The page's own Day by day was retired (capsule-viewer#801): with no
+    // checked day calendar passed, By day / week dates no conversation, and
+    // lists every claim under "Not dated".
+    it("dates no conversation without a day calendar, and draws the period of the case set and the mock-judge section for mock pins", async () => {
       const { bundle, options } = await caseSet(() => "mock");
       const seen = await open(bundle, options);
       expect(seen.violations).toEqual([]);
-      expect(seen.days.map((d) => [d.day, d.total])).toEqual([
-        ["2025-06-03", "20"],
-        ["2025-06-04", "30"],
-      ]);
-      expect(seen.days.some((d) => d.day === "unknown")).toBe(false);
+      expect(seen.dayNone).toBe(
+        "Days not recorded: this report came with no day calendar, so its conversations are not dated.",
+      );
+      expect(Number(seen.undated)).toBeGreaterThan(0);
       expect(seen.period).toContain("2025-06-01 – 2025-06-30");
       expect(seen.mock).toBe(
         "Verdicts are from a mock judge and are placeholders.",
@@ -224,14 +224,10 @@ describe.skipIf(executablePath === undefined)(
       expect(seen.order).toBe(true);
     });
 
-    it("live pins draw the same days and no mock-judge section; the mark is absent without a pin too", async () => {
+    it("live pins draw no mock-judge section; the mark is absent without a pin too", async () => {
       for (const kind of ["live", "none"] as const) {
         const { bundle, options } = await caseSet(() => kind);
         const seen = await open(bundle, options);
-        expect(seen.days.map((d) => d.day)).toEqual([
-          "2025-06-03",
-          "2025-06-04",
-        ]);
         expect(seen.mock).toBeNull();
       }
     });
@@ -360,9 +356,7 @@ describe.skipIf(executablePath === undefined)(
             violations.push(m.text());
         });
         await page.goto(pathToFileURL(file).href);
-        await page.waitForSelector('[data-section="calendar"]', {
-          state: "attached",
-        });
+        await page.waitForSelector("[data-viewset]", { state: "attached" });
         // Every case's body is built, the cases a test looks at among them.
         await openEverything(page);
         const seen = await page.evaluate(() => {
@@ -864,11 +858,9 @@ describe.skipIf(executablePath === undefined)(
         () => "2025-07-01T10:18:07.23796Z",
       );
       const seen = await openDeep(bundle, options);
-      // Header, date note and each day row: the day, never "unknown".
-      // The day each case was judged and sealed under is said per day
-      // ("judged ..."); "Report sealed" is the Result's own seal (#834).
+      // Each case's proofs say the day, never "unknown"; the Day by day
+      // tiles that said it per day were retired (capsule-viewer#801).
       expect(has(seen.text, "judged unknown")).toBe(false);
-      expect(has(seen.text, "judged 2025-07-01")).toBe(true);
       for (const c of cases.slice(0, 3)) {
         expect(
           has(
@@ -958,7 +950,6 @@ describe.skipIf(executablePath === undefined)(
       });
       const seen = await openDeep(bundle, options);
       expect(has(seen.text, "the day the case record was sealed")).toBe(false);
-      expect(has(seen.text, "judged unknown")).toBe(true);
       expect(
         has(seen.proofs[cases[0]!], "(its contents are withheld in this copy)"),
       ).toBe(true);
@@ -1055,7 +1046,7 @@ describe.skipIf(executablePath === undefined)(
         expect(has(seen.proofs[c], producer)).toBe(false);
     });
 
-    it("a report.sh Result (claims citing disclosed reports) is drawn as before: its reports' day, no case-set period", async () => {
+    it("a report.sh Result (claims citing disclosed reports) dates no conversation without a day calendar and states no case-set period", async () => {
       const source = JSON.parse(
         readFileSync(
           resolve(
@@ -1069,9 +1060,7 @@ describe.skipIf(executablePath === undefined)(
       ) as Obj;
       const { bundle } = await sealEvidenceBundle(source);
       const seen = await open(bundle, undefined);
-      expect(seen.days.map((d) => [d.day, d.total])).toEqual([
-        ["2026-09-23", "50"],
-      ]);
+      expect(seen.dayNone).not.toBeNull();
       expect(seen.period).toBeNull();
       expect(seen.mock).toBeNull();
     });

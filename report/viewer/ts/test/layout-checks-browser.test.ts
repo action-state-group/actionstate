@@ -962,6 +962,10 @@ describe.skipIf(executablePath === undefined)(
       if (directory !== "") rmSync(directory, { recursive: true, force: true });
     });
 
+    /** Shows a report page's view (capsule-viewer#801): the calendar is By day / week's. */
+    const showView = (tab: Page, view: string): Promise<void> =>
+      tab.locator(`[data-viewset] > .vs-pick input[value="${view}"]`).check();
+
     /** Opens a page at a width and scheme, offline, its module drawn and its scheme checked. */
     async function open(
       page: VisualPage,
@@ -1169,6 +1173,7 @@ describe.skipIf(executablePath === undefined)(
         const page = visualPages().find((p) => p.id === "report-airline-week")!;
         const tab = await open(page, width, "light");
         try {
+          await showView(tab, "day");
           expect(await tab.locator("table.cv-cal").count()).toBe(1);
           expect(await tab.locator('[data-section="calendar"]').count()).toBe(
             0,
@@ -1325,6 +1330,9 @@ describe.skipIf(executablePath === undefined)(
                   return closed > 0 && !card.checkVisibility();
                 }, ids[0]!),
               ).toBe(true);
+            // The card is All rules' (capsule-viewer#801): following its
+            // link showed that view, so the reader goes back to the day.
+            if (i === 1) await showView(tab, "day");
             await link.click();
             expect(
               await tab.evaluate((id) => {
@@ -1353,6 +1361,7 @@ describe.skipIf(executablePath === undefined)(
           const page = visualPages().find((p) => p.id === id)!;
           const tab = await open(page, width, "light");
           try {
+            await showView(tab, "day");
             const seen = await tab.evaluate(() => {
               const empty = [
                 ...document.querySelectorAll("td.cv-day[data-no-cases]"),

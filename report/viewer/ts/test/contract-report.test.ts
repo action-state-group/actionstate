@@ -187,9 +187,23 @@ it("the two default packs are aac.wording-pack/v0, one per grouping, and share e
     ).not.toThrow();
   expect(DEFAULT_PACKS.lines.entries["layout.grouping"]).toBe("lines");
   expect(DEFAULT_PACKS.groups.entries["layout.grouping"]).toBe("groups");
+  // The view names say each grouping's own unit, rule or obligation
+  // (capsule-viewer#801, Sherlock2's review): the only shared keys worded
+  // apart.
+  const byGrouping = new Set([
+    "viewset.all",
+    "viewset.obligation",
+    "viewset.obligation.pick",
+  ]);
   for (const [k, v] of Object.entries(DEFAULT_PACKS.lines.entries))
-    if (!k.startsWith("lines.") && !k.startsWith("layout."))
+    if (
+      !k.startsWith("lines.") &&
+      !k.startsWith("layout.") &&
+      !byGrouping.has(k)
+    )
       expect(DEFAULT_PACKS.groups.entries[k], k).toBe(v);
+  expect(DEFAULT_PACKS.lines.entries["viewset.all"]).toBe("All rules");
+  expect(DEFAULT_PACKS.groups.entries["viewset.all"]).toBe("All obligations");
   // neither pack names the other's grouping
   expect(
     Object.keys(DEFAULT_PACKS.lines.entries).some((k) =>

@@ -282,6 +282,15 @@ describe("the pixel goldens of the nine page kinds (#879)", () => {
             )}; ${said.join("; ")}`,
         );
       expect(seen, `${page.id}: ${page.region} drew, visible`).toBe("");
+      if (page.view !== undefined) {
+        // The view the golden shows, picked as a reader does (capsule-viewer#801).
+        await tab
+          .locator(
+            `[data-viewset] > .vs-pick label:has(input[value="${page.view}"])`,
+          )
+          .click();
+        await tab.evaluate(() => document.fonts.ready.then(() => true));
+      }
       for (const ready of page.ready ?? [])
         expect(
           await tab

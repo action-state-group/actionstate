@@ -278,19 +278,8 @@ it("draws no verified stamp of its own and keeps the verify-first tamper note, n
 // day by day
 // ---------------------------------------------------------------------------
 
-it("renders one tile per day, resolved of total", async () => {
-  const { bundle } = await sealedOutcomeReportBundle();
-  const root = await render(bundle);
-  const list = root.querySelector<HTMLElement>("[data-days]")!;
-  expect(list.dataset.days).toBe("1");
-  const day = list.querySelector<HTMLElement>('[data-day="2026-09-23"]')!;
-  expect(day).not.toBeNull();
-  expect(day.dataset.resolved).toBe("0");
-  expect(day.dataset.total).toBe("50");
-  // no evaluation-report/v1 record carries a day-level policy-change flag,
-  // so none is drawn
-  expect(day.querySelector("[data-policy-changed]")).toBeNull();
-});
+// The page's own Day by day was retired (capsule-viewer#801): days come only
+// from the producer's checked calendar, in the By day / week view.
 
 // ---------------------------------------------------------------------------
 // human spot checks
@@ -476,23 +465,22 @@ it("summarises results rule by rule: per-check pass counts, every rule's counts 
       drill.querySelector<HTMLElement>(".rule-na")?.dataset.count ?? "0",
     );
     expect(counts.reduce((a, b) => a + b, 0) + na).toBe(50);
+    // a rule's list holds compact rows, never a card: each conversation's
+    // one card is in All obligations' conversation list (capsule-viewer#801)
+    expect(drill.querySelector("details.conv")).toBeNull();
     if (notMet! + undecided! === 0) {
-      expect(drill.querySelector("details.conv")).toBeNull();
+      expect(drill.querySelector("[data-row-case]")).toBeNull();
       continue;
     }
-    const convs = drill!.querySelectorAll<HTMLElement>("details.conv");
+    const convs = cardsIn(drill);
     expect(convs).toHaveLength(notMet! + undecided!);
-    // each card's folded header says this rule's own result, with the
-    // rule's name, so a card listed for "could not decide" says so (#976);
-    // its pill is the verdict the card's body draws for the rule
-    const ruled = [...convs].map((c) =>
-      c.querySelector<HTMLElement>(
-        `:scope > summary .crule[data-rule-result="${row.dataset.rule}"]`,
-      ),
-    );
+    // each row says this rule's own result, so a conversation listed for
+    // "could not decide" says so (#976); its pill is the verdict the card's
+    // body draws for the rule
+    const ruled = [
+      ...drill.querySelectorAll<HTMLElement>("[data-row-case]"),
+    ].map((r) => (r.dataset.ruleResult === row.dataset.rule ? r : null));
     expect(ruled.every((r) => r !== null)).toBe(true);
-    for (const r of ruled)
-      expect(r!.textContent).toContain(row.querySelector("b")!.textContent!);
     const pills = ruled.map(
       (r) => r!.querySelector<HTMLElement>(".pill[data-pill]")!,
     );
@@ -913,6 +901,23 @@ function open(conv: HTMLElement): HTMLElement {
   return conv;
 }
 
+/**
+ * The cards a list names (capsule-viewer#801): a list or drawer draws a
+ * compact row per conversation, and each row's case has its one card in All
+ * obligations' conversation list.
+ */
+function cardsIn(scope: Element | null): HTMLElement[] {
+  if (scope === null) return [];
+  let top: Element = scope;
+  while (top.parentElement !== null) top = top.parentElement;
+  return [...scope.querySelectorAll<HTMLElement>("[data-row-case]")].map(
+    (row) =>
+      top.querySelector<HTMLElement>(
+        `[data-view-conversations] details.conv[data-conversation="${row.dataset.rowCase}"]`,
+      )!,
+  );
+}
+
 /** Toggle 1 on every summary line: builds the conversation lists. */
 function expand(root: HTMLElement): HTMLElement {
   for (const line of root.querySelectorAll<HTMLElement>(
@@ -970,7 +975,7 @@ it("two levels: the missed line opens (toggle 1) into every missed conversation,
   // closed, toggle 1 has built nothing
   expect(drill.querySelectorAll("details.conv")).toHaveLength(0);
   open(drill);
-  const convs = drill.querySelectorAll<HTMLElement>("details.conv");
+  const convs = cardsIn(drill);
   expect(convs).toHaveLength(48);
   // the resolved line has nothing behind it in this fixture: no empty drill
   expect(
@@ -1049,9 +1054,7 @@ it("drill-down: says plainly the transcript is absent, and gives the record ids 
   const { bundle, ids } = await sealEvidenceBundle(source);
   const root = await render(bundle);
   expand(root);
-  const conv = open(
-    root.querySelector<HTMLElement>('[data-drill="missed"] details.conv')!,
-  );
+  const conv = open(cardsIn(root.querySelector('[data-drill="missed"]'))[0]!);
   proofs(conv);
   const id = conv.dataset.conversation!;
   const anyReport = [...reports.entries()].find(([claimId]) =>
@@ -1411,7 +1414,7 @@ it("drill-down: the resolved line opens into exactly its conversations, and a re
   const root = await render(bundle);
   expand(root);
   const resolved = root.querySelector<HTMLElement>('[data-drill="resolved"]')!;
-  const convs = resolved.querySelectorAll<HTMLElement>("details.conv");
+  const convs = cardsIn(resolved);
   expect(convs).toHaveLength(1);
   expect(convs[0]!.dataset.conversation).toBe(first);
   open(convs[0]!);
@@ -1536,7 +1539,7 @@ it("a resolved conversation counts the criteria its pack judged, not a fixed nin
   const { root, first } = await resolvedWithCriteria(4);
   expand(root);
   const conv = root.querySelector<HTMLElement>(
-    `[data-drill="resolved"] details.conv[data-conversation="${first}"]`,
+    `[data-view-conversations] details.conv[data-conversation="${first}"]`,
   )!;
   expect(conv.querySelector(".cwhy")!.textContent).toBe(
     "every rule that applied was met",
@@ -1598,7 +1601,7 @@ it("a resolved conversation with an out_of_scope criterion splits the header cou
   const root = await render(bundle);
   expand(root);
   const conv = root.querySelector<HTMLElement>(
-    `[data-drill="resolved"] details.conv[data-conversation="${first}"]`,
+    `[data-view-conversations] details.conv[data-conversation="${first}"]`,
   )!;
   expect(conv.querySelector(".cwhy")!.textContent).toBe(
     "3 criteria met or not applicable and 1 out of scope",
@@ -1613,7 +1616,7 @@ it("a conversation judged on one criterion says so in the singular", async () =>
   const { root, first } = await resolvedWithCriteria(1);
   expand(root);
   const conv = root.querySelector<HTMLElement>(
-    `[data-drill="resolved"] details.conv[data-conversation="${first}"]`,
+    `[data-view-conversations] details.conv[data-conversation="${first}"]`,
   )!;
   open(conv);
   expect(conv.querySelector('[data-why="resolved"]')!.textContent).toBe(
@@ -1697,9 +1700,7 @@ function withClauseClaims(
 
 function fareRow(root: HTMLElement): HTMLElement {
   expand(root);
-  const conv = open(
-    root.querySelector<HTMLElement>('[data-drill="missed"] details.conv')!,
-  );
+  const conv = open(cardsIn(root.querySelector('[data-drill="missed"]'))[0]!);
   return conv.querySelector<HTMLElement>(
     'tr[data-crit="policy_compliance.within_fare_rules"]',
   )!;
@@ -1927,31 +1928,12 @@ const BACKFILLED = (sourceAssertedAt: string): Obj => ({
   },
 });
 
-it("dating: backfilled case records put the calendar and period on the source's own date, labelled 'source says', with the sealed day alongside", async () => {
+it("dating: backfilled case records put the period on the source's own date, labelled 'source says', with the sealed day alongside", async () => {
   const { bundle } = await sealedOutcomeReportBundle((source) =>
     withCaseRecords(source, () => BACKFILLED("2025-06-05T16:06:37.787845")),
   );
   const root = await render(bundle);
   expect(root.querySelector('[data-verify="incomplete"]')).not.toBeNull();
-  const calendar = root.querySelector<HTMLElement>(
-    '[data-section="calendar"]',
-  )!;
-  const tiles = calendar.querySelectorAll<HTMLElement>("[data-day]");
-  expect([...tiles].map((t) => t.dataset.day)).toEqual(["2025-06-05"]);
-  expect(tiles[0]!.dataset.total).toBe("50");
-  expect(
-    tiles[0]!.querySelector<HTMLElement>("[data-sealed]")!.textContent,
-  ).toBe("judged 2026-09-23");
-  expect(
-    tiles[0]!.querySelector<HTMLElement>("[data-source-says]")!.dataset
-      .sourceSays,
-  ).toBe("50");
-  // the source wrote no zone: the page says so and assumes none
-  expect(
-    tiles[0]!.querySelector('[data-tz-marker="not-stated"]'),
-  ).not.toBeNull();
-  // said once, in the sheet's footnotes, never again in the calendar
-  expect(calendar.querySelector("[data-date-note]")).toBeNull();
   const note = root.querySelector<HTMLElement>(
     '[data-section="footnotes"] [data-date-note]',
   )!;
@@ -1983,7 +1965,7 @@ it("dating: backfilled case records put the calendar and period on the source's 
   expect(proofs(conv).textContent).toContain("Judged and sealed2026-09-23");
 });
 
-it("dating: case records with no backfill are dated by their own timestamp, as given, one tile per record day", async () => {
+it("dating: case records with no backfill are dated by their own timestamp, as given", async () => {
   const { bundle } = await sealedOutcomeReportBundle((source) =>
     withCaseRecords(source, (_, index) => ({
       timestamp:
@@ -1991,19 +1973,6 @@ it("dating: case records with no backfill are dated by their own timestamp, as g
     })),
   );
   const root = await render(bundle);
-  const calendar = root.querySelector<HTMLElement>(
-    '[data-section="calendar"]',
-  )!;
-  const tiles = [...calendar.querySelectorAll<HTMLElement>("[data-day]")];
-  // the day is the written date: +02:00 is NOT converted to 2026-09-21 UTC
-  expect(tiles.map((t) => [t.dataset.day, t.dataset.total])).toEqual([
-    ["2026-09-21", "25"],
-    ["2026-09-22", "25"],
-  ]);
-  expect(calendar.querySelector("[data-source-says]")).toBeNull();
-  expect(calendar.querySelector('[data-tz-marker="not-stated"]')).toBeNull();
-  // said once, in the sheet's footnotes, never again in the calendar
-  expect(calendar.querySelector("[data-date-note]")).toBeNull();
   const note = root.querySelector<HTMLElement>(
     '[data-section="footnotes"] [data-date-note]',
   )!;
@@ -2015,11 +1984,9 @@ it("dating: case records with no backfill are dated by their own timestamp, as g
   expect(meta.textContent).toContain("2026-09-21 – 2026-09-22");
 });
 
-it("dating: with no case record cited, the calendar keeps the judged day and the page adds no dating label", async () => {
+it("dating: with no case record cited, the page adds no dating label", async () => {
   const { bundle } = await sealedOutcomeReportBundle();
   const root = await render(bundle);
-  const days = [...root.querySelectorAll<HTMLElement>("[data-day]")];
-  expect(days.map((d) => d.dataset.day)).toEqual(["2026-09-23"]);
   expect(root.querySelector("[data-date-note]")).toBeNull();
   // The one seal row is the Result's own, on every page (#834, u338); no
   // day carries a judged span of its own.
@@ -2042,9 +2009,7 @@ it("dating: with no case record cited, the calendar keeps the judged day and the
 it("a conversation the judge could not decide reads 'could not decide', never 'missed'", async () => {
   const { bundle } = await sealedOutcomeReportBundle();
   const root = expand(await render(bundle));
-  const undecided = root.querySelectorAll<HTMLElement>(
-    '[data-drill="undecided"] details.conv',
-  );
+  const undecided = cardsIn(root.querySelector('[data-drill="undecided"]'));
   expect(undecided).toHaveLength(2);
   for (const conv of undecided) {
     expect(conv.dataset.conversationVerdict).toBe("not_evaluable");
@@ -2087,22 +2052,23 @@ it("true two levels: no toggle sits inside more than one toggle, a level-1 never
     if (details.dataset.level === "2")
       expect(details.querySelector("details")).toBeNull();
   }
-  // a conversation is two clicks from the summary: its line, then its card,
-  // the level-2 toggle (#963)
-  const conv = root.querySelector<HTMLElement>(
-    '[data-drill="missed"] details.conv',
-  )!;
+  // a line's row links to its conversation's card, the level-2 toggle
+  // (#963), which sits in All obligations' list inside no other toggle
+  // (capsule-viewer#801)
+  const conv = cardsIn(root.querySelector('[data-drill="missed"]'))[0]!;
   expect(conv.dataset.level).toBe("2");
-  expect(conv.parentElement!.closest("details")).toBe(
-    root.querySelector('[data-drill="missed"]'),
-  );
+  expect(conv.parentElement!.closest("details")).toBeNull();
 });
 
 it("lazy: a closed line builds nothing, the report's proofs build on first open, and each conversation's card builds its body only when it opens", async () => {
   const { bundle } = await sealedOutcomeReportBundle();
   {
     const root = await renderClosed(bundle);
-    expect(root.querySelectorAll("details.conv")).toHaveLength(0);
+    // every card is listed closed with its body pending (capsule-viewer#801)
+    expect(root.querySelectorAll("details.conv")).toHaveLength(50);
+    expect(
+      root.querySelectorAll('details.conv:not([data-body="pending"])'),
+    ).toHaveLength(0);
     const foot = root.querySelector<HTMLElement>(
       '[data-section="report-proofs"] details',
     )!;
@@ -2112,18 +2078,16 @@ it("lazy: a closed line builds nothing, the report's proofs build on first open,
     const drill = open(
       root.querySelector<HTMLElement>('[data-drill="missed"]')!,
     );
-    const convs = drill.querySelectorAll<HTMLElement>("details.conv");
+    const convs = cardsIn(drill);
     expect(convs).toHaveLength(48);
-    // listed as closed cards (#963), every body still pending until its card opens
-    expect(
-      drill.querySelectorAll('details.conv[data-body="pending"]'),
-    ).toHaveLength(48);
+    // closed cards (#963), every body still pending until its card opens
+    const pending = () =>
+      convs.filter((c) => c.dataset.body === "pending").length;
+    expect(pending()).toBe(48);
     expect(drill.querySelector("tr[data-crit]")).toBeNull();
     open(convs[0]!);
     expect(convs[0]!.querySelectorAll("tr[data-crit]")).toHaveLength(9);
-    expect(
-      drill.querySelectorAll('details.conv[data-body="pending"]'),
-    ).toHaveLength(47);
+    expect(pending()).toBe(47);
   }
 });
 
@@ -2263,7 +2227,7 @@ it("an undecided conversation never says 'no rule was broken': every result unde
   const line = page.querySelector<HTMLElement>('[data-line="undecided"]')!;
   expect(line.textContent).toContain('No rule result was "not met"');
   const sentence = open(
-    page.querySelector<HTMLElement>('[data-drill="undecided"] details.conv')!,
+    cardsIn(page.querySelector('[data-drill="undecided"]'))[0]!,
   ).querySelector<HTMLElement>(".verdict-line")!;
   expect(sentence.textContent).toContain('no rule result was "not met"');
   expect(sentence.textContent).toContain("The records do not show whether");
@@ -2293,7 +2257,7 @@ it("a claim whose cited evidence is not in the bundle is its own state: 'could n
   expect(line.textContent).toContain("Could not verify");
   const conv = open(
     root.querySelector<HTMLElement>(
-      `[data-drill="unverified"] details.conv[data-conversation="${first}"]`,
+      `[data-view-conversations] details.conv[data-conversation="${first}"]`,
     )!,
   );
   expect(conv.dataset.status).toBe("unverified");
@@ -2305,9 +2269,7 @@ it("a claim whose cited evidence is not in the bundle is its own state: 'could n
   );
   // never under the missed line
   expect(
-    root.querySelector(
-      `[data-drill="missed"] details.conv[data-conversation="${first}"]`,
-    ),
+    root.querySelector(`[data-drill="missed"] [data-row-case="${first}"]`),
   ).toBeNull();
   // the rule table gives it its own column, never "not met"
   const rules = root.querySelector<HTMLElement>('[data-rows="rules"]')!;
@@ -2379,9 +2341,7 @@ it("an undecided rule whose report is withheld reads 'could not decide', with th
     ];
   const { bundle } = await sealEvidenceBundle(source);
   const root = expand(await render(bundle));
-  for (const conv of root.querySelectorAll<HTMLElement>(
-    '[data-drill="undecided"] details.conv',
-  ))
+  for (const conv of cardsIn(root.querySelector('[data-drill="undecided"]')))
     open(conv);
   const row = root.querySelector<HTMLElement>(
     'details.conv tr[data-crit-verdict="not_evaluable"]',
@@ -2514,7 +2474,7 @@ it("each conversation offers a spot check: one three-column card per rule with a
     'details[data-drill="missed"]',
   )!;
   open(drill);
-  const conv = open(drill.querySelector<HTMLElement>("details.conv")!);
+  const conv = open(cardsIn(drill)[0]!);
   const toggle = conv.querySelector<HTMLElement>(
     '[data-section="spot-check"]',
   )!;

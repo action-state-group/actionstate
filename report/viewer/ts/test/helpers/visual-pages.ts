@@ -71,6 +71,12 @@ export interface VisualPage {
    * must never become a golden.
    */
   readonly ready?: readonly string[];
+  /**
+   * The view shown before a screenshot, by the page's view switcher
+   * (capsule-viewer#801): a calendar page's calendar is in By day / week.
+   * Without it the page is taken as it opens, on All obligations.
+   */
+  readonly view?: "day" | "contact" | "obligation";
   /** It carries evidencebook's case-set notice, which scopes the case-set report look (#963). */
   readonly caseSet?: boolean;
   readonly probe: SchemeProbe;
@@ -303,6 +309,7 @@ export function visualPages(): VisualPage[] {
       region: REPORT_ROOT.outcomes,
       schemes: ["light"],
       widths: REPORT_WIDTHS,
+      view: "day",
       ready: ['figure[data-view="calendar"] table.cv-cal'],
       probe: "none",
       html: () => airlineWeek(false),
@@ -321,6 +328,7 @@ export function visualPages(): VisualPage[] {
       region: REPORT_ROOT.outcomes,
       schemes: ["light"],
       widths: REPORT_WIDTHS,
+      view: "day",
       ready: ['figure[data-view="calendar"] table.cv-cal'],
       probe: "none",
       caseSet: true,
@@ -340,6 +348,7 @@ export function visualPages(): VisualPage[] {
       region: REPORT_ROOT.eu,
       schemes: ["light"],
       widths: REPORT_WIDTHS,
+      view: "day",
       ready: [
         'figure[data-view="calendar"] table.cv-cal',
         'figure[data-view="calendar"] .cv-legend',

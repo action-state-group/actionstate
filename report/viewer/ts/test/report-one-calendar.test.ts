@@ -6,7 +6,7 @@
 // checked calendar, the Outcomes module draws no Day by day beside it, and
 // its footnotes leave the dating to the note under that calendar; with no
 // calendar from the producer (none passed, or one the checker refused) the
-// module's Day by day is the page's calendar, as before. On a case set the
+// page draws none (the module's Day by day was retired, capsule-viewer#801). On a case set the
 // conversation tiles state each status's count once: the Result table
 // keeps its rows, help and drills but repeats no tile's count, and the tiles
 // take the percentage option the table's column had.
@@ -73,51 +73,45 @@ describe("one calendar on a report page (#942)", () => {
     ).toBe(7);
   }, 60000);
 
-  it("the same week with no chart: the module's Day by day is the calendar and the footnotes say the dating", async () => {
+  // The module's Day by day was retired (capsule-viewer#801, Sherlock2's
+  // answer (a)): with no checked calendar the page draws none, and By day /
+  // week says the days are not recorded, never inferring a day.
+  const showDay = (root: HTMLElement): HTMLElement => {
+    const input = root.querySelector<HTMLInputElement>(
+      '[data-viewset] > .vs-pick input[value="day"]',
+    )!;
+    input.checked = true;
+    input.dispatchEvent(new Event("change"));
+    return root.querySelector<HTMLElement>('[data-view-panel="day"]')!;
+  };
+
+  it("the same week with no chart: no calendar, and By day / week says the days are not recorded", async () => {
     const { bundle, options } = week();
     const root = await draw(bundle, { caseDays: options.caseDays });
     expect(root.querySelectorAll("table.cv-cal").length).toBe(0);
-    expect(root.querySelectorAll('[data-section="calendar"]').length).toBe(1);
-    expect(root.querySelector(".date-note")).not.toBeNull();
-    expect(root.querySelector("[data-dating]")).toBeNull();
-    // Its tiles open their day's conversations: a tile with any is one link
-    // to its day's list, whose conversations link to their cards.
-    const cal = root.querySelector<HTMLElement>('[data-section="calendar"]')!;
-    const linked = [...cal.querySelectorAll<HTMLElement>(".day[data-linked]")];
-    expect(linked.length).toBeGreaterThan(0);
-    for (const tile of linked) {
-      const href = tile.querySelector("a.day-link")!.getAttribute("href")!;
-      const list = cal.querySelector<HTMLElement>(`[id="${href.slice(1)}"]`)!;
-      expect(list.dataset.dayList).toBe(tile.dataset.day);
-      expect(list.querySelectorAll("a[data-case]").length).toBe(
-        Number(tile.dataset.total),
-      );
-    }
-    for (const tile of cal.querySelectorAll<HTMLElement>(
-      ".day:not([data-linked])",
-    ))
-      expect(tile.querySelector("a")).toBeNull();
-    const ids = [...cal.querySelectorAll<HTMLElement>("a[data-case]")].map(
-      (a) => a.dataset.case,
+    expect(root.querySelector('[data-section="calendar"]')).toBeNull();
+    const day = showDay(root);
+    expect(day.querySelector('[data-view-none="day"]')!.textContent).toBe(
+      "Days not recorded: this report came with no day calendar, so its conversations are not dated.",
     );
-    expect(ids.length).toBe(Object.keys(options.caseDays as Obj).length);
-    for (const a of cal.querySelectorAll<HTMLAnchorElement>("a[data-case]"))
-      expect(a.getAttribute("href")).toBe(
-        `#case-${encodeURIComponent(a.dataset.case!)}`,
-      );
+    expect(
+      day.querySelectorAll("[data-group]:not([data-group=undated])").length,
+    ).toBe(0);
   }, 60000);
 
-  it("a calendar the checker refuses draws no calendar: the module's Day by day stays", async () => {
+  it("a calendar the checker refuses draws no calendar: By day / week shows the refusal, not the no-calendar line", async () => {
     const { bundle, options } = week();
     const charts = structuredClone(options.charts) as Obj[];
     // A lane that names no chart the checker can draw.
     (charts[0]!.lanes as Obj[])[0]!.chart = { mark: "nonsense" };
     const root = await draw(bundle, { ...options, charts });
     expect(root.querySelectorAll("table.cv-cal").length).toBe(0);
+    expect(root.querySelector('[data-section="calendar"]')).toBeNull();
+    const day = showDay(root);
     expect(
-      root.querySelector("[data-chart-refused], .cv-chart-refused"),
+      day.querySelector("[data-chart-refused], .cv-chart-refused"),
     ).not.toBeNull();
-    expect(root.querySelectorAll('[data-section="calendar"]').length).toBe(1);
+    expect(day.querySelector('[data-view-none="day"]')).toBeNull();
   }, 60000);
 });
 

@@ -14,7 +14,15 @@
  */
 import { sourced, sourcedDerived } from "./report-marks.js";
 import type { Words } from "./contract-report-wording.js";
-import { deferBody, openToggle, toggleGlyph } from "./report-levels.js";
+import {
+  VIEW_TOGGLES,
+  deferBody,
+  deferPanel,
+  showsPanel,
+  fillPanel,
+  openToggle,
+  toggleGlyph,
+} from "./report-levels.js";
 import { witnessEntries } from "./report-provenance.js";
 
 /** The three host regions a contract report writes into, and the host's depth. */
@@ -198,3 +206,219 @@ export function applyDepth(levels: ReportLevels): void {
         toggle.open = true;
   }
 }
+
+/**
+ * The host's depth over one view's panel or choice built after the page was
+ * drawn (capsule-viewer#801): what `applyDepth` opens in a region opens here
+ * too, so a panel built late opens as one built at draw would. At L1 its
+ * level-1 toggles, at L2 every toggle and Show evidence list.
+ */
+export function applyPaneDepth(
+  pane: HTMLElement,
+  depth: ReportLevels["depth"],
+): void {
+  if (depth === "L0") return;
+  for (const toggle of pane.querySelectorAll<HTMLDetailsElement>(
+    depth === "L2" ? "details.lv" : "details.lv:not([data-case-card])",
+  )) {
+    if (toggle.open) continue;
+    toggle.dataset.openedBy = "view";
+    openToggle(toggle);
+  }
+  if (depth === "L2")
+    for (const toggle of pane.querySelectorAll<HTMLDetailsElement>(
+      "details.cv-ev",
+    ))
+      toggle.open = true;
+}
+
+/**
+ * The views of one report page (capsule-viewer#801, docs/design/report-views.md
+ * section 6), in Steven's order: All obligations first, then By day / week,
+ * By contact and By obligation.
+ */
+export const VIEWS = ["all", "day", "contact", "obligation"] as const;
+export type ViewName = (typeof VIEWS)[number];
+
+/** One choice of a choice group: its key, its words, and how its pane is built. */
+export interface Choice {
+  readonly key: string;
+  readonly label: string;
+  /** Builds the pane's body the first time it is shown; undefined: the pane is filled by the caller now. */
+  readonly build?: () => Node;
+}
+
+/** A drawn choice group: its node and each choice's pane, by key. */
+export interface ChoiceGroup {
+  readonly node: HTMLElement;
+  readonly panes: ReadonlyMap<string, HTMLElement>;
+}
+
+/** `name`, or `name-2`, `name-3`, ... : the first no element on the page holds yet. */
+function pageName(name: string): string {
+  const taken = (n: string): boolean =>
+    document.getElementsByName(n).length > 0;
+  if (!taken(name)) return name;
+  let k = 2;
+  while (taken(`${name}-${String(k)}`)) k++;
+  return `${name}-${String(k)}`;
+}
+
+/**
+ * One exclusive choice, drawn once for a page that runs script and once for
+ * a page that runs none (capsule-viewer#801, The switcher and No script):
+ * with script, a native radio group whose checked choice's pane is the only
+ * one shown; with none, one exclusive group of native toggles
+ * (`<details name>`), the first open, so a followed link opens the toggle
+ * that holds its target. A pane's body is built the first time its choice
+ * is shown (`deferPanel`); a page with no script has every pane built before
+ * it is serialized (`fillForNoScript`). `name` names the group on the page
+ * (`cv-views` for the views); `kind` marks each pane, as
+ * `data-view-panel` for the views or `data-choice-pane` for a choice inside
+ * a view; `afterBuild` runs on each pane built (the host's depth policy).
+ */
+export function choiceGroup(
+  name: string,
+  legend: string,
+  choices: readonly Choice[],
+  noScript: boolean,
+  kind: "view" | "choice",
+  afterBuild: (pane: HTMLElement) => void = () => {},
+): ChoiceGroup {
+  const group = el("div", kind === "view" ? "vs" : "vs-choice");
+  group.dataset[kind === "view" ? "viewset" : "choiceGroup"] = name;
+  // The group's name on the page: `name`, unless another report already on
+  // this page holds a group of that name, so two reports mounted side by side
+  // keep their choices apart.
+  const unique = pageName(name);
+  const panes = new Map<string, HTMLElement>();
+  const pane = (choice: Choice): HTMLElement => {
+    // A <div>, not a <section>: a page's own section rule (the EU page's
+    // padded, bordered `.cc section`) is not a view's.
+    const node = el("div", "vs-pane");
+    if (kind === "view") node.dataset.viewPanel = choice.key;
+    else node.dataset.choicePane = choice.key;
+    panes.set(choice.key, node);
+    return node;
+  };
+  if (noScript) {
+    choices.forEach((choice, i) => {
+      const toggle = document.createElement("details");
+      toggle.className = "vs-view";
+      toggle.setAttribute("name", unique);
+      toggle.dataset.viewChoice = choice.key;
+      if (i === 0) toggle.open = true;
+      const summary = el("summary", "", choice.label);
+      const body = pane(choice);
+      toggle.append(summary, body);
+      group.append(toggle);
+      const open = (): void => {
+        toggle.open = true;
+      };
+      if (choice.build !== undefined)
+        deferPanel(body, choice.build, open, afterBuild);
+      else showsPanel(body, open);
+    });
+    if (kind === "choice") {
+      const first = panes.get(choices[0]?.key ?? "");
+      if (first !== undefined) fillPanel(first);
+    }
+    return { node: group, panes };
+  }
+  const pick = document.createElement("fieldset");
+  pick.className = "vs-pick";
+  pick.append(el("legend", "", legend));
+  group.append(pick);
+  const inputs = new Map<string, HTMLInputElement>();
+  const show = (key: string): void => {
+    for (const [k, p] of panes) p.hidden = k !== key;
+    const input = inputs.get(key);
+    if (input !== undefined && !input.checked) input.checked = true;
+    const shown = panes.get(key);
+    if (shown !== undefined) fillPanel(shown);
+  };
+  choices.forEach((choice, i) => {
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = unique;
+    input.value = choice.key;
+    inputs.set(choice.key, input);
+    if (i === 0) input.checked = true;
+    input.addEventListener("change", () => {
+      if (input.checked) show(choice.key);
+    });
+    label.append(input, el("span", "", choice.label));
+    pick.append(label);
+    const body = pane(choice);
+    if (i !== 0) body.hidden = true;
+    group.append(body);
+    if (choice.build !== undefined)
+      deferPanel(body, choice.build, () => show(choice.key), afterBuild);
+    else showsPanel(body, () => show(choice.key));
+  });
+  // A choice inside a view is drawn with its view: its first pane is built
+  // now. The views' own first, All obligations, is the caller's to fill.
+  if (kind === "choice") {
+    const first = panes.get(choices[0]?.key ?? "");
+    if (first !== undefined) fillPanel(first);
+  }
+  return { node: group, panes };
+}
+
+/**
+ * The page's one view switcher (capsule-viewer#801): the four views as one
+ * choice group named `cv-views` (`choiceGroup`). All obligations is filled
+ * by the caller at draw; each other view is built by its `builds` entry the
+ * first time it is shown.
+ */
+export function viewSwitcher(
+  w: Words,
+  builds: Readonly<Record<Exclude<ViewName, "all">, () => Node>>,
+  noScript: boolean,
+  afterBuild: (pane: HTMLElement) => void = () => {},
+): { node: HTMLElement; panels: Readonly<Record<ViewName, HTMLElement>> } {
+  const { node, panes } = choiceGroup(
+    VIEW_TOGGLES,
+    w.t("viewset.legend"),
+    VIEWS.map((key) => ({
+      key,
+      label: w.t(`viewset.${key}`),
+      ...(key === "all" ? {} : { build: builds[key] }),
+    })),
+    noScript,
+    "view",
+    afterBuild,
+  );
+  return {
+    node,
+    panels: {
+      all: panes.get("all")!,
+      day: panes.get("day")!,
+      contact: panes.get("contact")!,
+      obligation: panes.get("obligation")!,
+    },
+  };
+}
+
+/**
+ * The switcher's stylesheet: inserted once per report beside the frame's,
+ * and listed in the page's CSP (emitter.ts CORE_RUNTIME_STYLES and
+ * go/emitter/runtime-style-hashes.txt). The checked choice's look is a
+ * `:has()` rule; the page with script hides every pane but the checked one.
+ */
+export const VIEWSET_CSS = `
+.vs-pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:16px 0 12px;padding:0;border:0;min-width:0}
+.vs-pick legend{float:left;margin:0 6px 0 0;padding:0;font-weight:700}
+.vs-pick label{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--rpt-line,#d0d5dd);border-radius:999px;cursor:pointer;background:var(--rpt-surface,#fff)}
+.vs-pick label:has(input:checked){border-color:var(--rpt-brand,#1f3a5f);font-weight:700}
+.vs-pick input{margin:0}
+.vs-pane[hidden]{display:none}
+details.vs-view{margin:8px 0}
+details.vs-view>summary{cursor:pointer;font-weight:700;padding:8px 0}
+.vs-choice .vs-pick{margin:8px 0}
+.vs-row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.vs-group{margin:12px 0}
+.vs-group>h3{margin:0 0 6px;font-size:1em;overflow-wrap:anywhere}
+@media print{.vs-pick{display:none}}
+`;

@@ -17,9 +17,10 @@ import { buildPresentation } from "../src/presentation-builder.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
 
-// capsule-viewer#245: on a page that runs no script, a case card inside an
-// expandable row's detail row is shown when the page is opened at its
-// `#case-<case id>` address (docs/design/report-views.md "Case address").
+// capsule-viewer#245: on a page that runs no script, a case card is shown
+// when the page is opened at its `#case-<case id>` address
+// (docs/design/report-views.md "Case address"); since capsule-viewer#801 the
+// card is in All obligations' list, and the address shows it from any view.
 
 const host = new JSDOM();
 globalThis.document = host.window.document;
@@ -64,7 +65,7 @@ describe.skipIf(executablePath === undefined)(
     });
 
     for (const name of ["compliance-bundle.json"])
-      it(`${name}: a card in a detail row is shown at its address, and hidden at no address`, async () => {
+      it(`${name}: a card in All obligations is shown at its address, also from another view, and hidden at no address`, async () => {
         const { bundle } = await sealEvidenceBundle(
           JSON.parse(
             readFileSync(
@@ -80,34 +81,68 @@ describe.skipIf(executablePath === undefined)(
           format: "static",
         });
         if (built.format !== "static") throw new Error("static expected");
-        // The address sits in the card's body slot (#963): a fragment lands
-        // inside the closed card, which the browser opens to show it.
-        const card = new JSDOM(built.html).window.document.querySelector(
-          "tr.x-detail [data-case] > [data-case-slot][id]",
+        // The address sits in the card's body slot (#963), the card in All
+        // obligations' conversation list (capsule-viewer#801): a fragment
+        // lands inside the closed card, inside the view's toggle, which the
+        // browser opens to show it.
+        const parsed = new JSDOM(built.html).window.document;
+        const card = parsed.querySelector(
+          '[data-view-panel="all"] [data-view-conversations] [data-case] > [data-case-slot][id]',
         );
-        if (card === null) throw new Error("no card in a detail row");
+        if (card === null) throw new Error("no card in All obligations");
+        // A group's own address in another view (By obligation's first).
+        const group = parsed.querySelector(
+          '[data-view-panel="obligation"] .vs-group[id]',
+        );
+        if (group === null) throw new Error("no group in By obligation");
         const path = join(directory, `${name}.html`);
         writeFileSync(path, built.html);
 
-        const shown = async (hash: string): Promise<boolean> => {
+        const shown = async (
+          hash: string,
+          id: string,
+          before?: string,
+        ): Promise<boolean> => {
           const context = await browser.newContext({
             javaScriptEnabled: false,
           });
           try {
             const page = await context.newPage();
-            await page.goto(`${pathToFileURL(path).href}${hash}`);
+            await page.goto(pathToFileURL(path).href);
+            // A reader who opened another view first.
+            if (before !== undefined)
+              await page
+                .locator(
+                  `[data-viewset] > details[data-view-choice="${before}"] > summary`,
+                )
+                .click();
+            if (hash !== "")
+              await page.goto(`${pathToFileURL(path).href}${hash}`);
             return await page
-              .locator(`[id="${card.id}"]`)
-              .evaluate((el) => el.getBoundingClientRect().height > 0);
+              .locator(`[id="${id}"]`)
+              // checkVisibility, not a box's height: a closed <details> hides
+              // its content by content-visibility, where a forced layout
+              // can still report a height.
+              .evaluate((el) => el.checkVisibility());
           } finally {
             await context.close();
           }
         };
-        expect(await shown("")).toBe(false);
-        expect(await shown(`#${card.id}`)).toBe(true);
+        expect(await shown("", card.id), "static, no address").toBe(false);
+        expect(
+          await shown(`#${card.id}`, card.id),
+          "static, at the address",
+        ).toBe(true);
+        expect(
+          await shown(`#${card.id}`, card.id, "obligation"),
+          "static, from By obligation",
+        ).toBe(true);
+        expect(await shown(`#${group.id}`, group.id), "static, a group").toBe(
+          true,
+        );
 
-        // The scripted page is unchanged: its row follows its toggle, so a
-        // reader can close the row while the address still names the card.
+        // The scripted page: the address shows All obligations again from
+        // another view and opens the card.
         const scripted = await buildPresentation(bundle, {
           presentation: "auto",
           audience: "*",
@@ -120,33 +155,29 @@ describe.skipIf(executablePath === undefined)(
         const context = await browser.newContext();
         try {
           const page = await context.newPage();
-          await page.goto(`${pathToFileURL(scriptedPath).href}#${card.id}`);
+          await page.goto(pathToFileURL(scriptedPath).href);
           const target = page.locator(`[id="${card.id}"]`);
           await target.waitFor({ state: "attached" });
           const visible = (): Promise<boolean> =>
-            target.evaluate((el) => el.getBoundingClientRect().height > 0);
+            target.evaluate((el) => el.checkVisibility());
+          expect(await visible(), "scripted, on open").toBe(false);
+          await page
+            .locator('[data-viewset] > .vs-pick input[value="obligation"]')
+            .check();
+          expect(await visible(), "scripted, By obligation").toBe(false);
+          await page.evaluate((id) => {
+            location.hash = id;
+          }, card.id);
           await page.waitForFunction(
-            (id) =>
-              (document.getElementById(id)?.getBoundingClientRect().height ??
-                0) > 0,
+            (id) => document.getElementById(id)?.checkVisibility() === true,
             card.id,
           );
           expect(await visible()).toBe(true);
-          // The card is built after the browser looked for the fragment, so
-          // navigate again to make it the :target, as a reader following a
-          // link to it would.
-          await page.evaluate((id) => {
-            location.hash = "";
-            location.hash = id;
-          }, card.id);
           expect(
-            await page.evaluate(() => document.querySelector(":target")?.id),
-          ).toBe(card.id);
-          await target.evaluate((el) => {
-            const row = el.closest("tr.x-detail")!.previousElementSibling!;
-            row.querySelector<HTMLDetailsElement>("details.rx")!.open = false;
-          });
-          expect(await visible()).toBe(false);
+            await page
+              .locator('[data-viewset] > .vs-pick input[value="all"]')
+              .isChecked(),
+          ).toBe(true);
         } finally {
           await context.close();
         }

@@ -1,4 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import type {
+  ViewClaim,
+  ViewRegions,
+  ViewRequirement,
+  ViewSource,
+} from "./report-view-panels.js";
 import { idText } from "./case-nested.js";
 import { caseTextNote, caseTextWithheld } from "./case-text-withheld.js";
 import {
@@ -951,8 +957,8 @@ function renderSummary(
     ),
   );
   // The sessions each requirement failed in, found without opening a
-  // requirement: each session's card is drawn once, under the first
-  // requirement opened, and every other mention links to it (#541).
+  // requirement: each a link to its card in the conversation list
+  // (capsule-viewer#801, one card per view; #541).
   const failing = model.obligations.flatMap((o) =>
     o.rows.filter((r) => (r.sessionsByVerdict.get("not_met") ?? []).length > 0),
   );
@@ -980,7 +986,6 @@ function renderSummary(
     box.append(list);
     section.append(box);
   }
-  const drawn = new Set<string>();
   const table = document.createElement("table");
   table.className = "grid sum";
   table.dataset.rows = "summary";
@@ -1235,7 +1240,6 @@ function renderSummary(
                 model,
                 presentation,
                 w,
-                drawn,
                 test.criterionId,
               ),
             `test-${obligation.key}-${test.criterionId}${later ? "-later" : ""}`,
@@ -1431,36 +1435,60 @@ function renderSessionList(
   model: ComplianceModel,
   presentation: CompliancePresentation,
   w: Words,
-  drawn: Set<string>,
   /** The requirement whose list this is, if any. */
   criterionId?: string,
 ): HTMLElement {
   const byId = new Map(model.sessions.map((s) => [s.conversationId, s]));
   const list = el("div", "convs");
   list.dataset.sessionCount = String(conversationIds.length);
+  // A compact row, never the card: each view draws a session's card once,
+  // in its conversation list (capsule-viewer#801, One card home per view;
+  // #541: two sessions made a page 12,600 px tall).
   for (const id of conversationIds) {
     const session = byId.get(id);
     if (session === undefined) continue;
-    // One full card per session on the page; a later mention is one line
-    // that links to it (#541: two sessions made a page 12,600 px tall).
-    if (drawn.has(id)) {
-      const ref = el("p", "conv-ref");
-      ref.dataset.sessionRef = id;
-      ref.append(
-        sessionLink(
-          id,
-          w.t("groups.session.ref", {
-            session: caseParts(id, w, sessionIdRef(model, id)).label,
-          }),
-        ),
-      );
-      list.append(ref);
-      continue;
-    }
-    drawn.add(id);
-    list.append(renderSession(session, model, presentation, w, criterionId));
+    list.append(sessionRow(session, model, w, criterionId));
   }
   return list;
+}
+
+/**
+ * A session named where a list or drawer names it (capsule-viewer#801): its
+ * name as its card names it, its result for the row's requirement, and a
+ * link to its card in All obligations' conversation list.
+ */
+function sessionRow(
+  session: Session,
+  model: ComplianceModel,
+  w: Words,
+  criterionId?: string,
+): HTMLElement {
+  const row = el("div", "conv-row vs-row");
+  row.dataset.rowCase = session.conversationId;
+  row.dataset.sessionRef = session.conversationId;
+  const parts = caseParts(
+    session.conversationId,
+    w,
+    sessionIdRef(model, session.conversationId),
+  );
+  const link = sessionLink(session.conversationId, parts.label);
+  link.className = "cid";
+  row.append(link);
+  if (parts.model !== undefined) row.append(el("span", "cmodel", parts.model));
+  const own =
+    criterionId === undefined
+      ? undefined
+      : session.tests.find((t) => t.criterionId === criterionId);
+  if (own !== undefined) {
+    row.dataset.ruleResult = own.criterionId;
+    row.append(
+      wordPill(
+        ruleWord(own.verdict, judgedOf(own.reportState, own.judgePinDigest), w),
+        own.verdict,
+      ),
+    );
+  }
+  return row;
 }
 
 /**
@@ -1502,8 +1530,6 @@ function renderSession(
   model: ComplianceModel,
   presentation: CompliancePresentation,
   w: Words,
-  /** The requirement whose list this card is in, if any. */
-  criterionId?: string,
 ): HTMLElement {
   const names = testNames(model, w);
   const exceptions = session.tests.filter(isException);
@@ -1574,27 +1600,6 @@ function renderSession(
       parts.model ?? modelText(w, session, "day", session.day),
     ),
   );
-  // In a requirement's list, the card says that requirement's own result, in
-  // the words and pill of its test-by-test block: a session is listed under
-  // one it was not met, not verified or not decided on, and with the card
-  // folded the header is all a reader sees of why (the hand look of #976).
-  const own =
-    criterionId === undefined
-      ? undefined
-      : session.tests.find((t) => t.criterionId === criterionId);
-  if (own !== undefined) {
-    const ruled = el("span", "crule");
-    ruled.dataset.ruleResult = own.criterionId;
-    ruled.append(
-      names(own.criterionId, "span", ""),
-      " ",
-      wordPill(
-        ruleWord(own.verdict, judgedOf(own.reportState, own.judgePinDigest), w),
-        own.verdict,
-      ),
-    );
-    head.append(ruled);
-  }
   // One note for the session's judged tests, in the header: seen with the
   // block folded, and with the block however a test is reached.
   const withheldNote = caseTextNote(
@@ -2537,15 +2542,18 @@ function tierRow(
   host.append(box);
 }
 
-/** Block 4: one card per decided, in-force obligation. */
-function renderObligationCards(
-  host: HTMLElement,
+/**
+ * Block 4's head, drawn at the top of By obligation (capsule-viewer#801): its
+ * heading and lede, and the in-force obligations no session decided, so none
+ * is dropped (#943). Undefined when there is no card and no such obligation.
+ */
+function obligationCardsHead(
   model: ComplianceModel,
   w: Words,
-): void {
+): HTMLElement | undefined {
   const cards = model.obligations.filter(isCardObligation);
   const undecided = model.obligations.filter(isUndecidedInForce);
-  if (cards.length === 0 && undecided.length === 0) return;
+  if (cards.length === 0 && undecided.length === 0) return undefined;
   const wrap = el("div", "eu-cards");
   wrap.dataset.section = "obligation-cards";
   wrap.append(
@@ -2563,138 +2571,6 @@ function renderObligationCards(
       }),
     ),
   );
-  const regrades = model.statements.regrades;
-  for (const o of cards) {
-    const card = el("article", "eu-card");
-    card.dataset.obligation = o.key;
-    const top = el("div", "ct");
-    const art = el("span", "art");
-    // An article with a long aside ("..., not an obligation of ...") takes the
-    // header's whole first row instead of wrapping in the narrow slot.
-    if (shortLabel(o.article) !== o.article && o.article.length > 32) {
-      art.classList.add("wide");
-      top.classList.add("wa");
-    }
-    art.append(producerText(w, modelText(w, o, "article", o.article)));
-    const title = el("div", "ctt");
-    title.append(
-      maybeProducer(w, "h3", "", modelText(w, o, "title", o.title), true),
-      maybeProducer(w, "p", "plain", modelText(w, o, "plain", o.plain), true),
-    );
-    const badge = el("span", "applies");
-    badge.dataset.applies = o.applicability.status;
-    badge.append(
-      producerText(
-        w,
-        modelText(w, o.applicability, "note", o.applicability.note),
-      ),
-    );
-    top.append(art, title, badge);
-    card.append(top);
-    const body = el("div", "cb");
-    if (o.judgedTerms.length > 0) {
-      const terms = el("div", "terms");
-      terms.append(el("span", "eu-k", w.t("groups.eu.terms")));
-      o.judgedTerms.forEach((term, i) => {
-        const chip = el("span", "term");
-        chip.append(
-          producerText(w, modelText(w, o.judgedTerms, String(i), term)),
-        );
-        terms.append(chip);
-      });
-      body.append(terms);
-    }
-    const method = el("div", "method");
-    method.append(el("div", "eu-k", w.t("groups.eu.method")));
-    method.append(
-      maybeProducer(w, "p", "", modelText(w, o, "method", o.method), true),
-    );
-    body.append(method);
-    const tiers = new Set<string>();
-    for (const row of o.rows)
-      for (const t of row.byTier) {
-        tiers.add(t.tier);
-        tierRow(body, row, t, w);
-      }
-    if (tiers.has("recomputed") && tiers.has("judged"))
-      body.append(el("p", "blend", w.t("groups.eu.both-tiers")));
-    if (tiers.has("judged")) {
-      const pairs =
-        regrades?.pairs.filter((p) => p.obligationKey === o.key) ?? [];
-      const compared = pairs.filter(
-        (p) =>
-          (p.judge === "met" || p.judge === "not_met") &&
-          (p.person === "met" || p.person === "not_met"),
-      );
-      // No number unless pairs compare: a stated pair that cannot be read
-      // here, or re-grades awaiting their summary, are never "none".
-      const calState =
-        compared.length > 0
-          ? "pairs"
-          : regrades === undefined
-            ? "unstated"
-            : pairs.length > 0
-              ? "uncompared"
-              : regrades.refusedKeys.includes(o.key)
-                ? "refused"
-                : regrades.state === "rated_awaiting_summary"
-                  ? "awaiting"
-                  : regrades.state === "none" ||
-                      regrades.state === "sampled_none_rated"
-                    ? "none"
-                    : // A rated week whose pairs name none of these rows: the
-                      // producer says `rated` when any pair exists
-                      // (evidencebook-skills run_case_set.py, human_regrades),
-                      // so this says no pair, never that the sample drew none
-                      // of them or that none is in the window (#1011).
-                      regrades.state === "rated"
-                      ? "unpaired"
-                      : "unstated";
-      const cal = el(
-        "p",
-        "cal",
-        (calState !== "pairs"
-          ? w.t(`groups.eu.cal.${calState}`)
-          : // Three figures, each its own count and never one "N of M"
-            // (Sherlock2, capsule-viewer#993 twin round, u672): every
-            // re-grade of these rows (a row may carry more than one rating,
-            // so never a count of rows), the comparable pairs, and those that
-            // agree (#1020). Each count picks its own singular or plural.
-            w.p("groups.eu.cal.pairs", pairs.length, {
-              n: modelDerived(
-                w,
-                `pairsregraded:${o.key}`,
-                [[regrades!, "pairs"]],
-                fmt(pairs.length),
-              ),
-              comparable: w.p("groups.eu.cal.comparable", compared.length, {
-                c: modelDerived(
-                  w,
-                  `pairscompared:${o.key}`,
-                  [[regrades!, "pairs"]],
-                  fmt(compared.length),
-                ),
-              }),
-              k: modelDerived(
-                w,
-                `pairsagreed:${o.key}`,
-                [[regrades!, "pairs"]],
-                fmt(compared.filter((p) => p.judge === p.person).length),
-              ),
-            })) + w.t("groups.eu.cal.tail"),
-      );
-      cal.dataset.calibration = calState;
-      body.append(cal);
-    }
-    const drill = el("a", "drill", w.t("groups.eu.drill"));
-    drill.dataset.drillObligation = o.key;
-    drill.setAttribute("href", `#${obligationAnchor(o.key)}`);
-    // The link lands on the obligation's heading in the tests below, each
-    // test's sessions one click from there.
-    body.append(drill);
-    card.append(body);
-    wrap.append(card);
-  }
   if (undecided.length > 0) {
     const box = el("div", "eu-undecided");
     box.dataset.undecidedObligations = String(undecided.length);
@@ -2726,7 +2602,145 @@ function renderObligationCards(
     box.append(list);
     wrap.append(box);
   }
-  host.append(wrap);
+  return wrap;
+}
+
+/** Block 4: the card of one decided, in-force obligation (`isCardObligation`). */
+function obligationCard(
+  o: ObligationModel,
+  model: ComplianceModel,
+  w: Words,
+): HTMLElement {
+  const regrades = model.statements.regrades;
+  const card = el("article", "eu-card");
+  card.dataset.obligation = o.key;
+  const top = el("div", "ct");
+  const art = el("span", "art");
+  // An article with a long aside ("..., not an obligation of ...") takes the
+  // header's whole first row instead of wrapping in the narrow slot.
+  if (shortLabel(o.article) !== o.article && o.article.length > 32) {
+    art.classList.add("wide");
+    top.classList.add("wa");
+  }
+  art.append(producerText(w, modelText(w, o, "article", o.article)));
+  const title = el("div", "ctt");
+  title.append(
+    maybeProducer(w, "h3", "", modelText(w, o, "title", o.title), true),
+    maybeProducer(w, "p", "plain", modelText(w, o, "plain", o.plain), true),
+  );
+  const badge = el("span", "applies");
+  badge.dataset.applies = o.applicability.status;
+  badge.append(
+    producerText(
+      w,
+      modelText(w, o.applicability, "note", o.applicability.note),
+    ),
+  );
+  top.append(art, title, badge);
+  card.append(top);
+  const body = el("div", "cb");
+  if (o.judgedTerms.length > 0) {
+    const terms = el("div", "terms");
+    terms.append(el("span", "eu-k", w.t("groups.eu.terms")));
+    o.judgedTerms.forEach((term, i) => {
+      const chip = el("span", "term");
+      chip.append(
+        producerText(w, modelText(w, o.judgedTerms, String(i), term)),
+      );
+      terms.append(chip);
+    });
+    body.append(terms);
+  }
+  const method = el("div", "method");
+  method.append(el("div", "eu-k", w.t("groups.eu.method")));
+  method.append(
+    maybeProducer(w, "p", "", modelText(w, o, "method", o.method), true),
+  );
+  body.append(method);
+  const tiers = new Set<string>();
+  for (const row of o.rows)
+    for (const t of row.byTier) {
+      tiers.add(t.tier);
+      tierRow(body, row, t, w);
+    }
+  if (tiers.has("recomputed") && tiers.has("judged"))
+    body.append(el("p", "blend", w.t("groups.eu.both-tiers")));
+  if (tiers.has("judged")) {
+    const pairs =
+      regrades?.pairs.filter((p) => p.obligationKey === o.key) ?? [];
+    const compared = pairs.filter(
+      (p) =>
+        (p.judge === "met" || p.judge === "not_met") &&
+        (p.person === "met" || p.person === "not_met"),
+    );
+    // No number unless pairs compare: a stated pair that cannot be read
+    // here, or re-grades awaiting their summary, are never "none".
+    const calState =
+      compared.length > 0
+        ? "pairs"
+        : regrades === undefined
+          ? "unstated"
+          : pairs.length > 0
+            ? "uncompared"
+            : regrades.refusedKeys.includes(o.key)
+              ? "refused"
+              : regrades.state === "rated_awaiting_summary"
+                ? "awaiting"
+                : regrades.state === "none" ||
+                    regrades.state === "sampled_none_rated"
+                  ? "none"
+                  : // A rated week whose pairs name none of these rows: the
+                    // producer says `rated` when any pair exists
+                    // (evidencebook-skills run_case_set.py, human_regrades),
+                    // so this says no pair, never that the sample drew none
+                    // of them or that none is in the window (#1011).
+                    regrades.state === "rated"
+                    ? "unpaired"
+                    : "unstated";
+    const cal = el(
+      "p",
+      "cal",
+      (calState !== "pairs"
+        ? w.t(`groups.eu.cal.${calState}`)
+        : // Three figures, each its own count and never one "N of M"
+          // (Sherlock2, capsule-viewer#993 twin round, u672): every
+          // re-grade of these rows (a row may carry more than one rating,
+          // so never a count of rows), the comparable pairs, and those that
+          // agree (#1020). Each count picks its own singular or plural.
+          w.p("groups.eu.cal.pairs", pairs.length, {
+            n: modelDerived(
+              w,
+              `pairsregraded:${o.key}`,
+              [[regrades!, "pairs"]],
+              fmt(pairs.length),
+            ),
+            comparable: w.p("groups.eu.cal.comparable", compared.length, {
+              c: modelDerived(
+                w,
+                `pairscompared:${o.key}`,
+                [[regrades!, "pairs"]],
+                fmt(compared.length),
+              ),
+            }),
+            k: modelDerived(
+              w,
+              `pairsagreed:${o.key}`,
+              [[regrades!, "pairs"]],
+              fmt(compared.filter((p) => p.judge === p.person).length),
+            ),
+          })) + w.t("groups.eu.cal.tail"),
+    );
+    cal.dataset.calibration = calState;
+    body.append(cal);
+  }
+  const drill = el("a", "drill", w.t("groups.eu.drill"));
+  drill.dataset.drillObligation = o.key;
+  drill.setAttribute("href", `#${obligationAnchor(o.key)}`);
+  // The link lands on the obligation's heading in the tests below, each
+  // test's sessions one click from there.
+  body.append(drill);
+  card.append(body);
+  return card;
 }
 
 /** Block 5: the judge, blind-checked, from the Result's `x-human-regrades`. */
@@ -3254,15 +3268,17 @@ export async function drawGroups(
   bundle: unknown,
   verified: BundleVerificationResult,
   w: Words,
-  tierOf?: TierOf,
-  trust?: TrustOptions,
+  tierOf: TierOf | undefined,
+  trust: TrustOptions | undefined,
   /** The core drew a checked calendar on this page (#942). */
   coreCalendar = false,
   /** The dating note the core drew under its calendar (#942). */
-  coreDating?: string,
+  coreDating: string | undefined,
   /** The verified Result document, for its own `x-` statements (#943). */
-  resultDoc?: unknown,
-): Promise<void> {
+  resultDoc: unknown | undefined,
+  /** All obligations' own regions (capsule-viewer#801): what the view holds goes there. */
+  views: ViewRegions,
+): Promise<ViewSource> {
   installScrollCues(levels.L0.ownerDocument);
   const model = buildComplianceModel(
     result,
@@ -3289,24 +3305,25 @@ export async function drawGroups(
   renderEuTiles(levels.L0, model, w);
 
   // L1, why: one card per decided obligation, the tests behind them, the
-  // judge blind-checked, then the month day by day (#943).
-  renderObligationCards(levels.L1, model, w);
-  renderSummary(levels.L1, model, presentation, result, w, tierOf, caseSet);
-  renderFindings(levels.L1, model, w);
-  renderCanvasNotes(levels.L1, model, bundle, w, tierOf !== undefined);
+  // judge blind-checked, then the month day by day (#943). With views
+  // (capsule-viewer#801) the obligation cards are By obligation's and the
+  // calendar By day / week's; the rest is All obligations'.
+  const why = views.L1;
+  renderSummary(why, model, presentation, result, w, tierOf, caseSet);
+  renderFindings(why, model, w);
+  renderCanvasNotes(why, model, bundle, w, tierOf !== undefined);
   // The Result's own re-grade statement when it carries one; else the
   // calibration summaries it cites, as before.
   if (model.statements.regrades !== undefined)
-    renderJudgeChecked(levels.L1, model, w);
+    renderJudgeChecked(why, model, w);
   else
     renderHumanChecks(
-      levels.L1,
+      why,
       calibrationOf(result),
       w,
       calibrationClaimsOf(result),
     );
-  const slot = el("div", "eu-charts");
-  slot.dataset.chartsSlot = "";
+  const slot = views.daySlot;
   slot.addEventListener(CHARTS_PLACED_EVENT, (event) =>
     decorateCalendar(
       slot,
@@ -3315,7 +3332,6 @@ export async function drawGroups(
       (event as CustomEvent<ChartsPlaced>).detail.caseOf,
     ),
   );
-  levels.L1.append(slot);
   const checks = trustChecks(
     await provenanceLines(
       result.records,
@@ -3347,6 +3363,61 @@ export async function drawGroups(
   if (caseSet) levels.L2.append(renderLegend(w));
   // The page's last text (#593): after the core's section and the detail.
   levels.L2.append(renderClosingLine(checks, w, trust));
+  return groupsViewSource(model, presentation, w);
+}
+
+/**
+ * What the EU AI Act page hands its views (capsule-viewer#801): each test's
+ * claims, the tests in the order "What was checked" lists them, each with
+ * the decided obligation card that holds it, and each session with its card.
+ */
+function groupsViewSource(
+  model: ComplianceModel,
+  presentation: CompliancePresentation,
+  w: Words,
+): ViewSource {
+  const names = testNames(model, w);
+  const requirements = new Map<string, ViewRequirement>();
+  for (const o of model.obligations)
+    for (const r of o.rows)
+      if (!requirements.has(r.criterionId))
+        requirements.set(r.criterionId, {
+          key: r.criterionId,
+          label: stripMarks(names(r.criterionId, "span", "").textContent ?? ""),
+          card: () =>
+            isCardObligation(o) ? obligationCard(o, model, w) : undefined,
+        });
+  const claims: ViewClaim[] = [];
+  for (const session of model.sessions)
+    for (const test of session.tests) {
+      if (test.claim === undefined) continue;
+      if (!requirements.has(test.criterionId))
+        requirements.set(test.criterionId, {
+          key: test.criterionId,
+          label: stripMarks(
+            names(test.criterionId, "span", "").textContent ?? "",
+          ),
+        });
+      claims.push({
+        id: test.claim.id,
+        caseId: session.conversationId,
+        requirement: test.criterionId,
+        // The verdict the table draws: failed verification, missing
+        // evidence and not yet in force are not the stated verdict.
+        verdict: test.verdict,
+      });
+    }
+  return {
+    requirements: [...requirements.values()],
+    obligationHead: () => obligationCardsHead(model, w),
+    verdictWord: (verdict) => w.t(`groups.verdict.${verdict}`),
+    claims,
+    cases: model.sessions.map((session) => ({
+      id: session.conversationId,
+      name: stripMarks(caseParts(session.conversationId, w).label),
+      card: () => renderSession(session, model, presentation, w),
+    })),
+  };
 }
 
 export type {

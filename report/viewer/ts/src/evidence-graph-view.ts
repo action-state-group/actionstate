@@ -89,7 +89,12 @@ import {
 import { chartDatasetOf, resultDocument } from "./chart-dataset.js";
 import { claimReasons } from "./claim-reasons.js";
 import { ChartRefusal, checkChart, type ChartDataset } from "./chart-spec.js";
-import { renderChart, renderChartRefused, renderCharts } from "./chart-view.js";
+import {
+  CHART_ATTRIBUTE,
+  renderChart,
+  renderChartRefused,
+  renderCharts,
+} from "./chart-view.js";
 import { checkView, isView } from "./report-view.js";
 import {
   blindChecksOf,
@@ -103,6 +108,7 @@ import {
   pairedCalibration,
   renderContractReport,
   type ContractReportInput,
+  type PageViews,
 } from "./contract-report.js";
 import type { TrustOptions } from "./report-trust.js";
 import {
@@ -3750,6 +3756,8 @@ type WordedHost = PresentationHost & {
    * blind checks; `coreCalendar` alone does not say so (#987).
    */
   readonly coreWeek?: boolean;
+  /** How the report's views are drawn (capsule-viewer#801). */
+  readonly views?: PageViews;
 };
 
 /**
@@ -3810,6 +3818,7 @@ const resultOutcomeReportModule: PresentationModule<
       (host as WordedHost).coreDating,
       undefined,
       (host as WordedHost).coreWeek === true,
+      (host as WordedHost).views,
     );
   },
 };
@@ -3853,8 +3862,9 @@ const resultComplianceModule: PresentationModule<
       (host as WordedHost).caseDays,
       (host as WordedHost).coreCalendar === true,
       (host as WordedHost).coreDating,
-
       model.document,
+      false,
+      (host as WordedHost).views,
     );
   },
 };
@@ -4032,6 +4042,7 @@ const contractReportModule: PresentationModule<ContractReportModel> = {
       (host as WordedHost).coreDating,
       model.document,
       (host as WordedHost).coreWeek === true,
+      (host as WordedHost).views,
     );
   },
 };
@@ -4352,6 +4363,12 @@ export interface RenderEvidenceGraphOptions {
    */
   readonly charts?: readonly unknown[];
   /**
+   * The page is serialized to run no script (the `static` packaging,
+   * presentation-builder.ts): a report draws its views as native toggles,
+   * not radios (capsule-viewer#801, docs/design/report-views.md section 6).
+   */
+  readonly noScript?: boolean;
+  /**
    * The deal receipts the page carries, for a report whose claims are deals
    * (capsule-viewer#228): each deal's receipt bundle as the JSON text the node
    * served, by deal id (`receiptDeals`); `null` for a deal whose
@@ -4620,24 +4637,29 @@ const OUTCOME_CHROME = "oi";
 const COMPLIANCE_CHROME = "cc";
 
 /**
- * An EU obligations page (#943) draws the core's charts last, after its
- * human checks: its card leaves one `[data-charts-slot]` in L1, and the core
- * moves its charts there and tells the slot, which adds its own marks to the
- * calendar's day cells. No other card leaves a slot, so every other page
- * keeps its charts at the head of L1; a slot with no charts to hold is removed.
+ * A report that leaves slots for the core's charts gets them there, and
+ * each slot that receives charts is told, so it can add its own marks to
+ * the calendar's day cells (the EU obligations page, #943). A page of views
+ * (capsule-viewer#801) leaves one slot per view, `all`, `day` and
+ * `obligation`, and each chart goes to the view of its kind; a page with one
+ * unnamed slot gets every chart there. A page with no slot keeps its charts
+ * at the head of L1; with no charts, every slot is removed.
  */
 function placeChartsInSlot(
-  L1: HTMLElement,
+  host: { readonly L0: HTMLElement; readonly L1: HTMLElement },
   charts: HTMLElement | undefined,
   context: VerifiedBundleContext,
+  specs: readonly unknown[] = [],
 ): void {
-  const slot = L1.querySelector<HTMLElement>("[data-charts-slot]");
-  if (slot === null) return;
+  const slots = [
+    ...host.L0.querySelectorAll<HTMLElement>("[data-charts-slot]"),
+    ...host.L1.querySelectorAll<HTMLElement>("[data-charts-slot]"),
+  ];
+  if (slots.length === 0) return;
   if (charts === undefined || charts.parentElement === null) {
-    slot.remove();
+    for (const slot of slots) slot.remove();
     return;
   }
-  slot.append(charts);
   // Each disclosed `case` record's case: what a calendar's activity count
   // cites on a case-set page (evidencebook-skills run_case_set.py).
   const caseOf = new Map<string, string>();
@@ -4652,9 +4674,62 @@ function placeChartsInSlot(
     )
       caseOf.set(record.capsule_id, statement["case"]);
   }
-  slot.dispatchEvent(
-    new CustomEvent<ChartsPlaced>(CHARTS_PLACED_EVENT, { detail: { caseOf } }),
+  const placed = (slot: HTMLElement): void => {
+    slot.dispatchEvent(
+      new CustomEvent<ChartsPlaced>(CHARTS_PLACED_EVENT, {
+        detail: { caseOf },
+      }),
+    );
+  };
+  const byView = new Map(
+    slots.map((slot) => [slot.dataset.chartsSlot ?? "", slot] as const),
   );
+  if (!byView.has("all")) {
+    // One slot (the EU obligations page with no views): every chart there.
+    const slot = slots[0]!;
+    slot.append(charts);
+    placed(slot);
+    return;
+  }
+  // A page of views (capsule-viewer#801): each chart in the view of its
+  // kind, by its figure's kind or, for a refused entry, its spec's; a
+  // plain chart, and an entry whose kind cannot be read, in All obligations.
+  const viewOf = (part: HTMLElement): string => {
+    let kind = part.dataset.view;
+    if (kind === undefined) {
+      const spec = specs[Number(part.getAttribute(CHART_ATTRIBUTE))];
+      const view =
+        typeof spec === "object" && spec !== null
+          ? (spec as Record<string, unknown>)["view"]
+          : undefined;
+      if (typeof view === "string") kind = view;
+    }
+    return kind === "calendar" || kind === "timeline" || kind === "by-period"
+      ? "day"
+      : kind === "co-failure"
+        ? "obligation"
+        : "all";
+  };
+  const style = charts.querySelector(":scope > style");
+  const sections = new Map<string, HTMLElement>();
+  for (const part of [...charts.children] as HTMLElement[]) {
+    if (part === style) continue;
+    const view = viewOf(part);
+    let section = sections.get(view);
+    if (section === undefined) {
+      section = charts.cloneNode(false) as HTMLElement;
+      if (style !== null) section.append(style.cloneNode(true));
+      sections.set(view, section);
+    }
+    section.append(part);
+  }
+  charts.remove();
+  for (const [view, slot] of byView) {
+    const section = sections.get(view);
+    if (section === undefined) continue;
+    slot.append(section);
+    placed(slot);
+  }
 }
 
 function presentationServices(
@@ -6326,6 +6401,15 @@ async function renderVerifiedContext(
       ...(coreDatingOf(chartsNode) === undefined
         ? {}
         : { coreDating: coreDatingOf(chartsNode)! }),
+      views: {
+        noScript: options.noScript === true,
+        // The copy as the caller stated it, not `copyOf`'s default: the
+        // contact view groups a holder-only handle only on a page stated
+        // to be the holder's own (docs/design/report-views.md, Contacts).
+        ...(options.trust?.copy === undefined
+          ? {}
+          : { statedCopy: options.trust.copy }),
+      },
       ...(options.receipts === undefined
         ? {}
         : {
@@ -6352,7 +6436,7 @@ async function renderVerifiedContext(
         host,
         presentationServices(context),
       );
-      placeChartsInSlot(host.L1, chartsNode, context);
+      placeChartsInSlot(host, chartsNode, context, options.charts);
       splitOpening();
       assertFrameIntact();
     } catch {

@@ -135,11 +135,17 @@ function leafCount(size: number): number | undefined {
   return leaves;
 }
 
-/** What one verified case bundle gives: its judge's reports. */
+/** What one verified case bundle gives: its judge's reports, and the commitment to the person its case is about. */
 interface NestedCase {
   readonly context: VerifiedBundleContext;
   /** Disclosed reports' inputs, by capsule id. */
   readonly reports: ReadonlyMap<string, Obj>;
+  /**
+   * The subject root's committed `counterparty_ref` (evidencebook#1209): the
+   * commitment only, as a bundle carries it; the opening stays in the
+   * holder's store and no bundle carries it.
+   */
+  readonly counterparty?: string;
 }
 
 /** Whether the record is a disclosed case_bundle, valid or not. */
@@ -238,7 +244,65 @@ async function openCase(
     )
       reports.set(record.capsule_id, input);
   }
-  return { context, reports };
+  const commitments = root.field_commitments;
+  const counterparty = isObject(commitments)
+    ? str(commitments.counterparty_ref)
+    : undefined;
+  return {
+    context,
+    reports,
+    ...(counterparty !== undefined && HEX64.test(counterparty)
+      ? { counterparty }
+      : {}),
+  };
+}
+
+/**
+ * Records a case's committed contact as one more verified root states it.
+ * Two roots of one case that name different contacts leave the case with
+ * none, whatever order the claims cite them in: claim order never picks the
+ * person (capsule-viewer#801).
+ */
+export function noteContact(
+  found: Map<string, string>,
+  conflicted: Set<string>,
+  caseId: string,
+  contact: string,
+): void {
+  if (conflicted.has(caseId)) return;
+  const prior = found.get(caseId);
+  if (prior !== undefined && prior !== contact) {
+    found.delete(caseId);
+    conflicted.add(caseId);
+  } else found.set(caseId, contact);
+}
+
+/**
+ * The committed contacts a Result's case roots give: undefined when no root
+ * commits one, else the cases whose roots agree (possibly none). A case
+ * whose roots disagree is in neither, so it reads "No contact recorded" and
+ * never falls back to the subject history's grouping (one view never mixes
+ * two sources, docs/design/report-views.md, Contacts).
+ */
+export function committedContacts(
+  found: ReadonlyMap<string, string>,
+  conflicted: ReadonlySet<string>,
+): ReadonlyMap<string, string> | undefined {
+  return found.size > 0 || conflicted.size > 0 ? found : undefined;
+}
+
+/** Each case's committed contact (`counterparty_ref`), by case id, for a Result root `withNestedCases` read. */
+const contacts = new WeakMap<ResultRoot, ReadonlyMap<string, string>>();
+
+/**
+ * The committed contact of each case whose case bundle verified and is
+ * rooted at that case's subject root (capsule-viewer#801, Contacts):
+ * undefined for a root `withNestedCases` did not read or with none.
+ */
+export function caseContactsOf(
+  root: ResultRoot,
+): ReadonlyMap<string, string> | undefined {
+  return contacts.get(root);
 }
 
 /** Whether the log does not bind the nested record (the verifier lets one pass). */
@@ -318,6 +382,8 @@ export async function withNestedCases(
       : undefined;
   if (outer === undefined) return root;
   const opened = new Map<string, NestedCase | undefined>();
+  const found = new Map<string, string>();
+  const conflicted = new Set<string>();
   const records = new Map(root.records);
   let changed = false;
   const claims: ResultClaim[] = [];
@@ -342,6 +408,14 @@ export async function withNestedCases(
       opened.set(only.capsuleId, await openCase(outer, header));
     const nested = opened.get(only.capsuleId);
     const caseId = caseOf(claim);
+    // The contact is the claim's case's only when the bundle's root is
+    // (`statement.case` is the case id, bare or `urn:`, as case-day.ts reads it).
+    const said = header.statement.case;
+    if (
+      nested?.counterparty !== undefined &&
+      (said === caseId || said === `urn:${caseId}`)
+    )
+      noteContact(found, conflicted, caseId, nested.counterparty);
     const matches =
       nested === undefined
         ? []
@@ -399,5 +473,8 @@ export async function withNestedCases(
     claims.push(next);
     changed = true;
   }
-  return changed ? { ...root, claims, records } : root;
+  const out = changed ? { ...root, claims, records } : root;
+  const committed = committedContacts(found, conflicted);
+  if (committed !== undefined) contacts.set(out, committed);
+  return out;
 }

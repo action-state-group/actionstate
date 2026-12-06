@@ -77,7 +77,7 @@ const isoOf = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 /** Monday = 0 … Sunday = 6. */
 const weekdayOf = (day: string): number =>
   (new Date(utcMs(day)).getUTCDay() + 6) % 7;
-const mondayOf = (day: string): string =>
+export const mondayOf = (day: string): string =>
   isoOf(utcMs(day) - weekdayOf(day) * DAY);
 
 function frame(
@@ -899,6 +899,148 @@ const groupOf = (sum: Sum): ChartGroup => ({
   runRows: [],
 });
 
+/** A week of a temporal chart's window: its days, those that did not run, and those with no case. */
+interface WeekBucket {
+  readonly days: string[];
+  readonly notRun: Set<string>;
+  readonly noCases: Set<string>;
+}
+
+/**
+ * A temporal chart's window by Monday-start UTC week, in order, each week
+ * with its days and which of them did not run or had no case (By period,
+ * and the By day / week view's Week, capsule-viewer#801).
+ */
+function weeksOf(
+  chart: CheckedChart,
+  noCases: ReadonlySet<string>,
+): Map<string, WeekBucket> {
+  const weeks = new Map<string, WeekBucket>();
+  for (const u of chart.units ?? []) {
+    const monday = mondayOf(u.unit);
+    const week = weeks.get(monday) ?? {
+      days: [],
+      notRun: new Set<string>(),
+      noCases: new Set<string>(),
+    };
+    week.days.push(u.unit);
+    if (u.notRun) week.notRun.add(u.unit);
+    if (noCases.has(u.unit)) week.noCases.add(u.unit);
+    weeks.set(monday, week);
+  }
+  return new Map([...weeks].sort(([a], [b]) => a.localeCompare(b)));
+}
+
+/** The small notes on a cell: days not run, and days with no case. */
+function weekNotes(td: HTMLElement, all: number, none: number, w: Words): void {
+  if (all - none > 0) {
+    const note = el("small", "cv-nr", w.p("period.not_run_days", all - none));
+    note.dataset.notRunDays = String(all - none);
+    td.append(" ", note);
+  }
+  if (none > 0) {
+    const note = el("small", "cv-nr", w.p("period.no_case_days", none));
+    note.dataset.noCaseDays = String(none);
+    td.append(" ", note);
+  }
+}
+
+/** An empty cell: "No cases" when every day of it had none, else "Not run". */
+function emptyWeekCell(
+  td: HTMLElement,
+  all: number,
+  none: number,
+  w: Words,
+): void {
+  if (all === none) {
+    td.dataset.noCases = "";
+    td.textContent = w.t("chart.no_cases");
+  } else {
+    td.dataset.notRun = "";
+    td.textContent = w.t("chart.not_run");
+  }
+}
+
+/**
+ * A checked calendar by week (the By day / week view's Week,
+ * capsule-viewer#801, docs/design/report-views.md section 6): one row per
+ * lane, one column per Monday-start UTC week of its window, each cell the
+ * lane's count summed over the week's days that ran, with Show evidence for
+ * the records it counts and its days not run or with no case; a week none of
+ * whose days ran reads "Not run", one every day of which had no case "No
+ * cases". `noCases` is the calendar's own no-case days, as its figure marks
+ * them.
+ */
+export function renderCalendarWeeks(
+  view: CheckedCalendar,
+  index: number,
+  w: Words,
+  noCases: ReadonlySet<string>,
+): HTMLElement {
+  const first = view.lanes[0]?.chart;
+  const weeks =
+    first === undefined
+      ? new Map<string, WeekBucket>()
+      : weeksOf(first, noCases);
+  const mondays = [...weeks.keys()];
+  const table = el("table", "cv-period");
+  table.dataset.calendarWeeks = String(index);
+  const head = el("tr");
+  head.append(el("th"));
+  for (const monday of mondays) {
+    const th = el("th", undefined, w.t("period.week", { date: monday }));
+    th.setAttribute("scope", "col");
+    th.dataset.week = monday;
+    head.append(th);
+  }
+  const thead = el("thead");
+  thead.append(head);
+  const tbody = el("tbody");
+  view.lanes.forEach((lane, l) => {
+    const tr = el("tr");
+    tr.dataset.lane = lane.id;
+    const th = el("th");
+    th.setAttribute("scope", "row");
+    th.append(laneLabel(lane.id, w));
+    tr.append(th);
+    mondays.forEach((monday, m) => {
+      const week = weeks.get(monday)!;
+      const td = el("td");
+      td.dataset.week = monday;
+      if (week.notRun.size === week.days.length)
+        emptyWeekCell(td, week.notRun.size, week.noCases.size, w);
+      else {
+        const live = new Set(week.days.filter((d) => !week.notRun.has(d)));
+        const sum: Sum = { value: 0, rows: [] };
+        for (const g of lane.chart.groups) {
+          if (g.notRun || !live.has(g.key.x as string)) continue;
+          sum.value += g.value ?? 0;
+          sum.rows.push(...g.rows);
+        }
+        const key = `week-${String(index)}-l${String(l)}-w${String(m)}`;
+        const value = el("span", undefined, String(sum.value));
+        value.dataset.chartValue = key;
+        td.append(
+          value,
+          " ",
+          valueEvidence(key, `${lane.id} ${monday}`, groupOf(sum), w),
+        );
+        weekNotes(td, week.notRun.size, week.noCases.size, w);
+      }
+      tr.append(td);
+    });
+    tbody.append(tr);
+  });
+  table.append(thead, tbody);
+  // In the chart frame, whose table scrolls inside it: a long window never
+  // pushes a phone's page sideways.
+  const frame = el("div", "cv-view");
+  const scroll = el("div", "cv-view-table");
+  scroll.append(table);
+  frame.append(scroll);
+  return frame;
+}
+
 export function renderByPeriod(
   view: CheckedByPeriod,
   index: number,
@@ -928,49 +1070,15 @@ export function renderByPeriod(
   // window's days in it and which of those did not run.
   // On a case-set page a day with no case is counted apart from one that did
   // not run (noCaseDays).
-  const weeks = new Map<
-    string,
-    { days: string[]; notRun: Set<string>; noCases: Set<string> }
-  >();
-  for (const u of view.count.chart.units ?? []) {
-    const monday = mondayOf(u.unit);
-    const week = weeks.get(monday) ?? {
-      days: [],
-      notRun: new Set(),
-      noCases: new Set(),
-    };
-    week.days.push(u.unit);
-    if (u.notRun) week.notRun.add(u.unit);
-    if (noCases.has(u.unit)) week.noCases.add(u.unit);
-    weeks.set(monday, week);
-  }
+  const weeks = weeksOf(view.count.chart, noCases);
   const windowNotRun = (view.count.chart.units ?? []).filter(
     (u) => u.notRun,
   ).length;
   const windowNoCases = noCases.size;
-  /** The small notes on a cell: days not run, and days with no case. */
-  const dayNotes = (td: HTMLElement, all: number, none: number): void => {
-    if (all - none > 0) {
-      const note = el("small", "cv-nr", w.p("period.not_run_days", all - none));
-      note.dataset.notRunDays = String(all - none);
-      td.append(" ", note);
-    }
-    if (none > 0) {
-      const note = el("small", "cv-nr", w.p("period.no_case_days", none));
-      note.dataset.noCaseDays = String(none);
-      td.append(" ", note);
-    }
-  };
-  /** An empty cell: "No cases" when every day of it had none, else "Not run". */
-  const emptyCell = (td: HTMLElement, all: number, none: number): void => {
-    if (all === none) {
-      td.dataset.noCases = "";
-      td.textContent = w.t("chart.no_cases");
-    } else {
-      td.dataset.notRun = "";
-      td.textContent = w.t("chart.not_run");
-    }
-  };
+  const dayNotes = (td: HTMLElement, all: number, none: number): void =>
+    weekNotes(td, all, none, w);
+  const emptyCell = (td: HTMLElement, all: number, none: number): void =>
+    emptyWeekCell(td, all, none, w);
   const windowDays = (view.count.chart.units ?? []).length;
   const mondays = [...weeks.keys()].sort();
 

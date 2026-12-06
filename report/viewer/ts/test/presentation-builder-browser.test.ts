@@ -140,11 +140,33 @@ describe.skipIf(executablePath === undefined)(
         `${linkConversationsCode};(() => {
           const app = document.getElementById("app");
           const tried = new Set();
+          // Each view's pane, and each choice's inside one, is built the
+          // first time its radio is checked (capsule-viewer#801); each pick
+          // is checked back as it was.
+          const checked = [...app.querySelectorAll(".vs-pick input:checked")];
+          const pick = (input) => {
+            input.checked = true;
+            input.dispatchEvent(new Event("change"));
+          };
           for (;;) {
             CvLinks.linkConversations(app);
+            // The print hook builds the cards it opens, then closes them.
             window.dispatchEvent(new Event("beforeprint"));
+            window.dispatchEvent(new Event("afterprint"));
+            const panes = [...app.querySelectorAll('[data-panel="pending"]')];
+            for (const pane of panes) {
+              if (tried.has(pane)) throw new Error("a view's pane did not build");
+              tried.add(pane);
+              const key = pane.dataset.viewPanel ?? pane.dataset.choicePane;
+              const input = [...pane.parentElement.querySelectorAll(":scope > .vs-pick input")].find((i) => i.value === key);
+              if (input === undefined) throw new Error("no pick for the pane " + key);
+              pick(input);
+            }
             const pending = [...app.querySelectorAll('details[data-body="pending"]')];
-            if (pending.length === 0) return;
+            if (pending.length === 0 && panes.length === 0) {
+              for (const input of checked) pick(input);
+              return;
+            }
             for (const toggle of pending) {
               if (tried.has(toggle)) throw new Error("a toggle's body did not build");
               tried.add(toggle);
@@ -162,6 +184,21 @@ describe.skipIf(executablePath === undefined)(
         // implied tbody), so a static page and a drawn page compare.
         const holder = document.createElement("div");
         holder.innerHTML = app.innerHTML;
+        // The view switcher in one form (capsule-viewer#801): radios on a
+        // page with script, <details name> toggles on a static page, by
+        // design, over the same panes in the same order.
+        for (const pick of holder.querySelectorAll(
+          ".vs > .vs-pick, .vs-choice > .vs-pick",
+        ))
+          pick.remove();
+        for (const toggle of holder.querySelectorAll(
+          "details[data-view-choice]",
+        )) {
+          toggle.querySelector(":scope > summary")?.remove();
+          toggle.replaceWith(...toggle.childNodes);
+        }
+        for (const pane of holder.querySelectorAll(".vs-pane[hidden]"))
+          pane.removeAttribute("hidden");
         const probe = document.getElementById("probe");
         return {
           probeColor: probe === null ? null : getComputedStyle(probe).color,
@@ -170,7 +207,7 @@ describe.skipIf(executablePath === undefined)(
             app.querySelector("[data-verify]")?.getAttribute("data-verify") ??
             null,
           page: app.innerHTML,
-          text: app.textContent ?? "",
+          text: holder.textContent ?? "",
           violations: (globalThis as unknown as { __violations: string[] })
             .__violations,
         };

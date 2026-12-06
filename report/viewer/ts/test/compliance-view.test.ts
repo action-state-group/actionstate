@@ -16,6 +16,7 @@ import { ladderWords } from "./helpers/ladder-pack.js";
 import type { ObligationModel, ObligationRowModel } from "../src/compliance.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import { renderContractReport } from "../src/contract-report.js";
+import { fillPanels } from "../src/report-levels.js";
 import { readCompliancePresentation } from "../src/compliance-presentation.js";
 import {
   buildResultRoot,
@@ -175,23 +176,32 @@ it("each test row carries its population, exceptions and not-evaluable counts, i
 it("two levels: a test opens (toggle 1) into its sessions, each naming every test with its result and tier; toggle 2 holds the proofs; nothing deeper", async () => {
   const { bundle } = await sealedComplianceBundle();
   const root = await render(bundle);
-  // closed, no session is built
-  expect(root.querySelector("[data-session]")).toBeNull();
+  // closed, no session's card body is built
+  expect(
+    root.querySelector('details[data-session]:not([data-body="pending"])'),
+  ).toBeNull();
   expand(root);
-  // a session is a card in the test's level-1 toggle: the level-2 toggle of
-  // its case (#963), inside no other toggle but the row's
-  const session = root.querySelector<HTMLElement>(
-    'details[data-session="tau2:airline:task-0:trial-0"]',
+  // a test's level-1 toggle lists its sessions as compact rows that link to
+  // the session's one card, in All obligations' conversation list
+  // (capsule-viewer#801): the level-2 toggle of its case (#963), inside no
+  // other toggle
+  const row = root.querySelector<HTMLElement>(
+    'tr.x-detail [data-row-case="tau2:airline:task-0:trial-0"]',
   )!;
-  expect(session.dataset.level).toBe("2");
-  // its test row's level-1 disclosure controls the detail row it sits in
-  const detail = session.closest<HTMLElement>("tr.x-detail")!;
-  expect(session.parentElement!.closest("details")).toBeNull();
+  const detail = row.closest<HTMLElement>("tr.x-detail")!;
   expect(
     root.querySelector<HTMLDetailsElement>(
       `details.rx:has(> summary[aria-controls="${detail.id}"])`,
     )!.dataset.level,
   ).toBe("1");
+  expect(row.querySelector("a")!.getAttribute("href")).toBe(
+    "#case-tau2%3Aairline%3Atask-0%3Atrial-0",
+  );
+  const session = root.querySelector<HTMLElement>(
+    '[data-view-conversations] details[data-session="tau2:airline:task-0:trial-0"]',
+  )!;
+  expect(session.dataset.level).toBe("2");
+  expect(session.parentElement!.closest("details")).toBeNull();
   const blocks = session.querySelectorAll<HTMLElement>("[data-crit]");
   expect(blocks).toHaveLength(5);
   const judgedBlock = session.querySelector<HTMLElement>(
@@ -278,6 +288,9 @@ it("every producer-supplied field is set in italics as the producer's, and no se
     };
   });
   const root = expand(await render(bundle));
+  // Every view built, as the static page has them: the obligation cards
+  // are By obligation's (capsule-viewer#801).
+  fillPanels(root);
   const proofs = root.querySelector<HTMLElement>(
     '[data-section="report-proofs"] details[data-level="2"]',
   )!;
@@ -1112,11 +1125,11 @@ it("the v2 page's basis note names what a v2 finding carries, not severities or 
   ).toContain("finding ids, severities, recommendations");
 });
 
-// The hand look of #976: a session card in a requirement's list says that
-// requirement's own result in its folded header, with the requirement's name
-// and the pill its test-by-test block draws, so a session listed as "could
-// not decide" says so. A card listed nowhere in particular has none.
-it("a session card in a requirement's list names that requirement and its own result in its header", async () => {
+// The hand look of #976, as a compact row (capsule-viewer#801): a session in
+// a requirement's list says that requirement's own result beside its name,
+// the pill its card's test-by-test block draws, and links to that card, so a
+// session listed as "could not decide" says so.
+it("a session in a requirement's list names its own result for that requirement and links to its card", async () => {
   const root = expand(await render((await sealedComplianceBundle()).bundle));
   const drills = [
     ...root.querySelectorAll<HTMLElement>(
@@ -1130,18 +1143,21 @@ it("a session card in a requirement's list names that requirement and its own re
     const row = drill.closest("tr")!;
     const list = row.nextElementSibling as HTMLElement;
     expect(list.dataset.drillFor).toBe(id);
-    for (const card of list.querySelectorAll<HTMLElement>("details.session")) {
-      const ruled = card.querySelector<HTMLElement>(
-        `:scope > summary .crule[data-rule-result="${id}"]`,
-      );
-      expect(ruled).not.toBeNull();
-      const pill = ruled!.querySelector<HTMLElement>(".pill[data-pill]")!;
+    // no card in a requirement's list: each card is drawn once per view
+    expect(list.querySelector("details.session")).toBeNull();
+    for (const named of list.querySelectorAll<HTMLElement>(
+      `.vs-row[data-rule-result="${id}"]`,
+    )) {
+      const pill = named.querySelector<HTMLElement>(".pill[data-pill]")!;
       expect(pill.dataset.pill).not.toBe("met");
-      // the requirement's name as its row says it
-      expect(ruled!.textContent).toContain(
-        row.querySelector<HTMLElement>(".tname, b")?.textContent ?? "",
+      const caseId = named.dataset.rowCase!;
+      expect(named.querySelector("a")!.getAttribute("href")).toBe(
+        `#case-${encodeURIComponent(caseId)}`,
       );
-      // and the same result the card's own block draws for it
+      // the same result the card's own block draws for it
+      const card = root.querySelector<HTMLElement>(
+        `[data-view-conversations] details.session[data-case="${caseId}"]`,
+      )!;
       const box = card.querySelector<HTMLElement>(`.ck[data-crit="${id}"]`)!;
       expect(box.dataset.critVerdict).toBe(pill.dataset.pill);
       checked++;

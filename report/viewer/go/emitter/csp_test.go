@@ -65,7 +65,7 @@ func TestEmitCSPListsEveryInlineElement(t *testing.T) {
 	}
 	styles = append(styles, coreRuntimeStyleSources()...)
 	require.Equal(t, styles, policy["style-src"])
-	require.Len(t, coreRuntimeStyleSources(), 9)
+	require.Len(t, coreRuntimeStyleSources(), 10)
 }
 
 func TestEmitListsModuleStylePins(t *testing.T) {

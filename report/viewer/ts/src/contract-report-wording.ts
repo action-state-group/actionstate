@@ -959,6 +959,17 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "evidence.label.interpretation",
   "evidence.no-evidence.one",
   "evidence.no-evidence.other",
+  // The views (capsule-viewer#801): what a view says it does not sort by
+  // states what the page was given, so none is a pack's to reword.
+  "viewset.day.none",
+  "viewset.day.undated",
+  "viewset.day.undated.none",
+  "viewset.week.partial",
+  "viewset.contact.group",
+  "viewset.contact.unknown",
+  "viewset.contact.none",
+  "viewset.contact.ungrouped",
+  "viewset.contact.withheld",
   // Charts (chart-view.ts): every word a chart draws states what the
   // checked data is (its count, window, units and labels), so none is a
   // pack's to reword.
@@ -1180,7 +1191,6 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.q.none",
   "groups.exceptions.h",
   "groups.exceptions.sep",
-  "groups.session.ref",
   "groups.q.unspecified",
   "groups.q.tail",
   "groups.ran.contract.differs",
@@ -1575,9 +1585,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "14ee72eaaab9c34e2f97eb569535541674739e8c73ea4b9a88f22e2234475914",
-  groups: "0384693862839c874cd7fe8ec3434c024cdd9c7a7cfea8a303a8fedcf0c1c0e6",
-  generic: "98a104502f469b64850046415b11a26b71e6de7900be0d345ca32af11ffe87bb",
+  lines: "e4b7dbdb84bc17e48a611253833d9baa5cabb370b8bc55792281ba4eaaa63b10",
+  groups: "8cfdab9e9b868c4022e0b5dadedc707d56a9923eb51bd159fb9636206da1d38d",
+  generic: "1405c3a13389cf09fffc698875c941ef64992099cf93ea1c034c243354e087f3",
 });
 
 export interface Words {

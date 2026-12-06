@@ -15,6 +15,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { renderEvidenceGraph } from "../src/browser.js";
+import { fillPanels } from "../src/report-levels.js";
 import { makeCaseSet } from "./helpers/case-set.js";
 import { buildResultRoot } from "@action-state-group/agent-action-capsule";
 import {
@@ -45,9 +46,15 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+/**
+ * The page with every view built (capsule-viewer#801): the obligation cards
+ * are in By obligation, one per requirement's pane, and the calendar in By
+ * day / week.
+ */
 async function draw(bundle: unknown, options: Obj = {}): Promise<HTMLElement> {
   const root = document.body.appendChild(document.createElement("main"));
   await renderEvidenceGraph(bundle, root, undefined, options);
+  fillPanels(root);
   return root;
 }
 
@@ -108,7 +115,7 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
       testdata("eu-case-set-week.options.json"),
     );
 
-  it("draws header, reports, tiles, cards, the judge, then the calendar last", async () => {
+  it("draws header, reports, tiles, the judge; the cards in By obligation and the calendar in By day / week", async () => {
     const root = await week();
     expect(root.querySelector('[data-page="compliance"]')).not.toBeNull();
     const seen = order(root);
@@ -118,16 +125,33 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
       "pins",
       "reports",
       "tiles",
-      "obligation-cards",
       "human-checks",
       "charts-slot",
     ])
       expect(at(name), name).toBeGreaterThanOrEqual(0);
     expect(at("header")).toBeLessThan(at("reports"));
     expect(at("reports")).toBeLessThan(at("tiles"));
-    expect(at("tiles")).toBeLessThan(at("obligation-cards"));
-    expect(at("obligation-cards")).toBeLessThan(at("human-checks"));
-    expect(at("human-checks")).toBeLessThan(at("charts-slot"));
+    expect(at("tiles")).toBeLessThan(at("human-checks"));
+    // The calendar is in By day / week's slot (capsule-viewer#801).
+    expect(
+      root.querySelector('[data-charts-slot="day"] table.cv-cal'),
+    ).not.toBeNull();
+    // The obligation cards are in By obligation, under the cards' heading,
+    // each with its requirement (capsule-viewer#801), never in All
+    // obligations.
+    expect(
+      root.querySelector(
+        '[data-view-panel="obligation"] [data-section="obligation-cards"] > h2',
+      ),
+    ).not.toBeNull();
+    expect(
+      root.querySelector(
+        '[data-view-panel="obligation"] article[data-obligation]',
+      ),
+    ).not.toBeNull();
+    expect(
+      root.querySelector('[data-view-panel="all"] article[data-obligation]'),
+    ).toBeNull();
     // One calendar, inside the slot: the core's own, moved, never a second.
     expect(root.querySelectorAll("table.cv-cal").length).toBe(1);
     expect(
@@ -178,9 +202,15 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
 
   it("cards: one per in-force obligation decided in a session, each test split by its claims' signed tier", async () => {
     const root = await week();
+    // One card per obligation; By obligation draws it with each of its
+    // requirements (capsule-viewer#801).
     const cards = [
-      ...root.querySelectorAll<HTMLElement>("article[data-obligation]"),
-    ].map((c) => c.dataset.obligation);
+      ...new Set(
+        [...root.querySelectorAll<HTMLElement>("article[data-obligation]")].map(
+          (c) => c.dataset.obligation,
+        ),
+      ),
+    ];
     expect(cards).toEqual([
       "art5",
       "art5b",
@@ -272,11 +302,14 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     );
   });
 
-  it("in-force obligations no session decided are listed under the cards with their counts, never dropped", async () => {
+  // capsule-viewer#801: the list sits at the head of By obligation, above
+  // the pick; the obligation keeps its row in All obligations and its pane
+  // in By obligation, which counts its sessions as could not decide.
+  it("in-force obligations no session decided are listed at the head of By obligation with their counts, never dropped", async () => {
     const root = await week();
     const items = [
       ...root.querySelectorAll<HTMLElement>(
-        "[data-undecided-obligations] li[data-obligation]",
+        '[data-view-panel="obligation"] [data-undecided-obligations] li[data-obligation]',
       ),
     ];
     expect(items.map((li) => li.dataset.obligation)).toContain("art4");
@@ -285,6 +318,17 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
       const href = li.querySelector("a")!.getAttribute("href")!;
       expect(root.querySelector(href), href).not.toBeNull();
     }
+    expect(
+      root.querySelector('[data-view-panel="all"] tr[data-obligation="art4"]'),
+    ).not.toBeNull();
+    const pane = root.querySelector<HTMLElement>(
+      '[data-view-panel="obligation"] [data-choice-pane="art4.eu_04"]',
+    )!;
+    expect(pane.querySelector("article[data-obligation]")).toBeNull();
+    const counts = pane.querySelector<HTMLElement>(".vs-counts")!;
+    expect(text(counts)).toMatch(/^Could not decide \d+$/u);
+    const href = counts.querySelector("a")!.getAttribute("href")!;
+    expect(root.querySelector(href), href).not.toBeNull();
   });
 
   it("two calendars over the same days: each marks only its own day tiles", async () => {
@@ -395,10 +439,14 @@ describe("the EU page on a single Result and on a case set built over it (#943)"
         "pins",
         "reports",
         "tiles",
-        "obligation-cards",
         "human-checks",
       ])
         expect(seen, block).toContain(block);
+      expect(
+        root.querySelector(
+          '[data-view-panel="obligation"] article[data-obligation]',
+        ),
+      ).not.toBeNull();
       // No chart was given: the slot is removed, never left empty.
       expect(root.querySelector("[data-charts-slot]")).toBeNull();
       // No `x-` statement in this Result: each pin and tile says so.
@@ -833,18 +881,18 @@ describe("the comparison when the members differ (#943)", () => {
   });
 });
 
-describe("pages other than the EU card keep the charts where they were (#943)", () => {
-  it("the Outcomes case-set week: the core's charts open L1, no slot, one calendar", async () => {
+// The views (capsule-viewer#801) put the core's charts in each view's slot,
+// on every page: the calendar in By day / week.
+describe("pages other than the EU card draw the charts undecorated (#943)", () => {
+  it("the Outcomes case-set week: the calendar in By day / week, one calendar, no EU marks", async () => {
     const root = await draw(
       testdata("airline-case-set-week.bundle.json"),
       testdata("airline-case-set-week.options.json"),
     );
     expect(root.querySelector('[data-page="outcome-report"]')).not.toBeNull();
-    expect(root.querySelector("[data-charts-slot]")).toBeNull();
-    const L1 = root.querySelector<HTMLElement>('[data-region="L1"]')!;
-    expect((L1.firstElementChild as HTMLElement | null)?.dataset.section).toBe(
-      "charts",
-    );
+    expect(
+      root.querySelector('[data-charts-slot="day"] table.cv-cal'),
+    ).not.toBeNull();
     expect(root.querySelectorAll("table.cv-cal").length).toBe(1);
     expect(root.querySelector(".eu-dm")).toBeNull();
   });

@@ -775,12 +775,14 @@ export function deriveReport(
 const CLASSES = new Set(["core", "pack", "field", "payload", "producer"]);
 
 /** The conversation a phrase sits in: its card (`data-conversation`) or its proofs (`data-proofs-for`). */
-const ownerConversation = (el: Element): string | null | undefined =>
-  (
-    el.closest("[data-conversation]") ?? el.closest("[data-proofs-for]")
-  )?.getAttribute(
-    el.closest("[data-conversation]") ? "data-conversation" : "data-proofs-for",
-  );
+/** The conversation a phrase sits in: its card, its compact row in a list (capsule-viewer#801), or its proofs. */
+const ownerConversation = (el: Element): string | null | undefined => {
+  const card = el.closest("[data-conversation]");
+  if (card !== null) return card.getAttribute("data-conversation");
+  const row = el.closest("[data-row-case]");
+  if (row !== null) return row.getAttribute("data-row-case");
+  return el.closest("[data-proofs-for]")?.getAttribute("data-proofs-for");
+};
 
 /** The model's conversation a state is, when it is the conversation the phrase sits in. */
 const ownConversation = (

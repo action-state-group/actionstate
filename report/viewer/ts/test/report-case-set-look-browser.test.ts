@@ -109,6 +109,12 @@ describe.skipIf(executablePath === undefined)(
         rmSync(directory, { recursive: true, force: true });
     });
 
+    /** Shows a view by its switcher, as a reader does (capsule-viewer#801). */
+    const showView = (page: Page, view: string): Promise<void> =>
+      page
+        .locator(`[data-viewset] > .vs-pick label:has(input[value="${view}"])`)
+        .click();
+
     async function open(
       notice: boolean,
       width: number,
@@ -325,6 +331,7 @@ describe.skipIf(executablePath === undefined)(
       const read = async (notice: boolean) => {
         const { page, close } = await open(notice, 1280, true);
         try {
+          await showView(page, "day");
           await page.waitForSelector("figure[data-view=calendar] table.cv-cal");
           return await page.evaluate(() => ({
             refusal:
@@ -355,6 +362,7 @@ describe.skipIf(executablePath === undefined)(
       const read = async (notice: boolean) => {
         const { page, close } = await open(notice, 1280);
         try {
+          await showView(page, "day");
           await page.waitForSelector("figure[data-view=calendar] table.cv-cal");
           return await page.evaluate(() => {
             const cal = document.querySelectorAll(
@@ -400,6 +408,7 @@ describe.skipIf(executablePath === undefined)(
       it(`at ${width} px every Week cell shows "Blind check" above "none sealed" (#987)`, async () => {
         const { page, close } = await open(true, width);
         try {
+          await showView(page, "day");
           await page.waitForSelector("table.cv-cal td.cv-wk");
           const cells = await page.evaluate(() =>
             [...document.querySelectorAll<HTMLElement>("td.cv-wk")].map(
@@ -486,6 +495,7 @@ describe.skipIf(executablePath === undefined)(
       it(`the calendar says "could not decide", never "undecided": day cells, the opened day's heading and the legend (${eu ? "EU AI Act" : "Outcomes"}, #987)`, async () => {
         const { page, close } = await open(true, 1280, eu);
         try {
+          await showView(page, "day");
           await page.waitForSelector("figure[data-view=calendar] table.cv-cal");
           const seen = await page.evaluate(() => {
             const figure = document.querySelector(
@@ -527,47 +537,32 @@ describe.skipIf(executablePath === undefined)(
         }
       }, 120_000);
 
-    it("in print, a closed card in an open list shows its body; a card in a closed list stays hidden", async () => {
+    it("in print, a closed card in the shown view's list shows its body; a card in a view not shown stays hidden", async () => {
       const { page, close } = await open(true, 1280);
       try {
-        // build two lists' card bodies the way a no-script page has them
-        // (built, cards closed), then leave the first list open, the second shut
-        const ids = await page.evaluate(() => {
-          const out: string[] = [];
-          for (const d of document.querySelectorAll<HTMLDetailsElement>(
-            "details.rx",
-          )) {
-            d.open = true;
-            d.dispatchEvent(new Event("toggle"));
-            const id = d
-              .querySelector(":scope > summary")
-              ?.getAttribute("aria-controls");
-            const row = id ? document.getElementById(id) : null;
-            const card = row?.querySelector<HTMLDetailsElement>(
-              "details[data-case-card]",
-            );
-            if (card) {
-              card.open = true;
-              card.dispatchEvent(new Event("toggle"));
-              card.open = false;
-              out.push(id!);
-            }
-            if (out.length === 2) break;
-          }
-          const second = document
-            .querySelector(`[aria-controls="${out[1]}"]`)!
-            .closest("details")!;
-          second.open = false;
-          second.dispatchEvent(new Event("toggle"));
-          return out;
-        });
-        expect(ids).toHaveLength(2);
+        // Build By day / week, then show All obligations again: both views
+        // hold built, closed cards (capsule-viewer#801); only All is shown.
+        await showView(page, "day");
+        await showView(page, "all");
+        const ids = await page.evaluate(() =>
+          ["all", "day"].map((view) => {
+            const card = document.querySelector<HTMLDetailsElement>(
+              `[data-view-panel="${view}"] [data-view-conversations] > details[data-case-card]`,
+            )!;
+            card.open = true;
+            card.dispatchEvent(new Event("toggle"));
+            card.open = false;
+            card.dataset.printProbe = view;
+            return view;
+          }),
+        );
+        expect(ids).toEqual(["all", "day"]);
         await page.emulateMedia({ media: "print" });
-        const heights = await page.evaluate((ids) => {
-          const bodyHeight = (id: string) => {
-            const card = document
-              .getElementById(id)!
-              .querySelector<HTMLDetailsElement>("details[data-case-card]")!;
+        const heights = await page.evaluate(() =>
+          ["all", "day"].map((view) => {
+            const card = document.querySelector<HTMLDetailsElement>(
+              `[data-print-probe="${view}"]`,
+            )!;
             const body = card.querySelector<HTMLElement>(
               ":scope > :not(summary)",
             )!;
@@ -575,9 +570,8 @@ describe.skipIf(executablePath === undefined)(
               open: card.open,
               height: body.getBoundingClientRect().height,
             };
-          };
-          return ids.map(bodyHeight);
-        }, ids);
+          }),
+        );
         expect(heights[0]!.open).toBe(false);
         expect(heights[0]!.height).toBeGreaterThan(0);
         expect(heights[1]!.height).toBe(0);
@@ -588,7 +582,7 @@ describe.skipIf(executablePath === undefined)(
 
     for (const eu of [false, true])
       for (const width of [1280, 393])
-        it(`a not-met link opens every card in its row that holds one of the row's not-met claims, and focus lands on the first claim with its card's header in view (${eu ? "EU AI Act" : "Outcomes"}, ${width} px)`, async () => {
+        it(`a not-met link opens every card that holds one of the row's not-met claims, and focus lands on the first claim with its card's header in view (${eu ? "EU AI Act" : "Outcomes"}, ${width} px)`, async () => {
           const { page, close } = await open(true, width, eu);
           try {
             const link = page.locator(".counts-failed a").first();
@@ -609,14 +603,11 @@ describe.skipIf(executablePath === undefined)(
               const own = row.matches("details")
                 ? row
                 : row.querySelector("details")!;
-              const owner = own.querySelector(":scope > summary");
-              const body =
-                document.getElementById(
-                  owner?.getAttribute("aria-controls") ?? "",
-                ) ?? own;
+              // The cards are the shown view's list of conversations
+              // (capsule-viewer#801); the row lists compact rows.
               const cards = [
-                ...body.querySelectorAll<HTMLDetailsElement>(
-                  "details[data-case-card]",
+                ...document.querySelectorAll<HTMLDetailsElement>(
+                  "[data-view-panel]:not([hidden]) [data-view-conversations] > details[data-case-card]",
                 ),
               ];
               const wanted = new Set(
@@ -762,8 +753,13 @@ describe.skipIf(executablePath === undefined)(
               d.dispatchEvent(new Event("toggle"));
             }
         // a calendar day's records are shown by its link (:target)
-        document
-          .querySelector<HTMLAnchorElement>(".cv-cal a.cv-day-link")
+        // (only one in the view shown: a link in another view would show that view)
+        [
+          ...document.querySelectorAll<HTMLAnchorElement>(
+            ".cv-cal a.cv-day-link",
+          ),
+        ]
+          .find((a) => a.checkVisibility())
           ?.click();
         await new Promise((r) =>
           requestAnimationFrame(() => requestAnimationFrame(r)),
@@ -775,177 +771,204 @@ describe.skipIf(executablePath === undefined)(
       it(`at 393 px on ${narrow.name}, every table fits its panel or scrolls inside it with a cue on the side with more, and its last column can be reached (#994, #956)`, async () => {
         const { page, close } = await open(...narrow.page());
         try {
-          // the cue is there before the reader does anything
-          await page.evaluate(
-            () =>
-              new Promise((r) =>
-                requestAnimationFrame(() => requestAnimationFrame(r)),
-              ),
-          );
-          const atLoad = await page.evaluate(
-            (named) =>
-              named.map(
-                (n) =>
-                  document.querySelector<HTMLElement>(n)?.dataset.scrollCue ??
-                  null,
-              ),
-            narrow.scrollers,
-          );
-          expect(atLoad).toEqual(narrow.scrollers.map(() => "right"));
-          await openAll(page);
-          const seen = await page.evaluate(async (named) => {
-            const frame = (): Promise<void> =>
-              new Promise((r) =>
-                requestAnimationFrame(() => requestAnimationFrame(() => r())),
-              );
-            const visible = (e: Element) =>
-              (e as HTMLElement).offsetParent !== null;
-            const masked = (e: Element) => {
-              const s = getComputedStyle(e);
-              return (
-                (s.maskImage || "none") !== "none" ||
-                ((s as unknown as { webkitMaskImage?: string })
-                  .webkitMaskImage ?? "none") !== "none"
-              );
-            };
-            const scrollers = [
-              ...document.querySelectorAll<HTMLElement>(
-                ":is(.oi, .cc, .cv-charts) :is(.tscroll, .cv-view-table, .cv-chart-table, table)",
-              ),
-            ].filter((e) => visible(e) && e.scrollWidth > e.clientWidth + 1);
-            const problems: string[] = [];
-            const name = (e: Element) =>
-              `${e.tagName.toLowerCase()}.${(e as HTMLElement).className}`;
-            // what of a box the reader can see: the viewport cut by every
-            // ancestor that clips sideways (a panel, a card, a scroller)
-            const shown = (e: Element): { left: number; right: number } => {
-              let left = 0;
-              let right = innerWidth;
-              for (let a = e.parentElement; a !== null; a = a.parentElement) {
-                if (getComputedStyle(a).overflowX === "visible") continue;
-                const r = a.getBoundingClientRect();
-                left = Math.max(left, r.left);
-                right = Math.min(right, r.right);
-              }
-              return { left, right };
-            };
-            for (const e of scrollers) {
-              const overflow = getComputedStyle(e).overflowX;
-              if (overflow !== "auto" && overflow !== "scroll") {
-                problems.push(`${name(e)} is cut, not scrolled (${overflow})`);
-                continue;
-              }
-              e.scrollLeft = 0;
-              e.dispatchEvent(new Event("scroll"));
-              await frame();
-              if (e.dataset.scrollCue !== "right" || !masked(e))
-                problems.push(
-                  `${name(e)} at its start: cue ${e.dataset.scrollCue ?? "none"}, mask ${masked(e)}`,
+          const look = (named: string[]) =>
+            page.evaluate(async (named) => {
+              const frame = (): Promise<void> =>
+                new Promise((r) =>
+                  requestAnimationFrame(() => requestAnimationFrame(() => r())),
                 );
-              e.scrollLeft = e.scrollWidth;
-              e.dispatchEvent(new Event("scroll"));
-              await frame();
-              if (e.dataset.scrollCue !== "left" || !masked(e))
-                problems.push(
-                  `${name(e)} at its end: cue ${e.dataset.scrollCue ?? "none"}`,
+              const visible = (e: Element) =>
+                (e as HTMLElement).offsetParent !== null;
+              const masked = (e: Element) => {
+                const s = getComputedStyle(e);
+                return (
+                  (s.maskImage || "none") !== "none" ||
+                  ((s as unknown as { webkitMaskImage?: string })
+                    .webkitMaskImage ?? "none") !== "none"
                 );
-              // its last column (or a chart's right edge) is inside the
-              // scroller's visible box now; a table nested in a card has
-              // its own scroller and is checked on its own
-              const box = e.getBoundingClientRect();
-              const own =
-                e.tagName === "TABLE" ? e : e.querySelector(":scope > table");
-              const right = Math.max(
-                ...(own === null
-                  ? [...e.children]
-                  : [...own.querySelectorAll(":is(td, th)")].filter(
-                      (c) => c.closest("table") === own,
-                    )
-                )
-                  .filter((c) => c.getBoundingClientRect().width > 0)
-                  .map((c) => c.getBoundingClientRect().right),
-              );
-              const seen = shown(e);
-              if (right > Math.min(box.right, seen.right) + 1)
-                problems.push(
-                  `${name(e)}: its last column ends at ${right}, past ${Math.min(box.right, seen.right)}`,
-                );
-              if (box.right > seen.right + 1 || box.left < seen.left - 1)
-                problems.push(
-                  `${name(e)} reaches ${Math.round(box.left)}..${Math.round(box.right)}, cut to ${Math.round(seen.left)}..${Math.round(seen.right)}`,
-                );
-              e.scrollLeft = 0;
-              e.dispatchEvent(new Event("scroll"));
-            }
-            // a box is not cut by the page or its panel: every one outside
-            // another scroller lies inside what of it can be seen
-            const all = [
-              ...document.querySelectorAll<HTMLElement>(
-                ":is(.oi, .cc, .cv-charts) :is(.tscroll, .cv-view-table, .cv-chart-table, table)",
-              ),
-            ].filter(visible);
-            for (const e of all) {
-              const outer = e.parentElement?.closest(
-                ":is(.tscroll, .cv-view-table, .cv-chart-table, table)",
-              );
-              if (
-                outer !== null &&
-                outer !== undefined &&
-                getComputedStyle(outer).overflowX !== "visible"
-              )
-                continue;
-              const r = e.getBoundingClientRect();
-              const seen = shown(e);
-              if (r.left < seen.left - 1 || r.right > seen.right + 1)
-                problems.push(
-                  `${name(e)} reaches ${Math.round(r.left)}..${Math.round(r.right)}, cut to ${Math.round(seen.left)}..${Math.round(seen.right)}`,
-                );
-            }
-            const days = [
-              ...document.querySelectorAll(".cv-day-section .cv-view-table"),
-            ].filter(visible).length;
-            const sum = document.querySelector<HTMLElement>("table.grid.sum");
-            const heads =
-              sum === null
-                ? []
-                : [...sum.querySelectorAll("thead th")].map(
-                    (t) => t.textContent,
+              };
+              const scrollers = [
+                ...document.querySelectorAll<HTMLElement>(
+                  ":is(.oi, .cc, .cv-charts) :is(.tscroll, .cv-view-table, .cv-chart-table, table)",
+                ),
+              ].filter((e) => visible(e) && e.scrollWidth > e.clientWidth + 1);
+              const problems: string[] = [];
+              const name = (e: Element) =>
+                `${e.tagName.toLowerCase()}.${(e as HTMLElement).className}`;
+              // what of a box the reader can see: the viewport cut by every
+              // ancestor that clips sideways (a panel, a card, a scroller)
+              const shown = (e: Element): { left: number; right: number } => {
+                let left = 0;
+                let right = innerWidth;
+                for (let a = e.parentElement; a !== null; a = a.parentElement) {
+                  if (getComputedStyle(a).overflowX === "visible") continue;
+                  const r = a.getBoundingClientRect();
+                  left = Math.max(left, r.left);
+                  right = Math.min(right, r.right);
+                }
+                return { left, right };
+              };
+              for (const e of scrollers) {
+                const overflow = getComputedStyle(e).overflowX;
+                if (overflow !== "auto" && overflow !== "scroll") {
+                  problems.push(
+                    `${name(e)} is cut, not scrolled (${overflow})`,
                   );
-            const cellHeads =
-              sum === null
-                ? []
-                : [
-                    ...new Set(
-                      [...sum.querySelectorAll("tr.test > td[data-head]")].map(
-                        (c) =>
+                  continue;
+                }
+                e.scrollLeft = 0;
+                e.dispatchEvent(new Event("scroll"));
+                await frame();
+                if (e.dataset.scrollCue !== "right" || !masked(e))
+                  problems.push(
+                    `${name(e)} at its start: cue ${e.dataset.scrollCue ?? "none"}, mask ${masked(e)}`,
+                  );
+                e.scrollLeft = e.scrollWidth;
+                e.dispatchEvent(new Event("scroll"));
+                await frame();
+                if (e.dataset.scrollCue !== "left" || !masked(e))
+                  problems.push(
+                    `${name(e)} at its end: cue ${e.dataset.scrollCue ?? "none"}`,
+                  );
+                // its last column (or a chart's right edge) is inside the
+                // scroller's visible box now; a table nested in a card has
+                // its own scroller and is checked on its own
+                const box = e.getBoundingClientRect();
+                const own =
+                  e.tagName === "TABLE" ? e : e.querySelector(":scope > table");
+                const right = Math.max(
+                  ...(own === null
+                    ? [...e.children]
+                    : [...own.querySelectorAll(":is(td, th)")].filter(
+                        (c) => c.closest("table") === own,
+                      )
+                  )
+                    .filter((c) => c.getBoundingClientRect().width > 0)
+                    .map((c) => c.getBoundingClientRect().right),
+                );
+                const seen = shown(e);
+                if (right > Math.min(box.right, seen.right) + 1)
+                  problems.push(
+                    `${name(e)}: its last column ends at ${right}, past ${Math.min(box.right, seen.right)}`,
+                  );
+                if (box.right > seen.right + 1 || box.left < seen.left - 1)
+                  problems.push(
+                    `${name(e)} reaches ${Math.round(box.left)}..${Math.round(box.right)}, cut to ${Math.round(seen.left)}..${Math.round(seen.right)}`,
+                  );
+                e.scrollLeft = 0;
+                e.dispatchEvent(new Event("scroll"));
+              }
+              // a box is not cut by the page or its panel: every one outside
+              // another scroller lies inside what of it can be seen
+              const all = [
+                ...document.querySelectorAll<HTMLElement>(
+                  ":is(.oi, .cc, .cv-charts) :is(.tscroll, .cv-view-table, .cv-chart-table, table)",
+                ),
+              ].filter(visible);
+              for (const e of all) {
+                const outer = e.parentElement?.closest(
+                  ":is(.tscroll, .cv-view-table, .cv-chart-table, table)",
+                );
+                if (
+                  outer !== null &&
+                  outer !== undefined &&
+                  getComputedStyle(outer).overflowX !== "visible"
+                )
+                  continue;
+                const r = e.getBoundingClientRect();
+                const seen = shown(e);
+                if (r.left < seen.left - 1 || r.right > seen.right + 1)
+                  problems.push(
+                    `${name(e)} reaches ${Math.round(r.left)}..${Math.round(r.right)}, cut to ${Math.round(seen.left)}..${Math.round(seen.right)}`,
+                  );
+              }
+              const days = [
+                ...document.querySelectorAll(".cv-day-section .cv-view-table"),
+              ].filter(visible).length;
+              const sum = document.querySelector<HTMLElement>("table.grid.sum");
+              const heads =
+                sum === null
+                  ? []
+                  : [...sum.querySelectorAll("thead th")].map(
+                      (t) => t.textContent,
+                    );
+              const cellHeads =
+                sum === null
+                  ? []
+                  : [
+                      ...new Set(
+                        [
+                          ...sum.querySelectorAll("tr.test > td[data-head]"),
+                        ].map((c) =>
                           getComputedStyle(c, "::before").content.replace(
                             /^"|"$/gu,
                             "",
                           ),
-                      ),
-                    ),
-                  ];
-            return {
-              problems,
-              found: named.map((n) => scrollers.some((e) => e.matches(n))),
-              days,
-              page: document.documentElement.scrollWidth - innerWidth,
-              sum:
-                sum === null
-                  ? null
-                  : {
-                      hidden: sum.scrollWidth - sum.clientWidth,
-                      right: Math.max(
-                        ...[...sum.querySelectorAll("tr.test > td")].map(
-                          (c) => c.getBoundingClientRect().right,
                         ),
                       ),
-                      panel: sum.parentElement!.getBoundingClientRect().right,
-                      heads,
-                      cellHeads,
-                    },
-            };
-          }, narrow.scrollers);
+                    ];
+              return {
+                problems,
+                found: named.map((n) => scrollers.some((e) => e.matches(n))),
+                days,
+                page: document.documentElement.scrollWidth - innerWidth,
+                sum:
+                  sum === null
+                    ? null
+                    : {
+                        hidden: sum.scrollWidth - sum.clientWidth,
+                        right: Math.max(
+                          ...[...sum.querySelectorAll("tr.test > td")].map(
+                            (c) => c.getBoundingClientRect().right,
+                          ),
+                        ),
+                        panel: sum.parentElement!.getBoundingClientRect().right,
+                        heads,
+                        cellHeads,
+                      },
+              };
+            }, named);
+          // Each view a table can sit in (capsule-viewer#801: the requirement
+          // tables in All obligations, the charts in By day / week), shown
+          // by its switcher; a page with no switcher has the one view.
+          const views =
+            (await page.locator("[data-viewset]").count()) > 0
+              ? ["all", "day"]
+              : [""];
+          const looks: Awaited<ReturnType<typeof look>>[] = [];
+          for (const view of views) {
+            if (view !== "") await showView(page, view);
+            // the cue is there before the reader does anything else
+            await page.evaluate(
+              () =>
+                new Promise((r) =>
+                  requestAnimationFrame(() => requestAnimationFrame(r)),
+                ),
+            );
+            const atShow = await page.evaluate(
+              (named) =>
+                named.flatMap((n) => {
+                  const e = document.querySelector<HTMLElement>(n);
+                  return e !== null && e.checkVisibility()
+                    ? [e.dataset.scrollCue ?? null]
+                    : [];
+                }),
+              narrow.scrollers,
+            );
+            expect(atShow, view).toEqual(atShow.map(() => "right"));
+            await openAll(page);
+            looks.push(await look(narrow.scrollers));
+          }
+          const seen = {
+            problems: looks.flatMap((l) => l.problems),
+            found: narrow.scrollers.map((_, i) =>
+              looks.some((l) => l.found[i]),
+            ),
+            days: Math.max(...looks.map((l) => l.days)),
+            page: Math.max(...looks.map((l) => l.page)),
+            sum: looks[0]!.sum,
+          };
+
           expect(seen.problems).toEqual([]);
           expect(seen.found).toEqual(narrow.scrollers.map(() => true));
           // a calendar's opened day shows its records (checked above with the rest)

@@ -27,13 +27,34 @@ import {
   type ReceiptsInput,
 } from "./generic-report-view.js";
 import { drawLines, LINES_FRAME } from "./outcome-report-view.js";
-import { refusedWordingNotice } from "./report-levels.js";
+import { anchorCases, refusedWordingNotice } from "./report-levels.js";
+import { caseContactsOf } from "./case-nested.js";
+import { shortHandle } from "./subject-history.js";
+import {
+  CHARTS_PLACED_EVENT,
+  type ChartsPlaced,
+} from "./report-view-render.js";
+import {
+  buildContactView,
+  buildDayView,
+  buildObligationView,
+  conversationList,
+  type ViewRegions,
+  type ViewSource,
+} from "./report-view-panels.js";
 import {
   rowTier,
   type CheckedContract,
   type TierOf,
 } from "./evidence-contract.js";
-import { applyDepth, type ReportLevels } from "./report-front.js";
+import {
+  applyDepth,
+  applyPaneDepth,
+  VIEWSET_CSS,
+  viewSwitcher,
+  type ReportLevels,
+  type ViewName,
+} from "./report-front.js";
 import type { TrustOptions } from "./report-trust.js";
 
 /**
@@ -323,6 +344,16 @@ export function citesOneContract(
  * card is drawn with the default pack and says so (contract-report/v1
  * section 3). The presentation builder refuses to write such a page.
  */
+/**
+ * How a report page draws its views (capsule-viewer#801,
+ * docs/design/report-views.md section 6): as native toggles on a page that
+ * runs no script, and the copy as the caller stated it (none: unstated).
+ */
+export interface PageViews {
+  readonly noScript: boolean;
+  readonly statedCopy?: "private" | "shared";
+}
+
 export async function renderContractReport(
   sealed: ResultRoot,
   input: ContractReportInput,
@@ -342,6 +373,8 @@ export async function renderContractReport(
   resultDoc?: unknown,
   /** That calendar drew its Week column (#963); an empty calibration section is not drawn beside it (#987). */
   coreWeek = false,
+  /** How the page's views are drawn (capsule-viewer#801). */
+  views: PageViews = { noScript: false },
 ): Promise<void> {
   // This render's own Result root: the page's case days belong to this
   // render, never to the root a context caches for every render of it.
@@ -503,8 +536,64 @@ export async function renderContractReport(
     note.textContent = w.t(`${input.grouping}.rtier.sealed-note`);
     levels.L0.append(note);
   }
+  // One page, four views (capsule-viewer#801, docs/design/report-views.md
+  // section 6): the switcher at the head of L1, after the module's header
+  // and counts in L0, All
+  // obligations drawn now into its panel, each other view built the first
+  // time it is shown, from what the grouping hands it.
+  let source: ViewSource | undefined;
+  // What the core read when it placed the charts: each `case` record's case.
+  let caseOfRecord: ReadonlyMap<string, string> = new Map();
+  const after = (pane: HTMLElement): void =>
+    applyPaneDepth(pane, regions.depth);
+  const switcher = viewSwitcher(
+    w,
+    {
+      day: () =>
+        buildDayView(
+          switcher.panels.day,
+          source!,
+          w,
+          views.noScript,
+          after,
+          caseOfRecord,
+        ),
+      contact: () => buildContactView(source!, w),
+      obligation: () => buildObligationView(source!, w, views.noScript, after),
+    },
+    views.noScript,
+    after,
+  );
+  // The core's charts go to the view of their kind (evidence-graph-view.ts
+  // placeChartsInSlot), each slot at the head of its panel.
+  const slot = (view: ViewName): HTMLElement => {
+    const node = document.createElement("div");
+    // The EU page's stylesheet leaves a chart slot's contents to the
+    // core's own chart styles (compliance-styles.ts, `.eu-charts`).
+    node.className =
+      input.grouping === "groups" ? "vs-charts eu-charts" : "vs-charts";
+    node.dataset.chartsSlot = view;
+    switcher.panels[view].append(node);
+    return node;
+  };
+  slot("all");
+  const daySlot = slot("day");
+  daySlot.addEventListener(CHARTS_PLACED_EVENT, (event) => {
+    caseOfRecord = (event as CustomEvent<ChartsPlaced>).detail.caseOf;
+  });
+  slot("obligation");
+  const allL1 = document.createElement("div");
+  switcher.panels.all.append(allL1);
+  const viewRegions: ViewRegions = {
+    L1: allL1,
+    daySlot,
+    ...(views.statedCopy === undefined ? {} : { statedCopy: views.statedCopy }),
+  };
+  const viewStyle = document.createElement("style");
+  viewStyle.textContent = VIEWSET_CSS;
+  levels.L0.append(viewStyle);
   if (input.grouping === "lines")
-    await drawLines(
+    source = await drawLines(
       levels,
       result,
       input.options,
@@ -516,9 +605,10 @@ export async function renderContractReport(
       coreCalendar,
       coreDating,
       coreWeek,
+      viewRegions,
     );
   else if (input.grouping === "groups")
-    await drawGroups(
+    source = await drawGroups(
       levels,
       result,
       input.presentation,
@@ -530,9 +620,10 @@ export async function renderContractReport(
       coreCalendar,
       coreDating,
       resultDoc,
+      viewRegions,
     );
   else
-    await drawGeneric(
+    source = await drawGeneric(
       levels,
       result,
       bundle,
@@ -544,7 +635,34 @@ export async function renderContractReport(
       input.reasons,
       receipts,
       trust,
+      viewRegions,
     );
+  // The contact of each case (docs/design/report-views.md, Contacts): the
+  // committed `counterparty_ref` of each case's verified subject root when
+  // the Result carries one for any case; else the grouping's (the producer's
+  // subject history, gated by the stated copy). One view never mixes two.
+  const committed = caseContactsOf(sealed);
+  if (committed !== undefined) {
+    // The roots are the only source then: neither the history's grouping
+    // nor its "withheld in this copy" applies to any case.
+    const {
+      contactExtra: _extra,
+      contactWithheld: _withheld,
+      ...rest
+    } = source;
+    source = {
+      ...rest,
+      contactOf: (caseId) => committed.get(caseId),
+      contactLabel: shortHandle,
+    };
+  }
+  const list = conversationList(source);
+  if (list !== undefined) switcher.panels.all.append(list);
+  // At the head of L1, before the trust section: the views are the
+  // module's why, and producer text never opens in L0 (presentation
+  // contract section 6).
+  levels.L1.prepend(switcher.node);
+  anchorCases(switcher.panels.all);
   // The opening is always first, so the host keeps it before the banner and
   // moves the rest after it; with no Result line it is empty and hidden.
   levels.L0open.hidden = levels.L0open.childElementCount === 0;

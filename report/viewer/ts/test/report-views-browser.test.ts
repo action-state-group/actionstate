@@ -1,0 +1,198 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// The four views in a browser (capsule-viewer#801, docs/design/report-views.md
+// section 6, Tests "Browser"): each page opened from file:// with the network
+// off, every view shown by a click, Day / Week and the requirement pick
+// operated; at 1280 px the first screen holds the aggregate, the module's
+// line and the check counts; at 393 px no view scrolls sideways; a printed
+// page shows the view on screen and no switcher.
+
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { chromium, type Browser, type Page } from "playwright-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { launchChromium } from "./helpers/hang-ceiling.js";
+import { hostPage, visualPages } from "./helpers/visual-pages.js";
+
+type Obj = Record<string, unknown>;
+
+const executablePath = [
+  process.env.AAC_CHROMIUM_PATH,
+  chromium.executablePath(),
+  "/usr/bin/google-chrome",
+  "/usr/bin/google-chrome-stable",
+  "/usr/bin/chromium",
+  "/usr/bin/chromium-browser",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+].find((c) => c !== undefined && c !== "" && existsSync(c));
+
+const VIEWS = ["all", "day", "contact", "obligation"] as const;
+
+interface ViewPage {
+  readonly id: string;
+  readonly html: () => Promise<string>;
+}
+
+const PAGES: readonly ViewPage[] = [
+  ...[
+    "report-outcomes",
+    "report-eu",
+    "report-airline-week",
+    "report-eu-week",
+  ].map((id): ViewPage => {
+    const page = visualPages().find((p) => p.id === id)!;
+    return { id, html: () => page.html("light") };
+  }),
+  {
+    id: "report-generic",
+    html: () => {
+      const c = (
+        JSON.parse(
+          readFileSync(
+            resolve(
+              process.cwd(),
+              "..",
+              "vectors",
+              "contract-report-page",
+              "cases.json",
+            ),
+            "utf8",
+          ),
+        ) as { cases: { name: string; bundle: Obj }[] }
+      ).cases.find((x) => x.name === "result-generic")!;
+      return hostPage(c.bundle, "");
+    },
+  },
+];
+
+describe.skipIf(executablePath === undefined)(
+  "the four views in a browser",
+  () => {
+    let browser: Browser;
+    let directory = "";
+    let count = 0;
+
+    beforeAll(async () => {
+      directory = mkdtempSync(join(tmpdir(), "cv-views-"));
+      browser = await launchChromium({ executablePath: executablePath! });
+    });
+    afterAll(async () => {
+      await browser?.close();
+      if (directory !== "") rmSync(directory, { recursive: true, force: true });
+    });
+
+    /** The page from file://, the network off, drawn. */
+    async function open(page: ViewPage, width: number): Promise<Page> {
+      const file = join(directory, `views-${count++}.html`);
+      writeFileSync(file, await page.html());
+      const context = await browser.newContext({
+        viewport: { width, height: 800 },
+        deviceScaleFactor: 1,
+        locale: "en-US",
+      });
+      await context.setOffline(true);
+      const tab = await context.newPage();
+      await tab.goto(`file://${file}`);
+      await tab.evaluate(
+        () => (globalThis as unknown as { __drawn?: Promise<void> }).__drawn,
+      );
+      await tab
+        .locator("[data-viewset]")
+        .first()
+        .waitFor({ state: "attached" });
+      return tab;
+    }
+
+    const pick = (tab: Page, view: string): Promise<void> =>
+      tab
+        .locator(`[data-viewset] > .vs-pick label:has(input[value="${view}"])`)
+        .click();
+
+    for (const page of PAGES)
+      it(`${page.id}: each view shown by a click, its choices operated, and no view scrolls sideways at 393 px`, async () => {
+        const tab = await open(page, 393);
+        try {
+          for (const view of VIEWS) {
+            await pick(tab, view);
+            const shown = await tab.evaluate(() =>
+              [...document.querySelectorAll<HTMLElement>("[data-view-panel]")]
+                .filter((p) => p.checkVisibility())
+                .map((p) => p.dataset.viewPanel),
+            );
+            expect(shown, view).toEqual([view]);
+            // Each choice inside the view (Day / Week, the requirement pick).
+            const choices = tab.locator(
+              `[data-view-panel="${view}"] [data-choice-group] > .vs-pick label`,
+            );
+            const n = Math.min(await choices.count(), 3);
+            for (let i = n - 1; i >= 0; i--) await choices.nth(i).click();
+            const wide = await tab.evaluate(() => ({
+              sw: document.documentElement.scrollWidth,
+              iw: window.innerWidth,
+            }));
+            expect(wide.sw, `${page.id} ${view}: no sideways scroll`).toBe(
+              wide.iw,
+            );
+          }
+        } finally {
+          await tab.context().close();
+        }
+      }, 180_000);
+
+    for (const page of PAGES)
+      it(`${page.id} at 1280 px: the first screen holds the aggregate, the module's line and the check counts`, async () => {
+        const tab = await open(page, 1280);
+        try {
+          const seen = await tab.evaluate(() => {
+            const bottom = (selector: string): number | null => {
+              const el = document.querySelector<HTMLElement>(selector);
+              if (el === null || !el.checkVisibility()) return null;
+              return el.getBoundingClientRect().bottom + window.scrollY;
+            };
+            return {
+              aggregate: bottom('[data-section="aggregate"]'),
+              line: bottom("[data-opening]"),
+              counts: bottom('[data-section="check-counts"]'),
+              height: window.innerHeight,
+            };
+          });
+          expect(seen.aggregate, "aggregate").not.toBeNull();
+          expect(seen.counts, "check counts").not.toBeNull();
+          for (const [name, at] of Object.entries(seen))
+            if (name !== "height" && at !== null)
+              expect(at, `${page.id}: ${name}`).toBeLessThanOrEqual(
+                seen.height,
+              );
+        } finally {
+          await tab.context().close();
+        }
+      }, 120_000);
+
+    it("print shows the view on screen, and no switcher", async () => {
+      const tab = await open(PAGES[3]!, 1280);
+      try {
+        await pick(tab, "obligation");
+        await tab.emulateMedia({ media: "print" });
+        const seen = await tab.evaluate(() => ({
+          pick: document
+            .querySelector<HTMLElement>("[data-viewset] > .vs-pick")!
+            .checkVisibility(),
+          shown: [
+            ...document.querySelectorAll<HTMLElement>("[data-view-panel]"),
+          ]
+            .filter((p) => p.checkVisibility())
+            .map((p) => p.dataset.viewPanel),
+        }));
+        expect(seen).toEqual({ pick: false, shown: ["obligation"] });
+      } finally {
+        await tab.context().close();
+      }
+    }, 120_000);
+  },
+);

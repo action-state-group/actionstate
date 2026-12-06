@@ -83,7 +83,30 @@ const RAN_AT = /The checks ran on \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\./gu;
 export const unclocked = (text: string): string =>
   text.replace(RAN_AT, "The checks ran on <time>.");
 
-export function snapshot(root: Element): Snapshot {
+/**
+ * The page with its view switcher (capsule-viewer#801) in one form: a page
+ * that runs script draws each choice as a radio group whose other panes are
+ * hidden, a static page as `<details name>` toggles, by design; both hold
+ * the same panes in the same order. The pick and the toggles' own headings
+ * go, each pane stays where it is.
+ */
+function oneSwitcher(root: Element): Element {
+  const copy = root.cloneNode(true) as Element;
+  for (const pick of copy.querySelectorAll(
+    ".vs > .vs-pick, .vs-choice > .vs-pick",
+  ))
+    pick.remove();
+  for (const toggle of copy.querySelectorAll("details[data-view-choice]")) {
+    toggle.querySelector(":scope > summary")?.remove();
+    toggle.replaceWith(...toggle.childNodes);
+  }
+  for (const pane of copy.querySelectorAll(".vs-pane[hidden]"))
+    pane.removeAttribute("hidden");
+  return copy;
+}
+
+export function snapshot(page: Element): Snapshot {
+  const root = oneSwitcher(page);
   const values = (name: string): (string | null)[] =>
     [...root.querySelectorAll(`[${name}]`)].map((e) => e.getAttribute(name));
   return {
@@ -109,14 +132,42 @@ export function snapshot(root: Element): Snapshot {
 export function openEveryBody(root: Element): void {
   const view = root.ownerDocument.defaultView!;
   const tried = new Set<Element>();
+  // Each view's pane, and each choice's inside one, is built the first time
+  // its radio is checked (capsule-viewer#801); the static page has them all
+  // built. Each pick is checked back as it was.
+  const checked = [
+    ...root.querySelectorAll<HTMLInputElement>(".vs-pick input:checked"),
+  ];
+  const pick = (input: HTMLInputElement): void => {
+    input.checked = true;
+    input.dispatchEvent(new view.Event("change"));
+  };
   for (;;) {
     linkConversations(root);
+    const panes = [
+      ...root.querySelectorAll<HTMLElement>('[data-panel="pending"]'),
+    ];
+    for (const pane of panes) {
+      if (tried.has(pane)) throw new Error("a view's pane did not build");
+      tried.add(pane);
+      const key = pane.dataset.viewPanel ?? pane.dataset.choicePane;
+      const input = [
+        ...pane.parentElement!.querySelectorAll<HTMLInputElement>(
+          ":scope > .vs-pick input",
+        ),
+      ].find((i) => i.value === key);
+      if (input === undefined) throw new Error(`no pick for the pane ${key}`);
+      pick(input);
+    }
     const pending = [
       ...root.querySelectorAll<HTMLDetailsElement>(
         'details[data-body="pending"]',
       ),
     ];
-    if (pending.length === 0) return;
+    if (pending.length === 0 && panes.length === 0) {
+      for (const input of checked) pick(input);
+      return;
+    }
     for (const toggle of pending) {
       if (tried.has(toggle)) throw new Error("a toggle's body did not build");
       tried.add(toggle);

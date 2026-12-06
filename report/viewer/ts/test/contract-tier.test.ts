@@ -210,7 +210,9 @@ describe("the Outcomes report (lines)", () => {
     expect(count(withIt, "missed")).toBe(3);
   });
 
-  it("marks each rule's tier in a conversation's own table, and the calendar counts resolved as the lines do", async () => {
+  // The page's own Day by day calendar and its resolved counts were retired
+  // (capsule-viewer#801): days come only from the producer's checked calendar.
+  it("marks each rule's tier in a conversation's own table", async () => {
     const without = await render(bundle);
     const root = await render(bundle, contract);
     const crit = [
@@ -230,17 +232,6 @@ describe("the Outcomes report (lines)", () => {
     expect(
       without.querySelector("tr[data-crit][data-requirement-tier]"),
     ).toBeNull();
-    const resolved = (r: HTMLElement) =>
-      [...r.querySelectorAll<HTMLElement>("[data-day][data-resolved]")].reduce(
-        (n, d) => n + Number(d.dataset.resolved),
-        0,
-      );
-    const statusesOf = (r: HTMLElement) => statuses(r);
-    const count = (all: Record<string, string | undefined>) =>
-      Object.values(all).filter((st) => st === "resolved").length;
-    expect(resolved(without)).toBe(count(statusesOf(without)));
-    expect(resolved(root)).toBe(count(statusesOf(root)));
-    expect(resolved(root)).toBe(resolved(without) + 2);
   });
 
   it("with a contract the Result does not cite, every row's tier is not stated and nothing is left out", async () => {

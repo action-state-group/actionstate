@@ -12,6 +12,14 @@ import { COMPLIANCE_FRAME_VARS } from "./frame-tokens.generated.js";
 import { caseSetFrontCss, frontCss, scrollCss } from "./report-front-styles.js";
 import { REPORT_ROOT, REPORT_SCOPE } from "./report-tokens.generated.js";
 
+/**
+ * What holds the card's L1 blocks: the card itself, or All obligations'
+ * pane of the view switcher inside it (capsule-viewer#801), at the
+ * specificity `.cc` alone has (`:where`), so a rule written for `.cc >
+ * section` keeps its weight.
+ */
+const L1 = `:is(.cc, .cc :where([data-view-panel="all"] > div))`;
+
 // The card's element rules stop at its charts slot (#943): the core's
 // calendar drawn there keeps the core's own look.
 export const COMPLIANCE_CSS =
@@ -107,9 +115,9 @@ export const COMPLIANCE_CSS =
 .cc .l0-card .hd{background:transparent;color:var(--ink);padding:0;margin:0 0 24px;border-radius:0}
 .cc .l0-card .hd h1{color:var(--navy);font-size:30px;margin:0}
 .cc .l0-card .hd .sub{color:var(--slate);margin-top:8px}
-.cc > section{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:32px var(--inset);margin:0 0 16px}
-.cc > section.findings{padding:32px calc(var(--inset) - 3px)}
-.cc > section.rp{padding:0}.cc > section.rp>details.lv2{border:0;background:transparent;margin:0;padding:0}.cc > section.rp>details.lv2>summary{padding:16px var(--inset)}.cc > section.rp>details.lv2>summary~*{margin:0 var(--inset) var(--inset)}
+${L1} > section{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:32px var(--inset);margin:0 0 16px}
+${L1} > section.findings{padding:32px calc(var(--inset) - 3px)}
+${L1} > section.rp{padding:0}${L1} > section.rp>details.lv2{border:0;background:transparent;margin:0;padding:0}${L1} > section.rp>details.lv2>summary{padding:16px var(--inset)}${L1} > section.rp>details.lv2>summary~*{margin:0 var(--inset) var(--inset)}
 @media (min-width:821px){.cc table.grid th{white-space:nowrap}}
 .cc table.sum tbody tr.tier td{padding:28px 10px 8px;border-bottom:2px solid var(--navy)}
 .cc table.sum tr.tier b{display:block;font-family:Georgia,Cambria,serif;font-size:19px;color:var(--navy)}
@@ -161,7 +169,7 @@ export const COMPLIANCE_CSS =
 .cc .eu-row .counts{margin:4px 0 0;font-size:14px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
 .cc .eu-card .blend,.cc .eu-card .cal{font-size:13px;color:var(--slate);margin:8px 0 0}
 .cc .eu-card .drill{display:inline-block;margin-top:10px;font-weight:600;font-size:14px}
-.cc > .eu-judge .matrix{border-collapse:separate;border-spacing:6px;max-width:520px;margin:6px -6px}
+${L1} > .eu-judge .matrix{border-collapse:separate;border-spacing:6px;max-width:520px;margin:6px -6px}
 .cc .eu-judge .mh{font-size:12px;font-weight:400;color:var(--slate);text-align:left;vertical-align:bottom;padding:0}
 .cc .eu-judge .mh.row{vertical-align:middle;padding-right:6px}
 .cc .eu-judge .mc{border-radius:10px;padding:10px 12px;font-size:12.5px}
@@ -199,11 +207,14 @@ export const COMPLIANCE_CSS =
  * a block too. A row's detail keeps its open and closed rules
  * (report-front-styles.ts): only an open one, or a static page's targeted
  * one, is drawn, now as a block. A case card's claim heading wraps, so the
- * card keeps the panel's width (#977). `prefix` is "" for every EU page, and the
+ * card keeps the panel's width (#977), in the table and in a view's list of
+ * cards (capsule-viewer#801). `prefix` is "" for every EU page, and the
  * case-set root for the case-set look, whose cell rules it must outrank.
  */
 function coreTableReflowCss(prefix: string): string {
   const t = `${prefix}.cc table.grid.sum`;
+  // The cards' own list in each view (capsule-viewer#801), outside the table.
+  const c = `${prefix}.cc [data-view-conversations]`;
   return `@media screen and (max-width:600px){
 ${t}{display:block;max-width:none;overflow:visible}
 ${t} > thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -215,6 +226,8 @@ ${t} > tbody > tr.test > td.n{text-align:left}
 ${t} > tbody > tr > td[data-head]::before{content:attr(data-head);display:block;margin:0 0 2px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--slate)}
 ${t} summary{white-space:normal}
 ${t} .ck .h{flex-wrap:wrap}
+${c} summary{white-space:normal}
+${c} .ck .h{flex-wrap:wrap}
 }
 `;
 }
@@ -227,8 +240,8 @@ function caseSetComplianceCss(): string {
   const B = REPORT_SCOPE;
   const S = REPORT_ROOT;
   return `
-${S} .cc > section{margin: 0 0 var(--rpt-gap); padding: var(--rpt-pad);}
-${S} .cc > section.rp{padding: 0;}
+${S} ${L1} > section{margin: 0 0 var(--rpt-gap); padding: var(--rpt-pad);}
+${S} ${L1} > section.rp{padding: 0;}
 ${S} .cc .pnote{margin: 0 0 var(--rpt-gap); padding: 22px var(--rpt-pad); border: 1px solid var(--rpt-note-line); border-left: 4px solid var(--rpt-accent); border-radius: var(--rpt-radius-card); background: var(--rpt-note-bg);}
 ${S} .cc .l0-card{padding: var(--rpt-pad); margin: 0 0 var(--rpt-gap);}
 ${S} .cc .l0-card .hd h1{font-size: var(--rpt-fs-xl); font-weight: 700; color: var(--rpt-brand);}

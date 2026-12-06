@@ -271,13 +271,6 @@ describe("a case-set page's title and Day by day follow its period", () => {
       caseDays[ids[caseBundleId(c)]!] = i < 20 ? "2025-06-02" : "2025-06-05";
     return render(bundle as Obj, { caseDays });
   }
-  const days = (root: HTMLElement): string[] =>
-    [
-      ...root.querySelectorAll<HTMLElement>('[data-section="calendar"] .day'),
-    ].map(
-      (d) => `${d.dataset.day}${d.dataset.noCases === "true" ? " none" : ""}`,
-    );
-
   it("a week keeps the plain title; the whole month is titled by its month", async () => {
     const week = await page({ from: "2025-06-01", to: "2025-06-07" });
     expect(week.querySelector("h1")?.textContent).toBe("Outcome report");
@@ -288,29 +281,16 @@ describe("a case-set page's title and Day by day follow its period", () => {
     );
     month.remove();
   });
-
-  it("Day by day lists the days between its dated days that hold no case, as No cases", async () => {
-    const root = await page({ from: "2025-06-01", to: "2025-06-07" });
-    expect(days(root)).toEqual([
-      "2025-06-02",
-      "2025-06-03 none",
-      "2025-06-04 none",
-      "2025-06-05",
-    ]);
-    const empty = root.querySelector<HTMLElement>(
-      '[data-section="calendar"] [data-no-cases="true"]',
-    );
-    expect(empty?.textContent).toBe("2025-06-03No cases");
-    root.remove();
-  });
+  // Day by day, whose No cases days this described, was retired
+  // (capsule-viewer#801): the producer's checked calendar says which days
+  // had no cases, in the By day / week view.
 });
 
 // Review round 4 of #931: a case whose every claim is not yet in force is not
 // among the report's days, but it is a case. A page that shows such a case's
-// reports does not say the reports are withheld, and its day is not drawn as
-// a day with no cases.
+// reports does not say the reports are withheld.
 describe("a not-yet-in-force case on a case-set page (#931 round 4)", () => {
-  it("keeps the page's wording lines and its day out of No cases", async () => {
+  it("keeps the page's wording lines", async () => {
     const source = fixture("outcome-report-bundle.json");
     const conversations = conversationsOf(source);
     makeCaseSet(source, { from: "2025-06-01", to: "2025-06-30" });
@@ -359,17 +339,6 @@ describe("a not-yet-in-force case on a case-set page (#931 round 4)", () => {
       caseDays[sealed.ids[caseBundleId(c)]!] =
         i === 0 ? "2025-06-05" : i < 20 ? "2025-06-03" : "2025-06-07";
     const root = openAll(await render(sealed.bundle as Obj, { caseDays }));
-    const drawn = [
-      ...root.querySelectorAll<HTMLElement>('[data-section="calendar"] .day'),
-    ].map(
-      (d) => `${d.dataset.day}${d.dataset.noCases === "true" ? " none" : ""}`,
-    );
-    expect(drawn).toEqual([
-      "2025-06-03",
-      "2025-06-04 none",
-      "2025-06-06 none",
-      "2025-06-07",
-    ]);
     // One shown case's reports: the rule list and the wording note do not
     // say the reports are withheld (each withheld case's own gap line still
     // does).

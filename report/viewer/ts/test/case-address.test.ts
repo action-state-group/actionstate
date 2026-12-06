@@ -88,11 +88,12 @@ function addressOf(card: HTMLElement): string {
   return (card.querySelector(":scope > [data-case-slot]") ?? card).id;
 }
 
-/** Whether a node is shown: every toggle around it open, a card's own toggle included (#963). */
+/** Whether a node is shown: every toggle around it open, a card's own toggle included (#963), and no view pane around it hidden (capsule-viewer#801). */
 function shown(el: Element): boolean {
   if (el.localName === "details" && !(el as HTMLDetailsElement).open)
     return false;
   for (let at = el.parentElement; at !== null; at = at.parentElement) {
+    if ((at as HTMLElement).hidden) return false;
     if (at.localName === "details" && !(at as HTMLDetailsElement).open)
       return false;
     if (at.matches("tr.x-detail")) {
@@ -190,11 +191,31 @@ it("a later address change opens the card too", async () => {
   const source = fixture("outcome-report-bundle.json");
   const id = caseIds(source)[5]!;
   await renderAt(source, "");
-  expect(document.getElementById(caseAddress(id))).toBeNull();
+  // All obligations lists every card at draw, closed (capsule-viewer#801).
+  expect(shown(cardAt(id))).toBe(false);
   window.location.hash = caseHref(id);
   window.dispatchEvent(new HashChangeEvent("hashchange"));
   const card = cardAt(id);
   expect(card.dataset.case).toBe(id);
+  expect(shown(card)).toBe(true);
+});
+
+it("an address names All's card: followed with another view shown, it shows All again and opens the card", async () => {
+  const source = fixture("outcome-report-bundle.json");
+  const id = caseIds(source)[3]!;
+  const root = await renderAt(source, "");
+  const by = root.querySelector<HTMLInputElement>(
+    '[data-viewset] > .vs-pick input[value="obligation"]',
+  )!;
+  by.checked = true;
+  by.dispatchEvent(new Event("change"));
+  const card = cardAt(id);
+  expect(
+    card.closest<HTMLElement>("[data-view-panel]")!.dataset.viewPanel,
+  ).toBe("all");
+  expect(shown(card)).toBe(false);
+  window.location.hash = caseHref(id);
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
   expect(shown(card)).toBe(true);
 });
 
@@ -212,52 +233,48 @@ it("EU AI Act: a session's card carries its case and opens at its address", asyn
   const card = cardAt(id);
   expect(card.matches("details[data-session]")).toBe(true);
   expect(card.dataset.case).toBe(id);
-  // The card sits in a test row's detail row: that row's toggle opened.
-  expect(card.closest("tr.x-detail")).not.toBeNull();
+  // The card sits in All obligations' conversation list (capsule-viewer#801).
+  expect(card.closest("[data-view-conversations]")).not.toBeNull();
   expect(shown(card)).toBe(true);
 });
 
-it("Outcomes: a card built in a rule row the reader then closed opens again at its address", async () => {
+it("Outcomes: a card the reader opened and then closed opens again at its address", async () => {
   const source = fixture("outcome-report-bundle.json");
-  const root = await renderAt(source, "");
-  // The first rule row whose problems list a conversation.
-  let rule: HTMLDetailsElement | undefined;
-  let card: HTMLElement | null = null;
-  for (const each of root.querySelectorAll<HTMLDetailsElement>(
-    'details.rx[data-drill^="rule:"]',
-  )) {
-    openToggle(each);
-    each.open = false;
-    card = each
-      .closest("tr")!
-      .nextElementSibling!.querySelector<HTMLElement>(
-        "[data-case]:has(> [data-case-slot][id])",
-      );
-    if (card !== null) {
-      rule = each;
-      break;
-    }
-  }
-  if (rule === undefined || card === null)
-    throw new Error("the fixture has no rule row with a conversation");
+  const id = caseIds(source)[2]!;
+  await renderAt(source, "");
+  const card = cardAt(id) as HTMLDetailsElement;
+  card.open = true;
+  card.dispatchEvent(new Event("toggle"));
+  card.open = false;
   expect(shown(card)).toBe(false);
-  window.location.hash = caseHref(card.dataset.case!);
+  window.location.hash = caseHref(id);
   window.dispatchEvent(new HashChangeEvent("hashchange"));
-  expect(rule.open).toBe(true);
   expect(shown(card)).toBe(true);
 });
 
-it("a page that runs no script anchors the first card of each case once, so a plain fragment reaches it", async () => {
+// With every view built (capsule-viewer#801), each case has one card per
+// view: All obligations' holds `case-<id>`, another view's `cv-<view>-case-<id>`.
+it("a page that runs no script anchors each case's card in All obligations once, so a plain fragment reaches it", async () => {
   const source = fixture("outcome-report-bundle.json");
   const root = await renderAt(source, "");
   fillForNoScript(root);
   const cards = [...root.querySelectorAll<HTMLElement>("[data-case]")];
   const cases = new Set(cards.map((c) => c.dataset.case!));
-  const anchored = cards.filter((c) => addressOf(c) !== "");
+  const anchored = cards.filter(
+    (c) => addressOf(c) === caseAddress(c.dataset.case!),
+  );
   expect(anchored.map((c) => c.dataset.case).sort()).toEqual([...cases].sort());
-  for (const card of anchored) {
-    expect(addressOf(card)).toBe(caseAddress(card.dataset.case!));
-    expect(card).toBe(cards.find((c) => c.dataset.case === card.dataset.case));
+  for (const card of anchored)
+    expect(
+      card.closest<HTMLElement>("[data-view-panel]")!.dataset.viewPanel,
+    ).toBe("all");
+  for (const card of cards.filter((c) => !anchored.includes(c))) {
+    const view =
+      card.closest<HTMLElement>("[data-view-panel]")!.dataset.viewPanel!;
+    expect(view).not.toBe("all");
+    expect(addressOf(card)).toBe(
+      `cv-${view}-${caseAddress(card.dataset.case!)}`,
+    );
   }
   expect(anchorCases(root)).toBe(0);
 });

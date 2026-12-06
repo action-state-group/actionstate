@@ -1022,6 +1022,9 @@ async function packageStatic(
       ...(options.wording === undefined ? {} : { wording: options.wording }),
       ...(options.contract === undefined ? {} : { contract: options.contract }),
       ...(options.charts === undefined ? {} : { charts: options.charts }),
+      // HTML module resolution as above, drawn for a page that runs no
+      // script: a report's views are native toggles (capsule-viewer#801).
+      noScript: true,
       registry,
     });
   } finally {
@@ -1035,11 +1038,17 @@ async function packageStatic(
   // becomes a link to it.
   fillForNoScript(root);
   const unbuilt = [
-    ...root.querySelectorAll<HTMLElement>('[data-body="pending"]'),
+    ...root.querySelectorAll<HTMLElement>(
+      '[data-body="pending"], [data-panel="pending"]',
+    ),
   ].map((body) =>
-    body.localName === "details"
-      ? (body.querySelector(":scope > summary")?.textContent ?? "").trim()
-      : `<${body.localName}${body.className === "" ? "" : ` class="${body.className}"`}>`,
+    body.dataset.viewPanel !== undefined
+      ? `view ${body.dataset.viewPanel}`
+      : body.dataset.choicePane !== undefined
+        ? `choice ${body.dataset.choicePane}`
+        : body.localName === "details"
+          ? (body.querySelector(":scope > summary")?.textContent ?? "").trim()
+          : `<${body.localName}${body.className === "" ? "" : ` class="${body.className}"`}>`,
   );
   if (unbuilt.length > 0)
     throw new PackagingUnavailableError({

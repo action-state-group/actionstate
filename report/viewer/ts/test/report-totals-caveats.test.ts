@@ -157,14 +157,16 @@ it("a session link reveals its card again after the reader closed the requiremen
   const link = root.querySelector<HTMLAnchorElement>(
     '[data-section="exceptions"] a',
   )!;
-  const toggles = [
-    ...root.querySelectorAll<HTMLDetailsElement>('[data-records="sessions"]'),
-  ];
-  const openCount = () => toggles.filter((t) => t.open).length;
+  // The session's one card, in All obligations' conversation list
+  // (capsule-viewer#801): the link opens it, again after it was closed.
+  const card = root.querySelector<HTMLDetailsElement>(
+    `[data-view-conversations] details[data-case="${link.dataset.case ?? decodeURIComponent(link.getAttribute("href")!.slice("#case-".length))}"]`,
+  )!;
+  expect(card.open).toBe(false);
   link.click();
-  expect(openCount()).toBeGreaterThan(0);
-  for (const toggle of toggles) toggle.open = false;
+  expect(card.open).toBe(true);
+  card.open = false;
   link.click();
-  expect(openCount()).toBeGreaterThan(0);
+  expect(card.open).toBe(true);
   root.remove();
 });

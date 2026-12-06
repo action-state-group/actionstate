@@ -7,11 +7,17 @@ import { frontCss } from "../src/report-front-styles.js";
 
 describe("report frames keep the shared inset", () => {
   it("EU: the proofs card takes the frame's section padding", () => {
-    // `.cc section.rp` (0,2,1) out-ranked `.cc > section` (0,1,1).
+    // `.cc section.rp` (0,2,1) out-ranked `.cc > section` (0,1,1). The
+    // card rule also names All obligations' blocks (capsule-viewer#801):
+    // `:is(.cc, .cc :where(...))` keeps .cc's (0,1,0), so it is still (0,1,1).
+    const L1 = `:is(.cc, .cc :where([data-view-panel="all"] > div))`;
     expect(COMPLIANCE_CSS).not.toMatch(/\.cc section\.rp\{[^}]*padding/);
-    expect(COMPLIANCE_CSS).toContain(".cc > section{");
-    expect(COMPLIANCE_CSS).toMatch(
-      /\.cc > section\{[^}]*padding:32px var\(--inset\)/,
+    expect(COMPLIANCE_CSS).toContain(`${L1} > section{`);
+    const rule = COMPLIANCE_CSS.slice(
+      COMPLIANCE_CSS.indexOf(`${L1} > section{`),
+    );
+    expect(rule.slice(0, rule.indexOf("}"))).toContain(
+      "padding:32px var(--inset)",
     );
   });
 

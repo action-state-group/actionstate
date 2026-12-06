@@ -118,7 +118,6 @@
     "groups.od.wording.withheld": "This copy withholds the judge's reports, so it cannot show the rule's wording the judge was given.",
     "groups.exceptions.h": "Where requirements were Not met",
     "groups.exceptions.sep": ": not met in ",
-    "groups.session.ref": "{session}: its full card is shown once, under another requirement. Go to it.",
     "groups.q.h": "Quality of judged results",
     "groups.q.none": "No quality protocol declared in this pack.",
     "groups.q.protocol": "Protocol ",
@@ -731,6 +730,23 @@
     "groups.eu.dm.not_evaluable": "–{n}",
     "groups.eu.dm.out_of_scope": "○{n}",
     "groups.eu.day.undecided": "Could not be decided in any of this day's sessions:",
-    "groups.eu.week": "Blind check: none sealed. This Result carries no adjudication by week."
+    "groups.eu.week": "Blind check: none sealed. This Result carries no adjudication by week.",
+    "viewset.legend": "View",
+    "viewset.all": "All obligations",
+    "viewset.day": "By day / week",
+    "viewset.contact": "By contact",
+    "viewset.obligation": "By obligation",
+    "viewset.day.day": "Day",
+    "viewset.day.week": "Week",
+    "viewset.day.none": "Days not recorded: this report came with no day calendar, so its conversations are not dated.",
+    "viewset.day.undated.none": "Not dated",
+    "viewset.day.undated": "Not in the day calendar",
+    "viewset.week.partial": "through {date}, period open",
+    "viewset.contact.group": "Contact {contact}",
+    "viewset.contact.unknown": "No contact recorded",
+    "viewset.contact.none": "No contact is recorded for these conversations.",
+    "viewset.contact.ungrouped": "This copy withholds contacts, so its conversations are not grouped by contact.",
+    "viewset.contact.withheld": "Contact withheld in this copy",
+    "viewset.obligation.pick": "Obligation"
   }
 }

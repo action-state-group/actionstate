@@ -1,5 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {
+  gateSubjectHistory,
+  type ViewClaim,
+  type ViewRegions,
+  type ViewRequirement,
+  type ViewSource,
+} from "./report-view-panels.js";
+import {
   modelDerived,
   modelRef,
   modelSelf,
@@ -59,7 +66,6 @@ import {
   withheldMark,
   reportSummary,
   caseHref,
-  revealCase,
   type Worded,
 } from "./report-levels.js";
 import { buildVerificationPageModel } from "@action-state-group/agent-action-capsule";
@@ -84,6 +90,8 @@ import { spotCheckToggle } from "./spot-check.js";
 import {
   readSubjectHistory,
   renderSubjectHistory,
+  shortHandle,
+  type SubjectHistory,
   type SubjectConversation,
 } from "./subject-history.js";
 import type { Words } from "./contract-report-wording.js";
@@ -687,8 +695,6 @@ function renderConversation(
   model: LinesModel,
   runInfo: OutcomeReportRunInfo,
   w: Words,
-  /** The rule (`check.criterion`) whose list this card is in, if any. */
-  rule?: string,
 ): HTMLElement {
   const status = conversationStatus(conversation, model.gating);
   const item = caseCard("conv");
@@ -755,25 +761,6 @@ function renderConversation(
     ),
   );
   head.append(el("span", "cmodel", parts.model ?? ""));
-  // In a rule's list, the card says that rule's own result, in the words and
-  // pill of its rule-by-rule table: a case is listed under a rule it was not
-  // met or could not be decided on, and with the card folded the header is
-  // all a reader sees of why (#963, the hand look of #976).
-  const own =
-    rule === undefined
-      ? undefined
-      : conversation.criteria.find(
-          (c) => `${c.checkId}.${c.criterionId}` === rule,
-        );
-  if (own !== undefined) {
-    const ruled = el("span", "crule");
-    ruled.dataset.ruleResult = rule;
-    ruled.append(
-      `${criterionLabel(model, own.checkId, own.criterionId, w).label} `,
-      wordPill(criterionWord(own, w), own.verdict),
-    );
-    head.append(ruled);
-  }
   // One note for the conversation's judged rules, in the header: seen with
   // the block folded, and with the block however a rule is reached.
   const withheldNote = caseTextNote(
@@ -1462,9 +1449,51 @@ function renderConversationList(
   if (conversations.length === 0)
     list.append(el("p", "small", w.t("lines.list.empty")));
   const rule = key.startsWith("rule:") ? key.slice("rule:".length) : undefined;
+  // A compact row, never the card: each view draws a case's card once, in
+  // its conversation list (capsule-viewer#801, One card home per view).
   for (const conversation of conversations)
-    list.append(renderConversation(conversation, model, runInfo, w, rule));
+    list.append(conversationRow(conversation, model, w, rule));
   return list;
+}
+
+/**
+ * A conversation named where a list or drawer names it (capsule-viewer#801):
+ * its name as its card names it, its result for the row's rule (or its own
+ * status), and a link to its card in All obligations' conversation list.
+ */
+function conversationRow(
+  conversation: Conversation,
+  model: LinesModel,
+  w: Words,
+  rule?: string,
+): HTMLElement {
+  const row = el("div", "conv-row vs-row");
+  row.dataset.rowCase = conversation.conversationId;
+  const parts = caseParts(
+    conversation.conversationId,
+    w,
+    modelRef(conversation, "conversationId"),
+  );
+  const link = el("a", "cid", parts.label);
+  link.setAttribute("href", caseHref(conversation.conversationId));
+  row.append(link);
+  if (parts.model !== undefined) row.append(el("span", "cmodel", parts.model));
+  const own =
+    rule === undefined
+      ? undefined
+      : conversation.criteria.find(
+          (c) => `${c.checkId}.${c.criterionId}` === rule,
+        );
+  if (own !== undefined) {
+    row.dataset.ruleResult = rule!;
+    row.append(wordPill(criterionWord(own, w), own.verdict));
+  } else {
+    const status = conversationStatus(conversation, model.gating);
+    row.append(
+      wordPill(statusWord(status, conversation, w, model.gating), status),
+    );
+  }
+  return row;
 }
 
 /** Toggle 1 on a summary line: the conversations behind it, listed in place, built on open. */
@@ -2746,208 +2775,6 @@ function renderRules(
 }
 
 // ---------------------------------------------------------------------------
-// Day by day
-// ---------------------------------------------------------------------------
-
-/** The UTC days strictly between two YYYY-MM-DD days. */
-function daysBetween(from: string, to: string): string[] {
-  const out: string[] = [];
-  const at = new Date(`${from}T00:00:00Z`);
-  const end = new Date(`${to}T00:00:00Z`).getTime();
-  if (Number.isNaN(at.getTime()) || Number.isNaN(end)) return out;
-  for (at.setUTCDate(at.getUTCDate() + 1); at.getTime() < end; ) {
-    out.push(at.toISOString().slice(0, 10));
-    at.setUTCDate(at.getUTCDate() + 1);
-  }
-  return out;
-}
-
-function renderCalendar(
-  host: HTMLElement,
-  model: LinesModel,
-  w: Words,
-  /** A case-set page lists the days between its dated days that hold no case, as its calendar does (#931 hand run). */
-  gaps = false,
-): void {
-  const section = el("section", "sec");
-  section.dataset.section = "calendar";
-  section.append(el("h2", "", w.t("lines.cal.h")));
-  const note = datingNote(model, w);
-  section.append(
-    el(
-      "p",
-      "lede",
-      w.t(note === undefined ? "lines.cal.lede" : "lines.cal.lede.dated"),
-    ),
-  );
-  // The dating note itself is said once, in the sheet's footnotes.
-  const list = el("div", "cal");
-  list.dataset.days = String(model.days.length);
-  let previous: string | undefined;
-  for (const day of model.days) {
-    if (gaps && previous !== undefined && isDay(day.date))
-      for (const empty of daysBetween(previous, day.date)) {
-        // A day whose only cases are not yet in force is not in the days,
-        // but it holds cases (#931 review round 4).
-        if (model.notYetInForce.some((c) => c.dated.date === empty)) continue;
-        const item = el("div", "day");
-        item.dataset.day = empty;
-        item.dataset.noCases = "true";
-        item.append(
-          el(
-            "div",
-            "dn",
-            modelDerived(
-              w,
-              "gapday",
-              [[model.days], [model.notYetInForce]],
-              empty,
-            ),
-          ),
-          el("div", "v", w.t("chart.no_cases")),
-        );
-        list.append(item);
-      }
-    if (isDay(day.date)) previous = day.date;
-    // Resolved as the page's lines count it (`conversationStatus`), which
-    // leaves out informational rules; the model's own count is the same
-    // when a contract marks none.
-    const resolved = day.conversations.filter(
-      (c) => conversationStatus(c, model.gating) === "resolved",
-    ).length;
-    const item = el("div", "day");
-    item.dataset.day = day.date;
-    item.dataset.resolved = String(resolved);
-    item.dataset.total = String(day.conversations.length);
-    // A whole tile opens its day's conversations, listed under the grid
-    // (#942): the date is a link the stylesheet stretches over the tile, so
-    // a click anywhere on it or Enter on the focused date opens the list.
-    const date = modelText(w, day, "date", day.date);
-    if (day.conversations.length > 0 && isDay(day.date)) {
-      const link = el("a", "day-link");
-      link.setAttribute("href", `#${calDayId(day.date)}`);
-      link.append(date);
-      item.dataset.linked = "";
-      const dn = el("div", "dn");
-      dn.append(link);
-      item.append(dn);
-    } else item.append(el("div", "dn", date));
-    if (note !== undefined) {
-      const bases = new Set(day.conversations.map((c) => c.dated.basis));
-      if (bases.has("source")) {
-        const chip = el("div", "src-says", w.t("lines.cal.source-says"));
-        chip.dataset.sourceSays = String(
-          day.conversations.filter((c) => c.dated.basis === "source").length,
-        );
-        item.append(chip);
-      }
-      const notStated = day.conversations.filter(
-        (c) => c.dated.zone === "not-stated",
-      ).length;
-      if (notStated > 0) {
-        const tz = el("div", "tz", w.t("lines.cal.tz"));
-        tz.dataset.tzMarker = "not-stated";
-        item.append(tz);
-      }
-    }
-    item.append(
-      el(
-        "div",
-        "v",
-        fmtShare(
-          resolved,
-          day.conversations.length,
-          model.options.percentages,
-          w,
-          {
-            count: modelDerived(
-              w,
-              "convstatus:resolved",
-              [[day.conversations]],
-              fmtCount(resolved),
-            ),
-            total: modelText(
-              w,
-              day,
-              "conversations",
-              fmtCount(day.conversations.length),
-              "len",
-            ),
-          },
-        ),
-      ),
-    );
-    const mini = el("div", "mini");
-    const share =
-      day.conversations.length === 0 ? 0 : resolved / day.conversations.length;
-    const fill = element("i");
-    fill.style.width = `${Math.round(share * 100)}%`;
-    mini.append(fill);
-    item.append(mini);
-    if (note !== undefined) {
-      const sealed = el(
-        "div",
-        "sealed",
-        w.t("lines.cal.judged", {
-          span: span(day.judgedDays, w, spanOf(w, day.judgedDays)),
-        }),
-      );
-      sealed.dataset.sealed = day.judgedDays.join(" ");
-      item.append(sealed);
-    }
-    if (day.policyChanged !== null) {
-      const flag = el("div", "flag", w.t("lines.cal.policy-changed"));
-      flag.dataset.policyChanged = day.policyChanged;
-      item.append(flag);
-    }
-    list.append(item);
-  }
-  section.append(list);
-  for (const day of model.days)
-    if (day.conversations.length > 0 && isDay(day.date))
-      section.append(dayConversations(day, w));
-  host.append(section);
-}
-
-/** The id of a Day by day tile's list of conversations (#942). */
-const calDayId = (date: string): string => `oi-day-${date}`;
-
-/**
- * One day's conversations under the Day by day grid (#942), each a link to
- * its card on the report that opens it, a repeated click too.
- */
-function dayConversations(
-  day: LinesModel["days"][number],
-  w: Words,
-): HTMLElement {
-  const date = day.date;
-  const conversations = day.conversations;
-  const wrap = el("div", "day-list");
-  wrap.id = calDayId(date);
-  wrap.dataset.dayList = date;
-  wrap.append(el("h3", "", modelText(w, day, "date", day.date)));
-  wrap.append(
-    el("p", "small", w.p("calendar.day.cases", conversations.length)),
-  );
-  const items = element("ul");
-  for (const c of conversations) {
-    const id = c.conversationId;
-    const link = element("a");
-    link.setAttribute("href", caseHref(id));
-    link.dataset.case = id;
-    link.append(
-      el("code", "", modelText(w, c, "conversationId", c.conversationId)),
-    );
-    link.addEventListener("click", () => revealCase(link, id));
-    const li = element("li");
-    li.append(link);
-    items.append(li);
-  }
-  wrap.append(items);
-  return wrap;
-}
-
-// ---------------------------------------------------------------------------
 // The terms
 // ---------------------------------------------------------------------------
 
@@ -3630,21 +3457,23 @@ export async function drawLines(
   bundle: unknown,
   verified: BundleVerificationResult,
   w: Words,
-  tierOf?: TierOf,
-  trust?: TrustOptions,
+  tierOf: TierOf | undefined,
+  trust: TrustOptions | undefined,
   /**
    * The core drew the producer's checked calendar on this page (#942): the
    * page's one calendar is that one, so Day by day is not drawn beside it.
    */
   coreCalendar = false,
   /** The dating note the core drew under its calendar: the footnote drops the same statement (#942). */
-  coreDating?: string,
+  coreDating: string | undefined,
   /**
    * That calendar drew its Week column, which says each week's sealed blind
    * checks (#963): an empty calibration section is then not drawn (#987).
    */
   coreWeek = false,
-): Promise<void> {
+  /** All obligations' own regions (capsule-viewer#801): what the view holds goes there. */
+  views: ViewRegions,
+): Promise<ViewSource> {
   installScrollCues(levels.L0.ownerDocument);
   const built = outcomeModelOf(result, options);
   const model: LinesModel =
@@ -3695,30 +3524,33 @@ export async function drawLines(
   renderLines(pad, model, runInfo, w, notes, levels.L0open, caseSet);
   renderCanvasNotes(notes, model, bundle, w);
   if (notes.childElementCount > 0) pad.append(notes);
-  // The notes stay directly under the result table they explain; Day by day
-  // follows them.
-  if (caseSet && !coreCalendar) renderCalendar(pad, model, w, true);
+  // Days are the By day / week view's, from the producer's checked
+  // calendar only: the page dates no conversation by its records' times
+  // (capsule-viewer#801, retiring #942's Day by day).
   sheet.append(pad);
   levels.L0.append(sheet);
   // Same customer in this report (Outcomes frame 5), when the Result carries
-  // the producer's slice; every count in it is of this report's conversations.
-  const slice = readSubjectHistory(await resultDocument(result, bundle));
-  if (slice !== undefined) {
-    const subject = renderSubjectHistory(
-      subjectConversations(model, w),
-      slice,
-      model.totalCount,
-      w,
-      statesTiers(model),
-    );
-    if (subject !== undefined) levels.L0.append(subject);
-  }
+  // the producer's slice; every count in it is of this report's
+  // conversations. It is the By contact view's (capsule-viewer#801).
+  const recorded = readSubjectHistory(await resultDocument(result, bundle));
+  const slice = gateSubjectHistory(recorded, views.statedCopy);
+  const subject = (): HTMLElement | undefined =>
+    slice === undefined
+      ? undefined
+      : renderSubjectHistory(
+          subjectConversations(model, w),
+          slice,
+          model.totalCount,
+          w,
+          statesTiers(model),
+        );
 
   // L1, why: rule by rule, led by who judged, who witnessed, what verified.
-  renderRules(levels.L1, model, runInfo, result, w);
-  renderNotYetInForce(levels.L1, model, w);
+  const why = views.L1;
+  renderRules(why, model, runInfo, result, w);
+  renderNotYetInForce(why, model, w);
   renderHumanChecks(
-    levels.L1,
+    why,
     model.calibration,
     w,
     calibrationClaimsOf(result),
@@ -3732,12 +3564,71 @@ export async function drawLines(
   levels.L1.append(renderTrustSection(checks, bundle, w, trust, claims));
 
   // L2, module detail after the core's verification section.
-  if (!caseSet && !coreCalendar) renderCalendar(levels.L2, model, w);
   renderProducerNote(levels.L2, model, w);
   renderReportProofs(levels.L2, model, runInfo, bundle, verified, w);
   if (caseSet) levels.L2.append(renderLegend(w));
   // The page's last text (#593): after the core's section and the detail.
   levels.L2.append(renderClosingLine(checks, w, trust));
+  return linesViewSource(model, runInfo, w, slice, recorded, subject);
+}
+
+/**
+ * What the Outcomes page hands its views (capsule-viewer#801): each judged
+ * rule's claims, the rules in the order they are first judged, each
+ * conversation with its card, and its contact from the producer's
+ * subject history where the slice groups it (else whether one is recorded
+ * but not grouped on this copy).
+ */
+function linesViewSource(
+  model: LinesModel,
+  runInfo: OutcomeReportRunInfo,
+  w: Words,
+  slice: SubjectHistory | undefined,
+  /** The Result's subject history as recorded, before this copy's gate. */
+  recorded: SubjectHistory | undefined,
+  subject: () => HTMLElement | undefined,
+): ViewSource {
+  const requirements = new Map<string, ViewRequirement>();
+  const claims: ViewClaim[] = [];
+  for (const c of model.conversations)
+    for (const cr of c.criteria) {
+      if (cr.claim === undefined) continue;
+      const key = `${cr.checkId}.${cr.criterionId}`;
+      if (!requirements.has(key))
+        requirements.set(key, {
+          key,
+          label: stripMarks(
+            criterionLabel(model, cr.checkId, cr.criterionId, w).label,
+          ),
+        });
+      claims.push({
+        id: cr.claim.id,
+        caseId: c.conversationId,
+        requirement: key,
+        // The verdict the lines table draws (failed verification and
+        // missing evidence are not the stated verdict).
+        verdict: cr.verdict,
+      });
+    }
+  return {
+    requirements: [...requirements.values()],
+    claims,
+    cases: model.conversations.map((c) => ({
+      id: c.conversationId,
+      name: stripMarks(caseParts(c.conversationId, w).label),
+      card: () => renderConversation(c, model, runInfo, w),
+    })),
+    contactOf: (caseId) =>
+      slice?.grouped === true ? slice.entries.get(caseId)?.handle : undefined,
+    contactLabel: shortHandle,
+    // Recorded in the Result's subject history, but not grouped on this
+    // copy (a tier it may not group, or one the copy's scope holds back).
+    contactWithheld: (caseId) =>
+      recorded?.entries.get(caseId)?.recordsHandle === true &&
+      slice?.grouped !== true,
+    contactExtra: subject,
+    verdictWord: (verdict) => w.t(`lines.verdict.${verdict}`),
+  };
 }
 
 export type {

@@ -6,6 +6,7 @@ import { COMPOSED_CSS } from "./composed-styles.js";
 import { CHART_CSS } from "./chart-view.js";
 import { CORE_STRIP_CSS } from "./core-strip.js";
 import { REPORT_PAGE_CSS } from "./report-page-styles.js";
+import { VIEWSET_CSS } from "./report-front.js";
 import { GENERIC_REPORT_CSS } from "./generic-report-styles.js";
 import { jcs } from "@action-state-group/agent-action-capsule";
 import { OUTCOME_REPORT_CSS } from "./outcome-report-styles.js";
@@ -51,6 +52,7 @@ export const CORE_RUNTIME_STYLES: readonly string[] = [
   CHART_CSS,
   GENERIC_REPORT_CSS,
   REPORT_PAGE_CSS,
+  VIEWSET_CSS,
 ];
 
 const shell = readFileSync(

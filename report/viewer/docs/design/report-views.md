@@ -1,6 +1,9 @@
-# Calendar and by-period views over the daily runs (design note)
+# Report views: the calendar, by-period, and one page of switchable views (design note)
 
-Status: design for capsule-viewer#120. Builds on `docs/design/chart-spec.md`
+Sections 1 to 5: the calendar and by-period views over the daily runs. Section 6:
+one contract report page with four switchable views (capsule-viewer#801).
+
+Status (sections 1 to 5): design for capsule-viewer#120. Builds on `docs/design/chart-spec.md`
 (capsule-viewer#82, released in 0.4.0); read that first. Nothing here changes
 the dataset contract of agent-action-capsule#443.
 
@@ -200,8 +203,10 @@ values of each chart's key channel besides `x`, sorted as the checker sorts a do
    before the window on the first week). Each cell is the `count` chart's sum
    over that week's days **that ran**; the cell also reads `period.not_run_days`
    ("2 days not run") when some of the week's days in the window did not run,
-   and reads `chart.not_run` instead of a number when none of them ran. A
-   requirement with no group in a week that ran reads `0` with the `none`
+   and reads `chart.not_run` instead of a number when none of them ran, or
+   `chart.no_cases` when, on a page over a case set, none of them ran and
+   none was a case day; a summed cell notes its days that were no case day
+   (`period.no_case_days`). A requirement with no group in a week that ran reads `0` with the `none`
    label;
 3. one column per `columns` entry, headed by its id as code, holding the
    window total for that requirement from that chart (sum over run days). It
@@ -447,3 +452,426 @@ the viewer's: a second pack with other ids needs no code change.
   reads "Not run" on the weeks no run covered (`units`).
 - **Browser:** the calendar and the table, scripts on and off, print and 390 px,
   no CSP violation.
+
+
+## 6. One page, four views (capsule-viewer#801)
+
+Status: design for capsule-viewer#801 Requirements 1 to 3 and Steven's
+2026-12-05 additions; Requirement 4 (the Goose deal History view set, after
+the freeze) is not in it. How ack:
+https://github.com/action-state-group/capsule-viewer/issues/801#issuecomment-7444665964.
+
+### Sources
+
+| Ref | Where | What it fixes |
+| --- | --- | --- |
+| [u1635] | ops `neutral` u1635, Steven 2026-12-02 03:12Z | one template, four views of one Result, All obligations first; a regular page is the size target; u1629's order (result, counts, Not met links, banner) stands |
+| [s1205] | capsule-viewer#801 comment 7433149208, Steven 2026-12-05 | "1st do overall, then by day/week, then by contact and other, selectable at the top, but it should include all the same conversation and tool information"; only the selected view is drawn; each conversation once per view; days not recorded rather than inferred |
+| [spot] | capsule-viewer#801 comment 7443427280 | the airline spot check appears once in the selected view; the page is "less wordy" |
+| [r16] | evidencebook#1209 comment 7330029499 and #801's Constraints | the person is the committed field `counterparty_ref`; a copy for anyone else carries the commitment only, never the opening |
+
+### What the page repeats today
+
+Measured on `main` at 7ddc87c0 with `ts/test/report-views-measure.test.ts`
+(jsdom, every drawer opened, text above the trust section). The EU week page
+(`eu-case-set-week`, built as the quickstart page Steven read is) names its
+10 conversations 744 times, one of them 115 times; all 744 are in the
+requirement section ("What was checked" and "Where requirements were Not
+met"), because each requirement's drawer draws the full card of every
+conversation it lists. The airline week page names them 192 times, 172 in the
+rule drawers (219,799 words). With every drawer closed the two pages read
+6,947 and 1,401 words above the trust section. The rest of the page stacks
+the other views one after another: the obligation cards, Findings, the
+judge's blind checks and the calendar.
+
+### The switcher
+
+One component, `viewSwitcher` in `ts/src/report-front.ts`, which
+`ts/src/contract-report.ts` draws once for every grouping (`lines`, `groups`,
+`generic`), so the three pages keep one template (C in capsule-viewer#556).
+It sits at the head of L1, after the module's header and counts in L0 (the
+core strip and the Result line stay above it, as u1629 orders; producer text
+never opens in L0, presentation contract section 6) and before the view's
+body; the
+trust section and Technical details stay below every view, outside the
+switcher (capsule-viewer#693 owns them). The bare Result page the core draws
+when no report module applies (`renderResultPage` in evidence-graph-view.ts:
+claim ids by verdict, no wording pack, no conversation) is the core's
+fallback, not the report template, and keeps its one list.
+
+It is a native radio group: a `<fieldset>` with a legend and one
+`<input type="radio">` plus `<label>` per view, in Steven's order: All
+obligations, By day / week, By contact, By obligation. Every view is always
+listed; a view the Result cannot fill says why inside it (below), so the
+tabs are the same on every page.
+
+**State** is the checked radio and nothing else: no URL member, no storage.
+Every open starts on All obligations, except, where script runs, when the
+page's address names a target inside another panel (Addresses, below).
+
+**Panels.** Each view is a `<section data-view-panel="all|day|contact|obligation">`.
+On the page that runs script only the checked panel is shown; the others are
+`hidden`. All obligations, the default, is built at draw on every page,
+whatever the address. Each other panel is drawn at once as a frame holding
+only its slots for the core's charts (below); everything else in it is built
+the first time its view is checked, and never again. Panels are not `<details>`, so
+`report-levels.ts` gains one registry for them beside the toggles'
+(`deferPanel`, `fillPanels`): `fillPendingBodies`, which the core calls to
+open a Not met row, never builds a panel, and `fillForNoScript` builds every
+panel in view order, then every toggle body, before the `static` packaging
+serializes the page. A built panel runs what a built toggle body runs today
+(`expandMarksIn`, `anchorCases`, `openBuiltToDepth`) and then the host's depth
+policy, `applyDepth`'s, over the panel: at L1 its level-1 toggles (the
+requirement drawers and rows that sit in L1 today) open, at L2 every toggle
+and Show evidence list does. The policy is one function both call, so a panel
+built late opens exactly as one built at draw would.
+
+**No script.** A CSS switcher cannot follow a link: on a page with no script
+a link into a view that is not shown would land on a hidden target (design
+review rounds 1 to 3 found this class three times; see Review, below). So
+the `static` packaging draws the views not as radios but as one exclusive
+group of native toggles, `<details name="cv-views">` with the view's name as
+its summary, All obligations open. Opening one closes the others, and a
+browser opens the closed `<details>` that holds the target of a followed
+link, which the static page already relies on for `#case-` addresses
+(section 3, Case address). Every link on the static page therefore lands on
+a visible target, from `file://` with no network and no script, except a
+number inside a calendar day section, which the calendar already hides
+unless the section itself is the target (`chart-view.ts`; pre-existing,
+capsule-viewer#1046). `packageStatic` tells the report it draws a page with
+no script through one render option it passes beside `format: "html"`
+(which keeps HTML module resolution), and the report draws the toggles only
+then. The view toggles are page chrome, not report levels: the one nesting
+rule (report-levels.ts, SEAMS ruling 11) counts the toggles inside a view,
+and `nestingProblems` does not count a `details[name="cv-views"]` ancestor;
+the rule's text there says so. The radios,
+their `:has()` rule and the reveal path are the scripted page's only; the
+radio rule is part of the report stylesheet the page runtime already hashes
+for its CSP (the TypeScript emitter's and the Go emitter's style lists).
+
+**Print.** The page prints the view on screen, as it shows it. Every view
+holds every claim and every conversation's card (below), so printing one
+view leaves nothing out.
+
+### What each view holds
+
+Each view is built from the one model its grouping already reads
+(`LinesModel`, `ComplianceModel`, the generic rows); no view reads anything
+another view does not.
+
+**One card home per view.** On the Outcomes and EU AI Act pages a
+conversation's card (today's level-2 card: its conversation, its tools, its
+spot check, its rules, built by the grouping's own builder, `renderConversation`
+or `renderSession`) is drawn **at most once per view**, in that panel's
+conversation list, which sits at the foot of the panel outside any choice
+inside it (Day or Week, the picked requirement). Everywhere else a view
+names that conversation is a compact row: its name, its verdict for the
+row's requirement and a link to its card in the same panel. A requirement's
+drawer lists compact rows, never full cards: that is the change that removes
+the repetition measured above. The generic page has no conversation card
+(its claims are rows, `drawGeneric`), so there a claim's row is what each
+view draws once and links to; no card is added to it.
+
+- **All obligations** (default). The module's header and counts (Outcomes:
+  the tiles, title and meta; EU: the header card, pins, reports and tiles;
+  generic: its header); one row per requirement (Outcomes: the lines table;
+  EU: the "What was checked" table; generic: its rows), each non-zero count
+  a link to the claims it counts (an expandable row whose detail lists the
+  compact rows, as the Not met links do today); then the report-wide parts
+  that belong to no other view, each once: Findings, the judge's blind
+  checks, canvas notes, Not yet in force; then the conversation list. The EU
+  obligation cards move to By obligation and the Same customer section to By
+  contact, so neither is drawn twice.
+- **By day / week.** The producer's checked calendars (sections 2 and 3),
+  which the core places in this panel, with a Day / Week choice inside it (a
+  second radio group, the same rules). Day: each calendar and its day
+  sections, as today. Week: for each calendar, one row per Monday-start UTC
+  week of its window, from its own checked units and groups through the
+  by-period week bucketing (`renderByPeriod`'s weeks and `emptyCell`,
+  extracted, not copied): each lane's count summed over the week's days that
+  ran, "N days not run", "Not run" for a week none of whose days ran, "No
+  cases" for a case-set week every one of whose days had no case, and Show
+  evidence on every non-zero cell. Claims are placed by the first calendar
+  the checker accepted, in the order the producer passed them (a second
+  calendar is drawn with its own evidence and places no claim): each claim
+  of a case the calendar dates on a day goes under that day and its week,
+  each other claim under one last row, "Not in the day calendar"
+  (`viewset.day.undated`). With no accepted calendar, the view says why and
+  lists every claim under one row, "Not dated" (`viewset.day.undated.none`):
+  `viewset.day.none` when no calendar was passed (the page states only that
+  it came with no day calendar, not what the Result carries), the refusal
+  notice
+  (`chart.refused`) when one was refused. It never dates conversations by
+  their claims' or records' times. This retires the Outcomes page's own Day
+  by day fallback (`renderCalendar` in outcome-report-view.ts,
+  capsule-viewer#942), which dated conversations by their records when no
+  calendar was passed (Sherlock2 confirmed, below). A week row whose week
+  runs past the end of the calendar's window is partial and says so,
+  "through {date}, period open" (`viewset.week.partial`, the PM ruling u328
+  on named periods); the days after the window are outside it, never not
+  run. The pages Steven reads are built with their calendar: evidencebook-skills'
+  `report.sh` and `run_case_set.py` pass it (`--charts`) whenever their build
+  has one, and the quickstart week pages in this repository's tests carry it.
+- **By contact** (Steven's 12-05 word; it replaces "By user" in u1635 and
+  #801's Requirement 2). Today's Same customer section (`subject-history.ts`, the
+  Terms Pack canvas's Outcomes frame 5) becomes this view, extended: one
+  group per contact, headed "Contact {contact}" (`viewset.contact.group`; the person-field
+  wording, evidencebook#1209 comment 7330029499: never "{contact}'s
+  conversations"; Sherlock2 shortened it in the PR review), its conversations, the existing timeline
+  and follow-up link, and its counts across the requirements (met, not met,
+  could not decide; a requirement none of its conversations reached reads
+  "not run", never 0), each non-zero count linking to its claims.
+  Conversations with no contact form one last group, "No contact recorded"
+  (`viewset.contact.unknown`), so the view counts every claim. Where the key
+  comes from and what a copy shows are under Contacts, below. A Result with
+  no contact key for any conversation says so (`viewset.contact.none`) and
+  lists every claim under "No contact recorded". A conversation whose
+  contact is recorded but that this copy does not group (a subject history
+  the copy may not group, Contacts below) goes under "Contact withheld in
+  this copy" (`viewset.contact.withheld`) instead, and a view with no
+  grouped contact then says "This copy withholds contacts, so its
+  conversations are not grouped by contact." (`viewset.contact.ungrouped`) in place of `viewset.contact.none`: the page
+  states only what it knows (Sherlock2, PR review). No fixture in this
+  repository, and neither of Steven's 12-04 week pages, carries a contact
+  key, so on today's pages this view says that.
+- **By obligation.** One requirement at a time, picked from a list of the
+  requirements (a radio group, the same rules; the first requirement in the
+  All obligations order is checked on open). The picked requirement shows its
+  decided obligation card where the grouping has one (the EU obligation
+  card), its counts, and its claims as compact rows; the panel's conversation
+  list holds each card once. Requirements are keyed as the module's
+  requirement table keys its rows, so each view partitions that table's
+  rows: by `(contract_ref, requirement_ref)` on the generic page
+  (generic-report-view.ts), so two contracts' requirements with one name
+  stay apart; by the criterion on the Outcomes and EU AI Act pages, whose
+  tables draw one row per criterion.
+
+**Where the core's charts go.** Today the core draws the producer's charts
+before the module and puts them at the head of L1, or, on the EU page, into
+the module's `[data-charts-slot]` (`placeChartsInSlot`), which then decorates
+the calendar. The panel frames hold the slots from the start, so
+`placeChartsInSlot` runs once at draw, as today, and the EU decoration with
+it: `calendar`, `timeline` and `by-period` entries go to By day / week;
+`co-failure` to By obligation; a plain chart spec, and a refused entry whose
+kind cannot be read, to All obligations; any other refused entry's notice
+where its kind would go. The charts are the core's existing output, placed in
+a hidden panel until it is shown; the panels' own rows are still built only
+on selection. Pages with no switcher keep the charts at the head of L1.
+
+### Counting: every view counts the same claims
+
+The unit every view counts is the Result's claim (on the Outcomes and EU AI
+Act pages a claim of a case, `<case id>::<criterion>`; on the generic page a
+claim by its own id). Each view **partitions** the claims the module's
+requirement table counts today: every such claim falls in exactly one group
+of each view, a catch-all group included ("Not dated" when the page has no day
+calendar, "Not in the day calendar" when it has one; "Contact withheld in
+this copy" and "No contact recorded" in By contact), so each view's totals by verdict equal that table's, on
+every page, including a view that cannot sort its claims (all of them then
+sit in the catch-all). The views add no population of their own: how that
+table's counts meet the sealed aggregate (calibration claims, a sealed figure
+the claims do not bear out and its count-mismatch marker, core-strip.ts) is
+unchanged and said where it is said today. The tier rules the module already applies stay: informational rows, not yet
+in force and failed claims keep their own columns and notes in every view,
+and the must-have totals note (contract-report.ts) is drawn once, above the
+switcher. The calendar's lanes count records, not claims, by their own
+population (`chart.population.*`), as today; the By day / week view shows
+both and never adds a lane count to a claim count. A record dated on a day
+that did not run stays in `view.unplaced`, and the cases the calendar does
+not date stay in its outside-the-window list (`calendar.cases-outside`).
+
+### Contacts and what a copy shows
+
+One renderer draws contacts, the By contact view; nothing else on the page
+groups conversations by person. The contact key, per conversation, from the
+first of these the Result carries for any of its conversations (one view
+never mixes two sources):
+
+1. the committed field `counterparty_ref` of the case's verified nested
+   `subject_root` (evidencebook#1209; a case-set Result over case books,
+   evidencebook#1210), read only from the root `case-nested.ts` has already
+   checked (the nested bundle verifies, its checkpoint is the statement's,
+   its root's `subject_id` is the claim's case). A case whose root is
+   missing, withheld or does not bind is "No contact recorded". In a bundle
+   the field is a salted commitment; the opening stays in the holder's store
+   and no bundle carries it;
+2. the producer's `x-<pack>.subject_history` handle, under the rules
+   `readSubjectHistory` already applies (grouped only on the operator tier,
+   or on a shared member salted per share), plus the page's own audience: an
+   operator-tier member is grouped only on a page whose render states it is
+   the holder's own copy: the caller's own `trust.copy` is `private`. The
+   gate reads the option as the caller gave it, not the host's value, which
+   defaults an omitted copy to `private` for the trust section
+   (evidence-graph-view.ts `copyOf`); that default stays for the trust
+   section.
+   The `static`, `embedded` and offline packagings pass no copy today, so on
+   them only a shared member salted per share is grouped; a shared copy
+   exported by any packaging never groups operator-tier data.
+
+**Labels.** A contact is drawn by the short form of its key (`shortHandle`,
+today's Same customer label: a commitment's or a salted handle's short
+form), which #801's Constraints allow on any copy; it is stable for the same
+Result in every render and every view. No opening is ever drawn, because no
+bundle carries one and no producer passes one to a page; no openings input
+is added here, so a person's name is drawn on no copy. The full key is not
+written into the page as an attribute (the Same customer section's
+`data-handle` goes; the group carries the short form). Disclosure does not
+widen; where the page does not state the holder's copy, it narrows (today the
+Same customer section groups operator-tier members on such a page).
+
+### Addresses
+
+`#case-<id>` (section 3, Case address) stays the public address of a case's
+card on the page and names the card in **All obligations**, whose
+conversation list holds every case: `anchorCases` gives `case-<id>` only to a
+card in that panel, whichever panel is built first. Cards in the other panels
+carry `data-case` and the panel id `cv-<view>-case-<id>`; a compact row links
+to the card in its own panel. Expandable-row ids (`cr-x-*`) and Show evidence
+ids take the panel's view as a prefix outside All obligations, so no id is
+drawn twice.
+
+Where script runs, one reveal path serves every target, `revealTarget`
+(report-levels.ts, extending `revealCase`): a target inside a panel that is
+not shown checks that panel's radio, builds the panel if it is not built,
+then opens every toggle around the target. The hash handler
+(`revealRecordsByHash`) sends every fragment to it, on open and on every hash
+change: an id the page holds is revealed where it is; an id with a panel
+prefix (`cv-<view>-`) builds that panel first; any other id not yet on the
+page (a `#case-` card or a Show evidence number of All obligations not built
+yet) builds All obligations first. The core's Not met links (their rows are
+in All obligations) and the "Cited by" links go through it too. On the page with
+no script the browser opens the view toggle that holds a followed link's
+target (No script, above), so every address and link lands on a visible
+target.
+
+**"Cited by"** (evidence-graph-view.ts, `linkCitedBy`) runs once at draw, as
+today, over All obligations (always built at draw) and the chart slots (the
+core's charts are placed at draw), so every record a number of the page's
+requirement table or of a producer chart cites keeps its line, as
+capsule-viewer#83 shipped it; it is not run over the other panels' lazily
+built bodies, so no record gets a second line. On the scripted page its
+links go through `revealTarget`, which switches views; on the static page
+the browser opens the view toggle that holds the target.
+
+### Words
+
+New words are core words in every contract-report pack (`viewset.*`), public
+text for Sherlock2's wording review:
+
+| Key | String |
+| --- | --- |
+| `viewset.legend` | `View` |
+| `viewset.all` | `All obligations` |
+| `viewset.day` | `By day / week` |
+| `viewset.contact` | `By contact` |
+| `viewset.obligation` | `By obligation` |
+| `viewset.day.day` / `viewset.day.week` | `Day` / `Week` |
+| `viewset.day.none` | `Days not recorded: this report came with no day calendar, so its conversations are not dated.` |
+| `viewset.day.undated.none` | `Not dated` |
+| `viewset.day.undated` | `Not in the day calendar` |
+| `viewset.week.partial` | `through {date}, period open` |
+| `viewset.contact.group` | `Contact {contact}` |
+| `viewset.contact.unknown` | `No contact recorded` |
+| `viewset.contact.none` | `No contact is recorded for these conversations.` |
+| `viewset.contact.withheld` | `Contact withheld in this copy` |
+| `viewset.contact.ungrouped` | `This copy withholds contacts, so its conversations are not grouped by contact.` |
+| `viewset.obligation.pick` | `Obligation` |
+
+The Outcomes pack says "rule" where the others say "obligation": `All
+rules`, `By rule`, `Rule` (the rule noun of capsule-viewer#1044); the
+generic pack says "requirement", its noun everywhere else: `All
+requirements`, `By requirement`, `Requirement`; the EU AI Act pack keeps
+`All obligations`, `By obligation`, `Obligation`.
+Sherlock2 reviewed these words (below).
+
+### Tests
+
+- **Days on Steven's pages:** the quickstart airline and EU week pages
+  (`ts/test/testdata/*-case-set-week.*`) draw days and weeks in By day /
+  week, never the "Days not recorded" line.
+- **Switcher** (jsdom, every fixture in `contract-report-cases.ts` but
+  `result`, and the four quickstart week pages): four views in order, All
+  obligations checked on open; only All's rows are built before a switch;
+  checking a view builds it once and hides the others; checking it again
+  builds nothing; opening a Not met row (`fillPendingBodies`) builds no
+  panel. The `result` fixture keeps the core's one list and no switcher.
+- **Counts:** per fixture and view, the set of claim ids the view's groups
+  hold equals the claims the requirement table counts, each once, and the
+  totals by verdict equal that table's; every non-zero claim count links to its
+  claims. Cases: a record in two lanes, a record on a day that did not run, a
+  case outside the window, no calendar, a refused calendar beside a valid
+  timeline, two overlapping calendars, no contact key, generic claims with
+  no case, a sealed count the claims do not bear out, a calibration claim,
+  and daily run records with no calendar passed.
+- **Once per view:** with every drawer of a panel opened, each case has at
+  most one card in it; the opened card's conversation, tool and spot check
+  text is the same in every view (compared on text, since ids are per
+  panel).
+- **Measure:** `report-views-measure.test.ts` selects each view and reports,
+  per fixture and view, words and names with every drawer closed and again
+  with every drawer opened, each name occurrence counted by the name the
+  page prints ("task N, trial M", one case each in the measured fixtures,
+  whose cases are one model's); the PR body gives before
+  and after, and the airline spot check counted once in the selected view.
+- **Contacts:** a test-only fixture whose conversations carry contact keys
+  (a subject history on the operator tier, and case roots with
+  `counterparty_ref`), so By contact is built and checked non-empty; a page
+  with no copy stated and one stated as the holder's,
+  each given an operator-tier handle, by direct render and through the
+  `static`, `embedded` and offline packagings (which state no copy), a
+  shared page given an operator-tier handle, a handle not
+  salted per share, a `counterparty_ref` root that binds, one with the same
+  subject id that does not bind, mixed sources and a single contact: grouped
+  only as the rules above say; the drawn page (the DOM the module writes,
+  apart from the embedded bundle) holds no full handle or commitment; the
+  serialized page holds no opening.
+- **Addresses** (browser, script on): opening at `#case-<id>`, at a panel
+  id and at a Show evidence number of All obligations, then at `#case-<id>`
+  again (All's card holds the address after a panel-id open), a compact-row
+  link after a switch, a Not met link and a "Cited by" link while another
+  view is checked: the target is visible each time. Script off, static page
+  (views as `<details name="cv-views">`): with By day / week open, a chart's
+  evidence link to a record, then that record's "Cited by" link to a number
+  in All obligations; a `#case-`, a `#record-` and a panel-id address opened
+  fresh; a compact-row link: each target is visible, and one view toggle is
+  open. A record cited only by a chart outside All obligations keeps its
+  "Cited by" line.
+- **Depth:** at host depth L1 and L2, a panel built by a later switch opens
+  the same toggles as the same panel built at draw.
+- **Browser** (headless Chrome, existing harness), script on and off, and a
+  Go-emitted offline page under its CSP: every view, Day / Week and the
+  requirement pick operated by click, one Show evidence opened; print of a
+  non-default view; at 1280 px the first screen holds the aggregate, the
+  module line and the counts; at 393 px no sideways scroll in any view.
+- **Static page:** the serialized `static` artifact holds one
+  `details[name="cv-views"]` group with All obligations open and no radio;
+  `nestingProblems` over the fully built static page reports nothing.
+- **Goldens:** the contract-report closed and open goldens record the default
+  view; one golden per fixture and view records each other view.
+
+### Review
+
+Design review with Codex and Kimi (the `cross-review` skill), three rounds:
+the brief's two plus one the coordinator added after round 2 (round 2 left
+three P1 findings, each a local fix). Round 3 left two P1 findings, and the
+reassessment rule applied. One finding (the contact gate read the host's
+defaulted copy) was a local fix. The others, with earlier rounds' address
+and backlink findings, were one class this design introduced, links into a
+view that is not shown on the page with no script, and it came back in all
+three rounds: an approach problem, not a patch. The static page's views
+became native exclusive toggles, All obligations is always built at draw,
+and "Cited by" runs at draw over All obligations and the chart slots. The
+coordinator approved the change and one more verify-only round. Round 4 (verify only) left no new P1: Codex's P1 there, a "Cited by"
+link to a number inside a calendar day section landing on the hidden
+section, is on `main` today and is capsule-viewer#1046; its two P2 findings
+and Kimi's one (how the static packager signals no script, and the view
+toggles against the nesting rule) are answered above (No script, Tests).
+
+Sherlock2 reviewed the note at 61766758
+(buzz://message?channel=0d760ea3-529d-4dec-b309-24184967f8e0&id=3d64cc2f008a69883f9debe6d40381e2c76a030be1a146a37cb38e2d83f7e317&thread=427cb170db0295fcf4e939504384b3b4f40709052a1889d77aaae805fdbe7ef7):
+yes to retiring the Day by day fallback, to what moves where, to the
+disclosure (the narrowing named in the PR and changelog) and to the drawing;
+it asked for the acceptance line on Steven's pages and a test fixture with
+contact keys, and set the words above; "build after 1, 3 and the words are
+in; no second round needed". The Sherlock2 twin, asked first, also cited the
+person-field wording and u328, adopted above as rulings it cites.
