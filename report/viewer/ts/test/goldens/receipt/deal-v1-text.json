@@ -326,7 +326,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 1 · full words in this copy"
+    "text": " · your book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -377,7 +381,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 2 · full words in this copy"
+    "text": " · your book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -450,7 +458,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 3 · full words in this copy"
+    "text": " · your book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -538,7 +550,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 4 · full words in this copy"
+    "text": " · your book, entry 4"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -565,7 +581,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The adjudicator's ruling, sealed in its own case book."
+    "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -612,7 +628,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the adjudicator's book, entry 1 · full words in this copy"
+    "text": " · the adjudicator's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -670,7 +690,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 5 · full words in this copy"
+    "text": " · your book, entry 5"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -1023,11 +1047,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Delivery: ruled not met, against the seller"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-a34da1fe7277a53b.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-a34da1fe7277a53b.bundle.json",
     "text": "Save proof"
    },
    {
@@ -1114,14 +1153,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Delivery: ruled not met, against the seller"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -2517,7 +2548,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -2564,7 +2599,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -2633,7 +2672,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -2717,7 +2760,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 4 · full words in this copy"
+    "text": " · the holder's book, entry 4"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -2740,7 +2787,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The adjudicator's ruling, sealed in its own case book."
+    "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -2787,7 +2834,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the adjudicator's book, entry 1 · full words in this copy"
+    "text": " · the adjudicator's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -2841,7 +2892,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 5 · full words in this copy"
+    "text": " · the holder's book, entry 5"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -3221,11 +3276,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Delivery: ruled not met, against the seller"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-a34da1fe7277a53b.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-a34da1fe7277a53b.bundle.json",
     "text": "Save proof"
    },
    {
@@ -3250,14 +3320,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Delivery: ruled not met, against the seller"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -4609,7 +4671,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -4656,7 +4722,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -4725,7 +4795,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -4809,7 +4883,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 4 · full words in this copy"
+    "text": " · the holder's book, entry 4"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -4832,7 +4910,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The adjudicator's ruling, sealed in its own case book."
+    "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -4879,7 +4957,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the adjudicator's book, entry 1 · full words in this copy"
+    "text": " · the adjudicator's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -4933,7 +5015,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 5 · full words in this copy"
+    "text": " · the holder's book, entry 5"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -5313,11 +5399,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Delivery: ruled not met, against the seller"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-a34da1fe7277a53b.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-a34da1fe7277a53b.bundle.json",
     "text": "Save proof"
    },
    {
@@ -5342,14 +5443,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Delivery: ruled not met, against the seller"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -6659,7 +6752,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 1 · full words in this copy"
+    "text": " · your book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -7012,11 +7109,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-276cde18caee7fe4.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-276cde18caee7fe4.bundle.json",
     "text": "Save proof"
    },
    {
@@ -7099,14 +7211,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -7971,7 +8075,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -8351,11 +8459,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-276cde18caee7fe4.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-276cde18caee7fe4.bundle.json",
     "text": "Save proof"
    },
    {
@@ -8376,14 +8499,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -9240,7 +9355,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -9620,11 +9739,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-276cde18caee7fe4.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-276cde18caee7fe4.bundle.json",
     "text": "Save proof"
    },
    {
@@ -9645,14 +9779,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -10525,7 +10651,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -10576,7 +10706,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -10615,7 +10749,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -10684,7 +10822,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 4 · full words in this copy"
+    "text": " · the holder's book, entry 4"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -10753,7 +10895,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 3 · full words in this copy"
+    "text": " · the other side's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -11133,11 +11279,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-fe219bb1ab3d4dec.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-fe219bb1ab3d4dec.bundle.json",
     "text": "Save proof"
    },
    {
@@ -11162,14 +11323,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -12343,7 +12496,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -12394,7 +12551,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -12433,7 +12594,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -12502,7 +12667,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 4 · full words in this copy"
+    "text": " · the holder's book, entry 4"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -12571,7 +12740,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 3 · full words in this copy"
+    "text": " · the other side's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -12951,11 +13124,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-fe219bb1ab3d4dec.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-fe219bb1ab3d4dec.bundle.json",
     "text": "Save proof"
    },
    {
@@ -12980,14 +13168,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -14161,7 +14341,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -14212,7 +14396,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -14251,7 +14439,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -14320,7 +14512,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 4 · full words in this copy"
+    "text": " · the holder's book, entry 4"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -14389,7 +14585,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 3 · full words in this copy"
+    "text": " · the other side's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -14769,11 +14969,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-fe219bb1ab3d4dec.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-fe219bb1ab3d4dec.bundle.json",
     "text": "Save proof"
    },
    {
@@ -14798,14 +15013,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -16051,7 +16258,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 1 · full words in this copy"
+    "text": " · your book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -16404,11 +16615,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-c676526ac47e3688.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-c676526ac47e3688.bundle.json",
     "text": "Save proof"
    },
    {
@@ -16491,14 +16717,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -17521,7 +17739,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -17901,11 +18123,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-c676526ac47e3688.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-c676526ac47e3688.bundle.json",
     "text": "Save proof"
    },
    {
@@ -17926,14 +18163,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -18944,7 +19173,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -19324,11 +19557,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-c676526ac47e3688.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-c676526ac47e3688.bundle.json",
     "text": "Save proof"
    },
    {
@@ -19349,14 +19597,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -20418,7 +20658,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 1 · full words in this copy"
+    "text": " · your book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -20771,11 +21015,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-c676526ac47e3688.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-c676526ac47e3688.bundle.json",
     "text": "Save proof"
    },
    {
@@ -20858,14 +21117,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -21888,7 +22139,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -22268,11 +22523,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-c676526ac47e3688.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-c676526ac47e3688.bundle.json",
     "text": "Save proof"
    },
    {
@@ -22293,14 +22563,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -23311,7 +23573,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -23691,11 +23957,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-c676526ac47e3688.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-c676526ac47e3688.bundle.json",
     "text": "Save proof"
    },
    {
@@ -23716,14 +23997,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -24765,7 +25038,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 1 · full words in this copy"
+    "text": " · your book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -25118,11 +25395,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
     "text": "Save proof"
    },
    {
@@ -25205,14 +25497,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -26235,7 +26519,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -26615,11 +26903,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
     "text": "Save proof"
    },
    {
@@ -26640,14 +26943,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -27658,7 +27953,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -28038,11 +28337,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
     "text": "Save proof"
    },
    {
@@ -28063,14 +28377,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -29104,7 +29410,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 1 · full words in this copy"
+    "text": " · your book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -29162,7 +29472,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 2 · full words in this copy"
+    "text": " · your book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -29515,11 +29829,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
     "text": "Save proof"
    },
    {
@@ -29602,14 +29931,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -30703,7 +31024,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -30757,7 +31082,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -31137,11 +31466,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
     "text": "Save proof"
    },
    {
@@ -31162,14 +31506,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -32243,7 +32579,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -32297,7 +32637,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -32677,11 +33021,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
     "text": "Save proof"
    },
    {
@@ -32702,14 +33061,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -33842,7 +34193,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 1 · full words in this copy"
+    "text": " · your book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -33889,7 +34244,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 2 · full words in this copy"
+    "text": " · your book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -33947,7 +34306,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 3 · full words in this copy"
+    "text": " · your book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -34005,7 +34368,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2 · full words in this copy"
+    "text": " · the other side's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -34358,11 +34725,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-38f50466043ee5f5.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-38f50466043ee5f5.bundle.json",
     "text": "Save proof"
    },
    {
@@ -34414,14 +34796,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -35672,7 +36046,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -35715,7 +36093,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -35769,7 +36151,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -35823,7 +36209,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2 · full words in this copy"
+    "text": " · the other side's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -36203,11 +36593,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-38f50466043ee5f5.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-38f50466043ee5f5.bundle.json",
     "text": "Save proof"
    },
    {
@@ -36232,14 +36637,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -37454,7 +37851,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -37497,7 +37898,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -37551,7 +37956,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -37605,7 +38014,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2 · full words in this copy"
+    "text": " · the other side's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -37985,11 +38398,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-38f50466043ee5f5.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-38f50466043ee5f5.bundle.json",
     "text": "Save proof"
    },
    {
@@ -38014,14 +38442,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -39178,7 +39598,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the buyer's book, entry 1 · full words in this copy"
+    "text": " · the buyer's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -39247,7 +39671,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the buyer's book, entry 2 · full words in this copy"
+    "text": " · the buyer's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -39627,11 +40055,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Not shown: each term's status is withheld from this reader"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-dceebd17786b9274.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-dceebd17786b9274.bundle.json",
     "text": "Save proof"
    },
    {
@@ -39652,14 +40095,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Not shown: each term's status is withheld from this reader"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -40544,7 +40979,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the buyer's book, entry 1 · full words in this copy"
+    "text": " · the buyer's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -40613,7 +41052,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the buyer's book, entry 2 · full words in this copy"
+    "text": " · the buyer's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -40993,11 +41436,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Not shown: each term's status is withheld from this reader"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-dceebd17786b9274.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-dceebd17786b9274.bundle.json",
     "text": "Save proof"
    },
    {
@@ -41018,14 +41476,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Not shown: each term's status is withheld from this reader"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -41910,7 +42360,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the buyer's book, entry 1 · full words in this copy"
+    "text": " · the buyer's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -41979,7 +42433,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the buyer's book, entry 2 · full words in this copy"
+    "text": " · the buyer's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -42359,11 +42817,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Not shown: each term's status is withheld from this reader"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-dceebd17786b9274.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-dceebd17786b9274.bundle.json",
     "text": "Save proof"
    },
    {
@@ -42384,14 +42857,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Not shown: each term's status is withheld from this reader"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -43276,7 +43741,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the buyer's book, entry 1 · full words in this copy"
+    "text": " · the buyer's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -43323,7 +43792,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the seller's book, entry 1 · full words in this copy"
+    "text": " · the seller's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -43392,7 +43865,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the buyer's book, entry 2 · full words in this copy"
+    "text": " · the buyer's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -43772,11 +44249,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Not shown: each term's status is withheld from this reader"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-dceebd17786b9274.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-dceebd17786b9274.bundle.json",
     "text": "Save proof"
    },
    {
@@ -43797,14 +44289,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Not shown: each term's status is withheld from this reader"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -44736,7 +45220,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the buyer's book, entry 1 · full words in this copy"
+    "text": " · the buyer's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -44783,7 +45271,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the seller's book, entry 1 · full words in this copy"
+    "text": " · the seller's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -44852,7 +45344,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the buyer's book, entry 2 · full words in this copy"
+    "text": " · the buyer's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -45232,11 +45728,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Not shown: each term's status is withheld from this reader"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-dceebd17786b9274.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-dceebd17786b9274.bundle.json",
     "text": "Save proof"
    },
    {
@@ -45257,14 +45768,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Not shown: each term's status is withheld from this reader"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -46196,7 +46699,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the buyer's book, entry 1 · full words in this copy"
+    "text": " · the buyer's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -46243,7 +46750,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the seller's book, entry 1 · full words in this copy"
+    "text": " · the seller's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -46312,7 +46823,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the buyer's book, entry 2 · full words in this copy"
+    "text": " · the buyer's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -46692,11 +47207,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Not shown: each term's status is withheld from this reader"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-dceebd17786b9274.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-dceebd17786b9274.bundle.json",
     "text": "Save proof"
    },
    {
@@ -46717,14 +47247,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Not shown: each term's status is withheld from this reader"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -47761,7 +48283,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 1 · full words in this copy"
+    "text": " · your book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -47808,7 +48334,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 2 · full words in this copy"
+    "text": " · your book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -47866,7 +48396,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 3 · full words in this copy"
+    "text": " · your book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -47924,7 +48458,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2 · full words in this copy"
+    "text": " · the other side's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -48277,11 +48815,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-38f50466043ee5f5.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-38f50466043ee5f5.bundle.json",
     "text": "Save proof"
    },
    {
@@ -48333,14 +48886,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -49583,7 +50128,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -49626,7 +50175,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -49680,7 +50233,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -49734,7 +50291,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2 · full words in this copy"
+    "text": " · the other side's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -50114,11 +50675,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-38f50466043ee5f5.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-38f50466043ee5f5.bundle.json",
     "text": "Save proof"
    },
    {
@@ -50143,14 +50719,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -51357,7 +51925,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -51400,7 +51972,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -51454,7 +52030,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -51508,7 +52088,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2 · full words in this copy"
+    "text": " · the other side's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -51888,11 +52472,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-38f50466043ee5f5.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-38f50466043ee5f5.bundle.json",
     "text": "Save proof"
    },
    {
@@ -51917,14 +52516,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -53178,7 +53769,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 1 · full words in this copy"
+    "text": " · your book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -53225,7 +53820,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 2 · full words in this copy"
+    "text": " · your book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -53283,7 +53882,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 3 · full words in this copy"
+    "text": " · your book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -53341,7 +53944,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2 · full words in this copy"
+    "text": " · the other side's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -53694,11 +54301,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-339dedbb8c2b8f50.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-339dedbb8c2b8f50.bundle.json",
     "text": "Save proof"
    },
    {
@@ -53750,14 +54372,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -55000,7 +55614,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -55043,7 +55661,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -55097,7 +55719,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -55151,7 +55777,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2 · full words in this copy"
+    "text": " · the other side's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -55531,11 +56161,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-339dedbb8c2b8f50.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-339dedbb8c2b8f50.bundle.json",
     "text": "Save proof"
    },
    {
@@ -55560,14 +56205,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -56774,7 +57411,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -56817,7 +57458,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -56871,7 +57516,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -56925,7 +57574,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2 · full words in this copy"
+    "text": " · the other side's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -57305,11 +57958,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-339dedbb8c2b8f50.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-339dedbb8c2b8f50.bundle.json",
     "text": "Save proof"
    },
    {
@@ -57334,14 +58002,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -58595,7 +59255,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 1 · full words in this copy"
+    "text": " · your book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -58642,7 +59306,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 2 · full words in this copy"
+    "text": " · your book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -58700,7 +59368,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 3 · full words in this copy"
+    "text": " · your book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -58758,7 +59430,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2 · full words in this copy"
+    "text": " · the other side's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -59111,11 +59787,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-cb773b356939712d.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-cb773b356939712d.bundle.json",
     "text": "Save proof"
    },
    {
@@ -59167,14 +59858,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -60417,7 +61100,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -60460,7 +61147,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -60514,7 +61205,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -60568,7 +61263,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2 · full words in this copy"
+    "text": " · the other side's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -60948,11 +61647,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-cb773b356939712d.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-cb773b356939712d.bundle.json",
     "text": "Save proof"
    },
    {
@@ -60977,14 +61691,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -62191,7 +62897,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -62234,7 +62944,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -62288,7 +63002,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -62342,7 +63060,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2 · full words in this copy"
+    "text": " · the other side's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -62722,11 +63444,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-cb773b356939712d.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-cb773b356939712d.bundle.json",
     "text": "Save proof"
    },
    {
@@ -62751,14 +63488,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -63988,7 +64717,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 1 · full words in this copy"
+    "text": " · your book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -64061,7 +64794,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 2 · full words in this copy"
+    "text": " · your book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -64088,7 +64825,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The adjudicator's ruling, sealed in its own case book."
+    "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -64135,7 +64872,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the adjudicator's book, entry 1 · full words in this copy"
+    "text": " · the adjudicator's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -64193,7 +64934,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 3 · full words in this copy"
+    "text": " · your book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -64546,11 +65291,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Payment as agreed: ruled not met, against the seller"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-dceebd17786b9274.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-dceebd17786b9274.bundle.json",
     "text": "Save proof"
    },
    {
@@ -64633,14 +65393,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Payment as agreed: ruled not met, against the seller"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -65840,7 +66592,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -65909,7 +66665,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -65932,7 +66692,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The adjudicator's ruling, sealed in its own case book."
+    "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -65979,7 +66739,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the adjudicator's book, entry 1 · full words in this copy"
+    "text": " · the adjudicator's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -66033,7 +66797,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -66413,11 +67181,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Payment as agreed: ruled not met, against the seller"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-dceebd17786b9274.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-dceebd17786b9274.bundle.json",
     "text": "Save proof"
    },
    {
@@ -66438,14 +67221,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Payment as agreed: ruled not met, against the seller"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -67617,7 +68392,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -67686,7 +68465,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -67709,7 +68492,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The adjudicator's ruling, sealed in its own case book."
+    "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -67756,7 +68539,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the adjudicator's book, entry 1 · full words in this copy"
+    "text": " · the adjudicator's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -67810,7 +68597,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -68190,11 +68981,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Payment as agreed: ruled not met, against the seller"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-dceebd17786b9274.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-dceebd17786b9274.bundle.json",
     "text": "Save proof"
    },
    {
@@ -68215,14 +69021,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Payment as agreed: ruled not met, against the seller"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -69429,7 +70227,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 1 · full words in this copy"
+    "text": " · your book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -69502,7 +70304,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 2 · full words in this copy"
+    "text": " · your book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -69529,7 +70335,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The adjudicator's ruling, sealed in its own case book."
+    "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -69576,7 +70382,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the adjudicator's book, entry 1 · full words in this copy"
+    "text": " · the adjudicator's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -69634,7 +70444,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 3 · full words in this copy"
+    "text": " · your book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -69987,11 +70801,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Payment as agreed: ruled not met, against the buyer"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-8133aed50e2e9515.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-8133aed50e2e9515.bundle.json",
     "text": "Save proof"
    },
    {
@@ -70074,14 +70903,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Payment as agreed: ruled not met, against the buyer"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -71281,7 +72102,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -71350,7 +72175,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -71373,7 +72202,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The adjudicator's ruling, sealed in its own case book."
+    "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -71420,7 +72249,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the adjudicator's book, entry 1 · full words in this copy"
+    "text": " · the adjudicator's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -71474,7 +72307,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -71854,11 +72691,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Payment as agreed: ruled not met, against the buyer"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-8133aed50e2e9515.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-8133aed50e2e9515.bundle.json",
     "text": "Save proof"
    },
    {
@@ -71879,14 +72731,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Payment as agreed: ruled not met, against the buyer"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -73058,7 +73902,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -73127,7 +73975,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -73150,7 +74002,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The adjudicator's ruling, sealed in its own case book."
+    "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -73197,7 +74049,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the adjudicator's book, entry 1 · full words in this copy"
+    "text": " · the adjudicator's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -73251,7 +74107,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -73631,11 +74491,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Payment as agreed: ruled not met, against the buyer"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-8133aed50e2e9515.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-8133aed50e2e9515.bundle.json",
     "text": "Save proof"
    },
    {
@@ -73656,14 +74531,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Payment as agreed: ruled not met, against the buyer"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -74902,7 +75769,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 1 · full words in this copy"
+    "text": " · your book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -74949,7 +75820,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 2 · full words in this copy"
+    "text": " · your book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -75007,7 +75882,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 3 · full words in this copy"
+    "text": " · your book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -75065,7 +75944,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2 · full words in this copy"
+    "text": " · the other side's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -75418,11 +76301,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-f9f179b3071d7cf7.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-f9f179b3071d7cf7.bundle.json",
     "text": "Save proof"
    },
    {
@@ -75474,14 +76372,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -76724,7 +77614,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -76767,7 +77661,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -76821,7 +77719,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -76875,7 +77777,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2 · full words in this copy"
+    "text": " · the other side's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -77255,11 +78161,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-f9f179b3071d7cf7.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-f9f179b3071d7cf7.bundle.json",
     "text": "Save proof"
    },
    {
@@ -77284,14 +78205,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -78498,7 +79411,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -78541,7 +79458,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -78595,7 +79516,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -78649,7 +79574,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2 · full words in this copy"
+    "text": " · the other side's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -79029,11 +79958,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-f9f179b3071d7cf7.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-f9f179b3071d7cf7.bundle.json",
     "text": "Save proof"
    },
    {
@@ -79058,14 +80002,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -80242,7 +81178,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -80296,7 +81236,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -80350,7 +81294,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2 · full words in this copy"
+    "text": " · the other side's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -80722,11 +81670,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-1e6c6305febe932d.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-1e6c6305febe932d.bundle.json",
     "text": "Save proof"
    },
    {
@@ -80747,14 +81710,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -81803,7 +82758,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -81857,7 +82816,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -81911,7 +82874,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2 · full words in this copy"
+    "text": " · the other side's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -82283,11 +83250,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-1e6c6305febe932d.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-1e6c6305febe932d.bundle.json",
     "text": "Save proof"
    },
    {
@@ -82308,14 +83290,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -83364,7 +84338,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -83418,7 +84396,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -83472,7 +84454,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2 · full words in this copy"
+    "text": " · the other side's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -83844,11 +84830,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-1e6c6305febe932d.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-1e6c6305febe932d.bundle.json",
     "text": "Save proof"
    },
    {
@@ -83869,14 +84870,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -84909,7 +85902,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -84963,7 +85960,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -85017,7 +86018,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2 · full words in this copy"
+    "text": " · the other side's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -85389,11 +86394,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-338fed3cf52747a9.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-338fed3cf52747a9.bundle.json",
     "text": "Save proof"
    },
    {
@@ -85414,14 +86434,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -86454,7 +87466,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -86508,7 +87524,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -86562,7 +87582,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2 · full words in this copy"
+    "text": " · the other side's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -86934,11 +87958,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-338fed3cf52747a9.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-338fed3cf52747a9.bundle.json",
     "text": "Save proof"
    },
    {
@@ -86959,14 +87998,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -87999,7 +89030,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -88053,7 +89088,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -88107,7 +89146,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 2 · full words in this copy"
+    "text": " · the other side's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -88479,11 +89522,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-338fed3cf52747a9.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-338fed3cf52747a9.bundle.json",
     "text": "Save proof"
    },
    {
@@ -88504,14 +89562,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -89563,7 +90613,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -89632,7 +90686,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -89655,7 +90713,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The adjudicator's ruling, sealed in its own case book."
+    "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -89702,7 +90760,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the adjudicator's book, entry 1 · full words in this copy"
+    "text": " · the adjudicator's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -89756,7 +90818,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -90128,11 +91194,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Payment as agreed: ruled not met, against the seller"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-ede291028edfc51c.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-ede291028edfc51c.bundle.json",
     "text": "Save proof"
    },
    {
@@ -90153,14 +91234,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Payment as agreed: ruled not met, against the seller"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -91244,7 +92317,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -91313,7 +92390,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -91336,7 +92417,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The adjudicator's ruling, sealed in its own case book."
+    "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -91383,7 +92464,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the adjudicator's book, entry 1 · full words in this copy"
+    "text": " · the adjudicator's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -91437,7 +92522,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -91809,11 +92898,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Payment as agreed: ruled not met, against the seller"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-ede291028edfc51c.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-ede291028edfc51c.bundle.json",
     "text": "Save proof"
    },
    {
@@ -91834,14 +92938,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Payment as agreed: ruled not met, against the seller"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -92925,7 +94021,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -92994,7 +94094,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -93017,7 +94121,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The adjudicator's ruling, sealed in its own case book."
+    "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -93064,7 +94168,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the adjudicator's book, entry 1 · full words in this copy"
+    "text": " · the adjudicator's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -93118,7 +94226,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -93490,11 +94602,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Payment as agreed: ruled not met, against the seller"
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-ede291028edfc51c.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-ede291028edfc51c.bundle.json",
     "text": "Save proof"
    },
    {
@@ -93515,14 +94642,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Payment as agreed: ruled not met, against the seller"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -94630,7 +95749,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -94677,7 +95800,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -94735,7 +95862,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 3 · full words in this copy"
+    "text": " · the other side's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -94804,7 +95935,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -94888,7 +96023,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 4 · full words in this copy"
+    "text": " · the holder's book, entry 4"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -94911,7 +96050,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The adjudicator's ruling, sealed in its own case book."
+    "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -94958,7 +96097,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the adjudicator's book, entry 1 · full words in this copy"
+    "text": " · the adjudicator's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -95012,7 +96155,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 5 · full words in this copy"
+    "text": " · the holder's book, entry 5"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -95384,6 +96531,21 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Delivery: ruled not met, against the seller"
+   },
+   {
     "at": ".cv-rcpt-more-row__mark",
     "text": "",
     "attrs": {
@@ -95411,7 +96573,7 @@
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-caf9ab2698387685.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-caf9ab2698387685.bundle.json",
     "text": "Save proof"
    },
    {
@@ -95436,14 +96598,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Delivery: ruled not met, against the seller"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -96769,7 +97923,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -96816,7 +97974,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -96874,7 +98036,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 3 · full words in this copy"
+    "text": " · the other side's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -96943,7 +98109,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -97027,7 +98197,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 4 · full words in this copy"
+    "text": " · the holder's book, entry 4"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -97050,7 +98224,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The adjudicator's ruling, sealed in its own case book."
+    "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -97097,7 +98271,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the adjudicator's book, entry 1 · full words in this copy"
+    "text": " · the adjudicator's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -97151,7 +98329,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 5 · full words in this copy"
+    "text": " · the holder's book, entry 5"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -97523,6 +98705,21 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Delivery: ruled not met, against the seller"
+   },
+   {
     "at": ".cv-rcpt-more-row__mark",
     "text": "",
     "attrs": {
@@ -97550,7 +98747,7 @@
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-caf9ab2698387685.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-caf9ab2698387685.bundle.json",
     "text": "Save proof"
    },
    {
@@ -97575,14 +98772,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Delivery: ruled not met, against the seller"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -98908,7 +100097,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -98955,7 +100148,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 2 · full words in this copy"
+    "text": " · the holder's book, entry 2"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -99013,7 +100210,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the other side's book, entry 3 · full words in this copy"
+    "text": " · the other side's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -99082,7 +100283,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 3 · full words in this copy"
+    "text": " · the holder's book, entry 3"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -99166,7 +100371,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 4 · full words in this copy"
+    "text": " · the holder's book, entry 4"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -99189,7 +100398,7 @@
    },
    {
     "at": ".cv-rcpt-step__explain data-step-explain=",
-    "text": "The adjudicator's ruling, sealed in its own case book."
+    "text": "The adjudicator's ruling, sealed in its own case book. A ruling is a judgment, so it carries who made it."
    },
    {
     "at": ".cv-rcpt-sealed__label",
@@ -99236,7 +100445,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the adjudicator's book, entry 1 · full words in this copy"
+    "text": " · the adjudicator's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-step__icon",
@@ -99290,7 +100503,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 5 · full words in this copy"
+    "text": " · the holder's book, entry 5"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -99662,6 +100879,21 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "Delivery: ruled not met, against the seller"
+   },
+   {
     "at": ".cv-rcpt-more-row__mark",
     "text": "",
     "attrs": {
@@ -99689,7 +100921,7 @@
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-caf9ab2698387685.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-caf9ab2698387685.bundle.json",
     "text": "Save proof"
    },
    {
@@ -99714,14 +100946,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "Delivery: ruled not met, against the seller"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -101077,7 +102301,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · your book, entry 1 · full words in this copy"
+    "text": " · your book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -101461,11 +102689,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
     "text": "Save proof"
    },
    {
@@ -101548,14 +102791,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -102590,7 +103825,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -102974,11 +104213,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
     "text": "Save proof"
    },
    {
@@ -102999,14 +104253,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",
@@ -104029,7 +105275,11 @@
    },
    {
     "at": ".cv-rcpt-record data-step-record-line=",
-    "text": " · the holder's book, entry 1 · full words in this copy"
+    "text": " · the holder's book, entry 1"
+   },
+   {
+    "at": ".cv-rcpt-record__pill data-record-words=here",
+    "text": " · full words in this copy"
    },
    {
     "at": ".cv-rcpt-h",
@@ -104413,11 +105663,26 @@
     "text": "○ not checked here"
    },
    {
+    "at": ".cv-rcpt-mark",
+    "text": "",
+    "attrs": {
+     "aria-hidden": "true"
+    }
+   },
+   {
+    "at": ".cv-rcpt-proof__label",
+    "text": "Problems spotted"
+   },
+   {
+    "at": ".cv-muted",
+    "text": "None reported."
+   },
+   {
     "at": ".cv-rcpt-h",
     "text": "Next"
    },
    {
-    "at": ".cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
+    "at": ".cv-rcpt-button cv-rcpt-button--primary data-proof-download=deal-05f4bd43eee7ad68.bundle.json",
     "text": "Save proof"
    },
    {
@@ -104438,14 +105703,6 @@
    {
     "at": ".cv-rcpt-h",
     "text": "What else is in this receipt"
-   },
-   {
-    "at": ".cv-rcpt-tile__label",
-    "text": "Problems spotted"
-   },
-   {
-    "at": ".cv-rcpt-tile data-else=problems",
-    "text": "None"
    },
    {
     "at": ".cv-rcpt-tile__label",

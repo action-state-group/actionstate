@@ -134,8 +134,6 @@
  */
 [data-receipt-module] .cv-rcpt-card-top { display: grid; gap: 0.875rem; }
 [data-receipt-module] .cv-rcpt-seller { display: flex; gap: 0.625rem; align-items: center; }
-[data-receipt-module] .cv-rcpt-seller__mark::before { content: "\1F3EA"; font-size: 1.5rem; line-height: 1; }
-[data-receipt-module] .cv-rcpt-seller__text { display: grid; gap: 0; min-width: 0; }
 [data-receipt-module] .cv-rcpt-seller__name { font-size: var(--cv-font-size-lg); overflow-wrap: anywhere; }
 [data-receipt-module] .cv-rcpt-circles { display: grid; gap: 0.5rem; }
 [data-receipt-module] .cv-rcpt-circles .cv-rcpt-badges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
@@ -312,3 +310,47 @@
    section and tiles: a tinted band between the page and the cards. A half now paints nothing and keeps its tone's border and its label, so ours and
    theirs still read apart. The missing half, which holds only its label and a line and no card, keeps its neutral box. */
 [data-receipt-module] .cv-half--ours, [data-receipt-module] .cv-half--theirs { background: transparent; }
+
+/*
+ * The deal receipt is one narrow centred card (#814 items 1, 2, 5; the v3 targets 9252f308 and 3a033fce): the header line, the seal and
+ * verdict, the tiles, the stamps, What happened, Checks, Next and the closing line sit in one bordered card, separated by hairlines, and
+ * Technical details is its last row. Scoped to the deal surface, so no other receipt's panels change.
+ */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] { --cv-rcpt-card-width: 37.5rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt[data-receipt-surface="v1"] { gap: 0; max-width: var(--cv-rcpt-card-width); margin: 0 auto; background: var(--cv-color-surface); border: 1px solid var(--cv-color-border); border-radius: var(--cv-radius-card); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-receipt-surface="v1"] > .cv-rcpt-panel { background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: 1rem 1.25rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-receipt-surface="v1"] > .cv-rcpt-panel:not(.cv-rcpt-card-top) { border-top: 1px solid var(--cv-color-border); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-receipt-surface="v1"] > .cv-rcpt-header { padding: 0.625rem 1.25rem; border-bottom: 1px solid var(--cv-color-border); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-receipt-surface="v1"] > .cv-rcpt-header .cv-rcpt-tags { min-width: 0; flex: 1 1 auto; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-receipt-surface="v1"] > .cv-rcpt-header .cv-rcpt-tag { flex: none; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-receipt-surface="v1"] > .cv-rcpt-asof { padding: 0.5rem 1.25rem 0; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-receipt-surface="v1"] > .cv-rcpt-closing { padding: 0.75rem 1.25rem; border-top: 1px solid var(--cv-color-border); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-receipt-surface="v1"] .cv-rcpt-seller { display: block; font-size: var(--cv-font-size-sm); font-weight: 400; color: var(--cv-color-text-muted); overflow-wrap: anywhere; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-receipt-surface="v1"] .cv-rcpt-seller__name { font-size: inherit; font-weight: 400; color: var(--cv-color-text); }
+/* The seal is large and centred above a centred headline, then the one line under it. */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-hero { display: block; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-top { flex-direction: column; text-align: center; gap: 0.5rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-top .cv-rcpt-seal { width: 96px; height: 96px; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-topline { min-width: 0; }
+/* The page's headings, headline, tile values and button are monospace (#814 item 5), from the system's own stack. */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-h, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-headline, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-card__value, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-button { font-family: var(--cv-font-mono); }
+/* The tiles sit in a hairline box, value first. */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-tiles:has(> [data-tile="item"]) > .cv-rcpt-card:last-child:nth-child(even), [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-tiles:not(:has(> [data-tile="item"])) > .cv-rcpt-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+/* The card is narrow on every width, so a step keeps the phone layout: its time under its title, the chevron at the right. */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step summary { grid-template-columns: 2rem minmax(0, 1fr) auto; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__time { grid-column: 2; grid-row: 2; white-space: normal; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step > details > summary::after { grid-column: 3; grid-row: 1; }
+/* Technical details is the card's last row: the same width, joined to the card's bottom edge. */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-level="L2"] { max-width: var(--cv-rcpt-card-width); margin: 0 auto; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-level="L2"] > .cv-drilldown, [data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-level="L2"] > details { margin: -1px 0 0; border-top-color: var(--cv-color-border); border-radius: 0 0 var(--cv-radius-card) var(--cv-radius-card); }
+/* Save proof is a compact pill with its line beside it (the targets' Next block); the line wraps under it on a narrow page. */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-action { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-action .cv-rcpt-button { padding: 0.375rem 1rem; }
+/* An opened step (#826): the Sealed words box is two columns, label then value, on a phone too; the record line is one wrapping row whose last
+   part, whether the full words are in this copy, is a pill. */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__drawer .cv-rcpt-field { grid-template-columns: minmax(4.5rem, 0.8fr) minmax(0, 1.2fr); gap: 0.5rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__drawer .cv-rcpt-field dt { font-size: var(--cv-font-size-sm); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-record__pill { display: inline-block; white-space: nowrap; border-radius: var(--cv-radius-pill); padding: 0 0.5rem; margin-inline-start: 0.25rem; background: var(--cv-color-neutral-bg); color: var(--cv-color-neutral-fg); font-size: 0.75rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-record__pill [data-key="deal.sep.dot"] { display: none; }
+/* The card's lower corners are square: Technical details, drawn right under it, is the card's own last row and rounds the whole card's foot. */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt[data-receipt-surface="v1"] { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }

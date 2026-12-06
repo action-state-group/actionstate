@@ -5198,7 +5198,10 @@
     var tag = this.ownPage(model)
       ? d.el("span", { class: "cv-rcpt-tag cv-rcpt-tag--private", "data-banner": "private" }, [w("deal.surface.tag.private")])
       : d.el("span", { class: "cv-rcpt-tag", "data-banner": model.audience === "audit" ? "audit" : model.audience === "adjudicator" ? "adjudicator" : "shared" }, [this.madeFor(model)]);
-    return d.el("div", { class: "cv-rcpt-header", "data-surface": "header" }, [d.el("div", { class: "cv-rcpt-tags" }, [title, tag])]);
+    // A buyer's keep copy that names the seller says "name · site" on this line, not in a block of its own above the seal; the page's caveat
+    // about that name and site is the closing line's last sentence (#814 item 2).
+    var seller = this.sellerInline(model);
+    return d.el("div", { class: "cv-rcpt-header", "data-surface": "header" }, [d.el("div", { class: "cv-rcpt-tags" }, [title, seller]), tag]);
   };
   function proofName(model) { return (model.deal_id || "deal") + ".bundle.json"; }
   // "Download proof file": the copy as this page carries it, saved as a file capsulectl verify reads.
@@ -5604,7 +5607,10 @@
       if (step.seq !== null && vof(step.seq) !== null) place.push(w("deal.drawer.entry", { n: this.val(vof(step.seq), step.seq.src) }));
       parts.push(w("deal.sep.dot"), this.joined(place, "comma"));
     }
-    parts.push(w("deal.sep.dot"), w(step.shown ? "deal.drawer.words.here" : "deal.drawer.words.absent"));
+    // Whether the full words are in this copy is the line's pill (v14/v11); the separator before it stays with the text it follows.
+    // The separator is in the pill's text (so the line's text still reads "· full words in this copy") and hidden by the CSS, so a
+    // wrapped line never starts or ends with a "·".
+    parts.push(d.el("span", { class: "cv-rcpt-record__pill", "data-record-words": step.shown ? "here" : "absent" }, [w("deal.sep.dot"), w(step.shown ? "deal.drawer.words.here" : "deal.drawer.words.absent")]));
     return d.el("p", { class: "cv-rcpt-record", "data-step-record-line": "" }, parts);
   };
   // The agreement's own terms for its Sealed words box, where the copy states them: what was agreed, the price, when each term
@@ -5807,12 +5813,14 @@
     return d.el("div", { class: "cv-rcpt-check", "data-surface": "check" }, parts);
   };
 
-  P.elseHere = function (model) {
-    var d = this.d;
+  // Problems spotted (R7): the rows in dispute or in disagreement and the not-met rulings, said once; "None reported." when nothing is
+  // listed, and the withheld words when the copy withholds its rows. One chevron row in Checks (problemsRow); Technical details repeats it
+  // only on a failed copy, whose Checks has no such row (elseHere).
+  P.problemText = function (model) {
     var rows = model.rows_state === "listed" ? model.rows : [];
     var problems = rows.filter(function (r) { return r.status === "in_dispute" || r.status === "in_disagreement" || (r.ruling !== null && r.ruling.value === "not_met"); });
     var self = this;
-    var problemText = model.rows_state === "withheld" ? w("deal.else.problems.withheld") : problems.length
+    return model.rows_state === "withheld" ? w("deal.else.problems.withheld") : problems.length
       ? this.joined(problems.map(function (r) {
         var term = self.token("deal.term", r.id, at(r.src, "/id"));
         // A final not-met ruling says its outcome and, when the record names one, the side it went against (#621): a
@@ -5825,10 +5833,22 @@
         return w("deal.term_value", { term: term, value: self.statusLabel(model, r) });
       }), "list")
       : w("deal.else.problems.none");
+  };
+  // The row itself: a chevron row at the end of the Checks list that opens to problemText (#814 item 6).
+  P.problemsRow = function (model) {
+    var d = this.d;
+    return d.el("li", { class: "cv-rcpt-proof__row cv-rcpt-proof__row--problems", "data-problems-row": "" }, [d.el("details", { class: "cv-rcpt-proof__details" }, [
+      d.el("summary", { class: "cv-rcpt-proof__summary" }, [d.el("span", { class: "cv-rcpt-mark", "aria-hidden": "true" }, []), d.el("span", { class: "cv-rcpt-proof__text" }, [d.el("span", { class: "cv-rcpt-proof__label" }, [w("deal.else.problems")])])]),
+      d.el("div", { class: "cv-rcpt-proof__more", "data-else": "problems" }, [this.note(this.problemText(model))]),
+    ])]);
+  };
+  // On a failed copy Checks lists only the failures and has no problems row (#557), so the summary stays here, where it was.
+  P.elseHere = function (model, failedPage) {
+    var d = this.d;
     var tiles = [
-      { key: "problems", label: w("deal.else.problems"), text: problemText },
       { key: "whose", label: w("deal.else.whose"), text: this.say(model, "deal.else.whose.text") },
     ];
+    if (failedPage) tiles.unshift({ key: "problems", label: w("deal.else.problems"), text: this.problemText(model) });
     if (model.counterparty_half === "verified") tiles.push({ key: "half", label: w("deal.else.half"), text: this.sideSay(model, "deal.else.half.checked") });
     var half = this.halfPage(model);
     return d.el("section", { class: "cv-rcpt-panel", "data-surface": "else" }, [
@@ -5998,11 +6018,6 @@
       });
       return d.el("div", { class: "cv-rcpt-party", "data-surface": "party" }, [d.el("p", {}, [this.joined(items, "dot")]), d.el("p", {}, [w("deal.party.line.shared")])]);
     }
-    if (mode === "keep" && model.role === "buyer" && model.seller !== null) {
-      var name = this.val(model.seller.name.value, model.seller.name.src, "text");
-      if (model.seller.domain === null) return d.el("p", { class: "cv-rcpt-party", "data-surface": "party" }, [w("deal.party.line.keep.buyer.named", { name: name })]);
-      return d.el("p", { class: "cv-rcpt-party", "data-surface": "party" }, [w("deal.party.line.keep.buyer.named_domain", { name: name, domain: this.val(model.seller.domain.value, model.seller.domain.src, "text") })]);
-    }
     // A buyer's keep copy with no name the buyer sealed (x-deal-v1 PROFILE: the name exists only as the opening of a
     // commitment in the buyer's own intent) names the seller by the one thing its agreement holds, their key (#741).
     var other = mode === "keep" && model.role === "buyer" && model.parties !== null ? model.parties.find(function (p) { return !p.holder; }) : null;
@@ -6015,17 +6030,20 @@
     return d.el("p", { class: "cv-rcpt-party", "data-surface": "party" }, [w(key)]);
   };
 
-  // The seller as a card (v14/v11 mocks): the name, the site they gave, and what the page can and cannot say of them. A copy
-  // that cannot name the seller keeps the one-line party statement. The name and site are the sealed opening's, shown only
-  // where partyLine shows them (a buyer's keep copy).
+  // A named seller is the sealed opening's name and site, shown only on a buyer's keep copy.
+  P.namedSeller = function (model) { return this.mode(model) === "keep" && model.role === "buyer" && model.seller !== null; };
+  // The named seller on the header line: the name, then the site they gave (#814 item 2: no seller block above the seal).
+  P.sellerInline = function (model) {
+    if (!this.namedSeller(model)) return null;
+    var d = this.d, seller = model.seller;
+    var parts = [d.el("strong", { class: "cv-rcpt-seller__name" }, [this.val(seller.name.value, seller.name.src, "text")])];
+    if (seller.domain !== null) parts.push(w("deal.sep.dot"), this.val(seller.domain.value, seller.domain.src, "text"));
+    return d.el("span", { class: "cv-rcpt-seller", "data-surface": "party" }, parts);
+  };
+  // Every other copy keeps its one-line party statement under the header; a named seller is on the header line (sellerInline).
   P.sellerCard = function (model) {
-    var d = this.d;
-    if (!(this.mode(model) === "keep" && model.role === "buyer" && model.seller !== null)) return this.partyLine(model);
-    var seller = model.seller;
-    var lines = [d.el("strong", { class: "cv-rcpt-seller__name" }, [this.val(seller.name.value, seller.name.src, "text")])];
-    if (seller.domain !== null) lines.push(d.el("span", { class: "cv-rcpt-sub" }, [this.val(seller.domain.value, seller.domain.src, "text")]));
-    lines.push(d.el("span", { class: "cv-rcpt-sub" }, [w("deal.party.card.note")]));
-    return d.el("div", { class: "cv-rcpt-seller", "data-surface": "party" }, [d.el("span", { class: "cv-rcpt-seller__mark", "aria-hidden": "true" }, []), d.el("div", { class: "cv-rcpt-seller__text" }, lines)]);
+    if (this.namedSeller(model)) return null;
+    return this.partyLine(model);
   };
 
   // What a History card and its checkpoint are and how to get one, for the witness row and tip (#743). The command is the
@@ -6326,6 +6344,8 @@
     // A fact keeps the stamp's hooks (its detailed state, "open"), so what reads the stamp from the list still finds it. Its words are
     // the owner pages' and the provider's fact line, "No countersignature" (Sherlock2's u332 item 1: not "not countersigned").
     facts.forEach(function (c) { parts.push(d.el("p", { "data-trust-fact": c.key, "data-stamp": c.stamp, "data-stamp-state": c.detail }, [self.factWord(c, "cv-rcpt-stamp__text")])); });
+    // A failed copy lists only what failed (#557): no problems row either.
+    if (!failedPage) rowItems.push(this.problemsRow(model));
     parts.push(d.el("ul", { class: "cv-rcpt-proof" }, rowItems));
     // The rows after the list (about, challenge or problem, share, every record) are in the same card, as in v14 and v11.
     (after || []).forEach(function (n) { if (n) parts.push(n); });
@@ -6534,13 +6554,13 @@
     return this.d.el("section", { class: "cv-rcpt-panel", "data-surface": "next" }, [this.d.el("h3", { class: "cv-rcpt-h" }, [w("deal.next.title")])].concat(parts));
   };
 
-  // The main action, full width in the main column (u659 rec 3): "Save proof", with a line per mode.
+  // The main action: "Save proof" as a compact pill with its line beside it, a line per mode (the v3 targets, #713 step 6).
   P.mainAction = function (model) {
     if (model.proof_file === null) return null;
     var d = this.d;
     var mode = this.mode(model);
     var sub = mode === "adjudicator" ? "deal.action.sub.adjudicator" : mode === "counterparty" ? "deal.action.sub.counterparty" : "deal.action.sub." + (model.role === "seller" ? "seller" : "buyer");
-    return d.el("div", { class: "cv-rcpt-action", "data-surface": "action" }, [this.proofDownload(model, "cv-rcpt-button cv-rcpt-button--primary cv-rcpt-button--block", "deal.surface.save"), this.note(w(sub))]);
+    return d.el("div", { class: "cv-rcpt-action", "data-surface": "action" }, [this.proofDownload(model, "cv-rcpt-button cv-rcpt-button--primary", "deal.surface.save"), this.note(w(sub))]);
   };
 
   // The closing line (Sherlock2's copy and her wording of 2026-11-29): what the page proves and does not, per mode.
@@ -6578,7 +6598,9 @@
   };
   P.closing = function (model, list, verdict) {
     var key = this.closingKey(model, list, verdict);
-    return this.d.el("p", { class: "cv-rcpt-closing", "data-surface": "closing" }, [w(key), this.paymentNote(model)].filter(function (n) { return n; }));
+    // The caveat on the seller's name and site, moved here from the seller block (#814 item 2), unchanged.
+    var caveat = this.namedSeller(model) ? this.d.el("span", { "data-party-note": "" }, [" ", w("deal.party.card.note")]) : null;
+    return this.d.el("p", { class: "cv-rcpt-closing", "data-surface": "closing" }, [w(key), this.paymentNote(model), caveat].filter(function (n) { return n; }));
   };
 
   // The x-deal-v1 drawer marks every word it shows with its source (`tagging`, section 5 of the view-model note).
@@ -6623,7 +6645,7 @@
       dr.closing(model, checks, verdict),
     ]))];
     var bookChips = dr.bookChips(model);
-    var technical = [dr.elseHere(model),
+    var technical = [dr.elseHere(model, verdict.line === "failed"),
       dr.kit.section(w("deal.depth.l1.checkers"), [dr.note(w("deal.check.tool")), dr.checkYourself(model)].concat(dr.recordTable(model).slice(1), dr.paymentTechnical(model), [dr.dealHeadline(model)], dr.dealL1(model)), 3),
       // Whose books the steps are in, moved here from the steps panel (#713 step 4).
       bookChips,

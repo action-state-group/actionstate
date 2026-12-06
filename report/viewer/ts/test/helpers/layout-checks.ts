@@ -450,8 +450,14 @@ export function measureGeometry([anchors, contrast, scope = null]: readonly [
         '[data-receipt-module] [data-level="L0"] :is(.cv-rcpt-panel, .cv-metrics, .cv-section, .cv-half, details.cv-drilldown)',
       ),
     ).filter((c) => c.getBoundingClientRect().height > 0);
+    // The deal receipt is one card (#814): its header and panels sit on the card's own fill, which is not a band, and the card
+    // must sit on the host page's background. What an element inside the card finds behind it is the card's fill, so that
+    // reads as the page's; any other colour (a band painted on the header or a panel) stays what it is.
     const behind = (e: Element, what: string): string | null => {
-      const c = backdrop(e);
+      let c = backdrop(e);
+      const card = e.closest('[data-receipt-surface="v1"]');
+      if (card !== null && card.parentElement !== null && c === backdrop(card))
+        c = backdrop(card.parentElement);
       if (c === null) unmeasured.push(`V10 ${what}: ${label(e)}`);
       return c;
     };

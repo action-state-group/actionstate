@@ -216,7 +216,8 @@ async function ruledLines(edit: (m: Obj) => void) {
       text(host.L0, '[data-tile="state"] .cv-rcpt-card__label'),
       text(host.L0, '[data-tile="state"] .cv-rcpt-card__value'),
     ].join(" "),
-    problems: text(host.L2, '[data-else="problems"] div:last-child'),
+    // Problems spotted is one chevron row in Checks (#814 item 6); its detail is the text.
+    problems: text(host.L0, '[data-problems-row] [data-else="problems"]'),
     // Technical details have no "Where it stands" row (#693 step 5).
     stands: host.L2.querySelector("[data-where-it-stands]"),
   };
@@ -243,7 +244,7 @@ describe("a ruled deal's page says the outcome on the two lines under its headli
       for (const r of m["rows"] as { ruling: { value: unknown } | null }[])
         if (r.ruling !== null) r.ruling.value = "met";
     });
-    expect(problems).toBe("None");
+    expect(problems).toBe("None reported.");
   });
 });
 

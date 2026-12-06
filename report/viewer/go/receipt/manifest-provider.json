@@ -32,11 +32,11 @@
   "priority": 1,
   "executable": {
     "carrier": "module-slot",
-    "script_sha256": "2568fc36a550ac6830067bada6b5a126ba71de5fccd1ef33f3327aea6ca22dfc",
+    "script_sha256": "c03f7d912ec72c3dfa4b57a784401a1b10bb6069e535dd22a8ce95dee4821743",
     "style_sha256": [
       "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
       "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
-      "a388d44342ff02c70587482ad6f653947eb6696a035a82c6503c7a6b2b0f1efd"
+      "a1d4a9f898aff7db9a4d0268220b7fcee17f0d18aae84d57fde34121d7d455e0"
     ]
   }
 }

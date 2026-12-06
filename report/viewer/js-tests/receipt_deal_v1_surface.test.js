@@ -560,6 +560,11 @@ describe("what happened, step by step", () => {
     expect(kinds).toEqual(["agree", "settle", "withheld", "statement", "statement"]);
     expect(host.L0.textContent).not.toContain("forged");
     expect(host.L0.textContent).toContain("A sealed step whose contents are not in this copy");
+    // The record line's own pill says so too (#826), as its own box.
+    const pill = host.L0.querySelector('[data-record-words="absent"]');
+    expect(pill).not.toBeNull();
+    expect(pill.classList.contains("cv-rcpt-record__pill")).toBe(true);
+    expect(pill.textContent).toBe(" · not in this copy");
   });
 
   it("a shared copy, or the holder's copy shown to others, shows no record time (Sherlock2, u239)", async () => {
@@ -780,8 +785,41 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
     const lib = loadScript("deal");
     const module = lib.api.createModule("deal", { ...envOf(), audience: "adjudicator" });
     const ctx = { bundle: b, records: b.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } };
-    const host = renderInto(lib, module, await module.buildModel(ctx), "L2");
-    expect(q(host.L2, '[data-else="problems"]').textContent).toBe("Problems spottedNot shown: each term's status is withheld from this reader");
+    const host = renderInto(lib, module, await module.buildModel(ctx), "L0");
+    // R7 is one chevron row in Checks (#814 item 6); it opens to the withheld words, never to "None reported.".
+    expect(q(host.L0, '[data-problems-row] [data-else="problems"]').textContent).toBe("Not shown: each term's status is withheld from this reader");
+  });
+
+  it("R7: Checks ends with one chevron row, Problems spotted, that opens to None reported. on a clean copy and to the ruling on a ruled one (#814 item 6)", async () => {
+    const clean = await draw(bundleOf(SELLER, asKeep));
+    const rows = clean.host.L0.querySelectorAll("[data-problems-row]");
+    expect(rows.length).toBe(1);
+    expect(rows[0].parentElement.lastElementChild).toBe(rows[0]);
+    expect(rows[0].closest('[data-section="trust"]')).not.toBeNull();
+    expect(rows[0].querySelector("summary").textContent).toBe("Problems spotted");
+    expect(rows[0].querySelector('[data-else="problems"]').textContent).toBe("None reported.");
+    // Not repeated in Technical details.
+    expect(clean.host.L2.querySelector('[data-else="problems"]')).toBeNull();
+  });
+
+  it("R7: on a ruled copy the same row opens to the not-met ruling and its side, not to None reported.", async () => {
+    const ruled = (c) => ({ ...asKeep(c), settled: false, rows: [c.rows[0], { ...c.rows[1], status: "ruled", remedy: "none", ruling: { final: true, value: "not_met", against: "seller" } }] });
+    const { host } = await draw(bundleOf(SELLER, ruled));
+    const rows = host.L0.querySelectorAll("[data-problems-row]");
+    expect(rows.length).toBe(1);
+    const text = rows[0].querySelector('[data-else="problems"]').textContent;
+    expect(text).not.toBe("None reported.");
+    expect(text.length).toBeGreaterThan(0);
+  });
+
+  it("R7: a failed copy has no problems row in Checks, and its Technical details keep the summary, ruling included", async () => {
+    const ruled = (c) => ({ ...asKeep(c), settled: false, rows: [c.rows[0], { ...c.rows[1], status: "ruled", remedy: "none", ruling: { final: true, value: "not_met", against: "seller" } }] });
+    const { host } = await draw(bundleOf(SELLER, ruled), { assurance: { checks: { ...ALL_PASS, graph_closure: { status: "fail", findings: ["x"] } } } });
+    expect(q(host.L0, "[data-top-line]").getAttribute("data-top-line")).toBe("failed");
+    expect(host.L0.querySelector("[data-problems-row]")).toBeNull();
+    const tile = host.L2.querySelector('[data-else="problems"] > div:last-child');
+    expect(tile).not.toBeNull();
+    expect(tile.textContent).toBe("Delivery: ruled not met, against the seller");
   });
 });
 
@@ -847,12 +885,12 @@ describe.skipIf(!chromePath)("on a phone, in headless Chromium: one column, noth
       // Tiles: two columns on every width, one hairline card (the v3 target, #713 step 1; the Item tile spans its row).
       const tiles = await tab.evaluate(`(() => { const t = document.querySelector('[data-surface="tiles"]'); return [getComputedStyle(t).gridTemplateColumns.split(' ').length, t.children.length]; })()`);
       expect(tiles[0]).toBe(2);
-      // The seal is 48px on a phone beside the headline (u659 rec 2); the main action is full width in the main column.
+      // The seal is large (96px) and centred above the headline on every width (#814 item 2); Save proof is a compact pill in Next (#814 item 4, struck: Sherlock2, ops 6e6466d8).
       const seal = await tab.evaluate(`document.querySelector('.cv-rcpt-seal') ? document.querySelector('.cv-rcpt-seal').getBoundingClientRect().width : null`);
-      expect(seal === null || seal === 48).toBe(true);
-      // ...inside the Next panel (#713 step 6), whose own box it fills.
-      const action = await tab.evaluate(`(() => { const a = document.querySelector('.cv-rcpt-action .cv-rcpt-button'); const m = document.querySelector('.cv-rcpt-action'); return a ? [a.getBoundingClientRect().width, m.getBoundingClientRect().width] : null; })()`);
-      if (action !== null) expect(Math.abs(action[0] - action[1])).toBeLessThan(2);
+      expect(seal === null || seal === 96).toBe(true);
+      // ...inside the Next panel (#713 step 6), as a compact button: narrower than its row, with the line beside or under it.
+      const action = await tab.evaluate(`(() => { const a = document.querySelector('[data-surface="next"] .cv-rcpt-action .cv-rcpt-button'); const m = document.querySelector('.cv-rcpt-action'); return a ? [a.getBoundingClientRect().width, m.getBoundingClientRect().width] : null; })()`);
+      if (action !== null) expect(action[0]).toBeLessThan(action[1] * 0.75);
     }, 60000);
   }
 });
@@ -1088,7 +1126,9 @@ describe("the seller-named keep copies (#461)", () => {
       expect(book.opening.seller.domain.text).toBe(page.seller.domain);
       const { host, model } = await draw(b, { assurance: page.assurance, depth: "L0" });
       expect(model.seller.name.value).toBe(page.seller.name);
-      expect(q(host.L0, '[data-surface="party"]').textContent).toBe(`${page.seller.name}${page.seller.domain}` + CARD_NOTE);
+      // The header line names the seller; the caveat on that name is the closing line's last sentence (#814 item 2).
+      expect(q(host.L0, '[data-surface="party"]').textContent).toBe(`${page.seller.name} · ${page.seller.domain}`);
+      expect(q(host.L0, '[data-surface="closing"] [data-party-note]').textContent.trim()).toBe(CARD_NOTE);
       expect(q(host.L0, '[data-tile="item"] .cv-rcpt-card__value').textContent).toBe("200 conference badges, delivered by Friday");
     });
   }
@@ -1139,7 +1179,7 @@ describe.skipIf(!chromePath)("#461 above the fold, in headless Chromium, with it
             const item = document.querySelector('[data-tile="item"]').getBoundingClientRect();
             return { text: el.textContent, visible: el.checkVisibility({ visibilityProperty: true, opacityProperty: true }), top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height, lines: tops.size, itemVisible: document.querySelector('[data-tile="item"]').checkVisibility({ visibilityProperty: true, opacityProperty: true }), itemTop: item.top, itemBottom: item.bottom, itemHeight: item.height, vw: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth };
           })()`);
-          expect(line.text).toBe(`${page.seller.name}${page.seller.domain}` + CARD_NOTE);
+          expect(line.text).toBe(`${page.seller.name} · ${page.seller.domain}`);
           // Not vacuous: the line is laid out (a hidden or empty one fails), and so is the item tile beside it (Steven's bar
           // names the 200 badges as well as the seller).
           expect(line.visible).toBe(true);
@@ -1308,18 +1348,19 @@ describe("#461: the seller's name from the keep copy's opening", () => {
   it("names the seller above the fold when the opening recomputes to the sealed commitment", async () => {
     const { host, model } = await draw(await copy());
     expect(model.seller.name.value).toBe("Alder Goods");
-    expect(party(host)).toBe("Alder Goods" + CARD_NOTE);
+    expect(party(host)).toBe("Alder Goods");
+    expect(q(host.L0, '[data-surface="closing"] [data-party-note]').textContent.trim()).toBe(CARD_NOTE);
     expect(q(host.L0, '[data-surface="party"] [data-src="field"]').getAttribute("data-ptr")).toBe("checked:seller_opening#/name");
   });
 
   it("says the domain too when the intent seals one and its opening recomputes", async () => {
     const { host } = await draw(await copy({ domain: true }));
-    expect(party(host)).toBe("Alder Goodsalder.example" + CARD_NOTE);
+    expect(party(host)).toBe("Alder Goods · alder.example");
   });
 
   it("leaves a domain out when its opening does not recompute, and keeps the name", async () => {
     const { host } = await draw(await copy({ domain: true, editOpening: (o) => { o.seller.domain.text = "other.example"; } }));
-    expect(party(host)).toBe("Alder Goods" + CARD_NOTE);
+    expect(party(host)).toBe("Alder Goods");
   });
 
   it("a copy with no opening says the seller is not named, and fills nothing in", async () => {
@@ -1369,7 +1410,7 @@ describe("#461: the seller's name from the keep copy's opening", () => {
 
   it("a domain opening the intent has no commitment for is not drawn", async () => {
     const { host } = await draw(await copy({ editOpening: (o) => { o.seller.domain = { nonce: NONCE_D, text: "alder.example" }; } }));
-    expect(party(host)).toBe("Alder Goods" + CARD_NOTE);
+    expect(party(host)).toBe("Alder Goods");
   });
 
   it("on the holder's own page only: a shared copy or a carried copy names no seller", async () => {

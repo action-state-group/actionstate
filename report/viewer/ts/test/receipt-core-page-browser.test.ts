@@ -232,7 +232,12 @@ describe.skipIf(executablePath === undefined)(
               const header = module.querySelector('[data-surface="header"]')!;
               const asof = module.querySelector('[data-surface="asof"]')!;
               const closing = module.querySelector('[data-surface="closing"]')!;
-              const card = module.querySelector(".cv-rcpt-panel")!;
+              // The deal receipt is one card (#814 item 1): the header, the as-of line and the closing line are inside it, and its own text
+              // (a section heading) starts where theirs does.
+              const card = module.querySelector(".cv-rcpt")!;
+              const cardHeading = module.querySelector(
+                '[data-surface="trust"] .cv-rcpt-h',
+              )!;
               const bars = [...document.querySelectorAll(".cv-shell-bar")];
               return {
                 pageBackground: effective(document.body),
@@ -246,7 +251,8 @@ describe.skipIf(executablePath === undefined)(
                 asofText: textLeft(asof),
                 closing: effective(closing),
                 closingText: textLeft(closing),
-                cardText: textLeft(card.firstElementChild!),
+                cardText: textLeft(cardHeading),
+                cardSurface: effective(card),
                 cardBox: box(card),
                 headerInk: getComputedStyle(
                   header.querySelector(".cv-rcpt-title")!,
@@ -256,10 +262,10 @@ describe.skipIf(executablePath === undefined)(
                   module.querySelector("[data-verify]") !== null,
               };
             });
-            // One background: nothing between the page and the header block paints.
+            // The module itself paints nothing; the header block and the as-of line sit on the card's own surface.
             expect(got.moduleOwn).toBe("rgba(0, 0, 0, 0)");
-            expect(got.header).toBe(got.pageBackground);
-            expect(got.asof).toBe(got.pageBackground);
+            expect(got.header).toBe(got.cardSurface);
+            expect(got.asof).toBe(got.cardSurface);
             // The "Unchanged since it was sealed" pill's bars, drawn by the outer page, sit on it too.
             expect(got.barCount).toBeGreaterThan(0);
             for (const bar of got.bars) expect(bar).toBe(got.pageBackground);
@@ -276,17 +282,15 @@ describe.skipIf(executablePath === undefined)(
               const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
               return (hi! + 0.05) / (lo! + 0.05);
             };
-            expect(contrast(got.headerInk, got.pageBackground)).toBeGreaterThan(
+            expect(contrast(got.headerInk, got.cardSurface)).toBeGreaterThan(
               4.5,
             );
-            expect(contrast(got.asofInk, got.pageBackground)).toBeGreaterThan(
-              4.5,
-            );
+            expect(contrast(got.asofInk, got.cardSurface)).toBeGreaterThan(4.5);
             // The label and the as-of line start where the card's own text starts (its padding and border).
             expect(Math.abs(got.headerText - got.cardText)).toBeLessThan(0.5);
             expect(Math.abs(got.asofText - got.cardText)).toBeLessThan(0.5);
-            // So does the closing line under the cards.
-            expect(got.closing).toBe(got.pageBackground);
+            // So does the closing line, the card's last block.
+            expect(got.closing).toBe(got.cardSurface);
             expect(Math.abs(got.closingText - got.cardText)).toBeLessThan(0.5);
             expect(got.cardText - got.cardBox.left).toBeGreaterThan(16);
             // The bars span the card's width: the pill ends at the card's edge.

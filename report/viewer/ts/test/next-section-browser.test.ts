@@ -101,9 +101,9 @@ describe.skipIf(executablePath === undefined)(
       }
     });
 
-    it("the receipt root paints no paper (#873): the page's own background shows in light and in dark, and the cards follow the scheme", async () => {
+    it("the receipt root paints no paper (#873): the page's own background shows in light and in dark, and the one card follows the scheme", async () => {
       const file = PAGES.find((f) => /ard-clean/u.test(f))!;
-      const read = `[getComputedStyle(document.querySelector('[data-receipt-module]')).backgroundColor, getComputedStyle(document.querySelector('[data-receipt-module] .cv-rcpt-panel')).backgroundColor].join('|')`;
+      const read = `[getComputedStyle(document.querySelector('[data-receipt-module]')).backgroundColor, getComputedStyle(document.querySelector('[data-receipt-module] .cv-rcpt')).backgroundColor].join('|')`;
       for (const [scheme, want] of [
         ["light", "rgba(0, 0, 0, 0)|rgb(255, 255, 255)"],
         ["dark", "rgba(0, 0, 0, 0)|rgb(32, 39, 46)"],
