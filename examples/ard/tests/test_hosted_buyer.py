@@ -525,11 +525,12 @@ def test_the_hosted_first_screen_says_there_is_no_adjudicator_in_plain_words():
     assert "real:" not in text and "Stand-ins" not in text and "What is real here" in text
 
 
-def test_a_rule_name_a_person_cannot_read_is_said_in_plain_words():
-    held = screens.reason_lines(["the same act was taken in another deal inside the window", "the payment is not refundable"])
-    assert held == ["This same payment was already made in another deal not long ago", "The payment is not refundable"]
-    assert "this same payment was already made in another deal not long ago" in screens.rules_approved(
-        ["the same act was taken in another deal inside the window"])
+def test_a_reason_is_capsulectls_words_with_a_capital_and_never_reworded():
+    # evidencebook-skills#783: the demo keeps no wording of its own for a rules finding (the map #677 added is gone)
+    words = ["the same act was taken in another deal inside the window", "the payment is not refundable"]
+    assert screens.reason_lines(words) == ["The same act was taken in another deal inside the window",
+                                           "The payment is not refundable"]
+    assert "(the same act was taken in another deal inside the window)" in screens.rules_approved(words[:1])
 
 
 def test_the_per_key_estimate_keeps_a_margin_and_ignores_a_later_touch(monkeypatch, tmp_path):

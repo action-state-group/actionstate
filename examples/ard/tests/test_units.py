@@ -395,11 +395,20 @@ def test_only_a_no_to_a_paused_payment_is_sealed(monkeypatch):
 
 def test_a_payment_the_rules_refuse_is_not_put_to_the_person(monkeypatch):
     # a failing NEVER rule (23 to 25) denies: no dialog, nothing sealed as an answer, the unsent offer cancelled
+    # each reason in capsulectl's words for the finding (evidencebook#1241), never the demo's own
     never = {"id": "r23-secrets-and-authentication", "check": "credential_pattern/1.0.0", "verdict": "fail",
-             "reason": "the act carries a credential"}
-    calls, sealed, Rail, who = _pay_world(monkeypatch, {"verdict": "deny", "proceed": False, "check_id": "c",
-                                                        "rules": {"status": "evaluated", "verdict": "deny", "findings": [never]}})
-    with pytest.raises(buyer.pt.Refused, match="refused by your rules, not put to you: the act carries a credential"):
+             "disposition": "deny", "reason": "the act carries a credential (pattern: token)",
+             "words": "the act carries a credential (pattern: token)"}
+    deny = lambda *findings: {"verdict": "deny", "proceed": False, "check_id": "c",
+                              "rules": {"status": "evaluated", "verdict": "deny", "findings": list(findings)}}
+    calls, sealed, Rail, who = _pay_world(monkeypatch, deny(never))
+    with pytest.raises(buyer.pt.Refused, match=r"refused by your rules, not put to you: the act carries a credential \(pattern: token\);"):
+        buyer.open_and_pay(None, who, "alder", "k", assessment("GO"), {}, Rail, "Pay?",
+                           lambda q: pytest.fail("asked"), print, simulated=True)
+    assert calls == ["unpin", "draft", "invoice", "check", "cancel"] and sealed == []
+    # a capsulectl that does not word its findings: the refusal is not worded by the demo either, and nothing is paid
+    calls, sealed, Rail, who = _pay_world(monkeypatch, deny({k: v for k, v in never.items() if k != "words"}))
+    with pytest.raises(buyer.limits.LimitError, match="gave no words for rule r23-secrets-and-authentication"):
         buyer.open_and_pay(None, who, "alder", "k", assessment("GO"), {}, Rail, "Pay?",
                            lambda q: pytest.fail("asked"), print, simulated=True)
     assert calls == ["unpin", "draft", "invoice", "check", "cancel"] and sealed == []
@@ -463,20 +472,32 @@ def test_the_terminal_shows_the_question_and_returns_its_answer(monkeypatch, cap
     assert "This order goes over your 7-day limit\nline\n\nSaved with your answer:\nCARD" in out
 
 
+def _cap(period, limit, value, verdict="pass"):
+    """A caps finding as capsulectl's ``deal check`` prints it: capsule-engine's finding (with its disposition when it
+    fails, capsule-engine#347) and capsulectl's ``words`` (evidencebook#1241: the card's phrase for a limit it is over,
+    else the finding's id)."""
+    fid = f"r05-spending-limits#{period}"
+    f = {"id": fid, "check": "caps/5.1.0", "verdict": verdict, "limit": limit, "value": value, "words": fid}
+    if verdict == "fail":
+        f["disposition"] = "ask"
+        f["words"] = (f"over your {limit:,} msat 7-day limit: {value:,} msat in 7 days with this order" if period == "7d"
+                      else f"over your {limit:,} msat per-order limit")
+    return f
+
+
 def _rules(*findings, verdict="escalate", limit=2000, weekly=None):
-    caps = [{"id": "r05-spending-limits#per_purchase", "check": "caps/5.1.0", "verdict": "pass", "limit": limit, "value": 1000},
-            {"id": "r05-spending-limits#7d", "check": "caps/5.1.0", "verdict": "pass", "limit": weekly or limit, "value": 1000}]
+    caps = [_cap("per_purchase", limit, 1000), _cap("7d", weekly or limit, 1000)]
     over = {f["id"]: f for f in findings}
     return {"status": "evaluated", "verdict": verdict, "findings": [over.pop(c["id"], c) for c in caps] + list(over.values())}
 
 
-WEEKLY_OVER = {"id": "r05-spending-limits#7d", "check": "caps/5.1.0", "verdict": "fail", "limit": 2000, "value": 3000,
-               "reason": "the 7-day total with this purchase is over the 7-day limit you set"}
-ORDER_OVER = {"id": "r05-spending-limits#per_purchase", "check": "caps/5.1.0", "verdict": "fail", "limit": 2000, "value": 3000}
-NEW_MERCHANT = {"id": "r06-new-merchant", "check": "counterparty_seen_before/4.0.0", "verdict": "fail",
-                "reason": "no earlier payment to this merchant from this profile"}
-ORDINARY = {"id": "r02-ordinary-purchase", "check": "counterparty_seen_before/4.0.0", "verdict": "fail",
-            "reason": "no earlier payment to this merchant from this profile"}
+WEEKLY_OVER = {**_cap("7d", 2000, 3000, "fail"), "reason": "the 7-day total with this purchase is over the 7-day limit you set"}
+ORDER_OVER = _cap("per_purchase", 2000, 3000, "fail")
+NEW_MERCHANT = {"id": "r06-new-merchant", "check": "counterparty_seen_before/4.0.0", "verdict": "fail", "disposition": "ask",
+                "reason": "no earlier payment to this merchant from this profile",
+                "words": "no earlier payment to this merchant from this profile"}
+#: a DO rule failing beside r06 on the same check: capsule-engine says what it does (ask), and capsulectl words it the same
+ORDINARY = {**NEW_MERCHANT, "id": "r02-ordinary-purchase"}
 
 
 def test_the_held_order_question_has_a_layout_for_each_hold():
@@ -487,12 +508,12 @@ def test_the_held_order_question_has_a_layout_for_each_hold():
         "per-order only": ([ORDER_OVER], "This order goes over your per-order limit",
                            ["This order: 3,000 msat", "Your per-order limit: 2,000 msat"]),
         "both limits": ([WEEKLY_OVER, ORDER_OVER], screens.HELD_TITLE,
-                        ["Over your per-order limit: this order 3,000 msat, limit 2,000 msat",
-                         "Over your 7-day limit: 3,000 msat with this order, limit 2,000 msat"]),
+                        ["Over your 2,000 msat per-order limit",
+                         "Over your 2,000 msat 7-day limit: 3,000 msat in 7 days with this order"]),
         "another rule only": ([NEW_MERCHANT, ORDINARY], screens.HELD_TITLE,
                               ["No earlier payment to this merchant from this profile"]),
         "a limit and another rule": ([WEEKLY_OVER, NEW_MERCHANT], screens.HELD_TITLE,
-                                     ["Over your 7-day limit: 3,000 msat with this order, limit 2,000 msat",
+                                     ["Over your 2,000 msat 7-day limit: 3,000 msat in 7 days with this order",
                                       "No earlier payment to this merchant from this profile"]),
     }
     for name, (findings, title, lines) in cases.items():
@@ -501,7 +522,7 @@ def test_the_held_order_question_has_a_layout_for_each_hold():
         assert got_title == title, name
         body = text.split("\n")
         assert body[0] == "badges from Alder for 1,000 msat. Nothing has been paid yet.", name
-        assert body[1:-1] == lines, name  # every reason, and a DO rule (r02) is not one
+        assert body[1:-1] == lines, name  # every reason, each once, in capsulectl's words
         assert body[-1] == screens.HELD_FOOT == "Your answer is saved on the receipt.", name
 
 
@@ -509,7 +530,8 @@ def test_the_limit_is_read_from_the_sealed_check():
     import limits
     assert limits.read({"verdict": "pass", "rules": _rules(verdict="allow")}, limits.Limits(2000, 2000)) is None  # within the limit
     # a deny the counterparty's History alone caused: capsulectl asks (pause), so it is a hold
-    assert limits.read({"verdict": "pause", "rules": _rules(NEW_MERCHANT, verdict="deny")}, limits.Limits(2000, 2000)).reasons == [
+    alone = {**_rules({**NEW_MERCHANT, "disposition": "deny"}, verdict="deny"), "received_history": {"alone_deny": True}}
+    assert limits.read({"verdict": "pause", "rules": alone}, limits.Limits(2000, 2000)).reasons == [
         "no earlier payment to this merchant from this profile"]
     assert limits.read({"rules": {"status": "not_configured"}}, limits.Limits()) is None  # no limit set
     with pytest.raises(limits.LimitError, match="was not checked"):
@@ -529,16 +551,6 @@ def test_the_limit_is_read_from_the_sealed_check():
         limits.read({"rules": {"status": "not_evaluated", "reason": "the rules checker refused the record"}}, limits.Limits(2000))
     with pytest.raises(limits.LimitError, match="did not apply your spending limit"):
         limits.read({"verdict": "pass", "rules": _rules(verdict="allow", limit=50000)}, limits.Limits(2000, 2000))  # the pack's own figure: the file was not read
-
-
-def test_a_reason_reads_amounts_with_commas_and_units():
-    import limits
-    # Steven's 2026-11-24 run, #272 item 1: never a bare "2000"
-    assert limits.words({"id": "r22-unusual-counterparty-behaviour", "check": "upfront_amount/1.1.0", "verdict": "fail",
-                         "reason": "the up-front amount 2000 is above the share limit (25%)"}) == \
-        "the up-front amount 2,000 msat is above the share limit"
-    assert limits.words(NEW_MERCHANT) == "no earlier payment to this merchant from this profile"
-    assert limits.words({"id": "r27-x", "verdict": "fail", "reason": "r27 in 7 days"}) == "r27 in 7 days"
 
 
 def test_the_limits_profile_carries_each_limit_in_its_own_parameter():
@@ -563,8 +575,8 @@ def test_a_held_order_names_the_limit_it_is_over_with_that_limits_own_figure():
     figures (2,000 per order and 5,000 over 7 days), and a limit not set (the pack's default is never "your" limit)."""
     import limits
     both = limits.Limits(2000, 5000)
-    order = {**ORDER_OVER, "limit": 2000, "value": 3000}
-    week = {**WEEKLY_OVER, "limit": 5000, "value": 6000}
+    order = _cap("per_purchase", 2000, 3000, "fail")
+    week = _cap("7d", 5000, 6000, "fail")
 
     def hold(*findings, set_=both):
         held = limits.read({"verdict": "pause", "rules": _rules(*findings, limit=2000, weekly=5000)}, set_)
@@ -577,12 +589,12 @@ def test_a_held_order_names_the_limit_it_is_over_with_that_limits_own_figure():
     assert "Your 7-day limit: 5,000 msat" in text and "2,000" not in text
     held, (title, text) = hold(order, week)
     assert title == screens.HELD_TITLE and held.limits == {"per_order": (2000, 3000), "weekly": (5000, 6000)}
-    assert "limit 2,000 msat" in text and "limit 5,000 msat" in text
+    assert "over your 2,000 msat per-order limit" in text.lower() and "over your 5,000 msat 7-day limit" in text.lower()
     # one limit set: the engine leaves the other period unchecked (capsule-engine#340) and prints no finding for it, so the
     # set period's finding is the only caps finding: held to her figure, pass or hold, and required
     only = lambda f, **kw: {**_rules(**kw), "findings": [f]}
-    per_pass = {"id": "r05-spending-limits#per_purchase", "check": "caps/5.1.0", "verdict": "pass", "limit": 2000, "value": 1000}
-    week_pass = {"id": "r05-spending-limits#7d", "check": "caps/5.1.0", "verdict": "pass", "limit": 5000, "value": 1000}
+    per_pass = _cap("per_purchase", 2000, 1000)
+    week_pass = _cap("7d", 5000, 1000)
     assert limits.read({"verdict": "pass", "rules": only(per_pass, verdict="allow")}, limits.Limits(per_order=2000)) is None
     assert limits.read({"verdict": "pass", "rules": only(week_pass, verdict="allow")}, limits.Limits(weekly=5000)) is None
     held = limits.read({"verdict": "pause", "rules": only(order)}, limits.Limits(per_order=2000))

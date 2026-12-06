@@ -692,7 +692,7 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
                               "Pay (test)", answer("no"), lambda *_: None, simulated=True, request="200 badges by Friday") is None
     q = asked[-1]
     assert q.held is not None and (q.yes, q.no) == ("Buy anyway", "Don't buy")
-    over = f"over your per-order limit: this order {a.price_msat:,} msat, limit {limit:,} msat"
+    over = f"over your {limit:,} msat per-order limit"  # capsulectl's words for the finding (evidencebook#1241)
     assert over in q.held.reasons and "per_order" in q.held.limits
     assert f"{screens.CARD_HEAD}\nPAUSED FOR YOU" in q.text  # capsulectl's card, in full, under the question
     assert f"{limit:,} msat per-order limit" in q.text  # the card reads the limit her sealed intent carries (#361)

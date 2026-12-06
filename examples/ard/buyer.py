@@ -571,6 +571,9 @@ def open_and_pay(home: Path, maya: pt.Party, seller: str, seller_key: str, chose
         if check.get("verdict") == "deny":  # a rule that refuses (23 to 25): not put to the person, nothing is paid
             raise pt.Refused("refused by your rules, not put to you: " + "; ".join(limits.refusal(check)) +
                              "; nothing was sent to the seller and nothing was paid")
+        # the payment boundary (evidencebook-skills#783): a hold is read from capsule-engine's dispositions and
+        # capsulectl's words, and output that lacks them raises here, before the question and before anything is sent
+        # or paid, so a hold never reaches the person as an ordinary payment question
         held = limits.read(check, limit)
         q = question(deal, check, held, summary, rail_words)
         answer = ask(q)

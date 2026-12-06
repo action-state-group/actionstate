@@ -369,9 +369,11 @@ def test_the_limit_the_person_confirms_drives_her_card_assessment_and_held_order
         return buyer.Deal("deal-0123456789abcdef", seller, key, chosen.price_msat, "o", rail, me)
     monkeypatch.setattr(buyer, "draft_deal", draft)
     monkeypatch.setattr(buyer, "cancel_draft", lambda *args, **k: None)
-    order = {"id": "r05-spending-limits#per_purchase", "check": "caps/5.1.0", "verdict": "fail", "limit": 4500,
-             "value": 5000}
-    week = {"id": "r05-spending-limits#7d", "check": "caps/5.1.0", "verdict": "fail", "limit": 4800, "value": 5000}
+    # as capsulectl's deal check prints them: capsule-engine's disposition (#347) and capsulectl's words (evidencebook#1241)
+    order = {"id": "r05-spending-limits#per_purchase", "check": "caps/5.1.0", "verdict": "fail", "disposition": "ask",
+             "limit": 4500, "value": 5000, "words": "over your 4,500 msat per-order limit"}
+    week = {"id": "r05-spending-limits#7d", "check": "caps/5.1.0", "verdict": "fail", "disposition": "ask", "limit": 4800,
+            "value": 5000, "words": "over your 4,800 msat 7-day limit: 5,000 msat in 7 days with this order"}
     monkeypatch.setattr(buyer, "check_payment", lambda *args: {
         "check_id": "c", "verdict": "pause", "proceed": False,
         "rules": {"status": "evaluated", "verdict": "escalate", "findings": [order, week]}})
@@ -381,8 +383,8 @@ def test_the_limit_the_person_confirms_drives_her_card_assessment_and_held_order
     assert pinned == [limits.Limits(4500, 4800)] and intents == [(4500, "Rin here: 30 lanyards by Monday, under 4,500 msat.")]
     title, text, _ = dialogs[-1]
     assert title == "The Everyday Rules held this order for your OK"
-    assert "Over your per-order limit: this order 5,000 msat, limit 4,500 msat" in text
-    assert "Over your 7-day limit: 5,000 msat with this order, limit 4,800 msat" in text  # each with its own figure
+    assert "Over your 4,500 msat per-order limit" in text
+    assert "Over your 4,800 msat 7-day limit: 5,000 msat in 7 days with this order" in text  # each with its own figure
     assert "nothing was paid" in out and rin.notes("approval")[-1]["statement"]["choice"] == "hold"
 
 
@@ -408,7 +410,7 @@ def _held_pay(monkeypatch, how, hold=True, approved=False):
     import buyer
     import desktop_server as ds
 
-    held = limits.Held(reasons=["over your 7-day limit: 3,000 msat with this order, limit 2,000 msat",
+    held = limits.Held(reasons=["over your 2,000 msat 7-day limit: 3,000 msat in 7 days with this order",
                                 "no earlier payment to this merchant from this profile",
                                 "the payment is not refundable"], limits={"weekly": (2000, 3000)})
     s = types.SimpleNamespace(maya=None, home=None, keys={"alder": "k"}, adjudicator=types.SimpleNamespace(named=dict),
@@ -460,7 +462,7 @@ def test_dont_buy_on_a_held_order_tells_maya_the_holds_own_sentence(monkeypatch)
     assert "agent.log" not in out
     assert out.startswith("REFUSED: " + screens.rules_held(held.reasons) + " You chose Don't buy, so nothing was "
                           "sent to Alder Print Co. The reasons")  # one period after "Co." (the hand run of #415)
-    assert "over your 7-day limit: 3,000 msat with this order, limit 2,000 msat" in out
+    assert "over your 2,000 msat 7-day limit: 3,000 msat in 7 days with this order" in out
     # #591: the refusal has Maya say each reason on its own line, as the dialog listed it, then the sentence on its own line
     lines = "\n".join(screens.reason_lines(held.reasons))
     assert ("The reasons the Everyday Rules gave, each on its own line:\n"

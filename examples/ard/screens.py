@@ -574,24 +574,17 @@ def hold_question(item: str, price_msat: int, limits: dict, reasons: list[str], 
     return title, "\n".join([line, *figures, foot])
 
 
-#: A reason capsulectl's rules give that a person cannot read without knowing the rule's name: said in plain words wherever it is shown.
-PLAIN_REASONS = {"the same act was taken in another deal inside the window": "this same payment was already made in another deal not long ago"}
-
-
-def plain_reason(reason: str) -> str:
-    return PLAIN_REASONS.get(reason, reason)
-
-
 def reason_lines(reasons: list[str]) -> list[str]:
     """The hold's reasons as the dialog lists them, each with a capital (Sherlock2 on #270); the agent says the same
-    lines after Don't buy (evidencebook-skills#591)."""
-    return [plain_reason(r)[:1].upper() + plain_reason(r)[1:] for r in reasons]
+    lines after Don't buy (evidencebook-skills#591). Each is capsulectl's words for its finding, never reworded here
+    (Sherlock2's ruling (A) on evidencebook-skills#783)."""
+    return [r[:1].upper() + r[1:] for r in reasons]
 
 
 def rules_approved(reasons: list[str], over_limit: bool = True) -> str:
     """What the screen says after the person approves a held order."""
     what = "this order over your limit" if over_limit else "this held order"
-    return (f"You approved {what} (" + "; ".join(plain_reason(r) for r in reasons) + "). Paying now. Your approval goes "
+    return (f"You approved {what} (" + "; ".join(reasons) + "). Paying now. Your approval goes "
             "into this deal's records and will show on its receipt.")  # Sherlock2 on #265: not recorded until paid
 
 
