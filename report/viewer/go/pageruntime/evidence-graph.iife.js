@@ -26478,7 +26478,7 @@ ${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.36%}
     }
     return section;
   }
-  function renderCalendar(view, index, sha2564, w, cases) {
+  function renderCalendar(view, index, sha2564, w, cases, informational = false) {
     const figure = frame(view, index, sha2564, w, view.lanes);
     const first = view.lanes[0];
     const notRun = new Set(
@@ -26598,6 +26598,11 @@ ${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.36%}
     }
     if (hasRoles) {
       figure.append(legendOf(view, w, figure.querySelector(".cv-adj") !== null));
+      if (informational && laneOf(view, "judgment") !== void 0) {
+        const note = el5("p", "cv-k", w.t("calendar.legend.informational"));
+        note.dataset.informationalOnly = "";
+        figure.append(note);
+      }
       if (dated) {
         const note = el5("p", "cv-k", w.t("calendar.day.dated-by-day"));
         note.dataset.datedByDay = "";
@@ -27039,10 +27044,17 @@ ${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.36%}
   }
   var calendars = /* @__PURE__ */ new WeakMap();
   var calendarOf = (figure) => calendars.get(figure);
-  function renderView(view, index, sha2564, w, cases) {
+  function renderView(view, index, sha2564, w, cases, informational = false) {
     switch (view.view) {
       case "calendar": {
-        const figure = renderCalendar(view, index, sha2564, w, cases);
+        const figure = renderCalendar(
+          view,
+          index,
+          sha2564,
+          w,
+          cases,
+          informational
+        );
         calendars.set(figure, view);
         return figure;
       }
@@ -28324,7 +28336,7 @@ ${coreTableReflowCss(`${S} `)}`;
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("6bc4abdf71e30ab0c53163d37303492347ebed41");
+    return commitPrefix("9bf7b36842d9f435f2c991f0453a6960cf4b7388");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -28445,14 +28457,15 @@ ${coreTableReflowCss(`${S} `)}`;
     locale: "en",
     entries: {
       "layout.grouping": "lines",
-      "lines.rtier.must_have.title": "Must-have terms \xB7 {n}",
+      "lines.rtier.must_have.title": "Must-have rules \xB7 {n}",
       "lines.rtier.must_have.note": "These count in the answer.",
-      "lines.rtier.informational.title": "Informational terms \xB7 {n}",
-      "lines.rtier.informational.note": "Reported, never in the answer: a term not met here changes nothing above it.",
-      "lines.rtier.unstated.title": "Terms with no stated tier \xB7 {n}",
+      "lines.rtier.informational.title": "Informational rules \xB7 {n}",
+      "lines.rtier.informational.note": "Reported, never in the answer: a rule not met here changes nothing above it.",
+      "lines.rtier.unstated.title": "Rules with no stated tier \xB7 {n}",
       "lines.rtier.unstated.note": "The contract given for this page states no tier for these, so they stay in the answer.",
-      "lines.rtier.sealed-note": "The sealed result counts informational terms too; the lines this report derives leave them out.",
+      "lines.rtier.sealed-note": "The sealed result counts informational rules too; the lines this report derives leave them out.",
       "lines.rtier.totals": "Must-have only, under contract {contract}: {met} Met \xB7 {not_met} Not met \xB7 {undecided} Could not decide{out_of_scope}, of {n} must-have evaluations. {informational} informational evaluations are reported apart.{unstated}{failed}",
+      "lines.rtier.every-must-have": "Every rule here is must-have.",
       "lines.rtier.totals.out-of-scope": " \xB7 {n} Out of scope",
       "lines.rtier.totals.unstated": " Evaluations this contract gives no tier, in neither count: {n}.",
       "lines.rtier.totals.failed": " Must-have evaluations that failed verification, still counted under their sealed verdict: {n}.",
@@ -28524,11 +28537,13 @@ ${coreTableReflowCss(`${S} `)}`;
       "lines.word.that-rule-was.one": "that rule was",
       "lines.word.that-rule-was.other": "those rules were",
       "lines.sentence.nothing-applied": "No rule applied to this conversation, so nothing was checked. It is neither resolved nor missed.",
+      "lines.sentence.none-counted": "Only informational rules applied to this conversation, so it counts as neither resolved nor missed.",
       "lines.why.missed": "not met: {names}",
       "lines.why.unverified": "failed verification or evidence missing: {names}",
       "lines.why.undecided.none": "no rule result in this bundle",
       "lines.why.undecided": "could not decide: {names}",
       "lines.why.nothing-applied": "no rule applied",
+      "lines.why.none-counted": "only informational rules applied; they never decide the result",
       "lines.why.resolved": "every rule that applied was met",
       "lines.why.resolved-out-of-scope.one": "{n} criterion met or not applicable and {oos} out of scope",
       "lines.why.resolved-out-of-scope.other": "{n} criteria met or not applicable and {oos} out of scope",
@@ -28596,6 +28611,8 @@ ${coreTableReflowCss(`${S} `)}`;
       "lines.line.missed.help": "At least one rule was not met.",
       "lines.line.undecided": "Neither resolved nor missed",
       "lines.line.undecided.help": 'No rule result was "not met", but the judge could not decide a rule, or no rule applied. The records do not show whether those rules were met. Neither resolved nor missed.',
+      "lines.line.none-counted": "Informational only",
+      "lines.line.none-counted.help": "Only informational rules applied; they are shown but never decide the result.",
       "lines.line.unverified": "Could not verify",
       "lines.line.unverified.help": 'No rule result was "not met", but a claim failed verification or the evidence it cites is not in this bundle, so the records do not say whether that rule was met. Neither resolved nor missed.',
       "lines.line.held": "Held for a person to decide",
@@ -28608,11 +28625,13 @@ ${coreTableReflowCss(`${S} `)}`;
       "lines.headline.unverified": "{n} could not be verified.",
       "lines.headline.undecided": "{n} could not be decided.",
       "lines.headline.nothing-applied": "{n} had no rule that applied.",
+      "lines.headline.none-counted": "{n} had only informational rules that applied.",
       "lines.tile.resolved": "Resolved",
       "lines.tile.missed": "Missed",
       "lines.tile.unverified": "Could not be verified",
       "lines.tile.undecided": "Could not decide",
       "lines.tile.nothing-applied": "Nothing applied",
+      "lines.tile.none-counted": "Informational only",
       "lines.tile.of.one": "of {n} conversation",
       "lines.tile.of.other": "of {n} conversations",
       "lines.drill.show.one": "Show the {n} conversation",
@@ -28690,6 +28709,7 @@ ${coreTableReflowCss(`${S} `)}`;
       "lines.status.resolved": "resolved",
       "lines.status.missed": "missed",
       "lines.status.nothing-applied": "no rule applied",
+      "lines.status.none-counted": "only informational rules applied",
       "lines.status.unverified": "could not verify",
       "lines.status.undecided.judged": "could not decide",
       "lines.status.undecided.unjudged": "could not decide",
@@ -29018,6 +29038,7 @@ ${coreTableReflowCss(`${S} `)}`;
       "calendar.legend.some": "some not met or could not decide",
       "calendar.legend.most": "most not met",
       "calendar.legend.adjudication": "adjudications recorded that day",
+      "calendar.legend.informational": "A case where only informational rules applied is drawn as could not decide.",
       "cofail.failing.one": "{n} case did not meet at least one requirement",
       "cofail.failing.other": "{n} cases did not meet at least one requirement",
       "evidence.uncited.one": "{n} counted with no claim: this page's own reading, with no evidence to show",
@@ -29201,9 +29222,8 @@ ${coreTableReflowCss(`${S} `)}`;
       "lines.subject.gap": "Not drawn: which terms are must-have and which informational, when each term is met, and the adjudication. This bundle does not carry them.",
       "lines.subject.gap.tiered": "Not drawn: when each term is met, and the adjudication. This bundle does not carry them.",
       "lines.subject.note.unverified": "{n} of {total} could not be verified.",
-      "lines.subject.note.nothing-applied": "{n} of {total} had no term that applied.",
-      "lines.subject.note.none-counted": "{n} of {total} had no must-have term that applied; under this contract informational terms never change the answer.",
-      "lines.subject.outcome.none-counted": "no must-have term applied",
+      "lines.subject.note.nothing-applied": "{n} of {total} had no rule that applied.",
+      "lines.subject.note.none-counted": "{n} of {total} had no must-have rule that applied; under this contract informational rules never change the answer.",
       "front.trust.h": "How you can trust this report",
       "front.trust.state.passed": "\u2713 passed",
       "front.trust.state.reported": "\u25D0 reported, not checked here",
@@ -29297,6 +29317,7 @@ ${coreTableReflowCss(`${S} `)}`;
       "groups.headline.unverified": "{n} could not be verified.",
       "groups.headline.undecided": "{n} could not be decided.",
       "groups.headline.nothing-applied": "{n} had no requirement that applied.",
+      "groups.headline.none-counted": "{n} had only informational requirements that applied.",
       "groups.oos-fold.one": "{n} requirement was out of scope (did not arise) in all {sessions}:",
       "groups.oos-fold.other": "{n} requirements were out of scope (did not arise) in all {sessions}:",
       "groups.oos-fold.only.one": "{n} requirement was out of scope (did not arise) in the only session:",
@@ -29713,6 +29734,7 @@ ${coreTableReflowCss(`${S} `)}`;
       "calendar.legend.some": "some not met or could not decide",
       "calendar.legend.most": "most not met",
       "calendar.legend.adjudication": "adjudications recorded that day",
+      "calendar.legend.informational": "A case where only informational requirements applied is drawn as could not decide.",
       "cofail.failing.one": "{n} case did not meet at least one requirement",
       "cofail.failing.other": "{n} cases did not meet at least one requirement",
       "evidence.uncited.one": "{n} counted with no claim: this page's own reading, with no evidence to show",
@@ -30316,6 +30338,7 @@ ${coreTableReflowCss(`${S} `)}`;
       "calendar.legend.some": "some not met or undecided",
       "calendar.legend.most": "most not met",
       "calendar.legend.adjudication": "adjudications recorded that day",
+      "calendar.legend.informational": "A case where only informational requirements applied is drawn as could not decide.",
       "cofail.failing.one": "{n} case did not meet at least one requirement",
       "cofail.failing.other": "{n} cases did not meet at least one requirement",
       "evidence.uncited.one": "{n} counted with no claim: this page's own reading, with no evidence to show",
@@ -30764,6 +30787,7 @@ ${coreTableReflowCss(`${S} `)}`;
       "lines.status.resolved",
       "lines.status.missed",
       "lines.status.nothing-applied",
+      "lines.status.none-counted",
       "lines.status.unverified",
       [
         "lines.status.undecided.judged",
@@ -30805,6 +30829,7 @@ ${coreTableReflowCss(`${S} `)}`;
       "lines.line.resolved",
       "lines.line.missed",
       "lines.line.undecided",
+      "lines.line.none-counted",
       "lines.line.unverified",
       "lines.line.held",
       "lines.line.added"
@@ -30934,6 +30959,11 @@ ${coreTableReflowCss(`${S} `)}`;
     "groups.verdict.not_applicable": "not-applicable",
     "lines.pf.verdict.not_applicable": "not-applicable",
     "lines.status.nothing-applied": "not-applicable",
+    // informational-only: only rules the contract keeps out of the answer
+    // applied. Neither a met nor a missed result, and not "no rule applied".
+    "lines.status.none-counted": "informational-only",
+    "lines.line.none-counted": "informational-only",
+    "lines.tile.none-counted": "informational-only",
     "groups.session.none": "not-applicable",
     // Judged out of scope (Result v0 section 4.2): it did not arise. Its own
     // count, never met, so it reads with did-not-apply, never with clean.
@@ -30971,6 +31001,7 @@ ${coreTableReflowCss(`${S} `)}`;
     unverifiable: "something that could not be verified",
     unchecked: "something that could not be checked at all",
     "not-applicable": "something nothing applied to",
+    "informational-only": "something only informational rules applied to",
     held: "a result held for a person to decide",
     added: "a result a person's check added",
     later: "a claim not yet in force",
@@ -31010,6 +31041,7 @@ ${coreTableReflowCss(`${S} `)}`;
     // Which evaluations a total counts: a pack cannot make an all-requirements
     // total read as must-have only, or the reverse.
     "lines.rtier.totals",
+    "lines.rtier.every-must-have",
     "lines.rtier.totals.out-of-scope",
     "lines.rtier.totals.unstated",
     "lines.rtier.totals.failed",
@@ -31130,9 +31162,14 @@ ${coreTableReflowCss(`${S} `)}`;
     "groups.eu.dm.out_of_scope",
     // An Outcomes case-set page's tiles name a conversation's status
     // (case-tiles.ts): a pack cannot make one read as another.
-    ...["resolved", "missed", "unverified", "undecided", "nothing-applied"].map(
-      (status3) => `lines.tile.${status3}`
-    ),
+    ...[
+      "resolved",
+      "missed",
+      "unverified",
+      "undecided",
+      "nothing-applied",
+      "none-counted"
+    ].map((status3) => `lines.tile.${status3}`),
     // The CORE line and the headline state what the Result is and what its
     // sessions did, so a pack cannot reword them ("generated" must not become
     // "closed").
@@ -31149,6 +31186,7 @@ ${coreTableReflowCss(`${S} `)}`;
     "groups.headline.unverified",
     "groups.headline.undecided",
     "groups.headline.nothing-applied",
+    "groups.headline.none-counted",
     // The fold names requirements that were out of scope in every session
     // (capsule-viewer#892): a pack cannot make them read as met.
     "groups.oos-fold.one",
@@ -31382,6 +31420,8 @@ ${coreTableReflowCss(`${S} `)}`;
     "lines.sentence.undecided.gaps",
     "lines.sentence.undecided.gap-note",
     "lines.why.nothing-applied",
+    "lines.why.none-counted",
+    "lines.line.none-counted.help",
     "lines.cal.lede",
     "lines.line.resolved.help",
     "lines.line.missed.help",
@@ -31484,6 +31524,8 @@ ${coreTableReflowCss(`${S} `)}`;
     "lines.sentence.undecided.none",
     "lines.why.undecided.none",
     "lines.sentence.nothing-applied",
+    "lines.sentence.none-counted",
+    "lines.headline.none-counted",
     "lines.note.not-applicable",
     // The EU AI Act Results.
     "groups.producer.title",
@@ -31744,9 +31786,9 @@ ${key}`);
     return problems.map((p) => `${pack.id}: ${p}`);
   }
   var DEFAULT_PACK_SHA256 = Object.freeze({
-    lines: "e4b7dbdb84bc17e48a611253833d9baa5cabb370b8bc55792281ba4eaaa63b10",
-    groups: "8cfdab9e9b868c4022e0b5dadedc707d56a9923eb51bd159fb9636206da1d38d",
-    generic: "1405c3a13389cf09fffc698875c941ef64992099cf93ea1c034c243354e087f3"
+    lines: "c37a5e8b519af18424cae15f51e032eacc98e1eef6ce77c203a1bf29d29c388b",
+    groups: "9bc9f50aa4b009d041154b0a76e72c3ebee6cc1d476bccdfd25a7c6e022ea345",
+    generic: "c2e4634d1b374e72cabaebc4ad2e632bd7c182b4f0ebff3e2ae7335236cfaa80"
   });
   function fill(key, text3, vars) {
     return text3.replace(PLACEHOLDER, (whole, name) => {
@@ -33355,10 +33397,8 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
     );
     block.append(tiles);
     const unverified = count4("unverified");
-    const keptOut = rows.filter(
-      (r) => r.status === "nothing-applied" && r.keptOut === true
-    ).length;
-    const nothing = count4("nothing-applied") - keptOut;
+    const keptOut = count4("none-counted");
+    const nothing = count4("nothing-applied");
     if (unverified + nothing + keptOut > 0) {
       const rest = [
         ...unverified > 0 ? [
@@ -34869,6 +34909,19 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     chip.dataset.requirementTier = tier;
     return chip;
   }
+  function everyRuleMustHave(model, tierOf) {
+    const all = [...model.conversations, ...model.notYetInForce];
+    const rows = all.flatMap((c) => [...c.criteria, ...c.notYetInForce]);
+    const seen = new Set(rows.map((c) => `${c.checkId}.${c.criterionId}`));
+    const claimed = rows.every(
+      (c) => tierOf(c.claim?.contractRef, `${c.checkId}.${c.criterionId}`) === "must_have"
+    );
+    return claimed && model.terms.checks.every(
+      (check) => check.criteria.every(
+        (criterion2) => seen.has(`${check.id}.${criterion2.id}`) || tierOf(void 0, `${check.id}.${criterion2.id}`) === "must_have"
+      )
+    );
+  }
   function criterionTier(c, gating2) {
     return gating2?.tierOf(c.claim?.contractRef, `${c.checkId}.${c.criterionId}`);
   }
@@ -34899,6 +34952,10 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   }
   function conversationStatus(given, gating2) {
     const conversation = counted(given, gating2);
+    if (conversation !== given && conversation.criteria.every((c) => notApplying(c.verdict)) && given.criteria.some(
+      (c) => criterionTier(c, gating2) === "informational" && c.verdict !== "not_applicable" && c.verdict !== "out_of_scope" && c.verdict !== "no_claim"
+    ))
+      return "none-counted";
     if (conversation !== given && conversation.criteria.length === 0)
       return "nothing-applied";
     if (conversation.verdict === "met") return "resolved";
@@ -34918,6 +34975,8 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       return { word: w.t("lines.status.unverified", {}, when2), tone: "ne" };
     if (status3 === "nothing-applied")
       return { word: w.t("lines.status.nothing-applied", {}, when2), tone: "na" };
+    if (status3 === "none-counted")
+      return { word: w.t("lines.status.none-counted", {}, when2), tone: "na" };
     const judged = counted(conversation, gating2).criteria.filter(
       (c) => c.verdict === "not_evaluable" || c.verdict === "no_claim"
     ).map(
@@ -35034,6 +35093,8 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         )}${naText}` : w.t("lines.sentence.undecided.none", {}, when2);
       case "nothing-applied":
         return w.t("lines.sentence.nothing-applied", {}, when2);
+      case "none-counted":
+        return w.t("lines.sentence.none-counted", {}, when2);
     }
   }
   function renderConversation(conversation, model, runInfo, w) {
@@ -35075,11 +35136,13 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           "lines.why.undecided",
           { names: names(model, undecided, w) },
           convWhen
-        ) : status3 === "nothing-applied" ? w.t("lines.why.nothing-applied", {}, convWhen) : outOfScope.length === 0 ? w.t("lines.why.resolved", {}, convWhen) : w.p(
+        ) : status3 === "nothing-applied" ? w.t("lines.why.nothing-applied", {}, convWhen) : status3 === "none-counted" ? w.t("lines.why.none-counted", {}, convWhen) : outOfScope.length === 0 ? w.t("lines.why.resolved", {}, convWhen) : w.p(
           "lines.why.resolved-out-of-scope",
           inAnswer.criteria.length - outOfScope.length,
           {
-            n: fmtCount(inAnswer.criteria.length - outOfScope.length),
+            n: fmtCount(
+              inAnswer.criteria.length - outOfScope.length
+            ),
             oos: fmtCount(outOfScope.length)
           },
           convWhen
@@ -35138,7 +35201,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       nameCell.append(el13("b", "", label.label));
       const rowBadge = editedBadge(model, ref, w);
       if (rowBadge !== void 0) nameCell.append(rowBadge);
-      const tier = criterionTier(criterion2, model.gating);
+      const tier = model.singleTier ? void 0 : criterionTier(criterion2, model.gating);
       if (tier !== void 0) {
         tr.dataset.requirementTier = tier;
         nameCell.append(tierChip(tier, w));
@@ -35965,7 +36028,8 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           tile2("missed", true),
           tile2("unverified", false),
           tile2("undecided", false),
-          tile2("nothing-applied", false)
+          tile2("nothing-applied", false),
+          tile2("none-counted", false)
         ],
         "conversations",
         model.totalCount
@@ -35994,6 +36058,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     const missed = byStatus("missed");
     const unverified = byStatus("unverified");
     const undecided = [...byStatus("undecided"), ...byStatus("nothing-applied")];
+    const noneCounted = byStatus("none-counted");
     const sc = (kinds, n) => modelDerived(
       w,
       `convstatus:${kinds}`,
@@ -36046,6 +36111,12 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           n: sc("nothing-applied", nothingApplied.length)
         })
       );
+    if (noneCounted.length > 0)
+      headlineParts.push(
+        w.t("lines.headline.none-counted", {
+          n: sc("none-counted", noneCounted.length)
+        })
+      );
     headline.textContent = model.totalCount === 0 ? "" : headlineParts.join(" ");
     headline.hidden = model.totalCount === 0;
     const lines = [
@@ -36075,6 +36146,15 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           undecided
         )
       );
+    if (noneCounted.length > 0)
+      lines.push(
+        line(
+          "none-counted",
+          noneCounted.length,
+          share(noneCounted.length, "none-counted"),
+          noneCounted
+        )
+      );
     if (model.heldCount > 0)
       lines.push(
         line(
@@ -36091,7 +36171,13 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           modelText(w, model, "addedCount", fmtCount(model.addedCount), "number")
         )
       );
-    const tiledKeys = /* @__PURE__ */ new Set(["resolved", "missed", "unverified", "undecided"]);
+    const tiledKeys = /* @__PURE__ */ new Set([
+      "resolved",
+      "missed",
+      "unverified",
+      "undecided",
+      "none-counted"
+    ]);
     const counted2 = (key) => !tiled || !tiledKeys.has(key);
     const columns = lines.some((l) => counted2(l.key)) ? 2 : 1;
     if (columns === 2)
@@ -36226,7 +36312,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     host.append(section);
   }
   function renderRules(host, model, runInfo, result2, w) {
-    const tierOf = model.gating?.tierOf;
+    const tierOf = model.singleTier ? void 0 : model.gating?.tierOf;
     const section = el13("section", "sec");
     section.dataset.section = "rules";
     section.append(el13("h2", "", w.t("lines.rules.h")));
@@ -36853,8 +36939,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   function subjectConversations(model, w) {
     return model.conversations.map((c) => {
       const status3 = conversationStatus(c, model.gating);
-      const keptOut = status3 === "nothing-applied" && model.gating?.counted.has(c) === true;
-      const outcome = keptOut ? { word: w.t("lines.subject.outcome.none-counted"), tone: "na" } : statusWord(status3, c, w, model.gating);
+      const outcome = statusWord(status3, c, w, model.gating);
       const time2 = /T(\d{2}:\d{2})/u.exec(c.dated.stated ?? "")?.[1];
       const turns = c.transcript.state === "verified" || c.transcript.state === "cited" ? c.transcript.turns : void 0;
       return {
@@ -36862,7 +36947,6 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         date: c.day,
         ...time2 === void 0 ? {} : { time: time2 },
         status: status3,
-        ...keptOut ? { keptOut: true } : {},
         outcome,
         terms: c.criteria.map((cr) => ({
           ref: `${cr.checkId}.${cr.criterionId}`,
@@ -36927,7 +37011,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     note(
       "resolved",
       w.t(
-        model.gating === void 0 ? "lines.fn.resolved" : "lines.fn.resolved.tiered"
+        model.gating === void 0 || model.singleTier ? "lines.fn.resolved" : "lines.fn.resolved.tiered"
       )
     );
     note("readonly", w.t("lines.fn.readonly"));
@@ -37001,7 +37085,11 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   async function drawLines(levels, result2, options, bundle, verified, w, tierOf, trust, coreCalendar = false, coreDating, coreWeek = false, views) {
     installScrollCues(levels.L0.ownerDocument);
     const built = outcomeModelOf(result2, options);
-    const model = tierOf === void 0 ? built : { ...built, gating: gating(built.conversations, tierOf) };
+    const model = tierOf === void 0 ? built : {
+      ...built,
+      gating: gating(built.conversations, tierOf),
+      ...everyRuleMustHave(built, tierOf) ? { singleTier: true } : {}
+    };
     registerModel(model);
     const runInfo = await verifyJudgePin(model.runInfo);
     const claims = model.conversations.flatMap(
@@ -37229,14 +37317,17 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     });
   }
   function sessionStatus(session, tierOf) {
+    const isInformational = (t) => tierOf !== void 0 && tierOf(t.claim?.contractRef, t.criterionId) === "informational";
+    const applying = (t) => t.verdict !== "not_applicable" && t.verdict !== "out_of_scope" && t.verdict !== "not_yet_in_force";
     const applied = session.tests.filter(
-      (t) => (tierOf === void 0 || tierOf(t.claim?.contractRef, t.criterionId) !== "informational") && t.verdict !== "not_applicable" && t.verdict !== "out_of_scope" && t.verdict !== "not_yet_in_force"
+      (t) => !isInformational(t) && applying(t)
     );
     if (applied.some((t) => t.verdict === "not_met")) return "missed";
     if (applied.some((t) => t.verdict === "failed" || t.verdict === "unsupported"))
       return "unverified";
     if (applied.some((t) => t.verdict === "not_evaluable")) return "undecided";
-    return applied.length === 0 ? "nothing-applied" : "met";
+    if (applied.length > 0) return "met";
+    return session.tests.some((t) => isInformational(t) && applying(t)) ? "none-counted" : "nothing-applied";
   }
   function headlineSentence(model, w, tierOf) {
     if (model.totalSessions === 0) return "";
@@ -37258,7 +37349,8 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     for (const [status3, key] of [
       ["unverified", "groups.headline.unverified"],
       ["undecided", "groups.headline.undecided"],
-      ["nothing-applied", "groups.headline.nothing-applied"]
+      ["nothing-applied", "groups.headline.nothing-applied"],
+      ["none-counted", "groups.headline.none-counted"]
     ])
       if (by(status3) > 0) parts2.push(w.t(key, { n: byText(status3) }));
     return parts2.join(" ");
@@ -40050,7 +40142,8 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
   var FRAMES = { lines: LINES_FRAME, groups: GROUPS_FRAME, generic: GENERIC_FRAME };
   function tierReader(result2, contract) {
     if (contract === void 0) return void 0;
-    const single = citesOneContract(result2) ? result2.claims[0]?.contractRef : void 0;
+    const business = result2.claims.filter((c) => c.type !== "calibration");
+    const single = business.length > 0 && business.every((c) => c.contractRef === contract.ref) ? contract.ref : void 0;
     return (contractRef, requirementRef) => rowTier(contract, contractRef ?? single ?? "", requirementRef);
   }
   var fmtCount2 = (n) => n.toLocaleString("en-US");
@@ -40173,7 +40266,8 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       const note = document.createElement("p");
       note.className = "tier-note";
       note.dataset.mustHaveTotals = String(totals.evaluations);
-      note.textContent = w.t(`${input.grouping}.rtier.totals`, {
+      const single = input.grouping === "lines" && everyRuleMustHave(outcomeModelOf(result2, input.options), tierOf);
+      note.textContent = single ? w.t("lines.rtier.every-must-have") : w.t(`${input.grouping}.rtier.totals`, {
         contract: contract.ref,
         digest: contract.sha256,
         met: fmtCount2(totals.met),
@@ -44782,7 +44876,13 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     const model = outcomeModelOf(result2, { percentages: false });
     return datingStatement(model.dating, model.totalCount, words);
   }
-  async function drawCharts(context, result2, charts, digests, words, caseSet, caseDays) {
+  function informationalClaims(result2, contract) {
+    const tierOf = result2 === void 0 ? void 0 : tierReader(result2, contract);
+    return result2 !== void 0 && tierOf !== void 0 && result2.claims.some(
+      (c) => tierOf(c.contractRef, c.requirementRef) === "informational"
+    );
+  }
+  async function drawCharts(context, result2, charts, digests, words, caseSet, caseDays, informational = false) {
     const found = result2 === void 0 ? void 0 : caseSetDaysOf(result2, caseDays);
     const dated = found === void 0 ? void 0 : caseDatingNote(result2, caseDays, words);
     const awaiting = result2 !== void 0 && regradesAwaiting(context, result2);
@@ -44808,7 +44908,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           i,
           digests[i].sha256,
           words,
-          cases
+          cases,
+          informational
         ) : renderChart(checkChart(spec, dataset), i, digests[i].sha256, words);
       } catch (err) {
         if (!(err instanceof ChartRefusal)) throw err;
@@ -45535,7 +45636,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           chartDigests,
           words,
           caseSet,
-          readCaseDays(options.caseDays)
+          readCaseDays(options.caseDays),
+          grouping === "lines" && informationalClaims(result2, contract.checked)
         );
     } else
       for (const digest2 of chartDigests)
