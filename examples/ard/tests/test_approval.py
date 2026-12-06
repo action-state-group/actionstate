@@ -279,8 +279,11 @@ def test_after_a_payment_dialog_times_out_maya_is_told_so_and_asked_nothing():
                          stdin=subprocess.DEVNULL, timeout=60)
     assert run.returncode == 0, run.stderr
     doc = " ".join(run.stdout.split())
-    assert ('say "The approval timed out, so nothing was paid. Say if you want to order from <the seller> again, or choose the other seller.", no '
-            "question; if she asks for it, call ard_pay again: its dialog asks her.") in doc
+    # #926: the other seller only when its assessment said GO, as the dialog's own "Nothing was paid" sentence does
+    assert ('say "The approval timed out, so nothing was paid. Say if you want to order from <the seller> again." and, only when '
+            "the most recent ard_assess line for the other seller said GO, end it \"again, or choose the other seller.\" instead "
+            "(a seller that was not GO cannot be picked), no question; if she asks for the same seller again, call ard_pay "
+            "again: its dialog asks her; if she chooses the other seller, call ard_pick for it first.") in doc
     assert "Want me to order again" not in doc
 
 
@@ -468,7 +471,8 @@ def _typed_pay_setup(monkeypatch, hold):
     held = limits.Held(reasons=["no earlier payment to this merchant from this profile"], limits={})
     s = types.SimpleNamespace(maya=None, home=None, keys={"alder": "k"}, adjudicator=types.SimpleNamespace(named=dict), rail=None,
                               ask="", picked={"alder": ""}, pay_lock=threading.Lock(), log=[],
-                              assessed={"alder": types.SimpleNamespace(price_msat=2000)})
+                              assessed={"alder": types.SimpleNamespace(price_msat=2000),
+                                        "kestrel": types.SimpleNamespace(price_msat=1000, verdict="GO")})
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(ds, "_real", lambda: False)
     monkeypatch.setattr(ds, "gate_off", lambda: False)
@@ -834,11 +838,11 @@ def test_a_held_order_s_reasons_do_not_run_together_in_one_paragraph():
     # twin-01 on #433: Goose shows the form's message as one paragraph, so a line with no closing punctuation ends
     # with a full stop; the words are those sealed (dialog_text of title and text)
     text = ("200 badges from Kestrel Print for 1,000 msat. Nothing has been paid yet.\nNo earlier payment to this "
-            "merchant from this profile\nThe payment is not refundable\nYour answer is saved on the receipt.")
+            "merchant from this profile\nThe payment is not refundable\nYour answer is saved in your own records of this deal.")
     msg = ds.dialog_message("The Everyday Rules held this order for your OK", text)
     assert msg == ("The Everyday Rules held this order for your OK. 200 badges from Kestrel Print for 1,000 msat. "
                    "Nothing has been paid yet. No earlier payment to this merchant from this profile. The payment is "
-                   "not refundable. Your answer is saved on the receipt.")
+                   "not refundable. Your answer is saved in your own records of this deal.")
     sealed = ds.dialog_text("The Everyday Rules held this order for your OK\n" + text)
     assert [w.rstrip(".") for w in msg.split()] == [w.rstrip(".") for w in sealed.split()]
 

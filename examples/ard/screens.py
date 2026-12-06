@@ -479,8 +479,8 @@ def open_disputes_line(name: str, card: dict) -> str:
     if not counted or not card["disputes"]["received"]["by_outcome"].get("open", 0):
         return ""
     return (f"{name}'s card says: {counted} This pack records open disputes but does not hold for them, since anyone can "
-            "open one. A dispute decided against the seller would lower its limit, and a ruling against it that you hold "
-            "would block buying from it for 180 days.")
+            "open one. A dispute decided against them would lower their limit, and a ruling against them that you hold "
+            "would block buying from them for 180 days.")
 
 
 def decision_line(a: Assessment, ev: Evidence, ceiling_msat_for_tier: int | None = None) -> str:
@@ -547,7 +547,9 @@ def dispute_stated(seller: str, shipped: str | None) -> str:
 #: The foot of the held-order question, whichever layout (#270 items 2 and 3). It names no place to change the rules:
 #: the demo has none (Steven's feedback of 2026-11-25; Sherlock2 on #321, option a); the limit is the one the person
 #: confirmed in chat (ard_set_limit, #361).
-HELD_FOOT = "Your answer is saved on the receipt."
+#: It says where the answer is kept, not that the receipt page shows it: the page, drawn by capsule-viewer, shows no
+#: approval (evidencebook-skills#927; Sherlock2's ruling, option A).
+HELD_FOOT = "Your answer is saved in your own records of this deal."
 HELD_TITLE = "The Everyday Rules held this order for your OK"  # Sherlock2 on #237
 
 
@@ -588,8 +590,8 @@ def reason_lines(reasons: list[str]) -> list[str]:
 def rules_approved(reasons: list[str], over_limit: bool = True) -> str:
     """What the screen says after the person approves a held order."""
     what = "this order over your limit" if over_limit else "this held order"
-    return (f"You approved {what} (" + "; ".join(reasons) + "). Paying now. Your approval goes "
-            "into this deal's records and will show on its receipt.")  # Sherlock2 on #265: not recorded until paid
+    return (f"You approved {what} (" + "; ".join(reasons) + "). Paying now. Your approval "
+            "is saved in your own records of this deal.")  # sealed with her answer, before anything is sent or paid (buyer.open_and_pay)
 
 
 def rules_held(reasons: list[str]) -> str:

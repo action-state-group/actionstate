@@ -36,15 +36,17 @@ import wording  # noqa: E402
 
 #: Both sellers' first message, one text for both (#827): their owners are told the same facts about the same kind of
 #: state. It names the one tool whose output holds both times (the publish line in its log, the card's as-of time), so
-#: the first reply's first sentence gives both, and its second the card's counts (Sherlock2 on PR 831). A reply about the card says the time it is as of, so a card cut before a
+#: the first reply's first sentence gives both, and the card's counts follow (Sherlock2 on PR 831). A reply about the card says the time it is as of, so a card cut before a
 #: dispute its window's lines show is never read as current (#826), and before any count it says a tool's line that the
-#: card does not count a ruling yet (#474, #727); a count it cannot fit stays in the tool's lines.
+#: card does not count a ruling yet (#474, #727). The counts are the card's words, said whole and outside the sentence and
+#: word limits, since agents shortened them to fit and dropped the sample-deal clause and the dispute counts (#925).
 SELLER_PROMPT = ("Call ard_seller_activity to show me what has happened, and my History card. The first sentence of your first "
                  "reply says when your shop published its offer and the time your History card is as of, each as the tools' "
-                 "lines give it, and its second sentence gives the card's counts, or that the card does not show them. When a tool's line gives my History card with the time it is as of, your reply says that time, "
-                 "and when a tool's line says the card does not count a ruling yet, it says that before any count; "
-                 "a count that does not fit in your two sentences stays in the tool's lines. In every reply of this session, never type any of "
-                 "the tools' lines yourself, not in a code block and not quoted: write at most two plain sentences in the whole reply (never three), each of at most 25 words, no list, no bold "
+                 "lines give it, and the card's counts come next, or that the card does not show them. " + wording.CARD_COUNTS_WORDS
+                 + " When a tool's line gives my History card with the time it is as of, your reply says that time, "
+                 "and when a tool's line says the card does not count a ruling yet, it says that before any count. "
+                 "In every reply of this session, never type any of "
+                 "the tools' lines yourself, not in a code block and not quoted (the card's counts are the one exception): write at most two plain sentences of your own in the whole reply (never three), each of at most 25 words, no list, no bold "
                  "and no heading, never say what kind of run this is, and no comment on a tool's line (not that it looks "
                  "wrong, odd or unclear): say only what the tools showed. " + wording.REPEAT_TOOL_WORDS + " If you are asked whether money moved or how a "
                  "deal came about (sample history or made in this run), answer only with the tool's own line.")

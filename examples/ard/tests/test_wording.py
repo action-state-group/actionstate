@@ -100,6 +100,19 @@ def test_the_hosted_lines_are_the_modules():
     assert screens.HOSTED_CARD_NOTE_OWN.endswith(wording.HOSTED_NOT_FINAL_NOTE)
 
 
+@pytest.mark.parametrize("name", ["SKILL.md", "AGENTS.md"])
+def test_the_seller_skill_carries_the_shared_card_counts_instruction(name):
+    # #925: the skill's own two-sentence limit never applies to the card's counts, and the skill says them as the card does
+    text = _squash((ROOT / "skills" / "sell-with-evidence" / name).read_text())
+    assert _squash(wording.CARD_COUNTS_WORDS) in text
+    assert "The card's counts are not a sentence of yours" in text
+
+
+def test_the_card_counts_instruction_names_no_count_word_the_repeat_rule_forbids():
+    # REPEAT_TOOL_WORDS tells an agent never to call a count "open": this one must not bring the word back
+    assert "open" not in wording.CARD_COUNTS_WORDS.lower().split()
+
+
 @pytest.mark.parametrize("skill", SKILL_DIRS)
 @pytest.mark.parametrize("name", ["SKILL.md", "AGENTS.md"])
 def test_each_skill_carries_the_shared_repeat_instruction_and_no_phrase_of_its_own(skill, name):

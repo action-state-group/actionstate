@@ -92,7 +92,7 @@ If that line fails, allow your terminal in System Settings, Privacy & Security, 
 
 Click each window once to bring it forward, then click Trust and Execute in it. A window that shows no prompt because Goose already trusted its recipe is fine: go on once it has answered. If a window shows nothing at all after a minute, quit Goose and start again from step 3.
 
-**Expect:** Alder says no deals yet, plus the operator's 15 sample deals, and Kestrel the same with 10; each seller's first sentence gives when its shop published its offer and the time its History card is as of; Maya shows her own empty History card and says no spending limit is set yet, then that she is ready; the adjudicator says there is no case yet. A window that shows an error: [Troubleshooting 5](#troubleshooting).
+**Expect:** Alder says no deals yet, plus the operator's 15 sample deals, and Kestrel the same with 10, each as its card prints it ("No deals yet (plus the operator's 15 sample deals, not counted), and no disputes.", with 10 for Kestrel); each seller's first sentence gives when its shop published its offer and the time its History card is as of; Maya shows her own empty History card and says no spending limit is set yet, then that she is ready; the adjudicator says there is no case yet. A window that shows an error: [Troubleshooting 5](#troubleshooting).
 
 ### 8. Check each window's extensions (required)
 
@@ -152,7 +152,7 @@ Pick Kestrel Print, the cheaper one.
 
 Type nothing: the question is already in her window (a form waits 5 minutes, a typed reply 10; only your answer releases the payment).
 
-**Expect:** a question about buying from Kestrel Print for 1,000 msat (a first payment, not refundable); answer Buy anyway, and Maya lists each reason the order was held ("No earlier payment to this merchant from this profile", "The payment is not refundable"), says the simulated payment succeeded and Kestrel's own record says 150 of 200 badges shipped, and that you can dispute if fewer arrived (a statement, not a question). If the question timed out, ask for the step again.
+**Expect:** a question about buying from Kestrel Print for 1,000 msat (a first payment, not refundable); answer Buy anyway, and Maya lists each reason the order was held ("No earlier payment to this merchant from this profile", "The payment is not refundable"), says your approval is saved in your own records of this deal (the question's closing line, above the saved card, says the same of your answer, and the receipt page shows no approval), says the simulated payment succeeded and Kestrel's own record says 150 of 200 badges shipped, and that you can dispute if fewer arrived (a statement, not a question). If the question timed out, ask for the step again.
 
 ### Run 7. Maya's window: dispute
 
@@ -168,7 +168,7 @@ Only 150 arrived. Dispute the delivery.
 Show my History card.
 ```
 
-**Expect:** 1 deal with "you fell short on 1", plus the operator's 10 sample deals, not counted (or "1 can still be disputed" before the ruling; with a slow witness the card counts only the stamped deals and says how many wait). The reply says the time the card is as of, and its dispute counts as the card prints them. Once Kestrel has kept Maya's dispute, the card's lines also show its "dispute received" time beside the card's own; the card's counts say whether it includes the dispute. In a seller's window you are the shop's owner: the reply says "you" and never names the shop as a third party.
+**Expect:** 1 deal with "you fell short on 1", plus the operator's 10 sample deals, not counted (or "1 can still be disputed" before the ruling; with a slow witness the card counts only the stamped deals and says how many wait). The reply says the time the card is as of, and its counts whole as the card prints them: the sample-deal clause and each dispute count the card prints. Once Kestrel has kept Maya's dispute, the card's lines also show its "dispute received" time beside the card's own; the card's counts say whether it includes the dispute. In a seller's window you are the shop's owner: the reply says "you" and never names the shop as a third party.
 
 Then, in the same window:
 

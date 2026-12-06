@@ -402,10 +402,11 @@ def test_a_scripted_payment_reads_the_confirmed_limit_too(monkeypatch):
     assert pinned == [limits.Limits(750, 750)]
 
 
-def _held_pay(monkeypatch, how, hold=True, approved=False):
+def _held_pay(monkeypatch, how, hold=True, approved=False, other="GO"):
     """ard_pay on an order the Everyday Rules hold, its question answered ``how``: the over-limit run of the RUNBOOK's
     spending-limit section (three reasons), as Steven's hand run of 2026-11-26 reached it. With ``hold=False``, the same
-    order's plain payment question, no rule holding it. ``ds.session().asked`` lists every dialog opened."""
+    order's plain payment question, no rule holding it. ``ds.session().asked`` lists every dialog opened. ``other``: the other seller's assessed verdict, or None when it was
+    not assessed (#926)."""
     import threading
     import types
 
@@ -417,7 +418,8 @@ def _held_pay(monkeypatch, how, hold=True, approved=False):
                                 "the payment is not refundable"], limits={"weekly": (2000, 3000)})
     s = types.SimpleNamespace(maya=None, home=None, keys={"alder": "k"}, adjudicator=types.SimpleNamespace(named=dict),
                               rail=None, ask="", picked={"alder": ""}, pay_lock=threading.Lock(), log=[],
-                              assessed={"alder": types.SimpleNamespace(price_msat=2000)}, asked=[])
+                              assessed={"alder": types.SimpleNamespace(price_msat=2000), **({"kestrel": types.SimpleNamespace(
+                                  price_msat=1000, verdict=other)} if other else {})}, asked=[])
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(ds, "_session", None)
     monkeypatch.setattr(ds, "_real", lambda: False)
@@ -661,3 +663,88 @@ def test_a_second_limit_that_cannot_be_saved_still_says_what_stands(monkeypatch)
     assert out.startswith("REFUSED: your answer for the 7-day limit could not be saved, so it was not set. Your spending "
                           "limit: 2,000 msat for any one order.")
     assert limits.sealed(rin) == limits.Limits(per_order=2000)  # the first yes stands, and the line says so
+
+
+@pytest.mark.parametrize("hold", [True, False])
+@pytest.mark.parametrize("how", ["NO", "NO_ANSWER"])
+@pytest.mark.parametrize("other,offered", [("GO", True), ("NO", False), ("LIMIT", False), (None, False)])
+def test_the_other_seller_is_offered_after_a_declined_payment_only_when_it_is_a_go(monkeypatch, other, offered, how, hold):
+    """#926: after Don't buy, Cancel or no answer Maya offered the other seller even when its assessment was NO, a seller
+    ard_pick refuses (only GO proceeds; an unassessed seller cannot be picked). Sherlock2's wording: GO keeps the
+    sentence; NO, LIMIT or no assessment gives the plain one, naming no other seller."""
+    import desktop_server as ds
+
+    out, _ = _held_pay(monkeypatch, getattr(ds, how), hold=hold, other=other)
+    again = "Say if you want to order from Alder Print Co. again"
+    assert (f'{again}, or choose the other seller."' in out) == offered
+    assert (f'{again}."' in out) == (not offered)
+    assert "other seller" not in out.replace(", or choose the other seller", "") or offered
+    assert ("Nothing was paid. Say if" in out) == (not hold)
+
+
+def test_the_timeout_text_offers_the_other_seller_only_after_a_go_assessment():
+    import desktop_server as ds
+
+    pay = " ".join(ds._PAY.split())
+    assert ('say "The approval timed out, so nothing was paid. Say if you want to order from <the seller> again." and, only '
+            'when the most recent ard_assess line for the other seller said GO, end it "again, or choose the other seller." '
+            'instead') in pay
+    # both ways out of the payment (the client's timeout, and the order's refusal): the same seller again is ard_pay, the
+    # other seller is ard_pick first, since ard_pay refuses a seller with no pick
+    assert pay.count("if she chooses the other seller, call ard_pick for it first") == 2
+    assert "if she asks for the order, call ard_pay again" not in pay
+
+
+class _Stop(Exception):
+    """Raised by the stubbed send, so a test ends the payment right after the approval was sealed."""
+
+
+def _hold_answered(monkeypatch, how):
+    """buyer.open_and_pay on an order the rules hold, the question answered ``how`` ("yes", "no" or None for no answer):
+    the question it asks and the approval records it seals in the buyer's own book (#927)."""
+    import types
+
+    import buyer
+    book, asked = Book(), []
+    monkeypatch.setattr(buyer.limits, "sealed", lambda maya: limits.Limits(None, 1000))
+    monkeypatch.setattr(buyer.limits, "pin", lambda *a: None)
+    monkeypatch.setattr(buyer.limits, "unpin", lambda *a: None)
+    monkeypatch.setattr(buyer, "draft_deal", lambda *a, **k: buyer.Deal("deal-0123456789abcdef", "alder", "k", 2000, "o", "x", "rin"))
+    monkeypatch.setattr(buyer, "cancel_draft", lambda *a, **k: None)
+    monkeypatch.setattr(buyer.feeds, "payment", lambda *a, **k: None)
+    monkeypatch.setattr(buyer, "send_deal", lambda *a, **k: (_ for _ in ()).throw(_Stop()))
+    ask_finding = {"id": "r05-spending-limits#7d", "check": "caps/5.1.0", "verdict": "fail", "disposition": "ask",
+                   "limit": 1000, "value": 2000, "words": "over your 1,000 msat 7-day limit: 2,000 msat in 7 days with this order"}
+    monkeypatch.setattr(buyer, "check_payment", lambda *a: {
+        "check_id": "c", "verdict": "pause", "proceed": False, "card": "the card",
+        "rules": {"status": "evaluated", "verdict": "escalate", "findings": [ask_finding]}})
+    rail = types.SimpleNamespace(SEALED="x", checked_invoice=lambda msat: types.SimpleNamespace(payment_hash="h"))
+
+    def ask(q):
+        asked.append(q)
+        return how
+    try:
+        buyer.open_and_pay(None, book, "alder", "k", types.SimpleNamespace(price_msat=2000), {}, rail, "Pay?", ask, print,
+                           simulated=True, said=lambda w: w)
+    except _Stop:
+        pass
+    return asked[0], book.notes("approval")
+
+
+def test_a_held_orders_question_says_where_the_answer_is_kept_and_only_an_answer_is_kept(monkeypatch):
+    """#927: the question said "Your answer is saved on the receipt." and Maya "will show on its receipt", but the receipt
+    page shows no approval. The answer is sealed in her own records of the deal (Sherlock2's option A); with no answer
+    nothing is sealed."""
+    foot = "Your answer is saved in your own records of this deal."
+    for how, choice, answer_word in (("yes", "proceed", "Buy anyway"), ("no", "hold", "Don't buy")):
+        q, approvals = _hold_answered(monkeypatch, how)
+        assert q.text.split("\n\nSaved with your answer:")[0].endswith(foot) and "receipt" not in q.text
+        assert [a["statement"]["choice"] for a in approvals] == [choice]
+        said = approvals[0]["statement"]["said"]
+        assert foot in said and said.endswith(f"Answer: {answer_word}")  # the words sealed are the words she saw
+    q, approvals = _hold_answered(monkeypatch, None)
+    assert approvals == [] and "receipt" not in q.text  # no answer: no record, so no word says one is kept after it
+    # after Buy anyway Maya says it too, and promises nothing of the page
+    said = screens.rules_approved(["no earlier payment to this merchant from this profile"], over_limit=False)
+    assert said == ("You approved this held order (no earlier payment to this merchant from this profile). Paying now. "
+                    "Your approval is saved in your own records of this deal.") and "receipt" not in said

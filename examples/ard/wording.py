@@ -33,8 +33,8 @@ DISPUTE_DAYS = 7
 
 #: Where a card's count leaves out the operator's sample deals (#814, #816): inside the real deals' count sentence, in
 #: the received card page's words ("Plus {n} sample deals, listed below and not counted", less "listed below", which a
-#: chat line has no list for), with who made them, so a reply that repeats the count sentence says both. Short, so the
-#: longest own count with it stays inside a seller reply's 25-word sentence (goose/open-windows.py).
+#: chat line has no list for), with who made them, so a reply that repeats the count sentence says both. A seller's
+#: reply says the card's counts whole, outside its sentence and word limits (:data:`CARD_COUNTS_WORDS`, #925).
 def sample_deals_not_counted(n: int) -> str:
     return f"(plus the operator's {n} sample deal{'' if n == 1 else 's'}, not counted)"
 
@@ -138,7 +138,17 @@ HOSTED_CARD_NOTE_OWN = ("The other deals counted are guests' deals with this dem
 #: both skills (``skills/*/SKILL.md`` and ``AGENTS.md``, pinned verbatim by ``tests/test_wording.py``): a skill is plain
 #: text and cannot import this module. It names no count phrase, so a ruling changes the tools and this file only.
 REPEAT_TOOL_WORDS = ("Say every count a tool gives in the tool's own words, exactly as printed: never reword, shorten or "
-                     "paraphrase it, and never swap one of its words for another (above all, never call a count \"open\").")
+                     "paraphrase it, and never swap one of its words for another (above all, never call a count \"open\" in place of the card's own word; "
+                     "a word the card prints, such as \"still open\" in a dispute count, is said as printed).")
+
+#: A seller's owner asks for the card, and the card's counts are the one thing its agent says that is not its own
+#: sentence: the agents shortened them to fit the sentence and word limits and dropped the sample-deal clause and the
+#: dispute counts (evidencebook-skills#925; the 2026-12-05 hand run, RUNBOOK step 7 and Runs 8 and 12). It names no
+#: count's word, so it never tells an agent to call one "open" (REPEAT_TOOL_WORDS).
+CARD_COUNTS_WORDS = ("When you say a History card's counts, say them whole, exactly as the card prints them: its deal count with "
+                     "the plus-sample-deals clause, and every dispute count it prints. They are the card's words, not "
+                     "sentences of yours, so they are outside the limit on your sentences and on their words; add no count "
+                     "the card does not print.")
 
 #: Phrasings the rulings retired. ``tests/test_wording.py`` scans every prompt, skill, recipe, doc and source under
 #: ``demo/ard`` and ``skills`` and fails on a match. Each is (label, regex).

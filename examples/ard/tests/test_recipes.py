@@ -128,11 +128,11 @@ def test_the_reply_rule_is_in_the_first_message_of_every_agent_but_maya():
     for role in ("alder", "kestrel", "adjudicator"):
         assert "tools' lines" in _recipe(ow.link(role, "fake"))["prompt"], role
     for role in ("alder", "kestrel"):
-        assert "not in a code block and not quoted" in _recipe(ow.link(role, "fake"))["prompt"]
+        assert "not in a code block and not quoted (the card's counts are the one exception)" in _recipe(ow.link(role, "fake"))["prompt"]
         assert "never type any of the tools' lines yourself" in _recipe(ow.link(role, "fake"))["prompt"]
         # #715 item 3 (the 2026-12-02 hand run): Kestrel's agent reworded its card as "still open to dispute"
         assert wording.REPEAT_TOOL_WORDS in _recipe(ow.link(role, "fake"))["prompt"]
-        assert "at most two plain sentences in the whole reply (never three), each of at most 25 words, no list, no bold and no heading" in _recipe(ow.link(role, "fake"))["prompt"]
+        assert "at most two plain sentences of your own in the whole reply (never three), each of at most 25 words, no list, no bold and no heading" in _recipe(ow.link(role, "fake"))["prompt"]
         # #466: no word for the kind of run (the first message may not say "demo" itself) and no comment on a tool's line, in every reply of the session
         assert "never say what kind of run this is, and no comment on a tool's line" in _recipe(ow.link(role, "fake"))["prompt"]
         # #665 (Sherlock2): the same session never answers a money or history question in its own words; #703: asked in
@@ -178,9 +178,9 @@ def test_the_reply_rule_is_in_the_first_message_of_every_agent_but_maya():
     assert "rules without a person" in facts and "on its own" not in facts
 
 
-def test_every_sentence_of_an_agent_reply_is_held_to_25_words():
+def test_every_sentence_of_an_agent_s_own_is_held_to_25_words():
     # #674 (hand run Job 6): two sentences kept, but Kestrel's Run 8 first sentence ran to about 60 words, which defeats
-    # the limit a person reads. 25 words is about a line and a half of a Goose window, so a reply is at most about 50.
+    # the limit a person reads. 25 words is about a line and a half of a Goose window, so a reply is at most about 50, the card's counts (said whole since #925) apart.
     for role in ("alder", "kestrel", "adjudicator"):
         assert "each of at most 25 words" in _recipe(ow.link(role, "fake"))["prompt"], role
 
@@ -201,11 +201,16 @@ def test_both_sellers_first_answers_are_asked_for_the_same_facts():
     assert prompts["alder"] == prompts["kestrel"] == ow.SELLER_PROMPT
     assert ow.SELLER_PROMPT.startswith("Call ard_seller_activity to show me what has happened, and my History card. ")
     assert ("The first sentence of your first reply says when your shop published its offer and the time your History card "
-            "is as of, each as the tools' lines give it, and its second sentence gives the card's counts, or that the card does "
-            "not show them.") in ow.SELLER_PROMPT
+            "is as of, each as the tools' lines give it, and the card's counts come next, or that the card does "
+            "not show them. ") in ow.SELLER_PROMPT
+    # #925 (the 2026-12-05 hand run): Kestrel's agent shortened the card to fit the sentence and word limits and dropped
+    # the sample-deal clause and, after the ruling, the dispute counts. Both sellers' generated recipes now say the counts
+    # whole, as the card prints them, outside those limits
+    for role in ("alder", "kestrel"):
+        assert wording.CARD_COUNTS_WORDS in prompts[role], role
     # Codex (plan review): a later card answer (Run 8) keeps the as-of time and the not-counted-yet line, before any count
     # and only where a tool's line gives that time (a page tool gives none: Codex, PR round 1)
     assert ("When a tool's line gives my History card with the time it is as of, your reply says that time, and when a "
-            "tool's line says the card does not count a ruling yet, it says that before any count; a count that "
-            "does not fit in your two sentences stays in the tool's lines.") in ow.SELLER_PROMPT
+            "tool's line says the card does not count a ruling yet, it says that before any count.") in ow.SELLER_PROMPT
+    assert "stays in the tool's lines" not in ow.SELLER_PROMPT
     assert ow.PARTIES["alder"]["prompt"] is ow.PARTIES["kestrel"]["prompt"]

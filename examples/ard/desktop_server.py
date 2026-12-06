@@ -1063,17 +1063,27 @@ HELD_NOT_YES = {NO: "You chose Don't buy", NO_ANSWER: "You didn't answer in time
                 NOT_SHOWN: "the question could not be shown"}
 
 
-def declined_next(name: str, reasons: list[str] | None = None) -> str:
+def usable_other(s, key: str) -> bool:
+    """Whether the seller other than ``key`` can be picked now: its last assessment is GO, the one verdict ard_pick lets
+    proceed (a LIMIT or NO stops there, and a seller with no assessment cannot be picked: screens.REOPENED), so Maya
+    is offered only a seller she can use (evidencebook-skills#926)."""
+    others = [k for k in SELLERS if k != key]
+    return any(k in s.assessed and s.assessed[k].verdict == "GO" for k in others)
+
+
+def declined_next(name: str, reasons: list[str] | None = None, other: bool = True) -> str:
     """The words for Maya after a payment dialog ended in Cancel, Don't buy or no answer: facts and her words only. What
     the agent does with them is ard_pay's description (#642: the agent repeats an instruction in a result). Never a question (the
     dialog of the next ard_pay call is the one confirmation: evidencebook-skills#584, Sherlock2's what answer (buzz event 6b761ae6a5b6498665a7d5d49a2ba49bea1f32e1d2a7080774bab258353f1e4e), which narrow
     Steven's "Want me to order again?" of #414 to an offer that still lets her order again or choose another seller);
-    never a higher limit. After a held order (``reasons``, the hold's own) the hold's own sentence already says nothing
-    was paid, so the statement starts at "Say if you want"; the agent first says each reason on its own line, in the
-    hold's own words with a capital (the dialog's reasons layout lists the same lines), and the skill asks the same
-    (evidencebook-skills#591: one statement alone left the reasons out)."""
+    never a higher limit. The other seller is offered only when ``other`` (:func:`usable_other`): a seller she cannot
+    pick is not a choice (#926, Sherlock2's wording). After a held order (``reasons``, the hold's own) the hold's own
+    sentence already says nothing was paid, so the statement starts at "Say if you want"; the agent first says each
+    reason on its own line, in the hold's own words with a capital (the dialog's reasons layout lists the same lines),
+    and the skill asks the same (evidencebook-skills#591: one statement alone left the reasons out)."""
     start = "" if reasons else "Nothing was paid. "
-    statement = (f'"{start}Say if you want to order from {name} again, or choose the other seller."')
+    choice = ", or choose the other seller" if other else ""
+    statement = f'"{start}Say if you want to order from {name} again{choice}."'
     said = (("The reasons the Everyday Rules gave, each on its own line:\n" + "\n".join(screens.reason_lines(reasons))
              + "\nThe closing sentence on its own line: ") if reasons else "The statement: ")
     return said + statement
@@ -1091,10 +1101,13 @@ _PAY = ("Step 6: pay the picked seller on the {rail}. A dialog appears in this w
         "record says it shipped. If this call instead ends in an error that the dialog timed out (an error that lists no reasons, unlike "
         "a held order's answer, which lists them and says what to tell the person), nothing was paid and "
         "nothing was sent: say \"The approval timed out, so nothing was paid. Say if you want to order from <the seller> "
-        "again, or choose the other seller.\", no question; if she asks for it, call ard_pay again: its dialog asks her. "
+        "again.\" and, only when the most recent ard_assess line for the other seller said GO, end it \"again, or choose "
+        "the other seller.\" instead (a seller that was not GO cannot be picked), no question; if she asks for the same "
+        "seller again, call ard_pay again: its dialog asks her; if she chooses the other seller, call ard_pick for it first. "
         "If it ends instead in an error saying the order was not placed or was held, nothing was paid: do not retry on your "
         "own. Tell Maya, with no question, first every reason the error lists, each on its own line, then its closing "
-        "sentence or statement word for word; if she asks for the order, call ard_pay again: its dialog asks her. Never "
+        "sentence or statement word for word; if she asks for the same seller again, call ard_pay again: its dialog asks "
+        "her; if she chooses the other seller, call ard_pick for it first. Never "
         "offer to change her spending limit: change it only when she asks for that in her own words. When the error says "
         "she did not answer in time or the question could not be shown, never say she declined it.")
 
@@ -1128,9 +1141,9 @@ def ard_pay(seller: str) -> None:
             how = answer.get("how", NOT_SHOWN)
             if held is not None:  # the hold's own sentence first, whole, for Maya to read (#412)
                 raise Said(screens.rules_held(held.reasons) + f" {not_yes(how, HELD_NOT_YES)}, so nothing was sent to {screens.stop(name)} "
-                           + declined_next(name, held.reasons))
+                           + declined_next(name, held.reasons, usable_other(s, key)))
             raise Said(f"{not_yes(how, NOT_YES)}, so the order was not placed: nothing was sent to the seller and nothing "
-                               "was paid. " + declined_next(name))
+                               "was paid. " + declined_next(name, other=usable_other(s, key)))
         if held is not None:
             print(screens.rules_approved(held.reasons, held.over_limit))
             # the skill asks for the reasons after an approval too, and without this line the agent left them out (#591)

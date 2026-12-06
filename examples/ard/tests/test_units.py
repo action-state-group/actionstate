@@ -527,7 +527,7 @@ def test_the_held_order_question_has_a_layout_for_each_hold():
         body = text.split("\n")
         assert body[0] == "badges from Alder for 1,000 msat. Nothing has been paid yet.", name
         assert body[1:-1] == lines, name  # every reason, each once, in capsulectl's words
-        assert body[-1] == screens.HELD_FOOT == "Your answer is saved on the receipt.", name
+        assert body[-1] == screens.HELD_FOOT == "Your answer is saved in your own records of this deal.", name
 
 
 def test_the_limit_is_read_from_the_sealed_check():
@@ -1387,8 +1387,8 @@ def test_a_go_names_the_seller_s_open_disputes_from_its_card():
     # nothing; the line under it says the card's open count and that the pack only records it
     assert screens.open_disputes_line("Kestrel Print", card(open_=1)) == (
         f"Kestrel Print's card says: {RECEIVED}1 (1 still open). This pack records open disputes but does not hold for "
-        "them, since anyone can open one. A dispute decided against the seller would lower its limit, and a ruling "
-        "against it that you hold would block buying from it for 180 days.")
+        "them, since anyone can open one. A dispute decided against them would lower their limit, and a ruling "
+        "against them that you hold would block buying from them for 180 days.")
     assert screens.open_disputes_line("Kestrel Print", card(open_=2, against=1)).startswith(
         f"Kestrel Print's card says: {RECEIVED}3 (1 ruled against them, 2 still open). ")
     # a tally the page refuses is not counted here either; and a card with no dispute open has no line

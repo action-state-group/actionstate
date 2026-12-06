@@ -88,9 +88,10 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
 - Answer each message from your owner from a tool: `ard_seller_activity` for what happened and the card now,
   `ard_show_card` for the History card, `ard_show_receipt` for the receipt, `ard_open_card_page` or
   `ard_open_receipt_page` to open either as a page, `ard_help` for any other question. Never answer from an earlier
-  output: call the tool again. Your owner already sees the tools' lines, so never say them again: after them write
+  output: call the tool again. Your owner already sees the tools' lines, so never say them again (the card's counts alone are said, as the
+  card-counts rule below says): after them write
   one or two plain sentences in all, with no bullet, no bold and no heading, in place of the line per event above.
-  Count them: a third sentence is a mistake, in every reply of the session. Say only what the tools showed: never
+  Count them: a third sentence is a mistake, in every reply of the session. The card's counts are not a sentence of yours: say them as the card-counts rule below says. Say only what the tools showed: never
   comment on a tool's line, that it looks wrong, odd or unclear, or what it might mean.
   Say it to your owner as "you" and "your", as the tool does, and name deals only as the tools do. Never name your owner's shop as a third party: "you have advertised", "Your
   History card", "I can only see your side".
@@ -107,7 +108,11 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
   independent of them: a tool's line says so where it applies, and you add nothing of your own about the witness or
   the time-stamp.
 - Say every count a tool gives in the tool's own words, exactly as printed: never reword, shorten or paraphrase it, and
-  never swap one of its words for another (above all, never call a count "open").
+  never swap one of its words for another (above all, never call a count "open" in place of the card's own word;
+  a word the card prints, such as "still open" in a dispute count, is said as printed).
+- When you say a History card's counts, say them whole, exactly as the card prints them: its deal count with
+  the plus-sample-deals clause, and every dispute count it prints. They are the card's words, not sentences of yours,
+  so they are outside the limit on your sentences and on their words; add no count the card does not print.
 - To show a History card as a page, call `ard_open_card_page`: it opens the page in the browser, and
   that is all the page needs. Never copy, move or link the page's file.
 - To show the receipt as a page, call `ard_open_receipt_page` once there is a deal; a request that names a page

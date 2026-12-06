@@ -118,14 +118,13 @@ def test_a_sellers_own_count_names_its_samples_and_who_made_them():
         "not counted). Disputes received from other parties, across all counted deals: 1 (1 ruled against you).")
 
 
-def test_a_sellers_longest_own_count_with_its_samples_fits_a_25_word_sentence():
-    """Codex round 2: the seller recipe allows sentences of at most 25 words and asks for counts in the tools' words, so
-    the count sentence with its samples must fit: deals made in this run, one held, one that can still be disputed."""
+def test_a_sellers_longest_own_count_is_said_whole_with_its_samples():
+    """Since #925 a seller's reply says the card's counts whole, outside its own sentences' 25-word limit, so the test
+    pins the text, not its length: deals made in this run, one held, one that can still be disputed."""
     c = card(of=12, held=11, dnh=0, undecided=1, against=0)
     first = screens.card_line(c, own=True, samples=(10, pages.real_counts(c, AS_OF, 10, T))).removesuffix(".")
     assert first == ("2 deals · you did not fall short on the 1 decided deal · 1 can still be disputed (plus the operator's "
                      "10 sample deals, not counted)")
-    assert len([w for w in first.split() if w != "·"]) <= 25, first
 
 
 @pytest.mark.parametrize("samples", [None, (0, None)])
