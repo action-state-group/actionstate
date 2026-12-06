@@ -90,7 +90,9 @@ def test_never_co_matchable_with_another_module(other):
 
 def test_every_fixture_is_valid_and_carries_its_case():
     cases = json.loads((DATA / "cases.json").read_text(encoding="utf-8"))
-    assert len(cases) == len(list(DATA.glob("*.bundle.json")))
+    # Every bundle is a case of cases.json but the one a real capsulectl deal store wrote (README.md, standard_history/5).
+    assert sorted(c["name"] for c in cases) == sorted(
+        p.name[: -len(".bundle.json")] for p in DATA.glob("*.bundle.json") if p.name != DEAL_STORE_V5)
     for case in cases:
         bundle = json.loads((DATA / f"{case['name']}.bundle.json").read_text(encoding="utf-8"))
         verify = json.loads((DATA / "verify" / f"{case['name']}.json").read_text(encoding="utf-8"))
@@ -99,6 +101,21 @@ def test_every_fixture_is_valid_and_carries_its_case():
         assert bundle["extensions"][EXTENSION] == case["block"]
         # Deal entries travel only in the holder's own copy, which the case name says.
         assert ("deals" in case["block"]) == case["name"].endswith("-own"), case["name"]
+
+
+DEAL_STORE_V5 = "deal-store-v5-own.bundle.json"
+
+
+def test_the_deal_store_card_is_a_valid_standard_history_5_with_a_shop_purchase_counted():
+    name = DEAL_STORE_V5[: -len(".bundle.json")]
+    bundle = json.loads((DATA / DEAL_STORE_V5).read_text(encoding="utf-8"))
+    verify = json.loads((DATA / "verify" / f"{name}.json").read_text(encoding="utf-8"))
+    assert verify["verdict"] == "VALID"
+    card = bundle["disclosures"][bundle["root"]]["agent_input"]
+    assert card["derivation"] == "standard_history/5"
+    assert card["in_window"]["not_counted"] == 0
+    assert card["shop_preauth"]["count"] > 0
+    assert "deals" in bundle["extensions"][EXTENSION]
 
 
 def _unpack(blob: bytes) -> dict[str, bytes]:

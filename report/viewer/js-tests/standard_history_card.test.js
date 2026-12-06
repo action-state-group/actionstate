@@ -137,7 +137,12 @@ describe("the committed bundles (capsulectl, VALID)", () => {
       expect(l.registered[0].canRender(ctx)).toBe(true);
       const model = modelOf(l, ctx);
       expect(model.state).toBe(c.expected.standard ? "card" : "refused");
-      expect(model.properties).toEqual(c.expected.properties);
+      // Under /3 to /5 the page has no whole-shelf handover (SH 11.7): entries that add up to the card are entriesMatch, and
+      // the formal counts_recompute stays NOT_CHECKED (standard_history_3_card.test.js); a mismatch stays FAIL.
+      const shelf = /^standard_history\/[345]$/.test(c.card.derivation);
+      const expected = shelf && c.expected.properties.counts_recompute === "PASS" ? { ...c.expected.properties, counts_recompute: "NOT_CHECKED" } : c.expected.properties;
+      expect(model.properties).toEqual(expected);
+      if (shelf && "deals" in c.block) expect(Boolean(model.entriesMatch)).toBe(c.expected.properties.counts_recompute === "PASS");
       expect(model.own).toBe("deals" in c.block);
     });
   }
@@ -341,7 +346,7 @@ describe("negative: deal entries never travel as the card to send", () => {
         expect(text).not.toContain(d.deal);
         expect(text).not.toContain(d.agreed_at);
         // As a whole number: a digest's hex may hold the same digits.
-        if (d.amount.value.length > 2) expect(text).not.toMatch(new RegExp(`(?<![0-9a-f])${d.amount.value}(?![0-9a-f])`));
+        if (d.amount && d.amount.value.length > 2) expect(text).not.toMatch(new RegExp(`(?<![0-9a-f])${d.amount.value}(?![0-9a-f])`));
       }
     }
   });
@@ -535,6 +540,9 @@ if (!chromePath && process.env.CI) throw new Error("standard history card test: 
 if (!chromePath) console.warn("SKIPPED standard history card in headless Chromium: no Chromium found (set CHROME_PATH to run it)");
 
 const GOLDEN_PAGES = ["person-shared", "person-own", "node-shared", "neg-percentage-member"];
+// The standard_history/5 card a real capsulectl deal store builds (`deal standard-history card --derivation standard_history/5`,
+// one shop_preauth deal counted: shop_preauth 1 of 1; tests/testdata/standard-history/README.md), drawn by the script as module_slot bundles it.
+const DEAL_STORE_PAGES = ["deal-store-v5-own"];
 
 // The witnessed pages (capsule-viewer#183): bundles a real capsulectl cut
 // (examples/standard-history/cut_witness_fixtures.sh) with TEST-KEYED Receipts
@@ -569,8 +577,8 @@ describe.skipIf(!chromePath)("the module in headless Chromium", () => {
   const urls = {};
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), "cv-standard-history-"));
-    for (const c of CASES) {
-      const ctx = contextOf(c.name);
+    for (const name of [...CASES.map((c) => c.name), ...DEAL_STORE_PAGES]) {
+      const ctx = contextOf(name);
       const data = JSON.stringify({ bundle: ctx.bundle, root: ctx.root, verification: ctx.verification, disclosures: [...ctx.resolvedDisclosures] }).replace(/</g, "\\u003c");
       const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>History card</title></head>
 <body class="cv-kit"><main class="cv-page"><div data-level="L0"></div><div data-level="L1"></div><div data-level="L2"></div></main>
@@ -579,9 +587,9 @@ describe.skipIf(!chromePath)("the module in headless Chromium", () => {
 <script>(function () { var d = ${data}, m = window.__sh, q = function (l) { return document.querySelector('[data-level="' + l + '"]'); };
 var ctx = { bundle: d.bundle, root: d.root, verification: d.verification, resolvedDisclosures: new Map(d.disclosures) };
 if (m.canRender(ctx)) m.buildModel(ctx).then(function (model) { m.render(model, { L0: q("L0"), L1: q("L1"), L2: q("L2"), depth: "L0" }, {}); }); })();</script></body></html>`;
-      const file = join(dir, `${c.name}.html`);
+      const file = join(dir, `${name}.html`);
       writeFileSync(file, html);
-      urls[c.name] = pathToFileURL(file).href;
+      urls[name] = pathToFileURL(file).href;
     }
     for (const page of WITNESS_PAGES) {
       const [name, names] = page;
@@ -681,6 +689,30 @@ if (m.canRender(ctx)) m.buildModel(ctx).then(function (model) { m.render(model, 
           expect(existsSync(path), `golden ${path} is not committed; run with UPDATE_GOLDENS=1`).toBe(true);
           expect(readFileSync(path).readUInt32BE(16)).toBe(width);
         }
+      }, 30000);
+    }
+  }
+
+  for (const width of [390, 1280]) {
+    for (const name of DEAL_STORE_PAGES) {
+      it(`${name} at ${width}px`, async () => {
+        await tab.open(urls[name], { width });
+        const m = await tab.evaluate(MEASURE);
+        expect(m.state).toBe("card");
+        expect(m.overflow).toBe(false);
+        expect(m.nested).toBe(0);
+        expect(m.columns).toBe(width === 390 ? 1 : 2);
+        // Ruled words (Sherlock2, capsule-viewer#372): every deal is counted, and the shop figure is the recording party's statement.
+        expect(m.text).toContain("All 1 deals in the window are counted.");
+        expect(m.text).toContain("Every deal in the window is counted: 1 of 1.");
+        expect(m.text).toContain("1 of 1 counted deals were shop purchases paid up front. That is how the holder's records say each deal was paid; nobody else checked it.");
+        expect(m.text).not.toMatch(/not counted|are not counted|left out/);
+        await tab.evaluate(`document.querySelectorAll("details").forEach((d) => { d.open = true; })`);
+        const shot = await tab.screenshot();
+        const path = join(GOLDENS, `standard-history-${name}-${width}.png`);
+        if (UPDATE) writeFileSync(path, shot);
+        expect(existsSync(path), `golden ${path} is not committed; run with UPDATE_GOLDENS=1`).toBe(true);
+        expect(readFileSync(path).readUInt32BE(16)).toBe(width);
       }, 30000);
     }
   }

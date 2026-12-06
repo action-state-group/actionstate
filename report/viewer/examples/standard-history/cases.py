@@ -23,7 +23,10 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-VECTORS = HERE.parents[1] / "tests" / "testdata" / "standard-history" / "aac" / "vectors.json"
+DATA = HERE.parents[1] / "tests" / "testdata" / "standard-history"
+VECTORS = DATA / "aac" / "vectors.json"
+# standard_history/5 (SH §14): AAC go/v0.26.0's vectors, a byte copy.
+VECTORS_5 = DATA / "aac" / "vectors-5.json"
 
 
 def main() -> None:
@@ -31,6 +34,7 @@ def main() -> None:
     from agent_action_capsule.standard_history import check_card, derive_card, is_standard
 
     vectors = {c["id"]: c["inputs"] for c in json.loads(VECTORS.read_text("utf8"))["cases"]}
+    vectors5 = {c["id"]: c["inputs"] for c in json.loads(VECTORS_5.read_text("utf8"))["cases"]}
 
     def shared(inputs: dict) -> dict:
         return {"policy": inputs["policy"], "as_of": inputs["as_of"]}
@@ -88,11 +92,15 @@ def main() -> None:
         ("neg-currency-free-text", vectors["currency-free-text"]["card"], shared(vectors["currency-free-text"])),
         ("neg-counted-shop-purchase-own", vectors["counted-shop-purchase"]["card"], own(vectors["counted-shop-purchase"])),
         ("neg-window-not-in-policy", vectors["window-not-in-policy"]["card"], shared(vectors["window-not-in-policy"])),
+        # standard_history/5: a shop purchase paid up front is counted, and the card says how many (SH §14).
+        ("v5-shop-counted-shared", vectors5["shop-purchases-counted"]["card"], shared(vectors5["shop-purchases-counted"])),
+        ("v5-shop-counted-own", vectors5["shop-purchases-counted"]["card"], own(vectors5["shop-purchases-counted"])),
+        ("neg-v5-shop-not-counted-own", vectors5["shop-purchases-not-counted"]["card"], own(vectors5["shop-purchases-not-counted"])),
     ]
     out = []
     for name, card, block in cases:
         props = check_card(copy.deepcopy(card), policy=block.get("policy"), as_of=block.get("as_of"),
-                           deals=block.get("deals"))
+                           deals=block.get("deals"), derivation=card.get("derivation", "standard_history/1"))
         out.append({"name": name, "card": card, "block": block,
                     "expected": {"properties": props, "standard": is_standard(props)}})
     json.dump(out, sys.stdout, indent=1, sort_keys=True)

@@ -34,8 +34,11 @@ const DERIVATION_2 = "standard_history/2";
 const DERIVATION_3 = "standard_history/3";
 // /4 is /3 but for a deal with no witnessed time: counted, never left out, its entry saying so in `no_witness_time` (SH 12).
 const DERIVATION_4 = "standard_history/4";
+// /5 is /4 but for a shop purchase paid up front: counted too, the card saying how many counted deals were one in the
+// top-level `shop_preauth` tally; `in_window.not_counted` is 0 on every /5 card (SH 14).
+const DERIVATION_5 = "standard_history/5";
 export function shelf(d: unknown): boolean {
-  return d === DERIVATION_3 || d === DERIVATION_4;
+  return d === DERIVATION_3 || d === DERIVATION_4 || d === DERIVATION_5;
 }
 
 /** The six card properties of SH 6, in order. */
@@ -132,6 +135,7 @@ function talliesOf(derivation: string): [string, string[]][] {
   return BASE_TALLIES.concat(
     derivation === DERIVATION_3 ? [["not_counted", NOT_COUNTED_3]] : [],
     rest,
+    derivation === DERIVATION_5 ? [["shop_preauth", ["count"]]] : [],
   );
 }
 function membersOf(derivation: string): string[] {
@@ -154,6 +158,15 @@ function membersOf(derivation: string): string[] {
       "remedied",
       "not_honoured",
       "local_times",
+    ]);
+  if (derivation === DERIVATION_5)
+    return base.concat([
+      "unpriced",
+      "coverage_start",
+      "remedied",
+      "not_honoured",
+      "local_times",
+      "shop_preauth",
     ]);
   return derivation === DERIVATION_3
     ? base.concat([
@@ -311,7 +324,9 @@ export function dealCounted(
   anchorTime: string,
 ): boolean {
   if (!inWindow(time(deal.agreed_at), window, time(anchorTime))) return false;
-  if (deal.counterparty_class === NOT_COUNTED) return false;
+  // SH 14: under /5 a shop purchase is counted.
+  if (deal.counterparty_class === NOT_COUNTED && derivation !== DERIVATION_5)
+    return false;
   return !(derivation === DERIVATION_3 && own(deal, "left_out"));
 }
 
@@ -390,7 +405,7 @@ function checkEntry(deal: Json, derivation: string): void {
       );
   if (v3) {
     if (
-      derivation === DERIVATION_4 &&
+      derivation !== DERIVATION_3 &&
       own(deal, "no_witness_time") &&
       deal.no_witness_time !== true
     )
@@ -528,7 +543,11 @@ function counts(
     t["in_window"].of += 1;
     // SH 11.2: under /3 a deal left out is not counted either.
     const shop = deal.counterparty_class === NOT_COUNTED;
-    if (shop || (derivation === DERIVATION_3 && own(deal, "left_out"))) {
+    // SH 14: under /5 a shop purchase is counted, and tallied in `shop_preauth`.
+    if (
+      (shop && derivation !== DERIVATION_5) ||
+      (derivation === DERIVATION_3 && own(deal, "left_out"))
+    ) {
       t["in_window"].not_counted += 1;
       if (derivation === DERIVATION_3) {
         t["not_counted"].of += 1;
@@ -539,6 +558,10 @@ function counts(
     t["in_window"].counted += 1;
     t["class_missing"].of += 1;
     if (!own(deal, "counterparty_class")) t["class_missing"].count += 1;
+    if (derivation === DERIVATION_5) {
+      t["shop_preauth"].of += 1;
+      if (shop) t["shop_preauth"].count += 1;
+    }
     let result = deal.outcome;
     if (v3) {
       const r = outcomeOf(deal.rows);
@@ -729,7 +752,8 @@ function denominator(card: Json, derivation: string): boolean {
       name === "class_missing" ||
       name === "remedied" ||
       name === "not_honoured" ||
-      name === "local_times"
+      name === "local_times" ||
+      name === "shop_preauth"
     ) {
       if (t.count > t.of) return false;
     } else if (!partitions(t, parts)) return false;
@@ -739,6 +763,14 @@ function denominator(card: Json, derivation: string): boolean {
     ["class_missing", "outcomes", "roles", "happened"].some(
       (n) => card[n].of !== counted,
     )
+  )
+    return false;
+  // SH 14: every deal in the window is counted, and a shop purchase carries a class, so it is not in class_missing.
+  if (
+    derivation === DERIVATION_5 &&
+    (card.in_window.not_counted !== 0 ||
+      card.shop_preauth.of !== counted ||
+      card.shop_preauth.count + card.class_missing.count > counted)
   )
     return false;
   if (
@@ -803,7 +835,12 @@ export function checkCard(
   deals: Json,
   derivation: string = DERIVATION,
 ): CardProperties {
-  if (!has([DERIVATION, DERIVATION_2, DERIVATION_3, DERIVATION_4], derivation))
+  if (
+    !has(
+      [DERIVATION, DERIVATION_2, DERIVATION_3, DERIVATION_4, DERIVATION_5],
+      derivation,
+    )
+  )
     throw new InputError(
       `not a standard_history token: ${JSON.stringify(derivation)}`,
     );
@@ -1070,7 +1107,7 @@ export type CardReading =
       readonly covered: boolean;
       /** The card as its holder signed it (SH 4): every member checked by card_form. */
       readonly card: Json;
-      /** Under /3 and /4: the entries add up to the card (SH 11.7); counts_recompute is then NOT_CHECKED. */
+      /** Under /3 to /5: the entries add up to the card (SH 11.7); counts_recompute is then NOT_CHECKED. */
       readonly entriesMatch: boolean;
       /** The block's as_of, when held (the anchor's and coverage start's times). */
       readonly asOf: Json;

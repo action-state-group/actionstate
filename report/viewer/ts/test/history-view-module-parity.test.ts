@@ -7,7 +7,7 @@
 // - every committed capsulectl bundle under tests/testdata/standard-history
 //   (and witness/), through the stand-in context with capsulectl verify's real
 //   answer;
-// - every AAC vector (aac/vectors.json, vectors-3.json, vectors-4.json), as a
+// - every AAC vector (aac/vectors.json, vectors-3.json, vectors-4.json, vectors-5.json), as a
 //   card check and as a context (the vector's card disclosed on the root, its
 //   block in the bundle), as js-tests/standard_history_3_card.test.js builds it;
 // - in-memory edits that reach each branch of the reading (a block member it
@@ -23,6 +23,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   CARD_PROPERTIES,
   checkCard,
+  dealCounted,
   isStandard,
   readStandardHistory,
   StandardHistoryInputError,
@@ -123,10 +124,12 @@ function vectorContext(
   return { ...ctx, resolvedDisclosures: resolved };
 }
 
-const VECTOR_SETS = ["vectors", "vectors-3", "vectors-4"].map((n) => ({
-  name: n,
-  set: readJson(join(DATA, "aac", `${n}.json`)),
-}));
+const VECTOR_SETS = ["vectors", "vectors-3", "vectors-4", "vectors-5"].map(
+  (n) => ({
+    name: n,
+    set: readJson(join(DATA, "aac", `${n}.json`)),
+  }),
+);
 
 describe("the TS reading of a committed capsulectl bundle is the Python module's", () => {
   for (const [dir, label] of [
@@ -319,5 +322,74 @@ describe("each branch of the reading, as the Python module reads it", () => {
     expect(() => checkCard({}, null, null, null, "standard_history/9")).toThrow(
       StandardHistoryInputError,
     );
+  });
+});
+
+describe("standard_history/5 (SH 14): the TS check is the Python module's on a good and the bad cards", () => {
+  const vectors5 = readJson(join(DATA, "aac", "vectors-5.json"));
+  const good: Json = vectors5.cases.find(
+    (c: Json) => c.id === "shop-purchases-counted",
+  ).inputs;
+  const both = (card: Json, deals: Json = good.deals) => {
+    const run = (f: Json) =>
+      clone(f(card, good.policy, good.as_of, deals, "standard_history/5"));
+    return { ts: run(checkCard), py: run(py.checkCard) };
+  };
+  const cardWith = (edit: (c: Json) => void): Json => {
+    const c = clone(good.card);
+    edit(c);
+    return c;
+  };
+  it("a /5 card counts the shop purchases, and its shop_preauth is a tally of counted deals", () => {
+    const r = both(clone(good.card));
+    expect(r.ts).toEqual(r.py);
+    expect(isStandard(r.ts)).toBe(true);
+    expect(good.card.shop_preauth.count).toBeGreaterThan(0);
+  });
+  for (const [what, edit, failing] of [
+    [
+      "in_window.not_counted missing",
+      (c: Json) => delete c.in_window.not_counted,
+      "card_form",
+    ],
+    [
+      "in_window.not_counted above 0",
+      (c: Json) => {
+        c.in_window.not_counted = 1;
+        c.in_window.counted = 15;
+      },
+      "denominator",
+    ],
+    ["shop_preauth missing", (c: Json) => delete c.shop_preauth, "card_form"],
+    [
+      "shop_preauth.of not the counted",
+      (c: Json) => {
+        c.shop_preauth.of = 15;
+      },
+      "denominator",
+    ],
+    [
+      "a not_counted tally on a /5 card",
+      (c: Json) => {
+        c.not_counted = { of: 0, shop_preauth: 0, no_witness_time: 0 };
+      },
+      "card_form",
+    ],
+  ] as [string, (c: Json) => void, string][])
+    it(`${what} fails ${failing}, in both`, () => {
+      const r = both(cardWith(edit));
+      expect(r.ts).toEqual(r.py);
+      expect(r.ts[failing]).toBe("FAIL");
+      expect(isStandard(r.ts)).toBe(false);
+    });
+  it("dealCounted counts a shop purchase under /5 and not under /4", () => {
+    const shop = good.deals.find(
+      (d: Json) => d.counterparty_class === "shop_preauth",
+    );
+    expect(shop).toBeDefined();
+    const at = good.as_of.anchor_time;
+    const win = { all: true };
+    expect(dealCounted(shop, "standard_history/5", win, at)).toBe(true);
+    expect(dealCounted(shop, "standard_history/4", win, at)).toBe(false);
   });
 });

@@ -1,0 +1,42 @@
+package deal
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/action-state-group/evidencebook/dealprofile/xdealv1"
+)
+
+// Cut of tests/testdata/standard-history/deal-store-v5-own.bundle.json (capsule-viewer#372). Kept as text, not built here: copy it into evidencebook at f85485fd as capsulectl/internal/deal/zz_cut_v5_fixture_test.go and run `CUT_OUT=/path/out.json go test ./capsulectl/internal/deal -run TestCutV5Fixture -count=1`, never committed there: the real
+// `deal standard-history card --derivation standard_history/5` verb on a real
+// deal store, with the one test hook evidencebook's own /5 test uses to give
+// the deal a counterparty class (no real v1 record carries it yet).
+func TestCutV5Fixture(t *testing.T) {
+	dst := os.Getenv("CUT_OUT")
+	require.NotEmpty(t, dst)
+	statusOpeningForCard = func(v *xdealv1.StatusValue) {
+		class := "shop_preauth"
+		v.CounterpartyKind = &class
+	}
+	t.Cleanup(func() { statusOpeningForCard = nil })
+	priced := func(key string) string {
+		return strings.Replace(oneForum(key), `"currency": "USD"}`, `"currency": "USD", "price_minor": 6000}`, 1)
+	}
+	h := agreedBoth(t, priced)
+	h.buyer.act(t)
+	at := time.Date(2026, 11, 3, 9, 0, 0, 0, time.UTC)
+	clockAt(t, at)
+	dealRun(t, "standard-history", "declare", "--holder-kind", "node")
+	clockAt(t, at.Add(time.Hour))
+	require.Equal(t, "ticked", dealRun(t, "tick")["state"])
+	out := filepath.Join(t.TempDir(), "card.json")
+	dealRun(t, "standard-history", "card", "--derivation", "standard_history/5", "--out", out)
+	raw, err := os.ReadFile(out)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(dst, raw, 0o644))
+}

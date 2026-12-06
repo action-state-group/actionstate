@@ -2226,5 +2226,1487 @@
    "standard": false
   },
   "name": "neg-window-not-in-policy"
+ },
+ {
+  "block": {
+   "as_of": {
+    "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+    "anchor_time": "2026-10-28T12:00:00Z",
+    "coverage_start_time": "2026-04-10T08:00:00Z",
+    "first_checkpoint_time": "2026-03-04T09:00:00Z"
+   },
+   "policy": {
+    "digest": "2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec",
+    "window": {
+     "months": 3
+    }
+   }
+  },
+  "card": {
+   "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+   "bands": [
+    {
+     "currency": "BTC",
+     "decade": -7,
+     "did_not_hold": 1,
+     "held": 0,
+     "of": 1,
+     "undecided": 0
+    },
+    {
+     "currency": "EUR",
+     "decade": 0,
+     "did_not_hold": 1,
+     "held": 0,
+     "of": 1,
+     "undecided": 0
+    },
+    {
+     "currency": "EUR",
+     "decade": 1,
+     "did_not_hold": 1,
+     "held": 0,
+     "of": 1,
+     "undecided": 0
+    },
+    {
+     "currency": "USD",
+     "decade": null,
+     "did_not_hold": 0,
+     "held": 0,
+     "of": 1,
+     "undecided": 1
+    },
+    {
+     "currency": "USD",
+     "decade": 0,
+     "did_not_hold": 0,
+     "held": 1,
+     "of": 1,
+     "undecided": 0
+    },
+    {
+     "currency": "USD",
+     "decade": 1,
+     "did_not_hold": 1,
+     "held": 2,
+     "of": 6,
+     "undecided": 3
+    },
+    {
+     "currency": "USD",
+     "decade": 2,
+     "did_not_hold": 1,
+     "held": 0,
+     "of": 2,
+     "undecided": 1
+    },
+    {
+     "currency": "USD",
+     "decade": 3,
+     "did_not_hold": 0,
+     "held": 0,
+     "of": 1,
+     "undecided": 1
+    }
+   ],
+   "class_missing": {
+    "count": 1,
+    "of": 16
+   },
+   "controller_class": "person_declared",
+   "coverage_start": "2026-04",
+   "derivation": "standard_history/5",
+   "disputes": {
+    "raised": {
+     "by_forum": {
+      "auto": 0,
+      "external": 0,
+      "network": 0,
+      "of": 2,
+      "rail": 2
+     },
+     "by_outcome": {
+      "against": 0,
+      "for": 1,
+      "no_finding": 0,
+      "of": 2,
+      "open": 1,
+      "split": 0,
+      "withdrawn": 0
+     },
+     "of": 2
+    },
+    "received": {
+     "by_forum": {
+      "auto": 0,
+      "external": 1,
+      "network": 1,
+      "of": 3,
+      "rail": 1
+     },
+     "by_outcome": {
+      "against": 1,
+      "for": 0,
+      "no_finding": 0,
+      "of": 3,
+      "open": 2,
+      "split": 0,
+      "withdrawn": 0
+     },
+     "of": 3
+    }
+   },
+   "happened": {
+    "no_record": 4,
+    "of": 16,
+    "receipt_only": 7,
+    "stamped_by_both": 5
+   },
+   "holder_kind": "person",
+   "in_window": {
+    "counted": 16,
+    "not_counted": 0,
+    "of": 16
+   },
+   "local_times": {
+    "count": 5,
+    "of": 16
+   },
+   "not_honoured": {
+    "count": 1,
+    "of": 5
+   },
+   "outcomes": {
+    "did_not_hold": 5,
+    "held": 4,
+    "of": 16,
+    "undecided": 7
+   },
+   "policy": "2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec",
+   "remedied": {
+    "count": 1,
+    "of": 5
+   },
+   "roles": {
+    "bought": 7,
+    "of": 16,
+    "provided": 9
+   },
+   "shop_preauth": {
+    "count": 2,
+    "of": 16
+   },
+   "since": "2026-03",
+   "unpriced": {
+    "did_not_hold": 0,
+    "held": 1,
+    "of": 2,
+    "undecided": 1
+   },
+   "window": {
+    "months": 3
+   }
+  },
+  "expected": {
+   "properties": {
+    "as_of": "PASS",
+    "card_form": "PASS",
+    "counts_integral": "PASS",
+    "counts_recompute": "NOT_CHECKED",
+    "denominator": "PASS",
+    "window_from_policy": "PASS"
+   },
+   "standard": true
+  },
+  "name": "v5-shop-counted-shared"
+ },
+ {
+  "block": {
+   "as_of": {
+    "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+    "anchor_time": "2026-10-28T12:00:00Z",
+    "coverage_start_time": "2026-04-10T08:00:00Z",
+    "first_checkpoint_time": "2026-03-04T09:00:00Z"
+   },
+   "deals": [
+    {
+     "agreed_at": "2026-09-02T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 2,
+      "value": "4500"
+     },
+     "counterparty_class": "person_agent",
+     "deal": "deal-301",
+     "disputes": [],
+     "happened": "stamped_by_both",
+     "role": "provided",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "status": "agreed",
+       "value": "met"
+      },
+      {
+       "local": true,
+       "owed_by": "counterparty",
+       "status": "agreed",
+       "value": "met"
+      },
+      {
+       "owed_by": "counterparty",
+       "status": "not_reached"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-09-05T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 2,
+      "value": "12000"
+     },
+     "counterparty_class": "business_agent",
+     "deal": "deal-302",
+     "disputes": [
+      {
+       "forum": "rail",
+       "outcome": "for",
+       "side": "raised"
+      }
+     ],
+     "happened": "receipt_only",
+     "role": "bought",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "status": "agreed",
+       "value": "met"
+      },
+      {
+       "owed_by": "counterparty",
+       "status": "not_due"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-09-10T10:00:00Z",
+     "amount": {
+      "assetCode": "EUR",
+      "assetScale": 2,
+      "value": "999"
+     },
+     "counterparty_class": "person_agent",
+     "deal": "deal-303",
+     "disputes": [],
+     "happened": "stamped_by_both",
+     "role": "bought",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "remedy": "none",
+       "status": "agreed",
+       "value": "not_met"
+      },
+      {
+       "owed_by": "counterparty",
+       "status": "agreed",
+       "value": "met"
+      },
+      {
+       "owed_by": "counterparty",
+       "status": "not_reached"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-09-12T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 2,
+      "value": "1850"
+     },
+     "deal": "deal-304",
+     "disputes": [],
+     "happened": "receipt_only",
+     "role": "provided",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "remedy": "due",
+       "status": "ruled",
+       "value": "not_met"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-09-15T10:00:00Z",
+     "amount": {
+      "assetCode": "BTC",
+      "assetScale": 11,
+      "value": "21000"
+     },
+     "counterparty_class": "person_agent",
+     "deal": "deal-305",
+     "disputes": [],
+     "happened": "stamped_by_both",
+     "role": "provided",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "remedy": "made",
+       "status": "ruled",
+       "value": "not_met"
+      },
+      {
+       "owed_by": "holder",
+       "remedy": "made",
+       "status": "agreed",
+       "value": "not_met"
+      },
+      {
+       "owed_by": "counterparty",
+       "status": "uncontested",
+       "value": "met"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-09-20T10:00:00Z",
+     "counterparty_class": "person_agent",
+     "deal": "deal-306",
+     "disputes": [],
+     "happened": "receipt_only",
+     "role": "provided",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "status": "agreed",
+       "value": "met"
+      },
+      {
+       "owed_by": "counterparty",
+       "remedy": "none",
+       "status": "uncontested",
+       "value": "not_met"
+      },
+      {
+       "owed_by": "counterparty",
+       "remedy": "not_honoured",
+       "status": "ruled",
+       "value": "not_met"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-09-25T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 0,
+      "value": "300"
+     },
+     "counterparty_class": "business_agent",
+     "deal": "deal-307",
+     "disputes": [
+      {
+       "forum": "network",
+       "outcome": "open",
+       "side": "received"
+      }
+     ],
+     "happened": "no_record",
+     "role": "bought",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "remedy": "none",
+       "status": "agreed",
+       "value": "not_met"
+      },
+      {
+       "owed_by": "counterparty",
+       "status": "in_dispute"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-10-01T10:00:00Z",
+     "amount": {
+      "assetCode": "EUR",
+      "assetScale": 2,
+      "value": "5000"
+     },
+     "counterparty_class": "person_agent",
+     "deal": "deal-308",
+     "disputes": [
+      {
+       "forum": "external",
+       "outcome": "against",
+       "side": "received"
+      }
+     ],
+     "happened": "stamped_by_both",
+     "role": "provided",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "remedy": "not_honoured",
+       "status": "ruled",
+       "value": "not_met"
+      },
+      {
+       "owed_by": "counterparty",
+       "status": "no_statement"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-10-05T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 2,
+      "value": "0"
+     },
+     "counterparty_class": "business_agent",
+     "deal": "deal-309",
+     "disputes": [],
+     "happened": "no_record",
+     "role": "bought",
+     "rows": [
+      {
+       "local": true,
+       "owed_by": "counterparty",
+       "status": "waiting",
+       "value": "not_met"
+      },
+      {
+       "owed_by": "holder",
+       "remedy": "none",
+       "status": "agreed_so_far",
+       "value": "not_met"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-10-10T10:00:00Z",
+     "counterparty_class": "person_agent",
+     "deal": "deal-310",
+     "disputes": [],
+     "happened": "no_record",
+     "role": "provided",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "status": "not_reached"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-10-12T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 2,
+      "value": "1000"
+     },
+     "counterparty_class": "person_agent",
+     "deal": "deal-311",
+     "disputes": [],
+     "happened": "stamped_by_both",
+     "no_witness_time": true,
+     "role": "provided",
+     "rows": [
+      {
+       "local": true,
+       "owed_by": "holder",
+       "status": "agreed",
+       "value": "met"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-10-15T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 2,
+      "value": "6000"
+     },
+     "counterparty_class": "shop_preauth",
+     "deal": "deal-312",
+     "disputes": [
+      {
+       "forum": "rail",
+       "outcome": "open",
+       "side": "received"
+      }
+     ],
+     "happened": "receipt_only",
+     "role": "bought",
+     "rows": [
+      {
+       "owed_by": "counterparty",
+       "status": "agreed",
+       "value": "met"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-06-01T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 2,
+      "value": "4500"
+     },
+     "counterparty_class": "person_agent",
+     "deal": "deal-313",
+     "disputes": [],
+     "happened": "stamped_by_both",
+     "role": "provided",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "remedy": "none",
+       "status": "agreed",
+       "value": "not_met"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-10-20T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 2,
+      "value": "2500"
+     },
+     "counterparty_class": "person_agent",
+     "deal": "deal-314",
+     "disputes": [],
+     "happened": "receipt_only",
+     "role": "provided",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "status": "agreed_so_far",
+       "value": "met"
+      },
+      {
+       "owed_by": "counterparty",
+       "status": "uncontested",
+       "value": "met"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-10-25T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 2,
+      "value": "800"
+     },
+     "counterparty_class": "person_agent",
+     "deal": "deal-315",
+     "disputes": [],
+     "happened": "receipt_only",
+     "no_witness_time": true,
+     "role": "provided",
+     "rows": [
+      {
+       "local": true,
+       "owed_by": "holder",
+       "status": "agreed",
+       "value": "met"
+      },
+      {
+       "local": true,
+       "owed_by": "counterparty",
+       "status": "agreed",
+       "value": "met"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-10-26T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 2,
+      "value": "300000"
+     },
+     "counterparty_class": "person_agent",
+     "deal": "deal-316",
+     "disputes": [],
+     "happened": "no_record",
+     "no_witness_time": true,
+     "role": "bought",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "status": "no_statement"
+      },
+      {
+       "owed_by": "counterparty",
+       "status": "no_statement"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-10-27T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 2,
+      "value": "4999"
+     },
+     "counterparty_class": "shop_preauth",
+     "deal": "deal-317",
+     "disputes": [
+      {
+       "forum": "rail",
+       "outcome": "open",
+       "side": "raised"
+      }
+     ],
+     "happened": "receipt_only",
+     "role": "bought",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "status": "agreed",
+       "value": "met"
+      },
+      {
+       "owed_by": "counterparty",
+       "status": "in_dispute"
+      }
+     ]
+    }
+   ],
+   "policy": {
+    "digest": "2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec",
+    "window": {
+     "months": 3
+    }
+   }
+  },
+  "card": {
+   "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+   "bands": [
+    {
+     "currency": "BTC",
+     "decade": -7,
+     "did_not_hold": 1,
+     "held": 0,
+     "of": 1,
+     "undecided": 0
+    },
+    {
+     "currency": "EUR",
+     "decade": 0,
+     "did_not_hold": 1,
+     "held": 0,
+     "of": 1,
+     "undecided": 0
+    },
+    {
+     "currency": "EUR",
+     "decade": 1,
+     "did_not_hold": 1,
+     "held": 0,
+     "of": 1,
+     "undecided": 0
+    },
+    {
+     "currency": "USD",
+     "decade": null,
+     "did_not_hold": 0,
+     "held": 0,
+     "of": 1,
+     "undecided": 1
+    },
+    {
+     "currency": "USD",
+     "decade": 0,
+     "did_not_hold": 0,
+     "held": 1,
+     "of": 1,
+     "undecided": 0
+    },
+    {
+     "currency": "USD",
+     "decade": 1,
+     "did_not_hold": 1,
+     "held": 2,
+     "of": 6,
+     "undecided": 3
+    },
+    {
+     "currency": "USD",
+     "decade": 2,
+     "did_not_hold": 1,
+     "held": 0,
+     "of": 2,
+     "undecided": 1
+    },
+    {
+     "currency": "USD",
+     "decade": 3,
+     "did_not_hold": 0,
+     "held": 0,
+     "of": 1,
+     "undecided": 1
+    }
+   ],
+   "class_missing": {
+    "count": 1,
+    "of": 16
+   },
+   "controller_class": "person_declared",
+   "coverage_start": "2026-04",
+   "derivation": "standard_history/5",
+   "disputes": {
+    "raised": {
+     "by_forum": {
+      "auto": 0,
+      "external": 0,
+      "network": 0,
+      "of": 2,
+      "rail": 2
+     },
+     "by_outcome": {
+      "against": 0,
+      "for": 1,
+      "no_finding": 0,
+      "of": 2,
+      "open": 1,
+      "split": 0,
+      "withdrawn": 0
+     },
+     "of": 2
+    },
+    "received": {
+     "by_forum": {
+      "auto": 0,
+      "external": 1,
+      "network": 1,
+      "of": 3,
+      "rail": 1
+     },
+     "by_outcome": {
+      "against": 1,
+      "for": 0,
+      "no_finding": 0,
+      "of": 3,
+      "open": 2,
+      "split": 0,
+      "withdrawn": 0
+     },
+     "of": 3
+    }
+   },
+   "happened": {
+    "no_record": 4,
+    "of": 16,
+    "receipt_only": 7,
+    "stamped_by_both": 5
+   },
+   "holder_kind": "person",
+   "in_window": {
+    "counted": 16,
+    "not_counted": 0,
+    "of": 16
+   },
+   "local_times": {
+    "count": 5,
+    "of": 16
+   },
+   "not_honoured": {
+    "count": 1,
+    "of": 5
+   },
+   "outcomes": {
+    "did_not_hold": 5,
+    "held": 4,
+    "of": 16,
+    "undecided": 7
+   },
+   "policy": "2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec",
+   "remedied": {
+    "count": 1,
+    "of": 5
+   },
+   "roles": {
+    "bought": 7,
+    "of": 16,
+    "provided": 9
+   },
+   "shop_preauth": {
+    "count": 2,
+    "of": 16
+   },
+   "since": "2026-03",
+   "unpriced": {
+    "did_not_hold": 0,
+    "held": 1,
+    "of": 2,
+    "undecided": 1
+   },
+   "window": {
+    "months": 3
+   }
+  },
+  "expected": {
+   "properties": {
+    "as_of": "PASS",
+    "card_form": "PASS",
+    "counts_integral": "PASS",
+    "counts_recompute": "PASS",
+    "denominator": "PASS",
+    "window_from_policy": "PASS"
+   },
+   "standard": true
+  },
+  "name": "v5-shop-counted-own"
+ },
+ {
+  "block": {
+   "as_of": {
+    "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+    "anchor_time": "2026-10-28T12:00:00Z",
+    "coverage_start_time": "2026-04-10T08:00:00Z",
+    "first_checkpoint_time": "2026-03-04T09:00:00Z"
+   },
+   "deals": [
+    {
+     "agreed_at": "2026-09-02T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 2,
+      "value": "4500"
+     },
+     "counterparty_class": "person_agent",
+     "deal": "deal-301",
+     "disputes": [],
+     "happened": "stamped_by_both",
+     "role": "provided",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "status": "agreed",
+       "value": "met"
+      },
+      {
+       "local": true,
+       "owed_by": "counterparty",
+       "status": "agreed",
+       "value": "met"
+      },
+      {
+       "owed_by": "counterparty",
+       "status": "not_reached"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-09-05T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 2,
+      "value": "12000"
+     },
+     "counterparty_class": "business_agent",
+     "deal": "deal-302",
+     "disputes": [
+      {
+       "forum": "rail",
+       "outcome": "for",
+       "side": "raised"
+      }
+     ],
+     "happened": "receipt_only",
+     "role": "bought",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "status": "agreed",
+       "value": "met"
+      },
+      {
+       "owed_by": "counterparty",
+       "status": "not_due"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-09-10T10:00:00Z",
+     "amount": {
+      "assetCode": "EUR",
+      "assetScale": 2,
+      "value": "999"
+     },
+     "counterparty_class": "person_agent",
+     "deal": "deal-303",
+     "disputes": [],
+     "happened": "stamped_by_both",
+     "role": "bought",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "remedy": "none",
+       "status": "agreed",
+       "value": "not_met"
+      },
+      {
+       "owed_by": "counterparty",
+       "status": "agreed",
+       "value": "met"
+      },
+      {
+       "owed_by": "counterparty",
+       "status": "not_reached"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-09-12T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 2,
+      "value": "1850"
+     },
+     "deal": "deal-304",
+     "disputes": [],
+     "happened": "receipt_only",
+     "role": "provided",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "remedy": "due",
+       "status": "ruled",
+       "value": "not_met"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-09-15T10:00:00Z",
+     "amount": {
+      "assetCode": "BTC",
+      "assetScale": 11,
+      "value": "21000"
+     },
+     "counterparty_class": "person_agent",
+     "deal": "deal-305",
+     "disputes": [],
+     "happened": "stamped_by_both",
+     "role": "provided",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "remedy": "made",
+       "status": "ruled",
+       "value": "not_met"
+      },
+      {
+       "owed_by": "holder",
+       "remedy": "made",
+       "status": "agreed",
+       "value": "not_met"
+      },
+      {
+       "owed_by": "counterparty",
+       "status": "uncontested",
+       "value": "met"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-09-20T10:00:00Z",
+     "counterparty_class": "person_agent",
+     "deal": "deal-306",
+     "disputes": [],
+     "happened": "receipt_only",
+     "role": "provided",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "status": "agreed",
+       "value": "met"
+      },
+      {
+       "owed_by": "counterparty",
+       "remedy": "none",
+       "status": "uncontested",
+       "value": "not_met"
+      },
+      {
+       "owed_by": "counterparty",
+       "remedy": "not_honoured",
+       "status": "ruled",
+       "value": "not_met"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-09-25T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 0,
+      "value": "300"
+     },
+     "counterparty_class": "business_agent",
+     "deal": "deal-307",
+     "disputes": [
+      {
+       "forum": "network",
+       "outcome": "open",
+       "side": "received"
+      }
+     ],
+     "happened": "no_record",
+     "role": "bought",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "remedy": "none",
+       "status": "agreed",
+       "value": "not_met"
+      },
+      {
+       "owed_by": "counterparty",
+       "status": "in_dispute"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-10-01T10:00:00Z",
+     "amount": {
+      "assetCode": "EUR",
+      "assetScale": 2,
+      "value": "5000"
+     },
+     "counterparty_class": "person_agent",
+     "deal": "deal-308",
+     "disputes": [
+      {
+       "forum": "external",
+       "outcome": "against",
+       "side": "received"
+      }
+     ],
+     "happened": "stamped_by_both",
+     "role": "provided",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "remedy": "not_honoured",
+       "status": "ruled",
+       "value": "not_met"
+      },
+      {
+       "owed_by": "counterparty",
+       "status": "no_statement"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-10-05T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 2,
+      "value": "0"
+     },
+     "counterparty_class": "business_agent",
+     "deal": "deal-309",
+     "disputes": [],
+     "happened": "no_record",
+     "role": "bought",
+     "rows": [
+      {
+       "local": true,
+       "owed_by": "counterparty",
+       "status": "waiting",
+       "value": "not_met"
+      },
+      {
+       "owed_by": "holder",
+       "remedy": "none",
+       "status": "agreed_so_far",
+       "value": "not_met"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-10-10T10:00:00Z",
+     "counterparty_class": "person_agent",
+     "deal": "deal-310",
+     "disputes": [],
+     "happened": "no_record",
+     "role": "provided",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "status": "not_reached"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-10-12T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 2,
+      "value": "1000"
+     },
+     "counterparty_class": "person_agent",
+     "deal": "deal-311",
+     "disputes": [],
+     "happened": "stamped_by_both",
+     "no_witness_time": true,
+     "role": "provided",
+     "rows": [
+      {
+       "local": true,
+       "owed_by": "holder",
+       "status": "agreed",
+       "value": "met"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-10-15T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 2,
+      "value": "6000"
+     },
+     "counterparty_class": "shop_preauth",
+     "deal": "deal-312",
+     "disputes": [
+      {
+       "forum": "rail",
+       "outcome": "open",
+       "side": "received"
+      }
+     ],
+     "happened": "receipt_only",
+     "role": "bought",
+     "rows": [
+      {
+       "owed_by": "counterparty",
+       "status": "agreed",
+       "value": "met"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-06-01T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 2,
+      "value": "4500"
+     },
+     "counterparty_class": "person_agent",
+     "deal": "deal-313",
+     "disputes": [],
+     "happened": "stamped_by_both",
+     "role": "provided",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "remedy": "none",
+       "status": "agreed",
+       "value": "not_met"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-10-20T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 2,
+      "value": "2500"
+     },
+     "counterparty_class": "person_agent",
+     "deal": "deal-314",
+     "disputes": [],
+     "happened": "receipt_only",
+     "role": "provided",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "status": "agreed_so_far",
+       "value": "met"
+      },
+      {
+       "owed_by": "counterparty",
+       "status": "uncontested",
+       "value": "met"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-10-25T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 2,
+      "value": "800"
+     },
+     "counterparty_class": "person_agent",
+     "deal": "deal-315",
+     "disputes": [],
+     "happened": "receipt_only",
+     "no_witness_time": true,
+     "role": "provided",
+     "rows": [
+      {
+       "local": true,
+       "owed_by": "holder",
+       "status": "agreed",
+       "value": "met"
+      },
+      {
+       "local": true,
+       "owed_by": "counterparty",
+       "status": "agreed",
+       "value": "met"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-10-26T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 2,
+      "value": "300000"
+     },
+     "counterparty_class": "person_agent",
+     "deal": "deal-316",
+     "disputes": [],
+     "happened": "no_record",
+     "no_witness_time": true,
+     "role": "bought",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "status": "no_statement"
+      },
+      {
+       "owed_by": "counterparty",
+       "status": "no_statement"
+      }
+     ]
+    },
+    {
+     "agreed_at": "2026-10-27T10:00:00Z",
+     "amount": {
+      "assetCode": "USD",
+      "assetScale": 2,
+      "value": "4999"
+     },
+     "counterparty_class": "shop_preauth",
+     "deal": "deal-317",
+     "disputes": [
+      {
+       "forum": "rail",
+       "outcome": "open",
+       "side": "raised"
+      }
+     ],
+     "happened": "receipt_only",
+     "role": "bought",
+     "rows": [
+      {
+       "owed_by": "holder",
+       "status": "agreed",
+       "value": "met"
+      },
+      {
+       "owed_by": "counterparty",
+       "status": "in_dispute"
+      }
+     ]
+    }
+   ],
+   "policy": {
+    "digest": "2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec",
+    "window": {
+     "months": 3
+    }
+   }
+  },
+  "card": {
+   "anchor": "0a3a88faf7a2294fa5590ee30ffeaf35182fd22e945cdc2431170de610cb2212",
+   "bands": [
+    {
+     "currency": "BTC",
+     "decade": -7,
+     "did_not_hold": 1,
+     "held": 0,
+     "of": 1,
+     "undecided": 0
+    },
+    {
+     "currency": "EUR",
+     "decade": 0,
+     "did_not_hold": 1,
+     "held": 0,
+     "of": 1,
+     "undecided": 0
+    },
+    {
+     "currency": "EUR",
+     "decade": 1,
+     "did_not_hold": 1,
+     "held": 0,
+     "of": 1,
+     "undecided": 0
+    },
+    {
+     "currency": "USD",
+     "decade": null,
+     "did_not_hold": 0,
+     "held": 0,
+     "of": 1,
+     "undecided": 1
+    },
+    {
+     "currency": "USD",
+     "decade": 0,
+     "did_not_hold": 0,
+     "held": 1,
+     "of": 1,
+     "undecided": 0
+    },
+    {
+     "currency": "USD",
+     "decade": 1,
+     "did_not_hold": 1,
+     "held": 1,
+     "of": 4,
+     "undecided": 2
+    },
+    {
+     "currency": "USD",
+     "decade": 2,
+     "did_not_hold": 1,
+     "held": 0,
+     "of": 2,
+     "undecided": 1
+    },
+    {
+     "currency": "USD",
+     "decade": 3,
+     "did_not_hold": 0,
+     "held": 0,
+     "of": 1,
+     "undecided": 1
+    }
+   ],
+   "class_missing": {
+    "count": 1,
+    "of": 14
+   },
+   "controller_class": "person_declared",
+   "coverage_start": "2026-04",
+   "derivation": "standard_history/5",
+   "disputes": {
+    "raised": {
+     "by_forum": {
+      "auto": 0,
+      "external": 0,
+      "network": 0,
+      "of": 1,
+      "rail": 1
+     },
+     "by_outcome": {
+      "against": 0,
+      "for": 1,
+      "no_finding": 0,
+      "of": 1,
+      "open": 0,
+      "split": 0,
+      "withdrawn": 0
+     },
+     "of": 1
+    },
+    "received": {
+     "by_forum": {
+      "auto": 0,
+      "external": 1,
+      "network": 1,
+      "of": 2,
+      "rail": 0
+     },
+     "by_outcome": {
+      "against": 1,
+      "for": 0,
+      "no_finding": 0,
+      "of": 2,
+      "open": 1,
+      "split": 0,
+      "withdrawn": 0
+     },
+     "of": 2
+    }
+   },
+   "happened": {
+    "no_record": 4,
+    "of": 14,
+    "receipt_only": 5,
+    "stamped_by_both": 5
+   },
+   "holder_kind": "person",
+   "in_window": {
+    "counted": 14,
+    "not_counted": 2,
+    "of": 16
+   },
+   "local_times": {
+    "count": 5,
+    "of": 14
+   },
+   "not_honoured": {
+    "count": 1,
+    "of": 5
+   },
+   "outcomes": {
+    "did_not_hold": 5,
+    "held": 3,
+    "of": 14,
+    "undecided": 6
+   },
+   "policy": "2cc796d2069a0ced9a272cb5b15a05d6bef97a4f7599aad5124b1ae88ba770ec",
+   "remedied": {
+    "count": 1,
+    "of": 5
+   },
+   "roles": {
+    "bought": 5,
+    "of": 14,
+    "provided": 9
+   },
+   "shop_preauth": {
+    "count": 0,
+    "of": 14
+   },
+   "since": "2026-03",
+   "unpriced": {
+    "did_not_hold": 0,
+    "held": 1,
+    "of": 2,
+    "undecided": 1
+   },
+   "window": {
+    "months": 3
+   }
+  },
+  "expected": {
+   "properties": {
+    "as_of": "PASS",
+    "card_form": "PASS",
+    "counts_integral": "PASS",
+    "counts_recompute": "NOT_CHECKED",
+    "denominator": "FAIL",
+    "window_from_policy": "PASS"
+   },
+   "standard": false
+  },
+  "name": "neg-v5-shop-not-counted-own"
  }
 ]
