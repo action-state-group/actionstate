@@ -712,6 +712,8 @@ export function renderCalendar(
   sha256: string,
   w: Words,
   cases?: CaseSetDays,
+  /** The page's contract marks a rule informational: the legend says what that does to a day (capsule-viewer#1044). */
+  informational = false,
 ): HTMLElement {
   const figure = frame(view, index, sha256, w, view.lanes);
   const first = view.lanes[0]!;
@@ -862,6 +864,13 @@ export function renderCalendar(
   }
   if (hasRoles) {
     figure.append(legendOf(view, w, figure.querySelector(".cv-adj") !== null));
+    // A case with only informational results reads "not evaluable" in the
+    // calendar, which has no value of its own for it (#1044).
+    if (informational && laneOf(view, "judgment") !== undefined) {
+      const note = el("p", "cv-k", w.t("calendar.legend.informational"));
+      note.dataset.informationalOnly = "";
+      figure.append(note);
+    }
     if (dated) {
       const note = el("p", "cv-k", w.t("calendar.day.dated-by-day"));
       note.dataset.datedByDay = "";
@@ -1439,10 +1448,18 @@ export function renderView(
   sha256: string,
   w: Words,
   cases?: CaseSetDays,
+  informational = false,
 ): HTMLElement {
   switch (view.view) {
     case "calendar": {
-      const figure = renderCalendar(view, index, sha256, w, cases);
+      const figure = renderCalendar(
+        view,
+        index,
+        sha256,
+        w,
+        cases,
+        informational,
+      );
       calendars.set(figure, view);
       return figure;
     }

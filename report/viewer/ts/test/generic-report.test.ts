@@ -283,6 +283,10 @@ it("with a contract, rows are drawn in tier sections with their tier, informatio
     ),
   ).toEqual(["must_have", "informational", "unstated"]);
   expect(rowOf(root, "req-2").textContent).toContain("Informational");
+  // The chip says what the other two cards' chips say (capsule-viewer#1044).
+  expect(rowOf(root, "req-2").querySelector(".rtier")!.textContent).toBe(
+    DEFAULT_PACKS.lines.entries["requirement_tier.informational"],
+  );
   expect(rowOf(root, "req-3").dataset.row).toBe("req-3");
   expect(
     rowOf(root, "req-1").querySelector<HTMLElement>("[data-requirement-tier]")!

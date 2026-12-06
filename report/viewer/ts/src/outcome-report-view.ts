@@ -375,13 +375,19 @@ function isUnverified(verdict: DrawnVerdict): boolean {
  * `unverified`: the model rolls it up as not met only because a claim
  * failed verification or its evidence is missing, with no rule result "not
  * met" -- its own state, never counted as missed.
+ * `none-counted`: with a contract, no must-have or not-stated rule applied
+ * and an informational rule has a result (a verdict other than not
+ * applicable, out of scope or no claim): the rules that applied are shown
+ * but never decide the result, so it is neither resolved nor missed, and
+ * never "no rule applied" (capsule-viewer#1044).
  */
 export type ConversationStatus =
   | "resolved"
   | "missed"
   | "unverified"
   | "undecided"
-  | "nothing-applied";
+  | "nothing-applied"
+  | "none-counted";
 
 /** A rule that did not apply: not applicable, or judged out of scope ("did not arise", Result v0 section 4.2). Never met; out of scope is still counted on its own. */
 function notApplying(verdict: DrawnVerdict): boolean {
@@ -403,7 +409,14 @@ export interface Gating {
 }
 
 /** The model the `lines` grouping draws: AAC's, and the tiers when the page has a contract. */
-type LinesModel = OutcomeReportModel & { readonly gating?: Gating };
+type LinesModel = OutcomeReportModel & {
+  readonly gating?: Gating;
+  /**
+   * With a contract, every rule drawn is must-have: the page then draws no
+   * tier chips and no tier sections, as without a contract (`everyRuleMustHave`).
+   */
+  readonly singleTier?: true;
+};
 
 /** A conversation as the derived lines read it (`Gating`). */
 function counted(conversation: Conversation, gating?: Gating): Conversation {
@@ -415,6 +428,37 @@ function tierChip(tier: RowTier, w: Words): HTMLElement {
   const chip = el("span", "rtier", w.t(`requirement_tier.${tier}`));
   chip.dataset.requirementTier = tier;
   return chip;
+}
+
+/**
+ * Whether every rule the page draws is must-have under the contract (module
+ * spec section 2): read by each row's own claim, so a rule whose tier is not
+ * stated for one contract's claims, or informational, is never hidden behind
+ * another's must-have. A contract whose drawn rules are all informational,
+ * or any other mix, is not single-tier.
+ */
+export function everyRuleMustHave(
+  model: OutcomeReportModel,
+  tierOf: TierOf,
+): boolean {
+  const all = [...model.conversations, ...model.notYetInForce];
+  const rows = all.flatMap((c) => [...c.criteria, ...c.notYetInForce]);
+  const seen = new Set(rows.map((c) => `${c.checkId}.${c.criterionId}`));
+  const claimed = rows.every(
+    (c) =>
+      tierOf(c.claim?.contractRef, `${c.checkId}.${c.criterionId}`) ===
+      "must_have",
+  );
+  return (
+    claimed &&
+    model.terms.checks.every((check) =>
+      check.criteria.every(
+        (criterion) =>
+          seen.has(`${check.id}.${criterion.id}`) ||
+          tierOf(undefined, `${check.id}.${criterion.id}`) === "must_have",
+      ),
+    )
+  );
 }
 
 /** A rule's requirement tier, when the page has a contract. */
@@ -464,6 +508,22 @@ export function conversationStatus(
   gating?: Gating,
 ): ConversationStatus {
   const conversation = counted(given, gating);
+  // Informational rules are out of the answer and no rule that applied is
+  // left: with an informational result those rules are shown but decide
+  // nothing (`none-counted`); with none, the generic reading below says
+  // nothing applied.
+  if (
+    conversation !== given &&
+    conversation.criteria.every((c) => notApplying(c.verdict)) &&
+    given.criteria.some(
+      (c) =>
+        criterionTier(c, gating) === "informational" &&
+        c.verdict !== "not_applicable" &&
+        c.verdict !== "out_of_scope" &&
+        c.verdict !== "no_claim",
+    )
+  )
+    return "none-counted";
   // Every rule it has is informational: none of them is in its answer.
   if (conversation !== given && conversation.criteria.length === 0)
     return "nothing-applied";
@@ -496,6 +556,8 @@ export function statusWord(
     return { word: w.t("lines.status.unverified", {}, when), tone: "ne" };
   if (status === "nothing-applied")
     return { word: w.t("lines.status.nothing-applied", {}, when), tone: "na" };
+  if (status === "none-counted")
+    return { word: w.t("lines.status.none-counted", {}, when), tone: "na" };
   // Three-valued: a judge ran on an undecided rule, none did, or the
   // withheld reports cannot say which. Since e1a44e0 the default pack gives
   // all of these the same plain word ("could not decide"); only the key
@@ -681,6 +743,8 @@ function resultSentence(
           : w.t("lines.sentence.undecided.none", {}, when);
     case "nothing-applied":
       return w.t("lines.sentence.nothing-applied", {}, when);
+    case "none-counted":
+      return w.t("lines.sentence.none-counted", {}, when);
   }
 }
 
@@ -747,17 +811,21 @@ function renderConversation(
                 )
             : status === "nothing-applied"
               ? w.t("lines.why.nothing-applied", {}, convWhen)
-              : outOfScope.length === 0
-                ? w.t("lines.why.resolved", {}, convWhen)
-                : w.p(
-                    "lines.why.resolved-out-of-scope",
-                    inAnswer.criteria.length - outOfScope.length,
-                    {
-                      n: fmtCount(inAnswer.criteria.length - outOfScope.length),
-                      oos: fmtCount(outOfScope.length),
-                    },
-                    convWhen,
-                  ),
+              : status === "none-counted"
+                ? w.t("lines.why.none-counted", {}, convWhen)
+                : outOfScope.length === 0
+                  ? w.t("lines.why.resolved", {}, convWhen)
+                  : w.p(
+                      "lines.why.resolved-out-of-scope",
+                      inAnswer.criteria.length - outOfScope.length,
+                      {
+                        n: fmtCount(
+                          inAnswer.criteria.length - outOfScope.length,
+                        ),
+                        oos: fmtCount(outOfScope.length),
+                      },
+                      convWhen,
+                    ),
     ),
   );
   head.append(el("span", "cmodel", parts.model ?? ""));
@@ -826,7 +894,9 @@ function conversationBody(
     if (rowBadge !== undefined) nameCell.append(rowBadge);
     // The rule's tier, so a conversation resolved over an informational
     // rule not met says why that rule did not count.
-    const tier = criterionTier(criterion, model.gating);
+    const tier = model.singleTier
+      ? undefined
+      : criterionTier(criterion, model.gating);
     if (tier !== undefined) {
       tr.dataset.requirementTier = tier;
       nameCell.append(tierChip(tier, w));
@@ -2045,6 +2115,7 @@ function renderLinesTiles(
         tile("unverified", false),
         tile("undecided", false),
         tile("nothing-applied", false),
+        tile("none-counted", false),
       ],
       "conversations",
       model.totalCount,
@@ -2094,6 +2165,7 @@ function renderLines(
   const missed = byStatus("missed");
   const unverified = byStatus("unverified");
   const undecided = [...byStatus("undecided"), ...byStatus("nothing-applied")];
+  const noneCounted = byStatus("none-counted");
   // Each count names the conversations a status counts, and the total its model field (#533).
   const sc = (kinds: string, n: number): string =>
     modelDerived(
@@ -2169,6 +2241,12 @@ function renderLines(
         n: sc("nothing-applied", nothingApplied.length),
       }),
     );
+  if (noneCounted.length > 0)
+    headlineParts.push(
+      w.t("lines.headline.none-counted", {
+        n: sc("none-counted", noneCounted.length),
+      }),
+    );
   // No conversation, no sentence: "0 of 0 resolved" says nothing true.
   headline.textContent = model.totalCount === 0 ? "" : headlineParts.join(" ");
   headline.hidden = model.totalCount === 0;
@@ -2199,6 +2277,15 @@ function renderLines(
         undecided,
       ),
     );
+  if (noneCounted.length > 0)
+    lines.push(
+      line(
+        "none-counted",
+        noneCounted.length,
+        share(noneCounted.length, "none-counted"),
+        noneCounted,
+      ),
+    );
   // A person's re-grades are lines only when this bundle has one; their
   // absence is said where the re-grade records are (renderHumanChecks).
   if (model.heldCount > 0)
@@ -2217,7 +2304,13 @@ function renderLines(
         modelText(w, model, "addedCount", fmtCount(model.addedCount), "number"),
       ),
     );
-  const tiledKeys = new Set(["resolved", "missed", "unverified", "undecided"]);
+  const tiledKeys = new Set([
+    "resolved",
+    "missed",
+    "unverified",
+    "undecided",
+    "none-counted",
+  ]);
   const counted = (key: string): boolean => !tiled || !tiledKeys.has(key);
   const columns = lines.some((l) => counted(l.key)) ? 2 : 1;
   if (columns === 2)
@@ -2379,7 +2472,7 @@ function renderRules(
   result: ResultRoot,
   w: Words,
 ): void {
-  const tierOf = model.gating?.tierOf;
+  const tierOf = model.singleTier ? undefined : model.gating?.tierOf;
   const section = el("section", "sec");
   section.dataset.section = "rules";
   section.append(el("h2", "", w.t("lines.rules.h")));
@@ -3200,14 +3293,7 @@ function subjectConversations(
 ): SubjectConversation[] {
   return model.conversations.map((c) => {
     const status = conversationStatus(c, model.gating);
-    // The contract keeps some of this conversation's rules out of its answer
-    // and nothing is left to count: the rules kept out may have applied, so
-    // the page must not say that none did.
-    const keptOut =
-      status === "nothing-applied" && model.gating?.counted.has(c) === true;
-    const outcome = keptOut
-      ? { word: w.t("lines.subject.outcome.none-counted"), tone: "na" as const }
-      : statusWord(status, c, w, model.gating);
+    const outcome = statusWord(status, c, w, model.gating);
     const time = /T(\d{2}:\d{2})/u.exec(c.dated.stated ?? "")?.[1];
     const turns =
       c.transcript.state === "verified" || c.transcript.state === "cited"
@@ -3218,7 +3304,6 @@ function subjectConversations(
       date: c.day,
       ...(time === undefined ? {} : { time }),
       status,
-      ...(keptOut ? { keptOut: true } : {}),
       outcome,
       terms: c.criteria.map((cr) => ({
         ref: `${cr.checkId}.${cr.criterionId}`,
@@ -3306,7 +3391,7 @@ function renderCanvasNotes(
   note(
     "resolved",
     w.t(
-      model.gating === undefined
+      model.gating === undefined || model.singleTier
         ? "lines.fn.resolved"
         : "lines.fn.resolved.tiered",
     ),
@@ -3479,7 +3564,13 @@ export async function drawLines(
   const model: LinesModel =
     tierOf === undefined
       ? built
-      : { ...built, gating: gating(built.conversations, tierOf) };
+      : {
+          ...built,
+          gating: gating(built.conversations, tierOf),
+          ...(everyRuleMustHave(built, tierOf)
+            ? { singleTier: true as const }
+            : {}),
+        };
   // Each model object's place, so a value the card reads from one names its source (#533).
   registerModel(model);
   const runInfo = await verifyJudgePin(model.runInfo);

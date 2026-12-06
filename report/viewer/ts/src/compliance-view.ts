@@ -365,7 +365,8 @@ export type SessionStatus =
   | "missed"
   | "unverified"
   | "undecided"
-  | "nothing-applied";
+  | "nothing-applied"
+  | "none-counted";
 
 export function sessionStatus(
   session: Session,
@@ -374,13 +375,15 @@ export function sessionStatus(
   // A test the contract marks informational is reported, never in the
   // session's answer (contract-report/v1 section 2). A test whose tier is
   // not stated stays in.
+  const isInformational = (t: Session["tests"][number]): boolean =>
+    tierOf !== undefined &&
+    tierOf(t.claim?.contractRef, t.criterionId) === "informational";
+  const applying = (t: Session["tests"][number]): boolean =>
+    t.verdict !== "not_applicable" &&
+    t.verdict !== "out_of_scope" &&
+    t.verdict !== "not_yet_in_force";
   const applied = session.tests.filter(
-    (t) =>
-      (tierOf === undefined ||
-        tierOf(t.claim?.contractRef, t.criterionId) !== "informational") &&
-      t.verdict !== "not_applicable" &&
-      t.verdict !== "out_of_scope" &&
-      t.verdict !== "not_yet_in_force",
+    (t) => !isInformational(t) && applying(t),
   );
   if (applied.some((t) => t.verdict === "not_met")) return "missed";
   if (
@@ -388,7 +391,12 @@ export function sessionStatus(
   )
     return "unverified";
   if (applied.some((t) => t.verdict === "not_evaluable")) return "undecided";
-  return applied.length === 0 ? "nothing-applied" : "met";
+  if (applied.length > 0) return "met";
+  // Nothing in the answer applied: an informational test with a result is
+  // shown but decides nothing (`none-counted`); otherwise nothing applied.
+  return session.tests.some((t) => isInformational(t) && applying(t))
+    ? "none-counted"
+    : "nothing-applied";
 }
 
 /** The page's one sentence of whole-number counts, as the canvas opens with them; empty when there is no session. */
@@ -420,6 +428,7 @@ export function headlineSentence(
     ["unverified", "groups.headline.unverified"],
     ["undecided", "groups.headline.undecided"],
     ["nothing-applied", "groups.headline.nothing-applied"],
+    ["none-counted", "groups.headline.none-counted"],
   ] as const)
     if (by(status) > 0) parts.push(w.t(key, { n: byText(status) }));
   return parts.join(" ");

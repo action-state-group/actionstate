@@ -210,13 +210,8 @@ export interface SubjectConversation {
     | "missed"
     | "unverified"
     | "undecided"
-    | "nothing-applied";
-  /**
-   * With `nothing-applied`: the contract keeps some of this conversation's
-   * rules out of its answer (informational) and none is left to count. Those
-   * rules may have applied, so the page cannot say that none did.
-   */
-  readonly keptOut?: boolean;
+    | "nothing-applied"
+    | "none-counted";
   readonly outcome: { readonly word: string; readonly tone: Tone };
   readonly terms: readonly {
     readonly ref: string;
@@ -416,10 +411,8 @@ function customerBlock(
   );
   block.append(tiles);
   const unverified = count("unverified");
-  const keptOut = rows.filter(
-    (r) => r.status === "nothing-applied" && r.keptOut === true,
-  ).length;
-  const nothing = count("nothing-applied") - keptOut;
+  const keptOut = count("none-counted");
+  const nothing = count("nothing-applied");
   if (unverified + nothing + keptOut > 0) {
     const rest = [
       ...(unverified > 0

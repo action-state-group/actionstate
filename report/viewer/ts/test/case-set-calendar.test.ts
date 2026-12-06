@@ -103,6 +103,7 @@ async function draw(
   spec: Obj,
   headers: Obj[],
   cases?: CaseSetDays,
+  informational = false,
 ): Promise<HTMLElement> {
   return renderView(
     checkView(spec, await datasetFor(headers)),
@@ -110,6 +111,7 @@ async function draw(
     "0".repeat(64),
     DEFAULT_WORDS.lines,
     cases,
+    informational,
   );
 }
 
@@ -135,6 +137,28 @@ describe("the calendar over a case set (#905)", () => {
     // The 10th did not run and holds a case: still a missing run.
     expect(cell(figure, "2026-09-10").dataset.notRun).toBe("");
     expect(cell(figure, "2026-09-10").textContent).toContain("Not run");
+  });
+
+  it("the legend says a case with only informational rules is drawn as could not decide, only on a page whose contract marks a rule informational (#1044)", async () => {
+    const headers = viewHeaders();
+    const sentence =
+      "A case where only informational rules applied is drawn as could not decide.";
+    const plain = await draw(
+      cellsCalendar(headers),
+      headers,
+      caseDays(headers),
+    );
+    expect(plain.querySelector("[data-informational-only]")).toBeNull();
+    expect(plain.textContent).not.toContain(sentence);
+    const tiered = await draw(
+      cellsCalendar(headers),
+      headers,
+      caseDays(headers),
+      true,
+    );
+    expect(tiered.querySelector("[data-informational-only]")?.textContent).toBe(
+      sentence,
+    );
   });
 
   it("without case days the same day still reads Not run (a report.sh page)", async () => {

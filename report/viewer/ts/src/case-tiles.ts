@@ -4,8 +4,8 @@
  * whole conversations (sessions on the EU page) by their status, each beside
  * the number of conversations it is of, as the site sample's tiles count
  * conversations. Resolved and Missed are always drawn; Could not be
- * verified, Could not decide and Nothing applied only when a conversation
- * has that status, so a conversation where nothing applied never reads as
+ * verified, Could not decide, Nothing applied and Informational only only
+ * when a conversation has that status, so a conversation where nothing applied never reads as
  * undecided (Sherlock2, capsule-viewer#887). The sealed evaluation tiles
  * stay the core strip's, above them (presentation contract section 9.1);
  * moving these above the strip is capsule-viewer#903.

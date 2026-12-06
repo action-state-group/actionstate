@@ -107,6 +107,7 @@ import {
   citesOneContract,
   pairedCalibration,
   renderContractReport,
+  tierReader,
   type ContractReportInput,
   type PageViews,
 } from "./contract-report.js";
@@ -4531,6 +4532,22 @@ function caseDatingNote(
   return datingStatement(model.dating, model.totalCount, words);
 }
 
+/** The Result cites a rule the page's contract marks informational. */
+function informationalClaims(
+  result: ResultRoot | undefined,
+  contract: CheckedContract | undefined,
+): boolean {
+  const tierOf =
+    result === undefined ? undefined : tierReader(result, contract);
+  return (
+    result !== undefined &&
+    tierOf !== undefined &&
+    result.claims.some(
+      (c) => tierOf(c.contractRef, c.requirementRef) === "informational",
+    )
+  );
+}
+
 async function drawCharts(
   context: VerifiedBundleContext,
   result: ResultRoot | undefined,
@@ -4539,6 +4556,8 @@ async function drawCharts(
   words: Words,
   caseSet: boolean,
   caseDays?: CaseDays,
+  /** The page's contract marks a rule the Result cites informational (the calendar's legend says what that does to a day). */
+  informational = false,
 ): Promise<HTMLElement> {
   // A case-set page's days (case-day.ts): its calendar says "No cases" on a
   // day with none and drops the Time column of rows dated by day.
@@ -4585,6 +4604,7 @@ async function drawCharts(
             digests[i]!.sha256,
             words,
             cases,
+            informational,
           )
         : renderChart(checkChart(spec, dataset), i, digests[i]!.sha256, words);
     } catch (err) {
@@ -5890,6 +5910,7 @@ async function renderVerifiedContext(
         words!,
         caseSet,
         readCaseDays(options.caseDays),
+        grouping === "lines" && informationalClaims(result, contract.checked),
       );
   } else
     // A failed bundle has no L1 (contract I1); the verification page says

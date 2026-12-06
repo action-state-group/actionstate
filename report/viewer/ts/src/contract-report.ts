@@ -26,7 +26,12 @@ import {
   GENERIC_FRAME,
   type ReceiptsInput,
 } from "./generic-report-view.js";
-import { drawLines, LINES_FRAME } from "./outcome-report-view.js";
+import {
+  drawLines,
+  everyRuleMustHave,
+  LINES_FRAME,
+  outcomeModelOf,
+} from "./outcome-report-view.js";
 import { anchorCases, refusedWordingNotice } from "./report-levels.js";
 import { caseContactsOf } from "./case-nested.js";
 import { shortHandle } from "./subject-history.js";
@@ -153,17 +158,24 @@ const FRAMES: Readonly<
  * How the module reads tiers for one Result: undefined with no contract,
  * which draws no tier (the page says its totals count every requirement); otherwise the contract's tier
  * for each row, `unstated` wherever the contract does not say. A row with
- * no claim to read its `contract_ref` from takes the Result's one
- * `contract_ref`, when it cites only one.
+ * no claim to read its `contract_ref` from takes the given contract's ref,
+ * when every claim of the Result but the calibration claims cites it.
  */
 export function tierReader(
   result: ResultRoot,
   contract: CheckedContract | undefined,
 ): TierOf | undefined {
   if (contract === undefined) return undefined;
-  const single = citesOneContract(result)
-    ? result.claims[0]?.contractRef
-    : undefined;
+  // Calibration claims cite a contract of their own, beside the one the
+  // rules are judged under: they are left out of "cites one contract", so a
+  // rule with no claim still reads the given contract's tier (#1044). Only
+  // when every other claim already cites that contract: with two business
+  // contracts sharing a requirement id, a claimless row stays not stated.
+  const business = result.claims.filter((c) => c.type !== "calibration");
+  const single =
+    business.length > 0 && business.every((c) => c.contractRef === contract.ref)
+      ? contract.ref
+      : undefined;
   return (contractRef, requirementRef) =>
     rowTier(contract, contractRef ?? single ?? "", requirementRef);
 }
@@ -433,33 +445,40 @@ export async function renderContractReport(
     const note = document.createElement("p");
     note.className = "tier-note";
     note.dataset.mustHaveTotals = String(totals.evaluations);
-    note.textContent = w.t(`${input.grouping}.rtier.totals`, {
-      contract: contract.ref,
-      digest: contract.sha256,
-      met: fmtCount(totals.met),
-      not_met: fmtCount(totals.notMet),
-      undecided: fmtCount(totals.notEvaluable),
-      out_of_scope:
-        totals.outOfScope === undefined
-          ? ""
-          : w.t(`${input.grouping}.rtier.totals.out-of-scope`, {
-              n: fmtCount(totals.outOfScope),
-            }),
-      n: fmtCount(totals.evaluations),
-      informational: fmtCount(totals.informational),
-      unstated:
-        totals.unstated === 0
-          ? ""
-          : w.t(`${input.grouping}.rtier.totals.unstated`, {
-              n: fmtCount(totals.unstated),
-            }),
-      failed:
-        totals.failed === 0
-          ? ""
-          : w.t(`${input.grouping}.rtier.totals.failed`, {
-              n: fmtCount(totals.failed),
-            }),
-    });
+    // Every rule drawn is must-have: there is nothing to split the totals
+    // by, and the page says so instead (module spec section 2).
+    const single =
+      input.grouping === "lines" &&
+      everyRuleMustHave(outcomeModelOf(result, input.options), tierOf!);
+    note.textContent = single
+      ? w.t("lines.rtier.every-must-have")
+      : w.t(`${input.grouping}.rtier.totals`, {
+          contract: contract.ref,
+          digest: contract.sha256,
+          met: fmtCount(totals.met),
+          not_met: fmtCount(totals.notMet),
+          undecided: fmtCount(totals.notEvaluable),
+          out_of_scope:
+            totals.outOfScope === undefined
+              ? ""
+              : w.t(`${input.grouping}.rtier.totals.out-of-scope`, {
+                  n: fmtCount(totals.outOfScope),
+                }),
+          n: fmtCount(totals.evaluations),
+          informational: fmtCount(totals.informational),
+          unstated:
+            totals.unstated === 0
+              ? ""
+              : w.t(`${input.grouping}.rtier.totals.unstated`, {
+                  n: fmtCount(totals.unstated),
+                }),
+          failed:
+            totals.failed === 0
+              ? ""
+              : w.t(`${input.grouping}.rtier.totals.failed`, {
+                  n: fmtCount(totals.failed),
+                }),
+        });
     // A 64-character digest has no break point; let it wrap on a phone.
     note.style.overflowWrap = "anywhere";
     levels.L0.append(note);

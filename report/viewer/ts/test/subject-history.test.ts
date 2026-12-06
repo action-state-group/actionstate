@@ -559,8 +559,8 @@ describe("subject-history tiles under a contract", () => {
       [...section(root)!.querySelectorAll(".sh-note")]
         .map((e) => e.textContent)
         .join(" ");
-    const NONE = "had no term that applied";
-    const KEPT = "had no must-have term that applied";
+    const NONE = "had no rule that applied";
+    const KEPT = "had no must-have rule that applied";
 
     it("under a contract whose rules are all informational, says none was counted, not that none applied", async () => {
       const root = await page(bundleWith(operator), allTier("informational"));
@@ -576,15 +576,14 @@ describe("subject-history tiles under a contract", () => {
       expect(section(root)!.textContent).toContain("no rule applied");
     });
 
-    it("under a contract, a must-have that did not apply with an informational rule kept out says none was counted", async () => {
+    it("under a contract, rules that were all out of scope, informational ones included, stay no rule applied: none has a result", async () => {
       const root = await page(
         bundleWith(operator, undefined, outOfScope),
         airlineContract(),
       );
-      expect(note(root)).toContain(`4 of 4 ${KEPT}`);
-      expect(note(root)).not.toContain(NONE);
-      expect(section(root)!.textContent).toContain("no must-have term applied");
-      expect(section(root)!.textContent).not.toContain("no rule applied");
+      expect(note(root)).toContain(`4 of 4 ${NONE}`);
+      expect(note(root)).not.toContain(KEPT);
+      expect(section(root)!.textContent).toContain("no rule applied");
     });
 
     it("under a contract that keeps no rule out, the old note and word stay", async () => {
@@ -603,8 +602,7 @@ describe("subject-history tiles under a contract", () => {
       const row = (id: string, keptOut: boolean): SubjectConversation => ({
         id,
         date: "2026-10-03",
-        status: "nothing-applied",
-        ...(keptOut ? { keptOut: true } : {}),
+        status: keptOut ? "none-counted" : "nothing-applied",
         outcome: { word: "x", tone: "na" },
         terms: [],
         open: [],

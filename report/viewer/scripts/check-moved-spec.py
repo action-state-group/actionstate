@@ -556,6 +556,34 @@ CONTRACT_REPORT_MODULE = Move(
             "| `requirement_tier.<value>` | A row's requirement tier (§2): `must_have`, `informational`, `unstated`. |",
             "capsule-viewer#199",
         ),
+        # Claimless rows read the contract only when every non-calibration claim cites it (capsule-viewer#1044).
+        (
+            "  never `must_have`. A row with no claim to read `contract_ref` from takes the Result's one\n"
+            "  `contract_ref`, when it cites only one. Rows are drawn in tier sections, in this order: must-have,\n",
+            "  never `must_have`. A row with no claim to read `contract_ref` from takes the contract's\n"
+            "  `<id>@<version>` when every claim of the Result other than its calibration claims\n"
+            "  (`type: calibration`, which cite a contract of their own) cites it, and is otherwise not stated:\n"
+            "  a Result whose other claims cite two contracts that share a requirement id reads a claimless row\n"
+            "  as not stated, never as the other contract's tier. Rows are drawn in tier sections, in this order: must-have,\n",
+            "capsule-viewer#1044",
+        ),
+        # A conversation with only informational rules has its own status; the single-tier drawing (capsule-viewer#1044).
+        (
+            "  contract marks informational; a row whose tier is not stated stays in them. The sealed aggregate\n",
+            "  contract marks informational; a row whose tier is not stated stays in them. A conversation or\n"
+            "  session with no must-have or not-stated rule that applied, and an informational rule with a\n"
+            "  result (a verdict other than not applicable, out of scope or no claim), is not read as one to\n"
+            "  which nothing applied: it has a status of its own, shown with its own words and neither\n"
+            "  resolved nor missed. The Outcomes (`lines`) grouping counts it on its own line, headline part\n"
+            "  and, on a case-set page, tile, and keeps its informational rules drawn under their tier; the EU\n"
+            "  AI Act (`groups`) grouping counts it on its own headline part. An informational rule with no\n"
+            "  result leaves it as one to which nothing applied. In the Outcomes grouping, when every rule the\n"
+            "  page draws is must-have under the contract, the page draws no tier chips and no tier sections,\n"
+            "  uses the untiered footnote, and states in L0 that every rule is must-have in place of the split\n"
+            "  totals below; any other mix, a contract whose drawn rules are all informational included, draws\n"
+            "  chips, sections and the split totals. The EU AI Act grouping always draws them. The sealed aggregate\n",
+            "capsule-viewer#1044",
+        ),
         # Section 2 and 3: the producer's reason for an unavailable claim
         # (capsule-viewer#344, from agent-action-capsule#658 / ER §4.4).
         (

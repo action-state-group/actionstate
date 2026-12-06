@@ -160,9 +160,9 @@ describe("the Outcomes report (lines)", () => {
       "communication.no_invented_terms": "unstated",
     });
     expect(sectionOrder(root)).toEqual([
-      "must_have: Must-have terms · 2These count in the answer.",
-      "informational: Informational terms · 1Reported, never in the answer: a term not met here changes nothing above it.",
-      "unstated: Terms with no stated tier · 1The contract given for this page states no tier for these, so they stay in the answer.",
+      "must_have: Must-have rules · 2These count in the answer.",
+      "informational: Informational rules · 1Reported, never in the answer: a rule not met here changes nothing above it.",
+      "unstated: Rules with no stated tier · 1The contract given for this page states no tier for these, so they stay in the answer.",
     ]);
     // Every rule row sits after its own section's heading.
     const rows = [
@@ -180,7 +180,7 @@ describe("the Outcomes report (lines)", () => {
     expect(
       root.querySelector<HTMLElement>("[data-sealed-counts]")?.textContent,
     ).toBe(
-      "The sealed result counts informational terms too; the lines this report derives leave them out.",
+      "The sealed result counts informational rules too; the lines this report derives leave them out.",
     );
     expect(verification(root)).toEqual(
       expect.arrayContaining([
@@ -425,26 +425,132 @@ describe("a conversation's result, read with tiers", () => {
   const tierOf = (_ref: string | undefined, req: string) =>
     tiers[req] ?? "unstated";
 
-  it("is nothing applied, with a rule kept out, when its must-have did not apply and its informational rule did", () => {
+  it("is none counted, with a rule kept out, when its must-have did not apply and its informational rule did", () => {
     const c = conversation([
       criterion("a", "must", "not_applicable"),
       criterion("a", "info", "met"),
     ]);
     const g = gating([c], tierOf);
-    expect(conversationStatus(c, g)).toBe("nothing-applied");
+    expect(conversationStatus(c, g)).toBe("none-counted");
     expect(g.counted.has(c)).toBe(true);
     const plain = conversation([criterion("a", "must", "not_applicable")]);
     expect(gating([plain], tierOf).counted.has(plain)).toBe(false);
   });
 
-  it("is nothing applied when every rule it has is informational", () => {
+  it("is none counted when every rule it has is informational and one has a result", () => {
     const c = conversation([
       criterion("a", "info", "not_met"),
       criterion("a", "info2", "met"),
     ]);
     const g = gating([c], tierOf);
     expect(conversationStatus(c)).toBe("missed");
-    expect(conversationStatus(c, g)).toBe("nothing-applied");
+    expect(conversationStatus(c, g)).toBe("none-counted");
+  });
+
+  // #1044 acceptance 2: which readings count as "an informational rule has a
+  // result" and which leave the conversation reading nothing applied.
+  const rules = (...rows: [string, string][]): Conversation =>
+    conversation(rows.map(([id, verdict]) => criterion("a", id, verdict)));
+  it.each([
+    [
+      "every rule not applicable",
+      [
+        ["must", "not_applicable"],
+        ["info", "not_applicable"],
+      ],
+      "nothing-applied",
+    ],
+    [
+      "informational out of scope only",
+      [
+        ["must", "not_applicable"],
+        ["info", "out_of_scope"],
+      ],
+      "nothing-applied",
+    ],
+    [
+      "informational no_claim only (no judge ran)",
+      [
+        ["must", "not_applicable"],
+        ["info", "no_claim"],
+      ],
+      "nothing-applied",
+    ],
+    [
+      "informational met",
+      [
+        ["must", "not_applicable"],
+        ["info", "met"],
+      ],
+      "none-counted",
+    ],
+    [
+      "informational not met",
+      [
+        ["must", "not_applicable"],
+        ["info", "not_met"],
+      ],
+      "none-counted",
+    ],
+    [
+      "informational could not decide",
+      [
+        ["must", "not_applicable"],
+        ["info", "not_evaluable"],
+      ],
+      "none-counted",
+    ],
+    [
+      "informational failed verification",
+      [
+        ["must", "not_applicable"],
+        ["info", "failed"],
+      ],
+      "none-counted",
+    ],
+    [
+      "informational result beside an out-of-scope must-have",
+      [
+        ["must", "out_of_scope"],
+        ["info", "not_met"],
+      ],
+      "none-counted",
+    ],
+    [
+      "a must-have no_claim is still undecided",
+      [
+        ["must", "no_claim"],
+        ["info", "met"],
+      ],
+      "undecided",
+    ],
+    [
+      "a must-have could not decide is still undecided",
+      [
+        ["must", "not_evaluable"],
+        ["info", "not_met"],
+      ],
+      "undecided",
+    ],
+    [
+      "a must-have met is resolved over an informational not met",
+      [
+        ["must", "met"],
+        ["info", "not_met"],
+      ],
+      "resolved",
+    ],
+    [
+      "a must-have not met is missed",
+      [
+        ["must", "not_met"],
+        ["info", "met"],
+      ],
+      "missed",
+    ],
+  ] as const)("reads %s as %s", (_name, rows, status) => {
+    const c = rules(...(rows as unknown as [string, string][]));
+    expect(conversationStatus(c, gating([c], tierOf))).toBe(status);
   });
 
   it("chooses the undecided word from the rules in its answer", () => {

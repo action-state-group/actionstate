@@ -380,6 +380,7 @@ const DISTINCT: readonly (readonly (string | readonly string[])[])[] = [
     "lines.status.resolved",
     "lines.status.missed",
     "lines.status.nothing-applied",
+    "lines.status.none-counted",
     "lines.status.unverified",
     [
       "lines.status.undecided.judged",
@@ -421,6 +422,7 @@ const DISTINCT: readonly (readonly (string | readonly string[])[])[] = [
     "lines.line.resolved",
     "lines.line.missed",
     "lines.line.undecided",
+    "lines.line.none-counted",
     "lines.line.unverified",
     "lines.line.held",
     "lines.line.added",
@@ -499,6 +501,7 @@ type GuardedCategory =
   | "unverifiable"
   | "unchecked"
   | "not-applicable"
+  | "informational-only"
   | "held"
   | "added"
   | "later"
@@ -585,6 +588,11 @@ const GUARDED_CATEGORY: Readonly<Record<string, GuardedCategory>> = {
   "groups.verdict.not_applicable": "not-applicable",
   "lines.pf.verdict.not_applicable": "not-applicable",
   "lines.status.nothing-applied": "not-applicable",
+  // informational-only: only rules the contract keeps out of the answer
+  // applied. Neither a met nor a missed result, and not "no rule applied".
+  "lines.status.none-counted": "informational-only",
+  "lines.line.none-counted": "informational-only",
+  "lines.tile.none-counted": "informational-only",
   "groups.session.none": "not-applicable",
   // Judged out of scope (Result v0 section 4.2): it did not arise. Its own
   // count, never met, so it reads with did-not-apply, never with clean.
@@ -629,6 +637,7 @@ const CATEGORY_LABEL: Readonly<Record<GuardedCategory, string>> = {
   unverifiable: "something that could not be verified",
   unchecked: "something that could not be checked at all",
   "not-applicable": "something nothing applied to",
+  "informational-only": "something only informational rules applied to",
   held: "a result held for a person to decide",
   added: "a result a person's check added",
   later: "a claim not yet in force",
@@ -677,6 +686,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   // Which evaluations a total counts: a pack cannot make an all-requirements
   // total read as must-have only, or the reverse.
   "lines.rtier.totals",
+  "lines.rtier.every-must-have",
   "lines.rtier.totals.out-of-scope",
   "lines.rtier.totals.unstated",
   "lines.rtier.totals.failed",
@@ -797,9 +807,14 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.eu.dm.out_of_scope",
   // An Outcomes case-set page's tiles name a conversation's status
   // (case-tiles.ts): a pack cannot make one read as another.
-  ...["resolved", "missed", "unverified", "undecided", "nothing-applied"].map(
-    (status) => `lines.tile.${status}`,
-  ),
+  ...[
+    "resolved",
+    "missed",
+    "unverified",
+    "undecided",
+    "nothing-applied",
+    "none-counted",
+  ].map((status) => `lines.tile.${status}`),
   // The CORE line and the headline state what the Result is and what its
   // sessions did, so a pack cannot reword them ("generated" must not become
   // "closed").
@@ -816,6 +831,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.headline.unverified",
   "groups.headline.undecided",
   "groups.headline.nothing-applied",
+  "groups.headline.none-counted",
   // The fold names requirements that were out of scope in every session
   // (capsule-viewer#892): a pack cannot make them read as met.
   "groups.oos-fold.one",
@@ -1049,6 +1065,8 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "lines.sentence.undecided.gaps",
   "lines.sentence.undecided.gap-note",
   "lines.why.nothing-applied",
+  "lines.why.none-counted",
+  "lines.line.none-counted.help",
   "lines.cal.lede",
   "lines.line.resolved.help",
   "lines.line.missed.help",
@@ -1151,6 +1169,8 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "lines.sentence.undecided.none",
   "lines.why.undecided.none",
   "lines.sentence.nothing-applied",
+  "lines.sentence.none-counted",
+  "lines.headline.none-counted",
   "lines.note.not-applicable",
   // The EU AI Act Results.
   "groups.producer.title",
@@ -1585,9 +1605,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "e4b7dbdb84bc17e48a611253833d9baa5cabb370b8bc55792281ba4eaaa63b10",
-  groups: "8cfdab9e9b868c4022e0b5dadedc707d56a9923eb51bd159fb9636206da1d38d",
-  generic: "1405c3a13389cf09fffc698875c941ef64992099cf93ea1c034c243354e087f3",
+  lines: "c37a5e8b519af18424cae15f51e032eacc98e1eef6ce77c203a1bf29d29c388b",
+  groups: "9bc9f50aa4b009d041154b0a76e72c3ebee6cc1d476bccdfd25a7c6e022ea345",
+  generic: "c2e4634d1b374e72cabaebc4ad2e632bd7c182b4f0ebff3e2ae7335236cfaa80",
 });
 
 export interface Words {

@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { renderEvidenceGraph } from "../src/browser.js";
 import {
+  headlineSentence,
   obligationStatus,
   obligationWorst,
   rowStatus,
@@ -938,6 +939,69 @@ it("a session's status: not met beats unverified beats undecided, and no test th
       session("not_applicable", "out_of_scope", "not_yet_in_force"),
     ),
   ).toBe("nothing-applied");
+});
+
+it("a session whose only applicable tests are informational reads none-counted, never nothing applied (#1044)", () => {
+  const tierOf = (_ref: string | undefined, id: string) =>
+    id.startsWith("info") ? "informational" : "must_have";
+  const test = (id: string, verdict: string) =>
+    ({ criterionId: id, verdict }) as never;
+  const status = (...tests: [string, string][]) =>
+    sessionStatus(
+      { tests: tests.map(([id, v]) => test(id, v)) } as never,
+      tierOf,
+    );
+  // A result for an informational test beside a must-have that did not apply.
+  for (const verdict of ["met", "not_met", "not_evaluable", "failed"])
+    expect(status(["must", "not_applicable"], ["info", verdict])).toBe(
+      "none-counted",
+    );
+  expect(status(["must", "out_of_scope"], ["info", "not_met"])).toBe(
+    "none-counted",
+  );
+  // No informational result: nothing applied, as before.
+  expect(status(["must", "not_applicable"], ["info", "not_applicable"])).toBe(
+    "nothing-applied",
+  );
+  expect(status(["must", "not_applicable"], ["info", "out_of_scope"])).toBe(
+    "nothing-applied",
+  );
+  // A test not yet in force is outside the population, informational or not.
+  expect(
+    status(["must", "not_yet_in_force"], ["info", "not_yet_in_force"]),
+  ).toBe("nothing-applied");
+  // A must-have that applied decides, whatever the informational test said.
+  expect(status(["must", "met"], ["info", "not_met"])).toBe("met");
+  expect(status(["must", "not_met"], ["info", "met"])).toBe("missed");
+  expect(status(["must", "not_evaluable"], ["info", "met"])).toBe("undecided");
+  // Without a contract an informational test is just a test.
+  expect(
+    sessionStatus({
+      tests: [test("must", "not_applicable"), test("info", "met")],
+    } as never),
+  ).toBe("met");
+});
+
+it("the groups headline counts a none-counted session on its own, in Sherlock2's words", () => {
+  const tierOf = (_ref: string | undefined, id: string) =>
+    id.startsWith("info") ? "informational" : "must_have";
+  const session = (...tests: [string, string][]) => ({
+    tests: tests.map(([criterionId, verdict]) => ({ criterionId, verdict })),
+  });
+  const model = {
+    totalSessions: 3,
+    sessions: [
+      session(["must", "met"]),
+      session(["must", "not_applicable"], ["info", "not_met"]),
+      session(["must", "not_applicable"], ["info", "not_applicable"]),
+    ],
+  } as never;
+  const sentence = headlineSentence(model, DEFAULT_WORDS.groups, tierOf);
+  expect(sentence).toContain(
+    "1 had only informational requirements that applied.",
+  );
+  expect(sentence).toContain("1 had no requirement that applied.");
+  expect(sentence).toMatch(/^1 of 3 sessions met every requirement/u);
 });
 
 it("the CORE identity line states only what the Result carries", async () => {

@@ -319,6 +319,7 @@
     "calendar.legend.some": "some not met or undecided",
     "calendar.legend.most": "most not met",
     "calendar.legend.adjudication": "adjudications recorded that day",
+    "calendar.legend.informational": "A case where only informational requirements applied is drawn as could not decide.",
     "cofail.failing.one": "{n} case did not meet at least one requirement",
     "cofail.failing.other": "{n} cases did not meet at least one requirement",
     "evidence.uncited.one": "{n} counted with no claim: this page's own reading, with no evidence to show",

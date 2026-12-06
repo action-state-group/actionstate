@@ -28,6 +28,7 @@ import { SHORT_LABEL_CUT, sessionStatus } from "../../src/compliance-view.js";
 import { calendarOf } from "../../src/report-view-render.js";
 import {
   conversationStatus,
+  gating,
   groupMissedReasons,
   statusWord,
 } from "../../src/outcome-report-view.js";
@@ -486,7 +487,12 @@ export function deriveReport(
       el?.closest("[data-conversation]")?.getAttribute("data-conversation")
     )
       return null;
-    const verdicts = conv.criteria.map((c) => c.verdict);
+    // The page counts the rules in the conversation's answer: with a contract, informational rules are left out (`gating`).
+    const tierOf = inputs?.tierOf as TierOf | undefined;
+    const whole = v as unknown as Conversation;
+    const counted =
+      gatingOf(whole, tierOf)?.counted.get(whole)?.criteria ?? conv.criteria;
+    const verdicts = counted.map((c) => c.verdict);
     const notApplying = (x: string): boolean =>
       x === "not_applicable" || x === "out_of_scope";
     const n =
@@ -514,9 +520,14 @@ export function deriveReport(
     // outcome-report-view.ts conversationStatus over the conversations (a page without a contract has no gating).
     if (!Array.isArray(v) || refs[0] !== populationRef()) return null;
     const kinds = convStatus.split("+");
+    // A page with a contract reads each conversation with its rules' tiers (`gating`).
+    const tiered =
+      inputs?.tierOf === undefined
+        ? undefined
+        : gating(v as Conversation[], inputs.tierOf);
     return v
       .filter((c) =>
-        kinds.includes(conversationStatus(c as Conversation, undefined)),
+        kinds.includes(conversationStatus(c as Conversation, tiered)),
       )
       .length.toLocaleString();
   }
@@ -795,26 +806,40 @@ const ownConversation = (
     ? (state as unknown as Conversation)
     : undefined;
 
+/**
+ * The tiers the page under check was given (`reportWhen`): each conversation
+ * is read with them, as the page reads it (outcome-report-view.ts `gating`).
+ */
+const gatingOf = (c: Conversation, tierOf: TierOf | undefined) =>
+  tierOf === undefined ? undefined : gating([c], tierOf);
+
 const convStatusIs =
   (...want: string[]) =>
+  (tierOf?: TierOf) =>
   (state: unknown, el: Element): boolean => {
     const c = ownConversation(state, el);
-    return c !== undefined && want.includes(conversationStatus(c, undefined));
+    return (
+      c !== undefined &&
+      want.includes(conversationStatus(c, gatingOf(c, tierOf)))
+    );
   };
 
 /** The word key outcome-report-view.ts statusWord picks for a conversation (its words replaced by their keys). */
-const statusKey = (c: Conversation): string =>
-  statusWord(
-    conversationStatus(c, undefined),
+const statusKey = (c: Conversation, tierOf: TierOf | undefined): string => {
+  const g = gatingOf(c, tierOf);
+  return statusWord(
+    conversationStatus(c, g),
     c,
     { t: (key: string) => key } as unknown as Words,
-    undefined,
+    g,
   ).word;
+};
 const statusIsKey =
   (key: string) =>
+  (tierOf?: TierOf) =>
   (state: unknown, el: Element): boolean => {
     const c = ownConversation(state, el);
-    return c !== undefined && statusKey(c) === key;
+    return c !== undefined && statusKey(c, tierOf) === key;
   };
 /** A conversation's rules by the page's own selection: undecided results, gaps and out-of-scope ones. */
 const counts = (c: Conversation) => ({
@@ -828,12 +853,14 @@ const counts = (c: Conversation) => ({
 });
 const convWith =
   (status: string, extra: (n: ReturnType<typeof counts>) => boolean) =>
+  (tierOf?: TierOf) =>
   (state: unknown, el: Element): boolean => {
     const c = ownConversation(state, el);
     return (
       c !== undefined &&
-      conversationStatus(c, undefined) === status &&
-      extra(counts(c))
+      conversationStatus(c, gatingOf(c, tierOf)) === status &&
+      // The page counts the rules in the conversation's answer (`gating`), not every rule it holds.
+      extra(counts(gatingOf(c, tierOf)?.counted.get(c) ?? c))
     );
   };
 
@@ -849,8 +876,13 @@ const bind = (
         el !== undefined && ref !== undefined && f(state, el, ref),
     ]),
   );
-export const reportWhen = (model: unknown) =>
-  bind({
+export const reportWhen = (model: unknown, tierOf?: TierOf) => {
+  const convStatusIsT = (...w: string[]) => convStatusIs(...w)(tierOf);
+  const convWithT = (
+    status: string,
+    extra: (n: ReturnType<typeof counts>) => boolean,
+  ) => convWith(status, extra)(tierOf);
+  return bind({
     // A conversation's status word, its "why" and its result sentence follow its own status (and the variant its own
     // rules pick).
     ...Object.fromEntries(
@@ -859,51 +891,57 @@ export const reportWhen = (model: unknown) =>
         "lines.status.missed",
         "lines.status.unverified",
         "lines.status.nothing-applied",
+        "lines.status.none-counted",
         "lines.status.undecided.judged",
         "lines.status.undecided.unjudged",
         "lines.status.undecided.none",
         "lines.status.undecided.withheld",
         "lines.status.undecided.unavailable",
-      ].map((k) => [k, statusIsKey(k)]),
+      ].map((k) => [k, statusIsKey(k)(tierOf)]),
     ),
-    "lines.why.missed": convStatusIs("missed"),
-    "lines.why.unverified": convStatusIs("unverified"),
-    "lines.why.undecided": convWith(
+    "lines.why.missed": convStatusIsT("missed"),
+    "lines.why.unverified": convStatusIsT("unverified"),
+    "lines.why.undecided": convWithT(
       "undecided",
       (n) => n.undecided + n.gaps > 0,
     ),
-    "lines.why.undecided.none": convWith(
+    "lines.why.undecided.none": convWithT(
       "undecided",
       (n) => n.undecided + n.gaps === 0,
     ),
-    "lines.why.nothing-applied": convStatusIs("nothing-applied"),
-    "lines.why.resolved": convWith("resolved", (n) => n.outOfScope === 0),
+    "lines.why.nothing-applied": convStatusIsT("nothing-applied"),
+    "lines.why.none-counted": convStatusIsT("none-counted"),
+    "lines.why.resolved": convWithT("resolved", (n) => n.outOfScope === 0),
     // The page's plural: the criteria less the out-of-scope ones (not-applicable ones count, as it counts them).
-    "lines.why.resolved-out-of-scope.one": convWith(
+    "lines.why.resolved-out-of-scope.one": convWithT(
       "resolved",
       (n) => n.outOfScope > 0 && n.all - n.outOfScope === 1,
     ),
-    "lines.why.resolved-out-of-scope.other": convWith(
+    "lines.why.resolved-out-of-scope.other": convWithT(
       "resolved",
       (n) => n.outOfScope > 0 && n.all - n.outOfScope !== 1,
     ),
-    "lines.sentence.resolved.one": convWith("resolved", (n) => n.applied === 1),
-    "lines.sentence.resolved.other": convWith(
+    "lines.sentence.resolved.one": convWithT(
+      "resolved",
+      (n) => n.applied === 1,
+    ),
+    "lines.sentence.resolved.other": convWithT(
       "resolved",
       (n) => n.applied !== 1,
     ),
-    "lines.sentence.missed": convStatusIs("missed"),
-    "lines.sentence.unverified": convStatusIs("unverified"),
-    "lines.sentence.undecided": convWith("undecided", (n) => n.undecided > 0),
-    "lines.sentence.undecided.gaps": convWith(
+    "lines.sentence.missed": convStatusIsT("missed"),
+    "lines.sentence.unverified": convStatusIsT("unverified"),
+    "lines.sentence.undecided": convWithT("undecided", (n) => n.undecided > 0),
+    "lines.sentence.undecided.gaps": convWithT(
       "undecided",
       (n) => n.undecided === 0 && n.gaps > 0,
     ),
-    "lines.sentence.undecided.none": convWith(
+    "lines.sentence.undecided.none": convWithT(
       "undecided",
       (n) => n.undecided === 0 && n.gaps === 0,
     ),
-    "lines.sentence.nothing-applied": convStatusIs("nothing-applied"),
+    "lines.sentence.nothing-applied": convStatusIsT("nothing-applied"),
+    "lines.sentence.none-counted": convStatusIsT("none-counted"),
     // A criterion's raw verdict word follows that criterion's verdict, in the proofs of its own conversation.
     ...Object.fromEntries(
       [
@@ -956,6 +994,7 @@ export const reportWhen = (model: unknown) =>
       ]),
     ),
   });
+};
 /** The conversation of the criterion a reference names, in the model of the adapter that holds the rule. */
 const conversationAtRef = (ref: string, model: unknown): string | undefined => {
   // The criterion's own conversation: the object two steps up (`…/<conversation>/criteria/<n>`), wherever the
@@ -983,7 +1022,7 @@ export const reportAdapter = (
   punctuation: true,
   wrapPh: true,
   valueSrc: "value",
-  when: reportWhen(inputs?.model),
+  when: reportWhen(inputs?.model, inputs?.tierOf),
   // The report packs' placeholders (contract-report-wording.ts PLACEHOLDER).
   placeholder: /\{([a-zA-Z][a-zA-Z0-9_]*)\}/u,
   // A section 3 word (row, group, report, lane) is shown as its layer wrote it: no default fills its braces.

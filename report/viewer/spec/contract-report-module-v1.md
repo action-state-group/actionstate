@@ -65,12 +65,26 @@ rules bind it:
   section 1, `contract`). The module then reads each row's `tier` from it by (`contract_ref`,
   `requirement_ref`): the row's tier is the contract's when `contract_ref` is the contract's
   `<id>@<version>` and the contract lists the requirement with a `tier`; otherwise it is not stated,
-  never `must_have`. A row with no claim to read `contract_ref` from takes the Result's one
-  `contract_ref`, when it cites only one. Rows are drawn in tier sections, in this order: must-have,
+  never `must_have`. A row with no claim to read `contract_ref` from takes the contract's
+  `<id>@<version>` when every claim of the Result other than its calibration claims
+  (`type: calibration`, which cite a contract of their own) cites it, and is otherwise not stated:
+  a Result whose other claims cite two contracts that share a requirement id reads a claimless row
+  as not stated, never as the other contract's tier. Rows are drawn in tier sections, in this order: must-have,
   then informational (reported, never in the answer), then rows whose tier is not stated, and a
   group heads each section it has rows in. Each row shows its tier. The module's derived lines (a
   conversation's or session's result, the headline, a group's worst line) leave out rows the
-  contract marks informational; a row whose tier is not stated stays in them. The sealed aggregate
+  contract marks informational; a row whose tier is not stated stays in them. A conversation or
+  session with no must-have or not-stated rule that applied, and an informational rule with a
+  result (a verdict other than not applicable, out of scope or no claim), is not read as one to
+  which nothing applied: it has a status of its own, shown with its own words and neither
+  resolved nor missed. The Outcomes (`lines`) grouping counts it on its own line, headline part
+  and, on a case-set page, tile, and keeps its informational rules drawn under their tier; the EU
+  AI Act (`groups`) grouping counts it on its own headline part. An informational rule with no
+  result leaves it as one to which nothing applied. In the Outcomes grouping, when every rule the
+  page draws is must-have under the contract, the page draws no tier chips and no tier sections,
+  uses the untiered footnote, and states in L0 that every rule is must-have in place of the split
+  totals below; any other mix, a contract whose drawn rules are all informational included, draws
+  chips, sections and the split totals. The EU AI Act grouping always draws them. The sealed aggregate
   the core strip shows is the producer's and counts every claim, so when the Result has an
   informational row the module says, in L0, that the sealed result counts informational rows and
   its derived lines do not. With a contract, the module also states the must-have totals in L0: the
