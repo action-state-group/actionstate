@@ -218,7 +218,7 @@ What happened with the buyer since then?
 Show my History card.
 ```
 
-**Expect:** 1 deal and "you fell short on 1", plus the operator's 10 sample deals, not counted.
+**Expect:** 1 deal and "you fell short on 1", plus the operator's 10 sample deals, not counted, then the card's disputes in the History page's own words: "Disputes received from other parties, across all counted deals: 1 (1 ruled against you)." (only the nonzero counts, and no such sentence while none was received).
 
 ### Run 13. Maya's window: the receipt, then order again
 
@@ -234,7 +234,7 @@ Then, in Maya's window:
 Order 200 more badges. Show me each seller's History card again, then assess both.
 ```
 
-**Expect:** "NO" for Kestrel (you hold a ruling against it) and "GO" for Alder.
+**Expect:** "NO" for Kestrel (you hold a ruling against it) and "GO" for Alder; Kestrel's History card line ends with "Disputes received from other parties, across all counted deals: 1 (1 ruled against Kestrel Print).", the words its card page uses (Alder's card, with no real deal and no dispute, keeps its "and no disputes" ending).
 
 ### Run 14. Maya's window: buy from Alder and say you received it
 

@@ -152,9 +152,10 @@ def stop(name: str) -> str:
     return name if name.endswith(".") else name + "."
 
 
-def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | None = None) -> str:
-    """A card's counts in words: deals counted, how many did not hold, any still open, and the disputes others raised
-    about the holder (decided against it, of those decided; open).
+def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | None = None,
+              holder: str | None = None) -> str:
+    """A card's counts in words: deals counted, how many did not hold, any still open, and the disputes it
+    received (the page's line, see below).
 
     ``own`` is the holder reading its own card, in its own window or on its own card page: the counts are worded as its
     side (Sherlock2's ruling on evidencebook-skills#455, its open count in Sherlock2's words on #462: "2 deals · you fell
@@ -170,7 +171,13 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
     real deals in the words above, then the samples as a count of their own; with ``real`` None, no count of the deals
     (the page shows none then either), only that the outcome counts are not shown and why. So the count itself says how
     many are samples and who made them, and an agent that repeats the count says it too (#814). Without it, the line
-    counts every deal on the card, as before."""
+    counts every deal on the card, as before.
+
+    The disputes a card received are worded as the received card page words them, in :func:`wording.received_disputes`
+    (#829: page and chat never word one card two ways), with ``holder`` the name the page gives the holder
+    (pages.received_holder_name: the verified signer's name, or None for "them"); the holder reading its own card gets
+    "you" for the name (Sherlock2 on #829: the owner's page draws no such line, so its chat takes the same helper, one
+    card, one wording), and no sentence when none were received."""
     o = card["outcomes"]
     plus, unsplit = "", 0
     if samples and samples[0] > 0:
@@ -179,9 +186,6 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
             unsplit = n
         else:
             o, plus = real, " " + wording.sample_deals_not_counted(n)  # inside the count's own sentence (#814)
-    r = card.get("disputes", {}).get("received", {})
-    b = r.get("by_outcome", {})
-    decided = sum(b.get(k, 0) for k in ("for", "against", "split", "no_finding"))
     if own:
         went = wording.own_counts(o)
     else:
@@ -189,26 +193,26 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
     # A /3 card leaves out a deal no named witness has timed and tallies it in not_counted.no_witness_time (AAC SH
     # §11.6; the shared copy carries it too); Sherlock2's words (evidencebook#979). A /4 card has no such member.
     waiting = card.get("not_counted", {}).get("no_witness_time", 0)
-    who = "you" if own else "it"
+    line = wording.received_disputes(card, "you" if own else holder, unsplit=bool(unsplit))
     if unsplit:  # the dispute counts mix sample and real deals too: withheld, or nothing when none was received (u571)
         left = f" {plural(waiting, 'more deal')} not counted yet: waiting for a time-stamp." if waiting else ""
-        tail = f" {wording.DISPUTES_NOT_SHOWN}" if r.get("of", 0) or any(b.values()) else ""
-        return f"{wording.outcomes_not_shown(unsplit)}.{left}{tail}"
+        return f"{wording.outcomes_not_shown(unsplit)}.{left}" + (f" {line}" if line else "")
     elif not o["of"]:  # Sherlock2 on #362: never "0 deals, every one went as agreed", nor "no disputes" over one
         # Sherlock2 on #394: none counted but some waiting reads "No deals counted yet: N deal(s) waiting for a
         # time-stamp", ending like #362's sentence when there is no dispute
         counted = (f"No deals counted yet: {plural(waiting, 'deal')} waiting for a time-stamp" if waiting
                    else "No deals yet")
-        ds = card.get("disputes", {})
-        if not any(ds.get(k, {}).get("of", 0) or any(ds.get(k, {}).get("by_outcome", {}).values())
-                   for k in ("received", "raised")):
+        ds = card.get("disputes")
+        ds = ds if isinstance(ds, dict) else {}
+        tallies = [t if isinstance(t, dict) else {} for t in (ds.get("received"), ds.get("raised"))]
+        if not any(t.get("of", 0) or any((t.get("by_outcome") if isinstance(t.get("by_outcome"), dict) else {}).values())
+                   for t in tallies):
             return f"{counted}{plus}, and no disputes."
         left = ""
     else:
         counted = f"{plural(o['of'], 'deal')}{' · ' if own else ', '}{went}"
         left = f" {plural(waiting, 'more deal')} not counted yet: waiting for a time-stamp." if waiting else ""
-    return (f"{counted}{plus}.{left} Disputes others raised about {who}: "
-            f"{b.get('against', 0)} decided against {who}, of {decided} decided; {b.get('open', 0)} open.")
+    return f"{counted}{plus}.{left}" + (f" {line}" if line else "")  # no received dispute, no sentence (the page's rule)
 
 
 #: The remedy a ruling against the seller carries here: none, since every deal is agreed as not refundable (each side's
@@ -471,12 +475,12 @@ def open_disputes_line(name: str, card: dict) -> str:
     """Under a GO, the disputes still open about this seller, from its card. The pack's open-disputes row only records
     them (pack-source.yaml: anyone can open one), so a bare GO right after the buyer disputed this seller would read as
     if the dispute had changed nothing without saying why (Sherlock2 on #418, 2026-11-27). Empty when none is open."""
-    n = card.get("disputes", {}).get("received", {}).get("by_outcome", {}).get("open", 0)
-    if not n:
+    counted = wording.received_disputes(card, None)  # the card's words, as its page draws them (#829)
+    if not counted or not card["disputes"]["received"]["by_outcome"].get("open", 0):
         return ""
-    return (f"{name} has {plural(n, 'open dispute')} ({wording.NOT_FINAL_YET}). This pack records open disputes but does not hold "
-            "for them, since anyone can open one. A dispute decided against the seller would lower its limit, and a "
-            "ruling against it that you hold would block buying from it for 180 days.")
+    return (f"{name}'s card says: {counted} This pack records open disputes but does not hold for them, since anyone can "
+            "open one. A dispute decided against the seller would lower its limit, and a ruling against it that you hold "
+            "would block buying from it for 180 days.")
 
 
 def decision_line(a: Assessment, ev: Evidence, ceiling_msat_for_tier: int | None = None) -> str:
@@ -487,21 +491,21 @@ def decision_line(a: Assessment, ev: Evidence, ceiling_msat_for_tier: int | None
     card = ev.card or {}
     b = card.get("disputes", {}).get("received", {}).get("by_outcome", {})
     against = b.get("against", 0)
-    decided = sum(b.get(k, 0) for k in ("for", "against", "split", "no_finding"))
     ruled = own_ruling(a)
     if a.verdict == "NO" and ruled:
         when = local_time(ruled.get("at") or "", date=True).split(" ")[0] if ruled.get("at") else ""
         line = (f"NO: you hold a ruling against this seller (deal {ruled['deal_id'][5:13]}, delivery not met, ruled {when}). "
                 "Your rules block a seller you hold a ruling against for 180 days.")
-        if against:
-            line += (f" Its card also counts {plural(against, 'dispute')} decided against it, of {decided} decided; "
-                     "the card does not say which deal.")
+        counted = wording.received_disputes(card, None) if against else ""  # the card's words, as its page draws them (#829)
+        if counted:
+            line += f" Its card also says: {counted} The card does not say which deal."
         return line
     if a.verdict == "LIMIT" and "disputes-against" in a.reasons:
         cap = f" At this limit the pack allows deals under {msat(a.cap_msat)} only, so no deal opens at {msat(a.price_msat)}." \
             if a.cap_msat else ""
-        return (f"LIMIT: a dispute about this seller was decided against it ({against} of {decided} decided); this pack "
-                f"limits any lost dispute.{cap}")
+        counted = wording.received_disputes(card, None)  # the card's words, as its page draws them (#829)
+        said = f". Its card says: {counted} This" if counted else "; this"
+        return f"LIMIT: a dispute about this seller was decided against them{said} pack limits any lost dispute.{cap}"
     if a.verdict == "LIMIT" and a.cap_msat is not None:
         why = "; " + ", ".join(a.reasons) if a.reasons else ""
         return f"LIMIT: this history supports deals under {msat(a.cap_msat)}; the {msat(a.price_msat)} price is not under that{why}"

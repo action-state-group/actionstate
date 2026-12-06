@@ -595,6 +595,23 @@ def received_holder_name(signer: str, seller: str, deals: list) -> str | None:
     return None
 
 
+def single_signer(read) -> str | None:
+    """The one key that signed a card the chat read, or None for a card the page treats differently: not VALID
+    (``read.verdict``, capsulectl's answer, which carries the producer signatures) or signed by more than one key. The page
+    names no holder and counts no samples of such a card (:func:`received_card_input`), so the chat does neither (#829)."""
+    if read is None or read.verdict != "VALID":
+        return None
+    keys = {r.get("key_id") for r in json.loads(Path(read.file).read_text()).get("records", [])}
+    return next(iter(keys)) if len(keys) == 1 else None
+
+
+def chat_holder_name(read, seller: str, deals: list) -> str | None:
+    """The name Maya's chat gives a card's holder, by the page's own rule (#829): :func:`received_holder_name` of the
+    card's one signer (:func:`single_signer`), else None (the chat says "them")."""
+    key = single_signer(read)
+    return received_holder_name(key, seller, deals) if key else None
+
+
 def _canonical(doc: dict) -> str:
     """The bundle's canonical JSON text: sorted members, no space, characters as they are. That is RFC 8785 for the members a
     card has (strings, integers, no floats); a bundle whose text differs from capsulectl's is refused by the digest check in

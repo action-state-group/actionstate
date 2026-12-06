@@ -878,6 +878,8 @@ def ard_show_history() -> None:
     """Step 3: fetch each seller's History card and check it (its signature, the key its commitment names, its witness
     receipt), and show it. Call after ard_find_sellers, and again before a second order: a card changes.
     Never add up prices or payments against the limit yourself: say only what the tool's lines and the payment check say."""
+    import pages
+
     s = session()
     if not s.entries:
         raise RuntimeError(screens.REOPENED)
@@ -889,8 +891,10 @@ def ard_show_history() -> None:
         if ev.card:
             # counted as her received card page counts it (#816): the operator's sample deals apart, for a seeded seller
             # whose card fetch_card verified as signed by the key its commitment names
-            samples = None if e.get("hosted") or ev.read is None else _card_samples(e["id"], ev.card, ev.read.anchor_time)
-            print(f"  History card: {screens.card_line(ev.card, samples=samples)}")
+            samples = (None if e.get("hosted") or pages.single_signer(ev.read) is None
+                       else _card_samples(e["id"], ev.card, ev.read.anchor_time))
+            holder = pages.chat_holder_name(ev.read, e["id"], s.deals)  # the page's rule for the holder's name (#829)
+            print(f"  History card: {screens.card_line(ev.card, samples=samples, holder=holder)}")
             own = bool(e.get("hosted")) and "commitment" in e and buyer.has_deal_with(s.home, s.maya, e["id"], e["commitment"]["key_id"])
             print(f"  {screens.signed_line(e['name'], e['id'], ev.read is not None and ev.read.witness_status == 'pass', bool(e.get('hosted')), own, counted=samples is not None)}")
     if limits.sealed(s.maya):  # her agent said both prices fit her limit at this step (#457 F13)
@@ -1597,7 +1601,7 @@ def _own() -> tuple[pt.Party, str]:
 @_tool("maya", "alder", "kestrel", plain=ROLE in SELLERS)  # a seller's answers are the tool's lines alone (#456)
 def ard_show_card() -> None:
     """Show THIS window's own History card as of a checkpoint taken now (or its last one, if the witness does not take a
-    new one): deals counted, held, did not hold, and disputes others raised about it; in the buyer's window also the
+    new one): deals counted, held, did not hold, and the disputes it received from other parties; in the buyer's window also the
     spending limit the person confirmed (ard_set_limit), or that none is set. The buyer's first turn calls it."""
     p, name = _own()
     limit = limits.Limits() if ROLE in SELLERS else limits.sealed(p)

@@ -51,6 +51,51 @@ def outcomes_not_shown(n: int) -> str:
 DISPUTES_NOT_SHOWN = "Dispute counts not shown: this history includes sample deals."
 
 
+#: The page's order for the buckets of the disputes a received card counts (history-view.iife.js DISPUTE_OUTCOMES), each
+#: with the page's own words (its ``card.disputes.*`` strings, vendored capsule-viewer 0.31.0). "against" and "for" name the
+#: holder; without a name the page says "them".
+_DISPUTE_BUCKETS = (("against", "{n} ruled against {who}"), ("open", "{n} still open"), ("for", "{n} ruled for {who}"),
+                    ("split", "{n} split"), ("no_finding", "{n} no finding"), ("withdrawn", "{n} withdrawn"))
+
+
+def _is_tally(r: dict, by: dict) -> bool:
+    """The page's own check of a received-disputes tally (history-view.iife.js readReceivedDisputes): whole counts, outcome
+    buckets and forum buckets each adding up to ``of``, with no bucket the page does not know."""
+    def count(x) -> bool:
+        return isinstance(x, int) and not isinstance(x, bool) and x >= 0
+
+    keys = [k for k, _ in _DISPUTE_BUCKETS]
+    forums = ("auto", "network", "rail", "external")
+    bf = r.get("by_forum")
+    if not (isinstance(by, dict) and isinstance(bf, dict) and count(r.get("of")) and count(by.get("of")) and count(bf.get("of"))):
+        return False
+    if set(by) - {"of", *keys} or set(bf) - {"of", *forums}:
+        return False
+    of = r["of"]
+    return (by["of"] == of and bf["of"] == of and all(count(by.get(k)) for k in keys)
+            and all(count(bf.get(k)) for k in forums)
+            and sum(by[k] for k in keys) == of and sum(bf[k] for k in forums) == of)
+
+
+def received_disputes(card: dict, name: str | None, *, unsplit: bool = False) -> str:
+    """The disputes a received card counts, in the words the History page draws for the same card (#829: page and chat
+    never word one card two ways), or "" where the page draws no such line: none when ``received.of`` is zero or absent
+    (the page's ``disputesLine``), the page's withheld sentence when ``unsplit`` (sample and real deals cannot be told
+    apart), else the total, then only the buckets above zero in the page's order. ``name`` is the holder's name by the
+    page's own rule (pages.received_holder_name), or None."""
+    ds = card.get("disputes") if isinstance(card, dict) else None
+    r = ds.get("received") if isinstance(ds, dict) else None
+    if not isinstance(r, dict) or not r.get("of"):
+        return ""
+    total, by = r["of"], r.get("by_outcome")
+    if not _is_tally(r, by):  # the page refuses such a card whole (readReceivedDisputes); the chat states no count of it
+        return ""
+    if unsplit:
+        return DISPUTES_NOT_SHOWN
+    parts = [fmt.format(n=f"{by[k]:,}", who=name or "them") for k, fmt in _DISPUTE_BUCKETS if by.get(k, 0) > 0]
+    return f"Disputes received from other parties, across all counted deals: {total:,} (" + ", ".join(parts) + ")."
+
+
 def own_counts(o: dict) -> str:
     """The owner's own card, in words, after the deal count: ``you fell short on none · 2 can still be disputed``.
 

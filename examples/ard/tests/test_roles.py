@@ -365,12 +365,16 @@ def test_seller_activity_shows_each_ruling_line_and_one_report_failure_hides_not
                      (flow.RULING_ENTERED, {"deal_id": "deal-fedcba9876543210", "stamped_at": ""})])
     s.say("the adjudicator's ruling on deal fedcba98 entered in your records")
     monkeypatch.setattr(ds, "seller", lambda: s)
-    monkeypatch.setattr(flow, "read_card", lambda f: ({"outcomes": {"of": 11, "did_not_hold": 1}}, None, None))
+    disputes = {"received": {"of": 1, "by_outcome": {"against": 1, "open": 0, "for": 0, "split": 0, "no_finding": 0,
+                                                     "withdrawn": 0, "of": 1},
+                             "by_forum": {"auto": 1, "network": 0, "rail": 0, "external": 0, "of": 1}}}
+    monkeypatch.setattr(flow, "read_card", lambda f: ({"outcomes": {"of": 11, "did_not_hold": 1}, "disputes": disputes}, None, None))
     out = ds.ard_seller_activity()
     assert "ruling on deal 11111111: its report could not be read: the full reason is in your agent log." in out
     assert ("ruling on deal fedcba98: The adjudicator ruled against you: delivery not met. It is not time-stamped "
             "yet by Action State's witness. No refund: this deal was agreed as not refundable.") in out
-    assert "your History card: 11 deals · you fell short on 1. Disputes others raised about you:" in out  # #455, #462
+    assert ("your History card: 11 deals · you fell short on 1. Disputes received from other parties, across all counted "
+            "deals: 1 (1 ruled against you).") in out  # #455, #462, #829
     assert logged and "not ready" in logged[0]
     # Codex's PR review: a stamp that comes back after the entry shows on the next ask
     s.party._notes.append((flow.RULING_STAMPED, {"deal_id": "deal-fedcba9876543210", "stamped_at": STAMPED}))

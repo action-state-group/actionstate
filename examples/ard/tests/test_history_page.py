@@ -450,7 +450,7 @@ def test_the_other_side_is_said_only_from_its_own_agreed_statement(rows, said):
     assert pages._other_side(rows, "provided", "r") == said
 
 
-def _drawn_text(rows, tmp_path) -> str:
+def _drawn_text(rows, tmp_path, dom_only: bool = False) -> str:
     """The page's text after its script has drawn it, in headless Chrome with a throwaway profile (no Chrome fails as NOT RUN)."""
     import re
     import subprocess
@@ -464,6 +464,8 @@ def _drawn_text(rows, tmp_path) -> str:
     dom = subprocess.run([chrome, "--headless=new", "--use-mock-keychain", "--password-store=basic",
                           f"--user-data-dir={tmp_path / 'profile'}", "--dump-dom", page.as_uri()],
                          capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL).stdout
+    if dom_only:
+        return dom
     return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"<(style|script).*?</\1>", "", dom, flags=re.S))))
 
 
@@ -835,3 +837,69 @@ def test_a_history_page_body_has_no_margin_so_no_white_frame_shows_around_the_pa
                           f"--user-data-dir={tmp_path / 'profile'}", "--dump-dom", page.as_uri()],
                          capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL).stdout
     assert re.search(r'data-margin="0px"', dom), dom[:300]
+
+
+def _drawn_disputes_line(view, tmp_path) -> str | None:
+    """The text of the vendored page's received-disputes line (``data-history="disputes-received"``), or None when the page
+    draws none."""
+    import re
+    dom = _drawn_text(view, tmp_path, dom_only=True)
+    assert 'data-stamp="shared"' in dom, dom[:500]  # the card itself was drawn, so a missing line is the page's choice
+    m = re.search(r'<p[^>]*data-history="disputes-received"[^>]*>(.*?)</p>', dom, flags=re.S)
+    return html.unescape(re.sub(r"<[^>]+>", "", m.group(1))) if m else None
+
+
+def _tally(**by) -> dict:
+    """A received-disputes tally as capsulectl counts it: the buckets given, every other one zero, all in one forum."""
+    keys = ("against", "open", "for", "split", "no_finding", "withdrawn")
+    n = {k: by.get(k, 0) for k in keys}
+    of = sum(n.values())
+    return {"received": {"of": of, "by_outcome": {**n, "of": of},
+                         "by_forum": {"auto": of, "network": 0, "rail": 0, "external": 0, "of": of}}}
+
+
+@pytest.mark.parametrize("tag, tally, named, samples_split", [
+    ("named", _tally(against=1), True, True),
+    ("unnamed", _tally(against=1), False, True),
+    ("zero", _tally(), True, True),
+    ("several", _tally(against=1000, open=200, **{"for": 30}, split=4, withdrawn=5), True, True),
+    ("withheld", _tally(against=1), True, False),
+    ("withheld-unnamed", _tally(against=2, open=1), False, False),
+    ("withheld-zero", _tally(), True, False),
+])
+def test_the_chat_words_a_received_cards_disputes_as_the_vendored_page_draws_them_829(monkeypatch, tmp_path, tag, tally,
+                                                                                      named, samples_split):
+    """Page and chat never word one card two ways (Sherlock2 on #829): the line the released script draws from the card,
+    or its absence, is the clause screens.card_line says from the same counts, for a named and an unnamed holder (the page's
+    rule, pages.received_holder_name), no dispute, a card whose samples cannot be split, and several buckets."""
+    import hashlib
+    import types
+    import screens
+    card = Path(__file__).parent / "fixtures" / "kestrel-card-ruled-against.json"
+    doc = json.loads(card.read_text())
+    key = doc["records"][0]["key_id"]
+    counts = doc["disclosures"][doc["records"][0]["capsule_id"]]["agent_input"]
+    counts["disputes"] = {**counts["disputes"], **tally}
+    as_of = pages._epoch(doc["extensions"]["x-standard-history/v0"]["as_of"]["anchor_time"])
+    monkeypatch.delenv("ARD_VIEWER_MAIN", raising=False)
+    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path / "none"))
+    bundle = tmp_path / "card.json"
+    bundle.write_text(json.dumps(doc))
+    verify = {"verdict": "VALID", "bundle_digest": hashlib.sha256(pages._canonical(doc).encode()).hexdigest(),
+              "producer_signatures": {"status": "pass"}}
+    deals = [types.SimpleNamespace(seller="kestrel", seller_key=key)] if named else []
+    held_from = as_of - 3600 if samples_split else as_of + 60  # an older card cannot be split from its samples
+    view = pages.received_card_input(bundle, verify, seller="kestrel", deals=deals, built_at="2026-12-03T07:09:00Z",
+                                     sample_deals=(10, key, held_from))
+    holder = pages.seller_label("kestrel") if named else None
+    assert view["holder"].get("name") == holder
+    drawn = _drawn_disputes_line(view, tmp_path)
+    real = pages.real_counts(counts, doc["extensions"]["x-standard-history/v0"]["as_of"]["anchor_time"], 10, held_from)
+    chat = screens.card_line(counts, samples=(10, real), holder=holder)
+    if drawn is None:
+        assert tally["received"]["of"] == 0 and "isputes" not in chat, chat
+    else:
+        assert chat.endswith(" " + drawn), (drawn, chat)
+    if tag == "several":
+        assert drawn == ("Disputes received from other parties, across all counted deals: 1,239 (1,000 ruled against Kestrel "
+                         "Print, 200 still open, 30 ruled for Kestrel Print, 4 split, 5 withdrawn).")

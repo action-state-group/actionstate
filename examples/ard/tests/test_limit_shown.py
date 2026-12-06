@@ -171,7 +171,9 @@ def test_a_go_seller_with_an_open_dispute_gets_the_line_under_it(monkeypatch):
     import desktop_server as ds
     import buyer
     import pack as packs
-    open1 = {"outcomes": {}, "disputes": {"received": {"by_outcome": {"open": 1}}}}
+    open1 = {"outcomes": {}, "disputes": {"received": {
+        "of": 1, "by_outcome": {"open": 1, "against": 0, "for": 0, "split": 0, "no_finding": 0, "withdrawn": 0, "of": 1},
+        "by_forum": {"auto": 1, "network": 0, "rail": 0, "external": 0, "of": 1}}}}
     s = type("S", (), {})()
     s.entries = [{"id": "kestrel", "name": "Kestrel Print", "commitment": {"key_id": "k"}, "offer": {"price_msat": 1000}},
                  {"id": "alder", "name": "Alder Print Co.", "commitment": {"key_id": "k"}, "offer": {"price_msat": 2000}},
@@ -185,10 +187,10 @@ def test_a_go_seller_with_an_open_dispute_gets_the_line_under_it(monkeypatch):
         "verdict": verdicts[price], "tier": None, "price_msat": price, "reasons": [], "cap_msat": 10, "rulings": []})())
     monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None: f"{a.verdict}: line")
     out = ds.ard_assess()
-    assert f"Kestrel Print has 1 open dispute ({wording.NOT_FINAL_YET})." in out
+    assert "Kestrel Print's card says: Disputes received from other parties, across all counted deals: 1 (1 still open)." in out
     lines = out.splitlines()
     k = next(i for i, line in enumerate(lines) if line.strip().startswith("Kestrel Print ") and "GO: line" in line)
-    assert lines[k + 1].strip().startswith("Kestrel Print has 1 open dispute")
+    assert lines[k + 1].strip().startswith("Kestrel Print's card says: Disputes received")
     assert "Alder Print Co. has" not in out and "Third Seller has" not in out
 
 
@@ -629,8 +631,7 @@ def test_the_buyers_own_card_beside_a_ruling_never_says_not_final_yet(monkeypatc
                                                       {"anchor_time": "2026-11-25T22:00:00Z"}, "k"))
     out = ds.ard_show_card()
     lines = out.splitlines()
-    assert lines[1] == (f"  2 deals · you fell short on none · 2 {wording.CAN_STILL_BE_DISPUTED}. Disputes others raised about "
-                        "you: 0 decided against you, of 0 decided; 0 open.")
+    assert lines[1] == (f"  2 deals · you fell short on none · 2 {wording.CAN_STILL_BE_DISPUTED}.")
     assert lines[-1].startswith("  deal 11111111 with Kestrel Print: The adjudicator ruled for you: delivery not met, "
                               "against Kestrel")
     assert lines[-1].endswith(f"The payment term is {wording.DEAL_STILL_OPEN}.")  # Sherlock2 on #462, #674

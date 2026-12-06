@@ -69,11 +69,11 @@ def test_the_scan_catches_each_retired_phrasing(line):
 
 @pytest.mark.parametrize("line", [
     "2 deals: 1 ruled for you, 1 still open",  # the page's headline: an open deal
-    "Disputes others raised about you: 0 decided against you, of 0 decided; 0 open.",  # the Disputes tile
+    "Disputes received from other parties, across all counted deals: 1 (1 still open).",  # the page's line
     "The payment term is still open to dispute until Dec 9.",  # one deal's own line
     "Another part of the deal is still open to dispute, so this deal is too.",
     "11 deals, 0 didn't go as agreed, 1 not final yet",  # third-party card
-    "Kestrel Print has 1 open dispute (not final yet).",
+    "Kestrel Print's card says: Disputes received from other parties, across all counted deals: 1 (1 still open).",
 ])
 def test_the_scan_allows_the_pages_own_open_and_a_deals_own_line(line):
     assert not any(rx.search(line) for _, rx in wording.RETIRED), line
@@ -90,7 +90,6 @@ def test_the_card_line_reads_the_module(monkeypatch):
     ruled = {"rows": [{"id": "paid_as_agreed", "status": "waiting"},
                       {"id": "delivered", "status": "ruled", "ruling": {"value": "not_met", "against": "seller"}}]}
     assert "SENTINEL-DEAL" in screens.ruled_for_buyer(ruled, "Kestrel Print")[0]
-    assert "SENTINEL-OTHER" in screens.open_disputes_line("Kestrel Print", {"disputes": {"received": {"by_outcome": {"open": 1}}}})
 
 
 def test_the_hosted_lines_are_the_modules():
