@@ -51,7 +51,7 @@ def test_a_dispute_with_no_delivery_record_names_no_count(maya, monkeypatch, sen
 def test_the_cards_say_they_say_nothing_of_her_limit(tmp_path, monkeypatch):
     """F13: "Both prices are within your 3,000 msat limit", said beside the cards from no tool line."""
     s = type("S", (), {})()
-    s.home, s.maya, s.evidence = tmp_path, object(), {}
+    s.home, s.maya, s.evidence, s.assessed, s.picked = tmp_path, object(), {}, {}, {}
     s.entries = [{"id": "kestrel", "name": "Kestrel Print"}]
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(buyer, "gather", lambda home, m, e: buyer.Evidence("kestrel"))

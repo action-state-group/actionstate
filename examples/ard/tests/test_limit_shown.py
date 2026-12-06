@@ -151,7 +151,7 @@ def test_only_a_seller_that_can_be_paid_gets_the_limit_words(monkeypatch, capsys
     s.entries = [{"id": "kestrel", "name": "Seller One", "commitment": {"key_id": "k"}, "offer": {"price_msat": 1000}},
                  {"id": "alder", "name": "Seller Two", "commitment": {"key_id": "k"}, "offer": {"price_msat": 400}}]
     s.evidence = {e["id"]: buyer.Evidence(e["id"], card={"outcomes": {}}) for e in s.entries}
-    s.assessed, s.maya, s.pack = {}, Book(), packs.starting()
+    s.assessed, s.picked, s.maya, s.pack = {}, {}, Book(), packs.starting()
     limits.seal(s.maya, 500, "Set your spending limit to 500 msat?\nAnswer: Set limit")
     verdicts = {1000: "LIMIT", 400: "GO"}
     monkeypatch.setattr(ds, "session", lambda: s)
@@ -180,7 +180,7 @@ def test_a_go_seller_with_an_open_dispute_gets_the_line_under_it(monkeypatch):
                  {"id": "third", "name": "Third Seller", "commitment": {"key_id": "k"}, "offer": {"price_msat": 3000}}]
     cards = {"kestrel": open1, "alder": {"outcomes": {}}, "third": open1}
     s.evidence = {e["id"]: buyer.Evidence(e["id"], card=cards[e["id"]]) for e in s.entries}
-    s.assessed, s.maya, s.pack = {}, Book(), packs.starting()
+    s.assessed, s.picked, s.maya, s.pack = {}, {}, Book(), packs.starting()
     verdicts = {1000: "GO", 2000: "GO", 3000: "LIMIT"}
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(buyer, "assess", lambda m, ev, key, price, p: type("A", (), {
@@ -265,6 +265,8 @@ def test_the_limit_the_person_confirms_drives_her_card_assessment_and_held_order
     found = ds.ard_find_sellers("Rin here: 30 lanyards by Monday, under 4,500 msat.")
     assert found.endswith("\n\n" + ds.no_limit_yet(s)) and "ask Maya" not in found
     assert "so the default limits apply: deals under" in found and "pack" not in found.split("\n\n")[-1]  # Sherlock2
+    # a new search clears the last search's evidence (#929): her cards are fetched for this one
+    s.evidence = {"alder": buyer.Evidence("alder", card={"outcomes": {}})}
     unset = ds.ard_assess()
     assert "No spending limit is set yet" in unset and "Never add up" not in unset
     dialogs = []
@@ -352,6 +354,7 @@ def test_the_limit_the_person_confirms_drives_her_card_assessment_and_held_order
     assert [(st["period"], st["limit_msat"]) for st in statements] == [("per_order", 4500), ("weekly", 4800)]
     assert statements[0]["said"].endswith("waits for your OK.\nAnswer: Set limit")
     assert "Set your 7-day limit to 4,800 msat?" in statements[1]["said"]
+    s.evidence = {"alder": buyer.Evidence("alder", card={"outcomes": {}})}  # the last search's were cleared (#929)
     assessed = ds.ard_assess()
     assert "Your spending limits: 4,500 msat for any one order; 4,800 msat" in assessed
     # the 7-day total is the payment check's to say (#415's hand run): the instruction is in the tool's description, and
@@ -464,8 +467,9 @@ def test_dont_buy_on_a_held_order_tells_maya_the_holds_own_sentence(monkeypatch)
 
     out, held = _held_pay(monkeypatch, ds.NO)
     assert "agent.log" not in out
-    assert out.startswith("REFUSED: " + screens.rules_held(held.reasons) + " You chose Don't buy, so nothing was "
-                          "sent to Alder Print Co. The reasons")  # one period after "Co." (the hand run of #415)
+    # #932: her own Don't buy is an answer, not a refusal: the reply starts with the hold's sentence, no status word
+    assert out.startswith(screens.rules_held(held.reasons) + " You chose Don't buy, so nothing was "
+                          "sent to Alder Print Co. The reasons") and "REFUSED" not in out  # one period after "Co." (the hand run of #415)
     assert "over your 2,000 msat 7-day limit: 3,000 msat in 7 days with this order" in out
     # #591: the refusal has Maya say each reason on its own line, as the dialog listed it, then the sentence on its own line
     lines = "\n".join(screens.reason_lines(held.reasons))
@@ -485,7 +489,7 @@ def test_dont_buy_on_a_held_order_tells_maya_the_holds_own_sentence(monkeypatch)
     # the dialog is the one confirmation; before it the next call refused and had the agent ask her)
     again = ds.ard_pay("alder")
     assert ds.session().asked == [screens.HELD_TITLE, screens.HELD_TITLE]
-    assert again.startswith("REFUSED: " + screens.rules_held(held.reasons))
+    assert again.startswith(screens.rules_held(held.reasons)) and "REFUSED" not in again
 
 
 def test_a_declined_payment_no_rule_held_is_told_as_a_statement_and_the_next_call_opens_the_dialog(monkeypatch):
@@ -519,8 +523,23 @@ def test_a_held_order_nobody_answered_is_never_called_a_decline(monkeypatch):
 
     out, held = _held_pay(monkeypatch, ds.NO_ANSWER)
     assert screens.rules_held(held.reasons) in out and "You didn't answer in time" in out
+    assert out.startswith(screens.rules_held(held.reasons)) and "REFUSED" not in out  # #932: a timeout is no refusal either
     assert "\n".join(screens.reason_lines(held.reasons)) in out  # #591: the reasons too, none of it a decline
     assert "Never say she declined it." not in out and "order again" not in out
+
+
+def test_only_dont_buy_and_a_timeout_on_a_held_order_drop_the_status_word(monkeypatch):
+    """#932: ordinary Cancel, a question that could not be shown, and a real tool error keep the REFUSED: status."""
+    import desktop_server as ds
+
+    out, _ = _held_pay(monkeypatch, ds.NO, hold=False)  # ordinary Cancel
+    assert out.startswith("REFUSED: You chose Cancel, so the order was not placed"), out
+    out, held = _held_pay(monkeypatch, ds.NOT_SHOWN)  # a held order whose question never reached her
+    assert out.startswith("REFUSED: " + screens.rules_held(held.reasons) + " the question could not be shown"), out
+    out, _ = _held_pay(monkeypatch, ds.NO_ANSWER, hold=False)  # ordinary timeout, no hold
+    assert out.startswith("REFUSED: no answer in time"), out
+    # a real error (here the pick refusing an unknown seller) is still a refusal, and the agent's text is the same Said text
+    assert ds.ard_pay("nobody").startswith("REFUSED: unknown seller")
 
 
 def test_a_refusal_the_demo_writes_stays_whole_and_raw_output_still_does_not(tmp_path, monkeypatch):

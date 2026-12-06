@@ -163,7 +163,7 @@ def _history(monkeypatch, tmp_path, entry, marker=str(T - 3600), deals=(), keys=
     monkeypatch.setenv("ARD_HOME", str(tmp_path))
     monkeypatch.setenv(dnsaid.ENV_SELLERS, "local")
     (tmp_path / HELD_FROM).write_text(marker)
-    s = types.SimpleNamespace(home=tmp_path, maya=object(), evidence={}, entries=[entry], deals=list(deals))
+    s = types.SimpleNamespace(home=tmp_path, maya=object(), evidence={}, assessed={}, picked={}, entries=[entry], deals=list(deals))
     ev = buyer.Evidence("kestrel")
     ev.card = card()
     (tmp_path / "c.json").write_text(json.dumps({"records": [{"key_id": k} for k in keys]}))  # what the page names the holder by

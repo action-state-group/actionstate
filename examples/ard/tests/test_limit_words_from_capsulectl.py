@@ -218,7 +218,7 @@ def test_a_history_only_pause_shows_capsulectls_words_in_the_dialog_and_after_do
     assert title == screens.HELD_TITLE
     assert text.split("\n")[1:3] == ["The seller's History shows disputes it lost",
                                      "The deal states no refund window (could not be checked)"]
-    assert (f"REFUSED: The Everyday Rules held this order for your OK, and nothing was paid: {HISTORY_DENY['words']}; "
+    assert (f"The Everyday Rules held this order for your OK, and nothing was paid: {HISTORY_DENY['words']}; "
             f"{UNCHECKED['words']}.") in out
     assert ("The reasons the Everyday Rules gave, each on its own line:\nThe seller's History shows disputes it lost\n"
             "The deal states no refund window (could not be checked)\n") in out
