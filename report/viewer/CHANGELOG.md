@@ -11,6 +11,30 @@ here. The format follows
 
 ## Unreleased
 
+## ts 0.32.0 and go 0.32.0 (2026-12-07)
+
+Both state viewer 0.32.0: `ts/v0.32.0`, then `go/v0.32.0` on the commit that ships its page runtime. Everything merged to main after ts 0.31.0. The pull requests in this release:
+
+- #1041 fix(receipt): the Countersigned circle states an absent countersignature as a fact (#1034)
+- #1051 feat(receipt): the deal receipt is one narrow centred card; step drawers hold at 393 px (#814, #826)
+- #1050 feat(history-view): Backed-by tiles and Checks rows open in place; msat-first amounts; no stray stamp ring
+- #1049 feat(report): one view switcher, All obligations, By day / week, By contact, By obligation (#801)
+- #1058 feat(report): informational-only conversations read Informational only; single-tier pages draw no tier (#1044)
+- #1065 feat(standard-history): draw and check a standard_history/5 card
+- #1062 fix(report): an informational-only EU session card reads "only informational requirements applied", as the headline does (#1059)
+- #1071 feat(history-view): read a standard_history/5 card and show its shop_preauth figure (#1063)
+- #1072 feat(report): Outcomes and EU pages end with the v15 Technical details section
+- #1082 fix(spacing): no stacked blocks touch on any page, and a visual-harness guard keeps it so
+- #1089 fix(history-view): show "What this does not show" above the card's not-shown paragraph
+- #1081 fix(report): draw each case card's conversation once on case-set pages
+- #1096 ci(ts): time out stalled ts jobs and log each test file's progress
+- #1095 feat(receipt): the deal receipt's Technical details is the shared v15 section
+- #1108 fix(report): keep the report's styles out of Technical details; drop the record banner
+- #1112 feat(history-view): a received card's key line can say it is the key the listing named
+- #1115 feat(receipt): a guestRun option for a run that takes no dispute
+
+Notes:
+
 - fix(report): a case card on a case-set Outcomes or EU AI Act page shows its conversation (or the notice that its text is withheld) once, in the spot check, instead of again under "The conversation" (#1079)
 - feat(receipt): a deal receipt's Technical details is the shared section the report pages draw: how it was checked, every sealed record in one table with its checkpoint coverage and one record opened at a time, the terms, with each term's backing records and payment record behind its row, and about this file. Each check row on the page links to its rung. The second set of check lists, "Where it stands", the payment-records note and the "For checkers" heading are gone. Both the full page and `renderReceipt()` draw it (#693)
 - fix(spacing): stacked blocks on the viewer's pages no longer touch. The case-set report look stacks its blocks 24 px apart (`--rpt-gap`, was 16 px) and the lines of one group 12 px apart (`--rpt-gap-sm`, new): the notice, the summary card and the check counts, the seal bar and its notes, the CORE and Result lines, the legend. A phone's summary tile keeps its number off its caption, and the contract note sits under the whole tile row (in the older report look too). The case-set notice under the report sits one block step (24 px, was 87 px) below its last line and keeps page-end space under it. The case list no longer touches the trust card (in the older report look too), and its cards are 12 px apart. The bilateral receipt's two halves sit 12 px apart, and so do the History page's seller line and its outcome card, and its deal rows and sample fold-out. A browser check in the visual harness lists the adjacent blocks of each of its fifteen page kinds (the receipts, the History page and card, the standalone History card, the report pages) and fails when two are closer than the page's scale allows, or a listed gap is oversized (#1078)
