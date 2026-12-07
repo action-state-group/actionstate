@@ -132,7 +132,7 @@ def test_in_marys_window_a_seller_named_opens_that_sellers_fetched_card_as_a_pag
     deal = types.SimpleNamespace(seller="alder", seller_key="ab" * 32)
     s = types.SimpleNamespace(home=tmp_path, maya=object(), evidence={"alder": types.SimpleNamespace(read=read, listing=("Alder Print Co.", "ab" * 32))}, deals=[deal])
     made = []
-    monkeypatch.setattr("buyer.agreed", lambda home, d: True)  # Alder agreed that deal
+    monkeypatch.setattr("buyer.agreed_deals", lambda maya, deals: list(deals))  # Alder agreed that deal
     monkeypatch.setenv("ARD_HOME", str(tmp_path))
     (tmp_path / HELD_FROM).write_text("0")  # a seed that finished
     monkeypatch.setattr(ds, "ROLE", "maya")
@@ -204,7 +204,8 @@ def test_a_reopened_window_does_not_count_an_offer_withdrawn_unanswered(monkeypa
     import desktop_server as ds
     note = {"statement": {"deal_id": "deal-1", "seller_name": "alder", "seller": "ab" * 32, "price_msat": 1, "offer": "o",
                           "rail": "lightning", "me": "maya"}}
-    maya = types.SimpleNamespace(notes=lambda kind: [note] if kind == buyer.DEAL_OPENED else [])
+    maya = types.SimpleNamespace(notes=lambda kind: [note] if kind == buyer.DEAL_OPENED else [],
+                                 deals=lambda: [{"deal_id": "deal-1", "state": "cancelled", "log_id": ""}])  # no book
     deals = buyer.deals_from_notes(maya)
     assert [d.seller for d in deals] == ["alder"]
     read = types.SimpleNamespace(signer="ab" * 32, file=tmp_path / "c.json")

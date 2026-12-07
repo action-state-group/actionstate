@@ -193,13 +193,13 @@ def test_has_deal_with_counts_only_an_agreed_deal_with_that_seller_under_its_cur
              buyer.Deal("d3", "alder", "key-new", 2000, "offer")]
     took = {"d1", "d2"}
     monkeypatch.setattr(buyer, "deals_from_notes", lambda maya: deals)
-    monkeypatch.setattr(buyer, "agreed", lambda home, d: d.deal_id in took)
-    assert buyer.has_deal_with(tmp_path, None, "kestrel", "key-k")
-    assert buyer.has_deal_with(tmp_path, None, "alder", "key-old")
-    assert not buyer.has_deal_with(tmp_path, None, "alder", "key-new")  # the seller did not take it
-    assert not buyer.has_deal_with(tmp_path, None, "alder", "key-replaced")  # a replaced seller: fresh records
+    monkeypatch.setattr(buyer, "agreed_deals", lambda maya, ds: [d for d in ds if d.deal_id in took])
+    assert buyer.has_deal_with(None, "kestrel", "key-k")
+    assert buyer.has_deal_with(None, "alder", "key-old")
+    assert not buyer.has_deal_with(None, "alder", "key-new")  # the seller did not take it
+    assert not buyer.has_deal_with(None, "alder", "key-replaced")  # a replaced seller: fresh records
     monkeypatch.setattr(buyer, "deals_from_notes", lambda maya: [])
-    assert not buyer.has_deal_with(tmp_path, None, "alder", "key-old")
+    assert not buyer.has_deal_with(None, "alder", "key-old")
 
 
 def test_demo_run_hosted_ends_at_the_completed_deal_without_a_traceback(monkeypatch, capsys, tmp_path):
@@ -466,7 +466,7 @@ def test_the_per_key_limit_is_said_before_the_payment_question_from_the_buyers_o
                                                                  _receipt=lambda seller, deal_id, kind: receipts[deal_id])})
     deals = [SimpleNamespace(deal_id=f"deal-{i:08x}", seller="kestrel", me="maya", seller_key="k-new") for i in range(3)]
     monkeypatch.setattr(buyer, "deals_from_notes", lambda m: deals)
-    monkeypatch.setattr(buyer, "agreed", lambda home, d: True)
+    monkeypatch.setattr(buyer, "agreed_deals", lambda maya, ds: list(ds))
     for d in deals:
         f = tmp_path / f"{d.deal_id}.offer"
         f.write_text("{}")
@@ -544,7 +544,7 @@ def test_the_per_key_estimate_keeps_a_margin_and_ignores_a_later_touch(monkeypat
                                                                  _receipt=lambda seller, deal_id, kind: receipts[deal_id])})
     deals = [SimpleNamespace(deal_id=f"deal-{i:08x}", seller="kestrel", me="maya", seller_key="k") for i in range(3)]
     monkeypatch.setattr(buyer, "deals_from_notes", lambda m: deals)
-    monkeypatch.setattr(buyer, "agreed", lambda home, d: True)
+    monkeypatch.setattr(buyer, "agreed_deals", lambda maya, ds: list(ds))
     for d in deals:
         f = tmp_path / d.deal_id
         f.write_text("{}")
@@ -658,7 +658,7 @@ def _three_recent_deals(monkeypatch, tmp_path, buyer):
                                                                  _receipt=lambda seller, deal_id, kind: receipts[deal_id])})
     deals = [SimpleNamespace(deal_id=f"deal-{i:08x}", seller="kestrel", me="maya", seller_key="k") for i in range(3)]
     monkeypatch.setattr(buyer, "deals_from_notes", lambda m: deals)
-    monkeypatch.setattr(buyer, "agreed", lambda home, d: True)
+    monkeypatch.setattr(buyer, "agreed_deals", lambda maya, ds: list(ds))
     for d in deals:
         receipts[d.deal_id] = tmp_path / d.deal_id
         receipts[d.deal_id].write_text("{}")

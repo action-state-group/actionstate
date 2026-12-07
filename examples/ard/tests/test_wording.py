@@ -189,7 +189,5 @@ def test_an_offer_withdrawn_unanswered_is_no_deal(tmp_path):
     """A reopened window loads every offer it sent: only one the seller agreed names the seller as the card's signer."""
     withdrawn = SimpleNamespace(me="maya", deal_id="deal-1", seller="kestrel", seller_key="k")
     agreed = SimpleNamespace(me="maya", deal_id="deal-2", seller="kestrel", seller_key="k")
-    f = wire.path(tmp_path, "maya", "deal-2", "agree")
-    f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text("{}")
-    assert buyer.agreed_deals(tmp_path, [withdrawn, agreed]) == [agreed]
+    maya = SimpleNamespace(deals=lambda: [{"deal_id": "deal-1", "log_id": ""}, {"deal_id": "deal-2", "log_id": "deal/2"}])
+    assert buyer.agreed_deals(maya, [withdrawn, agreed]) == [agreed]

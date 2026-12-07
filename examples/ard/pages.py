@@ -609,19 +609,25 @@ def received_holder_name(signer: str, seller: str, deals: list) -> str | None:
 _BIDI = re.compile("[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
 
 
-def listed_holder_name(signer: str, listing: tuple | None) -> str | None:
-    """The name a received card's heading may take from the seller's ARD listing: only when the card's signing key is the
-    key of the commitment that listing names (``listing`` is ``(displayName, key_id)``, kept when the card was fetched).
-    None also for a name with a text-direction control (:data:`_BIDI`), and for one the viewer would refuse the whole page
-    over: not text, blank, or past its 200 UTF-16 units."""
-    if listing is None or listing[1] != signer or not isinstance(listing[0], str) \
-            or not listing[0].strip() or _BIDI.search(listing[0]):
+def usable_name(name: object) -> str | None:
+    """A name a seller's listing gives, or None for one that cannot be shown: not text, blank, with a text-direction
+    control (:data:`_BIDI`), with a lone surrogate, or past the viewer's 200 UTF-16 units."""
+    if not isinstance(name, str) or not name.strip() or _BIDI.search(name):
         return None
     try:
-        units = len(listing[0].encode("utf-16-le")) // 2
-    except UnicodeEncodeError:  # a lone surrogate from the listing's JSON: no page could be written with it
+        units = len(name.encode("utf-16-le")) // 2
+    except UnicodeEncodeError:  # a lone surrogate from the listing's JSON: nothing could be written with it
         return None
-    return listing[0] if units <= 200 else None
+    return name if units <= 200 else None
+
+
+def listed_holder_name(signer: str, listing: tuple | None) -> str | None:
+    """The name a received card's heading may take from the seller's ARD listing: only when the card's signing key is the
+    key of the commitment that listing names (``listing`` is ``(displayName, key_id)``, kept when the card was fetched),
+    and the name is one :func:`usable_name` takes."""
+    if listing is None or listing[1] != signer:
+        return None
+    return usable_name(listing[0])
 
 
 def single_signer(read) -> str | None:

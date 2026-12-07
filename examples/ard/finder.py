@@ -46,6 +46,23 @@ def hosted_build_problem() -> str | None:
     return None
 
 
+def _refuse_unshowable_names(entries: list) -> None:
+    """A seller controls its own listing: one whose name cannot be shown (:func:`pages.usable_name`) is refused and listed
+    under its id, before anything records or prints the name, and the other sellers are listed as usual (#967)."""
+    import pages
+    for e in (x for x in entries if isinstance(x, dict)):
+        copies = [d for d in (e.get("entry"), e.get("registry")) if isinstance(d, dict)]
+        # an entry that was read must give the name itself: a DNS-AID seller that leaves it out is listed by its id
+        names = [e.get("name"), *(d.get("displayName") for d in copies)]
+        if all(pages.usable_name(n) for n in names):
+            continue
+        sid = str(e.get("id", ""))
+        e["name"] = sid if pages.usable_name(sid) and sid.isprintable() else "a seller"
+        for k in ("offer", "commitment", "identity"):
+            e.pop(k, None)
+        e["problem"] = screens.UNSHOWABLE_NAME
+
+
 def find(home: Path, maya, text: str = stage.QUERY) -> Found:
     """Discover the sellers for ``text`` and set up Maya's link to them."""
     d = dnsaid.discover(stage.MCP_PORTS) if wire.transport() == "mcp" else dnsaid.Decision(
@@ -61,6 +78,7 @@ def find(home: Path, maya, text: str = stage.QUERY) -> Found:
         # a hosted seller's own site is the host its record names; a local one's is this stage's table
         origins = {**stage.ORIGINS, **{ard.publisher(n): d.endpoints[n].removesuffix("/mcp") for n in d.hosted}}
         entries = ard.lookup_dns(d.endpoints, origins, lambda seller, path: link.ard_get(me, seller, path), stage.CATALOG_ORIGIN)
+        _refuse_unshowable_names(entries)
         for e in entries:
             if isinstance(e, dict):
                 e["hosted"] = e.get("id") in d.hosted
@@ -69,6 +87,7 @@ def find(home: Path, maya, text: str = stage.QUERY) -> Found:
                                                                    stage.REGISTRY_URL, text, sorted(d.hosted)),
                      f"dns-aid:{dom}", tuple(sorted(d.hosted)))
     entries = ard.lookup(stage.REGISTRY_URL, stage.ORIGINS, text, stage.CATALOG_ORIGIN)
+    _refuse_unshowable_names(entries)
     return Found(entries, "registry", screens.discovery_lines("registry", dnsaid.domain(), [], d.reasons,
                                                                stage.REGISTRY_URL, text), stage.REGISTRY_URL)
 

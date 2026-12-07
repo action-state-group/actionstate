@@ -21,6 +21,7 @@ from typing import Any, Callable, Sequence
 
 import adjudicator as adj
 import ard
+import dnsaid
 import feeds
 import flow
 import limits
@@ -108,7 +109,10 @@ class Assessment:
 def _as_text(value: object) -> str | None:
     """A value the registry or a seller supplied, as canonical JSON text: the node book seals no floats, so a seller's
     float price or the registry's relevance score must not stop the buyer's records (or her search)."""
-    return None if value is None else json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    if value is None:
+        return None
+    text = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return text.encode("utf-8", "backslashreplace").decode()
 
 
 def record_search(maya: pt.Party, registry_url: str, query: str, entries: list[dict]) -> list[str]:
@@ -173,7 +177,9 @@ def gather(home: Path, maya: pt.Party, entry: dict, deals: Sequence = ()) -> Evi
 
 
 def card_digest(card: dict) -> str:
-    return hashlib.sha256(json.dumps(card, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+    # backslashreplace: a lone surrogate in a seller's listing hashes as its JSON escape and never stops the record (#967)
+    text = json.dumps(card, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(text.encode("utf-8", "backslashreplace")).hexdigest()
 
 
 def own_history(maya: pt.Party, seller_key: str) -> Own:
@@ -307,6 +313,19 @@ class Deal:
     #: the offer file to send (:func:`draft_deal`), and the intent the agreement cites
     offer_file: str = ""
     intent: str = ""
+    #: who the intent sealed as the payee (:func:`payee`), which the check names again
+    payee: dict = field(default_factory=dict)
+
+
+def payee(me: str, seller: str) -> dict:
+    """Who a payment to ``seller`` names, sealed in Maya's intent and her payment check. A hosted seller is named by the
+    DNS-AID name she found it at (``kestrel.yzhang.io``, never the service target; #757, Sherlock2's door, buzz 670b45c8),
+    and by that name as its profile id too: capsulectl matches counterparties by registrable domain, which every hosted
+    seller shares (Sherlock2, buzz ca9c028b). A seller on this computer keeps its ``.test`` publisher domain."""
+    if not link.hosted(me, seller):
+        return {"domain": ard.publisher(seller)}
+    name = f"{seller}.{dnsaid.domain()}"
+    return {"domain": name, "profile_id": name}
 
 
 def draft_deal(maya: pt.Party, seller: str, seller_key: str, chosen: Assessment, adjudicator: dict,
@@ -326,8 +345,8 @@ def draft_deal(maya: pt.Party, seller: str, seller_key: str, chosen: Assessment,
     item = SELLERS[seller]["item"]  # the seller's own listing (sellers/<name>.yaml)
     o = maya.offer(seller_key, item, chosen.price_msat, chosen.pack_digest, adjudicator)
     deal = Deal(o["deal_id"], seller, seller_key, chosen.price_msat, o["offer"], rail, me, offer_file=o["file"])
-    deal.intent = maya.intent(deal.deal_id, request, "purchase", ["pay"], limit, label(seller), rail=rail,
-                              domain=ard.publisher(seller))
+    deal.payee = payee(me, seller)  # read once: her check names the payee her intent sealed
+    deal.intent = maya.intent(deal.deal_id, request, "purchase", ["pay"], limit, label(seller), rail=rail, **deal.payee)
     if picked:
         maya.picked(deal.deal_id, picked, item)
     return deal
@@ -399,7 +418,7 @@ def check_payment(maya: pt.Party, deal: Deal, payment_ref: str) -> dict:
                       # a rail other than lightning states the most the payment may take (capsulectl's check)
                       {"amount_minor": deal.price_msat, "payment_ref": payment_ref,
                        **({} if deal.rail == "lightning" else {"authorized_max_minor": deal.price_msat})}, rail=deal.rail,
-                      domain=ard.publisher(deal.seller))
+                      **deal.payee)
 
 
 def pay(home: Path, maya: pt.Party, deal: Deal, check: dict, reference: str, simulated: bool) -> None:
@@ -524,7 +543,7 @@ def hosted_problem(home: Path, maya: pt.Party, seller: str, seller_key: str = ""
             maya.log(said)
             return refusal
         return None
-    if not _estimate_used_up(home, maya, seller, seller_key):
+    if not _estimate_used_up(maya, seller, seller_key):
         return None
     if answer == link.UNSUPPORTED:
         return screens.HOSTED_KEY_LIMIT
@@ -533,7 +552,7 @@ def hosted_problem(home: Path, maya: pt.Party, seller: str, seller_key: str = ""
     return screens.HOSTED_ALLOWANCE_UNREAD
 
 
-def _estimate_used_up(home: Path, maya: pt.Party, seller: str, seller_key: str) -> bool:
+def _estimate_used_up(maya: pt.Party, seller: str, seller_key: str) -> bool:
     """Whether the buyer's own records show the per-key limit used up: for a seller that does not report its own count. An estimate,
     never exact: it counts from this computer's first acknowledgement, the seller from its binding, which a stall can move hours apart."""
     def sent_at(d: Deal) -> float:
@@ -546,8 +565,9 @@ def _estimate_used_up(home: Path, maya: pt.Party, seller: str, seller_key: str) 
             return 0.0
         return min(st.st_mtime, getattr(st, "st_birthtime", st.st_mtime))
     # only deals with THIS seller identity (a replaced seller is a new key: its limit starts again)
-    recent = [d for d in deals_from_notes(maya) if d.seller == seller and (not seller_key or d.seller_key == seller_key)
-              and agreed(home, d) and time.time() - sent_at(d) < 86400 - HOSTED_ESTIMATE_MARGIN_S]
+    recent = [d for d in agreed_deals(maya, [d for d in deals_from_notes(maya)
+                                             if d.seller == seller and (not seller_key or d.seller_key == seller_key)])
+              if time.time() - sent_at(d) < 86400 - HOSTED_ESTIMATE_MARGIN_S]
     return len(recent) >= screens.HOSTED_DEALS_PER_KEY
 
 
@@ -649,22 +669,21 @@ def await_delivery(home: Path, maya: pt.Party, deal: Deal, seconds: float = flow
         time.sleep(0.5)
 
 
-def agreed(home: Path, deal: Deal) -> bool:
-    """Whether the seller agreed to this deal: its agreement reached Maya (:func:`open_deal`). An offer withdrawn
-    unanswered has none."""
-    return wire.path(home, deal.me, deal.deal_id, "agree").is_file()
+def agreed_deals(maya: pt.Party, deals: Sequence) -> list:
+    """Of Maya's ``deals``, those the seller agreed to: her own book holds the deal (``deal list`` names its log). A book
+    opens with her agreement, which ``deal agree`` seals only after it accepted the seller's (#974), so an agreement file
+    that arrived and was refused, a decline, or an offer withdrawn unanswered is no agreement. These are the deals that
+    tie a seller's name to a key, for her chat and her received card page."""
+    if not deals:
+        return []
+    held = {d["deal_id"] for d in maya.deals() if d.get("log_id")}
+    return [d for d in deals if d.deal_id in held]
 
 
-def agreed_deals(home: Path, deals: Sequence) -> list:
-    """Of Maya's ``deals``, those the seller agreed to (:func:`agreed`): the deals that tie a seller's name to a key, for her
-    chat and her received card page. :func:`deals_from_notes` also keeps an offer that was withdrawn unanswered."""
-    return [d for d in deals if agreed(home, d)]
-
-
-def has_deal_with(home: Path, maya: pt.Party, seller: str, seller_key: str) -> bool:
+def has_deal_with(maya: pt.Party, seller: str, seller_key: str) -> bool:
     """Whether Maya has a deal this seller agreed, under the key it is listed with now: a hosted seller replaced at its limit
     is a new key with fresh records, so her deal with the one before is not on its card (evidencebook-skills#693)."""
-    return any(d.seller == seller and d.seller_key == seller_key and agreed(home, d) for d in deals_from_notes(maya))
+    return bool(agreed_deals(maya, [d for d in deals_from_notes(maya) if d.seller == seller and d.seller_key == seller_key]))
 
 
 def paid(home: Path, deal: Deal) -> bool:

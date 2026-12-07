@@ -158,6 +158,11 @@ def profile_exists(home: Path, name: str) -> bool:
     return (Path(home).expanduser() / name / "deal" / "signing.seed").is_file()
 
 
+def _who(name: str, domain: str, profile_id: str) -> dict:
+    """The other side as an intent and a check name it (``deal`` input's ``who``)."""
+    return {"name": name, "domain": domain or f"{name[:12]}.invalid", **({"profile_id": profile_id} if profile_id else {})}
+
+
 class Party:
     """A party's directory under the demo home (its profile's ``HOME``)."""
 
@@ -385,12 +390,12 @@ class Party:
             return ""
 
     def intent(self, deal_id: str, words: str, kind: str, allowed: list[str], limit_msat: int | None,
-               who: str, refundable: bool = False, rail: str = "lightning", domain: str = "") -> str:
+               who: str, refundable: bool = False, rail: str = "lightning", domain: str = "", profile_id: str = "") -> str:
         """Seal what the person asked for this deal (``deal note --kind intent``)."""
         said: dict = {"verbatim": words, "allowed": allowed}
         if limit_msat is not None:
             said["max_total_minor"] = limit_msat
-        opening = {"type": kind, "who": {"name": who, "domain": domain or f"{who[:12]}.invalid"},
+        opening = {"type": kind, "who": _who(who, domain, profile_id),
                    "recourse": {"rail": rail, "refundable": refundable}}
         try:
             return self.run("note", "--deal", deal_id, "--kind", "intent", "--input", self.write("intent.json", said),
@@ -414,10 +419,10 @@ class Party:
         return {**done, "file": out}
 
     def check(self, deal_id: str, action: str, item: str, price_msat: int, who: str, extra: dict | None = None,
-              rail: str = "lightning", domain: str = "") -> dict:
+              rail: str = "lightning", domain: str = "", profile_id: str = "") -> dict:
         """The final review of an act (``deal check``): ``proceed``, or a pause with the card the person must see."""
         body = {"action": action, "terms": {"item": item, "price_minor": price_msat, "currency": CURRENCY},
-                "who": {"name": who, "domain": domain or f"{who[:12]}.invalid"}, "recourse": {"rail": rail, "refundable": False},
+                "who": _who(who, domain, profile_id), "recourse": {"rail": rail, "refundable": False},
                 **(extra or {})}
         return self.run("check", "--deal", deal_id, "--input", self.write("check.json", body))
 

@@ -106,10 +106,12 @@ class StandInRegistry:
             except Exception:
                 continue
             for e in entries:
-                hay = " ".join([e.get("displayName", ""), e.get("description", ""), " ".join(e.get("tags", []))]).lower()
+                # a seller writes these: one that is not text is not searched, and never stops the others (#967)
+                hay = " ".join([*(v for v in (e.get("displayName"), e.get("description")) if isinstance(v, str)),
+                                " ".join(t for t in e.get("tags", []) if isinstance(t, str))]).lower()
                 hits = sum(1 for w in words if w in hay)
                 if hits:
-                    results.append({"identifier": e["identifier"], "displayName": e["displayName"], "type": e["type"],
+                    results.append({"identifier": e["identifier"], "displayName": e.get("displayName"), "type": e["type"],
                                     "url": e["url"], "score": min(100, 50 + 10 * hits), "source": self.url})
         results.sort(key=lambda r: -r["score"])
         return json.dumps({"results": results[: int(req.get("pageSize", 10))], "referrals": []}, sort_keys=True).encode()

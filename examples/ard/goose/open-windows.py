@@ -169,7 +169,7 @@ def recipe(role: str, rail: str, placeholders: bool = False, open_pages: bool = 
     env = [f"ARD_ROLE={role}", f"ARD_RAIL={rail}", f"CAPSULE_ENGINE={src['CAPSULE_ENGINE']}",
            f"ARD_EVIDENCEBOOK={src['ARD_EVIDENCEBOOK']}", f"CAPSULECTL_DEAL={src['CAPSULECTL_DEAL']}"]
     # the testbed's own witness (ARD_WITNESS=local): its address, its key, and the certificate capsulectl trusts it by
-    for var in ("ARD_HOME", "ARD_SELLERS", "ARD_STAGE_PORT", "ARD_WITNESS", "ARD_WITNESS_URL", "ARD_WITNESS_KEY", "SSL_CERT_FILE"):
+    for var in ("ARD_HOME", "ARD_SELLERS", "ARD_DNSAID_DOMAIN", "ARD_STAGE_PORT", "ARD_WITNESS", "ARD_WITNESS_URL", "ARD_WITNESS_KEY", "SSL_CERT_FILE"):
         if src.get(var):
             env.append(f"{var}={src[var]}")
     # the page tools open their pages in the browser in a person's run only (opens_pages, #465); 0 is written too, so a
@@ -691,6 +691,8 @@ def main(argv: list[str] | None = None) -> int:
     # left in the shell by an earlier run never decides: the flag does
     os.environ["ARD_SELLERS"] = "hosted" if args.hosted else "local"
     if args.hosted:
+        if args.rail != "fake":
+            ap.error(wording.HOSTED_FAKE_RAIL_ONLY)
         if args.only not in (None, "maya"):
             ap.error("--hosted opens Maya's window only: the hosted sellers run elsewhere")
         args.only = "maya"
@@ -718,8 +720,9 @@ def main(argv: list[str] | None = None) -> int:
         print(RUNNING.format(root=root), file=sys.stderr)
         return 2
     if args.hosted:  # once nothing stops it: never "Opening" and then a refusal
-        print("Opening Maya's window for the hosted sellers: she finds Alder Print Co. and Kestrel Print through DNS-AID (yzhang.io), "
-              "buys one deal on the simulated rail (no money moves), and there are no disputes in this run.")
+        print("Opening Maya's window for the hosted sellers: she finds Alder Print Co. and Kestrel Print through DNS-AID "
+              f"({os.environ.get('ARD_DNSAID_DOMAIN') or 'yzhang.io'}) and buys on the simulated rail (no money moves). Each seller takes "
+              f"{wording.HOSTED_DEALS_PER_KEY} deals in 24 hours from one buyer. The guest run has no disputes.")
     roles = [args.only] if args.only else ["alder", "kestrel", "adjudicator", "maya"]  # Maya last: hers is the front window
     if args.show:
         for role in roles:

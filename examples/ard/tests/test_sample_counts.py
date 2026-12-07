@@ -170,7 +170,7 @@ def _history(monkeypatch, tmp_path, entry, marker=str(T - 3600), deals=(), keys=
     ev.read = flow.CardRead(ev.card, "anchor", AS_OF, SAMPLE_KEY, "VALID", "pass", tmp_path / "c.json")
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(buyer, "gather", lambda home, m, e, deals=(): ev)
-    monkeypatch.setattr(buyer, "agreed", lambda home, d: True)  # the deals given are ones the seller agreed
+    monkeypatch.setattr(buyer, "agreed_deals", lambda maya, deals: list(deals))  # the deals given are ones the seller agreed
     monkeypatch.setattr(screens, "check_lines", lambda e: [])
     monkeypatch.setattr(ds.limits, "sealed", lambda m: None)
     return ds.ard_show_history()

@@ -30,7 +30,7 @@ def maya(tmp_path, monkeypatch):
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.delenv("ARD_APPROVAL", raising=False)
     s.paid = {KESTREL.deal_id}  # the deals the seller agreed
-    monkeypatch.setattr(buyer, "agreed", lambda home, deal: deal.deal_id in s.paid)
+    monkeypatch.setattr(buyer, "agreed_deals", lambda maya, deals: [d for d in deals if d.deal_id in s.paid])
     return s
 
 
@@ -195,14 +195,6 @@ def test_no_key_id_or_digest_in_the_check_lines():
     ev.ok("commitment", "its signature verifies, and it is the one the seller's entry names")
     line = screens.check_lines(ev)[0]
     assert "…" not in line and "digest" not in line
-
-
-def test_a_deal_is_agreed_once_the_sellers_agreement_reached_her(tmp_path):
-    """Codex's round 2: a paid deal whose payer leg never reached the seller is still hers to dispute."""
-    assert not buyer.agreed(tmp_path, KESTREL)
-    f = buyer.wire.path(tmp_path, "maya", KESTREL.deal_id, "agree")
-    f.write_text("{}")
-    assert buyer.agreed(tmp_path, KESTREL) and not buyer.paid(tmp_path, KESTREL)
 
 
 @pytest.mark.parametrize("leg,rows", [(True, {"paid_as_agreed": "met", "delivered": "not_met"}),

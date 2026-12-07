@@ -612,3 +612,18 @@ def test_a_pick_is_not_sealed_citing_an_assessment_replaced_before_the_seal(s, m
 def test_a_pick_with_no_search_at_all_still_says_the_window_has_none(s):
     s.entries, s.assessed, s.evidence, s.picked = [], {}, {}, {}
     assert screens.REOPENED in ds.ard_pick("kestrel") and screens.NOT_ASSESSED not in ds.ard_pick("kestrel")
+
+
+def test_a_pick_after_the_cards_were_fetched_again_blames_no_search(s, monkeypatch):
+    """#972: ard_show_history drops the assessments it replaces; no new search ran, and the refusal says none did."""
+    monkeypatch.setattr(buyer, "gather", lambda home, maya, e, deals=(): buyer.Evidence(e["id"], card=dict(CARD)))
+    ds.ard_show_history()
+    out = ds.ard_pick("alder")
+    assert out.startswith("REFUSED") and screens.NOT_ASSESSED in out and "latest search" not in out, out
+
+
+def test_a_refused_hosted_deal_prints_no_pick_line_above_its_refusal(s, monkeypatch):
+    """#757: the line promises a payment question, so a seller that will refuse says so with no line above it."""
+    monkeypatch.setattr(buyer, "hosted_problem", lambda *a: "This demo seller takes no more deals from you")
+    out = ds.ard_pick("kestrel")
+    assert out.startswith("REFUSED") and "pick sealed" not in out and s.picked == {}, out

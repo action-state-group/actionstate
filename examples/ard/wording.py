@@ -129,6 +129,10 @@ HOSTED_AFTER_DEAL_FIRST = f"Your deal is on this seller's card within about a mi
 HOSTED_AFTER_DEAL = (f"{HOSTED_AFTER_DEAL_FIRST} If nobody disputes it, it counts as final after that; this demo cannot show you "
                      "that, and the seller may be replaced before then. This seller's history is shared by every guest and grows "
                      "with each deal. The guest run has no disputes.")
+#: A hosted seller takes this many deals from one buyer key in 24 hours (hosted/hostlimits.py).
+HOSTED_DEALS_PER_KEY = 3
+#: ``--hosted`` with any other rail (``demo.py run`` and ``goose/open-windows.py``; Sherlock2, buzz 670b45c8).
+HOSTED_FAKE_RAIL_ONLY = "--hosted is the guest run: the hosted sellers take the simulated rail only (no --rail other than fake)"
 #: What the hosted card's own note says of its "not final yet" deals (the twin's wording, 2026-11-30).
 HOSTED_NOT_FINAL_NOTE = f"\"{NOT_FINAL_YET.capitalize()}\" deals are still inside their {DISPUTE_DAYS}-day dispute window."
 HOSTED_CARD_NOTE = ("The other deals counted are guests' deals with this demo seller, yours included once you have made one. "
