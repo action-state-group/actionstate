@@ -7,6 +7,10 @@ import { describe, expect, it } from "vitest";
 import { emitEvidenceGraphHtml } from "../src/emitter.js";
 import { recordAddress } from "../src/report-levels.js";
 import {
+  CASE_SET_MESSAGES,
+  sealCaseSetWithTranscript,
+} from "./helpers/case-set-transcript.js";
+import {
   BUILTIN_PRESENTATIONS,
   createPresentationRegistry,
 } from "../src/evidence-graph-view.js";
@@ -1509,3 +1513,38 @@ describe("the static page builds every toggle's body", () => {
     });
   });
 });
+
+// capsule-viewer#1079: a case-set card draws its conversation once, in the
+// spot check; the static page swaps that chat for a link to the records
+// section's single copy.
+for (const file of ["outcome-report-bundle.json", "compliance-bundle.json"])
+  it(`the static case-set page (${file}) keeps each conversation once: the card keeps one link, the text only under Records (#1079)`, async () => {
+    const { bundle, record, conversation } = await sealCaseSetWithTranscript(
+      fixture(file),
+    );
+    const built = await buildPresentation(bundle, {
+      presentation: "auto",
+      audience: "*",
+      format: "static",
+      depth: "L2",
+      runtime: { code: runtime },
+    });
+    if (built.format !== "static") throw new Error("static expected");
+    const page = openDom(built.html).window.document;
+    const turns = [...page.querySelectorAll(".chat li.turn")];
+    expect(turns).toHaveLength(CASE_SET_MESSAGES.length);
+    for (const turn of turns)
+      expect(turn.closest("details.cv-record")).not.toBeNull();
+    expect(page.querySelector('[data-section="conversation"]')).toBeNull();
+    const column = page
+      .querySelector(
+        `[data-conversation="${conversation}"], [data-session="${conversation}"]`,
+      )!
+      .querySelector<HTMLElement>('[data-column="happened"]')!;
+    expect(column.querySelector(".chat-bar, .chat")).toBeNull();
+    const links = [...column.querySelectorAll<HTMLAnchorElement>("a")];
+    expect(links).toHaveLength(1);
+    expect(links[0]!.hidden).toBe(false);
+    expect(links[0]!.getAttribute("href")).toBe(`#${recordAddress(record)}`);
+    expect(page.getElementById(recordAddress(record))).not.toBeNull();
+  });

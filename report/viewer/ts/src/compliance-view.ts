@@ -1538,6 +1538,7 @@ function renderSession(
   presentation: CompliancePresentation,
   w: Words,
   tierOf: TierOf | undefined,
+  caseSet: boolean,
 ): HTMLElement {
   const names = testNames(model, w);
   const exceptions = session.tests.filter(isException);
@@ -1626,7 +1627,9 @@ function renderSession(
     ...session.tests.map((t) => t.claim),
   );
   if (withheldNote !== undefined) head.append(withheldNote);
-  foldCase(item, head, () => sessionBody(session, model, presentation, w));
+  foldCase(item, head, () =>
+    sessionBody(session, model, presentation, w, caseSet),
+  );
   return item;
 }
 
@@ -1635,6 +1638,8 @@ function sessionBody(
   model: ComplianceModel,
   presentation: CompliancePresentation,
   w: Words,
+  /** A case-set page draws the conversation once, in the spot check. */
+  caseSet: boolean,
 ): HTMLElement {
   const names = testNames(model, w);
   const body = el("div", "conv-b");
@@ -1706,6 +1711,7 @@ function sessionBody(
       transcript: session.transcript,
       caseRecord: session.sourceCapsuleId,
       withheldCaseRecord: session.withheldCaseId,
+      recordLink: caseSet,
       rules: session.tests.flatMap((test) => {
         if (test.claim === undefined) return [];
         return [
@@ -1736,14 +1742,17 @@ function sessionBody(
     w,
   );
   if (spot !== undefined) body.append(spot);
-  body.append(
-    conversationFold(
-      session.transcript,
-      session.sourceCapsuleId,
-      w,
-      session.withheldCaseId,
-    ),
-  );
+  // On a case-set page the spot check's first column is the conversation's
+  // one copy (capsule-viewer#1079).
+  if (!(caseSet && spot !== undefined))
+    body.append(
+      conversationFold(
+        session.transcript,
+        session.sourceCapsuleId,
+        w,
+        session.withheldCaseId,
+      ),
+    );
   // The session's record ids and digests are not in the card: they are in the
   // report's Proofs in L2, under the trust section (#594, V5).
   return body;
@@ -3366,7 +3375,7 @@ export async function drawGroups(
   if (caseSet) levels.L2.append(renderLegend(w));
   // The page's last text (#593): after the core's section and the detail.
   levels.L2.append(renderClosingLine(checks, w, trust));
-  return groupsViewSource(model, presentation, w, tierOf);
+  return groupsViewSource(model, presentation, w, tierOf, caseSet);
 }
 
 /**
@@ -3379,6 +3388,7 @@ function groupsViewSource(
   presentation: CompliancePresentation,
   w: Words,
   tierOf: TierOf | undefined,
+  caseSet: boolean,
 ): ViewSource {
   const names = testNames(model, w);
   const requirements = new Map<string, ViewRequirement>();
@@ -3419,7 +3429,8 @@ function groupsViewSource(
     cases: model.sessions.map((session) => ({
       id: session.conversationId,
       name: stripMarks(caseParts(session.conversationId, w).label),
-      card: () => renderSession(session, model, presentation, w, tierOf),
+      card: () =>
+        renderSession(session, model, presentation, w, tierOf, caseSet),
     })),
   };
 }

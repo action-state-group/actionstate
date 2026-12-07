@@ -437,7 +437,13 @@ describe.skipIf(executablePath === undefined)(
     /** What a page's spot checks and rule lists say, once every one is built (#940). */
     interface Spots {
       /** Each spot check: its case, and the text of its "What happened" column and of the whole card. */
-      readonly spots: readonly { id: string; happened: string; card: string }[];
+      readonly spots: readonly {
+        id: string;
+        happened: string;
+        card: string;
+        /** The whole case card the spot check is in. */
+        whole: string;
+      }[];
       /** Each spot-check toggle, and whether its card was built. */
       readonly toggles: number;
       /** Each conversation fold: its case and its text. */
@@ -525,6 +531,7 @@ describe.skipIf(executablePath === undefined)(
                     card.querySelector('[data-column="happened"]'),
                   ),
                   card: text(card),
+                  whole: text(host),
                 };
               },
             ),
@@ -580,13 +587,13 @@ describe.skipIf(executablePath === undefined)(
         expect(times(spot.card, WITHHELD_CHAT), spot.id).toBe(1);
         expect(times(spot.card, UNSTATED_CHAT), spot.id).toBe(0);
       }
-      // The conversation fold beside it says the same, once.
-      expect([...new Set(seen.folds.map((f) => strip(f.id)))].sort()).toEqual(
-        [...new Set(expected.map(strip))].sort(),
-      );
-      for (const fold of seen.folds) {
-        expect(times(fold.text, WITHHELD_CHAT), fold.id).toBe(1);
-        expect(times(fold.text, UNSTATED_CHAT), fold.id).toBe(0);
+      // The case card draws its conversation once, in the spot check: no
+      // separate conversation block beside it (#1079), and the whole card
+      // says the withheld reason once.
+      expect(seen.folds).toEqual([]);
+      for (const spot of seen.spots) {
+        expect(times(spot.whole, WITHHELD_CHAT), spot.id).toBe(1);
+        expect(times(spot.whole, UNSTATED_CHAT), spot.id).toBe(0);
       }
     }
 

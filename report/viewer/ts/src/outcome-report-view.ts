@@ -758,6 +758,7 @@ function renderConversation(
   model: LinesModel,
   runInfo: OutcomeReportRunInfo,
   w: Words,
+  caseSet: boolean,
 ): HTMLElement {
   const status = conversationStatus(conversation, model.gating);
   const item = caseCard("conv");
@@ -835,7 +836,9 @@ function renderConversation(
     ...conversation.criteria.map((c) => c.claim),
   );
   if (withheldNote !== undefined) head.append(withheldNote);
-  foldCase(item, head, () => conversationBody(conversation, model, runInfo, w));
+  foldCase(item, head, () =>
+    conversationBody(conversation, model, runInfo, w, caseSet),
+  );
   return item;
 }
 
@@ -844,6 +847,8 @@ function conversationBody(
   model: LinesModel,
   runInfo: OutcomeReportRunInfo,
   w: Words,
+  /** A case-set page draws the conversation once, in the spot check. */
+  caseSet: boolean,
 ): HTMLElement {
   const body = el("div", "conv-b");
   const sentence = el(
@@ -980,6 +985,7 @@ function conversationBody(
       transcript: conversation.transcript,
       caseRecord: conversation.sourceCapsuleId,
       withheldCaseRecord: withheldCaseRecord(conversation),
+      recordLink: caseSet,
       rules: conversation.criteria.flatMap((criterion) => {
         if (criterion.claim === undefined) return [];
         const label = criterionLabel(
@@ -1010,15 +1016,18 @@ function conversationBody(
   );
   if (spot !== undefined) body.append(spot);
 
-  // The conversation itself
-  body.append(
-    conversationFold(
-      conversation.transcript,
-      conversation.sourceCapsuleId,
-      w,
-      withheldCaseRecord(conversation),
-    ),
-  );
+  // The conversation itself: on a case-set page the spot check's first
+  // column is its one copy (capsule-viewer#1079); a case with no claimed
+  // rule, and any other report, draws it here.
+  if (!(caseSet && spot !== undefined))
+    body.append(
+      conversationFold(
+        conversation.transcript,
+        conversation.sourceCapsuleId,
+        w,
+        withheldCaseRecord(conversation),
+      ),
+    );
 
   // The conversation's record ids and digests are not in the card: they are
   // in the report's Proofs in L2, under the trust section (#594, V5).
@@ -3599,7 +3608,7 @@ export async function drawLines(
   if (caseSet) levels.L2.append(renderLegend(w));
   // The page's last text (#593): after the core's section and the detail.
   levels.L2.append(renderClosingLine(checks, w, trust));
-  return linesViewSource(model, runInfo, w, slice, recorded, subject);
+  return linesViewSource(model, runInfo, w, slice, recorded, subject, caseSet);
 }
 
 /**
@@ -3617,6 +3626,7 @@ function linesViewSource(
   /** The Result's subject history as recorded, before this copy's gate. */
   recorded: SubjectHistory | undefined,
   subject: () => HTMLElement | undefined,
+  caseSet: boolean,
 ): ViewSource {
   const requirements = new Map<string, ViewRequirement>();
   const claims: ViewClaim[] = [];
@@ -3646,7 +3656,7 @@ function linesViewSource(
     cases: model.conversations.map((c) => ({
       id: c.conversationId,
       name: stripMarks(caseParts(c.conversationId, w).label),
-      card: () => renderConversation(c, model, runInfo, w),
+      card: () => renderConversation(c, model, runInfo, w, caseSet),
     })),
     contactOf: (caseId) =>
       slice?.grouped === true ? slice.entries.get(caseId)?.handle : undefined,

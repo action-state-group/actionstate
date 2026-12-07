@@ -18,13 +18,17 @@ import { ladderWords } from "./helpers/ladder-pack.js";
 import type { ObligationModel, ObligationRowModel } from "../src/compliance.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import { renderContractReport } from "../src/contract-report.js";
-import { fillPanels } from "../src/report-levels.js";
+import { fillPanels, recordAddress } from "../src/report-levels.js";
 import { readCompliancePresentation } from "../src/compliance-presentation.js";
 import {
   buildResultRoot,
   buildVerifiedBundleContext,
 } from "@action-state-group/agent-action-capsule";
 import { citeCaseBundle } from "./helpers/case-bundle.js";
+import {
+  CASE_SET_MESSAGES,
+  sealCaseSetWithTranscript,
+} from "./helpers/case-set-transcript.js";
 
 type Obj = Record<string, unknown>;
 
@@ -1468,4 +1472,32 @@ it("dating beside the core's calendar: the proofs keep their date note unless th
   );
   // The same words under the calendar: said once, there.
   expect(await noteOf(own)).toBeUndefined();
+});
+
+// capsule-viewer#1079: before it, a session card of a case-set EU page drew
+// its conversation twice, in the spot check's first column and again under
+// "The conversation".
+it("a case-set EU page draws each session card's conversation once, in the spot check, with the link to its record (#1079)", async () => {
+  const { bundle, options, conversation, record } =
+    await sealCaseSetWithTranscript(fixture("compliance-bundle.json"));
+  const root = document.createElement("main");
+  await renderEvidenceGraph(bundle, root, undefined, options);
+  expand(root);
+  const card = root.querySelector<HTMLElement>(
+    `[data-view-conversations] details[data-session="${conversation}"]`,
+  )!;
+  expect(card.querySelector('[data-section="spot-check"]')).not.toBeNull();
+  expect(card.querySelectorAll(".chat li.turn")).toHaveLength(
+    CASE_SET_MESSAGES.length,
+  );
+  expect(
+    card.querySelectorAll('[data-column="happened"] .chat li.turn'),
+  ).toHaveLength(CASE_SET_MESSAGES.length);
+  expect(card.querySelector('[data-section="conversation"]')).toBeNull();
+  const links = card.querySelectorAll<HTMLAnchorElement>(
+    '[data-column="happened"] a.chat-records',
+  );
+  expect(links).toHaveLength(2);
+  for (const link of links)
+    expect(link.getAttribute("href")).toBe(`#${recordAddress(record)}`);
 });

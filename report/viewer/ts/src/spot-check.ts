@@ -9,6 +9,7 @@ import type { Words } from "./contract-report-wording.js";
 import { tagSource } from "./report-legend.js";
 import {
   judgeNote,
+  conversationRecordBar,
   recordAddress,
   renderChat,
   wordPill,
@@ -72,6 +73,12 @@ export interface SpotCheck {
   /** The case record this copy withholds the contents of, when no report names one (`renderChat`). */
   readonly withheldCaseRecord?: string | undefined;
   readonly rules: readonly SpotCheckRule[];
+  /**
+   * The card draws no separate conversation block (a case-set page), so the
+   * first column carries the link to the conversation's record in the
+   * records section that block would have carried.
+   */
+  readonly recordLink?: boolean | undefined;
 }
 
 function el(tag: string, className: string, text?: string): HTMLElement {
@@ -104,7 +111,13 @@ function happened(s: SpotCheck, w: Words): HTMLElement {
       : w.t("spot.col.happened"),
   );
   col.style.setProperty("--span", String(s.rules.length));
+  const bar = () =>
+    s.recordLink === true ? conversationRecordBar(s.transcript, w) : undefined;
+  const top = bar();
+  if (top !== undefined) col.append(top);
   col.append(renderChat(s.transcript, s.caseRecord, w, s.withheldCaseRecord));
+  const bottom = bar();
+  if (bottom !== undefined) col.append(bottom);
   if (shown) {
     const record = s.transcript.transcriptRecordId;
     if (record !== undefined) {

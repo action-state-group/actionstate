@@ -11,6 +11,7 @@ here. The format follows
 
 ## Unreleased
 
+- fix(report): a case card on a case-set Outcomes or EU AI Act page shows its conversation (or the notice that its text is withheld) once, in the spot check, instead of again under "The conversation" (#1079)
 - fix(spacing): stacked blocks on the viewer's pages no longer touch. The case-set report look stacks its blocks 24 px apart (`--rpt-gap`, was 16 px) and the lines of one group 12 px apart (`--rpt-gap-sm`, new): the notice, the summary card and the check counts, the seal bar and its notes, the CORE and Result lines, the legend. A phone's summary tile keeps its number off its caption, and the contract note sits under the whole tile row (in the older report look too). The case-set notice under the report sits one block step (24 px, was 87 px) below its last line and keeps page-end space under it. The case list no longer touches the trust card (in the older report look too), and its cards are 12 px apart. The bilateral receipt's two halves sit 12 px apart, and so do the History page's seller line and its outcome card, and its deal rows and sample fold-out. A browser check in the visual harness lists the adjacent blocks of each of its fifteen page kinds (the receipts, the History page and card, the standalone History card, the report pages) and fails when two are closer than the page's scale allows, or a listed gap is oversized (#1078)
 
 ## ts 0.31.0 and go 0.31.0 (2026-12-05)

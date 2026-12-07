@@ -3,7 +3,11 @@
 
 import { expect, it } from "vitest";
 import { DEFAULT_WORDS } from "../src/contract-report-wording.js";
-import { linkConversations, ruleWord } from "../src/report-levels.js";
+import {
+  linkConversations,
+  recordAddress,
+  ruleWord,
+} from "../src/report-levels.js";
 import {
   spotCheckCard,
   spotCheckToggle,
@@ -215,4 +219,85 @@ it("a page that runs no script keeps the conversation once: the card's chat beco
   expect(link.getAttribute("href")).toBe("#record-tx");
   // the rule's wording and verdict stay
   expect(page.querySelector('[data-column="verdict"] .pill')).not.toBeNull();
+});
+
+// capsule-viewer#1079: a case-set card draws no separate conversation block,
+// so the spot check's first column carries its link to the record.
+function recordsSection(): HTMLDetailsElement {
+  const record = document.createElement("details");
+  record.className = "cv-record";
+  const anchor = document.createElement("span");
+  anchor.className = "cv-record-anchor";
+  anchor.id = recordAddress("tx");
+  record.append(anchor);
+  return record;
+}
+
+it("with recordLink the first column links the record above and below the chat, and a nested record gets none (#1079)", () => {
+  const plain = spotCheckToggle(spot(), DEFAULT_WORDS.lines)!;
+  expect(plain.querySelector("a.chat-records")).toBeNull();
+  const block = spotCheckToggle(
+    spot({ recordLink: true }),
+    DEFAULT_WORDS.lines,
+  )!;
+  const column = block.querySelector<HTMLElement>('[data-column="happened"]')!;
+  const links = column.querySelectorAll<HTMLAnchorElement>("a.chat-records");
+  expect(links).toHaveLength(2);
+  for (const link of links)
+    expect(link.getAttribute("href")).toBe(`#${recordAddress("tx")}`);
+  expect(column.firstElementChild!.nextElementSibling!.className).toBe(
+    "chat-bar",
+  );
+  const nested = spotCheckToggle(
+    spot({
+      recordLink: true,
+      transcript: {
+        ...spot().transcript,
+        transcriptRecordId: "nested:bundle/inner",
+      },
+    }),
+    DEFAULT_WORDS.lines,
+  )!;
+  expect(nested.querySelector("a.chat-records")).toBeNull();
+});
+
+it("a static page with the records anchor keeps one link in the card and the text only under Records (#1079)", () => {
+  const page = document.createElement("main");
+  const records = recordsSection();
+  records.append(document.createTextNode("RECORDS-COPY"));
+  page.append(
+    spotCheckToggle(spot({ recordLink: true }), DEFAULT_WORDS.lines)!,
+    records,
+  );
+  expect(linkConversations(page)).toBe(1);
+  const column = page.querySelector<HTMLElement>('[data-column="happened"]')!;
+  expect(column.querySelector(".chat, li.turn, .chat-bar")).toBeNull();
+  const links = column.querySelectorAll<HTMLAnchorElement>("a");
+  expect(links).toHaveLength(1);
+  expect(links[0]!.hidden).toBe(false);
+  expect(links[0]!.getAttribute("href")).toBe(`#${recordAddress("tx")}`);
+});
+
+it("a static page without the records anchor keeps the chat and its link bars in the card (#1079)", () => {
+  const page = document.createElement("main");
+  page.append(
+    spotCheckToggle(spot({ recordLink: true }), DEFAULT_WORDS.lines)!,
+  );
+  expect(linkConversations(page)).toBe(0);
+  expect(page.querySelectorAll("li.turn")).toHaveLength(2);
+  expect(page.querySelectorAll("a.chat-records")).toHaveLength(2);
+});
+
+it("clicking the spot check's record link opens the record's entry (#1079)", () => {
+  const page = document.createElement("main");
+  document.body.append(page);
+  const records = recordsSection();
+  page.append(
+    spotCheckToggle(spot({ recordLink: true }), DEFAULT_WORDS.lines)!,
+    records,
+  );
+  expect(records.open).toBe(false);
+  page.querySelector<HTMLAnchorElement>("a.chat-records")!.click();
+  expect(records.open).toBe(true);
+  page.remove();
 });

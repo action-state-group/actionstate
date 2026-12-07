@@ -20,6 +20,10 @@ import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import { ladderWords } from "./helpers/ladder-pack.js";
 import { calibrationBundle, SUMMARY } from "./helpers/calibration-bundle.js";
 import { citeCaseBundle } from "./helpers/case-bundle.js";
+import {
+  CASE_SET_MESSAGES,
+  sealCaseSetWithTranscript,
+} from "./helpers/case-set-transcript.js";
 
 type Obj = Record<string, unknown>;
 
@@ -2637,4 +2641,36 @@ it("one proof row when the case record holds the transcript, two when another re
   const absent = { state: "absent" } as unknown as T;
   expect(caseHoldsTranscript(absent)).toBe(false);
   expect(caseRecordText("f3f6abd4", absent, w)).toBe("f3f6abd4");
+});
+
+// capsule-viewer#1079: before it, a case card of a case-set page drew its
+// conversation twice, in the spot check's first column and again under "The
+// conversation".
+it("a case-set page draws each case card's conversation once, in the spot check, with the link to its record (#1079)", async () => {
+  const { bundle, options, conversation, record } =
+    await sealCaseSetWithTranscript(fixture("outcome-report-bundle.json"));
+  const root = document.createElement("main");
+  await renderEvidenceGraph(bundle, root, undefined, options);
+  expand(root);
+  const card = open(
+    root.querySelector<HTMLElement>(
+      `[data-view-conversations] details.conv[data-conversation="${conversation}"]`,
+    )!,
+  );
+  expect(card.querySelector('[data-section="spot-check"]')).not.toBeNull();
+  // the transcript's turns, counted: once in the card, in the spot check
+  expect(card.querySelectorAll(".chat li.turn")).toHaveLength(
+    CASE_SET_MESSAGES.length,
+  );
+  expect(
+    card.querySelectorAll('[data-column="happened"] .chat li.turn'),
+  ).toHaveLength(CASE_SET_MESSAGES.length);
+  expect(card.querySelector('[data-section="conversation"]')).toBeNull();
+  // the link to the record that block carried, above and below the chat
+  const links = card.querySelectorAll<HTMLAnchorElement>(
+    '[data-column="happened"] a.chat-records',
+  );
+  expect(links).toHaveLength(2);
+  for (const link of links)
+    expect(link.getAttribute("href")).toBe(`#${recordAddress(record)}`);
 });

@@ -960,6 +960,38 @@ export function evidenceAction(
   return details;
 }
 
+/** The record a shown conversation's transcript is kept in, if it states one. */
+function conversationRecord(
+  transcript: ConversationTranscript,
+): string | undefined {
+  return (transcript.state === "verified" || transcript.state === "cited") &&
+    transcript.transcriptRecordId !== undefined
+    ? transcript.transcriptRecordId
+    : undefined;
+}
+
+/**
+ * The line holding the `chat.in-records` link to a conversation's record in
+ * the core's records section, revealing it on click. Undefined when the
+ * transcript states no record or the record is nested (a nested record has
+ * no entry in the page's record list to link to). Drawn above and below the
+ * chat, in a case's conversation block (`conversationFold`) or, where that
+ * block is not drawn, in the spot check's first column (spot-check.ts).
+ */
+export function conversationRecordBar(
+  transcript: ConversationTranscript,
+  w: Words,
+): HTMLElement | undefined {
+  const record = conversationRecord(transcript);
+  if (record === undefined || isNestedRecord(record)) return undefined;
+  const line = el("div", "chat-bar");
+  const link = el("a", "chat-records", w.t("chat.in-records"));
+  link.setAttribute("href", `#${recordAddress(record)}`);
+  link.addEventListener("click", () => revealRecord(link, record));
+  line.append(link);
+  return line;
+}
+
 /**
  * A conversation in place in its card (capsule-viewer#963: the card is the
  * level-2 toggle, so the conversation is not a toggle of its own): a
@@ -980,20 +1012,8 @@ export function conversationFold(
   withheldRecord?: string,
 ): HTMLElement {
   const wrap = el("div", "chat-fold");
-  const record =
-    (transcript.state === "verified" || transcript.state === "cited") &&
-    transcript.transcriptRecordId !== undefined
-      ? transcript.transcriptRecordId
-      : undefined;
-  const bar = (): HTMLElement | undefined => {
-    if (record === undefined || isNestedRecord(record)) return undefined;
-    const line = el("div", "chat-bar");
-    const link = el("a", "chat-records", w.t("chat.in-records"));
-    link.setAttribute("href", `#${recordAddress(record)}`);
-    link.addEventListener("click", () => revealRecord(link, record));
-    line.append(link);
-    return line;
-  };
+  const record = conversationRecord(transcript);
+  const bar = () => conversationRecordBar(transcript, w);
   const block = el("div", "chat-in-place");
   block.dataset.section = "conversation";
   block.append(el("h4", "chat-h", w.t("card.h.conversation")));
@@ -1382,6 +1402,8 @@ export function linkConversations(root: ParentNode): number {
     if (!ids.has(recordAddress(column.dataset.record!)) || link == null)
       continue;
     column.querySelector(":scope > .chat")?.remove();
+    // the in-records bars link to the same entry: the card keeps one link
+    column.querySelectorAll(":scope > .chat-bar").forEach((b) => b.remove());
     link.hidden = false;
     linked++;
   }
