@@ -26,6 +26,24 @@ printf '#!/bin/sh\ntouch "$READY"\nexec sleep 60\n' >"$base/stubs/blocker"
 chmod +x "$base/stubs/blocker"
 ln -s blocker "$base/stubs/git"
 
+# after a run, report what is left of its process group. macOS can answer the signal-0 probe of our own group with EPERM
+# rather than ESRCH (evidencebook-skills#983), so only the probe accepts it; a refused SIGKILL still fails the case.
+cat >"$base/leftover.py" <<'PY'
+import os, signal
+
+
+def leftover(pgid, killpg=os.killpg):
+    try:
+        killpg(pgid, 0)
+    except (ProcessLookupError, PermissionError):
+        return "clean"
+    try:
+        killpg(pgid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass  # gone since the probe, which did find it
+    return "process-left"
+PY
+
 # run_case NAME SCRIPT MODE [ENV...]: MODE is fail, int, term or keep; prints the status, leaves TMPDIR in $base/NAME
 run_case() {
   local name=$1 script=$2 mode=$3
@@ -34,6 +52,8 @@ run_case() {
   python3 -I - "$base/$name" "$repo/tests/$script.sh" "$mode" "$@" <<'PY'
 import os, signal, subprocess, sys, time
 case, script, mode, *extra = sys.argv[1:]
+sys.path.insert(0, os.path.dirname(case))
+from leftover import leftover
 env = dict(os.environ, TMPDIR=case + "/tmp", GH_TOKEN="x", READY=case + "/ready")
 for kv in extra:
     k, v = kv.split("=", 1)
@@ -56,15 +76,41 @@ except subprocess.TimeoutExpired:
     os.killpg(p.pid, signal.SIGKILL)
     rc = "timeout"
 time.sleep(0.3)
-try:
-    os.killpg(p.pid, 0)
-    left = "process-left"
-    os.killpg(p.pid, signal.SIGKILL)
-except ProcessLookupError:
-    left = "clean"
-print(rc, left)
+print(rc, leftover(p.pid))
 PY
 }
+
+# the leftover probe against a fake killpg: each row is what the probe and the kill raise, and the expected answer
+if python3 -I - "$base" <<'PY'
+import signal, sys
+sys.path.insert(0, sys.argv[1])
+from leftover import leftover
+
+gone, eperm = ProcessLookupError, PermissionError
+for probe, kill, want, signals in (
+    (gone, None, "clean", [0]),
+    (eperm, None, "clean", [0]),
+    (None, None, "process-left", [0, signal.SIGKILL]),
+    (None, gone, "process-left", [0, signal.SIGKILL]),
+    (None, eperm, eperm, [0, signal.SIGKILL]),
+):
+    sent = []
+
+    def killpg(pgid, sig):
+        sent.append(sig)
+        error = probe if sig == 0 else kill
+        if error:
+            raise error
+
+    try:
+        got = leftover(1, killpg)
+    except OSError as e:
+        got = type(e)
+    if (got, sent) != (want, signals):
+        sys.exit(f"probe {probe}, kill {kill}: got {got} after {sent}")
+PY
+then ok "leftover probe: EPERM is accepted from the probe only, live members are reported and killed"
+else fail "leftover probe"; fi
 
 for s in "${scripts[@]}"; do
   # the early stop each script has before any network: the capsulectl probe
@@ -79,8 +125,9 @@ for s in "${scripts[@]}"; do
   out=$(run_case "$s-keep" "$s" fail "${stop[@]}" KEEP_WORK=1)
   n=$(ls -A "$base/$s-keep/tmp" | wc -l | tr -d ' ')
   kept=$(ls -A "$base/$s-keep/tmp" | head -1)
-  if [[ $n == 1 ]] && grep -qF "KEEP_WORK=1: kept $base/$s-keep/tmp/$kept" "$base/$s-keep/err"; then ok "$s: KEEP_WORK=1 keeps the folder and prints its path"
-  else fail "$s: KEEP_WORK=1 left $n entries or printed no path: $(cat "$base/$s-keep/err")"; fi
+  rc=${out%% *}
+  if [[ $rc != 0 && $rc != timeout && $out == *clean && $n == 1 ]] && grep -qF "KEEP_WORK=1: kept $base/$s-keep/tmp/$kept" "$base/$s-keep/err"; then ok "$s: KEEP_WORK=1 keeps the folder and prints its path"
+  else fail "$s: KEEP_WORK=1: '$out', left $n entries or printed no path: $(cat "$base/$s-keep/err")"; fi
 
   # keep also on a signal
   mkdir -p "$base/$s-keepint/tmp"
