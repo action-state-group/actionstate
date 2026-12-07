@@ -42,6 +42,15 @@ def test_a_number_reads_that_deal_and_its_seller(window):
     assert window == [(SECOND.deal_id, "Kestrel Print")]
 
 
+def test_a_number_carries_that_deals_own_guest_flag_not_the_latest_deals(window, monkeypatch):  # #990
+    guests = []
+    monkeypatch.setattr(ds.link, "hosted", lambda me, seller: seller == "kestrel")  # SECOND's; the latest deal is Alder's
+    monkeypatch.setattr(receipt, "receipt_text", lambda p, name, deal_id, **kw: guests.append(kw["guest"]) or "receipt")
+    ds.ard_show_receipt("71ccc0ff")
+    ds.ard_show_receipt()
+    assert guests == [True, False]
+
+
 def test_a_number_may_be_shorter_or_carry_the_deal_prefix_and_capitals(window):
     assert ds.ard_show_receipt(" DEAL-C139 ") == "receipt c139be6c"
 

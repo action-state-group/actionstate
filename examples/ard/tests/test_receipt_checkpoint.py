@@ -83,7 +83,7 @@ def test_a_book_already_covered_cuts_no_extra_checkpoint(tmp_path):
 def test_the_receipt_tool_gives_it_in_a_buyers_window(tmp_path, monkeypatch):
     p = Maya(tmp_path)
     monkeypatch.setattr(ds, "_own_deal", lambda: (p, "Maya", DEAL))
-    monkeypatch.setattr(ds, "session", lambda: types.SimpleNamespace(latest=lambda key=None: types.SimpleNamespace(seller="alder")))
+    monkeypatch.setattr(ds, "session", lambda: types.SimpleNamespace(deals=[], latest=lambda key=None: types.SimpleNamespace(seller="alder")))
     monkeypatch.setattr(ds, "_real", lambda: False)
     monkeypatch.setitem(ds.SELLERS, "alder", {**ds.SELLERS.get("alder", {}), "label": "Alder Print Co."})
     out = ds.ard_show_receipt()

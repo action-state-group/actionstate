@@ -14,10 +14,15 @@ import flow
 import pages
 import party as pt
 import screens
+import wording
 
+#: A row both sides said was met whose window to disagree is still open.
+MET_SO_FAR = "met so far, as both sides said"
+#: What either side can still do on such a row (never said to a hosted guest, evidencebook-skills#990).
+CAN_RAISE = "; either side can raise a problem"
 #: How each row status reads (evidencebook ``rowstatus``), in this demo's words.
 STATUS = {
-    "agreed": "met, as both sides said", "agreed_so_far": "met so far, as both sides said; either side can raise a problem",
+    "agreed": "met, as both sides said", "agreed_so_far": MET_SO_FAR + CAN_RAISE,
     "uncontested": "met, as one side said and the other did not contest", "waiting": "one side has said; waiting for the other",
     "in_disagreement": "the two sides disagree", "in_dispute": "in dispute, before the adjudicator",
     "ruled": "ruled by the adjudicator", "not_due": "not due yet", "no_statement": "no one said",
@@ -75,11 +80,13 @@ class ReceiptError(RuntimeError):
     """No receipt page: capsulectl refused to draw it."""
 
 
-def receipt_text(p: pt.Party, name: str, deal_id: str, *, real: bool, seller: bool, counterparty: str = "") -> str:
+def receipt_text(p: pt.Party, name: str, deal_id: str, *, real: bool, seller: bool, counterparty: str = "",
+                 guest: bool = False) -> str:
     """The party's receipt for one deal in words: each row's status as capsulectl reports it now; on the buyer's, what
     a ruling for her means (:func:`screens.ruled_for_buyer`, naming ``counterparty``, the seller). Either receipt is
     read by its owner in their own window, so it says "your" and "you" (Sherlock2 on evidencebook-skills#456 for a
-    seller's, on #665 for the buyer's: "Your receipt for deal X", over her #581 "Maya's receipt")."""
+    seller's, on #665 for the buyer's: "Your receipt for deal X", over her #581 "Maya's receipt"). A hosted guest run's
+    receipt (``guest``) offers no dispute and says once that there is none (evidencebook-skills#990)."""
     its = "your"
     opening = f"{name}: your receipt" if seller else "Your receipt"
     try:
@@ -94,7 +101,9 @@ def receipt_text(p: pt.Party, name: str, deal_id: str, *, real: bool, seller: bo
     with_seller = f" with the seller you recorded as {named}" if named and not seller else ""
     lines = [f"{opening} for deal {deal_id[5:13]}{with_seller}, from {its} own records (capsulectl's report, as of {screens.local_time(report.get('as_of', ''), date=True)})"]
     lines += ["  " + line for line in row_lines(report, seller=seller, buyer_said=_buyer_said(p, deal_id, seller),
-                                                   record=flow.delivery_record(p, deal_id), real=real)]
+                                                   record=flow.delivery_record(p, deal_id), real=real, guest=guest)]
+    if guest:
+        lines.append("  " + wording.HOSTED_CANNOT_DISPUTE)
     if not seller:
         lines += ["  " + x for x in screens.ruled_for_buyer(report, counterparty or "the seller", flow.delivery_record(p, deal_id))]
     lines += proof
@@ -128,7 +137,8 @@ def _until(row: dict) -> str:
     return f" until {screens.local_time(end, date=True)}" if end else ""
 
 
-def row_lines(report: dict, seller: bool = False, buyer_said: bool | None = None, record=None, real: bool = False) -> list[str]:
+def row_lines(report: dict, seller: bool = False, buyer_said: bool | None = None, record=None, real: bool = False,
+              guest: bool = False) -> list[str]:
     """Each row's status as capsulectl's report says it, in the receipt's words: what the person's agent may say of the
     deal's state (evidencebook-skills#457: "complete" for a deal still open to dispute). On a seller's own receipt
     (``seller``), a ruling against it reads "against you" (#456).
@@ -137,7 +147,11 @@ def row_lines(report: dict, seller: bool = False, buyer_said: bool | None = None
     value but not the side, so this reads it from ``buyer_said`` (:func:`_buyer_said`): the seller has said what it
     says only until the buyer has said anything. With ``buyer_said`` None the row says only "one side". A payment row
     with no statement whose payment the book records never reads "not due yet"; ``record`` is the seller's own signed
-    delivery record (:func:`flow.delivery_record`), for the count on a delivery it said was not met."""
+    delivery record (:func:`flow.delivery_record`), for the count on a delivery it said was not met.
+
+    For a hosted guest's deal (``guest``) neither a "met so far" row nor a short delivery offers a problem or names its
+    date: the guest run takes no dispute (evidencebook-skills#990, Sherlock2's wording). Hosted sellers ship in full now,
+    but a delivery sealed short by an earlier build keeps its record (flow.SellerAgent)."""
     lines = []
     for row in report.get("rows", []):
         what = ROWS.get(row["id"], screens.UNKNOWN_ROW)
@@ -151,15 +165,21 @@ def row_lines(report: dict, seller: bool = False, buyer_said: bool | None = None
             # rowstatus gives a waiting row the value the one side that has said stated (evidencebook rowstatus.go,
             # Waiting); a bare "(met)" after "waiting for the other" read as a contradiction (evidencebook-skills#467)
             said = "met" if row["value"] == "met" else "not met"
-            line = _waiting(what, said, row, seller, buyer_said, record)
+            line = _waiting(what, said, row, seller, buyer_said, record, guest)
         elif row.get("status") == "not_due" and row["id"] == pt.PAID and _payment_recorded(row):
             line = f"{what}: recorded on the {'' if real else 'simulated '}rail; neither side has said yet whether it was met"
-        elif row.get("status") == "agreed_so_far":
-            line += _until(row)  # "either side can raise a problem until <window end>" (Sherlock2 on #573)
-            if row.get("value") != "met":
-                line += " (not met)"
+        elif row.get("status") in ("agreed", "agreed_so_far"):
+            # A row both sides said was not met says that, never "met ... (not met)" (Sherlock2 on #997)
+            if row.get("value") == "not_met":
+                count = f" ({record.shipped} delivered)" if record is not None and row["id"] == pt.DELIVERED else ""
+                line = f"{what}: both sides said it was not met{count}"
+            elif row["status"] == "agreed_so_far":
+                line = f"{what}: {MET_SO_FAR}"
+            # "either side can raise a problem until <window end>" (Sherlock2 on #573); never to a guest
+            if row["status"] == "agreed_so_far" and not guest:
+                line += CAN_RAISE + _until(row)
         elif row.get("value") and not (row["value"] == "met" and row.get("status") == "agreed"):
-            line += f" ({'met' if row['value'] == 'met' else 'not met'})"  # a status that already says "met" says it once
+            line += f" ({'met' if row['value'] == 'met' else 'not met'})"
         lines.append(line)
     return lines
 
@@ -174,7 +194,7 @@ def _spoke(row: dict, buyer_said: bool | None) -> bool | None:
     return buyer_said
 
 
-def _waiting(what: str, said: str, row: dict, seller: bool, buyer_said: bool | None, record) -> str:
+def _waiting(what: str, said: str, row: dict, seller: bool, buyer_said: bool | None, record, guest: bool) -> str:
     """A waiting row's line: who said it and who is waited for. The one side's words follow the report's value."""
     buyer_said = _spoke(row, buyer_said)
     if buyer_said is None:
@@ -186,7 +206,8 @@ def _waiting(what: str, said: str, row: dict, seller: bool, buyer_said: bool | N
         return f"{what}: the buyer said it was {said}; waiting for you to say"
     if row["id"] == pt.DELIVERED and said == "not met":
         count = f" ({record.shipped} delivered)" if record is not None else ""
-        return f"{what}: the seller said it was not met{count}; you can agree or raise a problem{_until(row)}"
+        offer = "" if guest else f"; you can agree or raise a problem{_until(row)}"
+        return f"{what}: the seller said it was not met{count}{offer}"
     return f"{what}: the seller said it was {said}; waiting for you to say"
 
 

@@ -81,6 +81,18 @@ def test_a_met_so_far_row_names_the_end_of_its_window_and_a_ruling_against_a_sel
     assert lines[1] == "delivery: the adjudicator ruled it not met, against you"
 
 
+def test_a_row_both_sides_said_was_not_met_never_reads_met():  # Sherlock2 on #997
+    rep = _row(pt.DELIVERED, "agreed_so_far", "not_met", window_end="2026-12-06T18:00:00Z")
+    record = type("R", (), {"shipped": "150 of 200 badges"})()
+    assert receipt.row_lines(rep, record=record) == [
+        "delivery: both sides said it was not met (150 of 200 badges delivered); either side can raise a problem until "
+        + screens.local_time("2026-12-06T18:00:00Z", date=True)]
+    assert receipt.row_lines(_row(pt.PAID, "agreed_so_far", "not_met"), record=record) == [
+        "payment: both sides said it was not met; either side can raise a problem"]
+    assert receipt.row_lines(_row(pt.DELIVERED, "agreed", "not_met"), record=record) == [
+        "delivery: both sides said it was not met (150 of 200 badges delivered)"]
+
+
 class _Notes:
     def __init__(self, notes, tmp):
         self._notes, self.dir = notes, tmp
@@ -130,4 +142,5 @@ def test_a_met_status_says_met_once_and_a_not_met_value_keeps_its_words():
                     {"id": "other", "status": "agreed_so_far", "value": "not_met"}]}
     lines = receipt.row_lines(rep)
     assert lines[0] == "payment: met, as both sides said"
-    assert lines[1].endswith("(not met)") and lines[2].endswith("(not met)")
+    assert lines[1] == "delivery: both sides said it was not met"
+    assert lines[2].endswith(": both sides said it was not met; either side can raise a problem")

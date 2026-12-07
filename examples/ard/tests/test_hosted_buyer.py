@@ -165,6 +165,11 @@ def test_a_reopened_window_keeps_the_hosted_endpoints_discovery_verified(tmp_pat
     finder.attach(tmp_path, Mayas())  # a window opened again, with no new search
     assert link.links["maya"].endpoint("alder") == "https://alder-svc.yzhang.io/mcp" and link.links["maya"].hosted("alder")
     assert link.links["maya"].endpoint("kestrel").startswith("http://127.0.0.1:")  # a seller never discovered keeps the stage's
+    import desktop_server as ds  # the reopened window still knows which of her deals is a guest's (#990)
+    deals = [SimpleNamespace(deal_id="deal-a", seller="alder"), SimpleNamespace(deal_id="deal-k", seller="kestrel")]
+    monkeypatch.setattr(ds, "ROLE", "maya")
+    monkeypatch.setattr(ds, "session", lambda: SimpleNamespace(deals=deals))
+    assert ds._guest("deal-a") and not ds._guest("deal-k")
 
 
 def test_a_hosted_sellers_card_line_explains_the_other_deals_and_not_final_yet():

@@ -65,6 +65,7 @@ import pay  # noqa: E402
 import screens  # noqa: E402
 import stage  # noqa: E402
 import wire  # noqa: E402
+import wording  # noqa: E402
 from cast import ADJUDICATOR, BUYER, HELD_FROM, SAMPLE_DEALS, SELLERS  # noqa: E402
 
 ROLE = os.environ.get("ARD_ROLE", "maya")
@@ -1323,7 +1324,14 @@ def _deal_state(p: pt.Party, deal_id: str) -> None:
         print(f"Your receipt for deal {deal_id[5:13]} could not be read, so its state is not shown here: "
               f"{receipt.unreadable(exc, receipt.whose(receipt.YOU))}.")
         return
-    print(f"Your receipt for deal {deal_id[5:13]} now says: " + "; ".join(receipt.row_lines(rep.get("report", rep))) + ".")
+    guest = _guest(deal_id)
+    rows = "; ".join(receipt.row_lines(rep.get("report", rep), record=flow.delivery_record(p, deal_id), guest=guest))
+    print(f"Your receipt for deal {deal_id[5:13]} now says: {rows}." + (f" {wording.HOSTED_CANNOT_DISPUTE}" if guest else ""))
+
+
+def _guest(deal_id: str) -> bool:
+    """Whether this is Maya's deal with a hosted seller, whose guest run takes no dispute (evidencebook-skills#990)."""
+    return ROLE == BUYER and any(d.deal_id == deal_id and link.hosted(BUYER, d.seller) for d in session().deals)
 
 
 @_tool("maya")
@@ -1795,7 +1803,8 @@ def ard_show_receipt(deal: str = "") -> None:
         return
     else:
         other = "" if ROLE in SELLERS else SELLERS[session().latest().seller]["label"]
-    print(receipt.receipt_text(p, name, deal_id, real=_real(), seller=ROLE in SELLERS, counterparty=other))
+    print(receipt.receipt_text(p, name, deal_id, real=_real(), seller=ROLE in SELLERS, counterparty=other,
+                               guest=_guest(deal_id)))
 
 
 def _deal_numbered(number: str, name: str) -> tuple[str | None, str]:

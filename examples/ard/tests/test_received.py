@@ -64,6 +64,7 @@ def test_a_full_delivery_picked_up_seals_nothing_in_mayas_name(tmp_path, monkeyp
 @pytest.fixture
 def session(tmp_path, monkeypatch):
     maya = FakeMaya()
+    maya.dir = tmp_path / "maya"  # where her own records are read from (flow.delivery_record)
     import threading
     s = type("S", (), {})()
     s.home, s.maya, s.deals, s.pay_lock = tmp_path, maya, [DEAL], threading.Lock()  # as Session: never taken twice
@@ -101,6 +102,50 @@ def test_her_yes_seals_it_once(session, monkeypatch, sent):
     assert sent == [("alder", DEAL.deal_id, "statement")] and len(asked) == 1
     assert asked[0] == ("Did you receive what you paid for from Alder Print Co.? Its delivery record says 200 of 200 badges "
                         "were shipped. Choosing Received sends Alder Print Co. your statement that you received it.")
+
+
+def test_a_hosted_guest_is_offered_no_dispute_in_the_received_replies_or_the_text_receipt(session, monkeypatch, sent):  # #990
+    import receipt
+    end = "2026-12-14T18:00:00Z"
+    rows = [{"id": buyer.pt.PAID, "status": "agreed_so_far", "value": "met", "window_end": end},
+            {"id": buyer.pt.DELIVERED, "status": "agreed_so_far", "value": "not_met", "window_end": end}]
+    session.maya.report = lambda deal_id: {"report": {"as_of": end, "rows": rows}}
+    monkeypatch.setattr(ds.link, "hosted", lambda me, seller: (me, seller) == ("maya", "alder"))
+    monkeypatch.setattr(ds.link, "send", lambda *a: None)
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a, **k: "yes")
+    once = "You cannot dispute a deal in the guest run."
+    said = ("Your receipt for deal 01234567 now says: payment: met so far, as both sides said; "
+            f"delivery: both sides said it was not met. {once}")
+    first, again = ds.ard_confirm_received("alder"), ds.ard_confirm_received("alder")
+    assert said in first and "already said you received it" in again and said in again, (first, again)
+    assert first.count(once) == 1 and again.count(once) == 1, (first, again)
+    # a delivery an earlier build sealed short, not yet answered: no offer, no date
+    short = {"rows": [{"id": buyer.pt.DELIVERED, "status": "waiting", "value": "not_met", "window_end": end}]}
+    assert receipt.row_lines(short, buyer_said=False, record=type("R", (), {"shipped": "150 of 200 badges"})(),
+                             guest=True) == ["delivery: the seller said it was not met (150 of 200 badges delivered)"]
+
+    monkeypatch.setattr(ds, "_own_deal", lambda: (session.maya, "Maya", DEAL.deal_id))
+    monkeypatch.setattr(receipt, "_proof", lambda *a: ([], ""))
+    monkeypatch.setattr(receipt, "_countersigned", lambda *a: None)
+    monkeypatch.setattr(receipt.flow, "delivery_record", lambda *a: None)
+    text = ds.ard_show_receipt()
+    assert (f"  payment: met so far, as both sides said\n  delivery: both sides said it was not met\n  {once}\n"
+            in text), text
+    assert "raise a problem" not in text and " until " not in text and text.count(once) == 1, text
+
+    monkeypatch.setattr(ds.link, "hosted", lambda me, seller: False)  # the local demo keeps the clause and the date
+    local = ds.ard_show_receipt()
+    until = f"either side can raise a problem until {receipt.screens.local_time(end, date=True)}"
+    assert local.count(until) == 2 and once not in local, local
+
+
+def test_the_received_reply_keeps_the_delivered_count_of_a_not_met_row(session, monkeypatch, capsys):  # #990
+    session.maya.report = lambda deal_id: {"report": {"rows": [
+        {"id": buyer.pt.DELIVERED, "status": "waiting", "value": "not_met", "relied_on": [{"side": "seller"}]}]}}
+    monkeypatch.setattr(ds.flow, "delivery_record", lambda p, d: type("R", (), {"shipped": "150 of 200 badges"})())
+    monkeypatch.setattr(ds.link, "hosted", lambda me, seller: True)
+    ds._deal_state(session.maya, DEAL.deal_id)
+    assert "the seller said it was not met (150 of 200 badges delivered)." in capsys.readouterr().out
 
 
 def test_a_disputed_delivery_cannot_be_confirmed(session, monkeypatch, sent):
