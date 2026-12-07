@@ -25088,18 +25088,23 @@ ${s} [data-src="producer"]:not(.cv-src){font-style:italic}
     });
     return details;
   }
+  function conversationRecord(transcript) {
+    return (transcript.state === "verified" || transcript.state === "cited") && transcript.transcriptRecordId !== void 0 ? transcript.transcriptRecordId : void 0;
+  }
+  function conversationRecordBar(transcript, w) {
+    const record = conversationRecord(transcript);
+    if (record === void 0 || isNestedRecord(record)) return void 0;
+    const line = el2("div", "chat-bar");
+    const link = el2("a", "chat-records", w.t("chat.in-records"));
+    link.setAttribute("href", `#${recordAddress(record)}`);
+    link.addEventListener("click", () => revealRecord(link, record));
+    line.append(link);
+    return line;
+  }
   function conversationFold(transcript, caseRecord3, w, withheldRecord) {
     const wrap = el2("div", "chat-fold");
-    const record = (transcript.state === "verified" || transcript.state === "cited") && transcript.transcriptRecordId !== void 0 ? transcript.transcriptRecordId : void 0;
-    const bar = () => {
-      if (record === void 0 || isNestedRecord(record)) return void 0;
-      const line = el2("div", "chat-bar");
-      const link = el2("a", "chat-records", w.t("chat.in-records"));
-      link.setAttribute("href", `#${recordAddress(record)}`);
-      link.addEventListener("click", () => revealRecord(link, record));
-      line.append(link);
-      return line;
-    };
+    const record = conversationRecord(transcript);
+    const bar = () => conversationRecordBar(transcript, w);
     const block = el2("div", "chat-in-place");
     block.dataset.section = "conversation";
     block.append(el2("h4", "chat-h", w.t("card.h.conversation")));
@@ -29752,7 +29757,7 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("b3b1db4fee2be5c5710b91414064619b176708df");
+    return commitPrefix("f2939047b66863821cc04ca8b4bb0d0bea697963");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -34537,7 +34542,12 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
       }) : w.t("spot.col.happened")
     );
     col.style.setProperty("--span", String(s.rules.length));
+    const bar = () => s.recordLink === true ? conversationRecordBar(s.transcript, w) : void 0;
+    const top = bar();
+    if (top !== void 0) col.append(top);
     col.append(renderChat(s.transcript, s.caseRecord, w, s.withheldCaseRecord));
+    const bottom = bar();
+    if (bottom !== void 0) col.append(bottom);
     if (shown2) {
       const record = s.transcript.transcriptRecordId;
       if (record !== void 0) {
@@ -35056,7 +35066,7 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
         return w.t("lines.sentence.none-counted", {}, when2);
     }
   }
-  function renderConversation(conversation, model, runInfo, w) {
+  function renderConversation(conversation, model, runInfo, w, caseSet) {
     const status3 = conversationStatus(conversation, model.gating);
     const item = caseCard("conv");
     item.dataset.conversation = conversation.conversationId;
@@ -35114,10 +35124,14 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
       ...conversation.criteria.map((c) => c.claim)
     );
     if (withheldNote !== void 0) head2.append(withheldNote);
-    foldCase(item, head2, () => conversationBody(conversation, model, runInfo, w));
+    foldCase(
+      item,
+      head2,
+      () => conversationBody(conversation, model, runInfo, w, caseSet)
+    );
     return item;
   }
-  function conversationBody(conversation, model, runInfo, w) {
+  function conversationBody(conversation, model, runInfo, w, caseSet) {
     const body = el13("div", "conv-b");
     const sentence = el13(
       "p",
@@ -35240,6 +35254,7 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
         transcript: conversation.transcript,
         caseRecord: conversation.sourceCapsuleId,
         withheldCaseRecord: withheldCaseRecord(conversation),
+        recordLink: caseSet,
         rules: conversation.criteria.flatMap((criterion2) => {
           if (criterion2.claim === void 0) return [];
           const label = criterionLabel(
@@ -35269,14 +35284,15 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
       w
     );
     if (spot !== void 0) body.append(spot);
-    body.append(
-      conversationFold(
-        conversation.transcript,
-        conversation.sourceCapsuleId,
-        w,
-        withheldCaseRecord(conversation)
-      )
-    );
+    if (!(caseSet && spot !== void 0))
+      body.append(
+        conversationFold(
+          conversation.transcript,
+          conversation.sourceCapsuleId,
+          w,
+          withheldCaseRecord(conversation)
+        )
+      );
     return body;
   }
   function notesGap(states, w) {
@@ -37071,9 +37087,9 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
     renderReportProofs(levels.L2, model, runInfo, bundle, verified, w);
     if (caseSet) levels.L2.append(renderLegend(w));
     levels.L2.append(renderClosingLine(checks, w, trust));
-    return linesViewSource(model, runInfo, w, slice2, recorded, subject);
+    return linesViewSource(model, runInfo, w, slice2, recorded, subject, caseSet);
   }
-  function linesViewSource(model, runInfo, w, slice2, recorded, subject) {
+  function linesViewSource(model, runInfo, w, slice2, recorded, subject, caseSet) {
     const requirements = /* @__PURE__ */ new Map();
     const claims = [];
     for (const c of model.conversations)
@@ -37102,7 +37118,7 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
       cases: model.conversations.map((c) => ({
         id: c.conversationId,
         name: stripMarks(caseParts(c.conversationId, w).label),
-        card: () => renderConversation(c, model, runInfo, w)
+        card: () => renderConversation(c, model, runInfo, w, caseSet)
       })),
       contactOf: (caseId) => slice2?.grouped === true ? slice2.entries.get(caseId)?.handle : void 0,
       contactLabel: shortHandle,
@@ -38064,7 +38080,7 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
   function isUnverified2(test) {
     return test.verdict === "failed" || test.verdict === "unsupported";
   }
-  function renderSession(session, model, presentation, w, tierOf) {
+  function renderSession(session, model, presentation, w, tierOf, caseSet) {
     const names2 = testNames(model, w);
     const exceptions = session.tests.filter(isException);
     const unverified = session.tests.filter(isUnverified2);
@@ -38129,10 +38145,14 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
       ...session.tests.map((t) => t.claim)
     );
     if (withheldNote !== void 0) head2.append(withheldNote);
-    foldCase(item, head2, () => sessionBody(session, model, presentation, w));
+    foldCase(
+      item,
+      head2,
+      () => sessionBody(session, model, presentation, w, caseSet)
+    );
     return item;
   }
-  function sessionBody(session, model, presentation, w) {
+  function sessionBody(session, model, presentation, w, caseSet) {
     const names2 = testNames(model, w);
     const body = el14("div", "conv-b");
     body.append(el14("h4", "", w.t("groups.h.test-by-test")));
@@ -38199,6 +38219,7 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
         transcript: session.transcript,
         caseRecord: session.sourceCapsuleId,
         withheldCaseRecord: session.withheldCaseId,
+        recordLink: caseSet,
         rules: session.tests.flatMap((test) => {
           if (test.claim === void 0) return [];
           return [
@@ -38229,14 +38250,15 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
       w
     );
     if (spot !== void 0) body.append(spot);
-    body.append(
-      conversationFold(
-        session.transcript,
-        session.sourceCapsuleId,
-        w,
-        session.withheldCaseId
-      )
-    );
+    if (!(caseSet && spot !== void 0))
+      body.append(
+        conversationFold(
+          session.transcript,
+          session.sourceCapsuleId,
+          w,
+          session.withheldCaseId
+        )
+      );
     return body;
   }
   function sessionProofs(session, model, w) {
@@ -39438,9 +39460,9 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
     );
     if (caseSet) levels.L2.append(renderLegend(w));
     levels.L2.append(renderClosingLine(checks, w, trust));
-    return groupsViewSource(model, presentation, w, tierOf);
+    return groupsViewSource(model, presentation, w, tierOf, caseSet);
   }
-  function groupsViewSource(model, presentation, w, tierOf) {
+  function groupsViewSource(model, presentation, w, tierOf, caseSet) {
     const names2 = testNames(model, w);
     const requirements = /* @__PURE__ */ new Map();
     for (const o of model.obligations)
@@ -39479,7 +39501,7 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
       cases: model.sessions.map((session) => ({
         id: session.conversationId,
         name: stripMarks(caseParts(session.conversationId, w).label),
-        card: () => renderSession(session, model, presentation, w, tierOf)
+        card: () => renderSession(session, model, presentation, w, tierOf, caseSet)
       }))
     };
   }
