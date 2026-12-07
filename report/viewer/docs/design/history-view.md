@@ -597,6 +597,21 @@ holder's own book does not carry.
   ("1 deal, 1 didn't go as agreed", "10 deals, every one went as agreed.",
   "1 deal, and it went as agreed."; evidencebook-skills#272 item 4, Sherlock2's
   u704 and u706, #937).
+- A `standard_history/5` card (SH §14, #1063) is read the same way: every deal
+  in the window is counted, and the headline says "N deals in the window" (an
+  empty window says "No deals in the window.", never "No deals yet.", because a
+  /5 page can show deals outside the window). Under the counts the page draws
+  the card's own `shop_preauth` figure, "N of M counted deals were shop
+  purchases paid up front. That is how the holder's records say each deal was
+  paid; nobody else checked it.", at 0 too; the holder's own page says "your
+  records" in place of "the holder's records". The figure is the whole card's,
+  so it is not drawn when the page sets sample deals apart: the headline would
+  then count fewer deals than the figure does. A /5 card whose
+  `in_window.not_counted` is not 0, or that otherwise fails the card's own
+  check, is refused with "its standard_history/5 card does not pass the card's
+  own check", even when `verify` says VALID, because `verify` does not read the
+  History extension. A deal outside the window is marked "Not counted: outside
+  the window."
 - **Your History** (`reader: owner`, `audience: private`): the holder's own
   copy, whose `x-standard-history/v0` block carries the deal entries (AAC SH
   §5.2, §11.2). One row per entry, newest first: bought or sold, the item, the

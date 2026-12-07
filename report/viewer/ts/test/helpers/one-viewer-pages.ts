@@ -528,15 +528,11 @@ function historyPages(): PageCase[] {
       "verify",
     ),
   ).map((f) => f.replace(/\.json$/u, ""));
-  // neg-percentage-member's root card carries an outcomes member SH §4 does not have, so its page is refused, not
-  // drawn (history-view-card-disputes.test.ts holds that refusal).
-  // The /5 cards (capsule-viewer#372) are the standalone History card module's: the History view's shaped-input
-  // card reader (historyViewDocument, historyViewHtml) refuses a standard_history/5 card (its token list is /1 to /4), so they have no page here until capsule-viewer#1063.
+  // neg-percentage-member's root card carries an outcomes member SH §4 does not have, and neg-v5-shop-not-counted-own's
+  // /5 card says `in_window.not_counted: 2` (SH 14: 0), so their pages are refused, not drawn
+  // (history-view-card-disputes.test.ts and history-view-card-v5.test.ts hold those refusals).
   for (const name of cards.filter(
-    (n) =>
-      n !== "neg-percentage-member" &&
-      !n.includes("-v5-") &&
-      !n.startsWith("v5-"),
+    (n) => n !== "neg-percentage-member" && n !== "neg-v5-shop-not-counted-own",
   ))
     out.push(historyDocument("History card", name, realCard(name)));
   // Negative: capsulectl's answer leaves one check out: that row reads not run.
