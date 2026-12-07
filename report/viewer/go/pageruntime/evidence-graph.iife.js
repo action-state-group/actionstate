@@ -28063,9 +28063,9 @@ ${S} .oi[data-opening]{margin: 4px 0 var(--rpt-gap);}
 ${S} .oi[data-opening] .headline,${S} [data-opening] .headline{margin: 0; padding: 0 4px; font-family: var(--rpt-font-head); font-size: 26px; line-height: 1.35; font-weight: 400; color: var(--rpt-brand);}
 ${S} :is(.oi, .cc) .tier-note{margin: 0 0 12px; padding: 0 4px; font-size: var(--rpt-fs-xs); color: var(--rpt-muted);}
 ${S} :is(.oi, .cc){font-family: var(--rpt-font); font-size: var(--rpt-fs-base); line-height: var(--rpt-lh); color: var(--rpt-ink);}
-${S} :is(.oi, .cc) :is(h1, h2, h3){font-family: var(--rpt-font-head); color: var(--rpt-brand); font-style: normal;}
+${S} :is(.oi, .cc) :is(h1, h2, h3):not(:where([data-technical-details] .td-h)){font-family: var(--rpt-font-head); color: var(--rpt-brand); font-style: normal;}
 ${S} :is(.oi, .cc) h2{font-size: var(--rpt-fs-lg); font-weight: 700; line-height: 1.3;}
-${S} :is(.oi, .cc) h3{font-size: var(--rpt-fs-md); font-weight: 650;}
+${S} :is(.oi, .cc) h3:not(:where([data-technical-details] .td-h)){font-size: var(--rpt-fs-md); font-weight: 650;}
 ${S} :is(.oi, .cc) .lede{color: var(--rpt-muted); font-size: var(--rpt-fs-sm); max-width: 72ch;}
 ${S} :is(.oi, .cc) table :is(th){font-size: var(--rpt-fs-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rpt-muted);}
 ${S} :is(.oi, .cc) table :is(th){border-bottom: 1px solid var(--rpt-line-strong); padding: 8px 10px;}
@@ -29637,11 +29637,11 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
 .oi.oi-vp .sec{margin-bottom:0}
 .oi.oi-vp h4{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);margin:22px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
 .oi.oi-vp h2 + dl{margin-top:14px}
-.oi.oi-vp dl{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;margin:0;font-size:13px}
-.oi.oi-vp dt{color:var(--slate)}
-.oi.oi-vp dd{margin:0;font-family:ui-monospace,Menlo,monospace;word-break:break-all;color:var(--navy)}
+.oi.oi-vp dl:not(:where([data-technical-details] .td-foot)){display:grid;grid-template-columns:150px 1fr;gap:6px 14px;margin:0;font-size:13px}
+.oi.oi-vp dt:not(:where([data-technical-details] .td-foot *)){color:var(--slate)}
+.oi.oi-vp dd:not(:where([data-technical-details] .td-foot *)){margin:0;font-family:ui-monospace,Menlo,monospace;word-break:break-all;color:var(--navy)}
 .oi.oi-vp p{font-size:14px;margin:6px 0}
-.oi.oi-vp ul,.oi.oi-vp ol{margin:6px 0;padding-left:22px;font-size:14px}
+.oi.oi-vp ul:not(:where([data-technical-details] :is(.td-rungs, [data-records]))),.oi.oi-vp ol:not(:where([data-technical-details] :is(.td-rungs, [data-records]))){margin:6px 0;padding-left:22px;font-size:14px}
 .oi.oi-vp li{padding:2px 0}
 .oi.oi-vp ol li strong{color:var(--navy)}
 .oi.oi-vp [data-check-status="pass"] span,.oi.oi-vp [data-check-status="passed"] span{color:var(--ok)}
@@ -29723,7 +29723,7 @@ ${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhe
   .oi .day{min-height:64px;padding:6px 4px;min-width:0}
   .oi .day .dn{font-size:11px}
   .oi .day .v{font-size:14px}
-  .oi .tech,.oi.oi-vp dl,.oi dl.chk{grid-template-columns:1fr}
+  .oi .tech,.oi.oi-vp dl:not(:where([data-technical-details] .td-foot)),.oi dl.chk{grid-template-columns:1fr}
 }
 @media print{
   .oi{background:#fff}
@@ -29786,7 +29786,7 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("d3cd23c7c281cd54f907bd49b081fc10c730f279");
+    return commitPrefix("0a9452d11d765e05715733e2ae142fff33ce9695");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -30516,8 +30516,6 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "legend.src.producer": "producer",
       "legend.src.producer.is": "quoted, with whose words",
       "legend.src.unmarked": "Unmarked text is the viewer's or the report's own words.",
-      "record.banner.own": "Core \xB7 L3 \xB7 the lowest level. Opened from a card's \u201CProofs\u201D or from \u201CRecords in this bundle\u201D. Shown for one record, {action}; every record in this bundle has the same page. What is below this is the bytes, as you hold them.",
-      "record.banner.shared": "Core \xB7 L3 \xB7 the lowest level. Opened from a card's \u201CProofs\u201D or from \u201CRecords in this bundle\u201D. Shown for one record, {action}; every record in this bundle has the same page. What is below this is the bytes, as the holder shared them.",
       "record.envelope.title": "The producer envelope \xB7 COSE_Sign1 (tag 18) \xB7 what is signed is the capsule's identity, not its JSON",
       "record.envelope.none": "This record carries no producer envelope: it is not signed, which is not the same as a bad signature.",
       "record.envelope.unreadable": "This record carries an envelope this page could not read as a COSE_Sign1.",
@@ -31217,8 +31215,6 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "legend.src.producer": "producer",
       "legend.src.producer.is": "quoted, with whose words",
       "legend.src.unmarked": "Unmarked text is the viewer's or the report's own words.",
-      "record.banner.own": "Core \xB7 L3 \xB7 the lowest level. Opened from a card's \u201CProofs\u201D or from \u201CRecords in this bundle\u201D. Shown for one record, {action}; every record in this bundle has the same page. What is below this is the bytes, as you hold them.",
-      "record.banner.shared": "Core \xB7 L3 \xB7 the lowest level. Opened from a card's \u201CProofs\u201D or from \u201CRecords in this bundle\u201D. Shown for one record, {action}; every record in this bundle has the same page. What is below this is the bytes, as the holder shared them.",
       "record.envelope.title": "The producer envelope \xB7 COSE_Sign1 (tag 18) \xB7 what is signed is the capsule's identity, not its JSON",
       "record.envelope.none": "This record carries no producer envelope: it is not signed, which is not the same as a bad signature.",
       "record.envelope.unreadable": "This record carries an envelope this page could not read as a COSE_Sign1.",
@@ -31825,8 +31821,6 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "legend.src.producer": "producer",
       "legend.src.producer.is": "quoted, with whose words",
       "legend.src.unmarked": "Unmarked text is the viewer's or the report's own words.",
-      "record.banner.own": "Core \xB7 L3 \xB7 the lowest level. Opened from a card's \u201CProofs\u201D or from \u201CRecords in this bundle\u201D. Shown for one record, {action}; every record in this bundle has the same page. What is below this is the bytes, as you hold them.",
-      "record.banner.shared": "Core \xB7 L3 \xB7 the lowest level. Opened from a card's \u201CProofs\u201D or from \u201CRecords in this bundle\u201D. Shown for one record, {action}; every record in this bundle has the same page. What is below this is the bytes, as the holder shared them.",
       "record.envelope.title": "The producer envelope \xB7 COSE_Sign1 (tag 18) \xB7 what is signed is the capsule's identity, not its JSON",
       "record.envelope.none": "This record carries no producer envelope: it is not signed, which is not the same as a bad signature.",
       "record.envelope.unreadable": "This record carries an envelope this page could not read as a COSE_Sign1.",
@@ -33245,9 +33239,9 @@ ${key}`);
     return problems.map((p) => `${pack.id}: ${p}`);
   }
   var DEFAULT_PACK_SHA256 = Object.freeze({
-    lines: "8b94ac3cb24ad1edb6a8b256925b4a565c07ebc39e024b378c38e56d2139418e",
-    groups: "dabd1bb7b9ea99e0bb46045c30c001fa0891fdd32e7b96bb571d56cfca1f987d",
-    generic: "eb5fa014a2c9cfe6e084992debff23807754696284e9c5394f3c3211bf8d85b2"
+    lines: "3275faab1bcca553f1111d90dd1d480f817743e6cb363f54ee43e5ae0546e59e",
+    groups: "a6c156cf0b4e32f2fa6d997f5e20958961a57eb5ecb72fad171e99eba878d79b",
+    generic: "eab7de7064761cdca37d673c45cd7435ed602f126adfbfe57a081f505bdbde2a"
   });
   function fill(key, text3, vars) {
     return text3.replace(PLACEHOLDER, (whole, name) => {
@@ -34487,7 +34481,7 @@ ${B2}{background: var(--rpt-page); font-family: var(--rpt-font); color: var(--rp
 ${S}{font-family: var(--rpt-font); font-size: var(--rpt-fs-base); line-height: var(--rpt-lh); padding-bottom: 48px;}
 ${S}:has(~ .aac-banner[data-case-set]){padding-bottom: 0;}
 ${S} ~ .aac-banner[data-case-set]{margin-bottom: 48px;}
-${S} :is(h1, h2, h3, h4){font-family: var(--rpt-font-head); letter-spacing: -0.01em;}
+${S} :is(h1, h2, h3, h4):not(:where([data-technical-details] .td-h)){font-family: var(--rpt-font-head); letter-spacing: -0.01em;}
 ${S} a{color: var(--rpt-link); text-decoration-color: var(--rpt-link-line); text-underline-offset: 2px;}
 ${S} a:hover{text-decoration-color: currentColor;}
 ${B2} > .aac-banner[data-case-set]{box-sizing: border-box; max-width: calc(1080px - 56px); margin: var(--rpt-gap) auto var(--rpt-gap); padding: 16px 20px; border: 1px solid var(--rpt-line); border-left: 4px solid var(--rpt-ok); border-radius: var(--rpt-radius-card); background: var(--rpt-surface); box-shadow: var(--rpt-shadow); color: var(--rpt-ink-2); font: var(--rpt-fs-sm)/1.6 var(--rpt-font);}
@@ -34536,7 +34530,7 @@ ${S} > header[data-presentation="header"]{position: static; margin: 0 0 0; paddi
 ${S} > header[data-presentation="header"] .cv-band-label{display: block; margin: 0 0 6px; font-family: var(--rpt-font); font-size: var(--rpt-fs-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--rpt-band-ink);}
 ${S} > header[data-presentation="header"] strong{font-family: var(--rpt-font-head); font-size: var(--rpt-fs-title); line-height: 1.2; font-weight: 700; color: var(--rpt-band-title);}
 ${S} > [data-region="L0"]{padding: var(--rpt-gap) 0 22px; background: var(--rpt-cream); box-shadow: 0 0 0 100vmax var(--rpt-cream); clip-path: inset(0 -100vmax); margin-bottom: var(--rpt-gap);}
-${S} :is(h1, h2, h3){font-family: var(--rpt-font-head);}
+${S} :is(h1, h2, h3):not(:where([data-technical-details] .td-h)){font-family: var(--rpt-font-head);}
 ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
 @media (max-width: 640px){${S} > header[data-presentation="header"]{padding: 26px 0 22px;}
 ${S} .cv-strip .agg-bucket{display: block;}
@@ -41238,19 +41232,10 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
     return foot;
   }
   function renderRecordPage(input, w, options = {}) {
-    const raw = object12(input.context.recordIndex.get(input.capsuleId));
     const page = el16("div", "cv-l3");
     page.dataset.level = "3";
     page.dataset.recordPage = input.capsuleId;
     page.dataset.voice = input.voice;
-    const actionId = typeof raw.action_id === "string" ? raw.action_id : "";
-    page.append(
-      el16(
-        "p",
-        "l3-banner",
-        w.t(`record.banner.${input.voice}`, { action: actionId })
-      )
-    );
     const cols = el16("div", "l3-cols");
     cols.append(envelopeCard(input, w), capsuleCard(input, w));
     page.append(cols);
