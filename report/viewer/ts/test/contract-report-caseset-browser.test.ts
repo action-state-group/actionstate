@@ -226,7 +226,7 @@ describe.skipIf(executablePath === undefined)(
         };
         const tiles = at('[data-surface="case-tiles"]') as HTMLElement | null;
         const legend = at('[data-legend="words-and-toggles"]');
-        // No section of the page follows the legend: only the closing line.
+        // No section of the page follows the legend but Technical details (#693) and the closing line.
         const legendLast =
           legend !== null &&
           ![
@@ -235,7 +235,9 @@ describe.skipIf(executablePath === undefined)(
             (node) =>
               (legend.compareDocumentPosition(node) &
                 Node.DOCUMENT_POSITION_FOLLOWING) !==
-                0 && !legend.contains(node),
+                0 &&
+              !legend.contains(node) &&
+              node.closest("details.cv-checked") === null,
           );
         const rows = [
           ...document.querySelectorAll<HTMLElement>(

@@ -45,7 +45,6 @@ import {
   spanOf,
   transcriptRows,
   caseRecordText,
-  verificationRows,
   wordingRow,
 } from "./outcome-report-view.js";
 import { NOT_STATED } from "@action-state-group/agent-action-capsule";
@@ -103,7 +102,6 @@ import {
   trustChecks,
   type TrustOptions,
 } from "./report-trust.js";
-import { buildVerificationPageModel } from "@action-state-group/agent-action-capsule";
 
 /**
  * The contract-report module's `groups` grouping (contract-report.ts): a
@@ -1917,7 +1915,6 @@ function renderReportProofs(
         renderObligationDetails(box, model, w);
         renderQuality(box, model, w);
         renderWhatRan(box, model, w, datedByCore);
-        renderVerificationDetails(box, bundle, verified, w);
         return box;
       },
       { className: "proofs" },
@@ -2179,21 +2176,6 @@ function renderWhatRan(
     p.dataset.dateNote = model.dating.basis;
     part.append(p);
   }
-  host.append(part);
-}
-
-function renderVerificationDetails(
-  host: HTMLElement,
-  bundle: unknown,
-  verified: BundleVerificationResult,
-  w: Words,
-): void {
-  const part = el("div", "rp-s");
-  part.dataset.section = "verification-details";
-  part.append(el("h3", "", w.t("card.vd.h")));
-  const model = buildVerificationPageModel(bundle, verified);
-  part.append(proofList(verificationRows(model, w)));
-  part.append(el("p", "", w.t("groups.vd.note")));
   host.append(part);
 }
 

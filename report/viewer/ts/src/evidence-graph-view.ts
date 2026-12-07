@@ -143,8 +143,8 @@ import {
 } from "./evidence-contract.js";
 import {
   RECORD_PAGE_CSS,
-  renderPageLadder,
   renderRecordPage,
+  shortHex,
   withoutRecordTimes,
   type RecordVoice,
 } from "./record-page.js";
@@ -163,6 +163,12 @@ import {
   type FailedRowLink,
 } from "./core-strip.js";
 import { RECORD_CONTENT_CSS, renderContent } from "./record-content.js";
+import {
+  renderLadderRows,
+  renderTechnicalDetails,
+  TECHNICAL_DETAILS_CSS,
+} from "./technical-details.js";
+import { checkAnchorRows } from "./report-front.js";
 import {
   registerStatedJudgePins,
   verifierLine,
@@ -1185,9 +1191,12 @@ interface RecordEntries {
 function renderRecordsList(
   records: readonly RecordCoverage[],
   entries: RecordEntries,
+  /** "rows": Technical details' section 2 (a row per record, v15's); "list": the core's list. */
+  layout: "list" | "rows" = "list",
 ): HTMLElement {
   const details = element("section");
   details.dataset.records = "coverage-detail";
+  if (layout === "rows") details.className = "td-recs";
   // One entry per capsule id, in first-listed order: a repeated id is one
   // record listed more than once, so it gets one entry, one address and a
   // note of how many times the bundle lists it, with each listing's status.
@@ -1205,7 +1214,8 @@ function renderRecordsList(
     "h5",
     `Records in this bundle: ${count}, by capsule id`,
   );
-  details.append(summary);
+  // Technical details names the count in section 2's own line.
+  if (layout === "list") details.append(summary);
   if (!entries.verified) {
     const note = element(
       "p",
@@ -1273,8 +1283,21 @@ function renderRecordsList(
     const fold = document.createElement("details");
     fold.className = "cv-record";
     fold.dataset.record = record.capsuleId;
-    const head = element("summary", label);
-    head.append(status);
+    const head = element("summary");
+    if (layout === "rows") {
+      // v15's row: what the record is and its short id, its standing under the checkpoint, the chevron.
+      fold.classList.add("td-rec");
+      status.className = "td-cov";
+      const name = element(
+        "span",
+        `${entries.kind(capsuleId) ?? "kind not stated"} · `,
+      );
+      name.append(element("code", shortHex(capsuleId)));
+      head.append(name, status, element("span"));
+      head.lastElementChild!.className = "td-chev";
+    } else {
+      head.append(document.createTextNode(label), status);
+    }
     fold.append(head);
     const anchors = [record.capsuleId, read.carriedCapsuleId]
       .filter((id): id is string => id !== undefined)
@@ -1482,6 +1505,103 @@ function renderExtensions(
     line.dataset.refusal = notice.reason;
     host.append(line);
   }
+}
+
+/**
+ * "Extensions" in Technical details' "About this file": the blocks the file
+ * carries by id, each marked with the integrity and semantics the page read
+ * for it (tests and tools read the marks), then the line that says what they
+ * are not: covered by the fingerprint, not read by these checks.
+ */
+/** The "Verified by" line as a marked node: who ran the checks, in the provenance line's words. */
+function verifierNode(line: {
+  key: string;
+  text: string;
+  state: string;
+}): HTMLElement {
+  const node = element("span", line.text);
+  node.dataset.prov = line.key;
+  node.dataset.state = line.state;
+  return node;
+}
+
+/**
+ * The witnesses of the checkpoint, as one "About this file" row: the receipts the file carries, the parent log
+ * that witnessed it, or the plain statement that nobody but the log did (kept from the old verification body).
+ */
+function witnessRows(
+  w: Words,
+  model: ReturnType<typeof buildVerificationPageModel>,
+  book: { status: string } | undefined,
+): (readonly [string, HTMLElement])[] {
+  const box = element("div");
+  if (model.receipts.length > 0) {
+    const list = element("ul");
+    for (const receipt of model.receipts) {
+      const item = element(
+        "li",
+        `${receipt.witness} · ${RECEIPT_GRADE_DISPLAY[receipt.grade]} · `,
+      );
+      item.append(renderTime(receipt.time));
+      list.append(item);
+    }
+    box.append(list);
+  }
+  if (model.parentWitness !== undefined)
+    renderParentWitness(box, model.parentWitness);
+  if (model.selfWitnessed && book?.status !== "verified") {
+    const witness = element(
+      "p",
+      "self-witnessed: no transparency-service receipt",
+    );
+    witness.dataset.witness = "self";
+    box.append(witness);
+  }
+  return box.childElementCount === 0
+    ? []
+    : [[w.t("technical.about.witness"), box]];
+}
+
+function extensionsValue(
+  rows: readonly PresentationExtensionRow[],
+  refusals: readonly PresentationRefusalNotice[],
+  w: Words,
+): HTMLElement {
+  const box = element("div");
+  const list = element("ul");
+  list.dataset.extensions = "";
+  for (const row of rows) {
+    const item = element("li");
+    item.dataset.extensionId = row.id;
+    item.dataset.integrity = row.integrity;
+    item.dataset.semantics =
+      row.refusal !== undefined
+        ? "refused"
+        : row.interpreter === undefined
+          ? "uninterpreted"
+          : "interpreted";
+    if (row.interpreter !== undefined)
+      item.dataset.interpreter = row.interpreter;
+    if (row.refusal !== undefined) {
+      item.dataset.refusedModule = row.refusal.id;
+      item.dataset.refusal = row.refusal.reason;
+    }
+    item.append(
+      element("code", row.id),
+      " · ",
+      // row.semantics already says whether the block is covered, in words.
+      element("span", row.semantics),
+    );
+    list.append(item);
+  }
+  box.append(list);
+  for (const notice of refusals) {
+    const line = element("p", notice.line);
+    line.dataset.presentationRefused = notice.id;
+    line.dataset.refusal = notice.reason;
+    box.append(line);
+  }
+  return box;
 }
 
 function renderExtensionTable(
@@ -1775,6 +1895,8 @@ async function renderVerificationPage(
   /** This view's own report pages (#756-#762): the explanations around the checks; never a receipt or contract report. */
   explain = false,
   checkedAt?: Date,
+  /** An Outcomes or EU report (the contract report template): its tail is the Technical details section (#693). */
+  technical = false,
 ): Promise<{
   /** The banner's summary line. */
   readonly line: string;
@@ -1799,7 +1921,8 @@ async function renderVerificationPage(
   // A receipt page's checked card is its ladder: the card's own title says
   // what it is, and the digests are in the checkers' part and the ladder
   // (#693 step 5), so no second "Verification" heading and list stand over it.
-  if (receipt === undefined) page.append(element("h2", "Verification"));
+  if (receipt === undefined && !technical)
+    page.append(element("h2", "Verification"));
   // Who ran the checks and when (#756): this page's own code and the
   // verifier it runs, and the time the checks ran when the page has it (a
   // supplied verified context with no time omits it, never the render time).
@@ -1914,19 +2037,19 @@ async function renderVerificationPage(
       "contract sha256",
       `${contract.refused.sha256} (not read: ${contract.refused.reason})`,
     );
-  if (receipt === undefined) page.append(summary);
+  if (receipt === undefined && !technical) page.append(summary);
   // A receipt page says a file with no receipt once, in "What this copy
   // carries" (Sherlock2's ruling on #518); a receipt it discloses is listed.
-  if (receipt === undefined || model.receipts.length > 0)
+  if (!technical && (receipt === undefined || model.receipts.length > 0))
     renderReceipts(page, model.receipts);
-  if (model.parentWitness !== undefined)
+  if (!technical && model.parentWitness !== undefined)
     renderParentWitness(page, model.parentWitness);
   // On a receipt page whose holder's book capsulectl reported witnessed,
   // its line (under the banner, and its row in the check list below) says
   // the file carries no receipt itself, so "self-witnessed" is not said
   // beside it (#489).
   const book = receipt?.bookWitness;
-  if (model.selfWitnessed && book?.status !== "verified") {
+  if (!technical && model.selfWitnessed && book?.status !== "verified") {
     // A checkpoint with no transparency-service receipt was witnessed by
     // nobody but the log that produced it -- stated here in those words.
     const witness = element(
@@ -1966,113 +2089,256 @@ async function renderVerificationPage(
     : [])
     if (typeof object(raw).capsule_id === "string")
       rawRecords.set(object(raw).capsule_id as string, raw);
-  renderCheckpointCoverage(
-    page,
-    model.records,
-    model.uncheckpointedCount,
-    model.coverage,
-    {
-      verified: passed,
-      read,
-      kind: (id) => recordKind(rawRecords.get(id), read.get(id)),
-      build: (id, record) => {
-        const body = renderRecordEntry(
-          id,
-          record,
-          receipt?.shared === true,
-          explain,
+  // A receipt page says its checks once, in the check lists below (#489).
+  const pageChecks = withUnanchoredChecks(model.checks, verified);
+  const listEntries: RecordEntries = {
+    verified: passed,
+    read,
+    kind: (id) => recordKind(rawRecords.get(id), read.get(id)),
+    build: (id, record) => {
+      const body = renderRecordEntry(
+        id,
+        record,
+        receipt?.shared === true,
+        explain,
+      );
+      // The lowest level: this record's envelope, its capsule JSON and the
+      // ladder of proofs, in the entry every link to the record lands on.
+      // On a receipt page and in Technical details the ladder is drawn once,
+      // for the whole page, so an opened row draws only its own anatomy.
+      if (l3 !== undefined && context.recordIndex.has(id))
+        body.append(
+          renderRecordPage(
+            {
+              context,
+              capsuleId: id,
+              stamps,
+              result,
+              voice: l3.voice,
+              ...(receipt?.shared === true ? { timesWithheld: true } : {}),
+            },
+            l3.words,
+            { ladder: receipt === undefined && !technical },
+          ),
         );
-        // The lowest level: this record's envelope, its capsule JSON and the
-        // ladder of proofs, in the entry every link to the record lands on.
-        // On a receipt page the ladder is drawn once, after the records.
-        if (l3 !== undefined && context.recordIndex.has(id))
-          body.append(
-            renderRecordPage(
-              {
-                context,
-                capsuleId: id,
-                stamps,
-                result,
-                voice: l3.voice,
-                ...(receipt?.shared === true ? { timesWithheld: true } : {}),
-              },
-              l3.words,
-              { ladder: receipt === undefined },
-            ),
-          );
-        return body;
-      },
+      return body;
     },
-  );
-  // A receipt page's one ladder, over every record it shows (#489).
-  if (receipt !== undefined && l3 !== undefined && passed) {
-    const ids = model.records
-      .map((r) => r.capsuleId)
-      .filter((id) => context.recordIndex.has(id));
-    if (ids.length > 0)
+  };
+  // The page's one ladder counts each rung over every record the page shows.
+  const ladderIds = model.records
+    .map((r) => r.capsuleId)
+    .filter((id) => context.recordIndex.has(id));
+  const ladderWords = {
+    lede: (n: number) => receiptWord("receipt_page.ladder.lede", { n }),
+    count: (k: number, n: number) =>
+      receiptWord("receipt_page.ladder.count", { k, n }),
+    records: (list: string) =>
+      receiptWord("receipt_page.ladder.records", { ids: list }),
+    inclusionSub: () => receiptWord("receipt_page.ladder.inclusion"),
+  };
+  if (technical) {
+    const tdStyle = element("style");
+    tdStyle.textContent = TECHNICAL_DETAILS_CSS;
+    page.append(tdStyle);
+    // An Outcomes or EU report ends with Technical details (#693): the same
+    // renderer the receipt's ladder uses, for sections 1, 2 and 4 (3, Terms,
+    // is a deal's).
+    if (l3 !== undefined && passed && ladderIds.length > 0) {
+      const w = l3.words;
+      const grouping = contractReportGroupingOf(bundle);
+      const check = contract.checked;
+      const unread = contract.refused;
+      const about: (readonly [string, string | Node])[] = [
+        [
+          w.t("technical.about.fingerprint"),
+          model.bundleDigest ?? "uncomputable",
+        ],
+        ...checkAnchorRows(bundle, w),
+        // The contract the page read requirement tiers from, by its id, version and the SHA-256 of
+        // its exact bytes; one it did not read says why.
+        ...(check !== undefined
+          ? ([
+              [
+                w.t("technical.about.contract"),
+                `${check.id}@${check.version} · ${check.sha256}`,
+              ],
+            ] as const)
+          : unread !== undefined
+            ? ([
+                [
+                  w.t("technical.about.contract"),
+                  `${unread.sha256} (not read: ${unread.reason})`,
+                ],
+              ] as const)
+            : []),
+        [
+          w.t("technical.about.completeness"),
+          w.t("technical.about.completeness.value", {
+            depth: model.completeness?.closureDepth ?? "unstated",
+            records: model.completeness?.recordsMode ?? "unstated",
+            payloads: model.completeness?.payloadsMode ?? "unstated",
+            suppressed:
+              (model.completeness?.suppressedFields ?? []).join(", ") ||
+              "nothing",
+          }),
+        ],
+        ...(extensions.length === 0
+          ? []
+          : ([
+              [
+                w.t("technical.about.extensions"),
+                extensionsValue(
+                  extensions,
+                  presentationRefusalNotices(refused),
+                  w,
+                ),
+              ],
+            ] as const)),
+        // Each chart spec the page was built with, by the SHA-256 of its JCS, and whether it was drawn
+        // (docs/design/chart-spec.md section 1).
+        ...charts.map(
+          (chart, i) =>
+            [
+              w.t("technical.about.chart", { n: i + 1 }),
+              chart.refused === undefined
+                ? chart.sha256
+                : `${chart.sha256} (not drawn: ${chart.refused})`,
+            ] as const,
+        ),
+        ...witnessRows(w, model, receipt?.bookWitness),
+        [w.t("technical.about.verifier"), verifierNode(verifierLine(bundle))],
+      ];
       page.append(
-        renderPageLadder(
+        renderTechnicalDetails(
+          { context, capsuleIds: ladderIds, stamps, result, voice: l3.voice },
+          w,
+          ladderWords,
           {
-            context,
-            capsuleIds: ids,
-            stamps,
-            countersignedCopy: receipt.countersignedCopy,
-            result,
-            voice: l3.voice,
-            // The one witness line (#693 step 5): capsulectl's report of the
-            // holder's own book's time stamp, said on rung 7.
-            ...(receipt.bookWitness === undefined
+            ladderHeading: w.t("technical.ladder.h"),
+            ladderLede: w.t("technical.ladder.lede"),
+            recordsHeading: w.t("technical.records.h"),
+            // The Outcomes report says what its records are in its own words; every
+            // other page keeps the generic count.
+            recordsLede:
+              styled &&
+              contractReportGroupingOf(bundle) === "lines" &&
+              recordsAreReportAndItsEvidence(model.records, result)
+                ? w.p("lines.summary.records", model.records.length, {
+                    n: String(model.records.length),
+                  })
+                : w.p("technical.records.lede", ladderIds.length, {
+                    n: ladderIds.length,
+                  }),
+            records: renderRecordsList(model.records, listEntries, "rows"),
+            aboutHeading: w.t("technical.about.h"),
+            about,
+            // The locked line on what the checkpoint is, and (EU) what a tampered bundle draws (kept from the
+            // proofs' "Verification details", #693).
+            ...(grouping === "generic"
               ? {}
               : {
-                  witnessLine: {
-                    node: bookWitnessLine(receipt.bookWitness, shared),
-                    // The holder's own capsulectl checked the stamp on the holder's own book (#790 item 4).
-                    status:
-                      receipt.bookWitness.status === "failed"
-                        ? ("FAIL" as const)
-                        : receipt.bookWitness.status === "verified"
-                          ? ("PASS" as const)
-                          : ("NOT_CHECKED" as const),
-                    answer:
-                      receipt.bookWitness.status === "verified"
-                        ? ("pass" as const)
-                        : receipt.bookWitness.status === "failed"
-                          ? ("fail" as const)
-                          : ("withheld" as const),
+                  closing: element(
+                    "p",
+                    w.t(
+                      grouping === "lines" ? "lines.vd.note" : "groups.vd.note",
+                    ),
+                  ),
+                }),
+            ...(verifierHint === undefined || verifierHint.trim() === ""
+              ? {}
+              : {
+                  recheck: {
+                    label: w.t("technical.recheck"),
+                    command: verifierHint,
                   },
                 }),
           },
-          l3.words,
-          {
-            lede: (n) => receiptWord("receipt_page.ladder.lede", { n }),
-            count: (k, n) => receiptWord("receipt_page.ladder.count", { k, n }),
-            records: (list) =>
-              receiptWord("receipt_page.ladder.records", { ids: list }),
-            inclusionSub: () => receiptWord("receipt_page.ladder.inclusion"),
-          },
         ),
       );
+    } else
+      renderCheckpointCoverage(
+        page,
+        model.records,
+        model.uncheckpointedCount,
+        model.coverage,
+        listEntries,
+      );
+  } else {
+    renderCheckpointCoverage(
+      page,
+      model.records,
+      model.uncheckpointedCount,
+      model.coverage,
+      listEntries,
+    );
+    // A receipt page's one ladder, over every record it shows (#489).
+    if (receipt !== undefined && l3 !== undefined && passed) {
+      if (ladderIds.length > 0) {
+        // The rows are the report's (#693), so they carry its stylesheet.
+        const tdStyle = element("style");
+        tdStyle.textContent = TECHNICAL_DETAILS_CSS;
+        page.append(tdStyle);
+        page.append(
+          renderLadderRows(
+            {
+              context,
+              capsuleIds: ladderIds,
+              stamps,
+              countersignedCopy: receipt.countersignedCopy,
+              result,
+              voice: l3.voice,
+              // The one witness line (#693 step 5): capsulectl's report of the
+              // holder's own book's time stamp, said on rung 7.
+              ...(receipt.bookWitness === undefined
+                ? {}
+                : {
+                    witnessLine: {
+                      node: bookWitnessLine(receipt.bookWitness, shared),
+                      // The holder's own capsulectl checked the stamp on the holder's own book (#790 item 4).
+                      status:
+                        receipt.bookWitness.status === "failed"
+                          ? ("FAIL" as const)
+                          : receipt.bookWitness.status === "verified"
+                            ? ("PASS" as const)
+                            : ("NOT_CHECKED" as const),
+                      answer:
+                        receipt.bookWitness.status === "verified"
+                          ? ("pass" as const)
+                          : receipt.bookWitness.status === "failed"
+                            ? ("fail" as const)
+                            : ("withheld" as const),
+                    },
+                  }),
+            },
+            l3.words,
+            ladderWords,
+            {
+              title: l3.words.t("record.ladder.title"),
+              open: receipt.inline !== true,
+            },
+          ),
+        );
+      }
+    }
+    renderStamps(page, stamps, receipt?.countersignedCopy, shared);
+    renderCompletenessStatement(page, model.completeness);
+    if (receipt === undefined) renderChecks(page, pageChecks, explain);
+    renderExtensions(page, extensions, presentationRefusalNotices(refused));
+    renderCheckLists(
+      page,
+      model.checkLists,
+      verifierHint,
+      reportFailed,
+      verdict,
+      receipt === undefined
+        ? []
+        : reportedRows(receipt, model.checkLists, shared),
+      receipt === undefined,
+      explain ? unanchoredListIds(pageChecks) : new Set(),
+      receipt !== undefined,
+    );
+    page.append(element("p", model.verifyIndependentlyLine));
   }
-  renderStamps(page, stamps, receipt?.countersignedCopy, shared);
-  renderCompletenessStatement(page, model.completeness);
-  // A receipt page says its checks once, in the check lists below (#489).
-  const pageChecks = withUnanchoredChecks(model.checks, verified);
-  if (receipt === undefined) renderChecks(page, pageChecks, explain);
-  renderExtensions(page, extensions, presentationRefusalNotices(refused));
-  renderCheckLists(
-    page,
-    model.checkLists,
-    verifierHint,
-    reportFailed,
-    verdict,
-    receipt === undefined
-      ? []
-      : reportedRows(receipt, model.checkLists, shared),
-    receipt === undefined,
-    explain ? unanchoredListIds(pageChecks) : new Set(),
-    receipt !== undefined,
-  );
-  page.append(element("p", model.verifyIndependentlyLine));
   // Folded into one section, closed for a bundle that verified; its summary
   // line keeps the counts and what was not checked in view.
   // On a receipt whose module left a slot for it (`receipt.inline`) the card is a plain
@@ -2129,7 +2395,15 @@ async function renderVerificationPage(
   // details) keeps the count off the closed toggle, which a reader sees beside the Checks section's own count (#1027):
   // the count opens with the section, as its first line.
   const countInside = countFree && !inline;
-  heading.append(element("strong", CHECKED_SECTION_TITLE));
+  // An Outcomes or EU report's toggle is "Technical details", with no count: the strip above has the counts (#693).
+  heading.append(
+    element(
+      "strong",
+      technical && l3 !== undefined
+        ? l3.words.t("technical.title")
+        : CHECKED_SECTION_TITLE,
+    ),
+  );
   // The verifier's own details line, its finding tokens included, which the count-free banner says in words: kept here,
   // where checkers read the page's checks.
   const verifierDetail =
@@ -2143,7 +2417,10 @@ async function renderVerificationPage(
     said.dataset.checkedDetail = "";
     section.prepend(said);
   }
-  if (!countInside) heading.append(document.createTextNode(` · ${line}`));
+  if (technical && l3 !== undefined) {
+    // no count beside the title
+  } else if (!countInside)
+    heading.append(document.createTextNode(` · ${line}`));
   else {
     const opened = element("p", line);
     opened.dataset.checkedLine = "";
@@ -6620,12 +6897,9 @@ async function renderVerifiedContext(
     applied,
     refused,
     refusal === undefined && citesCheckedSigners(selected),
-    // A contract report draws the hint in its trust section's "Check it yourself" row (this page's
-    // own render, not another page's in the same document).
-    root.querySelector("[data-section='for-checkers'] [data-verifier-hint]") !==
-      null
-      ? undefined
-      : options.verifierHint,
+    // A contract report draws the hint once, as Technical details' "Re-check this file" line
+    // (this page's own render, not another page's in the same document).
+    options.verifierHint,
     depth,
     stamps,
     chartDigests,
@@ -6661,8 +6935,18 @@ async function renderVerifiedContext(
     options.trust?.checkedAt instanceof Date
       ? options.trust.checkedAt
       : undefined,
+    // An Outcomes or EU report (the contract report template) sets its chrome class.
+    chrome !== undefined,
   );
   if (coreSlot !== null) coreSlot.append(regions.core);
+  // A contract report ends with Technical details (#693): the report's own proofs come first.
+  else if (chrome !== undefined && verified) {
+    const L2 = regions.core.parentElement;
+    L2?.append(regions.core);
+    // The one-line closing of the trust section stays the page's last text (#593).
+    const close = root.querySelector(".trust-close");
+    if (close !== null) L2?.append(close);
+  }
   // A report page's scope note sits right under the banner, before the
   // module's content, beside the check result it qualifies (#757).
   if (checked.scope !== undefined) root.insertBefore(checked.scope, regions.L0);
@@ -6699,6 +6983,13 @@ async function renderVerifiedContext(
           // This render's own section: another render in the document may
           // carry an id drawn the same way.
           openWithAncestors(root.querySelector(`[id="${checkedId}"]`));
+          // The witness's line is in the ladder's rung 7 row (#693): the link opens that row too.
+          if (link.dataset.citesCore === "witness")
+            openWithAncestors(
+              root.querySelector(
+                `[id="${checkedId}"] [data-witness-line], [id="${checkedId}"] [data-rung="7"] > details`,
+              ),
+            );
         });
   }
   linkCitedBy(root);

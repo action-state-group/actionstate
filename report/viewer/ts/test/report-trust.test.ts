@@ -127,16 +127,6 @@ describe("the checks list", () => {
     expect(judge("withheld")).toBe("not-checked");
     expect(judge("not-stated")).toBe("not-checked");
   });
-
-  it("names the code that ran the records check in that row", () => {
-    const records = trustChecks(
-      [line("verifier", { text: "this page's code ran it" })],
-      verifiedWith("valid"),
-      W,
-    ).find((c) => c.key === "records")!;
-    expect(records.state).toBe("passed");
-    expect(records.ran!.text).toBe("this page's code ran it");
-  });
 });
 
 describe("the records row's sentence", () => {
@@ -343,16 +333,23 @@ describe.each([
     expect(cal.textContent).not.toMatch(/human|a person/iu);
   });
 
-  it("holds keys and hashes only in the trust section's own rows (the check-it-yourself row)", async () => {
+  it("holds the file's keys and hashes in Technical details' About rows only, never in the trust section (#693)", async () => {
     const root = await page(file);
-    const anchors = root.querySelectorAll(
-      '[data-section="trust"] [data-anchor]',
-    );
-    expect(anchors.length).toBeGreaterThan(0);
-    // The old L2 "check yourself" card is gone: the trust row is its only place.
     expect(
-      root.querySelectorAll('[data-section="check-yourself"]').length,
-    ).toBe(1);
+      root.querySelectorAll(
+        "[data-technical-details] [data-about] [data-anchor]",
+      ).length,
+    ).toBeGreaterThan(0);
+    expect(
+      root.querySelectorAll('[data-section="trust"] [data-anchor]'),
+    ).toHaveLength(0);
+    // The old "Check this report yourself" card and the trust section's row are gone.
+    expect(
+      root.querySelectorAll('[data-section="check-yourself"]'),
+    ).toHaveLength(0);
+    expect(root.querySelectorAll('[data-trust-extra="yourself"]')).toHaveLength(
+      0,
+    );
   });
 
   it("ends on the closing line: it is the last text on the page, after the core's verification section, outside the trust section (#593)", async () => {
@@ -430,44 +427,37 @@ describe.each([
     ).toBe("");
   });
 
-  it("with a host verifier hint, 'For checkers' sits in the 'Check it yourself' row: tool line, then the command, then who ran the checks; the core draws no second copy (#600)", async () => {
+  it("with a host verifier hint, one 'Re-check this file' line carries the command, in Technical details, and nothing else names a tool (#600, #693)", async () => {
     const { bundle } = await sealEvidenceBundle(fixture(file));
     const root = document.createElement("main");
     const hint = "capsulectl verify --bundle <file>";
     await renderEvidenceGraph(bundle, root, undefined, { verifierHint: hint });
-    const blocks = root.querySelectorAll('[data-section="for-checkers"]');
-    expect(blocks).toHaveLength(1);
-    const block = blocks[0]!;
-    expect(block.closest('[data-trust-extra="yourself"]')).not.toBeNull();
-    expect(
-      [...block.children].slice(0, 3).map((c) => [c.tagName, c.textContent]),
-    ).toEqual([
-      ["H4", "For checkers"],
-      ["P", "The verifier is capsulectl, the command that checks this file."],
-      ["PRE", hint],
-    ]);
+    const lines = root.querySelectorAll("[data-recheck]");
+    expect(lines).toHaveLength(1);
+    expect(lines[0]!.closest("[data-technical-details]")).not.toBeNull();
+    expect(lines[0]!.querySelector("b")!.textContent).toBe(
+      "Re-check this file:",
+    );
     expect(root.querySelectorAll("[data-verifier-hint]")).toHaveLength(1);
-    // Nothing in the trust section before "For checkers" names a tool.
+    expect(root.querySelector("[data-verifier-hint]")!.textContent).toBe(hint);
+    expect(root.querySelectorAll('[data-section="for-checkers"]')).toHaveLength(
+      0,
+    );
+    // Nothing in the trust section names a tool.
     const trust = root.querySelector('[data-section="trust"]')!;
-    const before: string[] = [];
-    const walker = document.createTreeWalker(trust, NodeFilter.SHOW_TEXT);
-    for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
-      if (block.contains(n)) break;
-      before.push(n.textContent ?? "");
-    }
-    expect(before.join(" ")).not.toMatch(
+    expect(trust.textContent).not.toMatch(
       /capsulectl|agent-action-capsule|capsule-viewer/u,
     );
   });
 
-  it("with no host hint, 'Check it yourself' still says who ran the checks under 'For checkers', with no tool line or command, and the core adds none (#600)", async () => {
+  it("with no host hint, no re-check line is drawn, and 'Verified by' still says who ran the checks (#600, #693)", async () => {
     const root = await page(file);
-    const blocks = root.querySelectorAll('[data-section="for-checkers"]');
-    expect(blocks).toHaveLength(1);
-    expect(blocks[0]!.closest('[data-trust-extra="yourself"]')).not.toBeNull();
-    expect(blocks[0]!.querySelector("pre")).toBeNull();
-    expect(blocks[0]!.querySelector('[data-prov="verifier"]')).not.toBeNull();
+    expect(root.querySelectorAll("[data-recheck]")).toHaveLength(0);
     expect(root.querySelectorAll("[data-verifier-hint]")).toHaveLength(0);
+    const about = root.querySelector("[data-technical-details] [data-about]")!;
+    expect(
+      [...about.querySelectorAll("dt")].map((dt) => dt.textContent),
+    ).toContain("Verified by");
   });
 
   it("two pages in one document each keep their own hint (the core's copy is decided per page)", async () => {

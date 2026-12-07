@@ -714,21 +714,20 @@ it("draws every icon as inline SVG and puts no emoji or pictographic glyph anywh
 // verification details
 // ---------------------------------------------------------------------------
 
-it("renders verification details: bundle digest, checkpoint root/size, and names its own checkpoint kind (not RFC 6962)", async () => {
+it("Technical details gives the bundle digest, checkpoint root and size, and names its own checkpoint kind (not RFC 6962)", async () => {
   const { bundle } = await sealedOutcomeReportBundle();
   const root = await render(bundle);
-  const section = root.querySelector<HTMLElement>(
-    '[data-section="verification-details"]',
-  )!;
+  const section = root.querySelector<HTMLElement>("[data-technical-details]")!;
   const checkpoint = bundle.checkpoint as { root: string; mmr_size: number };
-  expect(section.textContent).toContain(checkpoint.root);
-  expect(section.textContent).toContain(String(checkpoint.mmr_size));
-  const note = section.querySelector<HTMLElement>("[data-checkpoint-kind]")!;
-  expect(note.dataset.checkpointKind).toBe("mmr");
-  expect(note.textContent).toContain("Merkle Mountain Range");
+  const about =
+    section.querySelector<HTMLElement>("[data-about]")!.textContent!;
+  expect(about).toContain(checkpoint.root);
+  expect(about).toContain(String(checkpoint.mmr_size));
+  const note = section.textContent!;
+  expect(note).toContain("Merkle Mountain Range");
   // this engine's own checkpoint, explicitly distinguished from the design's
   // RFC 6962 month-root -- never claimed as the same proof
-  expect(note.textContent).toContain("not a month-level RFC 6962 tree");
+  expect(note).toContain("not a month-level RFC 6962 tree");
 });
 
 it("draws the verification banner and the verification page in the card's look -- the card first, then the banner (#605), verification page still last", async () => {
@@ -761,8 +760,9 @@ it("draws the verification banner and the verification page in the card's look -
   expect(verification.classList.contains("oi-vp")).toBe(true);
   const panel = verification.querySelector<HTMLElement>(":scope > .sec")!;
   expect(panel).not.toBeNull();
-  expect(panel.querySelector("h2")!.textContent).toBe("Verification");
-  expect(panel.querySelectorAll("ol > li")).toHaveLength(10);
+  // Technical details replaced the old "Verification" heading and its ten checks (#693).
+  expect(panel.querySelector("[data-technical-details]")).not.toBeNull();
+  expect(panel.querySelectorAll("h2")).toHaveLength(0);
   // the card's stylesheet carries the rules the classes name
   const style = root.querySelector(
     '[data-page="outcome-report"] style',

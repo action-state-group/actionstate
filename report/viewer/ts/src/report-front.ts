@@ -7,8 +7,8 @@
  *   the imported line (a Result on backfill alone) and the sealed aggregate
  *   are the core's, never a grouping's.
  * - Rows that open in place (expandableRow).
- * - "Check this report yourself", the bundle's anchors and the steps to
- *   re-check them, a row of the trust section (report-trust.ts).
+ * - The bundle's anchors (`checkAnchorRows`), rows of Technical details'
+ *   "About this file" (technical-details.ts).
  * - The host's depth applied to the module's own toggles (presentation
  *   contract section 9.1). The core's section is never touched here.
  */
@@ -23,7 +23,6 @@ import {
   openToggle,
   toggleGlyph,
 } from "./report-levels.js";
-import { witnessEntries } from "./report-provenance.js";
 
 /** The three host regions a contract report writes into, and the host's depth. */
 export interface ReportLevels {
@@ -49,25 +48,22 @@ function bundleObject(bundle: unknown): Record<string, unknown> {
 }
 
 /**
- * "Check this report yourself": the bundle's own anchors (producer key,
- * log, checkpoint root and size, record count) and the steps to re-check
- * them. Module detail: it goes in L2 after the core's verification section,
- * never in its place. The comparison step is drawn as a comparison only
- * when the bundle carries a witness receipt; otherwise it says only that
- * the bundle carries none, never that no outside checkpoint exists.
+ * The bundle's own anchors (producer key, log, checkpoint root and size,
+ * record count), as the rows of Technical details' "About this file": the
+ * one place a key or a hash of the file is printed (#693; it was the anchors
+ * of "Check this report yourself").
  */
-export function renderCheckYourself(bundle: unknown, w: Words): HTMLElement {
+export function checkAnchorRows(
+  bundle: unknown,
+  w: Words,
+): (readonly [string, HTMLElement])[] {
   const b = bundleObject(bundle);
-  const section = el("section", "check front-card");
-  section.dataset.section = "check-yourself";
-  section.append(el("h2", "", w.t("front.check.h")));
-  const anchors = el("div", "anchors");
   const v = (src: string, text: string): string => sourced(w, src, text);
+  const rows: (readonly [string, HTMLElement])[] = [];
   const cell = (label: string, value: string, key: string): void => {
-    const box = el("div", "anchor");
-    box.dataset.anchor = key;
-    box.append(el("span", "k", label), el("code", "", value));
-    anchors.append(box);
+    const code = el("code", "", value);
+    code.dataset.anchor = key;
+    rows.push([label, code]);
   };
   const extensions = bundleObject(b.extensions);
   const producerKey = bundleObject(extensions["producer-key/v1"]).public_key;
@@ -104,25 +100,7 @@ export function renderCheckYourself(bundle: unknown, w: Words): HTMLElement {
       sourcedDerived(w, "len-en", ["bundle:/records"], fmt(b.records.length)),
       "records",
     );
-  section.append(anchors);
-
-  const receipts = witnessEntries(b.checkpoint).filter(
-    (entry) => !entry.stub && !entry.malformed,
-  );
-  const steps = el("ol", "steps");
-  steps.append(
-    el("li", "", w.t("front.check.s1")),
-    el("li", "", w.t("front.check.s2")),
-  );
-  const compare = el(
-    "li",
-    "",
-    w.t(receipts.length > 0 ? "front.check.s3.receipt" : "front.check.s3.none"),
-  );
-  compare.dataset.receipt = receipts.length > 0 ? "present" : "absent";
-  steps.append(compare, el("li", "", w.t("front.check.s4")));
-  section.append(steps);
-  return section;
+  return rows;
 }
 
 /**

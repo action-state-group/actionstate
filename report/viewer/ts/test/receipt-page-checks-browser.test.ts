@@ -440,7 +440,9 @@ describe.skipIf(executablePath === undefined)(
         }, "stamp-missing:both_sides");
         await fails(() => {
           for (const r of Array.from(
-            document.querySelectorAll("tr[data-rung]"),
+            document.querySelectorAll(
+              "[data-page-ladder] li[data-rung], tr[data-rung]",
+            ),
           ))
             if (/Countersign/u.test(r.textContent ?? "")) r.remove();
         }, "stamp-row-missing:countersigned");

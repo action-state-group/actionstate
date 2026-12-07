@@ -262,8 +262,9 @@ export async function violations(
       // A receipt page lists no "Checked on this page" and no "Reported by the verifier" (#693 step 5): its trust rows
       // and ladder stand on what AAC ran on the bundle and what capsulectl answered, which the case states
       // (and the checks below hold to the oracle and the report), so those stand for the lists.
+      // A contract report draws neither list either: its trust section and Technical details' ladder stand for them (#693).
       const noLists =
-        c.entry.startsWith("receipt ") &&
+        (c.entry.startsWith("receipt ") || c.entry === "contract report") &&
         c.core !== undefined &&
         shown.core.page.length === 0 &&
         shown.core.capsulectl.length === 0;
@@ -361,7 +362,20 @@ export async function violations(
         // here from the bundle itself.
         const carries = RUNG_CARRIES[n!];
         if (carries !== undefined) {
-          const owners = rungOwners(c.bundle!, owner);
+          // A "*" line stands for every record the rung's other status lines do not name: a rung over
+          // many records names only the few that differ, and a PASS line over the rest names none (#693).
+          const apart =
+            owner === "*"
+              ? shown.rungs
+                  .map((x) => x.split(":"))
+                  .filter(
+                    ([m, st, who]) => m === n && who !== "*" && st !== statuses,
+                  )
+                  .flatMap(([, , who]) => rungOwners(c.bundle!, who))
+              : [];
+          const owners = rungOwners(c.bundle!, owner).filter(
+            (r) => !apart.includes(r),
+          );
           if (owners.length === 0)
             add(`1:rung ${n} PASS for no record (${owner})`);
           for (const r of owners)
@@ -666,8 +680,9 @@ describe.skipIf(executablePath === undefined)(
                   : li.dataset.check!,
             );
           const hasCore =
-            document.querySelector("ul[data-checks], [data-checks=scope]") !==
-            null;
+            document.querySelector(
+              "ul[data-checks], [data-checks=scope], [data-technical-details]",
+            ) !== null;
           const ledeNode = document.querySelector<HTMLElement>(
             '[data-history="proof"] [data-proof]',
           );
@@ -718,7 +733,7 @@ describe.skipIf(executablePath === undefined)(
             // the records it covers, or all of them ("*").
             rungs: Array.from(
               document.querySelectorAll<HTMLElement>(
-                "tr[data-rung][data-rung-status]",
+                "tr[data-rung][data-rung-status], [data-page-ladder] li[data-rung][data-rung-status]",
               ),
             ).flatMap((r) => {
               const own = r.closest<HTMLElement>("[data-record-page]");
@@ -727,7 +742,7 @@ describe.skipIf(executablePath === undefined)(
                   `${r.dataset.rung}:${r.dataset.rungStatus}:${own.dataset.recordPage}`,
                 ];
               const lines = Array.from(
-                r.querySelectorAll<HTMLElement>("div[data-status]"),
+                r.querySelectorAll<HTMLElement>("p[data-status]"),
               );
               if (lines.length === 0)
                 return [`${r.dataset.rung}:${r.dataset.rungStatus}:*`];

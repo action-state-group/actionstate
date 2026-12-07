@@ -203,14 +203,14 @@ export function measure(fieldSpecs: Record<string, string>): Measured {
   // time-stamp line (#693 step 5: the checks are said once, in the trust rows and the ladder).
   const rows: Record<string, string | null> = {};
   const rung = (re: RegExp): string | null =>
-    Array.from(document.querySelectorAll("tr[data-rung]"))
+    Array.from(document.querySelectorAll("[data-page-ladder] li[data-rung]"))
       .find((r) => re.test((r.textContent ?? "").slice(0, 80)))
       ?.getAttribute("data-rung-status") ?? null;
   rows["countersigned"] = rung(/Countersign/u);
   // Rung 7 says capsulectl's report of the stamp: "Time-stamped by ..." is capsulectl's pass, which the page did not
   // check itself (NOT_CHECKED), and a failed stamp is FAIL.
   const witnessRow = Array.from(
-    document.querySelectorAll("tr[data-rung]"),
+    document.querySelectorAll("[data-page-ladder] li[data-rung]"),
   ).find((r) => /^7/u.test((r.textContent ?? "").slice(0, 80)));
   const witnessStatus = witnessRow?.getAttribute("data-rung-status") ?? null;
   rows["time_stamped"] =

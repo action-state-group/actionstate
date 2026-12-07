@@ -586,7 +586,11 @@ export function ladder(input: RecordPageInput, w: Words): Rung[] {
 // The page
 // ---------------------------------------------------------------------------
 
-function el(tag: string, className?: string, text?: string): HTMLElement {
+export function el(
+  tag: string,
+  className?: string,
+  text?: string,
+): HTMLElement {
   const node = document.createElement(tag);
   if (className !== undefined) node.className = className;
   if (text !== undefined) node.textContent = text;
@@ -776,7 +780,7 @@ function ladderCard(input: RecordPageInput, w: Words): HTMLElement {
 }
 
 /** The three-column footer: why the order, what a status means, what the SDK gives. */
-function footer(w: Words): HTMLElement {
+export function footer(w: Words): HTMLElement {
   const foot = el("section", "l3-card l3-foot");
   foot.dataset.l3 = "foot";
   for (const key of ["order", "status", "sdk"]) {
@@ -821,7 +825,7 @@ export function renderRecordPage(
 }
 
 /** Stands for the receipt's one witness line in a rung's note; the line's own nodes are drawn in its place. */
-const WITNESS_LINE = "\u0000witness-line";
+export const WITNESS_LINE = "\u0000witness-line";
 
 /** What the page's one ladder counts each rung over: every record it shows. */
 export interface PageLadderInput {
@@ -858,7 +862,7 @@ export interface PageLadderWords {
   inclusionSub(): string;
 }
 
-const STATUS_ORDER: readonly RungStatus[] = [
+export const STATUS_ORDER: readonly RungStatus[] = [
   "FAIL",
   "INCONCLUSIVE",
   "NOT_CHECKED",
@@ -885,128 +889,6 @@ export function withWitnessLine(
       : rung.status === "NOT_PRESENT" ||
         (rung.status === "NOT_CHECKED" && line.status === "PASS");
   return shows ? { ...rung, status: line.status, note: WITNESS_LINE } : rung;
-}
-
-/**
- * The ladder once for a whole page (a receipt page, capsule-viewer#489):
- * each rung's status over every record, as "PASS · 4 of 4 records", and
- * for a status only some records have, which ones by short id. The rung's
- * own words are the record words `w`; what a rung proves does not change
- * from record to record, so the table says it once.
- */
-export function renderPageLadder(
-  input: PageLadderInput,
-  w: Words,
-  words: PageLadderWords,
-): HTMLElement {
-  const n = input.capsuleIds.length;
-  const per = input.capsuleIds.map((capsuleId) => ({
-    capsuleId,
-    rungs: ladder({ ...input, capsuleId }, w).map((rung) =>
-      withWitnessLine(rung, input.witnessLine),
-    ),
-  }));
-  const page = el("div", "cv-l3");
-  page.dataset.pageLadder = "";
-  const card = el("section", "l3-card l3-ladder");
-  card.dataset.l3 = "ladder";
-  card.append(
-    el("h3", "l3-title", w.t("record.ladder.title")),
-    el("p", "l3-note", words.lede(n)),
-  );
-  const table = el("table", "l3-table");
-  const head = el("tr");
-  for (const key of [
-    "record.ladder.col.n",
-    "record.ladder.col.proof",
-    "record.ladder.col.proves",
-    "record.ladder.col.status",
-    "record.ladder.col.check",
-  ])
-    head.append(el("th", "", w.t(key)));
-  const thead = el("thead");
-  thead.append(head);
-  table.append(thead);
-  const body = el("tbody");
-  const rungCount = per[0]?.rungs.length ?? 0;
-  for (let i = 0; i < rungCount; i++) {
-    const number = per[0]!.rungs[i]!.n;
-    const by = new Map<RungStatus, string[]>();
-    for (const record of per) {
-      const status = record.rungs[i]!.status;
-      by.set(status, [...(by.get(status) ?? []), record.capsuleId]);
-    }
-    const tr = el("tr");
-    tr.dataset.rung = String(number);
-    tr.dataset.rungStatus = [...by.keys()].sort().join(" ");
-    tr.append(el("td", "l3-n", String(number)));
-    const name = el("td", "l3-proof");
-    name.append(
-      el("b", "", w.t(`record.rung.${number}.title`)),
-      el(
-        "div",
-        "l3-sub",
-        // A rung's line names one record's parent or log position on a
-        // record's own ladder; here it names no record.
-        number === 4
-          ? w.t("record.rung.4.sub.none")
-          : number === 5
-            ? words.inclusionSub()
-            : per[0]!.rungs[i]!.sub,
-      ),
-    );
-    tr.append(
-      name,
-      el("td", "", w.t(`record.rung.${number}.proves.${input.voice}`)),
-    );
-    const status = el("td");
-    for (const state of STATUS_ORDER) {
-      const ids = by.get(state);
-      if (ids === undefined) continue;
-      const line = el("div");
-      line.dataset.status = state;
-      const chip = el("span", `l3-status l3-s-${state}`, state);
-      chip.dataset.status = state;
-      line.append(chip, " ", words.count(ids.length, n));
-      if (ids.length < n)
-        line.append(
-          " · ",
-          words.records(ids.map((id) => shortHex(id)).join(", ")),
-        );
-      status.append(line);
-      // Each rung's own note (what was disclosed, why it was not checked),
-      // once per distinct note, with the records it is about when it is not
-      // every record of this status.
-      const notes = new Map<string, string[]>();
-      for (const record of per)
-        if (record.rungs[i]!.status === state) {
-          const note = record.rungs[i]!.note;
-          if (note !== undefined)
-            notes.set(note, [...(notes.get(note) ?? []), record.capsuleId]);
-        }
-      for (const [note, about] of notes) {
-        const said = el("div", "l3-sub", note === WITNESS_LINE ? "" : note);
-        // The witness's name is a mention the page names once (#607), so the line's own nodes stand here.
-        if (note === WITNESS_LINE && input.witnessLine !== undefined) {
-          said.append(...Array.from(input.witnessLine.node.childNodes));
-          said.dataset.witnessLine = input.witnessLine.answer;
-        }
-        said.dataset.rungNote = "";
-        if (about.length < ids.length)
-          said.append(
-            " · ",
-            words.records(about.map((id) => shortHex(id)).join(", ")),
-          );
-        status.append(said);
-      }
-    }
-    tr.append(status, el("td", "l3-cmd", w.t(`record.rung.${number}.check`)));
-    body.append(tr);
-  }
-  table.append(body);
-  card.append(table);
-  page.append(card, footer(w));
-  return page;
 }
 
 /** The page's styles, drawn once beside the records list. */

@@ -68,11 +68,18 @@ async function alone(r: Obj): Promise<HTMLElement> {
   });
   return host;
 }
-// A mention in a status circle's tip sits in a hidden layer (#682): the first one said is the first a reader sees.
+// Every mention, in page order. One in a status circle's tip (#682) or in a closed ladder row (#693) sits in a
+// layer the reader has not opened; the algorithm names the first of those in full when no mention is seen.
 const mentions = (root: ParentNode): HTMLElement[] =>
-  Array.from(
-    root.querySelectorAll<HTMLElement>("[data-witness-mention]"),
-  ).filter((m) => m.closest("[hidden]") === null);
+  Array.from(root.querySelectorAll<HTMLElement>("[data-witness-mention]"));
+/** The one mention said in full: every other is "the witness". */
+const fullMention = (root: ParentNode): HTMLElement => {
+  const full = mentions(root).filter(
+    (m) => m.getAttribute("data-witness-done") === "full",
+  );
+  expect(full).toHaveLength(1);
+  return full[0]!;
+};
 const count = (text: string, part: string): number =>
   text.split(part).length - 1;
 
@@ -97,11 +104,11 @@ describe("the witness is named once per page, then 'the witness' (#607)", () => 
       ),
     ]) {
       const all = mentions(root);
-      // The row names no witness now (#693 step 5): the tip and, beside the core, rung 7 do.
+      // The row names no witness now (#693 step 5): the tip and, in the ladder, rung 7 do.
       expect(all.length).toBeGreaterThan(0);
-      expect(all[0]!.getAttribute("data-witness-done")).toBe("full");
-      expect(all[0]!.textContent).toBe(`Action State's witness ${DOMAIN}`);
-      for (const later of all.slice(1)) {
+      const full = fullMention(root);
+      expect(full.textContent).toBe(`Action State's witness ${DOMAIN}`);
+      for (const later of all.filter((m) => m !== full)) {
         expect(later.getAttribute("data-witness-done")).toBe("short");
         expect(later.textContent).toMatch(/^[Tt]he witness$/u);
       }
@@ -112,7 +119,9 @@ describe("the witness is named once per page, then 'the witness' (#607)", () => 
   });
 
   it("the first mention is one the reader can see, not one in a closed layer", async () => {
-    const root = await fullPage(
+    // At L2 the Technical details drilldown is open, so the module's own mention is one the reader sees; the tip's
+    // (a hidden layer, #682) and a closed ladder row's (#693) come first in the page and are said short.
+    const root = await alone(
       report(
         stamped("Action State's witness", {
           own_witness: true,
@@ -121,7 +130,7 @@ describe("the witness is named once per page, then 'the witness' (#607)", () => 
       ),
     );
     // A closed details shows its summary (the check list's rows, #682): a mention there is seen.
-    const first = mentions(root)[0]!;
+    const first = fullMention(root);
     expect(
       first.closest("summary") !== null ||
         first.closest("details:not([open])") === null,
@@ -189,7 +198,7 @@ describe("the witness is named once per page, then 'the witness' (#607)", () => 
       const text = root.textContent ?? "";
       expect(text).not.toContain("witness.agentactioncapsule.org");
       expect(count(text, "Action State's witness")).toBe(1);
-      expect(mentions(root)[0]!.textContent).toBe("Action State's witness");
+      expect(fullMention(root).textContent).toBe("Action State's witness");
     }
   });
 
@@ -350,11 +359,11 @@ describe("every deal page the text golden draws names the witness once in full (
         if (all.length === 0) unnamed.push(label);
         else {
           named.push(label);
-          expect(all[0]!.getAttribute("data-witness-done"), label).toBe("full");
+          const full = fullMention(root);
           expect(
             count(
               root.textContent ?? "",
-              all[0]!.getAttribute("data-witness-name")!,
+              full.getAttribute("data-witness-name")!,
             ),
             label,
           ).toBe(1);

@@ -89,6 +89,11 @@ function block(root: HTMLElement, page: string): HTMLElement {
   expect(found).not.toBeNull();
   return found!;
 }
+/** The "Verified by" line, in Technical details' About rows (#693). */
+const verifier = (root: HTMLElement): HTMLElement =>
+  root.querySelector<HTMLElement>(
+    '[data-technical-details] [data-prov="verifier"]',
+  )!;
 const line = (b: HTMLElement, key: string): HTMLElement =>
   b.querySelector<HTMLElement>(`[data-prov="${key}"]`)!;
 
@@ -109,15 +114,18 @@ for (const { card, file, page } of CARDS) {
           (d as HTMLElement).dataset.trustRow ??
           (d as HTMLElement).dataset.trustExtra,
       ),
-    ).toEqual(["producer-signatures", "witness-receipts", "judge", "yourself"]);
+    ).toEqual(["producer-signatures", "witness-receipts", "judge"]);
     expect(b.querySelectorAll("details details")).toHaveLength(0);
-    // The three provenance lines are inside the trust section, in the module's words: the witness and
-    // judge lines in their rows, the verifier line (it names the tool) under "For checkers" (#600).
+    // The witness and judge provenance lines are inside the trust section, in the module's words; the verifier
+    // line (it names the tool) is Technical details' "Verified by" row (#693).
     expect(
       [...b.querySelectorAll("[data-prov]")].map(
         (d) => (d as HTMLElement).dataset.prov,
       ),
-    ).toEqual(["witness", "judge", "verifier"]);
+    ).toEqual(["witness", "judge"]);
+    expect(
+      root.querySelectorAll("[data-technical-details] [data-prov=verifier]"),
+    ).toHaveLength(1);
     // It closes L1, below the rows, never in L0: nothing above the fold
     // summarizes assurance (evidence-result-v0 section 3).
     const level = b.closest<HTMLElement>("[data-page]")!;
@@ -349,7 +357,7 @@ for (const { card, file, page } of CARDS) {
 
   it(`${card} card: verifier: this page's code by name and version; the producer tool reads "not stated" unless the bundle names one`, async () => {
     const { bundle } = await sealEvidenceBundle(fixture(file));
-    const absent = line(block(await render(bundle), page), "verifier");
+    const absent = verifier(await render(bundle));
     expect(absent.textContent).toBe(
       `this page's code: ${VIEWER_BUILD.viewer} ${VIEWER_BUILD.viewerVersion} at commit not stated, verifier ${VIEWER_BUILD.verifier} ${VIEWER_BUILD.verifierVersion} with cll ${VIEWER_BUILD.cllVersion}. The tool that built this bundle is not stated in it.`,
     );
@@ -357,7 +365,7 @@ for (const { card, file, page } of CARDS) {
       checks: ["graph_closure"],
       producer: "some-producer",
     };
-    const named = line(block(await render(bundle), page), "verifier");
+    const named = verifier(await render(bundle));
     expect(named.textContent).toContain(
       'The bundle\'s own report, which this page does not check, names the tool that built it as "some-producer", version not stated.',
     );

@@ -312,7 +312,7 @@ export function readSnapshot(
     // The ladder's rungs, each by its number with every status its records have (#693 step 5: a receipt page lists
     // no "Checked on this page", so the rung a trust row stands on says whether the check held).
     rungs: Object.fromEntries(
-      q<HTMLElement>("tr[data-rung]").map((tr) => [
+      q<HTMLElement>("[data-page-ladder] li[data-rung]").map((tr) => [
         tr.dataset.rung ?? "",
         tr.dataset.rungStatus ?? "",
       ]),

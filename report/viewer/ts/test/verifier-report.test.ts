@@ -423,7 +423,9 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
         at: "2026-11-25T14:41:19Z",
       }),
     ).toBe(
-      `Time-stamped by Action State's witness at ${local("2026-11-25T14:41:19Z")}: checked by your verifier on your own book. The witness's receipt is in your book, not in this file, so someone you send this file to can't check it from the file.`,
+      // The ladder's rung 7 row is closed, so the witness is named in full where the reader first sees it
+      // (the status circle's tip) and this line says "the witness" (#607, #693).
+      `Time-stamped by the witness at ${local("2026-11-25T14:41:19Z")}: checked by your verifier on your own book. The witness's receipt is in your book, not in this file, so someone you send this file to can't check it from the file.`,
     );
     expect(await rung({ status: "failed", reason: "x" })).toBe(
       "Your verifier could not confirm the time-stamp on your own book.",

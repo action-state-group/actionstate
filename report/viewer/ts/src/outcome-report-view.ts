@@ -68,7 +68,6 @@ import {
   caseHref,
   type Worded,
 } from "./report-levels.js";
-import { buildVerificationPageModel } from "@action-state-group/agent-action-capsule";
 import type { ResultRoot } from "@action-state-group/agent-action-capsule";
 import { renderLegend, tagSource } from "./report-legend.js";
 import { idText } from "./case-nested.js";
@@ -3119,67 +3118,8 @@ function renderWhatRan(
 }
 
 // ---------------------------------------------------------------------------
-// Verification details
-// ---------------------------------------------------------------------------
-
-function renderVerificationDetails(
-  host: HTMLElement,
-  bundle: unknown,
-  verified: BundleVerificationResult,
-  w: Words,
-): void {
-  const section = el("div", "rp-s");
-  section.dataset.section = "verification-details";
-  section.append(el("h3", "", w.t("card.vd.h")));
-  section.append(el("p", "lede", w.t("lines.vd.lede")));
-  const model = buildVerificationPageModel(bundle, verified);
-  const tech = el("div", "tech");
-  const field = (label: string, value: string): void => {
-    tech.append(el("div", "k", label), el("div", "v", value));
-  };
-  for (const [label, value] of verificationRows(model, w)) field(label, value);
-  section.append(tech);
-  const note = el("p", "note", w.t("lines.vd.note"));
-  note.dataset.checkpointKind = "mmr";
-  section.append(note);
-  host.append(section);
-}
-
-// ---------------------------------------------------------------------------
 // Proofs for the whole report: one toggle at the foot of the page
 // ---------------------------------------------------------------------------
-
-/** The bundle's digest and checkpoint, for the report proofs of either grouping. */
-export function verificationRows(
-  model: ReturnType<typeof buildVerificationPageModel>,
-  w: Words,
-): [string, string][] {
-  // The bundle's own digest (recomputed) and its checkpoint's members (#533).
-  return [
-    [
-      w.t("card.vd.bundle-digest"),
-      model.bundleDigest === undefined
-        ? w.t("card.vd.uncomputable")
-        : sourcedDerived(w, "bundledigest", ["bundle:"], model.bundleDigest),
-    ],
-    [
-      w.t("card.vd.checkpoint-root"),
-      model.checkpointRoot === undefined
-        ? w.t("card.vd.absent")
-        : sourced(w, "bundle:/checkpoint/root", model.checkpointRoot),
-    ],
-    [
-      w.t("card.vd.checkpoint-size"),
-      model.checkpointSize === undefined
-        ? w.t("card.vd.absent")
-        : sourced(
-            w,
-            "bundle:/checkpoint/mmr_size",
-            String(model.checkpointSize),
-          ),
-    ],
-  ];
-}
 
 /**
  * Which wording pack drew this card, in its report proofs: every layer
@@ -3250,7 +3190,6 @@ function renderReportProofs(
       box.append(ids);
       renderTerms(box, model, w);
       renderWhatRan(box, runInfo, w, model.runInfo);
-      renderVerificationDetails(box, bundle, verified, w);
       const tamper = el("p", "tamper-note", w.t("lines.rp.tamper"));
       tamper.dataset.tamperNote = "verify-first";
       box.append(tamper);

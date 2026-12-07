@@ -193,9 +193,7 @@ it.each([
   );
   const root = document.createElement("main");
   await renderEvidenceGraph(bundle, root, undefined, { depth: "L2" });
-  const row = root.querySelector<HTMLElement>(
-    `tr[data-extension-id="${kind}"]`,
-  )!;
+  const row = root.querySelector<HTMLElement>(`[data-extension-id="${kind}"]`)!;
   expect(row.dataset).toMatchObject({
     integrity: "covered",
     semantics: "interpreted",
@@ -231,7 +229,7 @@ it("with both a v1 and a v2 block engaged, only the v2 row is interpreted by the
   const root = document.createElement("main");
   await renderEvidenceGraph(bundle, root, undefined, { depth: "L2" });
   const row = (kind: string) =>
-    root.querySelector<HTMLElement>(`tr[data-extension-id="${kind}"]`)!;
+    root.querySelector<HTMLElement>(`[data-extension-id="${kind}"]`)!;
   expect(row("eu-ai-act-obligations-report/v2").dataset.semantics).toBe(
     "interpreted",
   );

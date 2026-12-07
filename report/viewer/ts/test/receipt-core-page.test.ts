@@ -80,7 +80,7 @@ describe("one check list, drawn by the core, on a receipt page", () => {
     expect(section.querySelector("[data-page-ladder]")).not.toBeNull();
     expect(
       section
-        .querySelector('tr[data-rung="3"]')
+        .querySelector('li[data-rung="3"]')
         ?.getAttribute("data-rung-status"),
     ).toBe("PASS");
     // The module's own checklist is the reader's, in plain words with its counts (the v14/v11 mocks, #682); the core's
@@ -111,7 +111,7 @@ describe("one check list, drawn by the core, on a receipt page", () => {
     expect(core(root).querySelector('[data-checks="capsulectl"]')).toBeNull();
     expect(
       core(root)
-        .querySelector('tr[data-rung="3"]')
+        .querySelector('li[data-rung="3"]')
         ?.getAttribute("data-rung-status"),
     ).toBe("PASS");
   });
@@ -531,6 +531,14 @@ describe("every receipt kind this viewer ships takes the core's receipt page", (
     ).not.toBeNull();
     expect(headings(root)).not.toContain("The ten checks");
     expect(root.querySelector("[data-page-ladder]")).not.toBeNull();
+    // This receipt leaves no slot for the rows (#693), so its ladder shows every rung open, as the table always did.
+    const rows = [
+      ...root.querySelectorAll<HTMLDetailsElement>(
+        "[data-page-ladder] details.td-rung",
+      ),
+    ];
+    expect(rows.length).toBe(11);
+    expect(rows.filter((d) => !d.open)).toEqual([]);
     expect(root.querySelector("#cv-checked")?.classList).toContain(
       "cv-checked--card",
     );

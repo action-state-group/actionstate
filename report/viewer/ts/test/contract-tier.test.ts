@@ -87,7 +87,7 @@ describe("the Outcomes report (lines)", () => {
     expect(
       root.querySelector('[data-sealed-counts="informational"]'),
     ).toBeNull();
-    expect(verification(root).join("\n")).not.toContain("contract");
+    expect(verification(root).join("\n")).not.toContain("Checked against");
   });
 
   it("names the month in the title when every dated conversation falls in one month", async () => {
@@ -184,8 +184,7 @@ describe("the Outcomes report (lines)", () => {
     );
     expect(verification(root)).toEqual(
       expect.arrayContaining([
-        'contract: "example-support-outcomes/v1@1"',
-        `contract sha256: "${contract.sha256}"`,
+        `Checked against: example-support-outcomes/v1@1 · ${contract.sha256}`,
       ]),
     );
   });
@@ -266,7 +265,7 @@ describe("the Outcomes report (lines)", () => {
     });
     expect(root.querySelector("[data-requirement-tier]")).toBeNull();
     expect(verification(root)).toContain(
-      `contract sha256: "${"0".repeat(64)} (not read: contract bytes do not hash to its contract_sha256)"`,
+      `Checked against: ${"0".repeat(64)} (not read: contract bytes do not hash to its contract_sha256)`,
     );
   });
 });

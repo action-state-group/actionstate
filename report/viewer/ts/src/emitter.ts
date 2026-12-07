@@ -12,6 +12,7 @@ import { jcs } from "@action-state-group/agent-action-capsule";
 import { OUTCOME_REPORT_CSS } from "./outcome-report-styles.js";
 import { RECORD_CONTENT_CSS } from "./record-content.js";
 import { RECORD_PAGE_CSS } from "./record-page.js";
+import { TECHNICAL_DETAILS_CSS } from "./technical-details.js";
 
 const cspSlot = "__CSP_SLOT__";
 const titleSlot = "__TITLE_SLOT__";
@@ -53,6 +54,7 @@ export const CORE_RUNTIME_STYLES: readonly string[] = [
   GENERIC_REPORT_CSS,
   REPORT_PAGE_CSS,
   VIEWSET_CSS,
+  TECHNICAL_DETAILS_CSS,
 ];
 
 const shell = readFileSync(

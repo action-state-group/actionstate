@@ -259,14 +259,21 @@ it("a Result bundle's records name the claims that cite them (rung 10)", async (
   ) as Obj;
   const { bundle } = await sealEvidenceBundle(input);
   const root = await render(bundle);
+  // The one ladder over every record says it (Technical details, section 1): some record is cited by a claim,
+  // and an unsigned record is not drawn as signed.
+  const rung = (n: number): HTMLElement =>
+    root.querySelector<HTMLElement>(
+      `[data-technical-details] li[data-rung="${n}"]`,
+    )!;
+  expect(rung(10).dataset.rungStatus).toContain("PASS");
+  expect(rung(3).dataset.rungStatus).toBe("NOT_PRESENT");
+  // A record's own page (envelope and fields, no ladder of its own) is in each row.
   const pages = [...root.querySelectorAll<HTMLElement>("[data-record-page]")];
   expect(pages.length).toBeGreaterThan(0);
-  const resultPage = pages.find((p) => statuses(p)["10"] === "PASS")!;
-  expect(resultPage).toBeDefined();
-  for (const page of pages)
+  for (const page of pages) {
+    expect(page.querySelector("table.l3-table")).toBeNull();
     expect(nestingProblems(page.parentElement!)).toEqual([]);
-  // an unsigned record is not drawn as signed
-  expect(statuses(resultPage)["3"]).toBe("NOT_PRESENT");
+  }
 });
 
 it("the nesting check refuses a record page inside a toggle, or holding one", () => {

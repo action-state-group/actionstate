@@ -390,7 +390,7 @@ it("population counts only the sessions a test has a sealed result for", async (
   expect(row.dataset.population).toBe("1");
 });
 
-it("the report's proofs (method, what ran, verification) sit in one level-2 toggle at the foot, built on first open", async () => {
+it("the report's proofs (method, what ran) sit in one level-2 toggle at the foot, built on first open", async () => {
   const { bundle } = await sealedComplianceBundle();
   const root = await render(bundle);
   const proofs = root.querySelector<HTMLElement>(
@@ -398,16 +398,15 @@ it("the report's proofs (method, what ran, verification) sit in one level-2 togg
   )!;
   expect(proofs.querySelector('[data-section="methodology"]')).toBeNull();
   open(proofs);
-  for (const section of [
-    "obligation-detail",
-    "quality",
-    "methodology",
-    "verification-details",
-  ])
+  for (const section of ["obligation-detail", "quality", "methodology"])
     expect(proofs.querySelector(`[data-section="${section}"]`)).not.toBeNull();
+  // The bundle digest and checkpoint moved to Technical details, the page's last section (#693).
   expect(
-    proofs.querySelector('[data-section="verification-details"]')!.textContent,
-  ).toContain("Bundle digest");
+    proofs.querySelector('[data-section="verification-details"]'),
+  ).toBeNull();
+  expect(
+    root.querySelector("[data-technical-details] [data-about]")!.textContent,
+  ).toContain("Fingerprint");
 });
 
 // ---------------------------------------------------------------------------

@@ -22,12 +22,6 @@ import type {
   ResultClaim,
 } from "@action-state-group/agent-action-capsule";
 import type { Words } from "./contract-report-wording.js";
-import {
-  FOR_CHECKERS_HEADING,
-  forCheckersToolLine,
-  toolOfHint,
-} from "./for-checkers.js";
-import { renderCheckYourself } from "./report-front.js";
 import { levelToggle, withheldCitations } from "./report-levels.js";
 import type { ProvenanceLine } from "./report-provenance.js";
 
@@ -56,8 +50,6 @@ export interface TrustCheck {
   readonly text: string;
   /** The provenance line behind the row's text, when it has one (the records row has none of its own). */
   readonly prov?: ProvenanceLine;
-  /** The line that names who ran the check (the verifier line): drawn under "For checkers" in the "Check it yourself" row, never in the row (#600). */
-  readonly ran?: ProvenanceLine;
   /** The records row only: the strict verifier ran but could not finish a claim (so "no check" would be untrue). */
   readonly partial?: boolean;
 }
@@ -73,7 +65,7 @@ export interface TrustOptions {
   readonly copy?: "private" | "shared";
   /**
    * The host's command that re-checks the page (`RenderEvidenceGraphOptions.verifierHint`):
-   * drawn under "For checkers" in the "Check it yourself" row (#600).
+   * drawn once, as Technical details' "Re-check this file" line (#693).
    */
   readonly verifierHint?: string;
 }
@@ -120,8 +112,8 @@ function witnessCheckState(line: ProvenanceLine): CheckState {
 
 /**
  * The report's checks, one list for the pills and the rows. The records row
- * carries the line that names the code that ran the check (`ran`); it is drawn
- * under "For checkers", so a row shown passed still says who ran it, there.
+ * is the verifier's: the line that names the code that ran it is Technical
+ * details' "Verified by" row (#693).
  */
 export function trustChecks(
   lines: readonly ProvenanceLine[],
@@ -132,7 +124,6 @@ export function trustChecks(
     lines.find((line) => line.key === key);
   const judge = find("judge");
   const witness = find("witness");
-  const verifier = find("verifier");
   const records = recordsState(verified);
   const checks: TrustCheck[] = [
     {
@@ -149,7 +140,6 @@ export function trustChecks(
             : records
         }`,
       ),
-      ...(verifier === undefined ? {} : { ran: verifier }),
       ...(records === "not-checked" && (verified.strict?.claims.length ?? 0) > 0
         ? { partial: true }
         : {}),
@@ -334,64 +324,11 @@ export function renderTrustSection(
     if (check.state === "passed") row.dataset.by = "page";
     list.append(row);
   }
-  list.append(
-    (() => {
-      const yourself = levelToggle(
-        1,
-        w.t("front.trust.row.yourself"),
-        () => {
-          const body = renderCheckYourself(bundle, w);
-          // The digests a withheld claim cites: a hash is printed here only.
-          const cites = withheldCitations(claims, w);
-          if (cites !== undefined) body.append(cites);
-          const checkers = forCheckers(checks, options, w);
-          if (checkers !== undefined) body.append(checkers);
-          return body;
-        },
-        { className: "trust-row", eager: true },
-      );
-      yourself.dataset.trustExtra = "yourself";
-      return yourself;
-    })(),
-  );
   section.append(list);
+  // The digests a withheld claim cites: a hash is printed here only.
+  const cites = withheldCitations(claims, w);
+  if (cites !== undefined) section.append(cites);
   return section;
-}
-
-/**
- * "For checkers", the one place a contract report names a tool (#600; one-viewer.md
- * 2.2 point 1): the heading, the line that names the tool, the host's command, then
- * who ran each check (the code and verifier versions).
- */
-function forCheckers(
-  checks: readonly TrustCheck[],
-  options: TrustOptions,
-  w: Words,
-): HTMLElement | undefined {
-  const hint = options.verifierHint;
-  const tool = hint === undefined ? undefined : toolOfHint(hint);
-  const ran = checks.flatMap((check) =>
-    check.ran === undefined ? [] : [check.ran],
-  );
-  if ((hint === undefined || hint.trim() === "") && ran.length === 0)
-    return undefined;
-  const block = el("section", "for-checkers");
-  block.dataset.section = "for-checkers";
-  block.append(el("h4", "", FOR_CHECKERS_HEADING));
-  if (tool !== undefined)
-    block.append(el("p", "trust-text", forCheckersToolLine(tool)));
-  if (hint !== undefined && hint.trim() !== "") {
-    const pre = el("pre", "", hint);
-    pre.dataset.verifierHint = "";
-    block.append(pre);
-  }
-  for (const line of ran) {
-    const p = el("p", "trust-text", line.text);
-    p.dataset.prov = line.key;
-    p.dataset.state = line.state;
-    block.append(p);
-  }
-  return block;
 }
 
 /**

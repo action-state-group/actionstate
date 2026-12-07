@@ -863,9 +863,6 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "front.trust.close.partial",
   "front.trust.close.failed",
   "front.trust.close.shared-tail",
-  "front.check.s1",
-  "front.check.s3.receipt",
-  "front.check.s3.none",
   "front.findings.label",
   // The front block (report-provenance.ts): who judged, who witnessed, what verified.
   "prov.judge.none",
@@ -956,8 +953,6 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "card.pin.withheld",
   "card.pin.unread",
   "card.pin.not-in-bundle",
-  "card.vd.uncomputable",
-  "card.vd.absent",
   "chat.absent",
   "chat.absent.unstated",
   "chat.absent.withheld",
@@ -1607,9 +1602,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "c37a5e8b519af18424cae15f51e032eacc98e1eef6ce77c203a1bf29d29c388b",
-  groups: "de1c45ca62a60ed629eafab0afc0288a58477d1598ebd0379153ef46a0a0b0c4",
-  generic: "c2e4634d1b374e72cabaebc4ad2e632bd7c182b4f0ebff3e2ae7335236cfaa80",
+  lines: "8b94ac3cb24ad1edb6a8b256925b4a565c07ebc39e024b378c38e56d2139418e",
+  groups: "dabd1bb7b9ea99e0bb46045c30c001fa0891fdd32e7b96bb571d56cfca1f987d",
+  generic: "eb5fa014a2c9cfe6e084992debff23807754696284e9c5394f3c3211bf8d85b2",
 });
 
 export interface Words {

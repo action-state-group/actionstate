@@ -38,10 +38,10 @@ it("the scope line names the conversations and rules the report covers, and leav
 const COUNT_SENTENCE =
   "451 records in this file: the report itself and the evidence records its claims cite. The conversations listed below are not counted separately.";
 
-it("the Outcomes summary says what the records are, not 'top-level', in the Verify layer's heading (#640, #650)", async () => {
+it("the Outcomes summary says what the records are, not 'top-level', in Technical details' records line (#640, #650, #693)", async () => {
   const root = await drawn();
   const heading = root.querySelector<HTMLElement>(
-    "[data-checked] > summary",
+    "[data-technical-details] .td-lede",
   )!.textContent!;
   expect(heading).toContain(COUNT_SENTENCE);
   expect(heading).not.toContain("top-level");
@@ -57,13 +57,13 @@ it("the first screen's verify banner keeps the check counts and leaves the recor
   expect(banner).not.toContain("top-level");
   expect(banner).not.toMatch(/ · $/);
   // The scope line is the report's own, outside the Verify layer; the count
-  // sentence is inside it, in the checked section's heading.
+  // sentence is inside it, in Technical details' records line.
   const covers = root.querySelector("[data-covers]");
   expect(covers).not.toBeNull();
   expect(covers!.closest("[data-checked]")).toBeNull();
   expect(
     root
-      .querySelector("[data-checked] > summary")!
+      .querySelector("[data-technical-details] .td-lede")!
       .textContent!.includes(COUNT_SENTENCE),
   ).toBe(true);
   expect(
@@ -90,8 +90,10 @@ it("a file with a record no claim cites keeps the generic count, so the page nev
       capsule_id: "f".repeat(64),
     });
   });
-  const text = root.querySelector<HTMLElement>("[data-checked]")!.textContent!;
-  expect(text).toContain("452 top-level records");
+  const text = root.querySelector<HTMLElement>(
+    "[data-technical-details] .td-lede",
+  )!.textContent!;
+  expect(text).toContain("452 records.");
   expect(text).not.toContain("the evidence records its claims cite");
   // The banner leaves the count out here too: the first screen carries none.
   expect(

@@ -285,7 +285,7 @@ describe("ladder rung 11 and the COUNTERSIGNED stamp agree (#559)", () => {
         ? {}
         : { countersignedCopy: countersignedCopy as never }),
     });
-    const tr = root.querySelector('tr[data-rung="11"]');
+    const tr = root.querySelector('li[data-rung="11"]');
     expect(tr, "the page draws one ladder with rung 11").not.toBeNull();
     const out = {
       rung: tr!.getAttribute("data-rung-status"),
@@ -293,7 +293,9 @@ describe("ladder rung 11 and the COUNTERSIGNED stamp agree (#559)", () => {
         root
           .querySelector('[data-stamp="countersigned"]')
           ?.getAttribute("data-stamp-state") ?? null,
-      count: tr!.querySelector("td:nth-child(4)")?.textContent ?? "",
+      count: [...tr!.querySelectorAll(".td-count")]
+        .map((c) => c.textContent)
+        .join(" "),
     };
     root.remove();
     return out;

@@ -46,10 +46,11 @@ const READ = `(() => {
   document.querySelectorAll("details").forEach((d) => (d.open = true));
   const lines = (node) => { const r = document.createRange(); r.selectNodeContents(node); const ys = new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))); return ys.size; };
   const head = document.querySelector(".l3-table thead th");
-  const headLines = head ? lines(head) : -1;
-  const rows = [...document.querySelectorAll(".l3-table tbody tr")].map((tr) => {
-    const n = tr.querySelector(".l3-n");
-    const title = tr.querySelector(".l3-proof b");
+  // The record page keeps its table; the receipt and report ladders are rows of details (#693) with no heading cell.
+  const headLines = head ? lines(head) : 1;
+  const rows = [...document.querySelectorAll(".l3-table tbody tr, [data-page-ladder] li[data-rung]")].map((tr) => {
+    const n = tr.querySelector(".l3-n, .td-rn");
+    const title = tr.querySelector(".l3-proof b, .td-t");
     const split = [];
     if (title) {
       const text = title.firstChild;
@@ -62,7 +63,7 @@ const READ = `(() => {
         at += w.length + 1;
       }
     }
-    return { rung: tr.dataset.rung, numberLines: n ? lines(n) : -1, split, title: title ? title.textContent.trim() : "", proofWidth: title ? getComputedStyle(title.parentElement).width : "", display: n ? getComputedStyle(n).display : "" };
+    return { rung: tr.dataset.rung, numberLines: n ? lines(n) : -1, split, title: title ? title.textContent.trim() : "", proofWidth: title ? getComputedStyle(title.classList.contains("td-t") ? title : title.parentElement).width : "", display: n ? getComputedStyle(n).display : "" };
   });
   return rows.map((r) => ({ ...r, headLines }));
 })()`;
