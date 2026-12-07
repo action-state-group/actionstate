@@ -165,6 +165,23 @@ describe("the deal/v1 receipt", () => {
     expect(keep.text).toMatch(/Witnesses the agreement names: 0/);
   });
 
+  it("says '1 record' for a log of one record and 'records' for any other count", async () => {
+    const said = async (size, counted) => (await page(content({ rests_on: { own: { log_id: "l", size, last: "rec-1" }, counterparty: { log_id: "m", counted, last: "rec-9", fork_at: 0 }, counterparty_layer: true, witnesses: [] } }))).text;
+    for (const [size, counted, own, theirs] of [
+      [1, 2, "held 1 record.", "counted to 2 records."],
+      [2, 1, "held 2 records.", "counted to 1 record."],
+      [0, 0, "held 0 records.", "counted to 0 records."],
+    ]) {
+      const text = await said(size, counted);
+      expect(text).toContain(`The holder's own log ${own}`);
+      expect(text).toContain(`The other side's log was ${theirs}`);
+    }
+    // A missing count of the holder's draws no line; a missing count of the other side's reads the dash.
+    const none = await said(null, null);
+    expect(none).not.toMatch(/holder's own log held/i);
+    expect(none).toContain("The other side's log was counted to - records.");
+  });
+
   it("declines malformed members instead of showing a value the producer never asserted", async () => {
     for (const bad of [
       { rows: null }, { rows: {} }, { rows: [null] },

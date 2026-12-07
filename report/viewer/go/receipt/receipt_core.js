@@ -4984,9 +4984,9 @@
     notes = notes.concat(this.copyNotes(model, false));
     if (model.pack_digest) notes.push(this.note(w("deal.pack_digest"), { "data-pack": "true" }), d.el("p", { class: "cv-mono" }, [this.val(model.pack_digest, S.pack_digest)]));
     var r = model.rests_on;
-    if (r.own_size !== null) notes.push(this.note(w("deal.rests.own", { size: this.val(r.own_size, S.own_size) })));
+    if (r.own_size !== null) notes.push(this.note(w(r.own_size === 1 ? "deal.rests.own.one" : "deal.rests.own", { size: this.val(r.own_size, S.own_size) })));
     if (r.counterparty !== null) {
-      notes.push(this.note(w("deal.rests.counterparty", { counted: r.counterparty.counted === null ? this.dash() : this.val(r.counterparty.counted, S.counted) })));
+      notes.push(this.note(w(r.counterparty.counted === 1 ? "deal.rests.counterparty.one" : "deal.rests.counterparty", { counted: r.counterparty.counted === null ? this.dash() : this.val(r.counterparty.counted, S.counted) })));
       if (r.counterparty.fork_at) notes.push(this.note(w("deal.rests.fork", { at: this.val(r.counterparty.fork_at, S.fork_at) })));
     }
     // On the holder's own page the "whose records" line above, where it is drawn, already says the other side keeps its own copy.
