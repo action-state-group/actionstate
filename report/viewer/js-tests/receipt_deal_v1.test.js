@@ -62,10 +62,9 @@ describe("the deal/v1 receipt", () => {
     const statuses = ["not_reached", "not_due", "no_statement", "waiting", "uncontested", "agreed_so_far", "agreed", "in_disagreement", "in_dispute", "ruled"];
     const rows = statuses.map((status, i) => ({ ...ROW, id: `row_${i}`, status, remedy: status === "ruled" ? "due" : null }));
     const { host } = await page(content({ rows }), "L1");
-    const shown = [...host.L2.querySelectorAll("[data-row-status]")].map((e) => [e.closest("tr").querySelector("[data-row-id]").getAttribute("data-row-id"), e.getAttribute("data-row-status")]);
+    const shown = [...host.L2.querySelectorAll("[data-row-status]")].map((e) => [e.closest("details").querySelector("[data-row-id]").getAttribute("data-row-id"), e.getAttribute("data-row-status")]);
     expect(shown).toEqual(statuses.map((s, i) => [`row_${i}`, s]));
     // The relied-on records are steps too (#476), so the rows' table is found by its status cells.
-    expect(host.L2.querySelector("[data-row-status]").closest("table").querySelector("th").textContent).toBe("Term");
     expect(host.L2.querySelector('[data-row-status="agreed_so_far"]').textContent).toBe("Both say the same so far");
   });
 
@@ -138,10 +137,11 @@ describe("the deal/v1 receipt", () => {
 
   it("shows a deadline in one zone, the reader's own (D1, ruled u660, after #423); a deadline that is not a UTC time refuses the copy", async () => {
     const p = await page(content({ rows: [{ ...ROW, due: "2026-11-01T23:59:59Z", window_end: "not_set" }] }));
-    const row = p.host.L2.querySelector("[data-row-id]").closest("tr");
+    const row = p.host.L2.querySelector("[data-row-id]").closest("details");
     expect(row.textContent).toContain("Nov 1, 2026, 23:59 UTC");
     expect(row.textContent).not.toContain("(23:59 UTC)");
-    expect([...row.querySelectorAll("[data-time]")].map((n) => n.getAttribute("data-time"))).toEqual(["2026-11-01T23:59:59Z"]);
+    // The deadline is the one time among the term's own fields; the records it rests on say their own times.
+    expect([...row.querySelectorAll(".cv-rcpt-fields [data-time]")].map((n) => n.getAttribute("data-time"))).toEqual(["2026-11-01T23:59:59Z"]);
     // The model already refuses a deadline that is not an RFC 3339 UTC time, so none is ever drawn converted.
     for (const due of ["2026-11-01", "2026-11-01T10:00:00+05:00", "2026-02-30T10:00:00Z"])
       expect((await page(content({ rows: [{ ...ROW, due }] }))).shown).toBe(false);

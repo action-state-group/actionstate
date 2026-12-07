@@ -53,35 +53,34 @@ async function page(edit, depth = "L2", editBook, carrier) {
 }
 // The run's copy as its holder's own (keep) copy.
 const asKeep = (c) => ({ ...c, audience: "keep" });
-// The table whose column headers are *head*, as rows of cell text.
-function table(root, head) {
-  const t = [...root.querySelectorAll("table")].find((x) => [...x.querySelectorAll("th")].map((th) => th.textContent).join("|") === head.join("|"));
-  if (!t) return null;
-  return [...t.querySelectorAll("tbody tr")].map((tr) => [...tr.children]);
-}
-const BASIS = ["Term", "Record", "Side", "Time", "Time from a named witness"];
+// The element itself or the one inside it.
+const find = (el, sel) => (el.matches(sel) ? el : el.querySelector(sel));
+// Technical details' term rows: each term's name, who owes it, its status and its fields (#693).
+const terms = (root) => [...root.querySelectorAll("details[data-td-term]")].map((t) => [...t.querySelectorAll(":scope > summary > span")]);
+// The records each term rests on: the term, the record, the side, and on the holder's own page the time and witness.
+const basis = (root) => [...root.querySelectorAll("details[data-td-term]")].flatMap((t) => [...t.querySelectorAll("[data-basis]:not([data-basis-payment])")].map((li) => [t.querySelector(":scope > summary > span"), ...[...li.querySelectorAll(":scope > span > *")].filter((c) => !c.getAttribute("data-key")?.startsWith("deal.sep."))]));
 // Steven's run, drawn while the contest window was still open: both terms met so far, not settled yet.
 const openWindow = (c) => ({ ...c, settled: false, rows: c.rows.map((r) => ({ ...r, status: "agreed_so_far" })) });
 
 describe("the x-deal-v1 page of the ARD run's deal", () => {
   it("#429: names each term in words, keeps its id on the element, and words each side", async () => {
     const { host } = await page(asKeep);
-    const rows = table(host.L2, ["Term", "Owed by", "Status", "Due", "Contest window ends", "Detail"]);
+    const rows = terms(host.L2);
     expect(rows.map((r) => [r[0].textContent, r[1].textContent])).toEqual([["Payment as agreed", "buyer"], ["Delivery", "seller"]]);
     const term = rows[0][0].querySelector("[data-row-id]");
     expect([term.getAttribute("data-row-id"), term.getAttribute("title"), term.className]).toEqual(["paid_as_agreed", "paid_as_agreed", "cv-receipt-word"]);
     expect(rows[0][1].querySelector(".cv-receipt-word").getAttribute("data-side")).toBe("buyer");
-    const basis = table(host.L2, BASIS);
-    expect(basis.map((r) => [r[0].textContent, r[2].textContent])).toEqual([
+    const rests = basis(host.L2);
+    expect(rests.map((r) => [r[0].textContent, r[2].textContent])).toEqual([
       ["Payment as agreed", "buyer"], ["Payment as agreed", "seller"], ["Delivery", "buyer"], ["Delivery", "seller"],
     ]);
-    for (const r of basis) for (const i of [0, 2]) expect(r[i].querySelector(".cv-receipt-word")).not.toBeNull();
+    for (const r of rests) for (const i of [0, 2]) expect(r[i].matches(".cv-receipt-word") || r[i].querySelector(".cv-receipt-word") !== null).toBe(true);
     expect(host.L2.textContent + host.L2.textContent).not.toContain("paid_as_agreed");
   });
 
   it("#429: a term id the pack does not word is shown as it is, in the id's own type", async () => {
     const { host } = await page((c) => ({ ...c, rows: [{ ...c.rows[0], id: "on_time" }] }));
-    const cell = table(host.L2, ["Term", "Owed by", "Status", "Due", "Contest window ends", "Detail"])[0][0];
+    const cell = terms(host.L2)[0][0];
     expect(cell.textContent).toBe("on_time");
     expect(cell.querySelector('[data-row-id="on_time"]').className).toBe("cv-mono");
   });
@@ -106,9 +105,9 @@ describe("the x-deal-v1 page of the ARD run's deal", () => {
 
   it("#431: the records table says each time as the header does, the data keeping UTC", async () => {
     const { host } = await page(asKeep);
-    const times = table(host.L2, BASIS).map((r) => r[3]);
+    const times = basis(host.L2).map((r) => r[3]);
     for (const cell of times) {
-      expect(cell.querySelector("[data-time]").getAttribute("data-time")).toBe("2026-11-25T14:31:31Z");
+      expect(find(cell, "[data-time]").getAttribute("data-time")).toBe("2026-11-25T14:31:31Z");
       expect(cell.textContent).toBe("Nov 25, 2026, 14:31 UTC");
     }
     expect(host.L2.textContent).not.toContain("2026-11-25T14:31:31Z");
@@ -124,13 +123,13 @@ describe("the x-deal-v1 page of the ARD run's deal", () => {
 
   it("#424: on the holder's own page the yes is said as the report's, never the page's own", async () => {
     const { host } = await page(asKeep);
-    for (const r of table(host.L2, BASIS)) {
+    for (const r of basis(host.L2)) {
       expect(r[4].textContent).toBe("yes, as your report states it");
-      expect(r[4].querySelector("[data-named-witness]").getAttribute("data-named-witness")).toBe("yes");
+      expect(find(r[4], "[data-named-witness]").getAttribute("data-named-witness")).toBe("yes");
     }
     // A record with no named witness says no.
     const no = await page((c) => ({ ...asKeep(c), rows: c.rows.map((r) => ({ ...r, relied_on: r.relied_on.map((e) => ({ ...e, time: null, witnessed: false })) })) }));
-    for (const r of table(no.host.L2, BASIS)) expect([r[3].textContent, r[4].textContent]).toEqual(["no time", "no"]);
+    for (const r of basis(no.host.L2)) expect([r[3].textContent, r[4].textContent]).toEqual(["no time", "no"]);
     // The header still says the file carries no witness receipt the page checked.
     expect(host.L2.querySelector('[data-rung="witness"]').textContent).toBe("No witness time stamp: this copy carries no witness receipt.");
   });
@@ -146,11 +145,12 @@ describe("the x-deal-v1 page of the ARD run's deal", () => {
   };
   it("u239: the counterparty's copy, and the holder's copy carried for others, list the records without time or witness", async () => {
     for (const p of [await page(), await page(asKeep, "L2", undefined, "page"), await page(asKeep, "L2", undefined, "report")]) {
-      const rows = table(p.host.L2, ["Term", "Record", "Side"]);
+      const rows = basis(p.host.L2);
+      expect(rows.every((r) => r.length === 3)).toBe(true);
       expect(rows.map((r) => [r[0].textContent, r[2].textContent])).toEqual([
         ["Payment as agreed", "buyer"], ["Payment as agreed", "seller"], ["Delivery", "buyer"], ["Delivery", "seller"],
       ]);
-      expect(table(p.host.L2, BASIS)).toBeNull();
+      expect(p.host.L2.querySelector("[data-named-witness]")).toBeNull();
       noRecordTime(p.host);
     }
   });
@@ -158,7 +158,7 @@ describe("the x-deal-v1 page of the ARD run's deal", () => {
     const adj = (c) => ({ ...c, audience: "adjudicator", rows_state: "withheld", rows: [] });
     const p = await page(adj);
     expect(p.host.L2.querySelector('[data-rows-state="withheld"]')).not.toBeNull();
-    expect(table(p.host.L2, BASIS)).toBeNull();
+    expect(p.host.L2.querySelector("[data-named-witness]")).toBeNull();
     noRecordTime(p.host);
   });
 });
@@ -172,17 +172,17 @@ if (!chromePath) console.warn("SKIPPED the Chromium part of receipt_deal_v1_ard.
 
 const SPLIT_WORDS = `(() => {
   const split = [];
-  const labels = new Set(["Term", "Side", "Owed by", "Side, as the report names it"]);
-  for (const td of document.querySelectorAll("td[data-label]")) {
-    if (!labels.has(td.getAttribute("data-label"))) continue;
-    const walk = document.createTreeWalker(td, NodeFilter.SHOW_TEXT);
+  const words = document.querySelectorAll("[data-td-term] .cv-receipt-word");
+  if (!words.length) split.push("no term or side word found");
+  for (const el of words) {
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
       const re = /\\S+/g;
       for (let m = re.exec(n.data); m; m = re.exec(n.data)) {
         const r = document.createRange();
         r.setStart(n, m.index);
         r.setEnd(n, m.index + m[0].length);
-        if (r.getClientRects().length > 1) split.push(td.getAttribute("data-label") + ": " + m[0]);
+        if (r.getClientRects().length > 1) split.push(m[0]);
       }
     }
   }
@@ -210,7 +210,7 @@ describe.skipIf(!chromePath)("#429 in headless Chromium: no side or term name br
       writeFileSync(file, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>receipt</title>${styles}</head><body class="cv-kit"><main class="cv-page">${body}</main></body></html>`);
       await tab.open(pathToFileURL(file).href, { width, media: "screen" });
       await tab.evaluate("document.fonts.ready.then(() => true)");
-      expect(await tab.evaluate(`document.querySelectorAll('td[data-label="Side"]').length`)).toBe(4);
+      expect(await tab.evaluate(`document.querySelectorAll("[data-td-term] [data-basis]:not([data-basis-payment])").length`)).toBe(4);
       expect(await tab.evaluate(SPLIT_WORDS)).toEqual([]);
     });
   }

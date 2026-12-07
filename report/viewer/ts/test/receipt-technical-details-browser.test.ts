@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: Apache-2.0
+// The deal receipt's Technical details in a real browser (capsule-viewer#693): what jsdom cannot show of the v15
+// section, which is layout and the native toggles: its height, one record open at a time, and the rows a reader sees
+// at 393 and 1280 px.
+
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { chromium, type Browser, type Page } from "playwright-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { launchChromium } from "./helpers/hang-ceiling.js";
+import { dealPage } from "./helpers/visual-pages.js";
+
+// The ARD run's ruled deal: several records, books and terms.
+const run = (name: string): Record<string, unknown> =>
+  JSON.parse(
+    readFileSync(
+      resolve(process.cwd(), "..", "tests", "testdata", "ard-run", name),
+      "utf8",
+    ),
+  ) as Record<string, unknown>;
+
+const executablePath = [
+  process.env.CHROME_PATH,
+  process.env.AAC_CHROMIUM_PATH,
+  chromium.executablePath(),
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+].find((c) => c !== undefined && c !== "" && existsSync(c));
+
+describe.skipIf(executablePath === undefined)(
+  "the deal receipt's Technical details in a browser (#693)",
+  () => {
+    let browser: Browser;
+    let dir: string;
+    let url: string;
+    beforeAll(async () => {
+      browser = await launchChromium({
+        executablePath: executablePath!,
+        args: ["--use-mock-keychain", "--password-store=basic"],
+      });
+      dir = mkdtempSync(join(tmpdir(), "cv-693-"));
+      const file = join(dir, "receipt-deal.html");
+      writeFileSync(
+        file,
+        await dealPage(
+          run("kestrel-ruled.bundle.json"),
+          run("kestrel-ruled.verify.json"),
+        ),
+      );
+      url = pathToFileURL(file).href;
+    });
+    afterAll(async () => {
+      await browser?.close();
+      if (dir) rmSync(dir, { recursive: true, force: true });
+    });
+
+    async function open(width: number): Promise<Page> {
+      const tab = await browser.newPage({ viewport: { width, height: 900 } });
+      await tab.goto(url);
+      await tab
+        .locator("[data-technical-details]")
+        .waitFor({ state: "attached" });
+      await tab.locator('[data-level="L2"] > details > summary').click();
+      return tab;
+    }
+
+    it("is under 4,000 px at 1280 px with every record row closed", async () => {
+      const tab = await open(1280);
+      const box = await tab.locator("[data-technical-details]").boundingBox();
+      // The whole of Technical details, and the section inside it not a scroll box's window.
+      const outer = await tab.locator('[data-level="L2"]').boundingBox();
+      expect(outer!.height).toBeGreaterThan(box!.height);
+      expect(outer!.height).toBeLessThan(4000);
+      expect(await tab.locator("[data-record-page]").count()).toBe(0);
+      await tab.close();
+    });
+
+    it.each([393, 1280])(
+      "shows each record row's coverage at %i px",
+      async (width) => {
+        const tab = await open(width);
+        const covers = tab.locator("[data-technical-details] .td-rec .td-cov");
+        expect(await covers.count()).toBeGreaterThan(0);
+        for (const cover of await covers.all()) {
+          expect(await cover.isVisible()).toBe(true);
+          // A record held only in another book is under no checkpoint of this one.
+          expect(["checkpointed", "-"]).toContain(await cover.innerText());
+        }
+        expect(await covers.allInnerTexts()).toContain("checkpointed");
+        await tab.close();
+      },
+    );
+
+    it("opens one record at a time", async () => {
+      const tab = await open(1280);
+      const rows = tab.locator(
+        "[data-technical-details] .td-deal [data-records=coverage] > li > details",
+      );
+      const isOpen = (i: number) =>
+        rows.nth(i).evaluate((d) => (d as HTMLDetailsElement).open);
+      await rows.nth(0).locator(":scope > summary").click();
+      expect(await isOpen(0)).toBe(true);
+      await rows.nth(1).locator(":scope > summary").click();
+      expect(await isOpen(1)).toBe(true);
+      expect(await isOpen(0)).toBe(false);
+      await tab.close();
+    });
+
+    it("opens a trust row's rung, and a term's records", async () => {
+      const tab = await open(1280);
+      const row = tab.locator("[data-trust-row=producer_signatures]");
+      // The row sits in a fold and a drawer of its own.
+      await tab.evaluate(() => {
+        for (const d of document.querySelectorAll<HTMLDetailsElement>(
+          '[data-level="L0"] details',
+        ))
+          d.open = true;
+      });
+      await row.locator("a[data-opens-rung]").click();
+      expect(
+        await tab
+          .locator('li[data-rung="3"] > details')
+          .evaluate((d) => (d as HTMLDetailsElement).open),
+      ).toBe(true);
+      const term = tab.locator("details[data-td-term]").first();
+      await term.locator("summary").click();
+      expect(await term.locator(".td-rb").isVisible()).toBe(true);
+      await tab.close();
+    });
+  },
+);

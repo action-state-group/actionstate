@@ -63,7 +63,7 @@ export interface Measured {
   readonly stillClosed: number;
   /** Document height before and after opening every toggle, in px. */
   readonly height: { closed: number; open: number };
-  /** The "For checkers" boundary headings found (a summary or a section heading; must be exactly 1). */
+  /** The checkers' boundary found (the Technical details summary; must be exactly 1). */
   readonly boundaries: number;
   /** Visible text above the boundary, drawers open (null when there is no unique boundary). */
   readonly above: string | null;
@@ -145,6 +145,10 @@ export function measure(fieldSpecs: Record<string, string>): Measured {
         ?.getAttribute("data-stamp-state") ?? null;
 
   // Open every toggle, nested ones included, until none is closed.
+  // A deal's record rows share a name, so one is open at a time (#693); measured here with every row open.
+  document
+    .querySelectorAll("details[name]")
+    .forEach((d) => d.removeAttribute("name"));
   for (let i = 0; i < 20; i++) {
     const closed = document.querySelectorAll("details:not([open])");
     if (closed.length === 0) break;
@@ -172,9 +176,10 @@ export function measure(fieldSpecs: Record<string, string>): Measured {
     }
   }
 
+  // The checkers' part starts at Technical details (#693: its v15 section replaced the "For checkers" heading).
   const boundaries = Array.from(
-    document.querySelectorAll("summary, h2, h3, h4"),
-  ).filter((s) => /^\s*For checkers/u.test(s.textContent ?? ""));
+    document.querySelectorAll('[data-level="L2"] > details > summary'),
+  );
   let above: string | null = null;
   if (boundaries.length === 1) {
     const b = boundaries[0]!;

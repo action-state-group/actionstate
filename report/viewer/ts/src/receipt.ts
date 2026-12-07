@@ -25,12 +25,14 @@ import {
   type PresentationModule,
 } from "./presentation-registry.js";
 import { dealStandaloneReport } from "./deal-standalone-report.js";
+import { renderReceiptTechnicalDetails } from "./evidence-graph-view.js";
 import { paymentPreimageCheck } from "./payment-preimage.js";
 import {
   PROVIDER_RECEIPT,
   providerReceiptContext,
   verifierReportReading,
   withVerifierReport,
+  type VerifierReading,
 } from "./verifier-report.js";
 import { RECEIPT_CORE, RECEIPT_MANIFESTS } from "./receipt-core.generated.js";
 import { selectionOnly } from "./receipt-selection.js";
@@ -223,6 +225,8 @@ function runtimeLine(
 type Found =
   | { readonly result: ReceiptResult }
   | (Verified & {
+      /** capsulectl's passing report of this copy, or null. */
+      readonly reading: VerifierReading | null;
       readonly module: PresentationModule;
       readonly model: unknown;
     });
@@ -235,6 +239,7 @@ async function resolved(
   const found = await verified(bundle);
   if ("kind" in found) return { result: found };
   let checked = found;
+  let passing: VerifierReading | null = null;
   if (verifierReport !== undefined) {
     const reading = await verifierReportReading(
       checked.context,
@@ -247,6 +252,7 @@ async function resolved(
           line: VERIFICATION_BANNER_LINES.refused,
         },
       };
+    if (reading?.kind === "pass") passing = reading;
     if (reading?.kind === "pass")
       checked = {
         ...checked,
@@ -266,7 +272,7 @@ async function resolved(
       ? await providerReceiptContext(checked.context)
       : checked.context,
   );
-  return { ...checked, module: resolution.module, model };
+  return { ...checked, reading: passing, module: resolution.module, model };
 }
 
 const bothSides = (model: unknown): boolean =>
@@ -345,6 +351,14 @@ export async function renderReceipt(
     depth: options.depth ?? "L0",
     setChromeClass: () => undefined,
   });
+  // The deal receipt's Technical details, as the full page draws them (#693).
+  await renderReceiptTechnicalDetails(
+    host,
+    found.context,
+    found.module,
+    found.reading,
+    options.depth ?? "L0",
+  );
   // A receipt drawn on its own is its own page: the witness's name is decided
   // over it once, in L0, L1, L2 order (#607).
   core.nameWitnesses(host);

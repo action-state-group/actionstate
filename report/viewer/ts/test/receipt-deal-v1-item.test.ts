@@ -100,7 +100,10 @@ describe("#461: the item from the holder's own sealed offer, on a page", () => {
       .forEach((f) => {
         if (/^(Item|Price)/u.test(f.textContent ?? "")) f.remove();
       });
-    expect(withOffer.innerHTML).toBe(without.innerHTML);
+    // Each draw names its record rows for itself (#693).
+    const same = (root: HTMLElement): string =>
+      root.innerHTML.replace(/-record-\d+/gu, "-record");
+    expect(same(withOffer)).toBe(same(without));
   });
 
   it("an offer the agreement does not cite draws no item", async () => {

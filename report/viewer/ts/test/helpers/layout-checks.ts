@@ -154,6 +154,10 @@ export function measureLayout([specs, timeSource, margin]: readonly [
   }
 
   // Open every toggle, nested ones included, until none is closed.
+  // A deal's record rows share a name, so one is open at a time (#693); measured here with every row open.
+  document
+    .querySelectorAll("details[name]")
+    .forEach((d) => d.removeAttribute("name"));
   for (let i = 0; i < 20; i++) {
     const closed = document.querySelectorAll("details:not([open])");
     if (closed.length === 0) break;

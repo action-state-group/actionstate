@@ -51,8 +51,11 @@ export const core = RECEIPT_CORE as unknown as Core;
  */
 export const EXCLUDED: readonly string[] = [
   // The page core's check card, which the core moves into the module's slot in Technical details (#549): its words
-  // are the core's and the AAC ladder's, held to their own tests, not the module's pack.
+  // are the core's and the AAC ladder's, held to their own tests, not the module's pack. The module's own nodes the
+  // core arranges there (#693) keep their marks and are still checked (see `check`).
   "[data-core-slot] > *",
+  // A trust row's link to its rung, in the rung's own title (#693): the ladder's words, not the module's.
+  "a[data-opens-rung]",
 ];
 
 /** What the check reads besides the page: the fixture's inputs and the page's own checks. */
@@ -368,6 +371,13 @@ export function check<I = Inputs>(
     if (lowered)
       return fail("lower-cased text that is not a pack or value node", el);
     el.childNodes.forEach((c) => visit(c));
+  };
+  // The module's nodes that the core moved into its slot (#693): every outermost marked one is checked as it was.
+  const moved = (): void => {
+    if (adapter !== undefined) return;
+    const marked = "[data-core-slot] :is([data-td-module], [data-src])";
+    for (const node of region.querySelectorAll(marked))
+      if (!node.parentElement?.closest(marked)) visit(node);
   };
 
   const checkPack = (el: Element, lower: boolean): void => {
@@ -702,5 +712,6 @@ export function check<I = Inputs>(
   };
 
   visit(region);
+  moved();
   return problems;
 }

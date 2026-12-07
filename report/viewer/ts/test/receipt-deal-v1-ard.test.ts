@@ -57,36 +57,41 @@ async function drawn(): Promise<HTMLElement> {
   return host;
 }
 
-// The rows of the table whose column headers are *head*.
-function rows(root: HTMLElement, head: string[]): HTMLElement[][] {
-  const table = Array.from(root.querySelectorAll("table")).find(
-    (t) =>
-      Array.from(t.querySelectorAll("th"))
-        .map((th) => th.textContent)
-        .join("|") === head.join("|"),
-  );
-  expect(table).toBeDefined();
-  return Array.from(table!.querySelectorAll("tbody tr")).map(
-    (tr) => Array.from(tr.children) as HTMLElement[],
+// Each term's backing records (its toggle's list): the term, then the record's cells in the order drawn.
+function rows(root: HTMLElement): { term: Element; cells: Element[] }[] {
+  return Array.from(root.querySelectorAll("details[data-td-term]")).flatMap(
+    (term) =>
+      Array.from(
+        term.querySelectorAll("[data-basis]:not([data-basis-payment])"),
+      ).map((li) => ({
+        term: term.querySelector("summary .td-t")!,
+        cells: Array.from(li.querySelectorAll(":scope > span > *")).filter(
+          (c) => !c.getAttribute("data-key")?.startsWith("deal.sep."),
+        ),
+      })),
   );
 }
-const BASIS = ["Term", "Record", "Side", "Time", "Time from a named witness"];
 
 describe("the x-deal-v1 receipt of the ARD run's deal, from the npm package", () => {
   it("#429: terms in words, sides as words, and the receipt's own stylesheet pinned", async () => {
     const host = await drawn();
-    const basis = rows(host, ["Term", "Record", "Side"]);
-    expect(basis.map((r) => [r[0]!.textContent, r[2]!.textContent])).toEqual([
+    const basis = rows(host);
+    expect(
+      basis.map((r) => [r.term.textContent, r.cells[1]!.textContent]),
+    ).toEqual([
       ["Payment as agreed", "buyer"],
       ["Payment as agreed", "seller"],
       ["Delivery", "buyer"],
       ["Delivery", "seller"],
     ]);
     for (const r of basis)
-      for (const i of [0, 2])
-        expect(r[i]!.querySelector(".cv-receipt-word")).not.toBeNull();
+      for (const node of [r.term, r.cells[1]!])
+        expect(
+          node.matches(".cv-receipt-word") ||
+            node.querySelector(".cv-receipt-word") !== null,
+        ).toBe(true);
     expect(
-      basis[0]![0]!.querySelector("[data-row-id]")?.getAttribute("title"),
+      basis[0]!.term.querySelector("[data-row-id]")?.getAttribute("title"),
     ).toBe("paid_as_agreed");
     const style = document.getElementById("cv-receipt-css");
     expect(style?.textContent).toContain(
@@ -103,7 +108,7 @@ describe("the x-deal-v1 receipt of the ARD run's deal, from the npm package", ()
 
   it("u239: the counterparty's copy lists the records with no record time and no named-witness column", async () => {
     const host = await drawn();
-    expect(rows(host, ["Term", "Record", "Side"])).toHaveLength(4);
+    expect(rows(host)).toHaveLength(4);
     expect(host.querySelector('[data-time="2026-11-25T14:31:31Z"]')).toBeNull();
     expect(host.textContent).not.toContain("Time from a named witness");
     expect(host.textContent).not.toContain(local("2026-11-25T14:31:31Z"));
@@ -129,12 +134,17 @@ describe("the x-deal-v1 receipt of the ARD run's deal, from the npm package", ()
     const { L2 } = await edited((content) => {
       content["audience"] = "keep";
     });
-    for (const r of rows(L2, BASIS)) {
+    expect(rows(L2).length).toBeGreaterThan(0);
+    for (const { cells } of rows(L2)) {
+      const time = cells[2]!;
       expect(
-        r[3]!.querySelector("[data-time]")?.getAttribute("data-time"),
+        (time.matches("[data-time]")
+          ? time
+          : time.querySelector("[data-time]")
+        )?.getAttribute("data-time"),
       ).toBe("2026-11-25T14:31:31Z");
-      expect(r[3]!.textContent).toBe(local("2026-11-25T14:31:31Z"));
-      expect(r[4]!.textContent).toBe("yes, as your report states it");
+      expect(time.textContent).toBe(local("2026-11-25T14:31:31Z"));
+      expect(cells[3]!.textContent).toBe("yes, as your report states it");
     }
     expect(L2.textContent).not.toContain("2026-11-25T14:31:31Z");
   });

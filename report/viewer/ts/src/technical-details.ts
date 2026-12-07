@@ -2,8 +2,8 @@
 /**
  * The Technical details section (docs/design/sources/technical-details-v15.html,
  * capsule-viewer#693): one renderer, drawn by the outcome report pages (Outcomes
- * and EU, the contract report template) and, for its section 1 only, by the
- * deal receipt inside the core's `data-core-slot`.
+ * and EU, the contract report template) and by the deal receipt inside its
+ * `data-core-slot`, on a full page and from `renderReceipt` alike.
  *
  * Section 1, "How it was checked", is one `<ol>` of rung rows: each a
  * `<details>` whose closed line is the rung's name, what it counts and its
@@ -14,7 +14,7 @@
  * (built by the caller, which owns the record addresses and the bodies it
  * builds only when a row opens). Section 4, "About this file", is one list of
  * the file's fingerprint and what it was checked against. Section 3, Terms, is
- * drawn only for a bundle with a deal, which no report is.
+ * drawn only when the caller has a deal's terms, so never on a report.
  */
 import type { Words } from "./contract-report-wording.js";
 import {
@@ -30,7 +30,7 @@ import {
   type RungStatus,
 } from "./record-page.js";
 
-/** The full section's own parts, which a ladder-only drawing (the receipt's slot) leaves out. */
+/** The full section's own parts. */
 export interface TechnicalDetailsSections {
   readonly ladderHeading: string;
   readonly ladderLede: string;
@@ -38,11 +38,21 @@ export interface TechnicalDetailsSections {
   readonly recordsLede: string;
   /** The core's records list, from `renderRecordsList`. */
   readonly records: HTMLElement;
+  /** Section 3, a deal's terms: its heading and the term rows, as the deal's module drew them. */
+  readonly terms?: {
+    /** The module's own title node, so its source mark stays. */
+    readonly heading: Node;
+    readonly nodes: readonly Node[];
+  };
   readonly aboutHeading: string;
   /** Label and value of each "About this file" row, in order; a row with no value is not drawn. */
-  readonly about: readonly (readonly [string, string | Node])[];
+  readonly about: readonly (readonly [string | Node, string | Node])[];
   /** The one line that says how to run the check yourself: label and the host's command, or undefined. */
   readonly recheck?: { readonly label: string; readonly command: string };
+  /** A deal's own re-check block (its commands, what to expect and the proof file), in place of `recheck`. */
+  readonly recheckNodes?: readonly Node[];
+  /** More lines under a rung, by rung number: the deal's half checks (9) and the countersignatures (11). */
+  readonly rungExtra?: ReadonlyMap<number, readonly Node[]>;
   /** The closing line: what the page proves and does not. */
   readonly closing?: HTMLElement;
   /** Extra nodes under section 2's list (a withheld claim's cited digests). */
@@ -80,6 +90,9 @@ export function renderLadderRows(
     readonly lede?: string;
     /** Every rung row open: a receipt page with no slot for the rows shows its ladder as it always did. */
     readonly open?: boolean;
+    readonly extra?: ReadonlyMap<number, readonly Node[]>;
+    /** A rung whose records differ says how many have each status. */
+    readonly counted?: boolean;
   },
 ): HTMLElement {
   const n = input.capsuleIds.length;
@@ -131,7 +144,14 @@ export function renderLadderRows(
     const pills = el("span", "td-pills");
     for (const state of STATUS_ORDER) {
       if (!by.has(state)) continue;
-      const pill = el("span", `td-pill ${PILL[state]}`, state);
+      const pill = el(
+        "span",
+        `td-pill ${PILL[state]}`,
+        // Where the records differ, each status says for how many of them.
+        heading.counted === true && by.size > 1
+          ? `${state} ${by.get(state)!.length}`
+          : state,
+      );
       pill.dataset.status = state;
       pills.append(pill);
     }
@@ -184,6 +204,7 @@ export function renderLadderRows(
         body.append(said);
       }
     }
+    body.append(...(heading.extra?.get(number) ?? []));
     body.append(
       el("p", "td-proves", w.t(`record.rung.${number}.proves.${input.voice}`)),
     );
@@ -200,7 +221,7 @@ export function renderLadderRows(
 }
 
 /** One `<h3>` of the section, numbered as v15 numbers them. */
-function heading(n: number, text: string): HTMLElement {
+function heading(n: number, text: string | Node): HTMLElement {
   const h = el("h3", "td-h");
   h.append(el("span", "td-n", String(n)), text);
   return h;
@@ -208,8 +229,8 @@ function heading(n: number, text: string): HTMLElement {
 
 /**
  * The whole Technical details section as a report page draws it: heading, then
- * section 1 (the ladder), 2 (the records), and 4 (about this file). The
- * receipt does not call this; it draws `renderLadderRows` in its own slot.
+ * section 1 (the ladder), 2 (the records), 3 (a deal's terms) and 4 (about this
+ * file).
  */
 export function renderTechnicalDetails(
   input: PageLadderInput,
@@ -224,6 +245,9 @@ export function renderTechnicalDetails(
   const ladderNode = renderLadderRows(input, w, words, {
     title: sections.ladderHeading,
     lede: sections.ladderLede,
+    ...(sections.rungExtra === undefined
+      ? {}
+      : { extra: sections.rungExtra, counted: true }),
   });
   // v15 numbers the section with its heading above; the card's own title is that heading.
   ladderNode.querySelector(".l3-title")?.remove();
@@ -245,17 +269,31 @@ export function renderTechnicalDetails(
     }
   }
 
+  if (sections.recheckNodes !== undefined) {
+    const box = el("div", "td-leg");
+    box.dataset.recheck = "";
+    box.append(...sections.recheckNodes);
+    root.append(box);
+  }
+
   root.append(heading(2, sections.recordsHeading));
   root.append(el("p", "td-lede", sections.recordsLede));
   root.append(sections.records);
   if (sections.recordsExtra !== undefined)
     root.append(...sections.recordsExtra);
 
+  if (sections.terms !== undefined) {
+    root.append(heading(3, sections.terms.heading));
+    root.append(...sections.terms.nodes);
+  }
+
   root.append(heading(4, sections.aboutHeading));
   const dl = el("dl", "td-foot");
   dl.dataset.about = "";
   for (const [label, value] of sections.about) {
-    dl.append(el("dt", "", label));
+    const dt = el("dt", "");
+    dt.append(label);
+    dl.append(dt);
     const dd = el("dd");
     // A long hex value (a fingerprint, a digest) breaks anywhere; prose breaks only between words.
     if (typeof value === "string" && /^[0-9a-f]{40,}/u.test(value))

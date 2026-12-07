@@ -4845,75 +4845,157 @@
     if (row.local) bits.push(w(this.localKey(model)));
     return this.joined(bits, "list");
   };
-  P.dealRows = function (model) {
+  // Technical details as parts (capsule-viewer#693, the v15 section). The module owns the deal's data and words; a host
+  // with the page core arranges these parts through the shared renderer (ts/src/technical-details.ts), moving the nodes,
+  // and a host without one shows them as drawn here, so nothing is lost either way.
+  P.technicalParts = function (model, verdict, checks) {
     var d = this.d, self = this;
-    if (model.rows_state !== "listed") return [this.note(w("deal.rows." + model.rows_state), { "data-rows-state": model.rows_state })];
-    if (!model.rows.length) return [this.note(w("deal.rows.none"), { "data-rows-state": "listed" })];
-    var rows = model.rows.map(function (row) {
-      return [
-        self.termName(row.id, at(row.src, "/id")),
-        self.sideWord(row.owed_by, at(row.src, "/owed_by")),
-        d.el("span", { "data-row-status": row.status, "data-row-shown": shownStatus(model, row), "data-row-term": row.id }, [self.statusLabel(model, row)]),
-        // A term the copy records as settled has nothing still due: no due date beside it (#680).
-        settledTerms(model).indexOf(row.id) >= 0 ? self.dash() : self.dateText(row.due, at(row.src, "/due")),
-        self.dateText(row.window_end, at(row.src, "/window_end")),
-        self.rowDetail(row, model),
-      ];
+    var part = function (name, title, children) {
+      return d.el("section", { class: "cv-section", "data-td-part": name }, (title !== null ? [d.el("h3", { class: "cv-section__title" }, [title])] : []).concat(children));
+    };
+    var half = this.halfPage(model);
+    var records = [part("records", w("deal.every.title"), [this.recordRows(model, half)])];
+    var terms = [part("terms", w("deal.section.rows"), this.termRows(model))];
+    var about = [part("about", w("deal.section.rests"), this.aboutParts(model, verdict, checks))];
+    var recheck = [part("recheck", null, [this.note(w("deal.check.tool")), this.checkYourself(model)])];
+    // The half's check lines in the state this receipt holds them, for the host to say under their rung.
+    var lines = this.halfChecks(model);
+    var halves = lines.length ? [d.el("section", { class: "cv-section", "data-td-part": "half", hidden: "" }, [d.el("ul", { class: "cv-rcpt-halves", "data-half-lines": "" }, lines)])] : [];
+    // With no page core nothing else lists the checks, so the module does; a host that draws the ladder drops this.
+    var checks = this.core ? [] : [part("verification", null, [this.kit.verificationDetails(model.verification)])];
+    var parts = records.concat(terms, about, recheck, halves);
+    // What the host moves into its section stays marked as this module's own, so each of its words is still checked.
+    var mark = function (node) { if (node.setAttribute) node.setAttribute("data-td-module", ""); };
+    var each = function (list, fn) { Array.prototype.forEach.call(list, fn); };
+    each(parts, function (p) {
+      each(p.childNodes, function (child) { if (!/cv-section__title/.test(child.getAttribute ? child.getAttribute("class") || "" : "")) mark(child); });
     });
-    return [this.kit.dataTable([w("deal.col.row"), w("deal.col.owed_by"), w("deal.col.status"), w("deal.col.due"), w("deal.col.window_end"), w("deal.col.detail")], rows),
-      this.note(w("deal.rows.note.shown"))];
+    // The records table and the file's facts are taken apart: their cells and values are what moves.
+    each(records[0].querySelectorAll("[data-td-cell], .td-head > *"), mark);
+    each(about[0].querySelectorAll('[data-inventory="facts"] dd > *, [data-inventory="facts"] .cv-rcpt-field:not([data-about]) dt > *'), mark);
+    each(terms[0].querySelectorAll(":scope > .cv-section__title > *"), mark);
+    return parts.concat(checks, half === null ? [] : [half.page]);
   };
-  P.dealL1 = function (model) {
-    var S = model.sources;
-    return [
-      this.note(w("summary.standalone", { status: model.report_checked === null ? this.dash() : this.val(model.report_checked, S.report_checked) }), { "data-sealed": "x-deal-report" }),
-      this.note(w("deal.report.scope")),
-      this.kit.section(w("deal.section.rows"), this.dealRows(model)),
-    ];
-  };
-  P.dealL2 = function (model) {
-    var d = this.d, kit = this.kit, self = this, S = model.sources;
-    var out = this.core ? [] : [kit.verificationDetails(model.verification)];
-    if (model.bundle_digest) {
-      out.push(d.el("p", {}, [w("l2.bundle_digest"), " ", d.el("span", { class: "cv-mono", "data-bundle-digest": "true" }, [this.val(model.bundle_digest, S.bundle_digest)])]));
+  // One line per sealed record: what it is, whose book and which entry, and what only this module reads of it (its
+  // kind and place, a payment's leg and reference, the raw record of one held only in the x-deal-v1 book, the way to
+  // the other side's half). The other side's half carried only in its own bundle is a line of its own.
+  P.recordRows = function (model, half) {
+    var d = this.d, self = this;
+    var inBook = {};
+    model.records.forEach(function (r) { if (r.src.bundle.indexOf("/records/") !== 0) inBook[or(str(get(r.value, "capsule_id")), "")] = r; });
+    var mine = this.ownPage(model);
+    var raw = function (r) { return d.el("div", { "data-book-record": or(str(get(r.value, "capsule_id")), ""), "data-ptr": r.src.bundle }, [d.el("pre", { class: "cv-mono cv-rcpt-raw" }, [self.val(r.value, r.src, mine ? "json" : "json_timeless")])]); };
+    var halfId = model.counterparty_half_record ? model.counterparty_half_record.record.value : null;
+    var halfShown = false;
+    var line = function (id, name, place, body) {
+      return d.el("li", { "data-td-record": id }, [d.el("span", { "data-td-cell": "name" }, name), d.el("span", { "data-td-cell": "place" }, place), d.el("div", { "data-td-cell": "body" }, body)]);
+    };
+    var rows = model.sealed_steps.map(function (step) {
+      var place = [];
+      if (vof(step.book) !== null) place.push(self.bookWord(model, step));
+      if (step.seq !== null && vof(step.seq) !== null) place.push(w("deal.drawer.entry", { n: self.val(vof(step.seq), step.seq.src) }));
+      var facts = [[w("deal.col.kind"), vof(step.kind) !== null ? self.val(vof(step.kind), step.kind.src) : self.dash()],
+        [w("deal.col.place"), self.joined([vof(step.seq) !== null ? self.val(vof(step.seq), step.seq.src) : self.dash(), vof(step.leaf) !== null ? self.val(vof(step.leaf), step.leaf.src) : self.dash()], "dot")],
+        [w("deal.col.shown"), w(step.shown ? "deal.inventory.shown" : "deal.inventory.withheld")]];
+      var leg = vof(step.leg);
+      if (leg !== null) {
+        facts.push([w("deal.drawer.leg"), self.joined([self.val(leg.leg, at(leg.src, "/leg")), self.val(leg.status, at(leg.src, "/status"))], "dot")]);
+        facts.push([w("deal.drawer.payment_ref"), leg.payment_ref !== null ? d.el("span", { class: "cv-mono" }, [self.val(leg.payment_ref.type, at(leg.src, "/payment_ref/type")), " ", self.val(leg.payment_ref.value, at(leg.src, "/payment_ref/value"))]) : self.dash()]);
+      }
+      var body = [d.el("p", { class: "cv-mono cv-rcpt-fullid", "data-inventory-record": step.record }, [self.val(step.record, idSrc(step.record))]), self.fields(facts)];
+      if (own(inBook, step.record)) { body.push(raw(inBook[step.record])); delete inBook[step.record]; }
+      if (step.record === halfId) { halfShown = true; if (half !== null) body.push(half.link); }
+      return line(step.record, [self.stepTitle(model, step), " ", d.el("span", { class: "cv-mono", title: step.record }, [self.val(step.record, idSrc(step.record), "short")])], [self.joined(place, "comma")], body);
+    });
+    if (halfId !== null && !halfShown) {
+      var otherRole = adjudicatorRole(model, "other");
+      var rec = model.counterparty_half_record.record;
+      rows.push(line(rec.value, [w("deal.else.half"), " ", d.el("span", { class: "cv-mono", title: rec.value }, [this.val(rec.value, rec.src, "short")])], [otherRole !== null ? w("deal.book.other.adjudicator." + otherRole) : w("deal.book.other")], half !== null ? [half.link] : [d.el("p", { class: "cv-mono cv-rcpt-fullid" }, [this.val(rec.value, rec.src)])]));
     }
-    // Each record's time and named-witness flag are the holder's own report's (VerifyReport checks only
-    // that a record is witnessed exactly when it has a time). Only the holder's own page shows them; a
-    // counterparty's or adjudicator's copy, or a page shown to others, lists the records without them
-    // (Sherlock2, u239). This table is the only place a relied_on time is drawn.
+    Object.keys(inBook).forEach(function (id) {
+      rows.push(line(id, [d.el("span", { class: "cv-mono", title: id }, [self.val(id, idSrc(id), "short")])], [], [raw(inBook[id])]));
+    });
+    return rows.length ? d.el("div", {}, [d.el("p", { class: "td-head" }, [d.el("span", {}, [w("deal.col.record")])]), d.el("ul", { class: "cv-rcpt-list", "data-td-list": "" }, rows)]) : this.note(w("deal.steps.none"));
+  };
+  P.fields = function (list) {
+    var d = this.d;
+    return d.el("dl", { class: "cv-rcpt-fields" }, list.map(function (r) { return d.el("div", { class: "cv-rcpt-field" }, [d.el("dt", {}, [r[0]]), d.el("dd", {}, [r[1]])]); }));
+  };
+  // One toggle per term: the term, who owes it and where it stands; inside, its dates, its detail and the records its
+  // status rests on. Each record's time and named-witness flag are the holder's own report's, so only the holder's own
+  // page shows them (Sherlock2, u239). This is the only place a relied_on time is drawn.
+  P.termRows = function (model) {
+    var d = this.d, self = this;
+    var out = [this.note(w("summary.standalone", { status: model.report_checked === null ? this.dash() : this.val(model.report_checked, model.sources.report_checked) }), { "data-sealed": "x-deal-report" }), this.note(w("deal.report.scope"))];
+    if (model.rows_state !== "listed") return out.concat([this.note(w("deal.rows." + model.rows_state), { "data-rows-state": model.rows_state })]);
+    if (!model.rows.length) return out.concat([this.note(w("deal.rows.none"), { "data-rows-state": "listed" })]);
     var witnessColumns = this.ownPage(model);
-    var basis = [];
     model.rows.forEach(function (row) {
-      row.relied_on.forEach(function (e) {
-        var cells = [self.termName(row.id, at(row.src, "/id")), d.el("span", { class: "cv-mono" }, [self.val(e.record, at(e.src, "/record"))]), self.sideWord(e.side, at(e.src, "/side"))];
-        // The time in the reader's zone, as the header's (#431).
-        // The yes says whose word it is (#424): this page checked no witness receipt. The pack's bare
-        // "deal.named_witness.yes" stays as the frozen pack has it (packAddsOnly).
+      var facts = [[w("deal.col.due"), settledTerms(model).indexOf(row.id) >= 0 ? self.dash() : self.dateText(row.due, at(row.src, "/due"))],
+        [w("deal.col.window_end"), self.dateText(row.window_end, at(row.src, "/window_end"))],
+        [w("deal.col.detail"), self.rowDetail(row, model)]];
+      var basis = row.relied_on.map(function (e) {
+        var cells = [d.el("span", { class: "cv-mono" }, [self.val(e.record, at(e.src, "/record"))]), self.sideWord(e.side, at(e.src, "/side"))];
         if (witnessColumns) cells.push(e.time !== null ? self.v1Time(e.time, at(e.src, "/time")) : w("deal.no_time"),
           d.el("span", { "data-named-witness": e.named_witness ? "yes" : "no" }, [w(e.named_witness ? "deal.named_witness.report.own" : "deal.named_witness.no")]));
-        basis.push(cells);
+        return d.el("li", { "data-basis": e.record }, [self.joined(cells, "dot")]);
       });
+      // The term's payment record: among what the status rests on where the page shows "payment recorded" from it,
+      // else a line of its own, so a status the report worked out is not said to rest on it.
+      var paid = [];
+      settledByTerm(model).forEach(function (t) {
+        if (t.id !== row.id) return;
+        t.steps.forEach(function (s) {
+          if (row.relied_on.some(function (e) { return e.record === s.record; })) return;
+          var line = [self.joined([self.stepTitle(model, s), d.el("span", { class: "cv-mono" }, [self.val(s.record, idSrc(s.record), "short")])], "dot")];
+          if (shownStatus(model, row) === "payment_recorded") basis.push(d.el("li", { "data-basis": s.record, "data-basis-payment": "" }, line));
+          else paid.push(d.el("p", { "data-term-payment": s.record }, line));
+        });
+      });
+      out.push(d.el("details", { class: "td-term", "data-td-term": row.id }, [
+        d.el("summary", {}, [d.el("span", { class: "td-t" }, [self.termName(row.id, at(row.src, "/id"))]), d.el("span", {}, [self.sideWord(row.owed_by, at(row.src, "/owed_by"))]),
+          d.el("span", { "data-row-status": row.status, "data-row-shown": shownStatus(model, row), "data-row-term": row.id }, [self.statusLabel(model, row)])]),
+        d.el("div", { class: "td-rb" }, [self.fields(facts)].concat(paid, [d.el("p", { class: "cv-rcpt-sub" }, [w("deal.section.basis")]), basis.length ? d.el("ul", { class: "cv-rcpt-list" }, basis) : self.note(w("deal.basis.none"))])),
+      ]));
     });
-    var head = [w("deal.col.row"), w("deal.col.record"), w("deal.col.side")];
-    if (witnessColumns) head.push(w("deal.col.time"), w("deal.col.named_witness"));
-    var inner = basis.length
-      ? [kit.dataTable(head, basis)]
-      : [this.note(w("deal.basis.none"))];
-    out.push(kit.section(w("deal.section.basis"), inner, 3));
-    var rest = [];
-    if (model.pack_digest) rest.push(this.note(w("deal.pack_digest"), { "data-pack": "true" }), d.el("p", { class: "cv-mono" }, [this.val(model.pack_digest, S.pack_digest)]));
+    out.push(this.note(w("deal.rows.note.shown")));
+    return out;
+  };
+  // "About this file": the books, the copy's own facts and the notes that are about the file as a whole.
+  P.aboutParts = function (model, verdict, checks) {
+    var d = this.d, self = this, S = model.sources, failedPage = verdict.line === "failed";
+    var facts = [
+      [w("deal.inventory.log"), model.log_id !== null ? d.el("span", { class: "cv-mono" }, [this.val(model.log_id, S.log_id)]) : w("deal.inventory.not_recorded")],
+      [w("deal.inventory.fingerprint"), model.bundle_digest ? d.el("span", { class: "cv-mono", "data-bundle-digest": "true" }, [this.val(model.bundle_digest, S.bundle_digest)]) : w("deal.inventory.not_recorded")],
+      [w("deal.inventory.profile"), d.el("span", { class: "cv-mono" }, [this.val(EXTENSION_V1, S.profile)])],
+      [w("deal.inventory.producer"), w("deal.inventory.not_recorded")],
+    ];
+    // The two rows every page's "About this file" has, by the name the shared section gives them.
+    var shared = { 1: "fingerprint", 2: "contract" };
+    var out = [this.bookChips(model), d.el("dl", { class: "cv-rcpt-fields", "data-inventory": "facts" }, facts.map(function (f, i) { return d.el("div", own(shared, i) ? { class: "cv-rcpt-field", "data-about": shared[i] } : { class: "cv-rcpt-field" }, [d.el("dt", {}, [f[0]]), d.el("dd", {}, [f[1]])]); }))];
+    var notes = [];
+    if (failedPage) notes.push(d.el("p", { "data-else": "problems" }, [w("deal.else.problems"), w("deal.sep.list"), this.problemText(model)]));
+    // "Only your side's records are here" only where the table lists none of the other side's.
+    var ownOnly = !model.counterparty_half_record && !model.sealed_steps.some(function (s) { return vof(s.book) === "other"; });
+    if (ownOnly) notes.push(d.el("p", { "data-else": "whose" }, [this.say(model, "deal.else.whose.text")]));
+    notes.push(this.dealHeadline(model));
+    notes = notes.concat(this.copyNotes(model, false));
+    if (model.pack_digest) notes.push(this.note(w("deal.pack_digest"), { "data-pack": "true" }), d.el("p", { class: "cv-mono" }, [this.val(model.pack_digest, S.pack_digest)]));
     var r = model.rests_on;
-    if (r.own_size !== null) rest.push(this.note(w("deal.rests.own", { size: this.val(r.own_size, S.own_size) })));
+    if (r.own_size !== null) notes.push(this.note(w("deal.rests.own", { size: this.val(r.own_size, S.own_size) })));
     if (r.counterparty !== null) {
-      rest.push(this.note(w("deal.rests.counterparty", { counted: r.counterparty.counted === null ? this.dash() : this.val(r.counterparty.counted, S.counted) })));
-      if (r.counterparty.fork_at) rest.push(this.note(w("deal.rests.fork", { at: this.val(r.counterparty.fork_at, S.fork_at) })));
+      notes.push(this.note(w("deal.rests.counterparty", { counted: r.counterparty.counted === null ? this.dash() : this.val(r.counterparty.counted, S.counted) })));
+      if (r.counterparty.fork_at) notes.push(this.note(w("deal.rests.fork", { at: this.val(r.counterparty.fork_at, S.fork_at) })));
     }
-    if (r.counterparty_layer !== null) rest.push(this.note(w(r.counterparty_layer ? "deal.rests.layer" : "deal.rests.no_layer")));
-    if (r.witnesses !== null) rest.push(this.note(w("deal.rests.witnesses", { count: derivedNode(d, "length", r.witnesses, [S.witnesses]) })));
-    rest.push(this.note(w("wording.provenance", { id: this.val(PACK.id, { pack: "id" }), sha: PACK.sha256 ? this.val(PACK.sha256, { pack: "sha256" }) : this.dash() })));
+    // On the holder's own page the "whose records" line above, where it is drawn, already says the other side keeps its own copy.
+    if (r.counterparty_layer !== null && !(r.counterparty_layer && ownOnly && this.ownPage(model))) notes.push(this.note(w(r.counterparty_layer ? "deal.rests.layer" : "deal.rests.no_layer")));
+    if (r.witnesses !== null) notes.push(this.note(w("deal.rests.witnesses", { count: derivedNode(d, "length", r.witnesses, [S.witnesses]) })));
+    notes.push(this.note(w("wording.provenance", { id: this.val(PACK.id, { pack: "id" }), sha: PACK.sha256 ? this.val(PACK.sha256, { pack: "sha256" }) : this.dash() })));
     // The shared layer order and status words are a second pack the page draws from (#448): named the same way.
-    rest.push(this.note(w("wording.provenance", { id: this.val(SHARED_PACK.id, { pack: "shared_id" }), sha: SHARED_PACK.sha256 ? this.val(SHARED_PACK.sha256, { pack: "shared_sha256" }) : this.dash() })));
-    out.push(kit.section(w("deal.section.rests"), rest, 3));
+    notes.push(this.note(w("wording.provenance", { id: this.val(SHARED_PACK.id, { pack: "shared_id" }), sha: SHARED_PACK.sha256 ? this.val(SHARED_PACK.sha256, { pack: "shared_sha256" }) : this.dash() })));
+    if (model.audience === "audit") notes = notes.concat(this.auditKeys(model));
+    notes.push(d.el("p", { "data-td-closing": "" }, [w(this.closingKey(model, checks, verdict))]));
+    out.push(d.el("div", { "data-td-notes": "" }, notes));
     return out;
   };
 
@@ -4994,6 +5076,10 @@
   // row status says. Fewer settled legs than terms the buyer owes means no term is picked: the page cannot tell
   // which one a leg is for.
   function settledTerms(model) {
+    return settledByTerm(model).map(function (t) { return t.id; });
+  }
+  // Each such term with the records of the one payment it is settled by.
+  function settledByTerm(model) {
     var rows = model.rows_state === "listed" ? model.rows : [];
     // Each payment the copy records as settled, once: the payer's and the payee's legs of one payment share a payment reference
     // (else the record), and each says its amount and unit.
@@ -5005,7 +5091,8 @@
       if (money === null || !isMap(money)) return;
       // The payment's legs may state its amount in different scales (a payer's msat, a payee's sat): each is one reading of it.
       var key = leg.payment_ref !== null ? leg.payment_ref.type + ":" + leg.payment_ref.value : "record:" + s.record;
-      if (!own(payments, key)) payments[key] = { readings: [] };
+      if (!own(payments, key)) payments[key] = { readings: [], steps: [] };
+      payments[key].steps.push(s);
       payments[key].readings.push({ value: String(get(money, "value")), unit: str(get(money, "assetCode")), scale: int(get(money, "assetScale")) });
     });
     // The scale the report's `owed.amount_minor` counts in: BTC in msat (scale 11, formatAmount); another currency's own exponent.
@@ -5023,7 +5110,7 @@
     rows.forEach(function (r, i) {
       if (candidates[i].length !== 1) return;
       var shared = candidates.some(function (c, j) { return j !== i && c.indexOf(candidates[i][0]) >= 0; });
-      if (!shared) settled.push(r.id);
+      if (!shared) settled.push({ id: r.id, steps: candidates[i][0].steps });
     });
     return settled;
   }
@@ -5661,20 +5748,6 @@
       return d.el("li", { class: "cv-rcpt-halfcheck", "data-check-state": state, "data-half-check": pair[0] }, [d.el("span", { class: "cv-rcpt-mark cv-rcpt-mark--" + state, "aria-hidden": "true" }, [w("deal.mark." + state)]), srWord("deal.trust.state." + state), w(pair[1])]);
     }).filter(function (x) { return x !== null; });
   };
-  // The technical fields of each payment step, as a checker reads them: the record, the leg and its status and the
-  // payment reference. They moved here from the step's drawer so nothing above the trust section names them (V5).
-  P.paymentTechnical = function (model) {
-    var d = this.d, self = this;
-    var steps = model.sealed_steps.filter(function (s) { return vof(s.leg) !== null; });
-    if (!steps.length) return [];
-    var rows = steps.map(function (step) {
-      var leg = vof(step.leg);
-      var ref = leg.payment_ref !== null ? d.el("span", { class: "cv-mono" }, [self.val(leg.payment_ref.type, at(leg.src, "/payment_ref/type")), " ", self.val(leg.payment_ref.value, at(leg.src, "/payment_ref/value"))]) : self.dash();
-      return [d.el("span", { class: "cv-mono", title: step.record }, [self.val(step.record, idSrc(step.record), "short")]),
-        self.joined([self.val(leg.leg, at(leg.src, "/leg")), self.val(leg.status, at(leg.src, "/status"))], "dot"), ref];
-    });
-    return [this.kit.dataTable([w("deal.col.record"), w("deal.drawer.leg"), w("deal.drawer.payment_ref")], rows)];
-  };
   // The steps, in two parts of Technical details (#448): Content (every step but a payment) and Payment steps (the
   // steps that carry a payment leg), each part numbering its own steps from 1.
   // "What happened": one timeline across both books, the payment steps among the rest in the copy's causal order. Each
@@ -5700,10 +5773,13 @@
     var steps = model.sealed_steps;
     var agree = steps.find(function (s) { return s.keys !== null; });
     var chip = function (book, key, nameWords) {
-      var mine = steps.filter(function (s) { return vof(s.book) === book; });
+      var mine = steps.filter(function (s) { return vof(s.book) === book; }).map(function (s) { return idSrc(s.record); });
+      // The other side's half is one of its records in this copy, though no step of the deal.
+      var half = model.counterparty_half_record;
+      if (book === "other" && half && !steps.some(function (s) { return s.record === half.record.value; })) mine.push(half.record.src);
       if (!mine.length) return null;
       var keyNode = agree && agree.keys ? self.val(agree.keys[key].value, agree.keys[key].src, "tail") : null;
-      var count = derivedNode(d, "count", mine.length, mine.map(function (s) { return idSrc(s.record); }));
+      var count = derivedNode(d, "count", mine.length, mine);
       return d.el("div", { class: "cv-rcpt-chip cv-rcpt-chip--" + book, "data-book-chip": book }, [
         d.el("strong", {}, [nameWords]),
         d.el("span", { class: "cv-rcpt-sub" }, [book === "holder"
@@ -5842,22 +5918,6 @@
       d.el("div", { class: "cv-rcpt-proof__more", "data-else": "problems" }, [this.note(this.problemText(model))]),
     ])]);
   };
-  // On a failed copy Checks lists only the failures and has no problems row (#557), so the summary stays here, where it was.
-  P.elseHere = function (model, failedPage) {
-    var d = this.d;
-    var tiles = [
-      { key: "whose", label: w("deal.else.whose"), text: this.say(model, "deal.else.whose.text") },
-    ];
-    if (failedPage) tiles.unshift({ key: "problems", label: w("deal.else.problems"), text: this.problemText(model) });
-    if (model.counterparty_half === "verified") tiles.push({ key: "half", label: w("deal.else.half"), text: this.sideSay(model, "deal.else.half.checked") });
-    var half = this.halfPage(model);
-    return d.el("section", { class: "cv-rcpt-panel", "data-surface": "else" }, [
-      d.el("h3", { class: "cv-rcpt-h" }, [w("deal.section.else")]),
-      d.el("div", { class: "cv-rcpt-tiles" }, tiles.map(function (t) {
-        return d.el("div", { class: "cv-rcpt-tile", "data-else": t.key }, [d.el("div", { class: "cv-rcpt-tile__label" }, [t.label]), d.el("div", {}, [t.text])]);
-      })),
-    ].concat(half === null ? [] : [half.link, half.page]));
-  };
   // The other side's half as a page of its own (capsule-viewer#708): a link to a section of this document that fills the
   // screen while it is the link's target (no script, so it works offline), holding the half's agreement, whose book it is and
   // the checks drawn for the half: each passed only where this page ran it, failed where the page found the half wrong
@@ -5933,46 +5993,6 @@
       return d.el("li", { "data-party-key": p.role.value }, [w("deal.audit.party", { role: role, key: self.val(p.key.value, p.key.src, "text", { class: "cv-mono" }) })]);
     });
     return [this.kit.section(w("deal.section.parties"), [d.el("ul", { class: "cv-rcpt-list" }, items)], 3)];
-  };
-  // "For checkers: every sealed record": each record once, then the copy's own facts.
-  P.recordTable = function (model, short) {
-    var d = this.d, self = this, S = model.sources;
-    var rows = model.sealed_steps.map(function (step, i) {
-      return [derivedNode(d, "ordinal", i + 1, [idSrc(step.record)]), self.stepTitle(model, step), d.el("span", { class: "cv-mono" }, [vof(step.kind) !== null ? self.val(vof(step.kind), step.kind.src) : self.dash()]),
-        d.el("span", { class: "cv-mono" }, [self.joined([vof(step.seq) !== null ? self.val(vof(step.seq), step.seq.src) : self.dash(), vof(step.leaf) !== null ? self.val(vof(step.leaf), step.leaf.src) : self.dash()], "dot")]),
-        d.el("span", { class: "cv-mono cv-rcpt-fullid", "data-inventory-record": step.record }, [short ? self.val(step.record, idSrc(step.record), "short") : self.val(step.record, idSrc(step.record))]),
-        w(step.shown ? "deal.inventory.shown" : "deal.inventory.withheld")];
-    });
-    var facts = [
-      [w("deal.inventory.log"), model.log_id !== null ? d.el("span", { class: "cv-mono" }, [this.val(model.log_id, S.log_id)]) : w("deal.inventory.not_recorded")],
-      [w("deal.inventory.fingerprint"), model.bundle_digest ? d.el("span", { class: "cv-mono" }, [this.val(model.bundle_digest, S.bundle_digest)]) : w("deal.inventory.not_recorded")],
-      [w("deal.inventory.profile"), d.el("span", { class: "cv-mono" }, [this.val(EXTENSION_V1, S.profile)])],
-      [w("deal.inventory.producer"), w("deal.inventory.not_recorded")],
-      [w("deal.inventory.pack"), d.el("span", { class: "cv-mono" }, [this.val(PACK.id, { pack: "id" })])],
-    ];
-    return [
-      rows.length ? this.kit.dataTable([w("deal.col.step"), w("deal.col.what"), w("deal.col.kind"), w("deal.col.place"), w("deal.col.record"), w("deal.col.shown")], rows) : this.note(w("deal.steps.none")),
-      d.el("dl", { class: "cv-rcpt-fields", "data-inventory": "facts" }, facts.map(function (f) { return d.el("div", { class: "cv-rcpt-field" }, [d.el("dt", {}, [f[0]]), d.el("dd", {}, [f[1]])]); })),
-    ];
-  };
-
-  // The raw record of each record the copy carries only in its x-deal-v1 book (a ruling held in relied_on, a full
-  // adjudicator copy's records and received): the runtime draws the bundle's own records, so every step has its raw
-  // record (section 2, records[]), appended after the core's part of L2 (contract section 9). A page that shows no
-  // record time leaves the time out of the raw record too (json_timeless).
-  P.bookRecords = function (model) {
-    var d = this.d, self = this;
-    var extra = model.records.filter(function (r) { return r.src.bundle.indexOf("/records/") !== 0; });
-    if (!extra.length) return [];
-    var own = this.ownPage(model);
-    var lede = own ? "deal.book_records.lede" : "deal.book_records.lede.shared";
-    return [this.kit.section(w("deal.section.book_records"), [this.note(w(lede))].concat(extra.map(function (r) {
-      var id = or(str(get(r.value, "capsule_id")), "");
-      return d.el("details", { class: "cv-rcpt-id", "data-book-record": id, "data-ptr": r.src.bundle }, [
-        d.el("summary", {}, [d.el("span", { class: "cv-mono", title: id }, [self.val(id, idSrc(id), "short")])]),
-        d.el("pre", { class: "cv-mono cv-rcpt-raw" }, [self.val(r.value, r.src, own ? "json" : "json_timeless")]),
-      ]);
-    })), 3)];
   };
   // ---- the R1 template (#556 step 2, Steven's rulings u659 and u660): one page, four modes ----
   //
@@ -6496,13 +6516,11 @@
     ]);
   };
   // Rows after the trust list (v14/v11): the sealed records, challenging a ruling, sharing the deal.
-  // It returns the rows of the "Next" section ({ next }) and the sealed-records row that sits in Technical details ({ every }, #713 step 6).
+  // It returns the rows of the "Next" section ({ next }).
   P.moreRows = function (model, verdict) {
-    var d = this.d, self = this, out = [], every = null;
-    if (verdict.line === "failed") return { next: out, every: every };
+    var d = this.d, self = this, out = [];
+    if (verdict.line === "failed") return { next: out };
     var steps = model.sealed_steps;
-    var books = [];
-    steps.forEach(function (s) { var b = vof(s.book); if (b !== null && books.indexOf(b) < 0) books.push(b); });
     var cmd = function (noteKey, command) { return [self.note(w(noteKey)), d.el("pre", { class: "cv-rcpt-command" }, [d.el("code", { "data-command": "more" }, [command])])]; };
     var row = function (mark, title, sub, body, attrs) {
       return d.el("details", Object.assign({ class: "cv-rcpt-more-row" }, attrs), [
@@ -6538,13 +6556,7 @@
         : agreed !== undefined ? this.val(agreed.keys.other.value, agreed.keys.other.src, "shell") : null;
       if (to !== null) out.push(row(w("deal.mark.share"), shareTitle, w("deal.share.sub"), cmd("deal.share.note", w("deal.share.cmd", { deal: this.val(model.deal_id, model.sources.deal_id, "shell"), to: to })), { "data-surface": "share" }));
     }
-    if (steps.length) {
-      var table = this.recordTable(model, true)[0];
-      var n = derivedNode(d, "count", steps.length, steps.map(function (s) { return idSrc(s.record); }));
-      var b = derivedNode(d, "count", books.length, books.map(function (bk) { return idSrc(steps.find(function (s) { return vof(s.book) === bk; }).record); }));
-      every = row(w("deal.mark.every"), w("deal.every.title"), w(books.length === 1 ? "deal.every.sub.one" : "deal.every.sub", { n: n, books: b }), [table], { "data-surface": "every-record" });
-    }
-    return { next: out, every: every };
+    return { next: out };
   };
   // "Next" (#713 step 6): what the reader can do with this copy, after the checks: Save proof, then the rows that start a problem or a
   // challenge or make the other side's copy. Drawn only when it has something to hold.
@@ -6644,17 +6656,8 @@
     ].concat([
       dr.closing(model, checks, verdict),
     ]))];
-    var bookChips = dr.bookChips(model);
-    var technical = [dr.elseHere(model, verdict.line === "failed"),
-      dr.kit.section(w("deal.depth.l1.checkers"), [dr.note(w("deal.check.tool")), dr.checkYourself(model)].concat(dr.recordTable(model).slice(1), dr.paymentTechnical(model), [dr.dealHeadline(model)], dr.dealL1(model)), 3),
-      // Whose books the steps are in, moved here from the steps panel (#713 step 4).
-      bookChips,
-      // The one inventory of every sealed record, moved here from the trust card (#713 step 6).
-      more.every,
-      // The page core's "How this page was checked" card (its ladder, digests and the commands in them) is checker
-      // detail: the core moves its card into this slot, right after "For checkers" (#549).
-      dr.core ? d.el("div", { "data-core-slot": "" }, []) : null,
-      dr.kit.section(w("deal.section.rungs"), dr.copyNotes(model, false), 3)].concat(model.audience === "audit" ? dr.auditKeys(model) : [], dr.dealL2(model), dr.bookRecords(model));
+    // Technical details (#693): the host's slot, then the deal's parts it arranges there.
+    var technical = [d.el("div", { "data-core-slot": "" }, []), d.el("div", { "data-td-parts": "" }, dr.technicalParts(model, verdict, checks))];
     var open = depth === "L1" || depth === "L2";
     return [
       d.el("div", { "data-level": "L0" }, l0),

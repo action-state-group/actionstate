@@ -96,6 +96,22 @@ const problemsOf = (p: { regions: HTMLElement[]; inputs: Inputs }) =>
   p.regions.flatMap((r) => check(r, p.inputs)).map((x) => x.what);
 
 describe("the anti-hardcode check refuses text that is not the pack's or the copy's", () => {
+  it("a node moved into Technical details that lost its source mark (#693)", async () => {
+    for (const selector of [
+      "[data-core-slot] summary [data-td-cell=name] [data-src]",
+      "[data-core-slot] details[data-td-term] .td-rb [data-src]",
+      "[data-core-slot] h3.td-h > [data-src]",
+      "[data-core-slot] .td-foot dt > [data-src]",
+    ]) {
+      const p = await ruledPage();
+      const node = p.regions
+        .map((r) => r.querySelector(selector))
+        .find((n) => n !== null)!;
+      node.removeAttribute("data-src");
+      expect(problemsOf(p).length, selector).toBeGreaterThan(0);
+    }
+  });
+
   it("a value hardcoded in place of the one its source holds", async () => {
     const p = await ruledPage();
     // The amount tile's amount, still marked with its source, but its text fixed.

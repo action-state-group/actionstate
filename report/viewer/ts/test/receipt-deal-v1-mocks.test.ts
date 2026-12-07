@@ -123,10 +123,9 @@ describe("the ruled receipt follows v14 in content", () => {
     expect(text(root.querySelector('[data-surface="share"]'))).toContain(
       "Send Kestrel Print a copy",
     );
-    const every = root.querySelector('[data-surface="every-record"]')!;
-    expect(text(every)).toContain("Every sealed record");
-    expect(text(every)).toContain("7 records · 3 books · fingerprints");
-    // One inventory: the technical section no longer repeats the table.
+    // The one inventory of every sealed record is section 2 of Technical details (#693).
+    const section = root.querySelector("[data-technical-details]")!;
+    expect(text(section)).toContain("Every sealed record");
     expect(root.querySelectorAll("[data-inventory-record]").length).toBe(7);
   });
 
@@ -362,7 +361,7 @@ describe("the layout and the rows Sherlock2 named against v14 and v11 (#691)", (
     }
     expect(
       root
-        .querySelector('[data-surface="every-record"]')!
+        .querySelector("[data-technical-details] [data-inventory-record]")!
         .closest('[data-level="L2"]'),
     ).not.toBeNull();
   });

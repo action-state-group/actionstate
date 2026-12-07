@@ -97,10 +97,11 @@ describe("one check list, drawn by the core, on a receipt page", () => {
     // Technical details says no count of the numbered checks either, a second tally in the refused "N of M" form (#1027).
     const summary = root.querySelector("[data-verify-summary]")?.textContent;
     expect(summary).toBe("");
-    const line = root.querySelector(
-      "[data-checked] > summary, [data-checked] > h4",
-    )?.textContent;
-    expect(line).toBe("How this page was checked · 1 top-level record");
+    // The v15 section (#693) needs no title of its own over it: Technical details is the disclosure around it.
+    expect(
+      root.querySelector("[data-checked] > summary, [data-checked] > h4"),
+    ).toBeNull();
+    expect(root.querySelector("[data-technical-details]")).not.toBeNull();
   });
 
   it("a withheld verifier answer for a test this page also ran leaves the page's own rung as it is (#693 step 5)", async () => {

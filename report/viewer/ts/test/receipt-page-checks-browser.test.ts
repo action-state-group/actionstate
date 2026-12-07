@@ -91,17 +91,19 @@ export const KINDS: readonly Kind[] = [
  * ("reported, not checked here", at most a few short lines in a third of the width) is now shown, so the stamp row is taller; the hosted runner's Chrome
  * measured both pages just over the old limits (3.2 and 2.9 screens, rounded) where the local run stayed under; the other kinds and the open limits did not move.
  */
+// #693: every record row opened at once, at 1440 px, measures 8.71 screens (keep), 12.69 (ruled) and 9.39 (countersigned)
+// on a Mac; the hosted Linux runner's fonts run about 0.4 screens taller (9.1 and 13.1 measured there).
 export const LIMITS: Limits = {
   "keep copy|393": { closed: 2.9, open: 16 },
-  "keep copy|1440": { closed: 2.1, open: 8 },
+  "keep copy|1440": { closed: 2.1, open: 10 },
   "counterparty copy|393": { closed: 3.3, open: 24 },
   "counterparty copy|1440": { closed: 2.3, open: 12 },
   "ruled dispute|393": { closed: 3.9, open: 27 },
-  "ruled dispute|1440": { closed: 2.6, open: 13 },
+  "ruled dispute|1440": { closed: 2.6, open: 14 },
   "audit copy|393": { closed: 3.4, open: 21 },
   "audit copy|1440": { closed: 2.3, open: 11 },
   "countersigned copy|393": { closed: 3.1, open: 17 },
-  "countersigned copy|1440": { closed: 2.1, open: 9 },
+  "countersigned copy|1440": { closed: 2.1, open: 10 },
 };
 
 /**
@@ -429,8 +431,9 @@ describe.skipIf(executablePath === undefined)(
       it("a missing boundary or stamp target is its own violation", async () => {
         await fails(
           () => {
-            for (const s of Array.from(document.querySelectorAll("h3,summary")))
-              if (/^\s*For checkers/u.test(s.textContent ?? "")) s.remove();
+            document
+              .querySelector('[data-level="L2"] > details > summary')!
+              .remove();
           },
           "for-checkers-boundary",
           roomy,

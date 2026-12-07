@@ -81,7 +81,8 @@ async function draw(): Promise<{ root: HTMLElement; html: string }> {
     .map((e) => e.outerHTML)
     .join("");
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>receipt</title><style>${SHELL_STYLE}</style>${styles}</head><body>${root.outerHTML}</body></html>\n`;
-  return { root, html };
+  // The record rows' group name counts the draws in this process (#693).
+  return { root, html: html.replace(/-record-\d+/gu, "-record") };
 }
 
 describe("Both sides signed drawn checked, as the v14 mock has it (#701)", () => {

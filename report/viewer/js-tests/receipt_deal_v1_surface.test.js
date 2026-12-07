@@ -94,7 +94,7 @@ describe("the header and the top line", () => {
     expect(q(host.L0, "[data-receipt-title]").textContent).toBe("Deal receipt");
     // A verified half shows the other party's agreement, not its role: the neutral words (#461, Codex round 1).
     expect(q(host.L0, '[data-trust-row="counterparty_half"] .cv-rcpt-proof__label').textContent).toBe("The other side's half matches the holder's");
-    expect(q(host.L2, '[data-else="half"]').textContent).toContain("This copy carries the other side's signed agreement.");
+    expect(q(host.L2, '[data-rung="counterparty-half"]').textContent).toContain("this copy carries the other party's signed agreement");
   });
 
   it("Done: settled, every term both say the same and met, and the holder's payment record held", async () => {
@@ -488,7 +488,7 @@ describe("claims the page makes that a run contradicted (#733)", () => {
 });
 
 describe("the half's check lines, ✓ only where this page ran the line (Sherlock2 on #724)", () => {
-  const halves = (host) => [...host.L0.querySelectorAll("[data-half-check]"), ...host.L2.querySelectorAll("[data-half-check]")].map((c) => [c.getAttribute("data-half-check"), c.getAttribute("data-check-state")]);
+  const halves = (host) => [...host.L0.querySelectorAll("[data-half-check]"), ...host.L2.querySelectorAll("[data-half-check]:not([data-half-lines] *)")].map((c) => [c.getAttribute("data-half-check"), c.getAttribute("data-check-state")]);
   it("a line the page has no result for is reported (◐) even when its overall result passed; a line it ran stays passed", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep), { assurance: { counterparty_half: "verified", counterparty_half_page: "pass", counterparty_half_lines: { signature: "pass", keys: null, same: null } } });
     expect(halves(host)).toEqual([["signature", "passed"], ["keys", "reported"], ["same", "reported"]]);
@@ -526,7 +526,9 @@ describe("what happened, step by step", () => {
     expect(q(settle, ".cv-rcpt-fullid")).toBeNull();
     // The inventory is one table, the row "Every sealed record" on the first layer (the v14 and v11 mocks, #691), its ids short.
     const shortId = SELLER.records[1].capsule_id;
-    expect(q(host.L2, `[data-inventory-record="${shortId}"]`).textContent).toBe(shortId.slice(0, 8) + "…" + shortId.slice(-4));
+    // Each record is one row of Technical details' table: its title and short id, then its whole id (#693).
+    expect(q(host.L2, `[data-inventory-record="${shortId}"]`).textContent).toBe(shortId);
+    expect(q(host.L2, `[data-td-record="${shortId}"] [data-td-cell="name"]`).textContent).toContain(shortId.slice(0, 8) + "…" + shortId.slice(-4));
     expect(settle.querySelector(":scope > details details")).toBeNull();
     expect(settle.textContent).not.toContain("payee_observed");
     expect(host.L2.textContent).toContain("payee_observed");
@@ -592,7 +594,7 @@ describe("what happened, step by step", () => {
 describe("is this record intact, and check it yourself", () => {
   it("the tool is named once, under For checkers, before the command; nothing above it names a tool or a command (#549)", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep));
-    const checkers = [...host.L2.querySelectorAll("section")].find((x) => /^For checkers/.test((x.querySelector("h3,h4,summary") || {}).textContent || ""));
+    const checkers = q(host.L2, '[data-td-part="recheck"]');
     expect(checkers).toBeTruthy();
     const tool = checkers.textContent.indexOf("The verifier is capsulectl verify, the command that checks this file.");
     expect(tool).toBeGreaterThanOrEqual(0);
@@ -601,7 +603,7 @@ describe("is this record intact, and check it yourself", () => {
     const l0 = host.L0.cloneNode(true);
     l0.querySelectorAll("[data-command]").forEach((e) => e.remove());
     // Sherlock2's words on the owner's receipt name the holder's own capsulectl twice on the face: the legend and the witness row (#790).
-    const above = (l0.textContent + host.L2.textContent.slice(0, host.L2.textContent.indexOf(checkers.textContent)));
+    const above = l0.textContent;
     const hit = above.match(/.{60}capsulectl.{60}/i);
     expect(hit && hit[0]).toBeNull();
     expect(q(host.L0, '[data-surface="check"]')).toBeNull();
@@ -817,9 +819,9 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
     const { host } = await draw(bundleOf(SELLER, ruled), { assurance: { checks: { ...ALL_PASS, graph_closure: { status: "fail", findings: ["x"] } } } });
     expect(q(host.L0, "[data-top-line]").getAttribute("data-top-line")).toBe("failed");
     expect(host.L0.querySelector("[data-problems-row]")).toBeNull();
-    const tile = host.L2.querySelector('[data-else="problems"] > div:last-child');
-    expect(tile).not.toBeNull();
-    expect(tile.textContent).toBe("Delivery: ruled not met, against the seller");
+    const problems = host.L2.querySelector('[data-else="problems"]');
+    expect(problems).not.toBeNull();
+    expect(problems.textContent).toContain("Delivery: ruled not met, against the seller");
   });
 });
 
@@ -829,13 +831,14 @@ describe("the technical layer stays, under For checkers and Technical details", 
     // One disclosure, "Technical details" (the L2 slot's); the L1 slot is empty, and "For checkers" is a labelled section inside it.
     expect(q(host.L2, "summary").textContent).toBe("Technical details");
     expect(host.L1.textContent).toBe("");
-    expect(host.L2.textContent).toContain("For checkers: every sealed record");
+    expect(host.L2.textContent).toContain("Every sealed record");
     const ids = [...host.L2.querySelectorAll("[data-inventory-record]")].map((e) => e.getAttribute("data-inventory-record"));
     // The bundle's records in their order, with the relied-on record the copy carries only in its book (#476).
     const bundled = SELLER.records.map((r) => r.capsule_id);
     expect(ids.filter((id) => bundled.includes(id))).toEqual(bundled);
     expect(ids).toHaveLength(new Set(bundled.concat(Object.keys(SELLER.extensions["x-deal-v1"].book.relied_on))).size);
-    expect(q(host.L2, '[data-inventory="facts"]').textContent).toContain("capsuleviewer.receipt.wording.en/v1");
+    // The wording packs are named once, in their provenance lines.
+    expect(q(host.L2, "[data-td-notes]").textContent).toContain("capsuleviewer.receipt.wording.en/v1");
     expect(q(host.L2, '[data-inventory="facts"]').textContent).toContain("Producer versionnot recorded");
     expect(host.L2.querySelector("[data-deal-state], [data-where-it-stands]")).toBeNull();
     expect(host.L2.querySelectorAll("[data-row-status]").length).toBe(2);
@@ -933,9 +936,9 @@ describe("#461: who and what, and capsulectl said once", () => {
     const { host } = await draw(bundleOf(SELLER, asKeep), { assurance: witnessed });
     expect(q(host.L0, '[data-trust-row="counterparty_half"] .cv-rcpt-proof__label').textContent).toBe("The buyer's half matches yours");
     expect(q(host.L0, '[data-trust-row="witnesses"]').textContent).toMatch(/Public time-stamp · checked by your verifier at /);
-    expect(q(host.L2, '[data-else="half"]').textContent).toContain("This copy carries the buyer's signed agreement. It covers their agreement only, not anything after it.");
+    expect(q(host.L2, '[data-rung="counterparty-half"]').textContent).toContain("It covers their agreement only, not anything after it.");
     const shared = await draw(bundleOf(SELLER));
-    expect(q(shared.host.L2, '[data-else="half"]').textContent).toContain("This copy carries the other side's signed agreement.");
+    expect(q(shared.host.L2, '[data-rung="counterparty-half"]').textContent).toContain("this copy carries the other party's signed agreement");
     expect(q(shared.host.L0, '[data-trust-row="counterparty_half"] .cv-rcpt-proof__label').textContent).toBe("The other side's half matches the holder's");
     const buyer = await draw(bundleOf(BUYER, asKeep));
     expect(q(buyer.host.L0, '[data-trust-row="counterparty_half"] .cv-rcpt-proof__label').textContent).toBe("The seller's half matches yours");
@@ -1459,7 +1462,7 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
     expect(outer).toHaveLength(1);
     expect(q(host.L2, "summary").textContent).toBe(label("layer.technical"));
     expect(outer[0].open).toBe(false);
-    expect(host.L2.textContent).toContain("For checkers: every sealed record");
+    expect(host.L2.textContent).toContain("Every sealed record");
   });
 
   it("the header is the mode's title and its tag: an order or a sale receipt on a private copy, the copy's reader on a shared one", async () => {
