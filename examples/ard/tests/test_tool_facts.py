@@ -152,6 +152,13 @@ def test_a_reopened_seller_window_lists_its_deals_from_its_own_records(tmp_path)
         "the delivery was held by your own check",
     ], lines
     assert lines[0].startswith(flow._clock(101))
+    # an offer that went with the answer is on the answer's line; one sent later is not
+    answer, offer = (wire.path(home, flow.adj.ADJUDICATOR, ruled, f"{k}-seller") for k in ("answer", "offer"))
+    wire.write_atomic(offer, b"{}")
+    os.utime(offer, ns=(answer.stat().st_mtime_ns + 10**9,) * 2)
+    assert s.earlier() == lines
+    os.utime(offer, ns=(answer.stat().st_mtime_ns,) * 2)
+    assert any(x.endswith("the other side's, and the deal's signed offer)") for x in s.earlier())
 
 
 def test_a_reopened_window_marks_where_its_own_lines_start(tmp_path, monkeypatch):

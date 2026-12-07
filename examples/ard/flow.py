@@ -346,7 +346,9 @@ class SellerAgent:
         if self._done(deal_id, "dispute"):
             out.append(("dispute", dispute_line(deal_id)))
         if self._done(deal_id, "adjanswer") and wire.path(self.home, adj.ADJUDICATOR, deal_id, "answer-seller").is_file():
-            out.append(("adjanswer", adj.books_sent_line(deal_id)))
+            sent_f, offer_f = (wire.path(self.home, adj.ADJUDICATOR, deal_id, f"{k}-seller") for k in ("answer", "offer"))
+            offer = offer_f.is_file() and offer_f.stat().st_mtime_ns <= sent_f.stat().st_mtime_ns  # sent with it
+            out.append(("adjanswer", adj.books_sent_line(deal_id, offer)))
         return out
 
     def buyer_of(self, deal_id: str) -> str:
@@ -693,6 +695,7 @@ class Case:
     signed: set[str] = field(default_factory=set)            # sides with at least one of their records read
     observed: dict[str, str] = field(default_factory=dict)   # record id -> a delivery record's own words
     decision: dict | None = None                             # what deal ruling check said (adjudicator.decision)
+    offered: set[str] = field(default_factory=set)           # sides that sent the deal's signed offer
 
 
 def _records(book: dict) -> list[tuple[str, str, dict]]:
@@ -747,6 +750,8 @@ def case_view(case: dict, names: dict[str, str]) -> Case:
     seen: set[str] = set()
     for side, a in case["answers"].items():
         c.answered[side] = a["at"]
+        if a.get("offer"):
+            c.offered.add(side)
         book = json.loads(Path(a["file"]).read_text())["bundle"].get("extensions", {}).get("x-deal-v1", {}).get("book", {})
         other = "seller" if side == "buyer" else "buyer"
         for whose, rid, rec in _records(book):
@@ -789,8 +794,9 @@ def case_lines(c: Case, names: dict[str, str]) -> list[str]:
     for side in ("buyer", "seller"):
         other = names["seller" if side == "buyer" else "buyer"]
         if side in c.answered:
-            out.append(f"  {names[side]} answered at {screens.local_time(c.answered[side])}: own book and the copy held of "
-                       f"{other}'s")
+            sent = (f"own book, the copy held of {other}'s, and the deal's signed offer" if side in c.offered else
+                    f"own book and the copy held of {other}'s")
+            out.append(f"  {names[side]} answered at {screens.local_time(c.answered[side])}: {sent}")
         elif side in c.signed:  # read from the copy the other side holds (u211 item 2)
             out.append(f"  {names[side]}: no answer yet (its own copy of its book not received; its records here come "
                        f"from the copy {other} holds)")
@@ -829,6 +835,9 @@ def ruling_lines(c: Case, names: dict[str, str]) -> list[str]:
                     f"ruling {c.ruling['ruling'][:8]}…"]
         found = "not met" if c.ruling["value"] == "not_met" else "met"
         return [f"ruling recorded: {found}, against {who} (ruling {c.ruling['ruling'][:8]}…)"]
+    if d.get("no_offer") or d.get("retry") and "--offer " in d.get("needs_person", ""):
+        return ["Not ruled yet: the adjudicator does not rule without the deal's signed offer, and has none from "
+                "either side that it can use. It waits for one."]
     if d.get("needs_person") and not d.get("retry"):
         return [f"This case needs a person: {d['needs_person']}. Nothing is ruled: no person rules cases in this demo."]
     return [f"Not ruled yet: the adjudicator rules once both sides have answered, or {adj.RULE_AFTER_S // 60} minutes "

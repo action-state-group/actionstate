@@ -1199,6 +1199,20 @@ def test_a_stamp_wait_counts_only_a_checkpoint_it_cut(monkeypatch):
     assert pt.StampWait().add({"state": "ticked", "checkpoint": 3})
 
 
+def _adj_request(tmp_path):
+    import json
+    f = tmp_path / "req.json"
+    f.write_text(json.dumps({"subject": {"correlation": "deal-0123456789abcdef"}}))
+    return f
+
+
+def _keep_copy(tmp_path):
+    import json
+    f = tmp_path / "keep-copy.json"
+    f.write_text(json.dumps({"extensions": {"x-deal-v1": {"book": {"offer": {"record": {}}}}}}))
+    return f
+
+
 def test_an_answer_waits_for_a_taken_stamp_then_goes_without_one(tmp_path, monkeypatch):
     """An answer waits for a stamp the witness took, so the records it carries are timed (main's ard-demo after #315:
     the silent-seller e2e read untimed records); past ANSWER_WAIT_S it goes without one, so a failing witness never
@@ -1220,7 +1234,13 @@ def test_an_answer_waits_for_a_taken_stamp_then_goes_without_one(tmp_path, monke
         def run(self, *args):
             assert args[0] == "respond"
             return {"outcome": "artifact"}
-    monkeypatch.setattr(adj.wire, "pending", lambda home, me, kind: [("deal-0123456789abcdef", tmp_path / "req.json")])
+
+        def bundle(self, deal_id, share, wait=0):
+            return _keep_copy(tmp_path)
+
+        def write(self, name, content):
+            return str(tmp_path / name)
+    monkeypatch.setattr(adj.wire, "pending", lambda home, me, kind: [("deal-0123456789abcdef", _adj_request(tmp_path))])
     monkeypatch.setattr(adj, "named_key", lambda home: "k")
     monkeypatch.setattr(adj.wire, "send", lambda home, to, deal_id, kind, f: sent.append(kind))
     clock = [1000.0]
@@ -1230,7 +1250,7 @@ def test_an_answer_waits_for_a_taken_stamp_then_goes_without_one(tmp_path, monke
     clock[0] += adj.ANSWER_WAIT_S + 1  # past it: answered without a stamp, never left unanswered
     said = []
     assert adj.answer_requests(tmp_path, P(), "maya", "buyer", said.append) == ["deal-0123456789abcdef"]
-    assert sent == ["answer-buyer"] and any("answered without one" in x for x in said)
+    assert sent == ["offer-buyer", "answer-buyer"] and any("answered without one" in x for x in said)
 
 
 def test_an_answer_goes_at_once_when_its_stamp_is_taken_and_once_only(tmp_path, monkeypatch):
@@ -1254,7 +1274,13 @@ def test_an_answer_goes_at_once_when_its_stamp_is_taken_and_once_only(tmp_path, 
 
         def run(self, *args):
             return {"outcome": "artifact"}
-    pending = [("deal-0123456789abcdef", tmp_path / "req.json")]
+
+        def bundle(self, deal_id, share, wait=0):
+            return _keep_copy(tmp_path)
+
+        def write(self, name, content):
+            return str(tmp_path / name)
+    pending = [("deal-0123456789abcdef", _adj_request(tmp_path))]
     monkeypatch.setattr(adj.wire, "pending", lambda home, me, kind: pending)
     monkeypatch.setattr(adj, "named_key", lambda home: "k")
     monkeypatch.setattr(adj.wire, "send", lambda home, to, deal_id, kind, f: sent.append(kind))
@@ -1268,7 +1294,7 @@ def test_an_answer_goes_at_once_when_its_stamp_is_taken_and_once_only(tmp_path, 
     assert adj.answer_requests(tmp_path, P(), "maya", "buyer", said.append) == ["deal-0123456789abcdef"]
     assert (tmp_path / "handled" / "deal-0123456789abcdef.adjrequest-seen").read_text() == first  # kept from round 1
     assert adj.answer_requests(tmp_path, P(), "maya", "buyer", said.append) == []  # answered once only
-    assert sent == ["answer-buyer"] and not any("without one" in x for x in said)
+    assert sent == ["offer-buyer", "answer-buyer"] and not any("without one" in x for x in said)
 
 
 @pytest.mark.parametrize("counts,refused", [({"alder": 15, "kestrel": 10}, False), ({"alder": 16, "kestrel": 10}, True),

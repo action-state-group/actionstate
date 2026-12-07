@@ -7,6 +7,8 @@ agreement names), run by the operator, which rules with capsulectl's own verbs (
 2. It asks each party for its books: a ``deal_adjudicator_copy/1`` evidence request over the deal's correlation. Each
    party's agent answers on its own with ``deal respond``: its whole deal book and the copy it holds of the other side's
    (u207, u211: full disclosure; four books).
+   With its answer each party sends the deal's signed offer, from its own copy: it says which side owes each row, and
+   a capsulectl whose ``deal ruling`` takes ``--offer`` reads it there (evidencebook#1386).
 3. No person decides (Ethan, 2026-11-26, evidencebook-skills#416: nobody sits at a screen to click Rule). Once both
    sides answered, or :data:`RULE_AFTER_S` after asking with the answer that came, ``deal ruling check`` reports whether
    the books decide the row (evidencebook ``xdealv1.DecideCase``: only the owing side's own latest signed statement
@@ -47,8 +49,9 @@ RULES_TEXT = f"""Adjudicator: rules
 The operator runs this adjudicator and every party here, so it is not independent of the parties.
 
 1. It rules on one row of an x-deal-v1 deal whose agreement names it, when a party disputes that row.
-2. It asks each party for its books: its own deal book and the copy it holds of the other side's. It rules against a
-   side only on records that side signed itself, and not against a side none of whose records it read.
+2. It asks each party for its books: its own deal book and the copy it holds of the other side's. With them, each
+   party sends the deal's signed offer, which says which side owes each row. It rules against a side only on records
+   that side signed itself, and not against a side none of whose records it read.
 3. Its ruling says whether the row was met. It is final for the row; either side may challenge it within
    {CHALLENGE_DAYS} days, and a challenge is recorded beside the ruling and never replaces it.
 4. It orders no payment and moves no money.
@@ -62,6 +65,27 @@ DERIVATION = "deal_adjudicator_copy/1"
 
 class AdjudicatorError(RuntimeError):
     pass
+
+
+_TAKES_OFFER: dict[str, bool] = {}
+
+
+def takes_offer(binary: str) -> bool:
+    """Whether this ``capsulectl-deal`` takes ``deal ruling [check] --offer`` (evidencebook#1386; not in the v0.1.5
+    release, which refuses the flag). Asked once per binary; a binary that cannot be asked is assumed to take it, and is
+    asked again."""
+    if not binary:
+        return False
+    if binary not in _TAKES_OFFER:
+        try:
+            out = subprocess.run([binary, "ruling", "check", "--help"], capture_output=True, text=True,
+                                 stdin=subprocess.DEVNULL, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            return True
+        if out.returncode != 0:
+            return True
+        _TAKES_OFFER[binary] = "--offer " in out.stdout + out.stderr
+    return _TAKES_OFFER[binary]
 
 
 def rules_digest() -> str:
@@ -192,6 +216,12 @@ def _rules_digests(files: list[Path]) -> set[str]:
     return found
 
 
+def _older_rules(answers: dict[str, str]) -> bool:
+    """The agreements in these answers name adjudicator rules other than the ones published now."""
+    named = _rules_digests([Path(f) for f in answers.values()])
+    return bool(named) and named != {rules_digest()}
+
+
 @dataclass(frozen=True)
 class Adjudicator:
     """The adjudicator's profile under the demo home (``<home>/adjudicator``)."""
@@ -235,6 +265,26 @@ class Adjudicator:
 
     # -- the cases ---------------------------------------------------------------------------------
 
+    def _takes_offer(self) -> bool:
+        return takes_offer(getattr(getattr(self.party, "ctl", None), "binary", ""))
+
+    def offers(self, deal_id: str) -> list[Path]:
+        """The signed offers the parties sent for this deal."""
+        files = (wire.path(self.home, ADJUDICATOR, deal_id, f"offer-{side}") for side in ("buyer", "seller"))
+        return [f for f in files if f.is_file()]
+
+    def _run_with_offer(self, deal_id: str, args: list[str]) -> dict:
+        """``deal ruling`` or ``deal ruling check`` with ``--offer``, where this capsulectl takes it. capsulectl checks the
+        offer against the case; one it refuses never stalls a case the other party's offer serves."""
+        offers = self.offers(deal_id) if self._takes_offer() else []
+        for i, offer in enumerate(offers):
+            try:
+                return self.party.run(*args, "--offer", str(offer))
+            except pt.Refused as exc:
+                if "--offer" not in str(exc) or i == len(offers) - 1:
+                    raise
+        return self.party.run(*args)
+
     def ask(self) -> list[str]:
         """For each dispute sent here that it has not asked about yet: ask the deal's buyer and seller for their books
         (one request each, through the stage). Returns the deals asked about now."""
@@ -260,7 +310,8 @@ class Adjudicator:
             for side in ("buyer", "seller"):
                 a = wire.path(self.home, ADJUDICATOR, deal_id, f"answer-{side}")
                 if a.is_file():
-                    answers[side] = {"file": a, "at": _mtime(a)}
+                    offer = wire.path(self.home, ADJUDICATOR, deal_id, f"offer-{side}")
+                    answers[side] = {"file": a, "at": _mtime(a), "offer": offer.is_file()}
             ruling = wire.path(self.home, ADJUDICATOR, deal_id, "ruling")
             out.append({"deal_id": deal_id, "dispute": f, "parties": parties, "answers": answers,
                         "asked_at": json.loads(asked_f.read_text())["at"] if asked_f.is_file() else "",
@@ -286,7 +337,7 @@ class Adjudicator:
         for side in ("buyer", "seller"):
             if side in answers:
                 args += ["--answer", answers[side]]
-        return self.party.run(*args)
+        return self._run_with_offer(case["deal_id"], args)
 
     def rule(self, case: dict, row: str, value: str, against: str, decided_by: str = "",
              answers: dict[str, str] | None = None) -> dict:
@@ -306,7 +357,7 @@ class Adjudicator:
             args += ["--decided-by", decided_by]
         out = p.tmp("ruling.json")
         try:
-            done = p.run(*args, "--out", out)
+            done = self._run_with_offer(case["deal_id"], [*args, "--out", out])
         except pt.Refused as exc:
             raise AdjudicatorError(str(exc)) from None
         record = {"ruling": done.get("ruling", ""), "sealed": done.get("sealed"), "row": row, "value": value,
@@ -340,6 +391,11 @@ class Adjudicator:
                     d, answers = before, before["answers"]
                 elif needs_person(before, answers):
                     continue  # the check did not decide on these answers: wait for another
+                elif self._takes_offer() and not self.offers(case["deal_id"]) and not _older_rules(answers):
+                    # the check cannot run without it: the case says so until one arrives (flow.ruling_lines)
+                    wire.send_json(self.home, ADJUDICATOR, case["deal_id"], "decision",
+                                   {"no_offer": True, "answers": answers})
+                    continue
                 else:
                     d = self._decide(case, answers)
                     wire.send_json(self.home, ADJUDICATOR, case["deal_id"], "decision", {**d, "answers": answers})
@@ -362,8 +418,7 @@ class Adjudicator:
     def _decide(self, case: dict, answers: dict[str, str]) -> dict:
         """``deal ruling check``, unless the deal's agreement names rules other than the ones published now (a home
         made before the rules changed): no ruling without a person is made under rules the agreement does not name."""
-        named = _rules_digests([Path(f) for f in answers.values()])
-        if named and named != {rules_digest()}:
+        if _older_rules(answers):
             return {"needs_person": "the deal's agreement names older adjudicator rules than the ones published now; "
                                     "reset this home and seed it again"}
         try:
@@ -492,6 +547,8 @@ def answer_requests(home: Path, p: pt.Party, me: str, side: str, say) -> list[st
     for deal_id, f in wire.pending(home, me, "adjrequest"):
         mark = p.dir / "handled" / f"{deal_id}.adjanswer"
         if mark.exists():
+            if _asks_about(f, deal_id):
+                _send_offer_late(home, p, deal_id, side, say)
             continue
         out = p.tmp("answer.json")
         # An answer rests on a checkpoint, as a report does, and the records it carries are timed only by a stamp the
@@ -509,6 +566,8 @@ def answer_requests(home: Path, p: pt.Party, me: str, side: str, say) -> list[st
                 continue  # stamped again on the next round
             say(f"the adjudicator's request for deal {deal_id[5:13]}: {pt.WITNESS_NAME} took no stamp in "
                 f"{ANSWER_WAIT_S} s; answered without one (your records read untimed)")
+        # read before ``deal respond`` adds its records, while the checkpoint just taken still covers the book
+        offer = _signed_offer(p, deal_id) if _asks_about(f, deal_id) else None
         try:
             got = p.run("respond", "--request", str(f), "--requester", named_key(home), "--output", out)
         except pt.Refused as exc:
@@ -522,18 +581,54 @@ def answer_requests(home: Path, p: pt.Party, me: str, side: str, say) -> list[st
             mark.parent.mkdir(exist_ok=True)
             mark.touch()  # a refusal is final for that request: it is not tried again every round
             continue
+        if offer:  # before the answer, so the adjudicator never has an answer still waiting for its offer
+            wire.send(home, ADJUDICATOR, deal_id, f"offer-{side}", offer)
         wire.send(home, ADJUDICATOR, deal_id, f"answer-{side}", out)
         mark.parent.mkdir(exist_ok=True)
         mark.touch()
         done.append(deal_id)
-        say(books_sent_line(deal_id))
+        say(books_sent_line(deal_id, bool(offer)))
     return done
 
 
-def books_sent_line(deal_id: str) -> str:
+def _asks_about(request: Path, deal_id: str) -> bool:
+    """Whether a request is about the deal its file is named for, the one ``deal respond`` checks the requester for: only
+    then does that deal's offer go with the answer."""
+    try:
+        return json.loads(request.read_text())["subject"]["correlation"] == deal_id
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def _signed_offer(p: pt.Party, deal_id: str, wait: float = 0) -> str | None:
+    """The deal's signed offer pair, as this party's own copy holds it (``deal report --bundle``, ``book.offer``), written
+    to a file; None when the copy cannot be made or holds none (logged; tried again by :func:`_send_offer_late`)."""
+    try:
+        copy = json.loads(p.bundle(deal_id, "keep", wait=wait).read_text())
+        offer = copy["extensions"]["x-deal-v1"]["book"]["offer"]
+    except (pt.Refused, OSError, ValueError, KeyError, TypeError) as exc:
+        p.log(f"deal {deal_id}: no signed offer to send the adjudicator yet: {exc!r}")
+        return None
+    return p.write("offer.json", offer)
+
+
+def _send_offer_late(home: Path, p: pt.Party, deal_id: str, side: str, say) -> None:
+    """For a request answered without the offer (before the offer was sent at all, or when the copy could not be made):
+    send it once. A request that was refused has no answer at the adjudicator and gets nothing."""
+    if (not wire.path(home, ADJUDICATOR, deal_id, f"answer-{side}").is_file()
+            or wire.path(home, ADJUDICATOR, deal_id, f"offer-{side}").is_file()):
+        return
+    offer = _signed_offer(p, deal_id, wait=12)
+    if offer:
+        wire.send(home, ADJUDICATOR, deal_id, f"offer-{side}", offer)
+        say(f"the signed offer of deal {deal_id[5:13]} sent to the adjudicator")
+
+
+def books_sent_line(deal_id: str, offer: bool = True) -> str:
     """A party's books going to the adjudicator, as its activity says it (an event, evidencebook-skills#336)."""
-    return (f"the adjudicator asked for your books of deal {deal_id[5:13]}: sent in full (your own book and the "
-            "copy you hold of the other side's)")
+    what = ("your own book, the copy you hold of the other side's, and the deal's signed offer" if offer else
+            "your own book and the copy you hold of the other side's")
+    return f"the adjudicator asked for your books of deal {deal_id[5:13]}: sent in full ({what})"
 
 
 def send_book(home: Path, p: pt.Party, deal_id: str, side: str, say) -> Path:
