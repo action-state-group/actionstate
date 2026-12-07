@@ -39,6 +39,10 @@ jobs:
           cache: npm
           cache-dependency-path: ts/package-lock.json
       - run: npm ci
+      # main's committed go/pageruntime runtime lags ts/ until its refresh
+      # merges (#623), so the tests that read it get one built from this
+      # checkout, as in ci.yml (#1056).
+      - run: ../scripts/pageruntime.sh --stage
       # The CSP and offline-page browser tests skip without a Chrome; the
       # hosted runner ships one, so its absence is a failure here.
       - run: test -x /usr/bin/google-chrome
