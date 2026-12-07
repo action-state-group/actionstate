@@ -84,7 +84,7 @@ describe("the guestRun option", () => {
       expect(top).not.toContain("raise a problem");
       if (name.endsWith("paid-short"))
         expect(part(guest!, "[data-top-line]")).toBe(
-          "The seller said delivery was not met.",
+          "The seller said delivery was not met (150 of 200 delivered).",
         );
       expect(sentence(guest!)).toBe(
         "You cannot dispute a deal in the guest run.",

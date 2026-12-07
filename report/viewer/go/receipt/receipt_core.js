@@ -5342,6 +5342,14 @@
     if (untilNode !== null) values.until = untilNode;
     // Without a window end in the sealed terms the sentence stops before it (".nodate"), never an empty "until".
     var form = this.guestRun && own(WORDS, key + ".nodispute") ? ".nodispute" : untilNode === null && own(WORDS, key + ".nodate") ? ".nodate" : "";
+    // A guest run's buyer reads the count the chat gave (#1111), only on their own copy, never one made to send.
+    if (this.guestRun && verdict.line === "other_not_met" && model.role === "buyer" && this.mode(model) === "keep" && !drawShared) {
+      var theirs = this.theirNotMet(model, verdict.term);
+      if (theirs !== null && theirs.count !== null) {
+        form = ".nodate.count";
+        values.count = theirs.count;
+      }
+    }
     var text = this.say(model, key + form, values);
     var tone = verdict.mood === "done" ? "done" : verdict.mood === "not_as_agreed" ? "against" : "plain";
     var headlineAttrs = { class: "cv-rcpt-headline cv-rcpt-headline--" + tone, "data-top-line": verdict.line, "data-headline": "" };
@@ -5368,30 +5376,35 @@
     return d.el("div", { class: "cv-rcpt-top", "data-surface": "top" }, parts);
   };
 
+  // The seller's own statement that a term was not met: exactly one shown record, else the page cannot say which one speaks
+  // (null). `count` is its count node ("150 of 200"), only from a partial delivery of the delivery term
+  // ("partial:<what>_<n>_of_<m>" in the record's `observed` field), else null: any other observation says only "not met".
+  P.theirNotMet = function (model, term) {
+    var theirs = model.sealed_steps.filter(function (s) {
+      return s.shown && vof(s.book) === "other" && (vof(s.statements) || []).some(function (st) { return st.row === term && st.value === "not_met"; });
+    });
+    if (theirs.length !== 1) return null;
+    var observed = theirs[0].observed !== null ? vof(theirs[0].observed) : null;
+    var counted = term === "delivered" && observed !== null && /^partial:.*_(\d+)_of_(\d+)$/.test(observed);
+    return { count: counted ? this.val(observed, theirs[0].observed.src, "observed") : null };
+  };
+
   // Under a "not met" ruling on a buyer's own copy: what the seller's own record said, and that the ruling records it and moves no
-  // money (Sherlock2, #682). The count is read from the record's `observed` field ("partial:badges_150_of_200"); a record with no
-  // count says the term was not met, and with no such statement of the seller's nothing is said. A ruling that orders a remedy
-  // draws no line: "it doesn't move money" would not be true.
+  // money (Sherlock2, #682). A record with no count says the term was not met, and with no such statement of the seller's nothing
+  // is said. A ruling that orders a remedy draws no line: "it doesn't move money" would not be true.
   P.ruledLine = function (model, verdict) {
     if (!(this.mode(model) === "keep" && model.role === "buyer")) return null;
     var row = rowOf(model, verdict.term);
     if (row === null || (row.remedy !== null && row.remedy !== "none")) return null;
-    // The seller's own statement that this term was not met: exactly one, else the page cannot say which one the ruling rests on.
-    var theirs = model.sealed_steps.filter(function (s) {
-      return s.shown && vof(s.book) === "other" && (vof(s.statements) || []).some(function (st) { return st.row === verdict.term && st.value === "not_met"; });
-    });
-    if (theirs.length !== 1) return null;
-    theirs = theirs[0];
-    // A count only from a partial delivery of the delivery term ("partial:<what>_<n>_of_<m>"): any other observation says only "not met".
-    var observed = theirs.observed !== null ? vof(theirs.observed) : null;
-    var counted = verdict.term === "delivered" && observed !== null ? /^partial:.*_(\d+)_of_(\d+)$/.exec(observed) : null;
+    var theirs = this.theirNotMet(model, verdict.term);
+    if (theirs === null) return null;
     var named = model.seller !== null;
     var values = {};
     if (named) values.name = this.val(model.seller.name.value, model.seller.name.src, "text");
-    var key = "deal.top.ruled.line" + (counted !== null ? ".count" : "") + (named ? ".named" : "");
-    if (counted !== null) values.count = this.val(observed, theirs.observed.src, "observed");
+    var key = "deal.top.ruled.line" + (theirs.count !== null ? ".count" : "") + (named ? ".named" : "");
+    if (theirs.count !== null) values.count = theirs.count;
     else values.term = this.termWord(verdict.term, at(row.src, "/id"));
-    return this.p(w(key, values), { class: "cv-rcpt-mood", "data-ruled-line": counted !== null ? "count" : "not_met" });
+    return this.p(w(key, values), { class: "cv-rcpt-mood", "data-ruled-line": theirs.count !== null ? "count" : "not_met" });
   };
 
   // The status card: "Settled" under the Done seal, else the ruling when a term is ruled, else the terms' one shared status, else the start state.

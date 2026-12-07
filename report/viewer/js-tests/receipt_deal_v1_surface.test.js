@@ -1864,3 +1864,55 @@ describe("#507: the payment sentence in the closing", () => {
     expect(host.L2.querySelector("[data-legs], [data-legs-why]")).toBeNull();
   });
 });
+
+// #1111: a guest run's top not-met line carries the count the seller's own delivery record states, on the buyer's own copy.
+describe("the guest run's not-met line and the delivery count", () => {
+  const SHORT = JSON.parse(readFileSync(join(ROOT, "tests", "testdata", "ard-run", "kestrel-paid-short.bundle.json"), "utf8"));
+  const COUNTED = "The seller said delivery was not met (150 of 200 delivered).";
+  const PLAIN = "The seller said delivery was not met.";
+
+  async function page({ edit = () => {}, guestRun = true, trust, carrier = null } = {}) {
+    const lib = loadScript("deal");
+    const module = lib.api.createModule("deal", envOf());
+    const bundle = structuredClone(SHORT);
+    const model = await module.buildModel({ bundle, records: bundle.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } });
+    edit(model);
+    const doc = lib.document;
+    const outer = doc.createElement("div");
+    if (carrier !== null) outer.setAttribute("data-receipt-carrier", carrier);
+    const host = { L0: doc.createElement("div"), L1: doc.createElement("div"), L2: doc.createElement("div"), depth: "L0", guestRun, trust };
+    outer.append(host.L0);
+    module.render(model, host, {});
+    const headline = q(host.L0, "[data-top-line]");
+    expect(headline.getAttribute("data-top-line")).toBe("other_not_met");
+    expect(q(host.L0, "[data-no-dispute]") !== null).toBe(guestRun);
+    return headline.textContent;
+  }
+  const theirs = (model) => model.sealed_steps.find((s) => s.observed !== null && s.book.value === "other");
+
+  it("says the count on the short-delivery sample", async () => {
+    expect(await page()).toBe(COUNTED);
+  });
+
+  it("keeps today's sentence with no readable count", async () => {
+    for (const value of ["partial", "missing:badges_50_of_200"]) {
+      expect(await page({ edit: (m) => { theirs(m).observed.value = value; } })).toBe(PLAIN);
+    }
+    expect(await page({ edit: (m) => { theirs(m).observed = null; } })).toBe(PLAIN);
+  });
+
+  it("keeps today's sentence when two records of the seller's say not met, though only one states a count", async () => {
+    const edit = (m) => { m.sealed_steps.push({ ...theirs(m), record: "ab".repeat(32), observed: null }); };
+    expect(await page({ edit })).toBe(PLAIN);
+  });
+
+  it("keeps today's sentence on a copy that is not the buyer's own", async () => {
+    expect(await page({ trust: { copy: "shared" } })).toBe(PLAIN);
+    expect(await page({ carrier: "report" })).toBe("The other side said delivery was not met.");
+    expect(await page({ edit: (m) => { m.role = "seller"; } })).toBe("The buyer said delivery was not met.");
+  });
+
+  it("with guestRun false keeps the dated dispute sentence", async () => {
+    expect(await page({ guestRun: false })).toMatch(/^The seller said delivery was not met\. You can raise a problem until .+\.$/u);
+  });
+});
