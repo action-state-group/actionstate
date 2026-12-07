@@ -18,6 +18,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { gunzipSync } from "node:zlib";
 import { build } from "esbuild";
 import { chromium, type Browser, type Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -52,6 +53,8 @@ describe.skipIf(executablePath === undefined)(
     let runtime: string;
     let bundle: unknown;
     let options: Obj;
+    let monthBundle: unknown;
+    let monthOptions: Obj;
     let euBundle: unknown;
     let euOptions: Obj;
     let euWeekBundle: unknown;
@@ -82,6 +85,20 @@ describe.skipIf(executablePath === undefined)(
         ) as unknown;
       bundle = testdata("airline-case-set-week.bundle.json");
       options = testdata("airline-case-set-week.options.json") as Obj;
+      // The quickstart's airline month (RUNBOOK step 8, mock judge), gzipped for its size.
+      monthBundle = JSON.parse(
+        gunzipSync(
+          readFileSync(
+            resolve(
+              process.cwd(),
+              "test",
+              "testdata",
+              "airline-case-set-month.bundle.json.gz",
+            ),
+          ),
+        ).toString("utf8"),
+      ) as unknown;
+      monthOptions = testdata("airline-case-set-month.options.json") as Obj;
       euBundle = testdata("eu-case-set-week-days.bundle.json");
       euOptions = testdata("eu-case-set-week-days.options.json") as Obj;
       euWeekBundle = testdata("eu-case-set-week.bundle.json");
@@ -234,6 +251,104 @@ describe.skipIf(executablePath === undefined)(
           await close();
         }
       }, 120_000);
+
+    // capsule-viewer#1102: the report's own list and heading styles reached
+    // into the Technical details section; on the airline pages its hashes
+    // widened a phone's page from 393 to 565 px.
+    for (const report of ["airline week", "airline month", "EU week"])
+      for (const width of [393, 1280])
+        it(`${report} at ${width} px: the open Technical details keeps its own headings and list, and every hash stays in its box (#1102)`, async () => {
+          const { page, close } =
+            report === "airline month"
+              ? await open(true, width, false, monthBundle, monthOptions)
+              : await open(true, width, report === "EU week");
+          try {
+            const seen = await page.evaluate(() => {
+              const section = document.querySelector(
+                "[data-technical-details]",
+              )!;
+              for (let a = section.parentElement; a; a = a.parentElement)
+                if (a instanceof HTMLDetailsElement) a.open = true;
+              const list = section.querySelector<HTMLElement>(".td-foot")!;
+              const box = list.getBoundingClientRect();
+              let hashes = 0;
+              const outside: string[] = [];
+              for (const cell of list.querySelectorAll<HTMLElement>("dd")) {
+                const text = cell.textContent ?? "";
+                if (!/[0-9a-f]{32}/u.test(text)) continue;
+                hashes++;
+                const range = document.createRange();
+                range.selectNodeContents(cell);
+                const right = Math.min(
+                  box.right,
+                  cell.getBoundingClientRect().right,
+                );
+                for (const line of range.getClientRects())
+                  if (line.right > right + 0.5) outside.push(text);
+              }
+              const term = getComputedStyle(list.querySelector("dt")!);
+              return {
+                scrollWidth: document.documentElement.scrollWidth,
+                headings: [...section.querySelectorAll("h3")].map((h) => {
+                  const s = getComputedStyle(h);
+                  return [
+                    s.fontFamily.split(",")[0],
+                    s.fontSize,
+                    s.color,
+                    s.letterSpacing,
+                  ].join(" ");
+                }),
+                // the section's own two lists sit flush under their headings
+                indents: [
+                  ...section.querySelectorAll(
+                    ".td-rungs, .td-recs [data-records=coverage]",
+                  ),
+                ].map((own) => getComputedStyle(own).paddingLeft),
+                columns: getComputedStyle(list)
+                  .gridTemplateColumns.split(" ")
+                  .map(parseFloat),
+                termColor: term.color,
+                hashes,
+                outside,
+              };
+            });
+            expect(seen.scrollWidth).toBe(width);
+            // an opened record's own lists keep the report's columns, so a
+            // phone does not squeeze a field's value to one character a line
+            if (report !== "EU week") {
+              await page
+                .locator("[data-technical-details] .td-recs summary")
+                .first()
+                .click();
+              const fields = await page
+                .locator("[data-record-page] .l3-fields")
+                .first()
+                .evaluate((list) =>
+                  getComputedStyle(list)
+                    .gridTemplateColumns.split(" ")
+                    .map(parseFloat),
+                );
+              expect(fields).toHaveLength(width === 393 ? 1 : 2);
+              if (width === 1280) expect(fields[0]).toBe(150);
+              expect(
+                await page.evaluate(() => document.documentElement.scrollWidth),
+              ).toBe(width);
+            }
+            expect(seen.hashes).toBeGreaterThan(0);
+            expect(seen.outside).toEqual([]);
+            expect(seen.headings.length).toBeGreaterThan(0);
+            expect(new Set(seen.headings)).toEqual(
+              new Set(["system-ui 12px rgb(110, 110, 115) 0.72px"]),
+            );
+            expect(seen.indents).toEqual(["0px", "0px"]);
+            expect(seen.termColor).toBe("rgb(142, 142, 147)");
+            // one column on a phone; wider, a first column sized to its labels
+            expect(seen.columns).toHaveLength(width === 393 ? 1 : 2);
+            if (width === 1280) expect(seen.columns[0]).not.toBe(150);
+          } finally {
+            await close();
+          }
+        }, 120_000);
 
     it("without the notice: no band label and none of the redesign's look", async () => {
       const { page, close } = await open(false, 1280);

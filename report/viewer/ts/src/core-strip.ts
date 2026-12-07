@@ -708,7 +708,7 @@ ${B}{background: var(--rpt-page); font-family: var(--rpt-font); color: var(--rpt
 ${S}{font-family: var(--rpt-font); font-size: var(--rpt-fs-base); line-height: var(--rpt-lh); padding-bottom: 48px;}
 ${S}:has(~ .aac-banner[data-case-set]){padding-bottom: 0;}
 ${S} ~ .aac-banner[data-case-set]{margin-bottom: 48px;}
-${S} :is(h1, h2, h3, h4){font-family: var(--rpt-font-head); letter-spacing: -0.01em;}
+${S} :is(h1, h2, h3, h4):not(:where([data-technical-details] .td-h)){font-family: var(--rpt-font-head); letter-spacing: -0.01em;}
 ${S} a{color: var(--rpt-link); text-decoration-color: var(--rpt-link-line); text-underline-offset: 2px;}
 ${S} a:hover{text-decoration-color: currentColor;}
 ${B} > .aac-banner[data-case-set]{box-sizing: border-box; max-width: calc(1080px - 56px); margin: var(--rpt-gap) auto var(--rpt-gap); padding: 16px 20px; border: 1px solid var(--rpt-line); border-left: 4px solid var(--rpt-ok); border-radius: var(--rpt-radius-card); background: var(--rpt-surface); box-shadow: var(--rpt-shadow); color: var(--rpt-ink-2); font: var(--rpt-fs-sm)/1.6 var(--rpt-font);}
@@ -757,7 +757,7 @@ ${S} > header[data-presentation="header"]{position: static; margin: 0 0 0; paddi
 ${S} > header[data-presentation="header"] .cv-band-label{display: block; margin: 0 0 6px; font-family: var(--rpt-font); font-size: var(--rpt-fs-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--rpt-band-ink);}
 ${S} > header[data-presentation="header"] strong{font-family: var(--rpt-font-head); font-size: var(--rpt-fs-title); line-height: 1.2; font-weight: 700; color: var(--rpt-band-title);}
 ${S} > [data-region="L0"]{padding: var(--rpt-gap) 0 22px; background: var(--rpt-cream); box-shadow: 0 0 0 100vmax var(--rpt-cream); clip-path: inset(0 -100vmax); margin-bottom: var(--rpt-gap);}
-${S} :is(h1, h2, h3){font-family: var(--rpt-font-head);}
+${S} :is(h1, h2, h3):not(:where([data-technical-details] .td-h)){font-family: var(--rpt-font-head);}
 ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
 @media (max-width: 640px){${S} > header[data-presentation="header"]{padding: 26px 0 22px;}
 ${S} .cv-strip .agg-bucket{display: block;}

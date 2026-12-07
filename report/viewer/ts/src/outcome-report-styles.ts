@@ -134,11 +134,11 @@ export const OUTCOME_REPORT_CSS =
 .oi.oi-vp .sec{margin-bottom:0}
 .oi.oi-vp h4{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);margin:22px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
 .oi.oi-vp h2 + dl{margin-top:14px}
-.oi.oi-vp dl{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;margin:0;font-size:13px}
-.oi.oi-vp dt{color:var(--slate)}
-.oi.oi-vp dd{margin:0;font-family:ui-monospace,Menlo,monospace;word-break:break-all;color:var(--navy)}
+.oi.oi-vp dl:not(:where([data-technical-details] .td-foot)){display:grid;grid-template-columns:150px 1fr;gap:6px 14px;margin:0;font-size:13px}
+.oi.oi-vp dt:not(:where([data-technical-details] .td-foot *)){color:var(--slate)}
+.oi.oi-vp dd:not(:where([data-technical-details] .td-foot *)){margin:0;font-family:ui-monospace,Menlo,monospace;word-break:break-all;color:var(--navy)}
 .oi.oi-vp p{font-size:14px;margin:6px 0}
-.oi.oi-vp ul,.oi.oi-vp ol{margin:6px 0;padding-left:22px;font-size:14px}
+.oi.oi-vp ul:not(:where([data-technical-details] :is(.td-rungs, [data-records]))),.oi.oi-vp ol:not(:where([data-technical-details] :is(.td-rungs, [data-records]))){margin:6px 0;padding-left:22px;font-size:14px}
 .oi.oi-vp li{padding:2px 0}
 .oi.oi-vp ol li strong{color:var(--navy)}
 .oi.oi-vp [data-check-status="pass"] span,.oi.oi-vp [data-check-status="passed"] span{color:var(--ok)}
@@ -220,7 +220,7 @@ export const OUTCOME_REPORT_CSS =
   .oi .day{min-height:64px;padding:6px 4px;min-width:0}
   .oi .day .dn{font-size:11px}
   .oi .day .v{font-size:14px}
-  .oi .tech,.oi.oi-vp dl,.oi dl.chk{grid-template-columns:1fr}
+  .oi .tech,.oi.oi-vp dl:not(:where([data-technical-details] .td-foot)),.oi dl.chk{grid-template-columns:1fr}
 }
 @media print{
   .oi{background:#fff}

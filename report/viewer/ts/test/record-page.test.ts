@@ -220,12 +220,11 @@ it("speaks to the holder in their own preview and about the holder once shared",
     page.querySelector(`tr[data-rung="${n}"]`)!.children[2]!.textContent!;
   expect(own.dataset.voice).toBe("own");
   expect(shared.dataset.voice).toBe("shared");
-  expect(own.querySelector(".l3-banner")!.textContent).toContain(
-    "as you hold them",
-  );
-  expect(shared.querySelector(".l3-banner")!.textContent).toContain(
-    "as the holder shared them",
-  );
+  // no box of design vocabulary above the record (capsule-viewer#1103; v15 draws none)
+  for (const page of [own, shared]) {
+    expect(page.querySelector(".l3-banner")).toBeNull();
+    expect(page.textContent).not.toContain("the lowest level");
+  }
   expect(proves(own, 1)).toContain("you hold");
   expect(proves(shared, 1)).not.toContain("you");
   expect(proves(own, 6)).toContain("you kept");

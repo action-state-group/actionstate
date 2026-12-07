@@ -614,8 +614,6 @@
     "legend.src.producer": "producer",
     "legend.src.producer.is": "quoted, with whose words",
     "legend.src.unmarked": "Unmarked text is the viewer's or the report's own words.",
-    "record.banner.own": "Core · L3 · the lowest level. Opened from a card's “Proofs” or from “Records in this bundle”. Shown for one record, {action}; every record in this bundle has the same page. What is below this is the bytes, as you hold them.",
-    "record.banner.shared": "Core · L3 · the lowest level. Opened from a card's “Proofs” or from “Records in this bundle”. Shown for one record, {action}; every record in this bundle has the same page. What is below this is the bytes, as the holder shared them.",
     "record.envelope.title": "The producer envelope · COSE_Sign1 (tag 18) · what is signed is the capsule's identity, not its JSON",
     "record.envelope.none": "This record carries no producer envelope: it is not signed, which is not the same as a bad signature.",
     "record.envelope.unreadable": "This record carries an envelope this page could not read as a COSE_Sign1.",

@@ -804,19 +804,10 @@ export function renderRecordPage(
   w: Words,
   options: { readonly ladder?: boolean } = {},
 ): HTMLElement {
-  const raw = object(input.context.recordIndex.get(input.capsuleId));
   const page = el("div", "cv-l3");
   page.dataset.level = "3";
   page.dataset.recordPage = input.capsuleId;
   page.dataset.voice = input.voice;
-  const actionId = typeof raw.action_id === "string" ? raw.action_id : "";
-  page.append(
-    el(
-      "p",
-      "l3-banner",
-      w.t(`record.banner.${input.voice}`, { action: actionId }),
-    ),
-  );
   const cols = el("div", "l3-cols");
   cols.append(envelopeCard(input, w), capsuleCard(input, w));
   page.append(cols);

@@ -987,6 +987,7 @@ async function registration(): Promise<Obj> {
 // Fixtures too large to carry in a vector file; the overlays below on the
 // small Result fixture cover the extension blocks they exercise.
 const SKIP_FIXTURES = new Set([
+  "airline-case-set-month.options.json",
   "airline-case-set-week.bundle.json",
   "airline-case-set-week.options.json",
   "bundle-vectors.json",

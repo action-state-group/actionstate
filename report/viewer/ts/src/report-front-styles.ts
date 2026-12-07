@@ -102,9 +102,9 @@ ${S} .oi[data-opening]{margin: 4px 0 var(--rpt-gap);}
 ${S} .oi[data-opening] .headline,${S} [data-opening] .headline{margin: 0; padding: 0 4px; font-family: var(--rpt-font-head); font-size: 26px; line-height: 1.35; font-weight: 400; color: var(--rpt-brand);}
 ${S} :is(.oi, .cc) .tier-note{margin: 0 0 12px; padding: 0 4px; font-size: var(--rpt-fs-xs); color: var(--rpt-muted);}
 ${S} :is(.oi, .cc){font-family: var(--rpt-font); font-size: var(--rpt-fs-base); line-height: var(--rpt-lh); color: var(--rpt-ink);}
-${S} :is(.oi, .cc) :is(h1, h2, h3){font-family: var(--rpt-font-head); color: var(--rpt-brand); font-style: normal;}
+${S} :is(.oi, .cc) :is(h1, h2, h3):not(:where([data-technical-details] .td-h)){font-family: var(--rpt-font-head); color: var(--rpt-brand); font-style: normal;}
 ${S} :is(.oi, .cc) h2{font-size: var(--rpt-fs-lg); font-weight: 700; line-height: 1.3;}
-${S} :is(.oi, .cc) h3{font-size: var(--rpt-fs-md); font-weight: 650;}
+${S} :is(.oi, .cc) h3:not(:where([data-technical-details] .td-h)){font-size: var(--rpt-fs-md); font-weight: 650;}
 ${S} :is(.oi, .cc) .lede{color: var(--rpt-muted); font-size: var(--rpt-fs-sm); max-width: 72ch;}
 ${S} :is(.oi, .cc) table :is(th){font-size: var(--rpt-fs-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rpt-muted);}
 ${S} :is(.oi, .cc) table :is(th){border-bottom: 1px solid var(--rpt-line-strong); padding: 8px 10px;}
