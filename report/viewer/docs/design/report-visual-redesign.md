@@ -97,7 +97,7 @@ printed open.
   target's tiles). No web font: both stacks are fonts the reader's system has. A small scale for the sans text: 15 px
   body (1.55 line height), 13.5 and 12.5 px secondary text, 11.5 px uppercase labels with 0.06 em tracking.
 - **Page.** A white page, as the target's, with every block a white card (14 px radius, 1 px `#E3DED3` border, no
-  shadow), 16 px apart, on the #942 column (1080 px, one left edge). Inside a card 28 px of padding (18 px on a
+  shadow), 24 px apart (16 px before capsule-viewer#1078), on the #942 column (1080 px, one left edge). Inside a card 28 px of padding (18 px on a
   phone).
 - **Colour.** Status colours only where a status is: met green, not met red, could not decide a neutral grey-brown,
   judged violet, recomputed blue. Every text pair is at least WCAG AA (section 3).
@@ -154,7 +154,7 @@ case-set scope, and the report stylesheets read only those. The values, exactly 
 | `--rpt-lh` | 1.55 | body line height |
 | `--rpt-radius-card`, `--rpt-radius-tile`, `--rpt-radius-chip` | 14 px, 10 px, 999px | cards, tiles, chips |
 | `--rpt-shadow` | none | cards (the target draws none) |
-| `--rpt-gap`, `--rpt-pad` | 16 px, 28 px (18 px under 640 px) | between cards, inside a card |
+| `--rpt-gap`, `--rpt-gap-sm`, `--rpt-pad` | 24 px, 12 px, 28 px (18 px under 640 px) | between blocks (cards, bands, the notice), between the lines of one group, inside a card (capsule-viewer#1078 raised the first from 16 px and added the second) |
 
 The frames' own palette variables keep their names; on a case-set page `--slate` and `--ink` read `--rpt-muted` and
 `--rpt-ink`, so the older rules that say `var(--slate)` paint in an AA colour too.

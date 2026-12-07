@@ -9,6 +9,10 @@ here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [Semantic Versioning](https://semver.org/) once it reaches 1.0.
 
+## Unreleased
+
+- fix(spacing): stacked blocks on the viewer's pages no longer touch. The case-set report look stacks its blocks 24 px apart (`--rpt-gap`, was 16 px) and the lines of one group 12 px apart (`--rpt-gap-sm`, new): the notice, the summary card and the check counts, the seal bar and its notes, the CORE and Result lines, the legend. A phone's summary tile keeps its number off its caption, and the contract note sits under the whole tile row (in the older report look too). The case-set notice under the report sits one block step (24 px, was 87 px) below its last line and keeps page-end space under it. The case list no longer touches the trust card (in the older report look too), and its cards are 12 px apart. The bilateral receipt's two halves sit 12 px apart, and so do the History page's seller line and its outcome card, and its deal rows and sample fold-out. A browser check in the visual harness lists the adjacent blocks of each of its fifteen page kinds (the receipts, the History page and card, the standalone History card, the report pages) and fails when two are closer than the page's scale allows, or a listed gap is oversized (#1078)
+
 ## ts 0.31.0 and go 0.31.0 (2026-12-05)
 
 Both state viewer 0.31.0: `ts/v0.31.0`, then `go/v0.31.0` on the commit that ships its page runtime. Everything merged to main after ts 0.30.1 that changes either package. No `go/v0.30.1` was tagged, so the Go module also carries the changes in [ts 0.30.1](#ts-0301-2026-12-03) (#859, #867, #875, #876; #860 only reverted #856, which `go/v0.30.0` never had), which are new to Go users of `go/v0.30.0`. #1013 and #1014 change only the Go module. The pull requests in this release:

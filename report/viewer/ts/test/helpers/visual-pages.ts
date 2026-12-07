@@ -27,6 +27,9 @@ import {
 } from "../../src/emitter.js";
 import { historyViewDocument } from "../../src/history-view.js";
 import { sealEvidenceBundle } from "./sealed-bundle.js";
+import { PAGE_END, type GapPair } from "./layout-checks.js";
+// @ts-expect-error the viewer's own JS test helper, untyped
+import { standInContext } from "../../../js-tests/aacContext.js";
 import {
   coreRuntime,
   dealV1,
@@ -80,6 +83,14 @@ export interface VisualPage {
   readonly view?: "day" | "contact" | "obligation";
   /** It carries evidencebook's case-set notice, which scopes the case-set report look (#963). */
   readonly caseSet?: boolean;
+  /**
+   * The adjacent top-level blocks of the page, in the page's own order (the
+   * block-gap guard, capsule-viewer#1078, layout-checks.ts): each pair is
+   * the last visible match of `above` and the first of `below`, and a
+   * selector with no visible match fails. Rows of one list, tiles of one
+   * grid and the inside of a card are not top-level blocks and are not listed.
+   */
+  readonly gaps: readonly GapPair[];
   readonly probe: SchemeProbe;
   /**
    * The page for a scheme (the dark receipt adds the host's scheme
@@ -133,6 +144,120 @@ export const hostPage = (bundle: Obj, themeCss: string): Promise<string> =>
 
 const visibleReceipt = (kind: string, version: string): string =>
   `[data-receipt-module="capsuleviewer.receipt.${kind}/${version}"]`;
+
+const pair = (above: string, below: string, scale?: "group"): GapPair =>
+  scale === undefined ? { above, below } : { above, below, scale };
+const L0 = '[data-region="L0"]';
+
+/** The stacked blocks of each receipt (receipt.css; the kit's block step is --cv-space-3, 12px). */
+const RECEIPT_GAPS: Record<string, readonly GapPair[]> = {
+  "receipt-deal": [
+    // The L2 fold-out is part of the deal card on purpose (receipt.css: margin -1px, square top
+    // corners, one outline), so it is not a block of its own and is not listed.
+    pair(".cv-shell-bar", L0),
+  ],
+  "receipt-seller": [
+    pair(".cv-shell-bar", ".cv-witness-notice"),
+    pair(".cv-witness-notice", L0),
+    pair(L0, '[data-region="L1"]'),
+    pair(".cv-half--missing", "details.cv-drilldown"),
+  ],
+  "receipt-provider": [
+    pair(".cv-shell-bar", ".cv-banner-detail:not(.cv-witness-notice)"),
+    pair(".cv-banner-detail:not(.cv-witness-notice)", ".cv-witness-notice"),
+    pair(".cv-witness-notice", L0),
+    pair("details.cv-drilldown", ".cv-rcpt-check"),
+  ],
+  "receipt-bilateral": [
+    pair(".cv-shell-bar", ".cv-witness-notice"),
+    pair(".cv-witness-notice", L0),
+    pair(".cv-half--ours", ".cv-half--theirs"),
+  ],
+  "receipt-unilateral": [
+    pair(".cv-shell-bar", ".cv-witness-notice"),
+    pair(".cv-witness-notice", L0),
+    pair(".cv-half--missing", "details.cv-drilldown"),
+  ],
+};
+
+/** The stacked blocks of the History pages (history-view.ts's CSS). */
+const HISTORY_GAPS: Record<string, readonly GapPair[]> = {
+  "history-owner": [
+    pair(".cvh-seller", ".cvh-outcome"),
+    pair(".cvh-rows-block > ol.cvh-rows", "details.cvh-samples"),
+    pair("details.cvh-samples", ".cvh-trust-block"),
+    pair(".cvh-trust-block", ".cvh-share"),
+  ],
+  "history-card": [
+    pair(".cvh-rows-block", ".cvh-trust-block"),
+    // The checks card's callout and technical details are sections of one card (a divider each),
+    // not blocks of the page, and are not listed.
+    pair(".cvh-main", ".cvh-wide"),
+  ],
+};
+
+/**
+ * The stacked blocks every report draws, in page order (report-front-styles.ts, core-strip.ts): the
+ * summary card and the check counts under it, the trust card under the case list. These meet the
+ * kit's block step on every report; the case-set look raises them to --rpt-gap (gapMin).
+ */
+const REPORT_GAPS: readonly GapPair[] = [
+  pair(".cv-strip", ".cv-counts"),
+  pair(
+    "details.lv[data-case-card]",
+    'section.trust.front-card[data-section="trust"]',
+  ),
+];
+/** The case cards of the day view are a stack of blocks, one group step apart in the case-set look. */
+const CASE_CARD_STACK: GapPair = {
+  above: "details.lv2.conv[data-case-card]",
+  below: "details.lv2.conv[data-case-card]",
+  scale: "group",
+  each: true,
+};
+/** The case-set look's blocks and the lines of its groups (docs/design/report-visual-redesign.md section 4). */
+const CASE_SET_GAPS: readonly GapPair[] = [
+  pair('header[data-presentation="header"]', ".cv-strip"),
+  pair(".cv-counts", "p.headline"),
+  pair(".cv-counts .counts-line", ".cv-counts .counts-notmet", "group"),
+  pair(".cv-counts .counts-notmet", ".cv-counts .counts-failed", "group"),
+  pair(L0, ".cv-shell-bar"),
+  pair(".cv-shell-bar", ".cv-banner-detail", "group"),
+  pair(".cv-witness-notice", ".cv-core-id", "group"),
+  pair(".cv-core-id .core-kicker", ".cv-core-id .core-facts", "group"),
+  pair(".cv-legend-toggles", ".cv-legend-note", "group"),
+  pair(".cv-legend-note", ".cv-legend-sources", "group"),
+  pair(".cv-legend", "details.cv-checked"),
+  CASE_CARD_STACK,
+  // Each summary tile's number and caption never touch: side by side on a phone.
+  ...(["met", "not_met", "not_evaluable", "out_of_scope"] as const).map(
+    (verdict): GapPair => ({
+      above: `.cv-strip .agg-bucket.${verdict} b`,
+      below: `.cv-strip .agg-bucket.${verdict} .agg-cap`,
+      scale: "group",
+      axis: "x",
+      maxWidth: 640,
+    }),
+  ),
+];
+/** What only the airline week page draws: the contract note under the tiles and the producer's note. */
+const AIRLINE_CASE_SET_GAPS: readonly GapPair[] = [
+  pair(".cv-strip .agg-buckets", ".cv-strip .agg-fact", "group"),
+  pair('section.trust.front-card[data-section="trust"]', "aside.pnote"),
+  pair("aside.pnote", "section.sec.rp"),
+];
+/** A page with evidencebook's case-set notice after #app: the report, then the notice. */
+const NOTICE_AFTER: readonly GapPair[] = [
+  pair("#app", ".aac-banner[data-case-set]"),
+  // The report's last line and the notice under it sit one block step apart, not a page's bottom padding more (#1078).
+  { ...pair("p.trust-close", ".aac-banner[data-case-set]"), max: 32 },
+];
+/** The last block on a case-set page stands clear of the page's end, and not by a whole screen. */
+const PAGE_END_GAP: GapPair = {
+  above: "p.trust-close, .aac-banner[data-case-set]",
+  below: PAGE_END,
+  max: 64,
+};
 
 const RECEIPTS: readonly {
   id: string;
@@ -211,6 +336,7 @@ export function visualPages(): VisualPage[] {
         region: visibleReceipt(r.kind, r.kind === "deal" ? "v1" : "v0"),
         schemes: ["light", "dark"],
         widths: WIDTHS,
+        gaps: RECEIPT_GAPS[r.id] ?? [],
         probe: "receipt",
         html: (scheme, themeCss) =>
           emitted(
@@ -243,6 +369,7 @@ export function visualPages(): VisualPage[] {
         region,
         schemes: ["light", "dark"],
         widths: WIDTHS,
+        gaps: HISTORY_GAPS[id] ?? [],
         probe: "history",
         html: async () => historyViewDocument(historyCase(name)),
       }),
@@ -255,6 +382,7 @@ export function visualPages(): VisualPage[] {
       region: REPORT_ROOT.eu,
       schemes: ["light"],
       widths: REPORT_WIDTHS,
+      gaps: [...REPORT_GAPS],
       probe: "none",
       html: async () => {
         const c = (
@@ -275,6 +403,7 @@ export function visualPages(): VisualPage[] {
       region: REPORT_ROOT.outcomes,
       schemes: ["light"],
       widths: REPORT_WIDTHS,
+      gaps: [...REPORT_GAPS],
       probe: "none",
       html: async () => {
         const source = JSON.parse(
@@ -296,6 +425,53 @@ export function visualPages(): VisualPage[] {
       },
     },
     {
+      // The Outcomes report with a signed checkpoint and no witness receipt,
+      // under the case-set notice: the seal bar draws its detail line AND the
+      // not-witnessed notice, the one case where those two stack (#1078).
+      id: "report-outcomes-witnessed",
+      template: "report",
+      fixture:
+        "ts/test/testdata/outcome-report-bundle.json, sealed with a signed checkpoint (no witness receipt), with evidencebook's case-set notice after #app",
+      host: "emitEvidenceGraphHtml page, no module, capsulectl's verifier hint, depth L0, <div class=aac-banner data-case-set> after #app",
+      region: REPORT_ROOT.outcomes,
+      schemes: ["light"],
+      widths: REPORT_WIDTHS,
+      gaps: [
+        pair(".cv-shell-bar", ".cv-banner-detail", "group"),
+        pair(
+          ".cv-banner-detail:not(.cv-witness-notice)",
+          ".cv-witness-notice",
+          "group",
+        ),
+        ...NOTICE_AFTER,
+        PAGE_END_GAP,
+      ],
+      probe: "none",
+      caseSet: true,
+      html: async () => {
+        const source = JSON.parse(
+          readFileSync(
+            resolve(
+              process.cwd(),
+              "test",
+              "testdata",
+              "outcome-report-bundle.json",
+            ),
+            "utf8",
+          ),
+        ) as Obj;
+        const html = await emitted(
+          (await sealEvidenceBundle(source, { signCheckpoint: true }))
+            .bundle as Obj,
+          null,
+          {},
+        );
+        const app = '<div id="app"></div>';
+        if (html.split(app).length !== 2) throw new Error("no single #app");
+        return html.replace(app, app + CASE_SET_NOTICE);
+      },
+    },
+    {
       // A quickstart page as capsulectl writes it (capsule-viewer#942): the
       // airline pack over a week of 10 conversations, evidencebook's case
       // set with its case days and its calendar chart, mock judge. Taken
@@ -312,6 +488,7 @@ export function visualPages(): VisualPage[] {
       widths: REPORT_WIDTHS,
       view: "day",
       ready: ['figure[data-view="calendar"] table.cv-cal'],
+      gaps: [...REPORT_GAPS],
       probe: "none",
       html: () => airlineWeek(false),
     },
@@ -331,6 +508,13 @@ export function visualPages(): VisualPage[] {
       widths: REPORT_WIDTHS,
       view: "day",
       ready: ['figure[data-view="calendar"] table.cv-cal'],
+      gaps: [
+        ...REPORT_GAPS,
+        ...CASE_SET_GAPS,
+        ...AIRLINE_CASE_SET_GAPS,
+        ...NOTICE_AFTER,
+        PAGE_END_GAP,
+      ],
       probe: "none",
       caseSet: true,
       html: () => airlineWeek(true),
@@ -354,9 +538,58 @@ export function visualPages(): VisualPage[] {
         'figure[data-view="calendar"] table.cv-cal',
         'figure[data-view="calendar"] .cv-legend',
       ],
+      gaps: [...REPORT_GAPS, ...CASE_SET_GAPS, ...NOTICE_AFTER, PAGE_END_GAP],
       probe: "none",
       caseSet: true,
       html: () => caseSetWeek("eu-case-set-week", true),
+    },
+    {
+      // The airline week with evidencebook's case-set notice BEFORE #app,
+      // where the #963 mockup and the first look PR put it: the notice then
+      // sits directly above the title band, and a gap under it is what keeps
+      // it off the band (capsule-viewer#1078).
+      id: "report-airline-week-notice-first",
+      template: "report",
+      fixture:
+        "ts/test/testdata/airline-case-set-week.{bundle,options}.json with evidencebook's case-set notice before #app",
+      host: "the report-airline-week page with <div class=aac-banner data-case-set> before #app",
+      region: REPORT_ROOT.outcomes,
+      schemes: ["light"],
+      widths: REPORT_WIDTHS,
+      view: "day",
+      ready: ['figure[data-view="calendar"] table.cv-cal'],
+      probe: "none",
+      caseSet: true,
+      gaps: [
+        pair(
+          ".aac-banner[data-case-set]",
+          'header[data-presentation="header"]',
+        ),
+        ...CASE_SET_GAPS,
+        PAGE_END_GAP,
+      ],
+      html: () => caseSetWeek("airline-case-set-week", "before"),
+    },
+    {
+      // The standalone History card module (src/capsule_viewer/static/
+      // standard_history_card.js and standard_history.css), which no other
+      // page here draws: the card of tests/testdata/standard-history
+      // person-shared on the module's own host page, with the fold-out the
+      // card carries under it (capsule-viewer#283, #1078).
+      id: "history-card-standalone",
+      template: "history",
+      fixture:
+        "tests/testdata/standard-history/person-shared.{bundle,verify}.json",
+      host: "the standard_history_card.js module on a bare kit page (js-tests/standard_history_card.test.js's host)",
+      region: '[data-level="L0"] .cv-sh',
+      schemes: ["light"],
+      widths: WIDTHS,
+      probe: "none",
+      gaps: [
+        pair('[data-level="L0"] .cv-sh', '[data-sh-level="L1"]'),
+        pair('[data-sh-level="L1"]', '[data-sh-level="L2"]'),
+      ],
+      html: async () => standardHistoryPage("person-shared"),
     },
   ];
   return pages;
@@ -375,7 +608,10 @@ const airlineWeek = (notice: boolean): Promise<string> =>
  * evidencebook's case-set notice after #app or without it. Both packs judge
  * the same 10 conversations, so one notice serves both.
  */
-async function caseSetWeek(fixture: string, notice: boolean): Promise<string> {
+async function caseSetWeek(
+  fixture: string,
+  notice: boolean | "before",
+): Promise<string> {
   const testdata = (name: string): Obj =>
     JSON.parse(
       readFileSync(resolve(process.cwd(), "test", "testdata", name), "utf8"),
@@ -385,10 +621,13 @@ async function caseSetWeek(fixture: string, notice: boolean): Promise<string> {
     null,
     testdata(`${fixture}.options.json`),
   );
-  if (!notice) return html;
+  if (notice === false) return html;
   const app = '<div id="app"></div>';
   if (html.split(app).length !== 2) throw new Error("no single #app");
-  return html.replace(app, app + CASE_SET_NOTICE);
+  return html.replace(
+    app,
+    notice === "before" ? CASE_SET_NOTICE + app : app + CASE_SET_NOTICE,
+  );
 }
 
 /** The visible root each report draws. */
@@ -412,6 +651,7 @@ export function euInformationalOnlyPage(): VisualPage {
     region: '[data-page="compliance"]',
     schemes: ["light"],
     widths: REPORT_WIDTHS,
+    gaps: [],
     probe: "none",
     html: async () => {
       const source = JSON.parse(
@@ -471,3 +711,52 @@ export const RECEIPT_ANCHORS: Record<string, { header: string; card: string }> =
       card: '[data-level="L0"] .cv-metrics',
     },
   };
+
+/**
+ * The standalone History card module on the page js-tests/standard_history_card.test.js
+ * draws it on: a bare kit page with three level hosts, the module's script
+ * inlined, and the model built from a stand-in verified context.
+ */
+function standardHistoryPage(name: string): string {
+  const dir = resolve(
+    process.cwd(),
+    "..",
+    "tests",
+    "testdata",
+    "standard-history",
+  );
+  const read = (...parts: string[]): string =>
+    readFileSync(resolve(dir, ...parts), "utf8");
+  const script = readFileSync(
+    resolve(
+      process.cwd(),
+      "..",
+      "src",
+      "capsule_viewer",
+      "static",
+      "standard_history_card.js",
+    ),
+    "utf8",
+  );
+  const ctx = standInContext(JSON.parse(read(`${name}.bundle.json`)) as Obj, {
+    verify: JSON.parse(read("verify", `${name}.json`)) as Obj,
+  }) as {
+    bundle: Obj;
+    root: unknown;
+    verification: unknown;
+    resolvedDisclosures: Map<unknown, unknown>;
+  };
+  const data = JSON.stringify({
+    bundle: ctx.bundle,
+    root: ctx.root,
+    verification: ctx.verification,
+    disclosures: [...ctx.resolvedDisclosures],
+  }).replace(/</gu, "\\u003c");
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>History card</title></head>
+<body class="cv-kit"><main class="cv-page"><div data-level="L0"></div><div data-level="L1"></div><div data-level="L2"></div></main>
+<script>var EvidenceGraph = { registerPresentation: function (m) { window.__sh = m; } };</script>
+<script>${script}</script>
+<script>(function () { var d = ${data}, m = window.__sh, q = function (l) { return document.querySelector('[data-level="' + l + '"]'); };
+var ctx = { bundle: d.bundle, root: d.root, verification: d.verification, resolvedDisclosures: new Map(d.disclosures) };
+if (m.canRender(ctx)) window.__drawn = m.buildModel(ctx).then(function (model) { m.render(model, { L0: q("L0"), L1: q("L1"), L2: q("L2"), depth: "L0" }, {}); }); })();</script></body></html>`;
+}

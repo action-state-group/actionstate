@@ -13,6 +13,7 @@ export function frontCss(scope: string): string {
   return `
 ${s}{--inset:clamp(20px,5vw,56px)}
 ${s} .front-card{background:#fff;max-width:1080px;margin:0 auto 16px;border:1px solid var(--line);border-radius:var(--r);padding:32px var(--inset)}
+${s} .vs + .front-card{margin-top:16px}
 ${s} .findings{border:1px solid var(--line);border-left:4px solid var(--gold,#E8A33D);background:#FFFBF2;border-radius:var(--r);padding:32px calc(var(--inset) - 3px);margin:0 0 16px}
 ${s} .findings h2{font-size:19px;margin:4px 0 10px}
 ${s} .plabel{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8A5A0B}
@@ -118,6 +119,8 @@ ${S} :is(.cv-day-section, .oi, .cc) details.cv-ev > summary::-webkit-details-mar
 ${S} :is(.cv-day-section, .oi, .cc) details.cv-ev > summary::before{content: ""; width: 0; height: 0; border-left: 5px solid currentColor; border-top: 4px solid transparent; border-bottom: 4px solid transparent;}
 ${S} :is(.cv-day-section, .oi, .cc) details.cv-ev[open] > summary::before{transform: rotate(90deg);}
 ${S} :is(.oi, .cc) .front-card{margin: 0 0 var(--rpt-gap); padding: var(--rpt-pad);}
+${S} :is(.oi, .cc) .vs + .front-card{margin-top: var(--rpt-gap);}
+${S} :is(.oi, .cc) details.lv2.conv + details.lv2.conv{margin-top: var(--rpt-gap-sm);}
 ${S} :is(.oi, .cc) table.rules td{padding: 12px 10px; border-bottom: 1px solid var(--rpt-line);}
 ${S} :is(.oi, .cc) table.rules tr.grp td{padding-top: 22px; font-size: var(--rpt-fs-2xs); color: var(--rpt-muted); border-bottom: 1px solid var(--rpt-line-strong);}
 ${S} :is(.oi, .cc) table.rules td.n{font-size: var(--rpt-fs-base);}
@@ -140,9 +143,13 @@ ${S} :is(.oi, .cc) .pnote .pn-t{font-size: var(--rpt-fs-md);}
 ${S} :is(.oi, .cc) .pnote .pn-l{font-size: var(--rpt-fs-sm); color: var(--rpt-ink-2);}
 ${S} :is(.oi, .cc) .footnotes p{margin: 0;}
 ${S} :is(.oi, .cc) .trust-rows details.trust-row{border-radius: 0;}
-${S} :is(.oi, .cc) .cv-legend{padding: 0 4px; font-size: var(--rpt-fs-2xs); color: var(--rpt-muted);}
+${S} :is(.oi, .cc) .cv-legend{padding: 0 4px; margin-bottom: var(--rpt-gap); font-size: var(--rpt-fs-2xs); color: var(--rpt-muted);}
 ${S} :is(.oi, .cc) .cv-legend-note{text-align: left;}
+${S} :is(.oi, .cc) :is(.cv-legend-toggles, .cv-legend-note, .cv-legend-sources){margin: 0 0 var(--rpt-gap-sm);}
+${S} :is(.oi, .cc) .cv-legend-sources{margin-bottom: 0;}
 ${S} :is(.oi, .cc) .trust-close{padding: 12px 4px 0; font-size: var(--rpt-fs-xs); color: var(--rpt-muted);}
+/* The closing line a contract report moves under [data-region="L2"] keeps no trailing margin: the page-end gap is the shell's (#1078). */
+${S} [data-region="L2"] > .trust-close{margin-bottom: 0;}
 ${S} :is(.oi, .cc) [data-src="producer"]:not(.cv-src){font-style: normal;}
 ${S} :is(.oi, .cc) :is(p, li, div, h3, h4)[data-src="producer"]:not(.cv-src),${S} :is(.oi, .cc) :is(p, li, div, h3, h4):has(> [data-src="producer"]:not(.cv-src)){box-shadow: inset 2px 0 0 var(--rpt-accent-ink); padding-left: 10px;}
 ${S} :is(.oi, .cc) .rtier{background: var(--rpt-sunken); color: var(--rpt-muted);}

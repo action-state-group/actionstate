@@ -1606,6 +1606,7 @@ describe.skipIf(executablePath === undefined)(
           region: "[data-region]",
           schemes: ["dark"],
           widths: [393],
+          gaps: [],
           probe: "none",
           html: () => hostPage(bundle, theme),
         };

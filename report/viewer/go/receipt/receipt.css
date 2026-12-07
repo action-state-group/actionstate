@@ -354,3 +354,9 @@
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-record__pill [data-key="deal.sep.dot"] { display: none; }
 /* The card's lower corners are square: Technical details, drawn right under it, is the card's own last row and rounds the whole card's foot. */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt[data-receipt-surface="v1"] { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+
+/*
+ * Two stacked halves (the bilateral receipt's ours and theirs) are two blocks of the page and sit one
+ * block step apart, --cv-space-3 (capsule-viewer#1078); kit.css left them at 8px.
+ */
+[data-receipt-module] .cv-sides { gap: var(--cv-space-3); }
