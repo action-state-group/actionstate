@@ -1,8 +1,9 @@
 # eu-ai-act-obligations -- pack source, rubric v0.2
 #
-# The one EU AI Act pack (#710): the rows of capsule-engine's EU AI Act
-# obligations register (catalog/eu-ai-act/obligations-register.yaml) that this
-# repository reads, each stating its mode as its `tier`.
+# The one EU AI Act pack (#710), each row stating its mode as its `tier`. Its
+# register rows were copied from capsule-engine's EU AI Act obligations register,
+# now a test vector there
+# (python/tests/fixtures/register-vectors/eu-ai-act-obligations/register.yaml).
 #
 #   judged      the rows a judge can decide from one support conversation:
 #               Art 5(1)(a), 5(1)(b), 50(1), 26(11) and 86(1) of Regulation

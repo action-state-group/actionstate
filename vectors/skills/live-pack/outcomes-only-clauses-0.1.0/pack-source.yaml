@@ -1,9 +1,9 @@
 # TEST VECTOR (#710): an outcomes-only live pack (no obligations, folds or constraints), kept for scripts/live_pack.py.
-# Its rows were copied from an EU AI Act pack capsule-engine retired; the pack of record is packs/eu-ai-act-obligations (0.4.0). The pack id is renamed, so its digest is ours.
+# Its rows were copied from an EU AI Act pack capsule-engine retired; the pack of record is packs/eu-ai-act-obligations. The pack id is renamed, so its digest is ours.
 # Live fixture for evidencebook-skills#98: capsule-engine's
 # a retired capsule-engine catalog pack (capsule-engine main
 # f88a6e6) as a `scope.kind: live` pack-source.yaml, with `scope` and
-# `pack_version` added. Its definition_digest is the engine's.
+# `pack_version` added.
 #
 # The original header follows.
 # SPDX-License-Identifier: Apache-2.0

@@ -1,4 +1,4 @@
-"""eu-ai-act-obligations 0.5.0 (#710, #758): one pack holding the obligations register's
+"""eu-ai-act-obligations (#710, #758): one pack holding 24 of the obligations register's
 26 deterministic rows as recomputed rows and the judged rows as judged rows, each row
 stating its mode as its `tier`, each date following #46.
 

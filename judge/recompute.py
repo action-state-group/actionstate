@@ -944,7 +944,7 @@ def precheck_handoff_request_truncated(request):
         return {"verdict": "not_evaluable", "rationale": f"handoff pre-check error: {type(e).__name__}: {e}"}
 
 
-# eu-ai-act-obligations 0.5.0: 24 of the register's 26 deterministic rows (#710; EU-75 and EU-11 retired, #758), each decided from
+# eu-ai-act-obligations: 24 of the register's 26 deterministic rows (#710; EU-75 and EU-11 retired, #758), each decided from
 # sealed records a transcript corpus does not carry. clause id -> (register row, what the
 # record must carry). A row with no named field reads a document digest (DOC) or a
 # TRACE-attested execution record.
