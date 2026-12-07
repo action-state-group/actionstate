@@ -5,27 +5,114 @@
 # is already installed. Run it with bash (demo/quickstart/setup.sh runs it for the runbook).
 #
 #   bash demo/quickstart/install_capsulectl.sh && export PATH=~/.local/bin:$PATH
+#
+# --main DIR (setup.sh --main, our own runs; evidencebook-skills#1007): no release. Builds capsulectl from DIR/capsule-cli
+# and capsulectl-book from DIR/evidencebook, with every module those checkouts and DIR/capsule-viewer supply replaced by
+# the checkout, so the page is drawn by capsule-viewer's main. Needs Go, Node, npm and jq. A build that fails names the
+# repository and installs nothing; the set it built is load-checked in a scratch HOME before it replaces the installed one.
 set -euo pipefail
 EC=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-. "$EC/scripts/latest_release.sh"; resolve_latest_capsulectl     # sets CAPSULECTL_VERSION
-V=$CAPSULECTL_VERSION
-case "$(uname -s)-$(uname -m)" in
-  Darwin-arm64) P=darwin-arm64 ;; Linux-x86_64) P=linux-amd64 ;; Linux-aarch64|Linux-arm64) P=linux-arm64 ;;
-  *) echo "no released capsulectl for this machine" >&2; exit 1 ;;
-esac
 # The book plugin capsulectl loads (through its own trust checks, never by running a launcher directly) is the one
 # installed here, at this release, with the view it declares; a launcher on another plugin root would shadow it.
 book_ok() {
-  ~/.local/bin/capsulectl book --version 2>/dev/null | grep -qF "capsulectl-book $V (commit $EVIDENCEBOOK_COMMIT)" || return 1
-  ~/.local/bin/capsulectl plugin ls 2>/dev/null | jq -e --arg path "$HOME/.local/lib/capsulectl/plugins/capsulectl-book" --arg v "$V" '
+  "$HOME/.local/bin/capsulectl" book --version 2>/dev/null | grep -qF "capsulectl-book $V (commit $EVIDENCEBOOK_COMMIT)" || return 1
+  "$HOME/.local/bin/capsulectl" plugin ls 2>/dev/null | jq -e --arg path "$HOME/.local/lib/capsulectl/plugins/capsulectl-book" --arg v "$V" '
     [.plugins[] | select(.name == "book")] | length == 1 and .[0].path == $path and .[0].version == $v
       and (.[0].presentations_refused // [] | length == 0)
       and any(.[0].presentations[]?; .id | startswith("capsuleviewer.standard-history/"))' >/dev/null
 }
 # A plugin capsulectl refuses that is not this one is named, not fatal: the runbook needs only the book plugin.
 refused_note() {
-  ~/.local/bin/capsulectl plugin ls 2>/dev/null | jq -r '.refused // [] | .[] | "note: capsulectl refuses another plugin: \(.)"' >&2 || true
+  "$HOME/.local/bin/capsulectl" plugin ls 2>/dev/null | jq -r '.refused // [] | .[] | "note: capsulectl refuses another plugin: \(.)"' >&2 || true
 }
+
+# ---- --main --------------------------------------------------------------------------------------------------------
+die() { echo "install_capsulectl.sh: $*" >&2; exit 1; }
+# linked <go version -m output> <module> <folder>: the binary was built with that module replaced by that folder
+linked() {  # the fields are tab-separated, and a folder's name may hold spaces
+  printf '%s\n' "$1" | awk -F'\t' -v m="$2" -v p="$3" '
+    $2 == "dep" { dep = $3; next }
+    $2 == "=>" && dep == m && $3 == p { found = 1 }
+    { dep = "" }
+    END { exit !found }'
+}
+# install_set: what was built in $D, into $HOME/.local, then load-checked. $HOME, not ~, here and in the checks it calls:
+# bash 5.3 can expand ~ to the HOME from before the scratch one was set.
+install_set() {
+  mkdir -p "$HOME/.local/bin" "$HOME/.local/lib/capsulectl/plugins" \
+    && rm -rf "$HOME/.local/lib/capsulectl/plugins/standard-history-module" \
+    && cp -R "$D/standard-history-module" "$HOME/.local/lib/capsulectl/plugins/" \
+    && install -m 755 "$D/bin/capsulectl" "$HOME/.local/bin/capsulectl" \
+    && "$HOME/.local/bin/capsulectl" plugin install "$D/bin/capsulectl-book" | jq -r .version_check \
+    && "$HOME/.local/bin/capsulectl" --version | grep -qF "capsulectl $CORE_V (commit $CAPSULE_CLI_COMMIT" \
+    && book_ok
+}
+install_main() {
+  local dir=$1 eb viewer ctl assets f files info pkg=github.com/action-state-group/capsule-cli/cli org=github.com/action-state-group
+  # the builds need no GitHub sign-in, and the viewer's npm scripts must not see one
+  unset GH_TOKEN GITHUB_TOKEN GH_ENTERPRISE_TOKEN
+  export GOTOOLCHAIN=auto
+  umask 022  # capsulectl refuses a plugin folder others in the group can write, the scratch HOME's included
+  dir=$(cd "$dir" && pwd -P) || die "$1 is not a folder"
+  CAPSULE_CLI_COMMIT=$(git -C "$dir/capsule-cli" rev-parse HEAD)
+  EVIDENCEBOOK_COMMIT=$(git -C "$dir/evidencebook" rev-parse HEAD)
+  viewer=$(git -C "$dir/capsule-viewer" rev-parse HEAD)
+  eb=$EVIDENCEBOOK_COMMIT ctl="$dir/evidencebook/capsulectl"
+  CORE_V="main-${CAPSULE_CLI_COMMIT:0:7}" V="main-${eb:0:7}"
+  D=$(mktemp -d)
+  # the page runtime is brought up to the viewer's ts/ in a work tree of its own, so the checkout is never changed
+  VIEWER_CHECKOUT="$dir/capsule-viewer"
+  VIEWER_BUILD=$(mktemp -d "$dir/.viewer-build.XXXXXX")
+  # removes that one work tree and its registration; any other of the checkout's is left alone
+  trap 'git -C "$VIEWER_CHECKOUT" worktree remove --force "$VIEWER_BUILD" 2>/dev/null; rm -rf "$D" "$VIEWER_BUILD"' EXIT
+  git -C "$VIEWER_CHECKOUT" worktree add -q --detach "$VIEWER_BUILD" "$viewer" \
+    || die "could not make a work tree of capsule-viewer main ($viewer)"
+  echo "  Building the page runtime of capsule-viewer ${viewer:0:7} ..."
+  (cd "$VIEWER_BUILD" && scripts/pageruntime.sh --stage) || die "capsule-viewer main ($viewer) did not build its page runtime"
+  mkdir -p "$D/bin" "$D/home" "$D/standard-history-module"
+  echo "  Building capsulectl from capsule-cli ${CAPSULE_CLI_COMMIT:0:7} ..."
+  (cd "$dir/capsule-cli" && go build -trimpath -ldflags "-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT" \
+    -o "$D/bin/capsulectl" ./cmd/capsulectl) || die "capsule-cli main ($CAPSULE_CLI_COMMIT) did not build"
+  echo "  Building capsulectl-book from evidencebook ${eb:0:7} against capsule-viewer ${viewer:0:7} and capsule-cli ${CAPSULE_CLI_COMMIT:0:7} ..."
+  # shellcheck disable=SC1091  # the helper is checked on its own (demo/ard/tests/test_setup.py)
+  . "$EC/demo/ard/main_viewer.sh"
+  viewer_modfile "$ctl" "$VIEWER_BUILD" "$D/mods" \
+    && (cd "$ctl" && go mod edit -modfile="$D/mods/go.mod" -replace "$org/evidencebook=$dir/evidencebook" \
+      -replace "$org/evidencebook/report=$dir/evidencebook/report" -replace "$org/capsule-cli=$dir/capsule-cli") \
+    && (cd "$ctl" && go build -modfile="$D/mods/go.mod" -mod=mod -trimpath -buildvcs=false \
+      -ldflags "-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT -X $pkg.PluginVersion=$V -X $pkg.PluginCommit=$eb" \
+      -o "$D/bin/capsulectl-book" ./cmd/capsulectl-book) \
+    || die "capsulectl-book did not build from evidencebook main ($eb) with capsule-viewer main ($viewer) and capsule-cli main ($CAPSULE_CLI_COMMIT); the lines above say which"
+  info=$(go version -m "$D/bin/capsulectl-book")
+  linked "$info" "$VIEWER_GO_MODULE" "$VIEWER_BUILD/go" && linked "$info" "$org/evidencebook" "$dir/evidencebook" \
+    && linked "$info" "$org/evidencebook/report" "$dir/evidencebook/report" && linked "$info" "$org/capsule-cli" "$dir/capsule-cli" \
+    || die "capsulectl-book was not built from the checkouts (go version -m does not show the four replaces)"
+  # the History view's module, the files the plugin's handshake names, as evidencebook's release build packs them
+  assets="$ctl/internal/book/assets/standard-history"
+  files=$(jq -er '.files[].path | sub("^standard-history-module/"; "")' "$assets/presentation.json") \
+    || die "evidencebook main ($eb) names no History module file"
+  for f in $files; do
+    cp "$assets/$f" "$D/standard-history-module/" || die "evidencebook main ($eb) is missing the History module file $f"
+  done
+  (export HOME="$D/home"; unset CAPSULECTL_PLUGIN_ROOTS; install_set) >/dev/null \
+    || die "capsulectl does not load the book plugin built from evidencebook main ($eb) on capsule-cli main ($CAPSULE_CLI_COMMIT); the installed one is unchanged"
+  install_set || die "capsulectl does not load the book plugin just installed, or refuses its view (capsulectl plugin ls says why)"
+  refused_note
+  echo "capsulectl $CORE_V and the capsulectl-book plugin $V: built from main and installed in ~/.local/bin"
+}
+if [ "${1:-}" = --main ]; then
+  install_main "${2:?--main needs the folder that holds the checkouts}"
+  exit 0
+fi
+[ $# -eq 0 ] || die "unknown option $1 (the only one is --main DIR)"
+
+# ---- The latest release --------------------------------------------------------------------------------------------
+. "$EC/scripts/latest_release.sh"; resolve_latest_capsulectl     # sets CAPSULECTL_VERSION
+V=$CAPSULECTL_VERSION
+case "$(uname -s)-$(uname -m)" in
+  Darwin-arm64) P=darwin-arm64 ;; Linux-x86_64) P=linux-amd64 ;; Linux-aarch64|Linux-arm64) P=linux-arm64 ;;
+  *) echo "no released capsulectl for this machine" >&2; exit 1 ;;
+esac
 # A machine that already has this release, its plugin and the view it declares installs nothing again (evidencebook-skills#837).
 installed() {
   ~/.local/bin/capsulectl --version 2>/dev/null | grep -qF "capsulectl $V (commit $CAPSULE_CLI_COMMIT)" || return 1

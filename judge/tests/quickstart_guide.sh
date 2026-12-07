@@ -7,6 +7,13 @@
 # Chrome for its case lines and its could-not-decide / could-not-be-checked wording.
 #
 #   tests/quickstart_guide.sh [LOG_FILE]
+#   tests/quickstart_guide.sh --main [LOG_FILE]
+#
+# --main (evidencebook-skills#1007) first sets up from the runbook's own set-up, `setup.sh --main`, in this run's HOME,
+# then runs the guide from the checkout it made, with the capsulectl and plugin it built from current main (no CAPSULECTL
+# is taken). It also reads each page for the current design: Technical details' three sections, the case-set notice, and
+# on the airline pages each conversation drawn once. It needs Go, Node, npm and gh signed in. QUICKSTART_SETUP (the
+# first-stage setup.sh), QUICKSTART_REPO_URL and QUICKSTART_REF default to this checkout and its HEAD commit.
 #
 # Environment:
 #   CAPSULECTL   a capsulectl binary that loads the capsulectl-book plugin (required; CAPSULECTL_PLUGIN_ROOTS names the
@@ -16,12 +23,16 @@
 # The judge is the mock backend, so no model reads a conversation and no key or network call is used.
 set -euo pipefail
 
-CTL=${CAPSULECTL:?set CAPSULECTL to a capsulectl that loads the capsulectl-book plugin}
+MAIN=0
+if [[ "${1:-}" == --main ]]; then MAIN=1; shift; fi
+CTL=${CAPSULECTL:-}
+[[ "$MAIN" == 1 || -n "$CTL" ]] || { echo "set CAPSULECTL to a capsulectl that loads the capsulectl-book plugin" >&2; exit 1; }
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 RESULTS=$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json
 PERSON=sophia_silva_7557
 
-work=$(mktemp -d "${TMPDIR:-/tmp}/fresh-env.XXXXXX")
+t=${TMPDIR:-/tmp}
+work=$(mktemp -d "${t%/}/fresh-env.XXXXXX")  # no "//": capsulectl names a plugin's path cleaned, and --main compares it
 # BEGIN work-dir cleanup (checked by tests/test_fresh_env_cleanup.sh)
 # This run's own folder, the default log inside it included, is removed on every exit path (success, failure, INT, TERM, HUP).
 # Signal the process group, as Ctrl-C does: bash runs a trap only when its current foreground command ends, so a signal to the shell alone waits for it.
@@ -49,16 +60,41 @@ exec > >(trap "" INT TERM HUP; exec tee "$log") 2>&1
 step() { printf '\n== %s ==\n' "$*"; }
 fail() { printf 'QUICKSTART-GUIDE: FAIL -- %s\n' "$*"; exit 1; }
 
+if [[ "$MAIN" == 1 ]]; then
+  # taken while HOME is still the caller's: the sign-in gh checks, and Go's caches, so the build downloads nothing twice
+  GH_TOKEN=${GH_TOKEN:-$(gh auth token)} || fail "gh is not signed in (setup.sh --main needs it)"
+  export GH_TOKEN
+  GOMODCACHE=$(go env GOMODCACHE) GOCACHE=$(go env GOCACHE)
+  export GOMODCACHE GOCACHE
+fi
+umask 022  # capsulectl refuses a plugin installed under a folder the group can write, this run's HOME included
 export HOME=$work/home XDG_CONFIG_HOME=$work/home/.config
 mkdir -p "$XDG_CONFIG_HOME"
+if [[ "$MAIN" == 1 ]]; then
+  step "step 1: setup.sh --main"
+  unset CAPSULECTL CAPSULECTL_PLUGIN_ROOTS
+  QUICKSTART_DIR=$HOME/outcome-report QUICKSTART_REPO_URL=${QUICKSTART_REPO_URL:-$REPO} QUICKSTART_REF=${QUICKSTART_REF:-$(git -C "$REPO" rev-parse HEAD)} \
+    /bin/bash "${QUICKSTART_SETUP:-$REPO/demo/quickstart/setup.sh}" --main </dev/null || fail "setup.sh --main stopped"
+  unset GH_TOKEN
+  cat "$HOME/outcome-report/resolved.txt" || fail "setup.sh --main recorded no commits"
+  # the rest of the guide runs from the checkout the set-up made, as a person's does
+  REPO=$HOME/outcome-report/evidencebook-skills
+  RESULTS=$REPO/airline-data/$(basename "$RESULTS")
+  CTL=$HOME/.local/bin/capsulectl
+fi
 "$CTL" book case --help >/dev/null 2>&1 || fail "$CTL has no \`book case\` (capsulectl-book plugin missing or without case books)"
 "$CTL" book case set seal --help >/dev/null 2>&1 || fail "$CTL has no \`book case set seal\` (the plugin predates case sets, evidencebook#1210)"
 "$CTL" --version
 
 step "step 2: the checkout's own virtualenv (the guide runs from inside the checkout; so do the profile paths)"
-python3 -m venv "$work/venv" >/dev/null
-"$work/venv/bin/pip" install --quiet pyyaml rfc8785 jsonschema jevals==0.1.4
-export PATH="$work/venv/bin:$PATH"
+if [[ "$MAIN" == 1 ]]; then
+  venv=$REPO/.venv  # the one the set-up made, so a package it missed shows here
+else
+  venv=$work/venv
+  python3 -m venv "$venv" >/dev/null
+  "$venv/bin/pip" install --quiet pyyaml rfc8785 jsonschema jevals==0.1.4
+fi
+export PATH="$venv/bin:$PATH"
 mkdir -p "$work/w"
 cd "$work/w"
 
@@ -149,6 +185,113 @@ PYEOF
     n=$({ grep -o "case urn:tau2:airline:[^ ]*: [0-9]* records" "$work/$name.txt" || true; } | wc -l | tr -d ' ')
     [[ "$n" -eq "$count" ]] || fail "$name: the page lists $n case lines, not $count"
   fi
+  [[ "$MAIN" == 0 ]] || page_design "$name" "$count" "$payloads"
+}
+
+# page_design NAME COUNT PAYLOADS (--main only): the page as a reader opens it, every toggle open, carries the current
+# design: Technical details' three sections for a bundle (capsule-viewer docs/design/sources/technical-details-v15.html;
+# its section 3, Terms, is a deal's), the case-set notice, and in each of the COUNT case cards the conversation once
+# (capsule-viewer#1081), or with PAYLOADS none its withheld-text line once. Chrome is driven over its debugging pipe,
+# since a card's body is built only when it is opened, which --dump-dom cannot do.
+page_design() {
+  python3 - "$CHROME" "file://$work/w/$1/report.html" "$work/chrome-design-$1" "$2" "$3" <<'PYEOF' || fail "$1: the page does not carry the current design"
+import json, os, select, subprocess, sys, time
+
+chrome, page, profile, count, payloads = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5]
+READ = r"""new Promise(done => {
+  const started = Date.now();
+  const read = () => {
+    for (let pass = 0; pass < 4; pass++)
+      for (const d of document.querySelectorAll('#app details'))
+        if (!d.open) { d.open = true; d.dispatchEvent(new Event('toggle')); }
+    const cards = [...document.querySelectorAll('details[data-case-card]')];
+    const heads = document.querySelectorAll('[data-technical-details] h3.td-h');  // drawn after the checks run
+    if ((cards.length < COUNT || heads.length < 3 || cards.some(c => !c.querySelector('[data-transcript]'))) && Date.now() - started < 90000)
+      return setTimeout(read, 500);
+    done({
+      cards: cards.length,
+      sections: [...heads].map(h => h.textContent.replace(/^\d+/, '')),
+      notices: document.querySelectorAll('body > .aac-banner[data-case-set]').length,
+      perCard: [...new Set(cards.map(c => [
+        c.querySelectorAll('[data-transcript]').length,
+        c.querySelectorAll('[data-turn="0"]').length,
+        c.querySelectorAll('[data-section="conversation"]').length,
+        c.textContent.split('The text of this conversation is not in this copy').length - 1].join(' ')))],
+    });
+  };
+  read();
+})""".replace("COUNT", str(count))
+to_r, to_w = os.pipe()
+from_r, from_w = os.pipe()
+
+
+def wire():  # Chrome reads the pipe on fd 3 and writes on fd 4
+    a, b = os.dup(to_r), os.dup(from_w)
+    os.dup2(a, 3)
+    os.dup2(b, 4)
+
+
+log = open(profile + ".log", "wb")
+deadline = time.monotonic() + 240  # for the whole page: a Chrome that stops answering fails the run, never hangs it
+
+
+def out_of_time(what):  # the log goes with the run's folder, so its end is printed here
+    with open(profile + ".log", "rb") as f:
+        sys.stderr.write(f.read()[-2000:].decode("utf-8", "replace"))
+    sys.exit(f"Chrome did not {what} in time (the end of its messages is above)")
+
+
+proc = subprocess.Popen([chrome, "--headless=new", "--use-mock-keychain", "--password-store=basic", f"--user-data-dir={profile}",
+                         "--disable-gpu", "--window-size=1280,2400", "--remote-debugging-pipe"],
+                        preexec_fn=wire, close_fds=False, stdout=subprocess.DEVNULL, stderr=log)
+os.close(to_r)
+os.close(from_w)
+buf, sent = b"", 0
+
+
+def call(method, params, session=None):
+    global buf, sent
+    sent += 1
+    message = {"id": sent, "method": method, "params": params, **({"sessionId": session} if session else {})}
+    os.write(to_w, json.dumps(message).encode() + b"\0")
+    while True:
+        while b"\0" not in buf:
+            left = deadline - time.monotonic()
+            if left <= 0 or not select.select([from_r], [], [], left)[0]:
+                out_of_time(f"answer {method}")
+            chunk = os.read(from_r, 1 << 16)
+            if not chunk:
+                sys.exit("Chrome closed its debugging pipe")
+            buf += chunk
+        raw, buf = buf.split(b"\0", 1)
+        got = json.loads(raw)
+        if time.monotonic() > deadline:  # events that never stop are no answer either
+            out_of_time(f"answer {method}")
+        if got.get("id") == sent:
+            return got
+
+
+try:
+    target = call("Target.createTarget", {"url": page})["result"]["targetId"]
+    session = call("Target.attachToTarget", {"targetId": target, "flatten": True})["result"]["sessionId"]
+    while True:  # an evaluation sent while the page is still loading loses its context: ask again
+        time.sleep(2)
+        got = call("Runtime.evaluate", {"expression": READ, "awaitPromise": True, "returnByValue": True}, session)
+        seen = got.get("result", {}).get("result", {}).get("value")
+        if seen and seen["cards"]:
+            break
+        if time.monotonic() > deadline - 100:
+            sys.exit(f"the page drew no case card: {json.dumps(got)[:500]}")
+finally:
+    proc.kill()
+    proc.wait()
+# per card: conversation blocks, first turns, separate conversation sections, withheld-text lines
+want = {"cards": count, "sections": ["How it was checked", "Every sealed record", "About this file"], "notices": 1,
+        "perCard": ["1 0 0 1" if payloads == "none" else "1 1 0 0"]}
+if seen != want:
+    sys.exit(f"drawn {json.dumps(seen)}, wanted {json.dumps(want)}")
+PYEOF
+  echo "$1 page: current design ($2 case cards, each conversation once)"
 }
 
 # carried BUNDLE PAYLOADS: "<case bundles> <cases whose own first customer message is in the bundle's payload for it>";

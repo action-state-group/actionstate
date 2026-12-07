@@ -56,13 +56,24 @@ runs the same set-up:
 It checks the tools above, clones this repository into
 `~/outcome-report/evidencebook-skills` (or moves that checkout to the current
 `main`), installs `capsulectl` and its book plugin into `~/.local/bin` with
-[`install_capsulectl.sh`](install_capsulectl.sh) (it checks each download
+[`install_capsulectl.sh`](install_capsulectl.sh) (without `--main`, it checks each download
 against the release's `SHA256SUMS`, and stops, installing nothing, if GitHub
 cannot say which release is the latest), and makes the checkout's own Python
 environment, `.venv`, with the packages the scripts import (`pyyaml`,
 `rfc8785`, `jsonschema`, `jevals`).
 
-**Expect:** the last lines say `Set-up is done at evidencebook-skills <commit>, capsulectl <version> (commit <commit>).`, then the two lines to type next. If it stops with `Set-up stopped: <reason>`, fix what it says and run the same line again: it skips what is already done, and installs a newer release when one has been published.
+Action State's own runs add `--main` to either line (`/bin/bash "$f" --main`, or
+`~/outcome-report/evidencebook-skills/demo/quickstart/setup.sh --main`).
+`--main` also needs Go, Node and npm. As for the default set-up, `gh` must be
+signed in; a fresh `HOME` starts signed out, so run `gh auth login` there first.
+`--main` resolves evidencebook, capsule-cli and capsule-viewer at their current
+`origin/main`, builds `capsulectl` and its book plugin (with capsule-viewer's
+page) from them instead of installing a release, and records the commits in
+`~/outcome-report/resolved.txt`. A main that cannot be fetched or built stops
+the set-up and names the repository, and it never falls back to a release or an
+older main. Run it again with `--main` to resolve main again and rebuild.
+
+**Expect:** the last lines say `Set-up is done at evidencebook-skills <commit>, capsulectl <version> (commit <commit>).`, then the two lines to type next (with `--main`, a `Built from (main, recorded in …/resolved.txt): …` line comes earlier, naming the commits). If it stops with `Set-up stopped: <reason>`, fix what it says and run the same line again: it skips what is already done, and, without `--main`, installs a newer release when one has been published.
 
 To set up another commit or branch of this repository instead of `main`,
 such as a pull request's head before it merges, name it in `QUICKSTART_REF`

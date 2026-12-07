@@ -42,7 +42,7 @@ def git(*args, cwd=None):
 
 # The tools setup.sh needs, each linked into the test's own bin folder so one can be left out.
 TOOLS = ("git", "curl", "jq", "shasum", "tar", "bash", "mkdir", "dirname", "cat", "rm", "mktemp", "env", "grep", "sed",
-         "awk", "sort", "uname", "basename", "ls", "cp", "touch", "printf", "head", "tr", "install", "chmod")
+         "awk", "sort", "uname", "basename", "ls", "cp", "mv", "touch", "printf", "head", "tr", "install", "chmod")
 
 
 @unittest.skipUnless(BASH and GIT and JQ and pathlib.Path("/bin/bash").exists(), "needs bash, git and jq")
@@ -60,7 +60,8 @@ class SetUp(unittest.TestCase):
         (src / "demo" / "quickstart").mkdir(parents=True)
         shutil.copy(SETUP, src / "demo" / "quickstart" / "setup.sh")
         write_exe(src / "demo" / "quickstart" / "install_capsulectl.sh", f'''\
-            echo "install_capsulectl $(git -C "$(dirname "$0")" rev-parse --short=7 HEAD)" >>"{self.log}"
+            echo "install_capsulectl $(git -C "$(dirname "$0")" rev-parse --short=7 HEAD)${{*:+ $*}}" >>"{self.log}"
+            [ ! -f "{self.t}/build-fails" ] || {{ echo "capsule-cli main did not build" >&2; exit 1; }}
             mkdir -p ~/.local/bin && printf '#!/bin/bash\\necho "capsulectl v0.0.1 (commit c0ffee)"\\n' >~/.local/bin/capsulectl
             chmod +x ~/.local/bin/capsulectl
             ''')
@@ -105,9 +106,9 @@ class SetUp(unittest.TestCase):
             esac
             ''')
 
-    def run_setup(self, script=SETUP, **env):
+    def run_setup(self, script=SETUP, args=(), **env):
         e = {"PATH": str(self.bin), "HOME": str(self.home), "QUICKSTART_REPO_URL": str(self.origin), **env}
-        return subprocess.run(["/bin/bash", str(script)], env=e, capture_output=True, text=True,
+        return subprocess.run(["/bin/bash", str(script), *args], env=e, capture_output=True, text=True,
                               stdin=subprocess.DEVNULL, timeout=60)
 
     @property
@@ -315,9 +316,136 @@ class SetUp(unittest.TestCase):
 
     def test_an_unknown_option_stops(self):
         e = {"PATH": str(self.bin), "HOME": str(self.home)}
-        run = subprocess.run(["/bin/bash", str(SETUP), "--main"], env=e, capture_output=True, text=True,
+        run = subprocess.run(["/bin/bash", str(SETUP), "--nightly"], env=e, capture_output=True, text=True,
                              stdin=subprocess.DEVNULL, timeout=60)
-        self.assert_stopped(run, "unknown option --main")
+        self.assert_stopped(run, "unknown option --nightly")
+
+    # ---- --main (evidencebook-skills#1007) --------------------------------------------------------------------------
+    def siblings(self, *tools):
+        """The three repositories --main resolves, as local stand-ins, and stand-ins for the tools it needs."""
+        self.org = self.t / "org"
+        self.heads = {}
+        for name in ("evidencebook", "capsule-cli", "capsule-viewer"):
+            git("clone", "-q", "--bare", str(self.src), str(self.org / name))
+            self.heads[name] = self.second
+        for tool in tools or ("go", "node", "npm"):
+            write_exe(self.bin / tool, "")
+
+    def run_main(self, args=("--main",), **env):
+        return self.run_setup(args=args, QUICKSTART_ORG_URL=str(self.org), **env)
+
+    @property
+    def resolved(self):
+        return self.home / "outcome-report" / "resolved.txt"
+
+    def installs(self):
+        return [l for l in self.logged() if l.startswith("install_capsulectl")]
+
+    def test_main_survives_the_hand_off_and_records_the_commits(self):
+        self.siblings()
+        folder = self.home / "outcome-report"
+        for name, kwargs in (("--main", {}), ("QUICKSTART_SETUP_MAIN", {"args": (), "QUICKSTART_SETUP_MAIN": "1"})):
+            with self.subTest(asked=name):
+                self.log.write_text("")
+                run = self.run_main(**kwargs)
+                self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+                self.assertEqual(self.installs(), [f"install_capsulectl {self.second[:7]} --main {folder}"])
+                self.assertEqual(self.resolved.read_text(),
+                                 f"mode: main\nevidencebook-skills: {self.second}\nevidencebook: {self.second}\n"
+                                 f"capsule-cli: {self.second}\ncapsule-viewer: {self.second}\n")
+                self.assertIn(f"Built from (main, recorded in {self.resolved})", run.stdout)
+                self.assertTrue((self.checkout / ".venv").is_dir())
+
+    def test_a_checkout_whose_setup_does_not_know_main_stops_instead_of_installing_a_release(self):
+        self.siblings()
+        (self.src / "demo" / "quickstart" / "setup.sh").write_text(
+            '#!/bin/bash\n[ "$*" = --continue ] || { echo "unknown option ${*:2}" >&2; exit 1; }\necho released\n')
+        git("commit", "-q", "-am", "a setup.sh from before --main", cwd=self.src)
+        git("push", "-q", str(self.origin), "HEAD:refs/heads/old", cwd=self.src)
+        run = self.run_main(args=(), QUICKSTART_SETUP_MAIN="1", QUICKSTART_REF="old")
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn("unknown option --main", run.stderr)
+        self.assertNotIn("released", run.stdout)
+
+    def test_main_follows_a_newer_main_and_update_makes_no_venv(self):
+        self.siblings()
+        self.assertEqual(self.run_main().returncode, 0)
+        git("push", "-q", "-f", str(self.org / "capsule-viewer"), f"{self.first}:refs/heads/main", cwd=self.src)
+        shutil.rmtree(self.checkout / ".venv")
+        self.log.write_text("")
+        run = self.run_main(args=("--main", "--update"))
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn(f"capsule-viewer: {self.first}\n", self.resolved.read_text())
+        self.assertFalse((self.checkout / ".venv").exists())
+        self.assertEqual(len(self.installs()), 1)
+
+    def test_update_without_main_stops(self):
+        self.assert_stopped(self.run_setup(args=("--update",)), "--update is for --main only")
+        self.assertFalse(self.checkout.exists())
+
+    def test_the_default_set_up_needs_no_go_and_drops_a_main_record(self):
+        self.siblings()
+        self.assertEqual(self.run_main().returncode, 0)
+        for tool in ("go", "node", "npm"):
+            (self.bin / tool).unlink()
+        self.log.write_text("")
+        run = self.run_setup()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertEqual(self.installs(), [f"install_capsulectl {self.second[:7]}"])
+        self.assertFalse(self.resolved.exists())
+
+    def test_main_without_go_node_or_npm_stops_before_anything_is_done(self):
+        for missing in ("go", "node", "npm"):
+            with self.subTest(missing=missing):
+                shutil.rmtree(self.t / "org", ignore_errors=True)
+                self.siblings()
+                (self.bin / missing).unlink()
+                self.assert_stopped(self.run_main(), f"{missing} is not installed")
+                self.assertFalse(self.checkout.exists())
+
+    def test_a_main_that_cannot_be_fetched_stops_and_no_older_one_is_taken(self):
+        self.siblings()
+        self.assertEqual(self.run_main().returncode, 0)
+        git("update-ref", "-d", "refs/heads/main", cwd=self.org / "capsule-cli")  # origin/main stays in the checkout
+        self.log.write_text("")
+        run = self.run_main()
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn("Set-up stopped: could not get capsule-cli's main", run.stderr)
+        self.assertEqual(self.installs(), [])
+        self.assertFalse(self.resolved.exists())
+
+    def test_a_main_that_does_not_build_stops_with_no_release_instead(self):
+        self.siblings()
+        self.assertEqual(self.run_main().returncode, 0)
+        (self.t / "build-fails").write_text("")
+        self.log.write_text("")
+        run = self.run_main()
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn("capsule-cli main did not build", run.stderr)
+        self.assertIn("Set-up stopped: capsulectl was not built from main", run.stderr)
+        self.assertEqual(len(self.installs()), 1, "a second install (a release fallback) ran")
+        self.assertIn("--main", self.installs()[0])
+        self.assertFalse(self.resolved.exists())
+
+    def test_a_sibling_with_changes_of_its_own_is_not_built_from(self):
+        self.siblings()
+        self.assertEqual(self.run_main().returncode, 0)
+        (self.home / "outcome-report" / "evidencebook" / "demo" / "quickstart" / "setup.sh").write_text("# mine\n")
+        self.log.write_text("")
+        run = self.run_main()
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn("evidencebook has changes of its own", run.stderr)
+        self.assertEqual(self.installs(), [])
+
+    def test_a_sibling_with_an_untracked_file_is_not_built_from(self):
+        self.siblings()
+        self.assertEqual(self.run_main().returncode, 0)
+        (self.home / "outcome-report" / "capsule-cli" / "extra.go").write_text("package main\n")
+        self.log.write_text("")
+        run = self.run_main()
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn("capsule-cli has changes of its own", run.stderr)
+        self.assertEqual(self.installs(), [])
 
     def test_shellcheck(self):
         sc = shutil.which("shellcheck")
@@ -506,6 +634,56 @@ class InstallSkip(unittest.TestCase):
         self.assertIn("found no capsulectl release", run.stderr)
         self.assertEqual(downloads, [])
         self.assertEqual((self.home / ".local/bin/capsulectl").read_text(), before)
+
+
+@unittest.skipUnless(BASH and GIT and JQ, "needs bash, git and jq")
+class InstallFromMain(unittest.TestCase):
+    """install_capsulectl.sh --main, where a build fails: the installed capsulectl stays, and nothing is downloaded.
+    The build that succeeds is tests/quickstart_guide.sh --main's, on the real repositories."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.t = pathlib.Path(tmp.name)
+        self.dir = self.t / "checkouts"
+        for name in ("evidencebook", "capsule-cli", "capsule-viewer"):
+            repo = self.dir / name
+            (repo / "capsulectl").mkdir(parents=True)
+            (repo / "capsulectl" / "go.mod").write_text("module x\n")
+            (repo / "capsulectl" / "go.sum").write_text("")
+            write_exe(repo / "scripts" / "pageruntime.sh", f'[ ! -f "{self.t}/stage-fails" ]\n')
+            git("init", "-q", "-b", "main", cwd=repo)
+            git("add", ".", cwd=repo)
+            git("commit", "-q", "-m", "one", cwd=repo)
+        self.home = self.t / "home"
+        self.installed = self.home / ".local/bin/capsulectl"
+        self.installed.parent.mkdir(parents=True)
+        self.installed.write_text("the one before\n")
+        write_exe(self.t / "bin" / "go", f'echo "go $* token=${{GH_TOKEN:-none}}" >>"{self.t}/log"; exit 1\n')
+        write_exe(self.t / "bin" / "gh", f'echo "gh $*" >>"{self.t}/log"; exit 1\n')
+        (self.t / "log").write_text("")
+
+    def install(self):
+        env = {"PATH": f"{self.t / 'bin'}:{pathlib.Path(GIT).parent}:{pathlib.Path(JQ).parent}:/usr/bin:/bin",
+               "HOME": str(self.home), "GH_TOKEN": "not-for-a-build"}
+        return subprocess.run([BASH, str(INSTALL), "--main", str(self.dir)], env=env, capture_output=True, text=True,
+                              stdin=subprocess.DEVNULL, timeout=60)
+
+    def assert_failed(self, run, words):
+        self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+        self.assertIn(words, run.stderr)
+        self.assertEqual(self.installed.read_text(), "the one before\n")
+        log = (self.t / "log").read_text()
+        self.assertNotIn("gh ", log)
+        self.assertNotIn("not-for-a-build", log)
+        self.assertEqual(list(self.dir.glob(".viewer-build*")), [])
+
+    def test_a_viewer_whose_page_runtime_does_not_build_is_named(self):
+        (self.t / "stage-fails").write_text("")
+        self.assert_failed(self.install(), "capsule-viewer main (")
+
+    def test_a_capsule_cli_that_does_not_build_is_named(self):
+        self.assert_failed(self.install(), "capsule-cli main (")
 
 
 if __name__ == "__main__":
