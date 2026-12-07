@@ -19360,8 +19360,8 @@ body.cv-kit { margin: 0; }
         out.push(kit.section(w("section.lifecycle"), life));
       }
       if (model.statements.length) {
-        var heading = ["keep"].concat(SHARED_AUDIENCES).indexOf(r.audience) >= 0 ? "section.statements." + r.audience : "section.statements.keep";
-        out.push(kit.section(w(heading), [model.statements.map(function(c) {
+        var heading2 = ["keep"].concat(SHARED_AUDIENCES).indexOf(r.audience) >= 0 ? "section.statements." + r.audience : "section.statements.keep";
+        out.push(kit.section(w(heading2), [model.statements.map(function(c) {
           return self.committed(c, "statement");
         }), this.sectionSteps(model, "statements")]));
       }
@@ -21677,7 +21677,7 @@ body.cv-kit { margin: 0; }
           markScope = null;
         }
       });
-      var heading = function(party) {
+      var heading2 = function(party) {
         return w("party.heading", { role: party.role ? VS(party.role, party.sources.role) : w("party.role_undeclared"), member: VS(party.member, party.sources.member) });
       };
       var keep = model.parties.some(function(p) {
@@ -21716,7 +21716,7 @@ body.cv-kit { margin: 0; }
       }
       var halves = model.parties.map(function(party, i) {
         var levels = drawn[i];
-        var section = kit.section(heading(party), [levels.headline].concat(levels.notes), 3);
+        var section = kit.section(heading2(party), [levels.headline].concat(levels.notes), 3);
         var attrs = { "data-party": party.member, "data-cut": party.audience };
         if (party.audience === "keep") return dr.half("ours", w(dr.carrier === "page" ? "sides.ours.page" : sharedCarrier(dr.carrier) ? "sides.ours.shared" : "sides.ours"), [section], attrs);
         var label = keep ? w("sides.theirs") : w("sides.half", { role: party.role ? VS(party.role, party.sources.role) : w("party.role_undeclared") });
@@ -21726,7 +21726,7 @@ body.cv-kit { margin: 0; }
       l0.push(dr.sides(model.case, halves, keep));
       if (!one) l0.push(d.el("p", { class: "cv-muted" }, [w("parts.own")]));
       var l1 = model.parties.map(function(p, i) {
-        return d.el("div", { "data-party": p.member }, [kit.section(heading(p), drawn[i].l1, 3)]);
+        return d.el("div", { "data-party": p.member }, [kit.section(heading2(p), drawn[i].l1, 3)]);
       });
       var l2 = dr.core ? [] : [kit.verificationDetails(model.verification)];
       if (model.bundle_digest) {
@@ -21736,7 +21736,7 @@ body.cv-kit { margin: 0; }
       if (marking) markTexts(composition, "composition", [{ checked: "composition", path: "" }]);
       l2.push(d.el("div", { "data-composition": "true" }, [kit.section(w("l2.composition"), [composition], 3)]));
       model.parties.forEach(function(p, i) {
-        l2.push(d.el("div", { "data-party": p.member }, [kit.section(heading(p), drawn[i].l2, 3)]));
+        l2.push(d.el("div", { "data-party": p.member }, [kit.section(heading2(p), drawn[i].l2, 3)]));
       });
       return dr.page(l0, w("depth.l1"), l1, depth === "L1" || depth === "L2", l2, depth === "L2", [keep ? dr.actions(model.case) : null, dr.recheck(model, model.deal, "deal", model.sources && model.sources.deal)]);
     }
@@ -26415,21 +26415,21 @@ ${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.36%}
     section.id = dayId(index, day);
     section.dataset.daySection = day;
     const [, m, d] = day.split("-").map(Number);
-    const heading = [
+    const heading2 = [
       w.t("calendar.day.heading", {
         weekday: w.t(`calendar.weekday.long.${String(weekdayOf(day) + 1)}`),
         month: w.t(`calendar.month.${String(m)}`),
         day: d
       })
     ];
-    if (notRun) heading.push(w.t("chart.not_run"));
+    if (notRun) heading2.push(w.t("chart.not_run"));
     else {
       if (activity !== void 0)
-        heading.push(w.p("calendar.activity", sumOf(activity, day)));
+        heading2.push(w.p("calendar.activity", sumOf(activity, day)));
       if (judgment !== void 0)
-        heading.push(judgedLine(tallyOf(judgment, day), w));
+        heading2.push(judgedLine(tallyOf(judgment, day), w));
     }
-    const h3 = el5("h3", void 0, heading.join(" \xB7 "));
+    const h3 = el5("h3", void 0, heading2.join(" \xB7 "));
     h3.id = `${dayId(index, day)}-h`;
     section.append(h3);
     if (cases.length > 0) section.append(dayCases(cases, w));
@@ -28329,6 +28329,1409 @@ ${S} .cc .eu-dm .dm i.v{color: var(--rpt-open);}
 ${coreTableReflowCss(`${S} `)}`;
   }
 
+  // src/report-front.ts
+  function el6(tag, className, text3) {
+    const node2 = document.createElement(tag);
+    if (className !== "") node2.className = className;
+    if (text3 !== void 0) node2.textContent = text3;
+    return node2;
+  }
+  var fmt = (n) => n.toLocaleString("en-US");
+  function bundleObject(bundle) {
+    return typeof bundle === "object" && bundle !== null && !Array.isArray(bundle) ? bundle : {};
+  }
+  function checkAnchorRows(bundle, w) {
+    const b = bundleObject(bundle);
+    const v = (src, text3) => sourced(w, src, text3);
+    const rows = [];
+    const cell2 = (label, value, key) => {
+      const code2 = el6("code", "", value);
+      code2.dataset.anchor = key;
+      rows.push([label, code2]);
+    };
+    const extensions2 = bundleObject(b.extensions);
+    const producerKey = bundleObject(extensions2["producer-key/v1"]).public_key;
+    if (typeof producerKey === "string")
+      cell2(
+        w.t("front.check.key"),
+        v("bundle:/extensions/producer-key~1v1/public_key", producerKey),
+        "producer-key"
+      );
+    const checkpoint = bundleObject(b.checkpoint);
+    if (typeof checkpoint.log_id === "string")
+      cell2(
+        w.t("front.check.log"),
+        v("bundle:/checkpoint/log_id", checkpoint.log_id),
+        "log"
+      );
+    if (typeof checkpoint.root === "string" && typeof checkpoint.mmr_size === "number")
+      cell2(
+        w.t("front.check.root"),
+        `${v("bundle:/checkpoint/root", checkpoint.root)} \xB7 ${sourcedDerived(
+          w,
+          "number-en",
+          ["bundle:/checkpoint/mmr_size"],
+          fmt(checkpoint.mmr_size)
+        )}`,
+        "checkpoint"
+      );
+    if (Array.isArray(b.records))
+      cell2(
+        w.t("front.check.records"),
+        sourcedDerived(w, "len-en", ["bundle:/records"], fmt(b.records.length)),
+        "records"
+      );
+    return rows;
+  }
+  function expandableRow(row2, name, detail, build, key, eager = false) {
+    row2.classList.add("x");
+    detail.classList.add("x-detail");
+    detail.id = `cr-x-${key.replace(/[^A-Za-z0-9_.-]/gu, "_")}`;
+    const cell2 = detail.firstElementChild;
+    const toggle = document.createElement("details");
+    toggle.className = "lv lv1 rx";
+    toggle.dataset.level = "1";
+    const summary = document.createElement("summary");
+    summary.setAttribute("aria-controls", detail.id);
+    name.replaceWith(toggle);
+    summary.append(toggleGlyph(), name);
+    toggle.append(summary);
+    deferBody(toggle, build, eager, cell2);
+    row2.addEventListener("click", (event) => {
+      if (event.target.closest("summary, a, .cv-ev") !== null)
+        return;
+      if (toggle.open) toggle.open = false;
+      else openToggle(toggle);
+    });
+    return toggle;
+  }
+  function applyDepth(levels) {
+    if (levels.depth === "L0") return;
+    const regions = levels.depth === "L1" ? [levels.L1] : [levels.L0, levels.L1, levels.L2];
+    for (const region of regions) {
+      if (levels.depth === "L2") region.dataset.openAll = "";
+      for (const toggle of region.querySelectorAll(
+        levels.depth === "L2" ? "details.lv" : "details.lv:not([data-case-card])"
+      )) {
+        toggle.dataset.openedBy = "view";
+        openToggle(toggle);
+      }
+      if (levels.depth === "L2")
+        for (const toggle of region.querySelectorAll(
+          "details.cv-ev"
+        ))
+          toggle.open = true;
+    }
+  }
+  function applyPaneDepth(pane, depth) {
+    if (depth === "L0") return;
+    for (const toggle of pane.querySelectorAll(
+      depth === "L2" ? "details.lv" : "details.lv:not([data-case-card])"
+    )) {
+      if (toggle.open) continue;
+      toggle.dataset.openedBy = "view";
+      openToggle(toggle);
+    }
+    if (depth === "L2")
+      for (const toggle of pane.querySelectorAll(
+        "details.cv-ev"
+      ))
+        toggle.open = true;
+  }
+  var VIEWS = ["all", "day", "contact", "obligation"];
+  function pageName(name) {
+    const taken = (n) => document.getElementsByName(n).length > 0;
+    if (!taken(name)) return name;
+    let k = 2;
+    while (taken(`${name}-${String(k)}`)) k++;
+    return `${name}-${String(k)}`;
+  }
+  function choiceGroup(name, legend, choices, noScript, kind, afterBuild = () => {
+  }) {
+    const group = el6("div", kind === "view" ? "vs" : "vs-choice");
+    group.dataset[kind === "view" ? "viewset" : "choiceGroup"] = name;
+    const unique = pageName(name);
+    const panes = /* @__PURE__ */ new Map();
+    const pane = (choice) => {
+      const node2 = el6("div", "vs-pane");
+      if (kind === "view") node2.dataset.viewPanel = choice.key;
+      else node2.dataset.choicePane = choice.key;
+      panes.set(choice.key, node2);
+      return node2;
+    };
+    if (noScript) {
+      choices.forEach((choice, i) => {
+        const toggle = document.createElement("details");
+        toggle.className = "vs-view";
+        toggle.setAttribute("name", unique);
+        toggle.dataset.viewChoice = choice.key;
+        if (i === 0) toggle.open = true;
+        const summary = el6("summary", "", choice.label);
+        const body = pane(choice);
+        toggle.append(summary, body);
+        group.append(toggle);
+        const open = () => {
+          toggle.open = true;
+        };
+        if (choice.build !== void 0)
+          deferPanel(body, choice.build, open, afterBuild);
+        else showsPanel(body, open);
+      });
+      if (kind === "choice") {
+        const first = panes.get(choices[0]?.key ?? "");
+        if (first !== void 0) fillPanel(first);
+      }
+      return { node: group, panes };
+    }
+    const pick = document.createElement("fieldset");
+    pick.className = "vs-pick";
+    pick.append(el6("legend", "", legend));
+    group.append(pick);
+    const inputs = /* @__PURE__ */ new Map();
+    const show2 = (key) => {
+      for (const [k, p] of panes) p.hidden = k !== key;
+      const input = inputs.get(key);
+      if (input !== void 0 && !input.checked) input.checked = true;
+      const shown2 = panes.get(key);
+      if (shown2 !== void 0) fillPanel(shown2);
+    };
+    choices.forEach((choice, i) => {
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = unique;
+      input.value = choice.key;
+      inputs.set(choice.key, input);
+      if (i === 0) input.checked = true;
+      input.addEventListener("change", () => {
+        if (input.checked) show2(choice.key);
+      });
+      label.append(input, el6("span", "", choice.label));
+      pick.append(label);
+      const body = pane(choice);
+      if (i !== 0) body.hidden = true;
+      group.append(body);
+      if (choice.build !== void 0)
+        deferPanel(body, choice.build, () => show2(choice.key), afterBuild);
+      else showsPanel(body, () => show2(choice.key));
+    });
+    if (kind === "choice") {
+      const first = panes.get(choices[0]?.key ?? "");
+      if (first !== void 0) fillPanel(first);
+    }
+    return { node: group, panes };
+  }
+  function viewSwitcher(w, builds, noScript, afterBuild = () => {
+  }) {
+    const { node: node2, panes } = choiceGroup(
+      VIEW_TOGGLES,
+      w.t("viewset.legend"),
+      VIEWS.map((key) => ({
+        key,
+        label: w.t(`viewset.${key}`),
+        ...key === "all" ? {} : { build: builds[key] }
+      })),
+      noScript,
+      "view",
+      afterBuild
+    );
+    return {
+      node: node2,
+      panels: {
+        all: panes.get("all"),
+        day: panes.get("day"),
+        contact: panes.get("contact"),
+        obligation: panes.get("obligation")
+      }
+    };
+  }
+  var VIEWSET_CSS = `
+.vs-pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:16px 0 12px;padding:0;border:0;min-width:0}
+.vs-pick legend{float:left;margin:0 6px 0 0;padding:0;font-weight:700}
+.vs-pick label{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--rpt-line,#d0d5dd);border-radius:999px;cursor:pointer;background:var(--rpt-surface,#fff)}
+.vs-pick label:has(input:checked){border-color:var(--rpt-brand,#1f3a5f);font-weight:700}
+.vs-pick input{margin:0}
+.vs-pane[hidden]{display:none}
+details.vs-view{margin:8px 0}
+details.vs-view>summary{cursor:pointer;font-weight:700;padding:8px 0}
+.vs-choice .vs-pick{margin:8px 0}
+.vs-row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.vs-group{margin:12px 0}
+.vs-group>h3{margin:0 0 6px;font-size:1em;overflow-wrap:anywhere}
+@media print{.vs-pick{display:none}}
+`;
+
+  // src/report-view-panels.ts
+  function gateSubjectHistory(slice2, statedCopy) {
+    if (slice2 === void 0) return void 0;
+    if (slice2.tier === "operator" && statedCopy !== "private") return void 0;
+    return slice2;
+  }
+  var VERDICTS2 = ["met", "not_met", "not_evaluable", "out_of_scope"];
+  function el7(tag, className = "", text3) {
+    const node2 = document.createElement(tag);
+    if (className !== "") node2.className = className;
+    if (text3 !== void 0) node2.textContent = text3;
+    return node2;
+  }
+  var verdictWord = (verdict2, w, source) => VERDICTS2.includes(verdict2) ? w.t(`front.agg.bucket.${verdict2}`) : capitalized(source.verdictWord?.(verdict2) ?? verdict2);
+  var capitalized = (word) => word.charAt(0).toLocaleUpperCase("en-US") + word.slice(1);
+  function tally(claims) {
+    const counts2 = /* @__PURE__ */ new Map();
+    for (const claim of claims)
+      counts2.set(claim.verdict, (counts2.get(claim.verdict) ?? 0) + 1);
+    return [...counts2].sort(
+      ([a], [b]) => (VERDICTS2.includes(a) ? VERDICTS2.indexOf(a) : VERDICTS2.length) - (VERDICTS2.includes(b) ? VERDICTS2.indexOf(b) : VERDICTS2.length) || a.localeCompare(b)
+    );
+  }
+  function viewCaseAddress(view, caseId) {
+    return view === "all" ? caseAddress(caseId) : `cv-${view}-${caseAddress(caseId)}`;
+  }
+  function compactRows(view, claims, source, w) {
+    const list2 = el7("ul", "vs-rows");
+    if (source.claimRow !== void 0) {
+      for (const claim of claims) {
+        const item = el7("li", "vs-row");
+        item.dataset.rowClaim = claim.id;
+        item.dataset.rowVerdicts = claim.verdict;
+        item.append(source.claimRow(claim));
+        list2.append(item);
+      }
+      return list2;
+    }
+    const byCase = /* @__PURE__ */ new Map();
+    for (const claim of claims) {
+      const key = claim.caseId ?? "";
+      byCase.set(key, [...byCase.get(key) ?? [], claim]);
+    }
+    const names2 = new Map(source.cases.map((c) => [c.id, c.name]));
+    const order = [
+      ...source.cases.map((c) => c.id).filter((id) => byCase.has(id)),
+      ...[...byCase.keys()].filter((id) => !names2.has(id))
+    ];
+    for (const caseId of order) {
+      const own2 = byCase.get(caseId);
+      const item = el7("li", "vs-row");
+      item.dataset.rowCase = caseId;
+      item.dataset.rowClaims = own2.map((c) => c.id).join(" ");
+      item.dataset.rowVerdicts = [...new Set(own2.map((c) => c.verdict))].join(
+        " "
+      );
+      if (names2.has(caseId)) {
+        const link = el7("a", "", names2.get(caseId));
+        link.setAttribute(
+          "href",
+          `#${encodeURIComponent(viewCaseAddress(view, caseId))}`
+        );
+        item.append(link);
+      } else item.append(el7("code", "", caseId === "" ? own2[0].id : caseId));
+      item.append(
+        el7(
+          "span",
+          "vs-verdicts",
+          tally(own2).map(
+            ([v, n]) => own2.length === 1 ? verdictWord(v, w, source) : `${verdictWord(v, w, source)} ${n}`
+          ).join(" \xB7 ")
+        )
+      );
+      list2.append(item);
+    }
+    return list2;
+  }
+  function claimGroup(view, id, title, claims, source, w, status3) {
+    const group = el7("div", "vs-group");
+    group.id = `cv-${view}-${id}`;
+    group.dataset.group = id;
+    group.dataset.groupClaims = String(claims.length);
+    group.append(el7("h3", "", title));
+    if (status3 !== void 0) group.append(el7("p", "vs-status", status3));
+    if (claims.length > 0) {
+      const counts2 = el7("p", "vs-counts");
+      const rows = compactRows(view, claims, source, w);
+      rows.id = `cv-${view}-${id}-rows`;
+      tally(claims).forEach(([verdict2, n], i) => {
+        if (i > 0) counts2.append(" \xB7 ");
+        const first = [...rows.children].find(
+          (row2) => row2.dataset.rowVerdicts?.split(" ").includes(verdict2)
+        );
+        const at = el7("span", "vs-at");
+        at.id = `cv-${view}-${id}-${verdict2}`;
+        first?.prepend(at);
+        const link = el7("a", "", `${verdictWord(verdict2, w, source)} ${n}`);
+        link.setAttribute("href", `#${first === void 0 ? rows.id : at.id}`);
+        link.dataset.verdict = verdict2;
+        counts2.append(link);
+      });
+      group.append(counts2, rows);
+    }
+    return group;
+  }
+  function conversationList(source) {
+    if (source.cases.length === 0) return void 0;
+    const list2 = el7("div", "vs-convs");
+    list2.dataset.viewConversations = "";
+    for (const c of source.cases) list2.append(c.card());
+    return list2;
+  }
+  var DAY3 = /^\d{4}-\d{2}-\d{2}$/u;
+  function sundayOf(day) {
+    const d = /* @__PURE__ */ new Date(`${mondayOf(day)}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + 6);
+    return d.toISOString().slice(0, 10);
+  }
+  function dayHeading(day, w) {
+    const d = /* @__PURE__ */ new Date(`${day}T00:00:00Z`);
+    return w.t("calendar.day.heading", {
+      weekday: w.t(
+        `calendar.weekday.long.${String((d.getUTCDay() + 6) % 7 + 1)}`
+      ),
+      month: w.t(`calendar.month.${String(d.getUTCMonth() + 1)}`),
+      day: d.getUTCDate()
+    });
+  }
+  function readCalendar(figure, caseOfRecord) {
+    const days = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const cell2 of figure.querySelectorAll(
+      "td[data-day]:not([data-outside])"
+    )) {
+      const day = cell2.dataset.day;
+      if (!DAY3.test(day) || seen.has(day)) continue;
+      seen.add(day);
+      days.push({
+        day,
+        notRun: cell2.dataset.notRun !== void 0,
+        noCases: cell2.dataset.noCases !== void 0
+      });
+    }
+    days.sort((a, b) => a.day.localeCompare(b.day));
+    const dayOf3 = /* @__PURE__ */ new Map();
+    const place = (caseId, day) => {
+      if (caseId !== void 0 && !dayOf3.has(caseId)) dayOf3.set(caseId, day);
+    };
+    for (const section of figure.querySelectorAll(
+      "[data-day-section]"
+    )) {
+      const day = section.dataset.daySection;
+      for (const link of section.querySelectorAll("a[data-case]"))
+        place(link.dataset.case, day);
+      for (const link of section.querySelectorAll(
+        'a[href^="#record-"]'
+      )) {
+        let record;
+        try {
+          record = decodeURIComponent(
+            link.getAttribute("href").slice("#record-".length)
+          );
+        } catch {
+          continue;
+        }
+        place(caseOfRecord.get(record), day);
+      }
+    }
+    return { days, dayOf: dayOf3 };
+  }
+  function buildDayView(panel, source, w, noScript, afterBuild, caseOfRecord = /* @__PURE__ */ new Map()) {
+    const body = el7("div", "vs-body");
+    const figure = panel.querySelector('figure[data-view="calendar"]');
+    if (figure === null) {
+      if (panel.querySelector("[data-chart-refused]") === null) {
+        const none2 = el7("p", "vs-none", w.t("viewset.day.none"));
+        none2.dataset.viewNone = "day";
+        body.append(none2);
+      }
+      body.append(
+        claimGroup(
+          "day",
+          "undated",
+          w.t("viewset.day.undated.none"),
+          source.claims,
+          source,
+          w
+        )
+      );
+    } else {
+      const calendar = readCalendar(figure, caseOfRecord);
+      const dated = /* @__PURE__ */ new Map();
+      const undated = [];
+      for (const claim of source.claims) {
+        const day = claim.caseId === void 0 ? void 0 : calendar.dayOf.get(claim.caseId);
+        if (day === void 0) undated.push(claim);
+        else dated.set(day, [...dated.get(day) ?? [], claim]);
+      }
+      const status3 = (notRun, noCases) => noCases ? w.t("chart.no_cases") : notRun ? w.t("chart.not_run") : void 0;
+      const last = calendar.days.at(-1)?.day;
+      const byDay = () => {
+        const out = el7("div");
+        for (const { day, notRun, noCases } of calendar.days)
+          out.append(
+            claimGroup(
+              "day",
+              `d-${day}`,
+              dayHeading(day, w),
+              dated.get(day) ?? [],
+              source,
+              w,
+              // Only what the calendar marks: a day that ran and dates no
+              // claim here says nothing (its cases may be counted elsewhere).
+              (dated.get(day) ?? []).length > 0 ? void 0 : status3(notRun, noCases)
+            )
+          );
+        return out;
+      };
+      const byWeek = () => {
+        const out = el7("div");
+        panel.querySelectorAll('figure[data-view="calendar"]').forEach((drawn, i) => {
+          const checked2 = calendarOf(drawn);
+          if (checked2 === void 0) return;
+          const noCases = new Set(
+            [
+              ...drawn.querySelectorAll(
+                "td[data-day][data-no-cases]"
+              )
+            ].map((cell2) => cell2.dataset.day)
+          );
+          out.append(renderCalendarWeeks(checked2, i, w, noCases));
+        });
+        const weeks = /* @__PURE__ */ new Map();
+        for (const d of calendar.days) {
+          const monday = mondayOf(d.day);
+          weeks.set(monday, [...weeks.get(monday) ?? [], d]);
+        }
+        for (const [monday, days] of weeks) {
+          const claims = days.flatMap((d) => dated.get(d.day) ?? []);
+          let title = w.t("period.week", { date: monday });
+          if (last !== void 0 && sundayOf(monday) > last && days.at(-1).day === last)
+            title += ` (${w.t("viewset.week.partial", { date: last })})`;
+          const notRun = days.filter((d) => d.notRun && !d.noCases).length;
+          const noCases = days.filter((d) => d.noCases).length;
+          const notes = [];
+          if (noCases === days.length) notes.push(w.t("chart.no_cases"));
+          else if (notRun + noCases === days.length)
+            notes.push(w.t("chart.not_run"));
+          else {
+            if (notRun > 0) notes.push(w.p("period.not_run_days", notRun));
+            if (noCases > 0) notes.push(w.p("period.no_case_days", noCases));
+          }
+          out.append(
+            claimGroup(
+              "day",
+              `w-${monday}`,
+              title,
+              claims,
+              source,
+              w,
+              notes.length === 0 ? void 0 : notes.join(" \xB7 ")
+            )
+          );
+        }
+        return out;
+      };
+      body.append(
+        choiceGroup(
+          "cv-day",
+          w.t("viewset.day"),
+          [
+            { key: "day", label: w.t("viewset.day.day"), build: byDay },
+            { key: "week", label: w.t("viewset.day.week"), build: byWeek }
+          ],
+          noScript,
+          "choice",
+          afterBuild
+        ).node
+      );
+      if (undated.length > 0)
+        body.append(
+          claimGroup(
+            "day",
+            "undated",
+            w.t("viewset.day.undated"),
+            undated,
+            source,
+            w
+          )
+        );
+    }
+    const list2 = conversationList(source);
+    if (list2 !== void 0) body.append(list2);
+    return body;
+  }
+  function requirementCounts(group, id, claims, source, w) {
+    const list2 = el7("ul", "vs-reqs");
+    const byId = new Map(claims.map((c) => [c.id, c]));
+    const rows = [...group.querySelectorAll(".vs-row")];
+    const holds = (row2, test) => (row2.dataset.rowClaims ?? row2.dataset.rowClaim ?? "").split(" ").some((claimId) => {
+      const claim = byId.get(claimId);
+      return claim !== void 0 && test(claim);
+    });
+    source.requirements.forEach((r, i) => {
+      const item = el7("li");
+      item.dataset.requirement = r.key;
+      item.append(el7("span", "vs-req", r.label), " ");
+      const own2 = claims.filter((c) => c.requirement === r.key);
+      if (own2.length === 0) {
+        const status3 = el7("span", "vs-status", w.t("chart.not_run"));
+        item.append(status3);
+      } else
+        tally(own2).forEach(([verdict2, count4], k) => {
+          if (k > 0) item.append(" \xB7 ");
+          const first = rows.find(
+            (row2) => holds(row2, (c) => c.requirement === r.key && c.verdict === verdict2)
+          );
+          const at = el7("span", "vs-at");
+          at.id = `cv-contact-${id}-r${String(i + 1)}-${verdict2}`;
+          first?.prepend(at);
+          const link = el7(
+            "a",
+            "",
+            `${verdictWord(verdict2, w, source)} ${String(count4)}`
+          );
+          link.setAttribute("href", `#${at.id}`);
+          link.dataset.verdict = verdict2;
+          item.append(link);
+        });
+      list2.append(item);
+    });
+    return list2;
+  }
+  function buildContactView(source, w) {
+    const body = el7("div", "vs-body");
+    const extra = source.contactExtra?.();
+    if (extra !== void 0) body.append(extra);
+    const groups = /* @__PURE__ */ new Map();
+    const withheld2 = [];
+    const unknown = [];
+    for (const claim of source.claims) {
+      const contact = claim.caseId === void 0 ? void 0 : source.contactOf?.(claim.caseId);
+      if (contact !== void 0)
+        groups.set(contact, [...groups.get(contact) ?? [], claim]);
+      else if (claim.caseId !== void 0 && source.contactWithheld?.(claim.caseId) === true)
+        withheld2.push(claim);
+      else unknown.push(claim);
+    }
+    if (groups.size === 0) {
+      const none2 = el7(
+        "p",
+        "vs-none",
+        w.t(
+          withheld2.length > 0 ? "viewset.contact.ungrouped" : "viewset.contact.none"
+        )
+      );
+      none2.dataset.viewNone = "contact";
+      body.append(none2);
+    }
+    const labels = /* @__PURE__ */ new Map();
+    let n = 0;
+    for (const [key, claims] of groups) {
+      const short3 = source.contactLabel?.(key) ?? key;
+      const seen = (labels.get(short3) ?? 0) + 1;
+      labels.set(short3, seen);
+      const id = `c-${++n}`;
+      const group = claimGroup(
+        "contact",
+        id,
+        w.t("viewset.contact.group", {
+          contact: seen === 1 ? short3 : `${short3} (${String(seen)})`
+        }),
+        claims,
+        source,
+        w
+      );
+      group.querySelector(":scope > .vs-counts")?.after(requirementCounts(group, id, claims, source, w));
+      body.append(group);
+    }
+    if (withheld2.length > 0)
+      body.append(
+        claimGroup(
+          "contact",
+          "withheld",
+          w.t("viewset.contact.withheld"),
+          withheld2,
+          source,
+          w
+        )
+      );
+    body.append(
+      claimGroup(
+        "contact",
+        "unknown",
+        w.t("viewset.contact.unknown"),
+        unknown,
+        source,
+        w
+      )
+    );
+    const list2 = conversationList(source);
+    if (list2 !== void 0) body.append(list2);
+    return body;
+  }
+  function buildObligationView(source, w, noScript, afterBuild) {
+    const body = el7("div", "vs-body");
+    const head2 = source.obligationHead?.();
+    if (head2 !== void 0) body.append(head2);
+    if (source.requirements.length > 0)
+      body.append(
+        choiceGroup(
+          "cv-obligation",
+          w.t("viewset.obligation.pick"),
+          source.requirements.map((r, i) => ({
+            key: r.key,
+            label: r.label,
+            build: () => {
+              const pane = el7("div");
+              const card2 = r.card?.();
+              if (card2 !== void 0) pane.append(card2);
+              pane.append(
+                claimGroup(
+                  "obligation",
+                  `r-${String(i + 1)}`,
+                  r.label,
+                  source.claims.filter((c) => c.requirement === r.key),
+                  source,
+                  w
+                )
+              );
+              return pane;
+            }
+          })),
+          noScript,
+          "choice",
+          afterBuild
+        ).node
+      );
+    const list2 = conversationList(source);
+    if (list2 !== void 0) body.append(list2);
+    return body;
+  }
+
+  // src/case-tiles.ts
+  function el8(tag, className, text3) {
+    const node2 = document.createElement(tag);
+    node2.className = className;
+    if (text3 !== void 0) node2.textContent = text3;
+    return node2;
+  }
+  function renderCaseTiles(tiles, unit, total) {
+    const row2 = el8("div", "case-tiles");
+    row2.dataset.surface = "case-tiles";
+    row2.dataset.unit = unit;
+    row2.dataset.total = String(total);
+    for (const tile2 of tiles) {
+      if (!tile2.always && tile2.count === 0) continue;
+      const box = el8("div", `case-tile ${tile2.status}`);
+      box.dataset.status = tile2.status;
+      box.dataset.count = String(tile2.count);
+      box.append(el8("b", "", tile2.shown));
+      const caption = el8("div", "case-tile-cap");
+      caption.append(
+        el8("span", "", tile2.label),
+        document.createTextNode(" \xB7 "),
+        el8("span", "case-tile-of", tile2.of)
+      );
+      box.append(caption);
+      row2.append(box);
+    }
+    return row2;
+  }
+  function caseTilesCss(scope) {
+    return `
+${scope} .case-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 28px}
+${scope} .case-tile{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:#fff}
+${scope} .case-tile b{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--navy)}
+${scope} .case-tile.resolved b{color:var(--ok)}
+${scope} .case-tile.missed b{color:var(--bad)}
+${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhere}
+`;
+  }
+
+  // src/subject-history.ts
+  var HEX645 = /^[0-9a-f]{64}$/u;
+  var BAND = /^e\+(\d{1,2})$/u;
+  var MAX_LABELS = 8;
+  var MAX_LABEL = 60;
+  var EXTENSION = /^x-[a-z0-9][a-z0-9._-]*$/u;
+  var isObj8 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  function str3(value, max) {
+    return typeof value === "string" && value.length > 0 && value.length <= max ? value : void 0;
+  }
+  function readScope(value) {
+    if (!isObj8(value)) return void 0;
+    const pack = str3(value.pack, 120);
+    const salting = str3(value.salting, 60);
+    const saltId = str3(value.salt_id, 120);
+    if (pack === void 0 || salting === void 0 || saltId === void 0 || value.tier !== "operator" && value.tier !== "shared")
+      return void 0;
+    return { pack, tier: value.tier, salting, saltId };
+  }
+  function readEntry2(value, grouped2) {
+    if (!isObj8(value)) return void 0;
+    const labels = value.request_labels;
+    if (!Array.isArray(labels) || labels.length > MAX_LABELS || labels.some((l) => str3(l, MAX_LABEL) === void 0))
+      return void 0;
+    let bandExponent;
+    if (value.usd_band !== void 0) {
+      const band = typeof value.usd_band === "string" ? BAND.exec(value.usd_band) : null;
+      if (band === null) return void 0;
+      bandExponent = Number(band[1]);
+    }
+    let halves;
+    if (value.halves !== void 0) {
+      const h = value.halves;
+      if (!isObj8(h) || !Number.isSafeInteger(h.present) || !Number.isSafeInteger(h.of) || h.present < 0 || h.of < 1 || h.present > h.of)
+        return void 0;
+      halves = { present: h.present, of: h.of };
+    }
+    let handle;
+    let followUpOf;
+    if (grouped2) {
+      if (value.customer_handle !== void 0) {
+        if (typeof value.customer_handle !== "string" || !HEX645.test(value.customer_handle))
+          return void 0;
+        handle = value.customer_handle;
+      }
+      if (value.follow_up_of !== void 0) {
+        followUpOf = str3(value.follow_up_of, 200);
+        if (followUpOf === void 0) return void 0;
+      }
+    }
+    return {
+      requestLabels: labels,
+      recordsHandle: typeof value.customer_handle === "string" && HEX645.test(value.customer_handle),
+      ...bandExponent === void 0 ? {} : { bandExponent },
+      ...halves === void 0 ? {} : { halves },
+      ...handle === void 0 ? {} : { handle },
+      ...followUpOf === void 0 ? {} : { followUpOf }
+    };
+  }
+  function readSubjectHistory(document2) {
+    if (!isObj8(document2)) return void 0;
+    const found = Object.entries(document2).filter(
+      ([key, member]) => EXTENSION.test(key) && isObj8(member) && isObj8(member.subject_history)
+    );
+    if (found.length !== 1) return void 0;
+    const block = found[0][1].subject_history;
+    if (!isObj8(block.conversations)) return void 0;
+    const scope = readScope(block.handle_scope);
+    const operator = scope?.tier === "operator";
+    const grouped2 = operator || scope?.tier === "shared" && scope.salting === "per-share";
+    const entries = /* @__PURE__ */ new Map();
+    for (const [id, value] of Object.entries(block.conversations)) {
+      const entry = readEntry2(value, grouped2);
+      if (entry !== void 0) entries.set(id, entry);
+    }
+    if (entries.size === 0) return void 0;
+    return {
+      tier: operator ? "operator" : "shared",
+      grouped: grouped2,
+      ...grouped2 && scope !== void 0 ? { scope } : {},
+      entries
+    };
+  }
+  function usdRange(exponent) {
+    const low = 10n ** BigInt(exponent);
+    const high = 10n ** BigInt(exponent + 1) - 1n;
+    return `$${low.toLocaleString("en-US")}-${high.toLocaleString("en-US")}`;
+  }
+  function el9(tag, className, text3) {
+    const node2 = document.createElement(tag);
+    if (className !== "") node2.className = className;
+    if (text3 !== void 0) node2.textContent = text3;
+    return node2;
+  }
+  var fmt2 = (n) => n.toLocaleString("en-US");
+  function dayNumber2(date) {
+    return Date.parse(`${date}T00:00:00Z`) / 864e5;
+  }
+  function dateWords(date, w) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(date);
+    if (m === null) return date;
+    return `${w.t(`calendar.month.${Number(m[2])}`)} ${Number(m[3])}`;
+  }
+  var when = (c, w) => c.time === void 0 ? dateWords(c.date, w) : `${dateWords(c.date, w)} \xB7 ${c.time}`;
+  var requestOf = (e, w) => e.requestLabels.length === 0 ? w.t("lines.subject.request.none") : e.requestLabels.join(", ");
+  var bandOf = (e, w) => e.bandExponent === void 0 ? w.t("lines.subject.band.none") : w.t("lines.subject.band", { range: usdRange(e.bandExponent) });
+  var halvesOf = (e, w) => e.halves === void 0 ? w.t("lines.subject.halves.none") : w.t("lines.subject.halves", {
+    present: fmt2(e.halves.present),
+    of: fmt2(e.halves.of)
+  });
+  var shortHandle = (handle) => `${handle.slice(0, 6)}\u2026${handle.slice(-4)}`;
+  function squares(c) {
+    const box = el9("span", "sh-sq");
+    for (const term of c.terms) {
+      const sq = el9("i", `sq ${term.tone}`);
+      sq.dataset.term = term.ref;
+      sq.title = term.label;
+      box.append(sq);
+    }
+    return box;
+  }
+  function card(c, w) {
+    const body = el9("div", "sh-card");
+    const happened2 = el9("div", "sh-col");
+    happened2.append(el9("h5", "sh-h", w.t("lines.subject.card.happened")));
+    happened2.append(
+      el9(
+        "p",
+        "",
+        c.turns === void 0 || c.calls === void 0 ? w.t("lines.subject.card.no-transcript") : w.t("lines.subject.card.counts", {
+          turns: w.p("spot.turns", c.turns, { n: fmt2(c.turns) }),
+          calls: w.p("chat.calls", c.calls, { n: fmt2(c.calls) })
+        })
+      )
+    );
+    const terms = el9("div", "sh-col");
+    terms.append(el9("h5", "sh-h", w.t("lines.subject.card.terms")));
+    if (c.open.length === 0)
+      terms.append(el9("p", "", w.t("lines.subject.card.all-met")));
+    for (const o of c.open) {
+      terms.append(el9("p", "sh-term", o.label));
+      if (o.wording !== "") terms.append(el9("p", "sh-sub", o.wording));
+    }
+    const verdict2 = el9("div", "sh-col");
+    verdict2.append(el9("h5", "sh-h", w.t("lines.subject.card.verdict")));
+    if (c.open.length === 0) verdict2.append(el9("p", "", c.outcome.word));
+    for (const o of c.open) {
+      const line = el9("p", "");
+      line.append(el9("span", `pill ${o.tone}`, o.verdict), " ", o.note);
+      verdict2.append(line);
+    }
+    body.append(happened2, terms, verdict2);
+    return body;
+  }
+  function tile(className, big2, caption) {
+    const box = el9("div", `sh-tile ${className}`);
+    box.append(el9("b", "", big2), el9("span", "", caption));
+    return box;
+  }
+  function customerBlock(handle, rows, history, reportTotal, w, tiered) {
+    const block = el9("article", "sh-cust");
+    block.dataset.contact = shortHandle(handle);
+    const n = rows.length;
+    const count4 = (s) => rows.filter((r) => r.status === s).length;
+    const core = el9("p", "sh-core");
+    core.append(
+      el9(
+        "b",
+        "",
+        w.t("lines.subject.core.customer", { handle: shortHandle(handle) })
+      )
+    );
+    const scope = history.scope;
+    if (scope !== void 0)
+      core.append(
+        ` \xB7 ${w.t("lines.subject.core.scope", {
+          pack: scope.pack,
+          tier: scope.tier,
+          salting: scope.salting,
+          salt: scope.saltId
+        })}`
+      );
+    const halves = rows.flatMap((r) => {
+      const h = history.entries.get(r.id)?.halves;
+      return h === void 0 ? [] : [h];
+    });
+    if (halves.length > 0)
+      core.append(
+        ` \xB7 ${w.t("lines.subject.core.halves", {
+          present: fmt2(halves.reduce((a, h) => a + h.present, 0)),
+          of: fmt2(halves.reduce((a, h) => a + h.of, 0)),
+          k: fmt2(halves.length),
+          n: fmt2(n)
+        })}`
+      );
+    block.append(core);
+    const dates = rows.map((r) => r.date).sort();
+    const tiles = el9("div", "sh-tiles");
+    const of = (k) => w.t("lines.subject.share", { count: fmt2(k), total: fmt2(n) });
+    tiles.append(
+      tile(
+        "all",
+        fmt2(n),
+        w.t("lines.subject.tile.conversations", {
+          first: dateWords(dates[0], w),
+          last: dateWords(dates[dates.length - 1], w),
+          total: fmt2(reportTotal)
+        })
+      ),
+      tile(
+        "ok",
+        of(count4("resolved")),
+        w.t(`lines.subject.tile.resolved${tiered ? ".tiered" : ""}`)
+      ),
+      tile(
+        "bad",
+        of(count4("missed")),
+        w.t(`lines.subject.tile.missed${tiered ? ".tiered" : ""}`)
+      ),
+      tile("ne", of(count4("undecided")), w.t("lines.subject.tile.undecided"))
+    );
+    block.append(tiles);
+    const unverified = count4("unverified");
+    const keptOut = count4("none-counted");
+    const nothing = count4("nothing-applied");
+    if (unverified + nothing + keptOut > 0) {
+      const rest = [
+        ...unverified > 0 ? [
+          w.t("lines.subject.note.unverified", {
+            n: fmt2(unverified),
+            total: fmt2(n)
+          })
+        ] : [],
+        ...nothing > 0 ? [
+          w.t("lines.subject.note.nothing-applied", {
+            n: fmt2(nothing),
+            total: fmt2(n)
+          })
+        ] : [],
+        ...keptOut > 0 ? [
+          w.t("lines.subject.note.none-counted", {
+            n: fmt2(keptOut),
+            total: fmt2(n)
+          })
+        ] : []
+      ];
+      block.append(el9("p", "sh-note", rest.join(" ")));
+    }
+    block.append(
+      el9("h3", "sh-head", w.t("lines.subject.headline", { n: fmt2(n) }))
+    );
+    block.append(
+      el9(
+        "p",
+        "sh-lede",
+        w.t(
+          history.tier === "operator" ? "lines.subject.explain" : "lines.subject.explain.per-share",
+          { n: fmt2(n) }
+        )
+      )
+    );
+    block.append(timeline(rows, history, w));
+    block.append(table(rows, history, w));
+    const legend = el9("p", "sh-legend");
+    for (const [tone, key] of [
+      ["ok", "met"],
+      ["bad", "not-met"],
+      ["ne", "undecided"]
+    ]) {
+      const item = el9("span", "sh-key");
+      item.append(el9("i", `sq ${tone}`), w.t(`lines.subject.legend.${key}`));
+      legend.append(item);
+    }
+    legend.append(el9("span", "sh-key", w.t("lines.subject.legend.order")));
+    block.append(legend);
+    return block;
+  }
+  function timeline(rows, history, w) {
+    const section = el9("div", "sh-time");
+    section.append(el9("h3", "sh-head", w.t("lines.subject.timeline.title")));
+    const first = dayNumber2(rows[0].date);
+    const span2 = dayNumber2(rows[rows.length - 1].date) - first;
+    const at = (c) => span2 <= 0 ? 50 : (dayNumber2(c.date) - first) / span2 * 100;
+    const track = el9("div", "sh-track");
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const list2 = el9("ol", "sh-steps");
+    for (const c of rows) {
+      const dot = el9("i", `sh-dot ${c.outcome.tone}`);
+      dot.style.setProperty("--at", `${at(c).toFixed(2)}%`);
+      dot.dataset.conversation = c.id;
+      track.append(dot);
+      const entry = history.entries.get(c.id);
+      const step = el9("li", "", `${when(c, w)} \xB7 ${requestOf(entry, w)} \xB7 `);
+      step.append(el9("span", `pill ${c.outcome.tone}`, c.outcome.word));
+      list2.append(step);
+    }
+    for (const c of rows) {
+      const target = byId.get(history.entries.get(c.id)?.followUpOf ?? "");
+      if (target === void 0 || target.id === c.id || target.date > c.date)
+        continue;
+      const days = dayNumber2(c.date) - dayNumber2(target.date);
+      const link = el9("span", "sh-link");
+      link.dataset.followUp = c.id;
+      link.dataset.of = target.id;
+      link.style.setProperty("--from", `${at(target).toFixed(2)}%`);
+      link.style.setProperty("--to", `${at(c).toFixed(2)}%`);
+      link.append(
+        el9(
+          "em",
+          "",
+          days === 0 ? w.t("lines.subject.follow.same-day") : w.p("lines.subject.follow", days, { n: fmt2(days) })
+        )
+      );
+      track.append(link);
+    }
+    section.append(
+      track,
+      list2,
+      el9("p", "sh-note", w.t("lines.subject.timeline.note"))
+    );
+    return section;
+  }
+  function table(rows, history, w) {
+    const section = el9("div", "sh-table");
+    section.append(el9("h3", "sh-head", w.t("lines.subject.table.title")));
+    const head2 = el9("div", "sh-row sh-thead");
+    for (const key of ["when", "request", "terms", "band", "halves", "outcome"])
+      head2.append(
+        el9(
+          "span",
+          "",
+          key === "terms" ? w.t("lines.subject.col.terms", {
+            n: fmt2(Math.max(...rows.map((r) => r.terms.length)))
+          }) : w.t(`lines.subject.col.${key}`)
+        )
+      );
+    section.append(head2);
+    for (const c of rows) {
+      const entry = history.entries.get(c.id);
+      const summary = el9("span", "sh-row");
+      summary.append(
+        el9("span", "", when(c, w)),
+        el9("span", "", requestOf(entry, w)),
+        squares(c),
+        el9("span", "sh-band", bandOf(entry, w)),
+        el9("span", "", halvesOf(entry, w))
+      );
+      const outcome = el9("span", `pill ${c.outcome.tone}`, c.outcome.word);
+      summary.append(outcome);
+      const row2 = levelToggle(2, summary, () => card(c, w), {
+        className: "sh-conv"
+      });
+      row2.dataset.conversation = c.id;
+      section.append(row2);
+    }
+    return section;
+  }
+  function renderSubjectHistory(rows, history, reportTotal, w, tiered = false) {
+    const drawn = rows.filter((r) => history.entries.has(r.id)).sort(
+      (a, b) => a.date === b.date ? a.id < b.id ? -1 : 1 : a.date < b.date ? -1 : 1
+    );
+    if (drawn.length === 0) return void 0;
+    const section = el9("section", "sec sh");
+    section.dataset.section = "subject-history";
+    section.dataset.tier = history.tier;
+    section.append(el9("h2", "sh-title", w.t("lines.subject.title")));
+    if (history.grouped) {
+      const groups = /* @__PURE__ */ new Map();
+      for (const r of drawn) {
+        const handle = history.entries.get(r.id)?.handle;
+        if (handle === void 0) continue;
+        groups.set(handle, [...groups.get(handle) ?? [], r]);
+      }
+      const repeat = [...groups].filter(([, list2]) => list2.length >= 2);
+      section.append(
+        el9(
+          "p",
+          "sh-slice",
+          w.t(
+            history.tier === "operator" ? "lines.subject.slice.operator" : "lines.subject.slice.per-share"
+          )
+        )
+      );
+      if (repeat.length === 0)
+        section.append(el9("p", "sh-lede", w.t("lines.subject.none")));
+      repeat.sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1));
+      for (const [handle, list2] of repeat)
+        section.append(
+          customerBlock(handle, list2, history, reportTotal, w, tiered)
+        );
+    } else {
+      section.append(el9("p", "sh-slice", w.t("lines.subject.slice.shared")));
+      section.append(table(drawn, history, w));
+    }
+    section.append(
+      el9("p", "sh-gap", w.t(`lines.subject.gap${tiered ? ".tiered" : ""}`))
+    );
+    return section;
+  }
+  var SUBJECT_HISTORY_CSS = `
+.oi .sh{max-width:1080px;margin:16px auto;padding:22px 24px;background:#fff;border:1px solid var(--line);border-radius:var(--r)}
+.oi .sh-title{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:22px;margin:0 0 10px}
+.oi .sh-slice{background:var(--gold-l);border:1px solid #F0D7A8;border-radius:8px;padding:8px 12px;font-size:13px;margin:0 0 14px}
+.oi .sh-cust{margin:0 0 22px;padding:14px 0 0;border-top:1px solid var(--line)}
+.oi .sh-core{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--slate);margin:0 0 10px;overflow-wrap:anywhere}
+.oi .sh-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 12px}
+.oi .sh-tile{display:flex;flex-direction:column;gap:4px;background:var(--cream);border-radius:10px;padding:10px 14px}
+.oi .sh-tile b{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.oi .sh-tile span{font-size:12.5px;color:var(--slate)}
+.oi .sh-tile.ok b{color:var(--ok)}.oi .sh-tile.bad b{color:var(--bad)}
+.oi .sh-head{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:18px;margin:16px 0 8px}
+.oi .sh-lede,.oi .sh-note,.oi .sh-gap{font-size:13px;color:var(--slate);margin:6px 0}
+.oi .sh-track{position:relative;height:34px;margin:8px 12px 4px;border-bottom:2px solid var(--line)}
+.oi .sh-dot{position:absolute;bottom:-7px;left:var(--at);width:12px;height:12px;margin-left:-6px;border-radius:50%;border:2px solid var(--slate);background:#fff}
+.oi .sh-dot.ok{border-color:var(--ok)}.oi .sh-dot.bad{border-color:var(--bad)}
+.oi .sh-link{position:absolute;bottom:2px;left:var(--from);width:calc(var(--to) - var(--from));border-top:2px dashed var(--bad);text-align:center}
+.oi .sh-link em{position:relative;top:-20px;font-size:11px;font-style:normal;color:var(--slate);white-space:nowrap}
+.oi .sh-steps{margin:10px 0 0;padding-left:18px;font-size:13px}
+.oi .sh-row{display:grid;grid-template-columns:minmax(110px,1fr) minmax(110px,1.4fr) minmax(130px,2fr) minmax(70px,.8fr) minmax(60px,.7fr) minmax(80px,.8fr);gap:8px;align-items:center;font-size:13px}
+.oi .sh-thead{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--slate);border-bottom:2px solid var(--ink);padding:6px 0}
+.oi .sh-conv{border-bottom:1px solid var(--line)}
+.oi .sh-conv>summary{padding:8px 0;cursor:pointer;list-style:none}
+.oi .sh-sq{display:inline-flex;gap:3px;flex-wrap:wrap}
+.oi .sq{display:inline-block;width:14px;height:14px;border:1px solid var(--slate);border-radius:3px;background:#fff}
+.oi .sq.ok{background:var(--ok-l);border-color:var(--ok)}.oi .sq.bad{background:var(--bad-l);border-color:var(--bad)}.oi .sq.ne,.oi .sq.na{background:#ECEAE4}
+.oi .sh-band{font-family:ui-monospace,Menlo,monospace}
+.oi .sh-card{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:4px 0 10px;padding:12px 14px;background:var(--cream);border:1px solid var(--line);border-radius:8px;font-size:13px}
+.oi .sh-h{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--slate);margin:0 0 6px}
+.oi .sh-term{font-weight:600;margin:0}.oi .sh-sub{margin:0 0 6px;color:var(--slate)}
+.oi .sh-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--slate);margin:10px 0 0}
+.oi .sh-key{display:inline-flex;gap:6px;align-items:center}
+@media (max-width:640px){.oi .sh{padding:16px}.oi .sh-row{grid-template-columns:1fr 1fr}.oi .sh-thead{display:none}}
+`;
+
+  // src/outcome-report-styles.ts
+  var OUTCOME_REPORT_CSS = `
+.oi{${OUTCOME_FRAME_VARS}
+  font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:var(--ink);background:#EEF0F3;display:block}
+.oi *{box-sizing:border-box}
+.oi h1,.oi h2,.oi h3{font-family:Georgia,"Iowan Old Style",Cambria,serif;color:var(--navy);margin:0}
+.oi a{color:var(--navy)}
+.oi .sheet{background:#fff;max-width:1080px;margin:26px auto;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.06);position:relative;overflow:hidden}
+.oi .sheet .pad{padding:64px 72px 56px}
+.oi .ih-row{display:flex;justify-content:space-between;align-items:flex-start;gap:40px;margin-bottom:48px}
+.oi .ih-title{text-align:right}
+.oi .ih-title .inv-title{font-size:28px}
+.oi [data-section="title"] .ih-row{margin-bottom:24px}
+.oi [data-section="title"] .ih-title{text-align:left}
+.oi .inv-title{font-family:Georgia,serif;font-size:30px;color:var(--navy);margin:0}
+.oi .inv-sub{color:var(--slate);font-size:14px;margin-top:4px}
+.oi .party .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);margin-bottom:6px;font-weight:700;color:var(--navy)}
+.oi .party .v{font-weight:600;color:var(--navy);font-size:16px}
+.oi .party .d{font-size:14px;color:var(--slate);line-height:1.7;margin-top:4px}
+.oi .meta{width:320px;flex:none;font-size:14px}
+.oi .meta div{display:grid;grid-template-columns:130px 1fr}
+.oi .meta span:first-child{color:var(--slate)}
+.oi .meta span:last-child{text-align:right;overflow-wrap:break-word;min-width:0}
+.oi .meta code{font-size:12.5px}
+.oi table.lines{width:100%;border-collapse:collapse;margin-top:40px;font-size:14.5px}
+.oi table.lines th{text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:2px solid var(--navy);padding:8px 10px}
+.oi table.lines td{border-bottom:1px solid var(--line);padding:16px 10px;vertical-align:top}
+.oi table.lines td.n,.oi table.lines th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.oi table.lines td.n{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:24px;font-weight:700;line-height:1.1;color:var(--navy)}
+.oi table.lines .desc b{color:var(--navy)}
+.oi table.lines .desc small{display:block;color:var(--slate);font-size:12.5px}
+.oi table.lines .src{font-size:11.5px;color:var(--slate);white-space:normal}
+.oi .notes{font-size:13px;color:var(--slate);margin-top:44px;max-width:640px}
+.oi .notes p{margin:0 0 8px;font-size:14px;color:var(--ink)}
+.oi .notes .nh{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);margin-bottom:6px}
+.oi .tamper-note{margin-top:24px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#FAF8F4;font-size:13.5px;color:var(--slate)}
+.oi .sec{background:#fff;max-width:1080px;margin:0 auto 22px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.06);padding:30px 42px}
+.oi .sec h2{font-size:22px}
+.oi .sec .lede{color:var(--slate);margin:6px 0 16px}
+.oi .cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.oi .day{border:1px solid var(--line);border-radius:10px;padding:8px 9px;min-height:84px;background:#fff;position:relative}
+.oi .day .dn{font-size:12px;color:var(--slate)}
+.oi .day[data-linked]{cursor:pointer}
+.oi .day .day-link{color:inherit;text-decoration:none}
+.oi .day[data-linked] .day-link::after{content:"";position:absolute;inset:0;border-radius:10px}
+.oi .day[data-linked]:hover{border-color:var(--gold)}
+.oi .day[data-linked] .day-link:focus-visible{outline:none}
+.oi .day[data-linked]:focus-within{outline:2px solid var(--navy);outline-offset:1px}
+.oi .day-list{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.oi .day-list h3{font-size:15px;margin:0 0 4px}
+.oi .day-list ul{margin:4px 0 0;padding-left:18px}
+.oi .day .v{font-weight:700;font-size:17px;color:var(--navy);font-variant-numeric:tabular-nums}
+.oi .day .v small{font-weight:400;color:var(--slate);font-size:12px}
+.oi .day .amt{font-size:11px;color:var(--slate);font-variant-numeric:tabular-nums}
+.oi .mini{height:6px;border-radius:99px;background:var(--bad-l);overflow:hidden;margin-top:6px}
+.oi .mini i{display:block;height:100%;background:var(--ok)}
+.oi .day .sealed{font-size:11px;color:var(--slate);margin-top:6px}
+.oi .day .src-says{display:inline-block;font-size:10.5px;font-weight:700;color:var(--navy);background:var(--gold-l);border:1px solid var(--gold);border-radius:999px;padding:0 6px;margin-top:2px}
+.oi .day .tz{font-size:11px;color:var(--bad);margin-top:2px}
+.oi p.date-note{margin:0}
+.oi .flag{position:absolute;top:7px;right:8px;font-size:11px;color:var(--gold)}
+.oi .flag:before{content:"";display:inline-block;width:6px;height:6px;margin-right:5px;background:var(--gold);transform:rotate(45deg);vertical-align:1px}
+.oi .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--slate);margin-top:12px}
+.oi .legend span i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.oi .hc-top{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px}
+.oi .hc-top div{padding:12px 14px;border-right:1px solid var(--line)}
+.oi .hc-top div:last-child{border-right:0}
+.oi .hc-top b{display:block;font-size:22px;color:var(--navy);font-variant-numeric:tabular-nums}
+.oi .hc-top span{font-size:12.5px;color:var(--slate)}
+.oi table.hct{width:100%;border-collapse:collapse;font-size:14px}
+.oi table.hct th{text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:2px solid var(--navy);padding:7px 10px}
+.oi table.hct td{padding:9px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.oi table.hct .n{text-align:right}
+.oi .track{height:14px;background:var(--bad-l);border-radius:99px;overflow:hidden}
+.oi .track i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.oi h3{font-size:19px;margin:26px 0 12px}
+.oi .pack{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px}
+.oi .pk{padding:10px 14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.oi .pk:nth-child(3n){border-right:0}
+.oi .pk .k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate)}
+.oi .pk .v{color:var(--navy);font-weight:600;font-size:14px}
+.oi .outcome{border:2px solid var(--navy);border-radius:var(--r);padding:18px 20px;margin-bottom:14px;display:flex;gap:16px;align-items:center}
+.oi .outcome .t{font-size:13px;color:var(--slate);text-transform:uppercase;letter-spacing:.06em}
+.oi .outcome .v{font-family:Georgia,Cambria,serif;font-size:22px;color:var(--navy)}
+.oi .checks{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.oi .check{border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;background:#fff}
+.oi .check .ic{width:34px;height:34px;border-radius:10px;background:var(--gold-l);color:var(--navy);display:grid;place-items:center;margin-bottom:8px}
+.oi .outcome .oic{width:40px;height:40px;flex:none;border-radius:10px;background:var(--gold-l);color:var(--navy);display:grid;place-items:center}
+.oi svg{display:block}
+.oi .check .q{font-weight:700;color:var(--navy);font-size:17px}
+.oi .check .d{color:var(--slate);font-size:14px;margin-top:4px}
+.oi ul.subs{list-style:none;padding:0;margin:10px 0 0;border-top:1px solid var(--line)}
+.oi ul.subs li{padding:6px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+.oi ul.subs li b{display:block;color:var(--navy);font-size:13px}
+.oi ul.subs li b:before{content:"";display:inline-block;width:5px;height:5px;margin-right:6px;border:1.5px solid var(--gold);border-radius:50%;vertical-align:2px}
+.oi ul.subs li span{color:var(--slate)}
+.oi .rule{margin-top:14px;font-size:14px;color:var(--slate)}
+.oi .rule b{color:var(--ink)}
+.oi .ran{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.oi .ran .it{background:var(--cream);border-radius:12px;padding:12px 14px}
+.oi .ran .k{font-size:13px;color:var(--slate)}
+.oi .ran .v{font-weight:600;color:var(--navy);word-break:break-word}
+.oi .ran .v code{font-size:13px}
+.oi .lock{margin-top:12px;font-size:14px;color:var(--slate)}
+.oi .tech{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;margin-top:12px;font-size:13px}
+.oi .tech .k{color:var(--slate)}
+.oi .tech .v{font-family:ui-monospace,Menlo,monospace;word-break:break-all;min-width:0}
+.oi .note{font-size:13px;color:var(--slate);margin-top:12px}
+.oi.oi-vp{padding:0 0 26px}
+.oi.oi-vp .sec{margin-bottom:0}
+.oi.oi-vp h4{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);margin:22px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
+.oi.oi-vp h2 + dl{margin-top:14px}
+.oi.oi-vp dl{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;margin:0;font-size:13px}
+.oi.oi-vp dt{color:var(--slate)}
+.oi.oi-vp dd{margin:0;font-family:ui-monospace,Menlo,monospace;word-break:break-all;color:var(--navy)}
+.oi.oi-vp p{font-size:14px;margin:6px 0}
+.oi.oi-vp ul,.oi.oi-vp ol{margin:6px 0;padding-left:22px;font-size:14px}
+.oi.oi-vp li{padding:2px 0}
+.oi.oi-vp ol li strong{color:var(--navy)}
+.oi.oi-vp [data-check-status="pass"] span,.oi.oi-vp [data-check-status="passed"] span{color:var(--ok)}
+.oi.oi-vp details{margin-top:8px;font-size:13px}
+.oi.oi-vp summary{cursor:pointer;color:var(--navy);font-weight:600}
+.oi.oi-vp details ul{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all;max-height:420px;overflow:auto}
+.oi.oi-vp .seal-checkpointed{color:var(--ok)}
+.oi.oi-vp .seal-uncheckpointed,.oi.oi-vp .seal-membership_invalid{color:var(--bad)}
+.oi.oi-vp > .sec > p:last-child{margin-top:18px;padding:12px 14px;border-radius:10px;background:var(--cream);color:var(--slate)}
+.oi .pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap;text-align:center}
+.oi .pill.ok{background:var(--ok-l);color:var(--ok)}
+.oi .pill.bad{background:var(--bad-l);color:var(--bad)}
+.oi .pill.na{background:#EEF0F3;color:var(--slate);border:1px dashed #BFC4CC}
+.oi .pill.ne{background:var(--gold-l);color:#8A5A12}
+.oi .tscroll{overflow-x:auto}
+.oi table.crit{width:100%;border-collapse:collapse;margin:0;font-size:12.5px}
+.oi table.lines table.crit th,.oi table.crit th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:1px solid var(--navy);padding:5px 8px}
+.oi table.lines table.crit td,.oi table.crit td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
+.oi table.crit td.cn{width:30%}
+.oi table.crit td.cn b{display:block;color:var(--navy);font-size:13px}
+.oi table.crit td.cn small{display:block;color:var(--slate);font-size:11.5px}
+.oi small.wsrc{display:block;font-style:italic;color:var(--slate);font-size:11px;margin-top:2px}
+.oi .pnote{max-width:1080px;margin:26px auto 0;box-sizing:border-box;background:var(--gold-l);border:1px solid var(--gold);border-left:6px solid var(--gold);border-radius:6px;padding:18px 26px}
+.oi .pnote .pn-k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);font-weight:700}
+.oi .pnote .pn-t{font-size:20px;color:var(--navy);margin:4px 0 8px}
+.oi .pnote .pn-l{margin:0;padding-left:20px;font-size:14.5px;line-height:1.55}
+.oi .pnote .pn-l li{margin:4px 0}
+.oi .pnote .pn-src{font-size:12px;color:var(--slate);margin:10px 0 0;font-style:italic}
+.oi span.edited{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;background:var(--gold-l);border:1px solid var(--gold);color:var(--navy);font-size:10.5px;font-weight:700;letter-spacing:.03em;vertical-align:1px;white-space:nowrap}
+.oi p[data-wording-note]{font-size:12.5px;color:var(--slate);margin:10px 0}
+.oi table.crit td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.oi table.crit td.rat code{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--slate);word-break:break-word;white-space:normal}
+.oi ul.why{margin:0;padding-left:20px}
+.oi ul.why li{padding:2px 0}
+.oi dl.chk{display:grid;grid-template-columns:190px 1fr;gap:4px 12px;margin:0;font-size:12px}
+.oi dl.chk dt{color:var(--slate)}
+.oi dl.chk dd{margin:0;font-family:ui-monospace,Menlo,monospace;word-break:break-all;color:var(--navy)}
+.oi ol.turns{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px;max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px;background:#FAF8F4}
+.oi li.turn{border-radius:10px;padding:6px 10px;max-width:88%;background:#fff;border:1px solid var(--line)}
+.oi li.turn.user{justify-self:end;background:var(--person-l);border-color:transparent}
+.oi li.turn.assistant{justify-self:start}
+.oi li.turn.tool{justify-self:center;max-width:96%;border-style:dashed}
+.oi li.turn .who{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate)}
+.oi li.turn .say{white-space:pre-wrap;word-break:break-word}
+.oi li.turn pre{margin:4px 0 0;font-family:ui-monospace,Menlo,monospace;font-size:11px;white-space:pre-wrap;word-break:break-all;max-height:160px;overflow:auto;color:var(--slate)}
+.oi li.turn pre.call{color:var(--navy);background:var(--gold-l);padding:3px 6px;border-radius:6px}
+.oi p.verdict-line{font-size:14.5px;color:var(--ink);margin:12px 0 4px;font-weight:600}
+.oi table.lines .desc small{margin-top:2px}
+.oi p.na-note{margin:0}
+.oi table.rules{width:100%;border-collapse:collapse;font-size:14px}
+.oi table.rules th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:2px solid var(--navy);padding:7px 10px}
+.oi table.rules th.n{text-align:right}
+.oi table.rules td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
+.oi table.rules td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;width:110px}
+.oi table.rules td.n.ok{color:var(--ok);font-weight:600}
+.oi table.rules td.n.bad{color:var(--bad);font-weight:700}
+.oi table.rules td.nr{text-align:right;color:var(--slate);font-style:italic}
+.oi table.rules tr.grp td{font-family:Georgia,Cambria,serif;color:var(--navy);font-size:16px;padding-top:18px;border-bottom:1px solid var(--navy)}
+.oi table.rules td.cn b{display:block;color:var(--navy)}
+.oi table.rules td.cn small{display:block;color:var(--slate);font-size:12px;max-width:620px}
+.oi .sec.rp{padding:18px 26px}
+.oi .rp-s{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+.oi .rp-s h3{font-size:17px;margin:0 0 8px}
+.oi .rp .tamper-note{margin-top:18px}
+.oi table.crit td.mono{font-family:ui-monospace,Menlo,monospace;font-size:11px;word-break:break-all;color:var(--navy)}
+.oi table.crit td.rat .sealed{font-size:12.5px;color:var(--ink)}
+@media (max-width:820px){
+  .oi .ih-row{flex-direction:column;gap:16px}
+  .oi .ih-row .party:empty{display:none}
+  .oi .ih-title{text-align:left}
+  .oi .meta{width:100%}
+  .oi .meta div{grid-template-columns:auto minmax(0,1fr);column-gap:12px}
+  .oi .sheet .pad,.oi .sec{padding:22px}
+  .oi .hc-top{grid-template-columns:1fr 1fr}
+}
+@media (max-width:760px){
+  .oi .checks,.oi .ran{grid-template-columns:1fr}
+  .oi .cal{grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:4px}
+  .oi .day{min-height:64px;padding:6px 4px;min-width:0}
+  .oi .day .dn{font-size:11px}
+  .oi .day .v{font-size:14px}
+  .oi .tech,.oi.oi-vp dl,.oi dl.chk{grid-template-columns:1fr}
+}
+@media print{
+  .oi{background:#fff}
+  .oi .sheet,.oi .sec{box-shadow:none;margin:0 0 12px}
+}
+` + levelCss("oi") + legendCss("oi") + frontCss(".oi") + scrollCss(".oi") + caseTilesCss(".oi") + SUBJECT_HISTORY_CSS + // The page layout (one left edge, bordered cards 16px apart): last, so
+  // it wins over the card's older rules above. The page colour is the
+  // shell's (emitter-shell.html), so the frame itself stays transparent.
+  `
+.oi{background:transparent;display:flow-root;--inset:var(--aac-report-box,18px)}
+.oi .sheet{margin:16px auto;border:1px solid var(--line);border-radius:var(--r);box-shadow:none}
+.oi .sheet .pad{padding:40px var(--inset)}
+.oi .sec{margin:0 auto 16px;padding:32px var(--inset);border:1px solid var(--line);border-radius:var(--r);box-shadow:none}
+.oi .sec.rp{padding:0}.oi .sec.rp>details.lv2{border:0;background:transparent;margin:0}.oi .sec.rp>details.lv2>summary{padding:16px var(--inset)}.oi .sec.rp>details.lv2>summary~*{margin:0 var(--inset) var(--inset)}
+.oi .pnote{margin:0 auto 16px;padding:24px calc(var(--inset) - 5px);border-radius:var(--r)}
+@media (min-width:821px){.oi table.rules th{white-space:nowrap}}
+.oi table.rules tr.grp td{font-family:inherit;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--slate);padding-top:22px;border-bottom:1px solid var(--line)}
+@media (max-width:820px){.oi .sheet .pad,.oi .sec:not(.rp){padding:24px var(--inset)}}
+.oi table.rules tr.tier td{padding-top:28px;border-bottom:2px solid var(--navy)}
+.oi table.rules tr.tier b{display:block;font-family:Georgia,Cambria,serif;font-size:19px;color:var(--navy)}
+.oi table.rules tr.tier small{display:block;color:var(--slate);font-size:12.5px;margin-top:3px}
+.oi .rtier{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;margin-top:3px;background:var(--cream);color:var(--slate)}
+.oi .rtier[data-requirement-tier="must_have"]{background:#E6EEF6;color:#2B5A85}
+.oi .rtier[data-requirement-tier="informational"]{background:#FBEFD9;color:#8A5A00}
+.oi .tier-note{margin:0 0 12px;font-size:13px;color:var(--slate)}
+` + // The case-set look (capsule-viewer#963): last, so it wins over every rule above.
+  caseSetFrontCss() + caseSetOutcomeCss();
+  function caseSetOutcomeCss() {
+    const B2 = REPORT_SCOPE;
+    const S = REPORT_ROOT;
+    return `
+${S} .oi .sheet{margin: 0 0 var(--rpt-gap);}
+${S} .oi .sheet .pad{padding: var(--rpt-pad);}
+${S} .oi .case-tiles{gap: 12px; margin-bottom: 28px;}
+${S} .oi .case-tile b,${S} .oi .case-tile .n{font-family: var(--rpt-font); font-weight: 700; letter-spacing: -0.02em;}
+${S} .oi .inv-title{font-size: var(--rpt-fs-xl); font-weight: 700;}
+${S} .oi .ih-row{margin-bottom: 28px;}
+${S} .oi .party .k,${S} .oi .notes .nh{font-size: var(--rpt-fs-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rpt-muted);}
+${S} .oi .party .d{color: var(--rpt-ink-2); font-size: var(--rpt-fs-sm); line-height: 1.6;}
+${S} .oi .meta{font-size: var(--rpt-fs-sm);}
+${S} .oi .meta div{padding: 4px 0; border-bottom: 1px solid var(--rpt-line);}
+${S} .oi .meta span:first-child{color: var(--rpt-muted);}
+${S} .oi table.lines{margin-top: 12px; font-size: var(--rpt-fs-sm);}
+${S} .oi table.lines td{padding: 14px 10px; border-bottom: 1px solid var(--rpt-line);}
+${S} .oi table.lines .desc b{font-size: var(--rpt-fs-base); color: var(--rpt-ink);}
+${S} .oi table.lines .desc small{color: var(--rpt-muted); font-size: var(--rpt-fs-xs);}
+${S} .oi table.lines td.n{font-family: var(--rpt-font); font-size: 22px;}
+${S} .oi .sec{margin: 0 0 var(--rpt-gap); padding: var(--rpt-pad);}
+${S} .oi .sec.rp{padding: 0;}
+${S} .oi .pnote{margin: 0 0 var(--rpt-gap); padding: 22px var(--rpt-pad); border: 1px solid var(--rpt-note-line); border-left: 4px solid var(--rpt-accent); border-radius: var(--rpt-radius-card); background: var(--rpt-note-bg);}
+${S} .oi table.rules tr.tier b{font-family: var(--rpt-font); font-size: var(--rpt-fs-md); font-weight: 700;}
+${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
+`;
+  }
+
   // src/viewer-build.ts
   var COMMIT_SHA = /^[0-9a-f]{40}$/u;
   function commitPrefix(value) {
@@ -28336,7 +29739,7 @@ ${coreTableReflowCss(`${S} `)}`;
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("466fce22c5f4d94279be6e437c6c20104f7b3430");
+    return commitPrefix("1395dcd80fbe24e7ca94518aeb59c5cc37003533");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -28693,9 +30096,8 @@ ${coreTableReflowCss(`${S} `)}`;
       "lines.ran.components-mismatch": "the judge pin components the reports carry do not recompute to the sealed judge pin digest \u2014 they are not shown",
       "lines.ran.lock": "The judge pin digest covers model id, judge prompt and axes, and sampling params (capsulectl judge pin). It does not cover the blind-check protocol name: this bundle seals no method lock, and this card never implies one exists.",
       "lines.ran.pin-mismatch": "what ran varies across the cited reports \u2014 the values above are drawn only when every one agrees, and are omitted ('not stated') here because they do not",
-      "lines.vd.lede": "Repeat offline with the open-source verifier.",
       "lines.vd.note": "This bundle's own checkpoint \u2014 an append-only Merkle Mountain Range over the sealed records \u2014 not a month-level RFC 6962 tree computed in the browser. Repeat this check offline with the open-source verifier.",
-      "lines.rp.toggle": "Proofs for this report: the terms, what ran, and how to verify the whole bundle",
+      "lines.rp.toggle": "Proofs for this report: each case's record ids, digests and judge pin, the terms, and what ran",
       "lines.rp.tamper": `This report is drawn only when this page's checks let the records be shown: there is no interactive "try tampering" control, because this viewer never shows content first and checks second. Tamper with any sealed claim, record, or checkpoint in the underlying bundle and this report is not drawn: the page shows the red "\u2717 This bundle did not verify: do not rely on it" callout, the checks that failed and each record's id and status, with no record content.`,
       "lines.verdict.met": "met",
       "lines.verdict.not_met": "not met",
@@ -28802,12 +30204,6 @@ ${coreTableReflowCss(`${S} `)}`;
       "card.pin.withheld": "the judge's reports that state it are withheld ({count} of {total})",
       "card.pin.unread": "{count} of {total} reports in this bundle do not match what was sealed, cannot be read, or do not check out",
       "card.pin.not-in-bundle": "not in this bundle: {reasons}",
-      "card.vd.h": "Verification details",
-      "card.vd.bundle-digest": "Bundle digest",
-      "card.vd.checkpoint-root": "Checkpoint root",
-      "card.vd.checkpoint-size": "Checkpoint size",
-      "card.vd.uncomputable": "uncomputable",
-      "card.vd.absent": "absent",
       "prov.of": "{count} of {total}",
       "prov.judge.label": "Judged by",
       "prov.judge.none": "not stated: no result in this bundle cites a report",
@@ -28944,16 +30340,26 @@ ${coreTableReflowCss(`${S} `)}`;
       "front.core.result": "Result {digest}",
       "front.core.pin": "judge pin {digest}",
       "front.core.pins": "{n} judge pins",
-      "front.check.h": "Check this report yourself",
       "front.check.key": "Producer key",
       "front.check.log": "Log",
       "front.check.root": "Checkpoint root \xB7 size",
       "front.check.records": "Records in this bundle",
-      "front.check.s1": "Keep a copy of the bundle this page shows.",
-      "front.check.s2": "Run the open-source verifier on it, offline.",
-      "front.check.s3.receipt": "Compare the checkpoint root above with the root the witness receipt in this bundle names.",
-      "front.check.s3.none": "This bundle carries no witness receipt. If you can get the log's checkpoint for this size on your own, compare its root with the one above.",
-      "front.check.s4": "Open any row above to see the sealed records it cites.",
+      "technical.title": "Technical details",
+      "technical.ladder.h": "How it was checked",
+      "technical.ladder.lede": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself.",
+      "technical.records.h": "Every sealed record",
+      "technical.records.lede.one": "{n} record. Open its row to see its signed envelope and fields.",
+      "technical.records.lede.other": "{n} records. Open a row to see that record's signed envelope and fields, one at a time.",
+      "technical.about.h": "About this file",
+      "technical.about.fingerprint": "Fingerprint",
+      "technical.about.contract": "Checked against",
+      "technical.about.completeness": "Completeness",
+      "technical.about.completeness.value": "closure depth {depth} \xB7 records {records} \xB7 payloads {payloads} \xB7 suppressed: {suppressed}",
+      "technical.about.extensions": "Extensions",
+      "technical.about.chart": "Chart spec {n}",
+      "technical.about.witness": "Witness",
+      "technical.about.verifier": "Verified by",
+      "technical.recheck": "Re-check this file:",
       "front.findings.label": "Producer's findings \xB7 presentation text, not evidence",
       "evidence.show": "Show evidence",
       "evidence.show.for": "Show evidence: {what}",
@@ -29373,7 +30779,7 @@ ${coreTableReflowCss(`${S} `)}`;
       "groups.pf.absent": "absent",
       "groups.pin.differs": "disagrees across sessions",
       "groups.pin.none": "no judged sessions cited",
-      "groups.rp.toggle": "Proofs for this report: method, requirement wording, what ran, and how to verify the whole bundle",
+      "groups.rp.toggle": "Proofs for this report: each session's record ids, digests and judge pin, method, requirement wording, and what ran",
       "groups.od.h": "Method and the wording of each requirement's check",
       "groups.od.mapped": "Title, article, summary, method, requirement names and the note on sessions that could not be decided: the producer's mapping, in italics, not a sealed record.",
       "groups.od.mapped.pack-titles": "Article, summary, method, requirement names and the note on sessions that could not be decided: the producer's mapping, in italics, not a sealed record. The title is the Act's article heading, from this page's wording pack.",
@@ -29496,12 +30902,6 @@ ${coreTableReflowCss(`${S} `)}`;
       "card.pin.withheld": "the judge's reports that state it are withheld ({count} of {total})",
       "card.pin.unread": "{count} of {total} reports in this bundle do not match what was sealed, cannot be read, or do not check out",
       "card.pin.not-in-bundle": "not in this bundle: {reasons}",
-      "card.vd.h": "Verification details",
-      "card.vd.bundle-digest": "Bundle digest",
-      "card.vd.checkpoint-root": "Checkpoint root",
-      "card.vd.checkpoint-size": "Checkpoint size",
-      "card.vd.uncomputable": "uncomputable",
-      "card.vd.absent": "absent",
       "prov.of": "{count} of {total}",
       "prov.judge.label": "Judged by",
       "prov.judge.none": "not stated: no result in this bundle cites a report",
@@ -29641,16 +31041,26 @@ ${coreTableReflowCss(`${S} `)}`;
       "front.core.result": "Result {digest}",
       "front.core.pin": "judge pin {digest}",
       "front.core.pins": "{n} judge pins",
-      "front.check.h": "Check this report yourself",
       "front.check.key": "Producer key",
       "front.check.log": "Log",
       "front.check.root": "Checkpoint root \xB7 size",
       "front.check.records": "Records in this bundle",
-      "front.check.s1": "Keep a copy of the bundle this page shows.",
-      "front.check.s2": "Run the open-source verifier on it, offline.",
-      "front.check.s3.receipt": "Compare the checkpoint root above with the root the witness receipt in this bundle names.",
-      "front.check.s3.none": "This bundle carries no witness receipt. If you can get the log's checkpoint for this size on your own, compare its root with the one above.",
-      "front.check.s4": "Open any row above to see the sealed records it cites.",
+      "technical.title": "Technical details",
+      "technical.ladder.h": "How it was checked",
+      "technical.ladder.lede": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself.",
+      "technical.records.h": "Every sealed record",
+      "technical.records.lede.one": "{n} record. Open its row to see its signed envelope and fields.",
+      "technical.records.lede.other": "{n} records. Open a row to see that record's signed envelope and fields, one at a time.",
+      "technical.about.h": "About this file",
+      "technical.about.fingerprint": "Fingerprint",
+      "technical.about.contract": "Checked against",
+      "technical.about.completeness": "Completeness",
+      "technical.about.completeness.value": "closure depth {depth} \xB7 records {records} \xB7 payloads {payloads} \xB7 suppressed: {suppressed}",
+      "technical.about.extensions": "Extensions",
+      "technical.about.chart": "Chart spec {n}",
+      "technical.about.witness": "Witness",
+      "technical.about.verifier": "Verified by",
+      "technical.recheck": "Re-check this file:",
       "front.findings.label": "Producer's findings \xB7 presentation text, not evidence",
       "evidence.show": "Show evidence",
       "evidence.show.for": "Show evidence: {what}",
@@ -30111,12 +31521,6 @@ ${coreTableReflowCss(`${S} `)}`;
       "card.pin.withheld": "the judge's reports that state it are withheld ({count} of {total})",
       "card.pin.unread": "{count} of {total} reports in this bundle do not match what was sealed, cannot be read, or do not check out",
       "card.pin.not-in-bundle": "not in this bundle: {reasons}",
-      "card.vd.h": "Verification details",
-      "card.vd.bundle-digest": "Bundle digest",
-      "card.vd.checkpoint-root": "Checkpoint root",
-      "card.vd.checkpoint-size": "Checkpoint size",
-      "card.vd.uncomputable": "uncomputable",
-      "card.vd.absent": "absent",
       "prov.of": "{count} of {total}",
       "prov.judge.label": "Judged by",
       "prov.judge.none": "not stated: no result in this bundle cites a report",
@@ -30245,16 +31649,26 @@ ${coreTableReflowCss(`${S} `)}`;
       "front.core.result": "Result {digest}",
       "front.core.pin": "judge pin {digest}",
       "front.core.pins": "{n} judge pins",
-      "front.check.h": "Check this report yourself",
       "front.check.key": "Producer key",
       "front.check.log": "Log",
       "front.check.root": "Checkpoint root \xB7 size",
       "front.check.records": "Records in this bundle",
-      "front.check.s1": "Keep a copy of the bundle this page shows.",
-      "front.check.s2": "Run the open-source verifier on it, offline.",
-      "front.check.s3.receipt": "Compare the checkpoint root above with the root the witness receipt in this bundle names.",
-      "front.check.s3.none": "This bundle carries no witness receipt. If you can get the log's checkpoint for this size on your own, compare its root with the one above.",
-      "front.check.s4": "Open any row above to see the sealed records it cites.",
+      "technical.title": "Technical details",
+      "technical.ladder.h": "How it was checked",
+      "technical.ladder.lede": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself.",
+      "technical.records.h": "Every sealed record",
+      "technical.records.lede.one": "{n} record. Open its row to see its signed envelope and fields.",
+      "technical.records.lede.other": "{n} records. Open a row to see that record's signed envelope and fields, one at a time.",
+      "technical.about.h": "About this file",
+      "technical.about.fingerprint": "Fingerprint",
+      "technical.about.contract": "Checked against",
+      "technical.about.completeness": "Completeness",
+      "technical.about.completeness.value": "closure depth {depth} \xB7 records {records} \xB7 payloads {payloads} \xB7 suppressed: {suppressed}",
+      "technical.about.extensions": "Extensions",
+      "technical.about.chart": "Chart spec {n}",
+      "technical.about.witness": "Witness",
+      "technical.about.verifier": "Verified by",
+      "technical.recheck": "Re-check this file:",
       "front.findings.label": "Producer's findings \xB7 presentation text, not evidence",
       "evidence.show": "Show evidence",
       "evidence.show.for": "Show evidence: {what}",
@@ -31219,9 +32633,6 @@ ${coreTableReflowCss(`${S} `)}`;
     "front.trust.close.partial",
     "front.trust.close.failed",
     "front.trust.close.shared-tail",
-    "front.check.s1",
-    "front.check.s3.receipt",
-    "front.check.s3.none",
     "front.findings.label",
     // The front block (report-provenance.ts): who judged, who witnessed, what verified.
     "prov.judge.none",
@@ -31312,8 +32723,6 @@ ${coreTableReflowCss(`${S} `)}`;
     "card.pin.withheld",
     "card.pin.unread",
     "card.pin.not-in-bundle",
-    "card.vd.uncomputable",
-    "card.vd.absent",
     "chat.absent",
     "chat.absent.unstated",
     "chat.absent.withheld",
@@ -31789,9 +33198,9 @@ ${key}`);
     return problems.map((p) => `${pack.id}: ${p}`);
   }
   var DEFAULT_PACK_SHA256 = Object.freeze({
-    lines: "c37a5e8b519af18424cae15f51e032eacc98e1eef6ce77c203a1bf29d29c388b",
-    groups: "de1c45ca62a60ed629eafab0afc0288a58477d1598ebd0379153ef46a0a0b0c4",
-    generic: "c2e4634d1b374e72cabaebc4ad2e632bd7c182b4f0ebff3e2ae7335236cfaa80"
+    lines: "8b94ac3cb24ad1edb6a8b256925b4a565c07ebc39e024b378c38e56d2139418e",
+    groups: "dabd1bb7b9ea99e0bb46045c30c001fa0891fdd32e7b96bb571d56cfca1f987d",
+    generic: "eb5fa014a2c9cfe6e084992debff23807754696284e9c5394f3c3211bf8d85b2"
   });
   function fill(key, text3, vars) {
     return text3.replace(PLACEHOLDER, (whole, name) => {
@@ -32055,7 +33464,7 @@ ${key}`);
       unnamed
     };
   }
-  var fmt = (n) => n.toLocaleString();
+  var fmt3 = (n) => n.toLocaleString();
   var quoted = (value) => JSON.stringify(value.length > 120 ? `${value.slice(0, 120)}\u2026` : value);
   var HEX_DIGEST2 = /^[0-9a-f]+$/iu;
   var short = (digest2) => HEX_DIGEST2.test(digest2) ? digest2.length > 12 ? `${digest2.slice(0, 12)}\u2026` : digest2 : quoted(digest2);
@@ -32068,8 +33477,8 @@ ${key}`);
     const label = w.t("prov.judge.label");
     const t = (field, text3) => claims === void 0 || w.marked !== true ? text3 : claimsDerived(w, `judge@${population2}:${field}`, claims, text3);
     const of = (field, n) => w.t("prov.of", {
-      count: t(field, fmt(n)),
-      total: t("cited", fmt(tally3.cited))
+      count: t(field, fmt3(n)),
+      total: t("cited", fmt3(tally3.cited))
     });
     if (tally3.cited === 0)
       return {
@@ -32090,7 +33499,7 @@ ${key}`);
           pin: t(`pin.${i}.digest`, short(pin2.digest)),
           of: of(`pin.${i}.count`, pin2.count)
         }) + (pin2.producerStated === void 0 ? "" : ` ${w.t("prov.judge.producer-stated", {
-          n: t(`pin.${i}.producerStated`, fmt(pin2.producerStated))
+          n: t(`pin.${i}.producerStated`, fmt3(pin2.producerStated))
         })}`)
       );
     }
@@ -32112,13 +33521,13 @@ ${key}`);
       const by = tally3.checkers.map(
         (c, i) => w.t("prov.judge.checker", {
           checker: t(`checker.${i}.ref`, quoted(c.ref)),
-          count: t(`checker.${i}.count`, fmt(c.count))
+          count: t(`checker.${i}.count`, fmt3(c.count))
         })
       );
       if (tally3.recomputedUnnamed > 0)
         by.push(
           w.t("prov.judge.checker-not-stated", {
-            count: t("recomputedUnnamed", fmt(tally3.recomputedUnnamed))
+            count: t("recomputedUnnamed", fmt3(tally3.recomputedUnnamed))
           })
         );
       parts2.push(
@@ -32251,7 +33660,7 @@ ${key}`);
             w,
             "number",
             ["bundle:/checkpoint/mmr_size"],
-            fmt(page.checkpointSize)
+            fmt3(page.checkpointSize)
           )
         })
       );
@@ -32295,7 +33704,7 @@ ${key}`);
         ...failed3.length === 0 ? [] : [w.t("prov.witness.failed", { witnesses: failed3.join("; ") })],
         ...unreadable === 0 ? [] : [
           w.p("prov.witness.invalid.unreadable", unreadable, {
-            n: fmt(unreadable)
+            n: fmt3(unreadable)
           })
         ],
         // AAC fails only on a failed receipt or an unreadable entry; should
@@ -32324,7 +33733,7 @@ ${key}`);
           w,
           "witnessstubs",
           ["bundle:/checkpoint/witnesses"],
-          fmt(stubs)
+          fmt3(stubs)
         )
       }),
       malformed === 0 ? "" : w.p("prov.witness.malformed", malformed, {
@@ -32332,7 +33741,7 @@ ${key}`);
           w,
           "witnessmalformed",
           ["bundle:/checkpoint/witnesses"],
-          fmt(malformed)
+          fmt3(malformed)
         )
       })
     ].filter((t) => t !== "");
@@ -32359,7 +33768,7 @@ ${key}`);
           w,
           "number",
           [`${at}/tree_size`],
-          fmt(e.treeSize)
+          fmt3(e.treeSize)
         )
       });
     };
@@ -32441,1435 +33850,6 @@ ${key}`);
     ];
   }
 
-  // src/report-front.ts
-  function el6(tag, className, text3) {
-    const node2 = document.createElement(tag);
-    if (className !== "") node2.className = className;
-    if (text3 !== void 0) node2.textContent = text3;
-    return node2;
-  }
-  var fmt2 = (n) => n.toLocaleString("en-US");
-  function bundleObject(bundle) {
-    return typeof bundle === "object" && bundle !== null && !Array.isArray(bundle) ? bundle : {};
-  }
-  function renderCheckYourself(bundle, w) {
-    const b = bundleObject(bundle);
-    const section = el6("section", "check front-card");
-    section.dataset.section = "check-yourself";
-    section.append(el6("h2", "", w.t("front.check.h")));
-    const anchors = el6("div", "anchors");
-    const v = (src, text3) => sourced(w, src, text3);
-    const cell2 = (label, value, key) => {
-      const box = el6("div", "anchor");
-      box.dataset.anchor = key;
-      box.append(el6("span", "k", label), el6("code", "", value));
-      anchors.append(box);
-    };
-    const extensions2 = bundleObject(b.extensions);
-    const producerKey = bundleObject(extensions2["producer-key/v1"]).public_key;
-    if (typeof producerKey === "string")
-      cell2(
-        w.t("front.check.key"),
-        v("bundle:/extensions/producer-key~1v1/public_key", producerKey),
-        "producer-key"
-      );
-    const checkpoint = bundleObject(b.checkpoint);
-    if (typeof checkpoint.log_id === "string")
-      cell2(
-        w.t("front.check.log"),
-        v("bundle:/checkpoint/log_id", checkpoint.log_id),
-        "log"
-      );
-    if (typeof checkpoint.root === "string" && typeof checkpoint.mmr_size === "number")
-      cell2(
-        w.t("front.check.root"),
-        `${v("bundle:/checkpoint/root", checkpoint.root)} \xB7 ${sourcedDerived(
-          w,
-          "number-en",
-          ["bundle:/checkpoint/mmr_size"],
-          fmt2(checkpoint.mmr_size)
-        )}`,
-        "checkpoint"
-      );
-    if (Array.isArray(b.records))
-      cell2(
-        w.t("front.check.records"),
-        sourcedDerived(w, "len-en", ["bundle:/records"], fmt2(b.records.length)),
-        "records"
-      );
-    section.append(anchors);
-    const receipts2 = witnessEntries(b.checkpoint).filter(
-      (entry) => !entry.stub && !entry.malformed
-    );
-    const steps = el6("ol", "steps");
-    steps.append(
-      el6("li", "", w.t("front.check.s1")),
-      el6("li", "", w.t("front.check.s2"))
-    );
-    const compare3 = el6(
-      "li",
-      "",
-      w.t(receipts2.length > 0 ? "front.check.s3.receipt" : "front.check.s3.none")
-    );
-    compare3.dataset.receipt = receipts2.length > 0 ? "present" : "absent";
-    steps.append(compare3, el6("li", "", w.t("front.check.s4")));
-    section.append(steps);
-    return section;
-  }
-  function expandableRow(row2, name, detail, build, key, eager = false) {
-    row2.classList.add("x");
-    detail.classList.add("x-detail");
-    detail.id = `cr-x-${key.replace(/[^A-Za-z0-9_.-]/gu, "_")}`;
-    const cell2 = detail.firstElementChild;
-    const toggle = document.createElement("details");
-    toggle.className = "lv lv1 rx";
-    toggle.dataset.level = "1";
-    const summary = document.createElement("summary");
-    summary.setAttribute("aria-controls", detail.id);
-    name.replaceWith(toggle);
-    summary.append(toggleGlyph(), name);
-    toggle.append(summary);
-    deferBody(toggle, build, eager, cell2);
-    row2.addEventListener("click", (event) => {
-      if (event.target.closest("summary, a, .cv-ev") !== null)
-        return;
-      if (toggle.open) toggle.open = false;
-      else openToggle(toggle);
-    });
-    return toggle;
-  }
-  function applyDepth(levels) {
-    if (levels.depth === "L0") return;
-    const regions = levels.depth === "L1" ? [levels.L1] : [levels.L0, levels.L1, levels.L2];
-    for (const region of regions) {
-      if (levels.depth === "L2") region.dataset.openAll = "";
-      for (const toggle of region.querySelectorAll(
-        levels.depth === "L2" ? "details.lv" : "details.lv:not([data-case-card])"
-      )) {
-        toggle.dataset.openedBy = "view";
-        openToggle(toggle);
-      }
-      if (levels.depth === "L2")
-        for (const toggle of region.querySelectorAll(
-          "details.cv-ev"
-        ))
-          toggle.open = true;
-    }
-  }
-  function applyPaneDepth(pane, depth) {
-    if (depth === "L0") return;
-    for (const toggle of pane.querySelectorAll(
-      depth === "L2" ? "details.lv" : "details.lv:not([data-case-card])"
-    )) {
-      if (toggle.open) continue;
-      toggle.dataset.openedBy = "view";
-      openToggle(toggle);
-    }
-    if (depth === "L2")
-      for (const toggle of pane.querySelectorAll(
-        "details.cv-ev"
-      ))
-        toggle.open = true;
-  }
-  var VIEWS = ["all", "day", "contact", "obligation"];
-  function pageName(name) {
-    const taken = (n) => document.getElementsByName(n).length > 0;
-    if (!taken(name)) return name;
-    let k = 2;
-    while (taken(`${name}-${String(k)}`)) k++;
-    return `${name}-${String(k)}`;
-  }
-  function choiceGroup(name, legend, choices, noScript, kind, afterBuild = () => {
-  }) {
-    const group = el6("div", kind === "view" ? "vs" : "vs-choice");
-    group.dataset[kind === "view" ? "viewset" : "choiceGroup"] = name;
-    const unique = pageName(name);
-    const panes = /* @__PURE__ */ new Map();
-    const pane = (choice) => {
-      const node2 = el6("div", "vs-pane");
-      if (kind === "view") node2.dataset.viewPanel = choice.key;
-      else node2.dataset.choicePane = choice.key;
-      panes.set(choice.key, node2);
-      return node2;
-    };
-    if (noScript) {
-      choices.forEach((choice, i) => {
-        const toggle = document.createElement("details");
-        toggle.className = "vs-view";
-        toggle.setAttribute("name", unique);
-        toggle.dataset.viewChoice = choice.key;
-        if (i === 0) toggle.open = true;
-        const summary = el6("summary", "", choice.label);
-        const body = pane(choice);
-        toggle.append(summary, body);
-        group.append(toggle);
-        const open = () => {
-          toggle.open = true;
-        };
-        if (choice.build !== void 0)
-          deferPanel(body, choice.build, open, afterBuild);
-        else showsPanel(body, open);
-      });
-      if (kind === "choice") {
-        const first = panes.get(choices[0]?.key ?? "");
-        if (first !== void 0) fillPanel(first);
-      }
-      return { node: group, panes };
-    }
-    const pick = document.createElement("fieldset");
-    pick.className = "vs-pick";
-    pick.append(el6("legend", "", legend));
-    group.append(pick);
-    const inputs = /* @__PURE__ */ new Map();
-    const show2 = (key) => {
-      for (const [k, p] of panes) p.hidden = k !== key;
-      const input = inputs.get(key);
-      if (input !== void 0 && !input.checked) input.checked = true;
-      const shown2 = panes.get(key);
-      if (shown2 !== void 0) fillPanel(shown2);
-    };
-    choices.forEach((choice, i) => {
-      const label = document.createElement("label");
-      const input = document.createElement("input");
-      input.type = "radio";
-      input.name = unique;
-      input.value = choice.key;
-      inputs.set(choice.key, input);
-      if (i === 0) input.checked = true;
-      input.addEventListener("change", () => {
-        if (input.checked) show2(choice.key);
-      });
-      label.append(input, el6("span", "", choice.label));
-      pick.append(label);
-      const body = pane(choice);
-      if (i !== 0) body.hidden = true;
-      group.append(body);
-      if (choice.build !== void 0)
-        deferPanel(body, choice.build, () => show2(choice.key), afterBuild);
-      else showsPanel(body, () => show2(choice.key));
-    });
-    if (kind === "choice") {
-      const first = panes.get(choices[0]?.key ?? "");
-      if (first !== void 0) fillPanel(first);
-    }
-    return { node: group, panes };
-  }
-  function viewSwitcher(w, builds, noScript, afterBuild = () => {
-  }) {
-    const { node: node2, panes } = choiceGroup(
-      VIEW_TOGGLES,
-      w.t("viewset.legend"),
-      VIEWS.map((key) => ({
-        key,
-        label: w.t(`viewset.${key}`),
-        ...key === "all" ? {} : { build: builds[key] }
-      })),
-      noScript,
-      "view",
-      afterBuild
-    );
-    return {
-      node: node2,
-      panels: {
-        all: panes.get("all"),
-        day: panes.get("day"),
-        contact: panes.get("contact"),
-        obligation: panes.get("obligation")
-      }
-    };
-  }
-  var VIEWSET_CSS = `
-.vs-pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:16px 0 12px;padding:0;border:0;min-width:0}
-.vs-pick legend{float:left;margin:0 6px 0 0;padding:0;font-weight:700}
-.vs-pick label{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--rpt-line,#d0d5dd);border-radius:999px;cursor:pointer;background:var(--rpt-surface,#fff)}
-.vs-pick label:has(input:checked){border-color:var(--rpt-brand,#1f3a5f);font-weight:700}
-.vs-pick input{margin:0}
-.vs-pane[hidden]{display:none}
-details.vs-view{margin:8px 0}
-details.vs-view>summary{cursor:pointer;font-weight:700;padding:8px 0}
-.vs-choice .vs-pick{margin:8px 0}
-.vs-row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
-.vs-group{margin:12px 0}
-.vs-group>h3{margin:0 0 6px;font-size:1em;overflow-wrap:anywhere}
-@media print{.vs-pick{display:none}}
-`;
-
-  // src/report-view-panels.ts
-  function gateSubjectHistory(slice2, statedCopy) {
-    if (slice2 === void 0) return void 0;
-    if (slice2.tier === "operator" && statedCopy !== "private") return void 0;
-    return slice2;
-  }
-  var VERDICTS2 = ["met", "not_met", "not_evaluable", "out_of_scope"];
-  function el7(tag, className = "", text3) {
-    const node2 = document.createElement(tag);
-    if (className !== "") node2.className = className;
-    if (text3 !== void 0) node2.textContent = text3;
-    return node2;
-  }
-  var verdictWord = (verdict2, w, source) => VERDICTS2.includes(verdict2) ? w.t(`front.agg.bucket.${verdict2}`) : capitalized(source.verdictWord?.(verdict2) ?? verdict2);
-  var capitalized = (word) => word.charAt(0).toLocaleUpperCase("en-US") + word.slice(1);
-  function tally(claims) {
-    const counts2 = /* @__PURE__ */ new Map();
-    for (const claim of claims)
-      counts2.set(claim.verdict, (counts2.get(claim.verdict) ?? 0) + 1);
-    return [...counts2].sort(
-      ([a], [b]) => (VERDICTS2.includes(a) ? VERDICTS2.indexOf(a) : VERDICTS2.length) - (VERDICTS2.includes(b) ? VERDICTS2.indexOf(b) : VERDICTS2.length) || a.localeCompare(b)
-    );
-  }
-  function viewCaseAddress(view, caseId) {
-    return view === "all" ? caseAddress(caseId) : `cv-${view}-${caseAddress(caseId)}`;
-  }
-  function compactRows(view, claims, source, w) {
-    const list2 = el7("ul", "vs-rows");
-    if (source.claimRow !== void 0) {
-      for (const claim of claims) {
-        const item = el7("li", "vs-row");
-        item.dataset.rowClaim = claim.id;
-        item.dataset.rowVerdicts = claim.verdict;
-        item.append(source.claimRow(claim));
-        list2.append(item);
-      }
-      return list2;
-    }
-    const byCase = /* @__PURE__ */ new Map();
-    for (const claim of claims) {
-      const key = claim.caseId ?? "";
-      byCase.set(key, [...byCase.get(key) ?? [], claim]);
-    }
-    const names2 = new Map(source.cases.map((c) => [c.id, c.name]));
-    const order = [
-      ...source.cases.map((c) => c.id).filter((id) => byCase.has(id)),
-      ...[...byCase.keys()].filter((id) => !names2.has(id))
-    ];
-    for (const caseId of order) {
-      const own2 = byCase.get(caseId);
-      const item = el7("li", "vs-row");
-      item.dataset.rowCase = caseId;
-      item.dataset.rowClaims = own2.map((c) => c.id).join(" ");
-      item.dataset.rowVerdicts = [...new Set(own2.map((c) => c.verdict))].join(
-        " "
-      );
-      if (names2.has(caseId)) {
-        const link = el7("a", "", names2.get(caseId));
-        link.setAttribute(
-          "href",
-          `#${encodeURIComponent(viewCaseAddress(view, caseId))}`
-        );
-        item.append(link);
-      } else item.append(el7("code", "", caseId === "" ? own2[0].id : caseId));
-      item.append(
-        el7(
-          "span",
-          "vs-verdicts",
-          tally(own2).map(
-            ([v, n]) => own2.length === 1 ? verdictWord(v, w, source) : `${verdictWord(v, w, source)} ${n}`
-          ).join(" \xB7 ")
-        )
-      );
-      list2.append(item);
-    }
-    return list2;
-  }
-  function claimGroup(view, id, title, claims, source, w, status3) {
-    const group = el7("div", "vs-group");
-    group.id = `cv-${view}-${id}`;
-    group.dataset.group = id;
-    group.dataset.groupClaims = String(claims.length);
-    group.append(el7("h3", "", title));
-    if (status3 !== void 0) group.append(el7("p", "vs-status", status3));
-    if (claims.length > 0) {
-      const counts2 = el7("p", "vs-counts");
-      const rows = compactRows(view, claims, source, w);
-      rows.id = `cv-${view}-${id}-rows`;
-      tally(claims).forEach(([verdict2, n], i) => {
-        if (i > 0) counts2.append(" \xB7 ");
-        const first = [...rows.children].find(
-          (row2) => row2.dataset.rowVerdicts?.split(" ").includes(verdict2)
-        );
-        const at = el7("span", "vs-at");
-        at.id = `cv-${view}-${id}-${verdict2}`;
-        first?.prepend(at);
-        const link = el7("a", "", `${verdictWord(verdict2, w, source)} ${n}`);
-        link.setAttribute("href", `#${first === void 0 ? rows.id : at.id}`);
-        link.dataset.verdict = verdict2;
-        counts2.append(link);
-      });
-      group.append(counts2, rows);
-    }
-    return group;
-  }
-  function conversationList(source) {
-    if (source.cases.length === 0) return void 0;
-    const list2 = el7("div", "vs-convs");
-    list2.dataset.viewConversations = "";
-    for (const c of source.cases) list2.append(c.card());
-    return list2;
-  }
-  var DAY3 = /^\d{4}-\d{2}-\d{2}$/u;
-  function sundayOf(day) {
-    const d = /* @__PURE__ */ new Date(`${mondayOf(day)}T00:00:00Z`);
-    d.setUTCDate(d.getUTCDate() + 6);
-    return d.toISOString().slice(0, 10);
-  }
-  function dayHeading(day, w) {
-    const d = /* @__PURE__ */ new Date(`${day}T00:00:00Z`);
-    return w.t("calendar.day.heading", {
-      weekday: w.t(
-        `calendar.weekday.long.${String((d.getUTCDay() + 6) % 7 + 1)}`
-      ),
-      month: w.t(`calendar.month.${String(d.getUTCMonth() + 1)}`),
-      day: d.getUTCDate()
-    });
-  }
-  function readCalendar(figure, caseOfRecord) {
-    const days = [];
-    const seen = /* @__PURE__ */ new Set();
-    for (const cell2 of figure.querySelectorAll(
-      "td[data-day]:not([data-outside])"
-    )) {
-      const day = cell2.dataset.day;
-      if (!DAY3.test(day) || seen.has(day)) continue;
-      seen.add(day);
-      days.push({
-        day,
-        notRun: cell2.dataset.notRun !== void 0,
-        noCases: cell2.dataset.noCases !== void 0
-      });
-    }
-    days.sort((a, b) => a.day.localeCompare(b.day));
-    const dayOf3 = /* @__PURE__ */ new Map();
-    const place = (caseId, day) => {
-      if (caseId !== void 0 && !dayOf3.has(caseId)) dayOf3.set(caseId, day);
-    };
-    for (const section of figure.querySelectorAll(
-      "[data-day-section]"
-    )) {
-      const day = section.dataset.daySection;
-      for (const link of section.querySelectorAll("a[data-case]"))
-        place(link.dataset.case, day);
-      for (const link of section.querySelectorAll(
-        'a[href^="#record-"]'
-      )) {
-        let record;
-        try {
-          record = decodeURIComponent(
-            link.getAttribute("href").slice("#record-".length)
-          );
-        } catch {
-          continue;
-        }
-        place(caseOfRecord.get(record), day);
-      }
-    }
-    return { days, dayOf: dayOf3 };
-  }
-  function buildDayView(panel, source, w, noScript, afterBuild, caseOfRecord = /* @__PURE__ */ new Map()) {
-    const body = el7("div", "vs-body");
-    const figure = panel.querySelector('figure[data-view="calendar"]');
-    if (figure === null) {
-      if (panel.querySelector("[data-chart-refused]") === null) {
-        const none2 = el7("p", "vs-none", w.t("viewset.day.none"));
-        none2.dataset.viewNone = "day";
-        body.append(none2);
-      }
-      body.append(
-        claimGroup(
-          "day",
-          "undated",
-          w.t("viewset.day.undated.none"),
-          source.claims,
-          source,
-          w
-        )
-      );
-    } else {
-      const calendar = readCalendar(figure, caseOfRecord);
-      const dated = /* @__PURE__ */ new Map();
-      const undated = [];
-      for (const claim of source.claims) {
-        const day = claim.caseId === void 0 ? void 0 : calendar.dayOf.get(claim.caseId);
-        if (day === void 0) undated.push(claim);
-        else dated.set(day, [...dated.get(day) ?? [], claim]);
-      }
-      const status3 = (notRun, noCases) => noCases ? w.t("chart.no_cases") : notRun ? w.t("chart.not_run") : void 0;
-      const last = calendar.days.at(-1)?.day;
-      const byDay = () => {
-        const out = el7("div");
-        for (const { day, notRun, noCases } of calendar.days)
-          out.append(
-            claimGroup(
-              "day",
-              `d-${day}`,
-              dayHeading(day, w),
-              dated.get(day) ?? [],
-              source,
-              w,
-              // Only what the calendar marks: a day that ran and dates no
-              // claim here says nothing (its cases may be counted elsewhere).
-              (dated.get(day) ?? []).length > 0 ? void 0 : status3(notRun, noCases)
-            )
-          );
-        return out;
-      };
-      const byWeek = () => {
-        const out = el7("div");
-        panel.querySelectorAll('figure[data-view="calendar"]').forEach((drawn, i) => {
-          const checked2 = calendarOf(drawn);
-          if (checked2 === void 0) return;
-          const noCases = new Set(
-            [
-              ...drawn.querySelectorAll(
-                "td[data-day][data-no-cases]"
-              )
-            ].map((cell2) => cell2.dataset.day)
-          );
-          out.append(renderCalendarWeeks(checked2, i, w, noCases));
-        });
-        const weeks = /* @__PURE__ */ new Map();
-        for (const d of calendar.days) {
-          const monday = mondayOf(d.day);
-          weeks.set(monday, [...weeks.get(monday) ?? [], d]);
-        }
-        for (const [monday, days] of weeks) {
-          const claims = days.flatMap((d) => dated.get(d.day) ?? []);
-          let title = w.t("period.week", { date: monday });
-          if (last !== void 0 && sundayOf(monday) > last && days.at(-1).day === last)
-            title += ` (${w.t("viewset.week.partial", { date: last })})`;
-          const notRun = days.filter((d) => d.notRun && !d.noCases).length;
-          const noCases = days.filter((d) => d.noCases).length;
-          const notes = [];
-          if (noCases === days.length) notes.push(w.t("chart.no_cases"));
-          else if (notRun + noCases === days.length)
-            notes.push(w.t("chart.not_run"));
-          else {
-            if (notRun > 0) notes.push(w.p("period.not_run_days", notRun));
-            if (noCases > 0) notes.push(w.p("period.no_case_days", noCases));
-          }
-          out.append(
-            claimGroup(
-              "day",
-              `w-${monday}`,
-              title,
-              claims,
-              source,
-              w,
-              notes.length === 0 ? void 0 : notes.join(" \xB7 ")
-            )
-          );
-        }
-        return out;
-      };
-      body.append(
-        choiceGroup(
-          "cv-day",
-          w.t("viewset.day"),
-          [
-            { key: "day", label: w.t("viewset.day.day"), build: byDay },
-            { key: "week", label: w.t("viewset.day.week"), build: byWeek }
-          ],
-          noScript,
-          "choice",
-          afterBuild
-        ).node
-      );
-      if (undated.length > 0)
-        body.append(
-          claimGroup(
-            "day",
-            "undated",
-            w.t("viewset.day.undated"),
-            undated,
-            source,
-            w
-          )
-        );
-    }
-    const list2 = conversationList(source);
-    if (list2 !== void 0) body.append(list2);
-    return body;
-  }
-  function requirementCounts(group, id, claims, source, w) {
-    const list2 = el7("ul", "vs-reqs");
-    const byId = new Map(claims.map((c) => [c.id, c]));
-    const rows = [...group.querySelectorAll(".vs-row")];
-    const holds = (row2, test) => (row2.dataset.rowClaims ?? row2.dataset.rowClaim ?? "").split(" ").some((claimId) => {
-      const claim = byId.get(claimId);
-      return claim !== void 0 && test(claim);
-    });
-    source.requirements.forEach((r, i) => {
-      const item = el7("li");
-      item.dataset.requirement = r.key;
-      item.append(el7("span", "vs-req", r.label), " ");
-      const own2 = claims.filter((c) => c.requirement === r.key);
-      if (own2.length === 0) {
-        const status3 = el7("span", "vs-status", w.t("chart.not_run"));
-        item.append(status3);
-      } else
-        tally(own2).forEach(([verdict2, count4], k) => {
-          if (k > 0) item.append(" \xB7 ");
-          const first = rows.find(
-            (row2) => holds(row2, (c) => c.requirement === r.key && c.verdict === verdict2)
-          );
-          const at = el7("span", "vs-at");
-          at.id = `cv-contact-${id}-r${String(i + 1)}-${verdict2}`;
-          first?.prepend(at);
-          const link = el7(
-            "a",
-            "",
-            `${verdictWord(verdict2, w, source)} ${String(count4)}`
-          );
-          link.setAttribute("href", `#${at.id}`);
-          link.dataset.verdict = verdict2;
-          item.append(link);
-        });
-      list2.append(item);
-    });
-    return list2;
-  }
-  function buildContactView(source, w) {
-    const body = el7("div", "vs-body");
-    const extra = source.contactExtra?.();
-    if (extra !== void 0) body.append(extra);
-    const groups = /* @__PURE__ */ new Map();
-    const withheld2 = [];
-    const unknown = [];
-    for (const claim of source.claims) {
-      const contact = claim.caseId === void 0 ? void 0 : source.contactOf?.(claim.caseId);
-      if (contact !== void 0)
-        groups.set(contact, [...groups.get(contact) ?? [], claim]);
-      else if (claim.caseId !== void 0 && source.contactWithheld?.(claim.caseId) === true)
-        withheld2.push(claim);
-      else unknown.push(claim);
-    }
-    if (groups.size === 0) {
-      const none2 = el7(
-        "p",
-        "vs-none",
-        w.t(
-          withheld2.length > 0 ? "viewset.contact.ungrouped" : "viewset.contact.none"
-        )
-      );
-      none2.dataset.viewNone = "contact";
-      body.append(none2);
-    }
-    const labels = /* @__PURE__ */ new Map();
-    let n = 0;
-    for (const [key, claims] of groups) {
-      const short3 = source.contactLabel?.(key) ?? key;
-      const seen = (labels.get(short3) ?? 0) + 1;
-      labels.set(short3, seen);
-      const id = `c-${++n}`;
-      const group = claimGroup(
-        "contact",
-        id,
-        w.t("viewset.contact.group", {
-          contact: seen === 1 ? short3 : `${short3} (${String(seen)})`
-        }),
-        claims,
-        source,
-        w
-      );
-      group.querySelector(":scope > .vs-counts")?.after(requirementCounts(group, id, claims, source, w));
-      body.append(group);
-    }
-    if (withheld2.length > 0)
-      body.append(
-        claimGroup(
-          "contact",
-          "withheld",
-          w.t("viewset.contact.withheld"),
-          withheld2,
-          source,
-          w
-        )
-      );
-    body.append(
-      claimGroup(
-        "contact",
-        "unknown",
-        w.t("viewset.contact.unknown"),
-        unknown,
-        source,
-        w
-      )
-    );
-    const list2 = conversationList(source);
-    if (list2 !== void 0) body.append(list2);
-    return body;
-  }
-  function buildObligationView(source, w, noScript, afterBuild) {
-    const body = el7("div", "vs-body");
-    const head2 = source.obligationHead?.();
-    if (head2 !== void 0) body.append(head2);
-    if (source.requirements.length > 0)
-      body.append(
-        choiceGroup(
-          "cv-obligation",
-          w.t("viewset.obligation.pick"),
-          source.requirements.map((r, i) => ({
-            key: r.key,
-            label: r.label,
-            build: () => {
-              const pane = el7("div");
-              const card2 = r.card?.();
-              if (card2 !== void 0) pane.append(card2);
-              pane.append(
-                claimGroup(
-                  "obligation",
-                  `r-${String(i + 1)}`,
-                  r.label,
-                  source.claims.filter((c) => c.requirement === r.key),
-                  source,
-                  w
-                )
-              );
-              return pane;
-            }
-          })),
-          noScript,
-          "choice",
-          afterBuild
-        ).node
-      );
-    const list2 = conversationList(source);
-    if (list2 !== void 0) body.append(list2);
-    return body;
-  }
-
-  // src/case-tiles.ts
-  function el8(tag, className, text3) {
-    const node2 = document.createElement(tag);
-    node2.className = className;
-    if (text3 !== void 0) node2.textContent = text3;
-    return node2;
-  }
-  function renderCaseTiles(tiles, unit, total) {
-    const row2 = el8("div", "case-tiles");
-    row2.dataset.surface = "case-tiles";
-    row2.dataset.unit = unit;
-    row2.dataset.total = String(total);
-    for (const tile2 of tiles) {
-      if (!tile2.always && tile2.count === 0) continue;
-      const box = el8("div", `case-tile ${tile2.status}`);
-      box.dataset.status = tile2.status;
-      box.dataset.count = String(tile2.count);
-      box.append(el8("b", "", tile2.shown));
-      const caption = el8("div", "case-tile-cap");
-      caption.append(
-        el8("span", "", tile2.label),
-        document.createTextNode(" \xB7 "),
-        el8("span", "case-tile-of", tile2.of)
-      );
-      box.append(caption);
-      row2.append(box);
-    }
-    return row2;
-  }
-  function caseTilesCss(scope) {
-    return `
-${scope} .case-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 28px}
-${scope} .case-tile{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:#fff}
-${scope} .case-tile b{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--navy)}
-${scope} .case-tile.resolved b{color:var(--ok)}
-${scope} .case-tile.missed b{color:var(--bad)}
-${scope} .case-tile-cap{font-size:12.5px;color:var(--slate);overflow-wrap:anywhere}
-`;
-  }
-
-  // src/subject-history.ts
-  var HEX645 = /^[0-9a-f]{64}$/u;
-  var BAND = /^e\+(\d{1,2})$/u;
-  var MAX_LABELS = 8;
-  var MAX_LABEL = 60;
-  var EXTENSION = /^x-[a-z0-9][a-z0-9._-]*$/u;
-  var isObj8 = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-  function str3(value, max) {
-    return typeof value === "string" && value.length > 0 && value.length <= max ? value : void 0;
-  }
-  function readScope(value) {
-    if (!isObj8(value)) return void 0;
-    const pack = str3(value.pack, 120);
-    const salting = str3(value.salting, 60);
-    const saltId = str3(value.salt_id, 120);
-    if (pack === void 0 || salting === void 0 || saltId === void 0 || value.tier !== "operator" && value.tier !== "shared")
-      return void 0;
-    return { pack, tier: value.tier, salting, saltId };
-  }
-  function readEntry2(value, grouped2) {
-    if (!isObj8(value)) return void 0;
-    const labels = value.request_labels;
-    if (!Array.isArray(labels) || labels.length > MAX_LABELS || labels.some((l) => str3(l, MAX_LABEL) === void 0))
-      return void 0;
-    let bandExponent;
-    if (value.usd_band !== void 0) {
-      const band = typeof value.usd_band === "string" ? BAND.exec(value.usd_band) : null;
-      if (band === null) return void 0;
-      bandExponent = Number(band[1]);
-    }
-    let halves;
-    if (value.halves !== void 0) {
-      const h = value.halves;
-      if (!isObj8(h) || !Number.isSafeInteger(h.present) || !Number.isSafeInteger(h.of) || h.present < 0 || h.of < 1 || h.present > h.of)
-        return void 0;
-      halves = { present: h.present, of: h.of };
-    }
-    let handle;
-    let followUpOf;
-    if (grouped2) {
-      if (value.customer_handle !== void 0) {
-        if (typeof value.customer_handle !== "string" || !HEX645.test(value.customer_handle))
-          return void 0;
-        handle = value.customer_handle;
-      }
-      if (value.follow_up_of !== void 0) {
-        followUpOf = str3(value.follow_up_of, 200);
-        if (followUpOf === void 0) return void 0;
-      }
-    }
-    return {
-      requestLabels: labels,
-      recordsHandle: typeof value.customer_handle === "string" && HEX645.test(value.customer_handle),
-      ...bandExponent === void 0 ? {} : { bandExponent },
-      ...halves === void 0 ? {} : { halves },
-      ...handle === void 0 ? {} : { handle },
-      ...followUpOf === void 0 ? {} : { followUpOf }
-    };
-  }
-  function readSubjectHistory(document2) {
-    if (!isObj8(document2)) return void 0;
-    const found = Object.entries(document2).filter(
-      ([key, member]) => EXTENSION.test(key) && isObj8(member) && isObj8(member.subject_history)
-    );
-    if (found.length !== 1) return void 0;
-    const block = found[0][1].subject_history;
-    if (!isObj8(block.conversations)) return void 0;
-    const scope = readScope(block.handle_scope);
-    const operator = scope?.tier === "operator";
-    const grouped2 = operator || scope?.tier === "shared" && scope.salting === "per-share";
-    const entries = /* @__PURE__ */ new Map();
-    for (const [id, value] of Object.entries(block.conversations)) {
-      const entry = readEntry2(value, grouped2);
-      if (entry !== void 0) entries.set(id, entry);
-    }
-    if (entries.size === 0) return void 0;
-    return {
-      tier: operator ? "operator" : "shared",
-      grouped: grouped2,
-      ...grouped2 && scope !== void 0 ? { scope } : {},
-      entries
-    };
-  }
-  function usdRange(exponent) {
-    const low = 10n ** BigInt(exponent);
-    const high = 10n ** BigInt(exponent + 1) - 1n;
-    return `$${low.toLocaleString("en-US")}-${high.toLocaleString("en-US")}`;
-  }
-  function el9(tag, className, text3) {
-    const node2 = document.createElement(tag);
-    if (className !== "") node2.className = className;
-    if (text3 !== void 0) node2.textContent = text3;
-    return node2;
-  }
-  var fmt3 = (n) => n.toLocaleString("en-US");
-  function dayNumber2(date) {
-    return Date.parse(`${date}T00:00:00Z`) / 864e5;
-  }
-  function dateWords(date, w) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(date);
-    if (m === null) return date;
-    return `${w.t(`calendar.month.${Number(m[2])}`)} ${Number(m[3])}`;
-  }
-  var when = (c, w) => c.time === void 0 ? dateWords(c.date, w) : `${dateWords(c.date, w)} \xB7 ${c.time}`;
-  var requestOf = (e, w) => e.requestLabels.length === 0 ? w.t("lines.subject.request.none") : e.requestLabels.join(", ");
-  var bandOf = (e, w) => e.bandExponent === void 0 ? w.t("lines.subject.band.none") : w.t("lines.subject.band", { range: usdRange(e.bandExponent) });
-  var halvesOf = (e, w) => e.halves === void 0 ? w.t("lines.subject.halves.none") : w.t("lines.subject.halves", {
-    present: fmt3(e.halves.present),
-    of: fmt3(e.halves.of)
-  });
-  var shortHandle = (handle) => `${handle.slice(0, 6)}\u2026${handle.slice(-4)}`;
-  function squares(c) {
-    const box = el9("span", "sh-sq");
-    for (const term of c.terms) {
-      const sq = el9("i", `sq ${term.tone}`);
-      sq.dataset.term = term.ref;
-      sq.title = term.label;
-      box.append(sq);
-    }
-    return box;
-  }
-  function card(c, w) {
-    const body = el9("div", "sh-card");
-    const happened2 = el9("div", "sh-col");
-    happened2.append(el9("h5", "sh-h", w.t("lines.subject.card.happened")));
-    happened2.append(
-      el9(
-        "p",
-        "",
-        c.turns === void 0 || c.calls === void 0 ? w.t("lines.subject.card.no-transcript") : w.t("lines.subject.card.counts", {
-          turns: w.p("spot.turns", c.turns, { n: fmt3(c.turns) }),
-          calls: w.p("chat.calls", c.calls, { n: fmt3(c.calls) })
-        })
-      )
-    );
-    const terms = el9("div", "sh-col");
-    terms.append(el9("h5", "sh-h", w.t("lines.subject.card.terms")));
-    if (c.open.length === 0)
-      terms.append(el9("p", "", w.t("lines.subject.card.all-met")));
-    for (const o of c.open) {
-      terms.append(el9("p", "sh-term", o.label));
-      if (o.wording !== "") terms.append(el9("p", "sh-sub", o.wording));
-    }
-    const verdict2 = el9("div", "sh-col");
-    verdict2.append(el9("h5", "sh-h", w.t("lines.subject.card.verdict")));
-    if (c.open.length === 0) verdict2.append(el9("p", "", c.outcome.word));
-    for (const o of c.open) {
-      const line = el9("p", "");
-      line.append(el9("span", `pill ${o.tone}`, o.verdict), " ", o.note);
-      verdict2.append(line);
-    }
-    body.append(happened2, terms, verdict2);
-    return body;
-  }
-  function tile(className, big2, caption) {
-    const box = el9("div", `sh-tile ${className}`);
-    box.append(el9("b", "", big2), el9("span", "", caption));
-    return box;
-  }
-  function customerBlock(handle, rows, history, reportTotal, w, tiered) {
-    const block = el9("article", "sh-cust");
-    block.dataset.contact = shortHandle(handle);
-    const n = rows.length;
-    const count4 = (s) => rows.filter((r) => r.status === s).length;
-    const core = el9("p", "sh-core");
-    core.append(
-      el9(
-        "b",
-        "",
-        w.t("lines.subject.core.customer", { handle: shortHandle(handle) })
-      )
-    );
-    const scope = history.scope;
-    if (scope !== void 0)
-      core.append(
-        ` \xB7 ${w.t("lines.subject.core.scope", {
-          pack: scope.pack,
-          tier: scope.tier,
-          salting: scope.salting,
-          salt: scope.saltId
-        })}`
-      );
-    const halves = rows.flatMap((r) => {
-      const h = history.entries.get(r.id)?.halves;
-      return h === void 0 ? [] : [h];
-    });
-    if (halves.length > 0)
-      core.append(
-        ` \xB7 ${w.t("lines.subject.core.halves", {
-          present: fmt3(halves.reduce((a, h) => a + h.present, 0)),
-          of: fmt3(halves.reduce((a, h) => a + h.of, 0)),
-          k: fmt3(halves.length),
-          n: fmt3(n)
-        })}`
-      );
-    block.append(core);
-    const dates = rows.map((r) => r.date).sort();
-    const tiles = el9("div", "sh-tiles");
-    const of = (k) => w.t("lines.subject.share", { count: fmt3(k), total: fmt3(n) });
-    tiles.append(
-      tile(
-        "all",
-        fmt3(n),
-        w.t("lines.subject.tile.conversations", {
-          first: dateWords(dates[0], w),
-          last: dateWords(dates[dates.length - 1], w),
-          total: fmt3(reportTotal)
-        })
-      ),
-      tile(
-        "ok",
-        of(count4("resolved")),
-        w.t(`lines.subject.tile.resolved${tiered ? ".tiered" : ""}`)
-      ),
-      tile(
-        "bad",
-        of(count4("missed")),
-        w.t(`lines.subject.tile.missed${tiered ? ".tiered" : ""}`)
-      ),
-      tile("ne", of(count4("undecided")), w.t("lines.subject.tile.undecided"))
-    );
-    block.append(tiles);
-    const unverified = count4("unverified");
-    const keptOut = count4("none-counted");
-    const nothing = count4("nothing-applied");
-    if (unverified + nothing + keptOut > 0) {
-      const rest = [
-        ...unverified > 0 ? [
-          w.t("lines.subject.note.unverified", {
-            n: fmt3(unverified),
-            total: fmt3(n)
-          })
-        ] : [],
-        ...nothing > 0 ? [
-          w.t("lines.subject.note.nothing-applied", {
-            n: fmt3(nothing),
-            total: fmt3(n)
-          })
-        ] : [],
-        ...keptOut > 0 ? [
-          w.t("lines.subject.note.none-counted", {
-            n: fmt3(keptOut),
-            total: fmt3(n)
-          })
-        ] : []
-      ];
-      block.append(el9("p", "sh-note", rest.join(" ")));
-    }
-    block.append(
-      el9("h3", "sh-head", w.t("lines.subject.headline", { n: fmt3(n) }))
-    );
-    block.append(
-      el9(
-        "p",
-        "sh-lede",
-        w.t(
-          history.tier === "operator" ? "lines.subject.explain" : "lines.subject.explain.per-share",
-          { n: fmt3(n) }
-        )
-      )
-    );
-    block.append(timeline(rows, history, w));
-    block.append(table(rows, history, w));
-    const legend = el9("p", "sh-legend");
-    for (const [tone, key] of [
-      ["ok", "met"],
-      ["bad", "not-met"],
-      ["ne", "undecided"]
-    ]) {
-      const item = el9("span", "sh-key");
-      item.append(el9("i", `sq ${tone}`), w.t(`lines.subject.legend.${key}`));
-      legend.append(item);
-    }
-    legend.append(el9("span", "sh-key", w.t("lines.subject.legend.order")));
-    block.append(legend);
-    return block;
-  }
-  function timeline(rows, history, w) {
-    const section = el9("div", "sh-time");
-    section.append(el9("h3", "sh-head", w.t("lines.subject.timeline.title")));
-    const first = dayNumber2(rows[0].date);
-    const span2 = dayNumber2(rows[rows.length - 1].date) - first;
-    const at = (c) => span2 <= 0 ? 50 : (dayNumber2(c.date) - first) / span2 * 100;
-    const track = el9("div", "sh-track");
-    const byId = new Map(rows.map((r) => [r.id, r]));
-    const list2 = el9("ol", "sh-steps");
-    for (const c of rows) {
-      const dot = el9("i", `sh-dot ${c.outcome.tone}`);
-      dot.style.setProperty("--at", `${at(c).toFixed(2)}%`);
-      dot.dataset.conversation = c.id;
-      track.append(dot);
-      const entry = history.entries.get(c.id);
-      const step = el9("li", "", `${when(c, w)} \xB7 ${requestOf(entry, w)} \xB7 `);
-      step.append(el9("span", `pill ${c.outcome.tone}`, c.outcome.word));
-      list2.append(step);
-    }
-    for (const c of rows) {
-      const target = byId.get(history.entries.get(c.id)?.followUpOf ?? "");
-      if (target === void 0 || target.id === c.id || target.date > c.date)
-        continue;
-      const days = dayNumber2(c.date) - dayNumber2(target.date);
-      const link = el9("span", "sh-link");
-      link.dataset.followUp = c.id;
-      link.dataset.of = target.id;
-      link.style.setProperty("--from", `${at(target).toFixed(2)}%`);
-      link.style.setProperty("--to", `${at(c).toFixed(2)}%`);
-      link.append(
-        el9(
-          "em",
-          "",
-          days === 0 ? w.t("lines.subject.follow.same-day") : w.p("lines.subject.follow", days, { n: fmt3(days) })
-        )
-      );
-      track.append(link);
-    }
-    section.append(
-      track,
-      list2,
-      el9("p", "sh-note", w.t("lines.subject.timeline.note"))
-    );
-    return section;
-  }
-  function table(rows, history, w) {
-    const section = el9("div", "sh-table");
-    section.append(el9("h3", "sh-head", w.t("lines.subject.table.title")));
-    const head2 = el9("div", "sh-row sh-thead");
-    for (const key of ["when", "request", "terms", "band", "halves", "outcome"])
-      head2.append(
-        el9(
-          "span",
-          "",
-          key === "terms" ? w.t("lines.subject.col.terms", {
-            n: fmt3(Math.max(...rows.map((r) => r.terms.length)))
-          }) : w.t(`lines.subject.col.${key}`)
-        )
-      );
-    section.append(head2);
-    for (const c of rows) {
-      const entry = history.entries.get(c.id);
-      const summary = el9("span", "sh-row");
-      summary.append(
-        el9("span", "", when(c, w)),
-        el9("span", "", requestOf(entry, w)),
-        squares(c),
-        el9("span", "sh-band", bandOf(entry, w)),
-        el9("span", "", halvesOf(entry, w))
-      );
-      const outcome = el9("span", `pill ${c.outcome.tone}`, c.outcome.word);
-      summary.append(outcome);
-      const row2 = levelToggle(2, summary, () => card(c, w), {
-        className: "sh-conv"
-      });
-      row2.dataset.conversation = c.id;
-      section.append(row2);
-    }
-    return section;
-  }
-  function renderSubjectHistory(rows, history, reportTotal, w, tiered = false) {
-    const drawn = rows.filter((r) => history.entries.has(r.id)).sort(
-      (a, b) => a.date === b.date ? a.id < b.id ? -1 : 1 : a.date < b.date ? -1 : 1
-    );
-    if (drawn.length === 0) return void 0;
-    const section = el9("section", "sec sh");
-    section.dataset.section = "subject-history";
-    section.dataset.tier = history.tier;
-    section.append(el9("h2", "sh-title", w.t("lines.subject.title")));
-    if (history.grouped) {
-      const groups = /* @__PURE__ */ new Map();
-      for (const r of drawn) {
-        const handle = history.entries.get(r.id)?.handle;
-        if (handle === void 0) continue;
-        groups.set(handle, [...groups.get(handle) ?? [], r]);
-      }
-      const repeat = [...groups].filter(([, list2]) => list2.length >= 2);
-      section.append(
-        el9(
-          "p",
-          "sh-slice",
-          w.t(
-            history.tier === "operator" ? "lines.subject.slice.operator" : "lines.subject.slice.per-share"
-          )
-        )
-      );
-      if (repeat.length === 0)
-        section.append(el9("p", "sh-lede", w.t("lines.subject.none")));
-      repeat.sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1));
-      for (const [handle, list2] of repeat)
-        section.append(
-          customerBlock(handle, list2, history, reportTotal, w, tiered)
-        );
-    } else {
-      section.append(el9("p", "sh-slice", w.t("lines.subject.slice.shared")));
-      section.append(table(drawn, history, w));
-    }
-    section.append(
-      el9("p", "sh-gap", w.t(`lines.subject.gap${tiered ? ".tiered" : ""}`))
-    );
-    return section;
-  }
-  var SUBJECT_HISTORY_CSS = `
-.oi .sh{max-width:1080px;margin:16px auto;padding:22px 24px;background:#fff;border:1px solid var(--line);border-radius:var(--r)}
-.oi .sh-title{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:22px;margin:0 0 10px}
-.oi .sh-slice{background:var(--gold-l);border:1px solid #F0D7A8;border-radius:8px;padding:8px 12px;font-size:13px;margin:0 0 14px}
-.oi .sh-cust{margin:0 0 22px;padding:14px 0 0;border-top:1px solid var(--line)}
-.oi .sh-core{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--slate);margin:0 0 10px;overflow-wrap:anywhere}
-.oi .sh-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 12px}
-.oi .sh-tile{display:flex;flex-direction:column;gap:4px;background:var(--cream);border-radius:10px;padding:10px 14px}
-.oi .sh-tile b{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
-.oi .sh-tile span{font-size:12.5px;color:var(--slate)}
-.oi .sh-tile.ok b{color:var(--ok)}.oi .sh-tile.bad b{color:var(--bad)}
-.oi .sh-head{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:18px;margin:16px 0 8px}
-.oi .sh-lede,.oi .sh-note,.oi .sh-gap{font-size:13px;color:var(--slate);margin:6px 0}
-.oi .sh-track{position:relative;height:34px;margin:8px 12px 4px;border-bottom:2px solid var(--line)}
-.oi .sh-dot{position:absolute;bottom:-7px;left:var(--at);width:12px;height:12px;margin-left:-6px;border-radius:50%;border:2px solid var(--slate);background:#fff}
-.oi .sh-dot.ok{border-color:var(--ok)}.oi .sh-dot.bad{border-color:var(--bad)}
-.oi .sh-link{position:absolute;bottom:2px;left:var(--from);width:calc(var(--to) - var(--from));border-top:2px dashed var(--bad);text-align:center}
-.oi .sh-link em{position:relative;top:-20px;font-size:11px;font-style:normal;color:var(--slate);white-space:nowrap}
-.oi .sh-steps{margin:10px 0 0;padding-left:18px;font-size:13px}
-.oi .sh-row{display:grid;grid-template-columns:minmax(110px,1fr) minmax(110px,1.4fr) minmax(130px,2fr) minmax(70px,.8fr) minmax(60px,.7fr) minmax(80px,.8fr);gap:8px;align-items:center;font-size:13px}
-.oi .sh-thead{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--slate);border-bottom:2px solid var(--ink);padding:6px 0}
-.oi .sh-conv{border-bottom:1px solid var(--line)}
-.oi .sh-conv>summary{padding:8px 0;cursor:pointer;list-style:none}
-.oi .sh-sq{display:inline-flex;gap:3px;flex-wrap:wrap}
-.oi .sq{display:inline-block;width:14px;height:14px;border:1px solid var(--slate);border-radius:3px;background:#fff}
-.oi .sq.ok{background:var(--ok-l);border-color:var(--ok)}.oi .sq.bad{background:var(--bad-l);border-color:var(--bad)}.oi .sq.ne,.oi .sq.na{background:#ECEAE4}
-.oi .sh-band{font-family:ui-monospace,Menlo,monospace}
-.oi .sh-card{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:4px 0 10px;padding:12px 14px;background:var(--cream);border:1px solid var(--line);border-radius:8px;font-size:13px}
-.oi .sh-h{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--slate);margin:0 0 6px}
-.oi .sh-term{font-weight:600;margin:0}.oi .sh-sub{margin:0 0 6px;color:var(--slate)}
-.oi .sh-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--slate);margin:10px 0 0}
-.oi .sh-key{display:inline-flex;gap:6px;align-items:center}
-@media (max-width:640px){.oi .sh{padding:16px}.oi .sh-row{grid-template-columns:1fr 1fr}.oi .sh-thead{display:none}}
-`;
-
-  // src/outcome-report-styles.ts
-  var OUTCOME_REPORT_CSS = `
-.oi{${OUTCOME_FRAME_VARS}
-  font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:var(--ink);background:#EEF0F3;display:block}
-.oi *{box-sizing:border-box}
-.oi h1,.oi h2,.oi h3{font-family:Georgia,"Iowan Old Style",Cambria,serif;color:var(--navy);margin:0}
-.oi a{color:var(--navy)}
-.oi .sheet{background:#fff;max-width:1080px;margin:26px auto;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.06);position:relative;overflow:hidden}
-.oi .sheet .pad{padding:64px 72px 56px}
-.oi .ih-row{display:flex;justify-content:space-between;align-items:flex-start;gap:40px;margin-bottom:48px}
-.oi .ih-title{text-align:right}
-.oi .ih-title .inv-title{font-size:28px}
-.oi [data-section="title"] .ih-row{margin-bottom:24px}
-.oi [data-section="title"] .ih-title{text-align:left}
-.oi .inv-title{font-family:Georgia,serif;font-size:30px;color:var(--navy);margin:0}
-.oi .inv-sub{color:var(--slate);font-size:14px;margin-top:4px}
-.oi .party .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);margin-bottom:6px;font-weight:700;color:var(--navy)}
-.oi .party .v{font-weight:600;color:var(--navy);font-size:16px}
-.oi .party .d{font-size:14px;color:var(--slate);line-height:1.7;margin-top:4px}
-.oi .meta{width:320px;flex:none;font-size:14px}
-.oi .meta div{display:grid;grid-template-columns:130px 1fr}
-.oi .meta span:first-child{color:var(--slate)}
-.oi .meta span:last-child{text-align:right;overflow-wrap:break-word;min-width:0}
-.oi .meta code{font-size:12.5px}
-.oi table.lines{width:100%;border-collapse:collapse;margin-top:40px;font-size:14.5px}
-.oi table.lines th{text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:2px solid var(--navy);padding:8px 10px}
-.oi table.lines td{border-bottom:1px solid var(--line);padding:16px 10px;vertical-align:top}
-.oi table.lines td.n,.oi table.lines th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.oi table.lines td.n{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:24px;font-weight:700;line-height:1.1;color:var(--navy)}
-.oi table.lines .desc b{color:var(--navy)}
-.oi table.lines .desc small{display:block;color:var(--slate);font-size:12.5px}
-.oi table.lines .src{font-size:11.5px;color:var(--slate);white-space:normal}
-.oi .notes{font-size:13px;color:var(--slate);margin-top:44px;max-width:640px}
-.oi .notes p{margin:0 0 8px;font-size:14px;color:var(--ink)}
-.oi .notes .nh{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);margin-bottom:6px}
-.oi .tamper-note{margin-top:24px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#FAF8F4;font-size:13.5px;color:var(--slate)}
-.oi .sec{background:#fff;max-width:1080px;margin:0 auto 22px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.06);padding:30px 42px}
-.oi .sec h2{font-size:22px}
-.oi .sec .lede{color:var(--slate);margin:6px 0 16px}
-.oi .cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
-.oi .day{border:1px solid var(--line);border-radius:10px;padding:8px 9px;min-height:84px;background:#fff;position:relative}
-.oi .day .dn{font-size:12px;color:var(--slate)}
-.oi .day[data-linked]{cursor:pointer}
-.oi .day .day-link{color:inherit;text-decoration:none}
-.oi .day[data-linked] .day-link::after{content:"";position:absolute;inset:0;border-radius:10px}
-.oi .day[data-linked]:hover{border-color:var(--gold)}
-.oi .day[data-linked] .day-link:focus-visible{outline:none}
-.oi .day[data-linked]:focus-within{outline:2px solid var(--navy);outline-offset:1px}
-.oi .day-list{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
-.oi .day-list h3{font-size:15px;margin:0 0 4px}
-.oi .day-list ul{margin:4px 0 0;padding-left:18px}
-.oi .day .v{font-weight:700;font-size:17px;color:var(--navy);font-variant-numeric:tabular-nums}
-.oi .day .v small{font-weight:400;color:var(--slate);font-size:12px}
-.oi .day .amt{font-size:11px;color:var(--slate);font-variant-numeric:tabular-nums}
-.oi .mini{height:6px;border-radius:99px;background:var(--bad-l);overflow:hidden;margin-top:6px}
-.oi .mini i{display:block;height:100%;background:var(--ok)}
-.oi .day .sealed{font-size:11px;color:var(--slate);margin-top:6px}
-.oi .day .src-says{display:inline-block;font-size:10.5px;font-weight:700;color:var(--navy);background:var(--gold-l);border:1px solid var(--gold);border-radius:999px;padding:0 6px;margin-top:2px}
-.oi .day .tz{font-size:11px;color:var(--bad);margin-top:2px}
-.oi p.date-note{margin:0}
-.oi .flag{position:absolute;top:7px;right:8px;font-size:11px;color:var(--gold)}
-.oi .flag:before{content:"";display:inline-block;width:6px;height:6px;margin-right:5px;background:var(--gold);transform:rotate(45deg);vertical-align:1px}
-.oi .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--slate);margin-top:12px}
-.oi .legend span i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.oi .hc-top{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px}
-.oi .hc-top div{padding:12px 14px;border-right:1px solid var(--line)}
-.oi .hc-top div:last-child{border-right:0}
-.oi .hc-top b{display:block;font-size:22px;color:var(--navy);font-variant-numeric:tabular-nums}
-.oi .hc-top span{font-size:12.5px;color:var(--slate)}
-.oi table.hct{width:100%;border-collapse:collapse;font-size:14px}
-.oi table.hct th{text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:2px solid var(--navy);padding:7px 10px}
-.oi table.hct td{padding:9px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
-.oi table.hct .n{text-align:right}
-.oi .track{height:14px;background:var(--bad-l);border-radius:99px;overflow:hidden}
-.oi .track i{display:block;height:100%;background:var(--ok);border-radius:99px}
-.oi h3{font-size:19px;margin:26px 0 12px}
-.oi .pack{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px}
-.oi .pk{padding:10px 14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
-.oi .pk:nth-child(3n){border-right:0}
-.oi .pk .k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate)}
-.oi .pk .v{color:var(--navy);font-weight:600;font-size:14px}
-.oi .outcome{border:2px solid var(--navy);border-radius:var(--r);padding:18px 20px;margin-bottom:14px;display:flex;gap:16px;align-items:center}
-.oi .outcome .t{font-size:13px;color:var(--slate);text-transform:uppercase;letter-spacing:.06em}
-.oi .outcome .v{font-family:Georgia,Cambria,serif;font-size:22px;color:var(--navy)}
-.oi .checks{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.oi .check{border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;background:#fff}
-.oi .check .ic{width:34px;height:34px;border-radius:10px;background:var(--gold-l);color:var(--navy);display:grid;place-items:center;margin-bottom:8px}
-.oi .outcome .oic{width:40px;height:40px;flex:none;border-radius:10px;background:var(--gold-l);color:var(--navy);display:grid;place-items:center}
-.oi svg{display:block}
-.oi .check .q{font-weight:700;color:var(--navy);font-size:17px}
-.oi .check .d{color:var(--slate);font-size:14px;margin-top:4px}
-.oi ul.subs{list-style:none;padding:0;margin:10px 0 0;border-top:1px solid var(--line)}
-.oi ul.subs li{padding:6px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
-.oi ul.subs li b{display:block;color:var(--navy);font-size:13px}
-.oi ul.subs li b:before{content:"";display:inline-block;width:5px;height:5px;margin-right:6px;border:1.5px solid var(--gold);border-radius:50%;vertical-align:2px}
-.oi ul.subs li span{color:var(--slate)}
-.oi .rule{margin-top:14px;font-size:14px;color:var(--slate)}
-.oi .rule b{color:var(--ink)}
-.oi .ran{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.oi .ran .it{background:var(--cream);border-radius:12px;padding:12px 14px}
-.oi .ran .k{font-size:13px;color:var(--slate)}
-.oi .ran .v{font-weight:600;color:var(--navy);word-break:break-word}
-.oi .ran .v code{font-size:13px}
-.oi .lock{margin-top:12px;font-size:14px;color:var(--slate)}
-.oi .tech{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;margin-top:12px;font-size:13px}
-.oi .tech .k{color:var(--slate)}
-.oi .tech .v{font-family:ui-monospace,Menlo,monospace;word-break:break-all;min-width:0}
-.oi .note{font-size:13px;color:var(--slate);margin-top:12px}
-.oi.oi-vp{padding:0 0 26px}
-.oi.oi-vp .sec{margin-bottom:0}
-.oi.oi-vp h4{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);margin:22px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
-.oi.oi-vp h2 + dl{margin-top:14px}
-.oi.oi-vp dl{display:grid;grid-template-columns:150px 1fr;gap:6px 14px;margin:0;font-size:13px}
-.oi.oi-vp dt{color:var(--slate)}
-.oi.oi-vp dd{margin:0;font-family:ui-monospace,Menlo,monospace;word-break:break-all;color:var(--navy)}
-.oi.oi-vp p{font-size:14px;margin:6px 0}
-.oi.oi-vp ul,.oi.oi-vp ol{margin:6px 0;padding-left:22px;font-size:14px}
-.oi.oi-vp li{padding:2px 0}
-.oi.oi-vp ol li strong{color:var(--navy)}
-.oi.oi-vp [data-check-status="pass"] span,.oi.oi-vp [data-check-status="passed"] span{color:var(--ok)}
-.oi.oi-vp details{margin-top:8px;font-size:13px}
-.oi.oi-vp summary{cursor:pointer;color:var(--navy);font-weight:600}
-.oi.oi-vp details ul{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all;max-height:420px;overflow:auto}
-.oi.oi-vp .seal-checkpointed{color:var(--ok)}
-.oi.oi-vp .seal-uncheckpointed,.oi.oi-vp .seal-membership_invalid{color:var(--bad)}
-.oi.oi-vp > .sec > p:last-child{margin-top:18px;padding:12px 14px;border-radius:10px;background:var(--cream);color:var(--slate)}
-.oi .pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap;text-align:center}
-.oi .pill.ok{background:var(--ok-l);color:var(--ok)}
-.oi .pill.bad{background:var(--bad-l);color:var(--bad)}
-.oi .pill.na{background:#EEF0F3;color:var(--slate);border:1px dashed #BFC4CC}
-.oi .pill.ne{background:var(--gold-l);color:#8A5A12}
-.oi .tscroll{overflow-x:auto}
-.oi table.crit{width:100%;border-collapse:collapse;margin:0;font-size:12.5px}
-.oi table.lines table.crit th,.oi table.crit th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:1px solid var(--navy);padding:5px 8px}
-.oi table.lines table.crit td,.oi table.crit td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
-.oi table.crit td.cn{width:30%}
-.oi table.crit td.cn b{display:block;color:var(--navy);font-size:13px}
-.oi table.crit td.cn small{display:block;color:var(--slate);font-size:11.5px}
-.oi small.wsrc{display:block;font-style:italic;color:var(--slate);font-size:11px;margin-top:2px}
-.oi .pnote{max-width:1080px;margin:26px auto 0;box-sizing:border-box;background:var(--gold-l);border:1px solid var(--gold);border-left:6px solid var(--gold);border-radius:6px;padding:18px 26px}
-.oi .pnote .pn-k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);font-weight:700}
-.oi .pnote .pn-t{font-size:20px;color:var(--navy);margin:4px 0 8px}
-.oi .pnote .pn-l{margin:0;padding-left:20px;font-size:14.5px;line-height:1.55}
-.oi .pnote .pn-l li{margin:4px 0}
-.oi .pnote .pn-src{font-size:12px;color:var(--slate);margin:10px 0 0;font-style:italic}
-.oi span.edited{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;background:var(--gold-l);border:1px solid var(--gold);color:var(--navy);font-size:10.5px;font-weight:700;letter-spacing:.03em;vertical-align:1px;white-space:nowrap}
-.oi p[data-wording-note]{font-size:12.5px;color:var(--slate);margin:10px 0}
-.oi table.crit td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.oi table.crit td.rat code{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--slate);word-break:break-word;white-space:normal}
-.oi ul.why{margin:0;padding-left:20px}
-.oi ul.why li{padding:2px 0}
-.oi dl.chk{display:grid;grid-template-columns:190px 1fr;gap:4px 12px;margin:0;font-size:12px}
-.oi dl.chk dt{color:var(--slate)}
-.oi dl.chk dd{margin:0;font-family:ui-monospace,Menlo,monospace;word-break:break-all;color:var(--navy)}
-.oi ol.turns{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px;max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px;background:#FAF8F4}
-.oi li.turn{border-radius:10px;padding:6px 10px;max-width:88%;background:#fff;border:1px solid var(--line)}
-.oi li.turn.user{justify-self:end;background:var(--person-l);border-color:transparent}
-.oi li.turn.assistant{justify-self:start}
-.oi li.turn.tool{justify-self:center;max-width:96%;border-style:dashed}
-.oi li.turn .who{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate)}
-.oi li.turn .say{white-space:pre-wrap;word-break:break-word}
-.oi li.turn pre{margin:4px 0 0;font-family:ui-monospace,Menlo,monospace;font-size:11px;white-space:pre-wrap;word-break:break-all;max-height:160px;overflow:auto;color:var(--slate)}
-.oi li.turn pre.call{color:var(--navy);background:var(--gold-l);padding:3px 6px;border-radius:6px}
-.oi p.verdict-line{font-size:14.5px;color:var(--ink);margin:12px 0 4px;font-weight:600}
-.oi table.lines .desc small{margin-top:2px}
-.oi p.na-note{margin:0}
-.oi table.rules{width:100%;border-collapse:collapse;font-size:14px}
-.oi table.rules th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:2px solid var(--navy);padding:7px 10px}
-.oi table.rules th.n{text-align:right}
-.oi table.rules td{border-bottom:1px solid var(--line);padding:9px 10px;vertical-align:top}
-.oi table.rules td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;width:110px}
-.oi table.rules td.n.ok{color:var(--ok);font-weight:600}
-.oi table.rules td.n.bad{color:var(--bad);font-weight:700}
-.oi table.rules td.nr{text-align:right;color:var(--slate);font-style:italic}
-.oi table.rules tr.grp td{font-family:Georgia,Cambria,serif;color:var(--navy);font-size:16px;padding-top:18px;border-bottom:1px solid var(--navy)}
-.oi table.rules td.cn b{display:block;color:var(--navy)}
-.oi table.rules td.cn small{display:block;color:var(--slate);font-size:12px;max-width:620px}
-.oi .sec.rp{padding:18px 26px}
-.oi .rp-s{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
-.oi .rp-s h3{font-size:17px;margin:0 0 8px}
-.oi .rp .tamper-note{margin-top:18px}
-.oi table.crit td.mono{font-family:ui-monospace,Menlo,monospace;font-size:11px;word-break:break-all;color:var(--navy)}
-.oi table.crit td.rat .sealed{font-size:12.5px;color:var(--ink)}
-@media (max-width:820px){
-  .oi .ih-row{flex-direction:column;gap:16px}
-  .oi .ih-row .party:empty{display:none}
-  .oi .ih-title{text-align:left}
-  .oi .meta{width:100%}
-  .oi .meta div{grid-template-columns:auto minmax(0,1fr);column-gap:12px}
-  .oi .sheet .pad,.oi .sec{padding:22px}
-  .oi .hc-top{grid-template-columns:1fr 1fr}
-}
-@media (max-width:760px){
-  .oi .checks,.oi .ran{grid-template-columns:1fr}
-  .oi .cal{grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:4px}
-  .oi .day{min-height:64px;padding:6px 4px;min-width:0}
-  .oi .day .dn{font-size:11px}
-  .oi .day .v{font-size:14px}
-  .oi .tech,.oi.oi-vp dl,.oi dl.chk{grid-template-columns:1fr}
-}
-@media print{
-  .oi{background:#fff}
-  .oi .sheet,.oi .sec{box-shadow:none;margin:0 0 12px}
-}
-` + levelCss("oi") + legendCss("oi") + frontCss(".oi") + scrollCss(".oi") + caseTilesCss(".oi") + SUBJECT_HISTORY_CSS + // The page layout (one left edge, bordered cards 16px apart): last, so
-  // it wins over the card's older rules above. The page colour is the
-  // shell's (emitter-shell.html), so the frame itself stays transparent.
-  `
-.oi{background:transparent;display:flow-root;--inset:var(--aac-report-box,18px)}
-.oi .sheet{margin:16px auto;border:1px solid var(--line);border-radius:var(--r);box-shadow:none}
-.oi .sheet .pad{padding:40px var(--inset)}
-.oi .sec{margin:0 auto 16px;padding:32px var(--inset);border:1px solid var(--line);border-radius:var(--r);box-shadow:none}
-.oi .sec.rp{padding:0}.oi .sec.rp>details.lv2{border:0;background:transparent;margin:0}.oi .sec.rp>details.lv2>summary{padding:16px var(--inset)}.oi .sec.rp>details.lv2>summary~*{margin:0 var(--inset) var(--inset)}
-.oi .pnote{margin:0 auto 16px;padding:24px calc(var(--inset) - 5px);border-radius:var(--r)}
-@media (min-width:821px){.oi table.rules th{white-space:nowrap}}
-.oi table.rules tr.grp td{font-family:inherit;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--slate);padding-top:22px;border-bottom:1px solid var(--line)}
-@media (max-width:820px){.oi .sheet .pad,.oi .sec:not(.rp){padding:24px var(--inset)}}
-.oi table.rules tr.tier td{padding-top:28px;border-bottom:2px solid var(--navy)}
-.oi table.rules tr.tier b{display:block;font-family:Georgia,Cambria,serif;font-size:19px;color:var(--navy)}
-.oi table.rules tr.tier small{display:block;color:var(--slate);font-size:12.5px;margin-top:3px}
-.oi .rtier{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;margin-top:3px;background:var(--cream);color:var(--slate)}
-.oi .rtier[data-requirement-tier="must_have"]{background:#E6EEF6;color:#2B5A85}
-.oi .rtier[data-requirement-tier="informational"]{background:#FBEFD9;color:#8A5A00}
-.oi .tier-note{margin:0 0 12px;font-size:13px;color:var(--slate)}
-` + // The case-set look (capsule-viewer#963): last, so it wins over every rule above.
-  caseSetFrontCss() + caseSetOutcomeCss();
-  function caseSetOutcomeCss() {
-    const B2 = REPORT_SCOPE;
-    const S = REPORT_ROOT;
-    return `
-${S} .oi .sheet{margin: 0 0 var(--rpt-gap);}
-${S} .oi .sheet .pad{padding: var(--rpt-pad);}
-${S} .oi .case-tiles{gap: 12px; margin-bottom: 28px;}
-${S} .oi .case-tile b,${S} .oi .case-tile .n{font-family: var(--rpt-font); font-weight: 700; letter-spacing: -0.02em;}
-${S} .oi .inv-title{font-size: var(--rpt-fs-xl); font-weight: 700;}
-${S} .oi .ih-row{margin-bottom: 28px;}
-${S} .oi .party .k,${S} .oi .notes .nh{font-size: var(--rpt-fs-2xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rpt-muted);}
-${S} .oi .party .d{color: var(--rpt-ink-2); font-size: var(--rpt-fs-sm); line-height: 1.6;}
-${S} .oi .meta{font-size: var(--rpt-fs-sm);}
-${S} .oi .meta div{padding: 4px 0; border-bottom: 1px solid var(--rpt-line);}
-${S} .oi .meta span:first-child{color: var(--rpt-muted);}
-${S} .oi table.lines{margin-top: 12px; font-size: var(--rpt-fs-sm);}
-${S} .oi table.lines td{padding: 14px 10px; border-bottom: 1px solid var(--rpt-line);}
-${S} .oi table.lines .desc b{font-size: var(--rpt-fs-base); color: var(--rpt-ink);}
-${S} .oi table.lines .desc small{color: var(--rpt-muted); font-size: var(--rpt-fs-xs);}
-${S} .oi table.lines td.n{font-family: var(--rpt-font); font-size: 22px;}
-${S} .oi .sec{margin: 0 0 var(--rpt-gap); padding: var(--rpt-pad);}
-${S} .oi .sec.rp{padding: 0;}
-${S} .oi .pnote{margin: 0 0 var(--rpt-gap); padding: 22px var(--rpt-pad); border: 1px solid var(--rpt-note-line); border-left: 4px solid var(--rpt-accent); border-radius: var(--rpt-radius-card); background: var(--rpt-note-bg);}
-${S} .oi table.rules tr.tier b{font-family: var(--rpt-font); font-size: var(--rpt-fs-md); font-weight: 700;}
-${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
-`;
-  }
-
-  // src/for-checkers.ts
-  var FOR_CHECKERS_HEADING = "For checkers";
-  var forCheckersToolLine = (tool) => `The verifier is ${tool}, the command that checks this file.`;
-  var toolOfHint = (hint) => /^\S+/u.exec(hint.trim())?.[0];
-
   // src/report-trust.ts
   var CHECK_STATES = [
     "passed",
@@ -33903,7 +33883,6 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
     const find = (key) => lines.find((line) => line.key === key);
     const judge = find("judge");
     const witness = find("witness");
-    const verifier = find("verifier");
     const records = recordsState(verified);
     const checks = [
       {
@@ -33916,7 +33895,6 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
         text: w.t(
           `front.trust.records.${records === "not-checked" && (verified.strict?.claims.length ?? 0) > 0 ? "partial" : records}`
         ),
-        ...verifier === void 0 ? {} : { ran: verifier },
         ...records === "not-checked" && (verified.strict?.claims.length ?? 0) > 0 ? { partial: true } : {}
       }
     ];
@@ -34042,53 +34020,10 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       if (check.state === "passed") row2.dataset.by = "page";
       list2.append(row2);
     }
-    list2.append(
-      (() => {
-        const yourself = levelToggle(
-          1,
-          w.t("front.trust.row.yourself"),
-          () => {
-            const body = renderCheckYourself(bundle, w);
-            const cites = withheldCitations(claims, w);
-            if (cites !== void 0) body.append(cites);
-            const checkers = forCheckers(checks, options, w);
-            if (checkers !== void 0) body.append(checkers);
-            return body;
-          },
-          { className: "trust-row", eager: true }
-        );
-        yourself.dataset.trustExtra = "yourself";
-        return yourself;
-      })()
-    );
     section.append(list2);
+    const cites = withheldCitations(claims, w);
+    if (cites !== void 0) section.append(cites);
     return section;
-  }
-  function forCheckers(checks, options, w) {
-    const hint = options.verifierHint;
-    const tool = hint === void 0 ? void 0 : toolOfHint(hint);
-    const ran = checks.flatMap(
-      (check) => check.ran === void 0 ? [] : [check.ran]
-    );
-    if ((hint === void 0 || hint.trim() === "") && ran.length === 0)
-      return void 0;
-    const block = el10("section", "for-checkers");
-    block.dataset.section = "for-checkers";
-    block.append(el10("h4", "", FOR_CHECKERS_HEADING));
-    if (tool !== void 0)
-      block.append(el10("p", "trust-text", forCheckersToolLine(tool)));
-    if (hint !== void 0 && hint.trim() !== "") {
-      const pre = el10("pre", "", hint);
-      pre.dataset.verifierHint = "";
-      block.append(pre);
-    }
-    for (const line of ran) {
-      const p = el10("p", "trust-text", line.text);
-      p.dataset.prov = line.key;
-      p.dataset.state = line.state;
-      block.append(p);
-    }
-    return block;
   }
   function renderClosingLine(checks, w, options = {}) {
     const records = checks.find((check) => check.key === "records");
@@ -34562,11 +34497,11 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     if (text3 !== void 0) value.textContent = text3;
     return value;
   }
-  function cell(kind, heading, rule) {
+  function cell(kind, heading2, rule) {
     const col = el12("div", `sc-col sc-${kind}`);
     col.dataset.column = kind;
     if (rule !== void 0) col.dataset.spotRule = rule;
-    col.append(el12("h5", "sc-h", heading));
+    col.append(el12("h5", "sc-h", heading2));
     return col;
   }
   function happened(s, w) {
@@ -36385,16 +36320,16 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     for (const tier of sections) {
       if (tier !== void 0) {
         const inTier = [...tiers.values()].filter((t) => t === tier).length;
-        const heading = el13("tr", "tier");
-        heading.dataset.requirementTier = tier;
+        const heading2 = el13("tr", "tier");
+        heading2.dataset.requirementTier = tier;
         const cell2 = el13("td", "");
         cell2.setAttribute("colspan", columns);
         cell2.append(
           el13("b", "", w.t(`lines.rtier.${tier}.title`, { n: fmtCount(inTier) })),
           el13("small", "", w.t(`lines.rtier.${tier}.note`))
         );
-        heading.append(cell2);
-        tbody.append(heading);
+        heading2.append(cell2);
+        tbody.append(heading2);
       }
       for (const check of model.terms.checks) {
         const criteria = check.criteria.filter(
@@ -36613,9 +36548,9 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     if (model.notRun.length > 0) {
       const group = el13("tr", "grp");
       group.dataset.group = "not-run";
-      const heading = el13("td", "", w.t("lines.rules.not-run.h"));
-      heading.setAttribute("colspan", columns);
-      group.append(heading);
+      const heading2 = el13("td", "", w.t("lines.rules.not-run.h"));
+      heading2.setAttribute("colspan", columns);
+      group.append(heading2);
       tbody.append(group);
       for (const ref of model.notRun) {
         const [checkId = "", ...rest] = ref.split(".");
@@ -36838,43 +36773,6 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     }
     host.append(section);
   }
-  function renderVerificationDetails(host, bundle, verified, w) {
-    const section = el13("div", "rp-s");
-    section.dataset.section = "verification-details";
-    section.append(el13("h3", "", w.t("card.vd.h")));
-    section.append(el13("p", "lede", w.t("lines.vd.lede")));
-    const model = buildVerificationPageModel(bundle, verified);
-    const tech = el13("div", "tech");
-    const field = (label, value) => {
-      tech.append(el13("div", "k", label), el13("div", "v", value));
-    };
-    for (const [label, value] of verificationRows(model, w)) field(label, value);
-    section.append(tech);
-    const note = el13("p", "note", w.t("lines.vd.note"));
-    note.dataset.checkpointKind = "mmr";
-    section.append(note);
-    host.append(section);
-  }
-  function verificationRows(model, w) {
-    return [
-      [
-        w.t("card.vd.bundle-digest"),
-        model.bundleDigest === void 0 ? w.t("card.vd.uncomputable") : sourcedDerived(w, "bundledigest", ["bundle:"], model.bundleDigest)
-      ],
-      [
-        w.t("card.vd.checkpoint-root"),
-        model.checkpointRoot === void 0 ? w.t("card.vd.absent") : sourced(w, "bundle:/checkpoint/root", model.checkpointRoot)
-      ],
-      [
-        w.t("card.vd.checkpoint-size"),
-        model.checkpointSize === void 0 ? w.t("card.vd.absent") : sourced(
-          w,
-          "bundle:/checkpoint/mmr_size",
-          String(model.checkpointSize)
-        )
-      ]
-    ];
-  }
   function wordingRow(w) {
     const refused = w.source.refused;
     const s = (field, text3) => sourced(w, `words:${field}`, text3);
@@ -36917,7 +36815,6 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
         box.append(ids);
         renderTerms(box, model, w);
         renderWhatRan(box, runInfo, w, model.runInfo);
-        renderVerificationDetails(box, bundle, verified, w);
         const tamper = el13("p", "tamper-note", w.t("lines.rp.tamper"));
         tamper.dataset.tamperNote = "verify-first";
         box.append(tamper);
@@ -38451,7 +38348,6 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           renderObligationDetails(box, model, w);
           renderQuality(box, model, w);
           renderWhatRan2(box, model, w, datedByCore);
-          renderVerificationDetails2(box, bundle, verified, w);
           return box;
         },
         { className: "proofs" }
@@ -38498,8 +38394,8 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       const box = el14("div", "obd");
       box.dataset.obligationDetail = obligation.key;
       box.dataset.mapped = String(obligation.mapped);
-      const heading = element5("h5");
-      heading.append(
+      const heading2 = element5("h5");
+      heading2.append(
         ...obligationName(
           w,
           obligation,
@@ -38509,7 +38405,7 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
           )
         )
       );
-      box.append(heading);
+      box.append(heading2);
       box.append(
         el14(
           "p",
@@ -38668,15 +38564,6 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       p.dataset.dateNote = model.dating.basis;
       part.append(p);
     }
-    host.append(part);
-  }
-  function renderVerificationDetails2(host, bundle, verified, w) {
-    const part = el14("div", "rp-s");
-    part.dataset.section = "verification-details";
-    part.append(el14("h3", "", w.t("card.vd.h")));
-    const model = buildVerificationPageModel(bundle, verified);
-    part.append(proofList(verificationRows(model, w)));
-    part.append(el14("p", "", w.t("groups.vd.note")));
     host.append(part);
   }
   function pin(w, key, value) {
@@ -39975,11 +39862,11 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       if (group !== void 0) {
         part.dataset.group = group;
         const title = w.group(group);
-        const heading = el15("h3", "");
-        heading.append(
+        const heading2 = el15("h3", "");
+        heading2.append(
           title !== void 0 ? tagSource(el15("span", "", title), "pack") : tagSource(el15("span", "", group), "producer")
         );
-        part.append(heading);
+        part.append(heading2);
       }
       for (const row2 of byGroup.get(group))
         part.append(rowItem(row2, w, later, tierOf, reasons, receipts2));
@@ -39988,9 +39875,9 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     return box;
   }
   function contractHeading(contract, w) {
-    const heading = el15("h2", "", w.t("generic.contract.h"));
-    heading.append(" ", tagSource(el15("code", "", contract), "producer"));
-    return heading;
+    const heading2 = el15("h2", "", w.t("generic.contract.h"));
+    heading2.append(" ", tagSource(el15("code", "", contract), "producer"));
+    return heading2;
   }
   function byContract(rows, w, later, tierOf, reasons, receipts2) {
     const contracts = [...new Set(rows.map((row2) => row2.contractRef))];
@@ -40482,6 +40369,11 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
       root2
     );
   }
+
+  // src/for-checkers.ts
+  var FOR_CHECKERS_HEADING = "For checkers";
+  var forCheckersToolLine = (tool) => `The verifier is ${tool}, the command that checks this file.`;
+  var toolOfHint = (hint) => /^\S+/u.exec(hint.trim())?.[0];
 
   // src/outcome-report-presentation.ts
   function object11(value) {
@@ -41306,108 +41198,6 @@ ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
     const shows = line.status === "FAIL" ? rung.status !== "FAIL" : rung.status === "NOT_PRESENT" || rung.status === "NOT_CHECKED" && line.status === "PASS";
     return shows ? { ...rung, status: line.status, note: WITNESS_LINE } : rung;
   }
-  function renderPageLadder(input, w, words) {
-    const n = input.capsuleIds.length;
-    const per = input.capsuleIds.map((capsuleId) => ({
-      capsuleId,
-      rungs: ladder({ ...input, capsuleId }, w).map(
-        (rung) => withWitnessLine(rung, input.witnessLine)
-      )
-    }));
-    const page = el16("div", "cv-l3");
-    page.dataset.pageLadder = "";
-    const card2 = el16("section", "l3-card l3-ladder");
-    card2.dataset.l3 = "ladder";
-    card2.append(
-      el16("h3", "l3-title", w.t("record.ladder.title")),
-      el16("p", "l3-note", words.lede(n))
-    );
-    const table3 = el16("table", "l3-table");
-    const head2 = el16("tr");
-    for (const key of [
-      "record.ladder.col.n",
-      "record.ladder.col.proof",
-      "record.ladder.col.proves",
-      "record.ladder.col.status",
-      "record.ladder.col.check"
-    ])
-      head2.append(el16("th", "", w.t(key)));
-    const thead = el16("thead");
-    thead.append(head2);
-    table3.append(thead);
-    const body = el16("tbody");
-    const rungCount = per[0]?.rungs.length ?? 0;
-    for (let i = 0; i < rungCount; i++) {
-      const number = per[0].rungs[i].n;
-      const by = /* @__PURE__ */ new Map();
-      for (const record of per) {
-        const status4 = record.rungs[i].status;
-        by.set(status4, [...by.get(status4) ?? [], record.capsuleId]);
-      }
-      const tr = el16("tr");
-      tr.dataset.rung = String(number);
-      tr.dataset.rungStatus = [...by.keys()].sort().join(" ");
-      tr.append(el16("td", "l3-n", String(number)));
-      const name = el16("td", "l3-proof");
-      name.append(
-        el16("b", "", w.t(`record.rung.${number}.title`)),
-        el16(
-          "div",
-          "l3-sub",
-          // A rung's line names one record's parent or log position on a
-          // record's own ladder; here it names no record.
-          number === 4 ? w.t("record.rung.4.sub.none") : number === 5 ? words.inclusionSub() : per[0].rungs[i].sub
-        )
-      );
-      tr.append(
-        name,
-        el16("td", "", w.t(`record.rung.${number}.proves.${input.voice}`))
-      );
-      const status3 = el16("td");
-      for (const state of STATUS_ORDER) {
-        const ids = by.get(state);
-        if (ids === void 0) continue;
-        const line = el16("div");
-        line.dataset.status = state;
-        const chip = el16("span", `l3-status l3-s-${state}`, state);
-        chip.dataset.status = state;
-        line.append(chip, " ", words.count(ids.length, n));
-        if (ids.length < n)
-          line.append(
-            " \xB7 ",
-            words.records(ids.map((id) => shortHex(id)).join(", "))
-          );
-        status3.append(line);
-        const notes = /* @__PURE__ */ new Map();
-        for (const record of per)
-          if (record.rungs[i].status === state) {
-            const note = record.rungs[i].note;
-            if (note !== void 0)
-              notes.set(note, [...notes.get(note) ?? [], record.capsuleId]);
-          }
-        for (const [note, about] of notes) {
-          const said = el16("div", "l3-sub", note === WITNESS_LINE ? "" : note);
-          if (note === WITNESS_LINE && input.witnessLine !== void 0) {
-            said.append(...Array.from(input.witnessLine.node.childNodes));
-            said.dataset.witnessLine = input.witnessLine.answer;
-          }
-          said.dataset.rungNote = "";
-          if (about.length < ids.length)
-            said.append(
-              " \xB7 ",
-              words.records(about.map((id) => shortHex(id)).join(", "))
-            );
-          status3.append(said);
-        }
-      }
-      tr.append(status3, el16("td", "l3-cmd", w.t(`record.rung.${number}.check`)));
-      body.append(tr);
-    }
-    table3.append(body);
-    card2.append(table3);
-    page.append(card2, footer(w));
-    return page;
-  }
   var RECORD_PAGE_CSS = `
 /* One column that never grows past its container: an implicit auto column took the widest unbreakable content, and a record's page scrolled sideways at 393px (capsule-viewer#897). */
 .cv-l3{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:8px 0}
@@ -41558,6 +41348,215 @@ ${pad.repeat(depth)}`;
 .cv-content .chat li.turn .say{white-space:pre-wrap;word-break:break-word}
 .cv-content .chat li.turn pre.say{margin:0;font-size:11.5px;max-height:180px}
 .cv-content .chat .call{margin-top:4px;font-size:12.5px;background:var(--cvc-call);border-radius:6px;padding:3px 8px;word-break:break-word}
+`;
+
+  // src/technical-details.ts
+  var MAX_NAMED = 5;
+  var PILL = {
+    PASS: "pass",
+    FAIL: "fail",
+    NOT_PRESENT: "np",
+    NOT_CHECKED: "nc",
+    INCONCLUSIVE: "nc"
+  };
+  function renderLadderRows(input, w, words, heading2) {
+    const n = input.capsuleIds.length;
+    const per = input.capsuleIds.map((capsuleId) => ({
+      capsuleId,
+      rungs: ladder({ ...input, capsuleId }, w).map(
+        (rung) => withWitnessLine(rung, input.witnessLine)
+      )
+    }));
+    const page = el16("div", "cv-l3 cv-td-ladder");
+    page.dataset.pageLadder = "";
+    const card2 = el16("section", "l3-card l3-ladder");
+    card2.dataset.l3 = "ladder";
+    card2.append(
+      el16("h3", "l3-title", heading2.title),
+      el16("p", "l3-note", heading2.lede ?? words.lede(n))
+    );
+    const list2 = el16("ol", "td-rungs");
+    const rungCount = per[0]?.rungs.length ?? 0;
+    for (let i = 0; i < rungCount; i++) {
+      const number = per[0].rungs[i].n;
+      const by = /* @__PURE__ */ new Map();
+      for (const record of per) {
+        const status3 = record.rungs[i].status;
+        by.set(status3, [...by.get(status3) ?? [], record.capsuleId]);
+      }
+      const li = el16("li");
+      li.dataset.rung = String(number);
+      li.dataset.rungStatus = [...by.keys()].sort().join(" ");
+      const row2 = document.createElement("details");
+      row2.className = "td-rung";
+      if (heading2.open === true) row2.open = true;
+      const summary = el16("summary");
+      const name = el16("span", "td-t");
+      name.append(
+        w.t(`record.rung.${number}.title`),
+        el16(
+          "small",
+          "",
+          // A rung's line names one record's parent or log position on a
+          // record's own ladder; here it names no record.
+          number === 4 ? w.t("record.rung.4.sub.none") : number === 5 ? words.inclusionSub() : per[0].rungs[i].sub
+        )
+      );
+      const pills = el16("span", "td-pills");
+      for (const state of STATUS_ORDER) {
+        if (!by.has(state)) continue;
+        const pill = el16("span", `td-pill ${PILL[state]}`, state);
+        pill.dataset.status = state;
+        pills.append(pill);
+      }
+      summary.append(
+        el16("span", "td-rn", String(number)),
+        name,
+        pills,
+        el16("span", "td-chev")
+      );
+      row2.append(summary);
+      const body = el16("div", "td-rb");
+      for (const state of STATUS_ORDER) {
+        const ids = by.get(state);
+        if (ids === void 0) continue;
+        const line = el16("p", "td-count");
+        line.dataset.status = state;
+        line.append(el16("b", "", state));
+        if (number !== 7) line.append(" ", words.count(ids.length, n));
+        if (number !== 7 && ids.length < n && ids.length <= MAX_NAMED)
+          line.append(
+            " \xB7 ",
+            words.records(ids.map((id) => shortHex(id)).join(", "))
+          );
+        body.append(line);
+        const notes = /* @__PURE__ */ new Map();
+        for (const record of per)
+          if (record.rungs[i].status === state) {
+            const note = record.rungs[i].note;
+            if (note !== void 0)
+              notes.set(note, [...notes.get(note) ?? [], record.capsuleId]);
+          }
+        for (const [note, about] of notes) {
+          const said = el16("p", "td-note", note === WITNESS_LINE ? "" : note);
+          if (note === WITNESS_LINE && input.witnessLine !== void 0) {
+            said.append(...Array.from(input.witnessLine.node.childNodes));
+            said.dataset.witnessLine = input.witnessLine.answer;
+          }
+          said.dataset.rungNote = "";
+          if (about.length < ids.length && about.length <= MAX_NAMED)
+            said.append(
+              " \xB7 ",
+              words.records(about.map((id) => shortHex(id)).join(", "))
+            );
+          body.append(said);
+        }
+      }
+      body.append(
+        el16("p", "td-proves", w.t(`record.rung.${number}.proves.${input.voice}`))
+      );
+      const check = el16("div", "td-mono", w.t(`record.rung.${number}.check`));
+      check.dataset.rungCheck = "";
+      body.append(check);
+      row2.append(body);
+      li.append(row2);
+      list2.append(li);
+    }
+    card2.append(list2, footer(w));
+    page.append(card2);
+    return page;
+  }
+  function heading(n, text3) {
+    const h = el16("h3", "td-h");
+    h.append(el16("span", "td-n", String(n)), text3);
+    return h;
+  }
+  function renderTechnicalDetails(input, w, words, sections) {
+    const root2 = el16("div", "td");
+    root2.dataset.technicalDetails = "";
+    root2.append(heading(1, sections.ladderHeading));
+    const ladderNode = renderLadderRows(input, w, words, {
+      title: sections.ladderHeading,
+      lede: sections.ladderLede
+    });
+    ladderNode.querySelector(".l3-title")?.remove();
+    root2.append(ladderNode);
+    if (sections.recheck !== void 0) {
+      const line = el16("p", "td-recheck");
+      line.dataset.recheck = "";
+      line.append(el16("b", "", sections.recheck.label), " ");
+      const code2 = el16("code", "", sections.recheck.command);
+      code2.dataset.verifierHint = "";
+      line.append(code2);
+      const foot = ladderNode.querySelector(".l3-foot");
+      if (foot !== null) foot.append(line);
+      else {
+        const box = el16("div", "td-leg");
+        box.append(line);
+        root2.append(box);
+      }
+    }
+    root2.append(heading(2, sections.recordsHeading));
+    root2.append(el16("p", "td-lede", sections.recordsLede));
+    root2.append(sections.records);
+    if (sections.recordsExtra !== void 0)
+      root2.append(...sections.recordsExtra);
+    root2.append(heading(4, sections.aboutHeading));
+    const dl = el16("dl", "td-foot");
+    dl.dataset.about = "";
+    for (const [label, value] of sections.about) {
+      dl.append(el16("dt", "", label));
+      const dd = el16("dd");
+      if (typeof value === "string" && /^[0-9a-f]{40,}/u.test(value))
+        dd.className = "td-hex";
+      dd.append(value);
+      dl.append(dd);
+    }
+    root2.append(dl);
+    if (sections.closing !== void 0) root2.append(sections.closing);
+    return root2;
+  }
+  var TECHNICAL_DETAILS_CSS = `
+.td{margin:16px 0}
+.td h3.td-h{font:600 12px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--l3-muted,#6e6e73);margin:22px 0 6px}
+.td-n{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#1d1d1f;color:#fff;font-size:11px;margin-right:6px;vertical-align:1px}
+.td-lede{font-size:13px;margin:0 0 6px}
+.td .cv-td-ladder{margin:0}
+.td .cv-td-ladder .l3-card{border:0;padding:0;background:none}
+.td-rungs{list-style:none;margin:0;padding:0}
+.td-rungs>li{border-top:1px solid var(--l3-line,#e8e8ed)}
+.td-rungs>li:first-child{border-top:0}
+.td-rung>summary,.td-rec>summary{cursor:pointer;list-style:none}
+.td-rung>summary::-webkit-details-marker,.td-rec>summary::-webkit-details-marker{display:none}
+.td-rung>summary{display:grid;grid-template-columns:28px minmax(0,1fr) auto 18px;gap:0 10px;align-items:center;padding:10px 0}
+.td-rn{font:600 12px ui-monospace,Menlo,monospace;text-align:right;color:var(--l3-muted,#8e8e93)}
+.td-t{font-size:15px;font-weight:500;line-height:1.3;overflow-wrap:break-word}
+.td-t small{display:block;font-weight:400;font-size:13px;color:var(--l3-muted,#8e8e93)}
+.td-pills{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.td-pill{font:600 11px/1 ui-monospace,Menlo,monospace;padding:4px 7px;border-radius:99px;white-space:nowrap;background:var(--l3-neutral-bg,#f5f5f7);color:var(--l3-muted,#8e8e93)}
+.td-pill.pass{background:var(--l3-ok-bg,#eef8f0);color:var(--l3-ok,#1e7d3a)}
+.td-pill.fail{background:var(--l3-bad-bg,#fdf1f0);color:var(--l3-bad,#c4271b)}
+.td-pill.nc{background:var(--l3-caution-bg,#fff7e8);color:var(--l3-caution,#a05a00)}
+.td-chev{width:9px;height:9px;border-right:2px solid var(--l3-muted,#8e8e93);border-bottom:2px solid var(--l3-muted,#8e8e93);transform:rotate(-45deg);transition:transform .15s;justify-self:end;margin-right:4px}
+details[open]>summary .td-chev{transform:rotate(45deg)}
+.td-rb{padding:0 0 12px 38px;font-size:14px}
+.td-rb p{margin:4px 0}
+.td-note{color:var(--l3-muted,#8e8e93)}
+.td-mono{font:12px/1.5 ui-monospace,Menlo,monospace;background:var(--l3-sunken,#f5f5f7);border-radius:10px;padding:8px 10px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:break-word}
+.td-leg{font-size:13px;background:var(--l3-sunken,#f5f5f7);border-radius:12px;padding:10px 12px;margin-top:8px}
+.td-leg p{margin:3px 0}
+.td .cv-td-ladder .l3-foot{display:block;margin-top:8px;font-size:13px;color:var(--l3-muted,#6e6e73);background:var(--l3-sunken,#f5f5f7);border-radius:12px;padding:10px 12px}
+.td .l3-foot p{margin:3px 0}
+.td-recs [data-records=coverage]{list-style:none;margin:0;padding:0}
+.td-recs [data-records=coverage]>li{border-top:1px solid var(--l3-line,#e8e8ed)}
+.td-rec>summary{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 18px;gap:0 8px;align-items:center;padding:9px 0;font-size:14px}
+.td-rec .td-cov{font-size:12px}
+.td-foot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px;font-size:13px;background:var(--l3-sunken,#f5f5f7);border-radius:12px;padding:12px 14px;margin:0}
+.td-foot dt{color:var(--l3-muted,#8e8e93)}
+.td-foot dd{margin:0;overflow-wrap:break-word}.td-foot code,.td-foot dd.td-hex{overflow-wrap:anywhere}
+/* The report chrome sets word-break:break-all on its own dd and code rules; prose here breaks between words, hex anywhere. */
+html [data-technical-details] .td-foot dd,html [data-technical-details] .td-mono{word-break:normal;overflow-wrap:break-word}html [data-technical-details] .td-foot dd.td-hex,html [data-technical-details] .td-foot code{word-break:break-all;overflow-wrap:anywhere}
+@media (max-width:520px){.td-rb{padding-left:0}.td-rung>summary{grid-template-columns:28px minmax(0,1fr) 18px}.td-rung>summary .td-pills{grid-column:2;grid-row:2;justify-content:flex-start;padding-top:4px}.td-rung>summary .td-chev{grid-column:3;grid-row:1}.td-foot{grid-template-columns:minmax(0,1fr)}.td-foot dd{margin-bottom:6px}.td-rec>summary{grid-template-columns:minmax(0,1fr) 18px}.td-rec>summary>:nth-child(2){display:none}}
 `;
 
   // src/wording/report-page.en.json
@@ -42699,9 +42698,10 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       host.append(renderCoverageStatusCounts(records));
     host.append(renderRecordsList(records, entries));
   }
-  function renderRecordsList(records, entries) {
+  function renderRecordsList(records, entries, layout = "list") {
     const details = element7("section");
     details.dataset.records = "coverage-detail";
+    if (layout === "rows") details.className = "td-recs";
     const listings = /* @__PURE__ */ new Map();
     for (const record of records)
       listings.set(record.capsuleId, [
@@ -42713,7 +42713,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       "h5",
       `Records in this bundle: ${count4}, by capsule id`
     );
-    details.append(summary);
+    if (layout === "list") details.append(summary);
     if (!entries.verified) {
       const note = element7(
         "p",
@@ -42773,8 +42773,20 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       const fold = document.createElement("details");
       fold.className = "cv-record";
       fold.dataset.record = record.capsuleId;
-      const head2 = element7("summary", label);
-      head2.append(status3);
+      const head2 = element7("summary");
+      if (layout === "rows") {
+        fold.classList.add("td-rec");
+        status3.className = "td-cov";
+        const name = element7(
+          "span",
+          `${entries.kind(capsuleId) ?? "kind not stated"} \xB7 `
+        );
+        name.append(element7("code", shortHex(capsuleId)));
+        head2.append(name, status3, element7("span"));
+        head2.lastElementChild.className = "td-chev";
+      } else {
+        head2.append(document.createTextNode(label), status3);
+      }
       fold.append(head2);
       const anchors = [record.capsuleId, read.carriedCapsuleId].filter((id) => id !== void 0).map((id) => address(id, record.capsuleId)).filter((a) => a !== void 0);
       fold.append(...anchors);
@@ -42908,6 +42920,70 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       host.append(line);
     }
   }
+  function verifierNode(line) {
+    const node2 = element7("span", line.text);
+    node2.dataset.prov = line.key;
+    node2.dataset.state = line.state;
+    return node2;
+  }
+  function witnessRows(w, model, book) {
+    const box = element7("div");
+    if (model.receipts.length > 0) {
+      const list2 = element7("ul");
+      for (const receipt of model.receipts) {
+        const item = element7(
+          "li",
+          `${receipt.witness} \xB7 ${RECEIPT_GRADE_DISPLAY[receipt.grade]} \xB7 `
+        );
+        item.append(renderTime(receipt.time));
+        list2.append(item);
+      }
+      box.append(list2);
+    }
+    if (model.parentWitness !== void 0)
+      renderParentWitness(box, model.parentWitness);
+    if (model.selfWitnessed && book?.status !== "verified") {
+      const witness = element7(
+        "p",
+        "self-witnessed: no transparency-service receipt"
+      );
+      witness.dataset.witness = "self";
+      box.append(witness);
+    }
+    return box.childElementCount === 0 ? [] : [[w.t("technical.about.witness"), box]];
+  }
+  function extensionsValue(rows, refusals, w) {
+    const box = element7("div");
+    const list2 = element7("ul");
+    list2.dataset.extensions = "";
+    for (const row2 of rows) {
+      const item = element7("li");
+      item.dataset.extensionId = row2.id;
+      item.dataset.integrity = row2.integrity;
+      item.dataset.semantics = row2.refusal !== void 0 ? "refused" : row2.interpreter === void 0 ? "uninterpreted" : "interpreted";
+      if (row2.interpreter !== void 0)
+        item.dataset.interpreter = row2.interpreter;
+      if (row2.refusal !== void 0) {
+        item.dataset.refusedModule = row2.refusal.id;
+        item.dataset.refusal = row2.refusal.reason;
+      }
+      item.append(
+        element7("code", row2.id),
+        " \xB7 ",
+        // row.semantics already says whether the block is covered, in words.
+        element7("span", row2.semantics)
+      );
+      list2.append(item);
+    }
+    box.append(list2);
+    for (const notice of refusals) {
+      const line = element7("p", notice.line);
+      line.dataset.presentationRefused = notice.id;
+      line.dataset.refusal = notice.reason;
+      box.append(line);
+    }
+    return box;
+  }
   function renderExtensionTable(host, rows) {
     if (rows.length === 0) return;
     host.append(element7("h4", "Extensions"));
@@ -42993,13 +43069,13 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         lists.notChecked
       ]
     ];
-    for (const [which, heading, ids] of groups) {
+    for (const [which, heading2, ids] of groups) {
       const extra = which === "capsulectl" ? reported : [];
       if (ids.length === 0 && extra.length === 0) continue;
       if (receiptPage && which === "page") continue;
       if (receiptPage && which === "capsulectl" && ids.length === 0 && !extra.some((row2) => row2.status === "fail"))
         continue;
-      host.append(element7("h4", heading));
+      host.append(element7("h4", heading2));
       const list2 = element7("ul");
       list2.dataset.checks = which;
       for (const row2 of extra) {
@@ -43069,7 +43145,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       for (const ref of signedEvidence(claim)) cited2.add(ref.digest);
     return records.every((r) => cited2.has(r.capsuleId));
   }
-  async function renderVerificationPage(root2, context, styled, applied, refused, citedSigners, verifierHint, depth, stamps, charts, contract, l3, checkedId, reportFailed = [], verdict2, receipt, shared = false, explain = false, checkedAt) {
+  async function renderVerificationPage(root2, context, styled, applied, refused, citedSigners, verifierHint, depth, stamps, charts, contract, l3, checkedId, reportFailed = [], verdict2, receipt, shared = false, explain = false, checkedAt, technical = false) {
     const { bundle, verification: verified } = context;
     const passed = bundleVerified(verified) && reportFailed.length === 0;
     const section = element7("section");
@@ -43081,7 +43157,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       page.className = "sec";
       section.append(page);
     }
-    if (receipt === void 0) page.append(element7("h2", "Verification"));
+    if (receipt === void 0 && !technical)
+      page.append(element7("h2", "Verification"));
     if (explain) {
       const by = element7("p");
       by.dataset.checkedBy = checkedAt === void 0 ? "no-time" : "time";
@@ -43163,13 +43240,13 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         "contract sha256",
         `${contract.refused.sha256} (not read: ${contract.refused.reason})`
       );
-    if (receipt === void 0) page.append(summary);
-    if (receipt === void 0 || model.receipts.length > 0)
+    if (receipt === void 0 && !technical) page.append(summary);
+    if (!technical && (receipt === void 0 || model.receipts.length > 0))
       renderReceipts(page, model.receipts);
-    if (model.parentWitness !== void 0)
+    if (!technical && model.parentWitness !== void 0)
       renderParentWitness(page, model.parentWitness);
     const book = receipt?.bookWitness;
-    if (model.selfWitnessed && book?.status !== "verified") {
+    if (!technical && model.selfWitnessed && book?.status !== "verified") {
       const witness = element7(
         "p",
         "self-witnessed: no transparency-service receipt"
@@ -43199,91 +43276,207 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     for (const raw of Array.isArray(object14(bundle).records) ? object14(bundle).records : [])
       if (typeof object14(raw).capsule_id === "string")
         rawRecords.set(object14(raw).capsule_id, raw);
-    renderCheckpointCoverage(
-      page,
-      model.records,
-      model.uncheckpointedCount,
-      model.coverage,
-      {
-        verified: passed,
-        read,
-        kind: (id) => recordKind(rawRecords.get(id), read.get(id)),
-        build: (id, record) => {
-          const body = renderRecordEntry(
-            id,
-            record,
-            receipt?.shared === true,
-            explain
+    const pageChecks = withUnanchoredChecks(model.checks, verified);
+    const listEntries2 = {
+      verified: passed,
+      read,
+      kind: (id) => recordKind(rawRecords.get(id), read.get(id)),
+      build: (id, record) => {
+        const body = renderRecordEntry(
+          id,
+          record,
+          receipt?.shared === true,
+          explain
+        );
+        if (l3 !== void 0 && context.recordIndex.has(id))
+          body.append(
+            renderRecordPage(
+              {
+                context,
+                capsuleId: id,
+                stamps,
+                result: result2,
+                voice: l3.voice,
+                ...receipt?.shared === true ? { timesWithheld: true } : {}
+              },
+              l3.words,
+              { ladder: receipt === void 0 && !technical }
+            )
           );
-          if (l3 !== void 0 && context.recordIndex.has(id))
-            body.append(
-              renderRecordPage(
-                {
-                  context,
-                  capsuleId: id,
-                  stamps,
-                  result: result2,
-                  voice: l3.voice,
-                  ...receipt?.shared === true ? { timesWithheld: true } : {}
-                },
-                l3.words,
-                { ladder: receipt === void 0 }
-              )
-            );
-          return body;
-        }
+        return body;
       }
-    );
-    if (receipt !== void 0 && l3 !== void 0 && passed) {
-      const ids = model.records.map((r) => r.capsuleId).filter((id) => context.recordIndex.has(id));
-      if (ids.length > 0)
+    };
+    const ladderIds = model.records.map((r) => r.capsuleId).filter((id) => context.recordIndex.has(id));
+    const ladderWords = {
+      lede: (n) => receiptWord("receipt_page.ladder.lede", { n }),
+      count: (k, n) => receiptWord("receipt_page.ladder.count", { k, n }),
+      records: (list2) => receiptWord("receipt_page.ladder.records", { ids: list2 }),
+      inclusionSub: () => receiptWord("receipt_page.ladder.inclusion")
+    };
+    if (technical) {
+      const tdStyle = element7("style");
+      tdStyle.textContent = TECHNICAL_DETAILS_CSS;
+      page.append(tdStyle);
+      if (l3 !== void 0 && passed && ladderIds.length > 0) {
+        const w = l3.words;
+        const grouping = contractReportGroupingOf(bundle);
+        const check = contract.checked;
+        const unread = contract.refused;
+        const about = [
+          [
+            w.t("technical.about.fingerprint"),
+            model.bundleDigest ?? "uncomputable"
+          ],
+          ...checkAnchorRows(bundle, w),
+          // The contract the page read requirement tiers from, by its id, version and the SHA-256 of
+          // its exact bytes; one it did not read says why.
+          ...check !== void 0 ? [
+            [
+              w.t("technical.about.contract"),
+              `${check.id}@${check.version} \xB7 ${check.sha256}`
+            ]
+          ] : unread !== void 0 ? [
+            [
+              w.t("technical.about.contract"),
+              `${unread.sha256} (not read: ${unread.reason})`
+            ]
+          ] : [],
+          [
+            w.t("technical.about.completeness"),
+            w.t("technical.about.completeness.value", {
+              depth: model.completeness?.closureDepth ?? "unstated",
+              records: model.completeness?.recordsMode ?? "unstated",
+              payloads: model.completeness?.payloadsMode ?? "unstated",
+              suppressed: (model.completeness?.suppressedFields ?? []).join(", ") || "nothing"
+            })
+          ],
+          ...extensions2.length === 0 ? [] : [
+            [
+              w.t("technical.about.extensions"),
+              extensionsValue(
+                extensions2,
+                presentationRefusalNotices(refused),
+                w
+              )
+            ]
+          ],
+          // Each chart spec the page was built with, by the SHA-256 of its JCS, and whether it was drawn
+          // (docs/design/chart-spec.md section 1).
+          ...charts.map(
+            (chart, i) => [
+              w.t("technical.about.chart", { n: i + 1 }),
+              chart.refused === void 0 ? chart.sha256 : `${chart.sha256} (not drawn: ${chart.refused})`
+            ]
+          ),
+          ...witnessRows(w, model, receipt?.bookWitness),
+          [w.t("technical.about.verifier"), verifierNode(verifierLine(bundle))]
+        ];
         page.append(
-          renderPageLadder(
+          renderTechnicalDetails(
+            { context, capsuleIds: ladderIds, stamps, result: result2, voice: l3.voice },
+            w,
+            ladderWords,
             {
-              context,
-              capsuleIds: ids,
-              stamps,
-              countersignedCopy: receipt.countersignedCopy,
-              result: result2,
-              voice: l3.voice,
-              // The one witness line (#693 step 5): capsulectl's report of the
-              // holder's own book's time stamp, said on rung 7.
-              ...receipt.bookWitness === void 0 ? {} : {
-                witnessLine: {
-                  node: bookWitnessLine(receipt.bookWitness, shared),
-                  // The holder's own capsulectl checked the stamp on the holder's own book (#790 item 4).
-                  status: receipt.bookWitness.status === "failed" ? "FAIL" : receipt.bookWitness.status === "verified" ? "PASS" : "NOT_CHECKED",
-                  answer: receipt.bookWitness.status === "verified" ? "pass" : receipt.bookWitness.status === "failed" ? "fail" : "withheld"
+              ladderHeading: w.t("technical.ladder.h"),
+              ladderLede: w.t("technical.ladder.lede"),
+              recordsHeading: w.t("technical.records.h"),
+              // The Outcomes report says what its records are in its own words; every
+              // other page keeps the generic count.
+              recordsLede: styled && contractReportGroupingOf(bundle) === "lines" && recordsAreReportAndItsEvidence(model.records, result2) ? w.p("lines.summary.records", model.records.length, {
+                n: String(model.records.length)
+              }) : w.p("technical.records.lede", ladderIds.length, {
+                n: ladderIds.length
+              }),
+              records: renderRecordsList(model.records, listEntries2, "rows"),
+              aboutHeading: w.t("technical.about.h"),
+              about,
+              // The locked line on what the checkpoint is, and (EU) what a tampered bundle draws (kept from the
+              // proofs' "Verification details", #693).
+              ...grouping === "generic" ? {} : {
+                closing: element7(
+                  "p",
+                  w.t(
+                    grouping === "lines" ? "lines.vd.note" : "groups.vd.note"
+                  )
+                )
+              },
+              ...verifierHint === void 0 || verifierHint.trim() === "" ? {} : {
+                recheck: {
+                  label: w.t("technical.recheck"),
+                  command: verifierHint
                 }
               }
-            },
-            l3.words,
-            {
-              lede: (n) => receiptWord("receipt_page.ladder.lede", { n }),
-              count: (k, n) => receiptWord("receipt_page.ladder.count", { k, n }),
-              records: (list2) => receiptWord("receipt_page.ladder.records", { ids: list2 }),
-              inclusionSub: () => receiptWord("receipt_page.ladder.inclusion")
             }
           )
         );
+      } else
+        renderCheckpointCoverage(
+          page,
+          model.records,
+          model.uncheckpointedCount,
+          model.coverage,
+          listEntries2
+        );
+    } else {
+      renderCheckpointCoverage(
+        page,
+        model.records,
+        model.uncheckpointedCount,
+        model.coverage,
+        listEntries2
+      );
+      if (receipt !== void 0 && l3 !== void 0 && passed) {
+        if (ladderIds.length > 0) {
+          const tdStyle = element7("style");
+          tdStyle.textContent = TECHNICAL_DETAILS_CSS;
+          page.append(tdStyle);
+          page.append(
+            renderLadderRows(
+              {
+                context,
+                capsuleIds: ladderIds,
+                stamps,
+                countersignedCopy: receipt.countersignedCopy,
+                result: result2,
+                voice: l3.voice,
+                // The one witness line (#693 step 5): capsulectl's report of the
+                // holder's own book's time stamp, said on rung 7.
+                ...receipt.bookWitness === void 0 ? {} : {
+                  witnessLine: {
+                    node: bookWitnessLine(receipt.bookWitness, shared),
+                    // The holder's own capsulectl checked the stamp on the holder's own book (#790 item 4).
+                    status: receipt.bookWitness.status === "failed" ? "FAIL" : receipt.bookWitness.status === "verified" ? "PASS" : "NOT_CHECKED",
+                    answer: receipt.bookWitness.status === "verified" ? "pass" : receipt.bookWitness.status === "failed" ? "fail" : "withheld"
+                  }
+                }
+              },
+              l3.words,
+              ladderWords,
+              {
+                title: l3.words.t("record.ladder.title"),
+                open: receipt.inline !== true
+              }
+            )
+          );
+        }
+      }
+      renderStamps(page, stamps, receipt?.countersignedCopy, shared);
+      renderCompletenessStatement(page, model.completeness);
+      if (receipt === void 0) renderChecks(page, pageChecks, explain);
+      renderExtensions(page, extensions2, presentationRefusalNotices(refused));
+      renderCheckLists(
+        page,
+        model.checkLists,
+        verifierHint,
+        reportFailed,
+        verdict2,
+        receipt === void 0 ? [] : reportedRows(receipt, model.checkLists, shared),
+        receipt === void 0,
+        explain ? unanchoredListIds(pageChecks) : /* @__PURE__ */ new Set(),
+        receipt !== void 0
+      );
+      page.append(element7("p", model.verifyIndependentlyLine));
     }
-    renderStamps(page, stamps, receipt?.countersignedCopy, shared);
-    renderCompletenessStatement(page, model.completeness);
-    const pageChecks = withUnanchoredChecks(model.checks, verified);
-    if (receipt === void 0) renderChecks(page, pageChecks, explain);
-    renderExtensions(page, extensions2, presentationRefusalNotices(refused));
-    renderCheckLists(
-      page,
-      model.checkLists,
-      verifierHint,
-      reportFailed,
-      verdict2,
-      receipt === void 0 ? [] : reportedRows(receipt, model.checkLists, shared),
-      receipt === void 0,
-      explain ? unanchoredListIds(pageChecks) : /* @__PURE__ */ new Set(),
-      receipt !== void 0
-    );
-    page.append(element7("p", model.verifyIndependentlyLine));
     const inline = receipt?.inline === true;
     const folded = document.createElement(inline ? "section" : "details");
     folded.className = receipt === void 0 ? "cv-checked" : "cv-checked cv-checked--card";
@@ -43316,22 +43509,29 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       ...summaryModel,
       ...countFree ? { omitCounts: true } : {}
     });
-    const heading = element7(inline ? "h4" : "summary");
+    const heading2 = element7(inline ? "h4" : "summary");
     const countInside = countFree && !inline;
-    heading.append(element7("strong", CHECKED_SECTION_TITLE));
+    heading2.append(
+      element7(
+        "strong",
+        technical && l3 !== void 0 ? l3.words.t("technical.title") : CHECKED_SECTION_TITLE
+      )
+    );
     const verifierDetail = receipt?.countFreeBanner === true && receipt.bannerDetail !== void 0 && plainBannerDetail(receipt.bannerDetail) !== receipt.bannerDetail ? receipt.bannerDetail : void 0;
     if (verifierDetail !== void 0) {
       const said = element7("p", verifierDetail);
       said.dataset.checkedDetail = "";
       section.prepend(said);
     }
-    if (!countInside) heading.append(document.createTextNode(` \xB7 ${line}`));
+    if (technical && l3 !== void 0) {
+    } else if (!countInside)
+      heading2.append(document.createTextNode(` \xB7 ${line}`));
     else {
       const opened = element7("p", line);
       opened.dataset.checkedLine = "";
       section.prepend(opened);
     }
-    folded.append(heading, section);
+    folded.append(heading2, section);
     root2.append(folded);
     if (receipt?.countFreeBanner === true)
       return { line: "", counts: checkCounts(summaryModel) };
@@ -43622,9 +43822,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
   }
   function renderReport(report, host, _records) {
     host.replaceChildren();
-    const heading = element7("h2", "Cases for ");
-    heading.append(renderTime(report.date));
-    host.append(heading);
+    const heading2 = element7("h2", "Cases for ");
+    heading2.append(renderTime(report.date));
+    host.append(heading2);
     const outcomes = element7("ul");
     report.outcomes.forEach((outcome) => {
       outcomes.append(
@@ -44195,12 +44395,12 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       const ids = result2.buckets[key];
       if (ids === void 0) continue;
       const count4 = result2.bucketCounts[key] ?? 0;
-      const heading = element7("h3", `${label}: ${count4 === 0 ? "none" : count4}`);
-      heading.dataset.bucketCount = String(count4);
-      heading.dataset.bucketOf = key;
+      const heading2 = element7("h3", `${label}: ${count4 === 0 ? "none" : count4}`);
+      heading2.dataset.bucketCount = String(count4);
+      heading2.dataset.bucketOf = key;
       const marker = countMismatchMarker(result2, field);
-      if (marker !== void 0) heading.append(" ", marker);
-      buckets.append(heading);
+      if (marker !== void 0) heading2.append(" ", marker);
+      buckets.append(heading2);
       if (ids.length === 0) {
         buckets.append(element7("p", "none"));
         continue;
@@ -44242,10 +44442,10 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       buckets.append(list2);
     }
     if (later.length > 0) {
-      const heading = element7("h3", `not yet in force: ${later.length}`);
-      heading.dataset.bucketOf = "notYetInForce";
-      heading.dataset.bucketCount = String(later.length);
-      buckets.append(heading);
+      const heading2 = element7("h3", `not yet in force: ${later.length}`);
+      heading2.dataset.bucketOf = "notYetInForce";
+      heading2.dataset.bucketCount = String(later.length);
+      buckets.append(heading2);
       const list2 = element7("ul");
       list2.dataset.bucket = "notYetInForce";
       for (const claim of later) {
@@ -46090,9 +46290,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       applied,
       refused,
       refusal === void 0 && citesCheckedSigners(selected),
-      // A contract report draws the hint in its trust section's "Check it yourself" row (this page's
-      // own render, not another page's in the same document).
-      root2.querySelector("[data-section='for-checkers'] [data-verifier-hint]") !== null ? void 0 : options.verifierHint,
+      // A contract report draws the hint once, as Technical details' "Re-check this file" line
+      // (this page's own render, not another page's in the same document).
+      options.verifierHint,
       depth,
       stamps,
       chartDigests,
@@ -46118,9 +46318,17 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       },
       copyOf(options) === "shared",
       explain,
-      options.trust?.checkedAt instanceof Date ? options.trust.checkedAt : void 0
+      options.trust?.checkedAt instanceof Date ? options.trust.checkedAt : void 0,
+      // An Outcomes or EU report (the contract report template) sets its chrome class.
+      chrome !== void 0
     );
     if (coreSlot !== null) coreSlot.append(regions.core);
+    else if (chrome !== void 0 && verified) {
+      const L2 = regions.core.parentElement;
+      L2?.append(regions.core);
+      const close = root2.querySelector(".trust-close");
+      if (close !== null) L2?.append(close);
+    }
     if (checked2.scope !== void 0) root2.insertBefore(checked2.scope, regions.L0);
     if (explain) {
       const style = element7("style");
@@ -46145,6 +46353,12 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         if (link.getAttribute("href") === `#${checkedId}`)
           link.addEventListener("click", () => {
             openWithAncestors(root2.querySelector(`[id="${checkedId}"]`));
+            if (link.dataset.citesCore === "witness")
+              openWithAncestors(
+                root2.querySelector(
+                  `[id="${checkedId}"] [data-witness-line], [id="${checkedId}"] [data-rung="7"] > details`
+                )
+              );
           });
     }
     linkCitedBy(root2);
