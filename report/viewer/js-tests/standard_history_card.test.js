@@ -339,6 +339,13 @@ describe("negative: deal entries never travel as the card to send", () => {
       expect(first.firstElementChild === banner, `${p.c.name} ${p.depth}`).toBe(true);
     }
   });
+  // Two cards travel: the --shared copy (the counts) and the history_card/2 attached to an offer (none).
+  it("the own copy says the copy to send has the counts and the card attached to an offer has none", () => {
+    const attached = "The card your agent attaches to an offer is a different one: it carries no deal counts.";
+    const host = renderAll(l, modelOf(l, contextOf("person-own")));
+    expect(host.L0.querySelector('[data-banner="private"]').textContent).toContain(`The copy to send has the counts, not the deal entries. ${attached}`);
+    expect(host.L0.querySelector(".cv-sh__lead--own").textContent).toContain(`The copy you send has exactly these counts. ${attached}`);
+  });
   it("no deal entry is drawn: no deal reference, amount value or agreed time", () => {
     for (const p of everyPage(l)) {
       const text = pageText(p.host);
