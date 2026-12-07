@@ -453,20 +453,25 @@ def test_the_other_side_is_said_only_from_its_own_agreed_statement(rows, said):
 def _drawn_text(rows, tmp_path, dom_only: bool = False) -> str:
     """The page's text after its script has drawn it, in headless Chrome with a throwaway profile (no Chrome fails as NOT RUN)."""
     import re
-    import subprocess
     page = tmp_path / "h.html"
     page.write_text(pages.history_page(rows, "History"), encoding="utf-8")
+    dom = _drawn_dom(page, tmp_path)
+    if dom_only:
+        return dom
+    return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"<(style|script).*?</\1>", "", dom, flags=re.S))))
+
+
+def _drawn_dom(page, tmp_path) -> str:
+    """The DOM of the page file ``page`` once its script has run."""
+    import subprocess
     chrome = next((c for c in (os.environ.get("CHROME", ""), "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
                                *(shutil.which(n) or "" for n in ("google-chrome", "google-chrome-stable", "chromium")))
                    if c and os.path.exists(c)), None)
     if chrome is None:
         pytest.fail("NOT RUN: no Chrome to draw the History page (set CHROME)")
-    dom = subprocess.run([chrome, "--headless=new", "--use-mock-keychain", "--password-store=basic",
-                          f"--user-data-dir={tmp_path / 'profile'}", "--dump-dom", page.as_uri()],
-                         capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL).stdout
-    if dom_only:
-        return dom
-    return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"<(style|script).*?</\1>", "", dom, flags=re.S))))
+    return subprocess.run([chrome, "--headless=new", "--use-mock-keychain", "--password-store=basic",
+                           f"--user-data-dir={tmp_path / 'profile'}", "--dump-dom", page.as_uri()],
+                          capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL).stdout
 
 
 def test_the_released_script_draws_a_countersigned_slot_with_its_coverage_and_refuses_nothing(monkeypatch, tmp_path):

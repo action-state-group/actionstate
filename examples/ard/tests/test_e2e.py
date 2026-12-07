@@ -756,11 +756,13 @@ def test_the_set_ups_witness_check_takes_a_real_stamp(monkeypatch, tmp_path):
 
 def test_a_sellers_published_card_opens_as_a_page_headed_by_a_name_only_when_the_key_matches(world):
     """evidencebook-skills#600 with real cards and capsulectl's own verify: the page is drawn from the card Maya fetched, bound to
-    the verify answer by its digest, and the seller's name heads it only when Maya's own deal record gives the card's key."""
+    the verify answer by its digest. The seller's name heads it when Maya's own deal record gives the card's key, and else,
+    said to be not checked, when the card is signed by the key its ARD listing's commitment names (#813)."""
     import html
     import re
     import types
 
+    import flow
     import pages
 
     w = world
@@ -773,3 +775,12 @@ def test_a_sellers_published_card_opens_as_a_page_headed_by_a_name_only_when_the
     assert "Alder Print Co." not in re.search(r'id="history-input">(.*?)</script>', unnamed.read_text(), re.S).group(1)
     text = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"<(style|script).*?</\1>", "", _drawn(named), flags=re.S))))
     assert "Alder Print Co." in text and "Your private copy" not in text and "Copy made for you" in text
+    # #813: with no deal, the name from the listing she fetched the card by, said to be that and not checked
+    assert ev.listing == ("Alder Print Co.", signer)
+    listed = pages.received_card_page(w["maya"], ev.read, "alder", [], listing=ev.listing)
+    heading = re.search(r'<h1 class="cvh-title">(.*?)</h1>', _drawn(listed), re.S).group(1)
+    assert html.unescape(re.sub(r"<[^>]+>", "", heading)) == "History · Alder Print Co. (name from its ARD listing, not checked)"
+    # another seller's valid card put where Alder's was fetched gets none of Alder's listing name
+    ev.read.file.write_bytes((flow.stage_dir(w["home"]) / "cards" / "kestrel.json").read_bytes())
+    swapped = pages.received_card_page(w["maya"], ev.read, "alder", [], listing=ev.listing)
+    assert "<title>History card</title>" in swapped.read_text() and "Alder Print Co." not in swapped.read_text()

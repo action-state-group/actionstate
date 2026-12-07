@@ -169,7 +169,8 @@ def _history(monkeypatch, tmp_path, entry, marker=str(T - 3600), deals=(), keys=
     (tmp_path / "c.json").write_text(json.dumps({"records": [{"key_id": k} for k in keys]}))  # what the page names the holder by
     ev.read = flow.CardRead(ev.card, "anchor", AS_OF, SAMPLE_KEY, "VALID", "pass", tmp_path / "c.json")
     monkeypatch.setattr(ds, "session", lambda: s)
-    monkeypatch.setattr(buyer, "gather", lambda home, m, e: ev)
+    monkeypatch.setattr(buyer, "gather", lambda home, m, e, deals=(): ev)
+    monkeypatch.setattr(buyer, "agreed", lambda home, d: True)  # the deals given are ones the seller agreed
     monkeypatch.setattr(screens, "check_lines", lambda e: [])
     monkeypatch.setattr(ds.limits, "sealed", lambda m: None)
     return ds.ard_show_history()
@@ -255,8 +256,8 @@ def test_opening_a_sellers_card_as_a_page_names_the_history_step_and_no_assessme
 def test_a_card_refused_when_last_fetched_can_be_opened_once_a_later_fetch_checks_it(monkeypatch, tmp_path):
     """Codex round 2: a seller that had published no card when Maya looked leaves ev.read None; once it publishes, a
     later request still reaches its page through one ard_show_history, which the refusal names (once per answer)."""
-    ev = types.SimpleNamespace(read=None)
-    s = types.SimpleNamespace(maya=object(), evidence={"kestrel": ev}, deals=[])
+    ev = types.SimpleNamespace(read=None, listing=None)
+    s = types.SimpleNamespace(home=tmp_path, maya=object(), evidence={"kestrel": ev}, deals=[])
     monkeypatch.setenv("ARD_HOME", str(tmp_path))
     monkeypatch.setattr(ds, "ROLE", "maya")
     monkeypatch.setattr(ds, "session", lambda: s)
@@ -273,28 +274,13 @@ def test_a_card_refused_when_last_fetched_can_be_opened_once_a_later_fetch_check
 
 def test_a_fetched_card_opens_with_the_page_line_alone(monkeypatch, tmp_path):
     read = types.SimpleNamespace(signer=SAMPLE_KEY, file=tmp_path / "c.json")
-    s = types.SimpleNamespace(maya=object(), evidence={"kestrel": types.SimpleNamespace(read=read)}, deals=[])
+    s = types.SimpleNamespace(home=tmp_path, maya=object(), evidence={"kestrel": types.SimpleNamespace(read=read, listing=None)}, deals=[])
     monkeypatch.setenv("ARD_HOME", str(tmp_path))
     monkeypatch.setattr(ds, "ROLE", "maya")
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(pages, "received_card_page", lambda *a: tmp_path / "p.html")
     monkeypatch.setattr(pages, "open_page", lambda path: True)
     assert ds.ard_open_card_page("kestrel") == "Kestrel Print's History card page opened in the browser."
-
-
-# -- #813: today's pre-deal heading, until capsule-viewer#923 ---------------------------------------------
-
-def test_a_card_fetched_before_any_deal_keeps_the_history_card_heading(monkeypatch):
-    """Sherlock2 said yes to "History · Kestrel Print (name from its ARD listing, not checked)" (buzz 98d6d28e), but the
-    vendored viewer's holder name also rewrites "Signed by key" and "As its holder reported.", which she keeps; until
-    capsule-viewer#923, a card with no deal of Maya's has no name and the browser title says "History card"."""
-    doc = json.loads(CARD.read_text())
-    maya = types.SimpleNamespace(name="maya", verify=lambda f, report_on_fail: verified(doc))
-    seen = {}
-    monkeypatch.setattr(pages, "history_page", lambda view, title: seen.update(view=view, title=title) or "")
-    monkeypatch.setattr(pages, "write", lambda *a: pathlib.Path("unused"))
-    pages.received_card_page(maya, types.SimpleNamespace(file=CARD, signer=SAMPLE_KEY), "kestrel", [], None)
-    assert seen["view"]["holder"] == {} and seen["title"] == "History card"
 
 
 # -- PR 825's hand run, P3 2: the sample deals are said once ---------------------------------------------

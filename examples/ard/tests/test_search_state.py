@@ -149,7 +149,7 @@ def test_a_seller_whose_card_fails_to_verify_on_reassessment_cannot_be_picked(s,
     assessment from the first search must not carry over."""
     _search(s, "alder", "kestrel")
     assert s.assessed == {} and s.evidence == {}
-    monkeypatch.setattr(buyer, "gather", lambda home, maya, e: buyer.Evidence(e["id"], card=None if e["id"] == "alder"
+    monkeypatch.setattr(buyer, "gather", lambda home, maya, e, deals=(): buyer.Evidence(e["id"], card=None if e["id"] == "alder"
                                                                                else dict(CARD)))
     history = ds.ard_show_history()
     assert "REFUSED" not in history and "History card:" in history, history  # the tool itself ran through
@@ -166,7 +166,7 @@ def test_a_seller_whose_card_fails_to_verify_on_reassessment_cannot_be_picked(s,
 def test_a_show_history_from_the_earlier_search_adds_no_evidence(s, monkeypatch):
     held = Held()
 
-    def gather(home, maya, e):
+    def gather(home, maya, e, deals=()):
         if e["id"] == "alder":
             held.wait()
         return buyer.Evidence(e["id"], card={"outcomes": {}})
@@ -348,7 +348,7 @@ def test_a_card_that_stops_checking_out_in_the_same_search_drops_its_assessment_
     pick it had from the same search stand for nothing."""
     ds.ard_pick("alder")
     assert set(s.picked) == {"alder"}
-    monkeypatch.setattr(buyer, "gather", lambda home, maya, e: buyer.Evidence(e["id"], card=None if e["id"] == "alder"
+    monkeypatch.setattr(buyer, "gather", lambda home, maya, e, deals=(): buyer.Evidence(e["id"], card=None if e["id"] == "alder"
                                                                                else dict(CARD)))
     ds.ard_show_history()
     out = ds.ard_assess()
@@ -371,7 +371,7 @@ def test_an_assess_that_read_a_card_since_replaced_does_not_restore_its_assessme
     monkeypatch.setattr(buyer, "assess", assess)
     th, out = _in_thread(ds.ard_assess)
     assert held.arrived.wait(10)
-    monkeypatch.setattr(buyer, "gather", lambda home, maya, e: buyer.Evidence(e["id"], card=None if e["id"] == "alder"
+    monkeypatch.setattr(buyer, "gather", lambda home, maya, e, deals=(): buyer.Evidence(e["id"], card=None if e["id"] == "alder"
                                                                                else dict(CARD)))
     ds.ard_show_history()  # Alder's card no longer checks out
     assert "not assessed" in ds.ard_assess()  # drops Alder's GO from the search
@@ -477,7 +477,7 @@ def _gather_gated(held):
     """gather: the first call for Alder is held; later calls return a card that fails to check out."""
     calls = []
 
-    def gather(home, maya, e):
+    def gather(home, maya, e, deals=()):
         if e["id"] == "alder":
             calls.append(1)
             if len(calls) == 1:

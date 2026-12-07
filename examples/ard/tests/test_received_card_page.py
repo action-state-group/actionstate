@@ -4,8 +4,10 @@ tied to a key by Maya's own deal record (Sherlock2): a card signed by another ke
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import pathlib
+import re
 import types
 
 import pytest
@@ -195,3 +197,94 @@ def test_the_card_page_sends_no_count_without_a_finished_seed(monkeypatch, tmp_p
     monkeypatch.setattr(pages, "write", lambda *a: pathlib.Path("unused"))
     pages.received_card_page(maya, types.SimpleNamespace(file=CARD, signer=SAMPLE_KEY), "kestrel", [], 10)
     assert "sample" not in seen["view"] and "sample_outcomes" not in seen["view"]
+
+
+# -- #813: before any deal, the name from the seller's ARD listing -----------------------------------------
+
+LISTED = "History · Kestrel Print (name from its ARD listing, not checked)"
+
+
+def drawn_card(monkeypatch, tmp_path, *, listing, deals=(), outcomes=None) -> dict:
+    """The page :func:`pages.received_card_page` writes for the real card, drawn by the vendored script in headless Chrome:
+    its heading, its tab title and its whole text. ``outcomes`` replaces the card's own."""
+    from test_history_page import _drawn_dom
+    doc = json.loads(CARD.read_text())
+    if outcomes:
+        doc["disclosures"][doc["records"][0]["capsule_id"]]["agent_input"]["outcomes"].update(outcomes)
+    bundle, page = tmp_path / "card.json", tmp_path / "page.html"
+    bundle.write_text(json.dumps(doc))
+    monkeypatch.delenv("ARD_VIEWER_MAIN", raising=False)
+    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path / "none"))
+    monkeypatch.setattr(pages, "_sample_boundary", lambda name: HELD_BEFORE)
+    monkeypatch.setattr(pages, "write", lambda name, kind, text: (page.write_text(text, encoding="utf-8"), page)[1])
+    maya = types.SimpleNamespace(name="maya", verify=lambda f, report_on_fail: verified(doc))
+    pages.received_card_page(maya, types.SimpleNamespace(file=bundle, signer=SAMPLE_KEY), "kestrel", list(deals), 10, listing)
+    dom = _drawn_dom(page, tmp_path)
+
+    def words(pattern):
+        found = re.search(pattern, dom, re.S)
+        return html.unescape(re.sub(r"<[^>]+>", "", found.group(1))) if found else None
+    return {"heading": words(r'<h1 class="cvh-title">(.*?)</h1>'), "tab": words(r"<title>(.*?)</title>"),
+            "signer": words(r'data-history="signer">(.*?)</span>\s*<span class="cvh-shared-stamp"'),
+            "counts": words(r'data-history="top-line"[^>]*>(.*?)</p>'), "text": words(r"<body>(.*)</body>")}
+
+
+def test_before_any_deal_a_card_signed_by_the_listed_key_is_headed_with_the_listing_name(monkeypatch, tmp_path):
+    got = drawn_card(monkeypatch, tmp_path, listing=("Kestrel Print", SAMPLE_KEY))
+    assert got["heading"] == LISTED and got["tab"] == LISTED
+    assert got["signer"].startswith("Signed by key ") and "As its holder reported." in got["text"]
+
+
+@pytest.mark.parametrize("listing", [None, ("Kestrel Print", KEY)], ids=["no listing", "the listing names another key"])
+def test_a_card_whose_signer_is_not_the_listed_key_gets_no_listing_name(monkeypatch, tmp_path, listing):
+    """The second case is also a card swapped in after a good fetch: valid, but not signed by the key the listing named."""
+    got = drawn_card(monkeypatch, tmp_path, listing=listing)
+    assert got["heading"] == "History card" and got["tab"] == "History card" and "Kestrel Print" not in got["text"]
+    assert got["signer"].startswith("Signed by key ")
+
+
+def test_after_a_deal_the_name_from_mayas_own_record_wins(monkeypatch, tmp_path):
+    got = drawn_card(monkeypatch, tmp_path, listing=("Kestrel Listed", SAMPLE_KEY), deals=deals("kestrel", SAMPLE_KEY))
+    assert got["heading"] == "History · Kestrel Print" and got["tab"] == got["heading"]
+    assert "ARD listing" not in got["text"] and "Kestrel Listed" not in got["text"]
+
+
+@pytest.mark.parametrize("name", [42, None, "", "  ", "\U0001F980" * 101, "\ud800", "Kestrel\u202e", "\u2067Kestrel"],
+                         ids=["a number", "none", "empty", "blank", "past 200 UTF-16 units", "a lone surrogate",
+                              "a direction override", "a direction isolate"])
+def test_a_listing_name_that_cannot_head_the_page_is_left_out(name):
+    assert pages.listed_holder_name(SAMPLE_KEY, (name, SAMPLE_KEY)) is None
+
+
+def test_a_listing_name_of_just_200_utf16_units_is_kept(monkeypatch, tmp_path):
+    name = "\U0001F980" * 100
+    got = drawn_card(monkeypatch, tmp_path, listing=(name, SAMPLE_KEY))
+    assert got["heading"] == f"History · {name} (name from its ARD listing, not checked)"
+
+
+@pytest.mark.parametrize("doc, over", [
+    (BUNDLE, {"verdict": "INVALID"}), (BUNDLE, {"producer_signatures": {"status": "fail"}}),
+    (BUNDLE, {"producer_signatures": None}), ({**BUNDLE, "records": [{"key_id": KEY}, {"key_id": "cd" * 32}]}, {})],
+    ids=["invalid", "signature failed", "signature not reported", "two signing keys"])
+def test_a_card_that_does_not_verify_under_one_key_gets_no_listing_name(tmp_path, doc, over):
+    f = tmp_path / "card.json"
+    f.write_text(json.dumps(doc))
+    got = pages.received_card_input(f, verified(doc, **over), seller="alder", deals=[], built_at="2026-11-30T19:00:00Z",
+                                    listing=("Alder Print Co.", KEY))
+    assert got["holder"] == {} and got["surface"] == "neutral"
+
+
+# -- #828: one card, one count, on the page and in the chat -----------------------------------------------
+
+@pytest.mark.parametrize("outcomes, words", [
+    ({"held": 11, "did_not_hold": 0}, "1 deal, and it went as agreed"),
+    ({"held": 10, "did_not_hold": 1}, "1 deal, 1 didn't go as agreed")], ids=["went as agreed", "didn't"])
+def test_the_chat_counts_a_one_deal_card_in_the_pages_words(monkeypatch, tmp_path, outcomes, words):
+    import screens
+    got = drawn_card(monkeypatch, tmp_path, listing=None, outcomes=outcomes)
+    doc = json.loads(CARD.read_text())
+    card = doc["disclosures"][doc["records"][0]["capsule_id"]]["agent_input"]
+    card["outcomes"].update(outcomes)
+    real = pages.real_counts(card, doc["extensions"]["x-standard-history/v0"]["as_of"]["anchor_time"], 10, HELD_BEFORE)
+    assert got["counts"].rstrip(".") == words
+    assert screens.card_line(card, samples=(10, real)).startswith(f"{words} (plus the operator's 10 sample deals")

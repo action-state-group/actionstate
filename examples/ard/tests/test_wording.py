@@ -5,10 +5,14 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+import buyer
+import flow
 import screens
+import wire
 import wording
 
 ARD = Path(__file__).resolve().parents[1]
@@ -119,7 +123,7 @@ def test_each_skill_carries_the_shared_repeat_instruction_and_no_phrase_of_its_o
     text = _squash((ROOT / "skills" / skill / name).read_text())
     assert _squash(wording.REPEAT_TOOL_WORDS) in text
     for phrase in (wording.CAN_STILL_BE_DISPUTED, wording.NOT_FINAL_YET, wording.DIDNT_GO_AS_AGREED,
-                   wording.EVERY_ONE_WENT_AS_AGREED):
+                   wording.EVERY_ONE_WENT_AS_AGREED, wording.AND_IT_WENT_AS_AGREED):
         assert phrase not in text, f"{skill}/{name} spells out {phrase!r}: say it in wording.py"
 
 
@@ -151,3 +155,41 @@ def test_the_hosted_after_deal_line_in_the_docs_is_the_modules():
     first = wording.HOSTED_AFTER_DEAL_FIRST
     for doc in ("hosted/DESIGN.md",):
         assert _squash(first) in _squash((ARD / doc).read_text()).replace("’", "'"), doc
+
+
+@pytest.mark.parametrize("witnessed, line", [
+    (True, "Signed by the key Kestrel Print's ARD listing names, and time-stamped by Action State's witness. The name is the "
+           "listing's, not checked. These are the seller's own counts."),
+    (False, "Signed by the key Kestrel Print's ARD listing names. The name is the listing's, not checked. These are the "
+            "seller's own counts.")])
+def test_before_any_deal_the_signed_line_claims_the_listings_key_not_the_name(witnessed, line):
+    """Sherlock2's words (PR 968)."""
+    assert screens.signed_line("Kestrel Print", "kestrel", witnessed, counted=True, listed=True) == line
+    assert "ARD listing" not in screens.signed_line("Kestrel Print", "kestrel", witnessed, counted=True)
+
+
+@pytest.mark.parametrize("deals, who", [
+    ([], "the key Kestrel Print's ARD listing names"),
+    ([SimpleNamespace(seller="kestrel", seller_key="other")], "the key Kestrel Print's ARD listing names"),
+    ([SimpleNamespace(seller="kestrel", seller_key="k")], "Kestrel Print")],
+    ids=["no deal", "a deal under another key", "a deal under this key"])
+def test_the_card_check_line_names_the_seller_as_signer_only_after_a_deal(monkeypatch, tmp_path, deals, who):
+    """Sherlock2's words (PR 968)."""
+    read = flow.CardRead(card={"outcomes": {}}, anchor="a" * 64, anchor_time="2026-11-25T22:00:00Z", signer="k",
+                         verdict="VALID", witness_status="pass", file=tmp_path / "c.json")
+    monkeypatch.setattr(flow, "fetch_card", lambda home, m, seller, key: read)
+    maya = SimpleNamespace(name="maya", note=lambda *a, **k: {"record_id": "r"})
+    entry = {"id": "kestrel", "name": "Kestrel Print", "commitment": {"key_id": "k"}}
+    ev = buyer.gather(tmp_path, maya, entry, deals)
+    assert screens.check_lines(ev)[0] == (f"✓ History card: signed by {who}, and it checks out, as of "
+                                          f"{screens.local_time(read.anchor_time, date=True)}")
+
+
+def test_an_offer_withdrawn_unanswered_is_no_deal(tmp_path):
+    """A reopened window loads every offer it sent: only one the seller agreed names the seller as the card's signer."""
+    withdrawn = SimpleNamespace(me="maya", deal_id="deal-1", seller="kestrel", seller_key="k")
+    agreed = SimpleNamespace(me="maya", deal_id="deal-2", seller="kestrel", seller_key="k")
+    f = wire.path(tmp_path, "maya", "deal-2", "agree")
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text("{}")
+    assert buyer.agreed_deals(tmp_path, [withdrawn, agreed]) == [agreed]

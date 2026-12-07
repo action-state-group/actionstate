@@ -25,6 +25,8 @@ CAN_STILL_BE_DISPUTED = "can still be disputed"
 NOT_FINAL_YET = "not final yet"
 DIDNT_GO_AS_AGREED = "didn't go as agreed"
 EVERY_ONE_WENT_AS_AGREED = "every one went as agreed"
+#: The same for a card that counts exactly one deal, as the received card page words it (#828, ops u706).
+AND_IT_WENT_AS_AGREED = "and it went as agreed"
 #: One deal's own state, not a count (Sherlock2, buzz ec98a3d6: "about one deal's own state, not a count, so they keep open").
 DEAL_STILL_OPEN = "still open to dispute"
 #: How long a deal can still be disputed on the hosted demo (the window the hosted card's wording names).
@@ -116,7 +118,7 @@ def own_counts(o: dict) -> str:
 def third_party_counts(o: dict) -> str:
     """A card read about another party, in words after the deal count (Steven's #272 item 4: never "failed" or "did not hold")."""
     if not o["did_not_hold"] and not o.get("undecided"):
-        return EVERY_ONE_WENT_AS_AGREED
+        return AND_IT_WENT_AS_AGREED if o["of"] == 1 else EVERY_ONE_WENT_AS_AGREED
     still = f", {o['undecided']} {NOT_FINAL_YET}" if o.get("undecided") else ""
     return f"{o['did_not_hold']} {DIDNT_GO_AS_AGREED}{still}"
 

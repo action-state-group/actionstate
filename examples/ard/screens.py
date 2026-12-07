@@ -461,18 +461,28 @@ HOSTED_CARD_NOTE = wording.HOSTED_CARD_NOTE
 HOSTED_CARD_NOTE_OWN = wording.HOSTED_CARD_NOTE_OWN
 
 
+def card_signer(name: str, listed: bool) -> str:
+    """Who a card is said to be signed by. ``listed``: Maya has no deal with this seller under the card's key, so only the key
+    was checked, the one the seller's ARD listing names, and ``name`` is the listing's (Sherlock2 on PR 968: the chat says
+    no more than the received card page's heading)."""
+    return f"the key {name}'s ARD listing names" if listed else name
+
+
 def signed_line(name: str, seller: str, witness_checked: bool = False, hosted: bool = False, own_deal: bool = False,
-                counted: bool = False) -> str:
+                counted: bool = False, listed: bool = False) -> str:
     """Who signed the card, and its time-stamp when its receipt verified (``witness_checked``); a hosted seller's line also says
     whose the other counted deals are (``hosted``), Maya's included once she has a deal with this seller (``own_deal``,
     :func:`buyer.has_deal_with`). ``counted``: the card line above already names the sample deals (card_line's ``samples``),
-    so the sample note is not said again (PR 825's hand run, P3 2)."""
+    so the sample note is not said again (PR 825's hand run, P3 2). ``listed``: :func:`card_signer`'s, which also says the
+    name is not checked."""
     note = f"{sample_note(seller)} {HOSTED_CARD_NOTE_OWN if own_deal else HOSTED_CARD_NOTE}" if hosted else sample_note(seller)
     if counted and not hosted:
         note = ""
-    if witness_checked:
-        return f"Signed by {name} and {WITNESS_LINE} These are the seller's own counts.{' ' + note if note else ''}"
-    return f"Signed by {stop(name)} These are the seller's own counts.{' ' + note if note else ''}"
+    who = card_signer(name, listed)
+    signed = f"Signed by {who}{',' if listed else ''} and {WITNESS_LINE}" if witness_checked else f"Signed by {stop(who)}"
+    if listed:
+        signed += " The name is the listing's, not checked."
+    return f"{signed} These are the seller's own counts.{' ' + note if note else ''}"
 
 
 def own_ruling(a: Assessment) -> dict | None:

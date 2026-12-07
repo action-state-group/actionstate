@@ -935,7 +935,8 @@ def ard_show_history() -> None:
     if not entries:
         raise RuntimeError(screens.REOPENED)
     for e in entries:
-        ev = buyer.gather(s.home, s.maya, e)
+        deals = buyer.agreed_deals(s.home, s.deals)
+        ev = buyer.gather(s.home, s.maya, e, deals)
         with _state_lock:  # a card fetched again stands for the seller's card: what was assessed or picked on the old one does not
             _still(s, gen, e["id"], evidence=seen.get(e["id"]))
             s.evidence[e["id"]] = ev
@@ -948,10 +949,10 @@ def ard_show_history() -> None:
             # whose card fetch_card verified as signed by the key its commitment names
             samples = (None if e.get("hosted") or pages.single_signer(ev.read) is None
                        else _card_samples(e["id"], ev.card, ev.read.anchor_time))
-            holder = pages.chat_holder_name(ev.read, e["id"], s.deals)  # the page's rule for the holder's name (#829)
+            holder = pages.chat_holder_name(ev.read, e["id"], deals)  # the page's rule for the holder's name (#829)
             print(f"  History card: {screens.card_line(ev.card, samples=samples, holder=holder)}")
             own = bool(e.get("hosted")) and "commitment" in e and buyer.has_deal_with(s.home, s.maya, e["id"], e["commitment"]["key_id"])
-            print(f"  {screens.signed_line(e['name'], e['id'], ev.read is not None and ev.read.witness_status == 'pass', bool(e.get('hosted')), own, counted=samples is not None)}")
+            print(f"  {screens.signed_line(e['name'], e['id'], ev.read is not None and ev.read.witness_status == 'pass', bool(e.get('hosted')), own, counted=samples is not None, listed=not ev.dealt)}")
     if limits.sealed(s.maya):  # her agent said both prices fit her limit at this step (#457 F13)
         print(f"\n{CARDS_NO_LIMIT}")
 
@@ -1900,7 +1901,7 @@ def _open_card_page(seller: str) -> None:
         if ev is None or ev.read is None:  # never looked at, or refused when last looked at (it may be published since)
             raise RuntimeError(f"{SELLERS[key]['label']}'s card has not been fetched and checked yet: call ard_show_history first")
         got = _samples(key)  # the seeded sellers' count only (:func:`_samples`)
-        path = pages.received_card_page(s.maya, ev.read, key, s.deals, got[0] if got else None)
+        path = pages.received_card_page(s.maya, ev.read, key, buyer.agreed_deals(s.home, s.deals), got[0] if got else None, ev.listing)
         opened = pages.open_page(path)
         print(f"{SELLERS[key]['label']}'s History card page " + ("opened in the browser." if opened else f"written (not opened): {path}"))
         return
@@ -1922,7 +1923,8 @@ def ard_open_card_page() -> None:
 def ard_open_card_page(seller: str = "") -> None:  # noqa: F811 -- one tool per window: a seller's has no input
     """Open a History card as a page in the browser. With no ``seller``, Maya's own card. With ``seller`` ("alder" or
     "kestrel"), that seller's published card, the one ard_show_history last fetched and checked, headed with the
-    seller's name only when Maya's own deal with that seller names the same key. Call it when the person asks to see a
+    seller's name when Maya's own deal with that seller, agreed by it, names the same key, and before that with the name from its ARD
+    listing, said to be not checked, when the card is signed by the key that listing's commitment names. Call it when the person asks to see a
     History card as a page, and answer with this tool's line only: run no assessment and repeat none. Only when this
     tool says the card has not been fetched and checked yet, call ard_show_history once, then this tool once more. If it
     refuses again, make no further call in that answer and say only "That card's page can't be opened right now."

@@ -32,6 +32,7 @@ import html
 import json
 import math
 import os
+import re
 import subprocess
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
@@ -425,9 +426,17 @@ def _script_json(value: dict) -> str:
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
 
 
+#: The heading of a card Maya was sent before any deal, headed with the name its ARD listing gives (Sherlock2's words,
+#: capsule-viewer#923). The viewer's own ``card.title.listed`` says "its listing" and takes other words only from an overlay,
+#: and only on a ``product`` page.
+LISTED_TITLE = "History · {name} (name from its ARD listing, not checked)"
+_LISTED_OVERLAY = {"id": "ard-demo.listed-name", "entries": {"card.title.listed": LISTED_TITLE}}
+
+
 def history_page(view_input: dict, title: str) -> str:
     """A self-contained page: capsule-viewer's History view drawn by its own script, and nothing above it. The body has no
     margin, as in capsule-viewer's own page template, so the view's paper reaches the window's edges (no white frame)."""
+    overlay = "," + _script_json(_LISTED_OVERLAY) if view_input.get("holder", {}).get("listed_name") else ""
     return (
         "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'\">"
@@ -439,7 +448,7 @@ def history_page(view_input: dict, title: str) -> str:
         f"<script type=\"application/json\" id=\"history-input\">{_script_json(view_input)}</script>"
         "<script>(function(){var s=document.createElement('style');s.textContent=HistoryView.historyViewStyles;"
         "document.head.appendChild(s);HistoryView.renderHistoryView(JSON.parse("
-        "document.getElementById('history-input').textContent),document.getElementById('history'));})();</script>"
+        f"document.getElementById('history-input').textContent),document.getElementById('history'){overlay});}})();</script>"
         "</body></html>\n")
 
 
@@ -585,14 +594,34 @@ _PROOF = ("producer_signatures", "interval_coverage", "graph_closure", "per_reco
 
 
 def received_holder_name(signer: str, seller: str, deals: list) -> str | None:
-    """The name a received card's heading may carry (Sherlock2, #600): the seller's name only when the card's signing key is
-    the key the reader's own deal record gives for that seller, else None, and the viewer draws its own "History card"
-    heading with the signer's key tail. The sealed card carries no name, and the name is never made up from the key or taken
-    from a listing: a deal Maya made with that seller is the one record that ties the name to a key."""
+    """A received card's ``holder.name`` (Sherlock2, #600): the seller's name only when the card's signing key is the key the
+    reader's own deal record gives for that seller, else None. The sealed card carries no name, and this name is never made
+    up from the key or taken from a listing: a deal Maya made with that seller is the one record that ties it to a key. With
+    None, the heading may still carry the listing's name, said to be not checked (:func:`listed_holder_name`)."""
     for d in deals:
         if d.seller == seller and d.seller_key == signer:
             return seller_label(seller)
     return None
+
+
+#: The Unicode characters that reorder the text around them. The viewer isolates the name in its heading; the browser's
+#: tab title is plain text, where one of these could turn "not checked" around, so a listing name with one is not used.
+_BIDI = re.compile("[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+
+
+def listed_holder_name(signer: str, listing: tuple | None) -> str | None:
+    """The name a received card's heading may take from the seller's ARD listing: only when the card's signing key is the
+    key of the commitment that listing names (``listing`` is ``(displayName, key_id)``, kept when the card was fetched).
+    None also for a name with a text-direction control (:data:`_BIDI`), and for one the viewer would refuse the whole page
+    over: not text, blank, or past its 200 UTF-16 units."""
+    if listing is None or listing[1] != signer or not isinstance(listing[0], str) \
+            or not listing[0].strip() or _BIDI.search(listing[0]):
+        return None
+    try:
+        units = len(listing[0].encode("utf-16-le")) // 2
+    except UnicodeEncodeError:  # a lone surrogate from the listing's JSON: no page could be written with it
+        return None
+    return listing[0] if units <= 200 else None
 
 
 def single_signer(read) -> str | None:
@@ -628,12 +657,13 @@ def _epoch(stamp) -> float | None:
 
 
 def received_card_input(bundle: Path, verify_out: dict, *, seller: str, deals: list, built_at: str,
-                        sample_deals: tuple[int, str, float] | None = None) -> dict:
+                        sample_deals: tuple[int, str, float] | None = None, listing: tuple | None = None) -> dict:
     """The ``history-view/v0`` card page model of a card someone sent (``reader: recipient``, counts only, no deal rows): the
     signed bundle as capsulectl wrote it and capsulectl's own ``verify`` answer for it, bound by the bundle's digest, which the
     viewer checks. The page runs and counts its own checks on the card; the demo adds none. The heading's name is
     :func:`received_holder_name` for the signer of THIS bundle (the file hashed and drawn, not a key read earlier), left out
-    when None. Refused when the bundle's canonical text is not the one verify answered for: never a page for a bundle nobody
+    when None. With no such name, ``holder.listed_name`` is :func:`listed_holder_name` of the same signer and ``listing``,
+    on a ``product`` page, so :func:`history_page` can word that heading. Refused when the bundle's canonical text is not the one verify answered for: never a page for a bundle nobody
     verified.
 
     ``sample_deals`` is ``(count, signer, held_from)``: how many of the card's deals are the operator's sample history
@@ -667,9 +697,12 @@ def received_card_input(bundle: Path, verify_out: dict, *, seller: str, deals: l
     keys = {r.get("key_id") for r in doc.get("records", [])}
     signers = set(keys)  # keys.pop() below empties it
     ok = verify_out["verdict"] == "VALID" and checks.get("producer_signatures") == "pass" and len(keys) == 1
-    name = received_holder_name(keys.pop(), seller, deals) if ok else None
-    holder = {"name": name} if name else {}
-    out = {"view": "history-view/v0", "kind": "deal", "surface": "neutral", "reader": "recipient", "holder": holder,
+    signer = keys.pop() if ok else None
+    name = received_holder_name(signer, seller, deals) if ok else None
+    listed = listed_holder_name(signer, listing) if ok and not name else None
+    holder = {"name": name} if name else {"listed_name": listed} if listed else {}
+    out = {"view": "history-view/v0", "kind": "deal", "surface": "product" if listed else "neutral", "reader": "recipient",
+           "holder": holder,
            "audience": {"kind": "shared"}, "built_at": built_at,
            "checked": {"where": "builder", "by": "capsulectl verify"}, "rows": [], "checks": [],
            "machine": {"file": "card.json", "text": text, "verify": verify}}
@@ -703,7 +736,8 @@ def real_counts(card: dict, anchor_time, n: int, held_from: float) -> dict | Non
     return {**o, "of": o["of"] - n, "held": held - n}
 
 
-def received_card_page(maya: pt.Party, read, seller: str, deals: list, sample_deals: int | None = None) -> Path:
+def received_card_page(maya: pt.Party, read, seller: str, deals: list, sample_deals: int | None = None,
+                       listing: tuple | None = None) -> Path:
     """Write a seller's published card, as Maya already fetched it (``flow.fetch_card``), as a History page: the file is
     verified again here and the page is drawn from, and named by, that same verified file."""
     out = maya.verify(read.file, report_on_fail=True)
@@ -715,9 +749,11 @@ def received_card_page(maya: pt.Party, read, seller: str, deals: list, sample_de
             pass
     view = received_card_input(read.file, out, seller=seller, deals=deals,
                                sample_deals=(sample_deals, read.signer, held_from) if held_from is not None else None,
-                               built_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
-    named = view["holder"].get("name")  # the browser's title says no more than the heading does
-    return write(maya.name, f"{seller}-card", history_page(view, f"History · {named}" if named else "History card"))
+                               built_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), listing=listing)
+    named, listed = view["holder"].get("name"), view["holder"].get("listed_name")
+    # the browser's title says what the heading says, and no more
+    title = f"History · {named}" if named else LISTED_TITLE.format(name=listed) if listed else "History card"
+    return write(maya.name, f"{seller}-card", history_page(view, title))
 
 
 def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:

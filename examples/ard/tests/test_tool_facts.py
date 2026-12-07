@@ -52,9 +52,9 @@ def test_the_cards_say_they_say_nothing_of_her_limit(tmp_path, monkeypatch):
     """F13: "Both prices are within your 3,000 msat limit", said beside the cards from no tool line."""
     s = type("S", (), {})()
     s.home, s.maya, s.evidence, s.assessed, s.picked = tmp_path, object(), {}, {}, {}
-    s.entries = [{"id": "kestrel", "name": "Kestrel Print"}]
+    s.entries, s.deals = [{"id": "kestrel", "name": "Kestrel Print"}], []
     monkeypatch.setattr(ds, "session", lambda: s)
-    monkeypatch.setattr(buyer, "gather", lambda home, m, e: buyer.Evidence("kestrel"))
+    monkeypatch.setattr(buyer, "gather", lambda home, m, e, deals=(): buyer.Evidence("kestrel"))
     monkeypatch.setattr(screens, "check_lines", lambda ev: ["no card"])
     monkeypatch.setattr(ds.limits, "sealed", lambda m: 3000)
     out = ds.ard_show_history()

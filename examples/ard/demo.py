@@ -178,14 +178,14 @@ class Script:
         rule(heading)
         made = {}
         for e in self.entries:
-            ev = buyer.gather(self.home, self.maya, e)
+            ev = buyer.gather(self.home, self.maya, e, buyer.agreed_deals(self.home, buyer.deals_from_notes(self.maya)))
             print(f"\n{e['name']}")
             print("\n".join("  " + line for line in screens.check_lines(ev)))
             if ev.card is None:
                 continue
             print(f"  History card: {screens.card_line(ev.card)}")
             own = bool(e.get("hosted")) and "commitment" in e and buyer.has_deal_with(self.home, self.maya, e["id"], e["commitment"]["key_id"])
-            print(f"  {screens.signed_line(e['name'], e['id'], ev.read is not None and ev.read.witness_status == 'pass', bool(e.get('hosted')), own)}")
+            print(f"  {screens.signed_line(e['name'], e['id'], ev.read is not None and ev.read.witness_status == 'pass', bool(e.get('hosted')), own, listed=not ev.dealt)}")
             a = buyer.assess(self.maya, ev, self.keys[e["id"]], e["offer"]["price_msat"], self.pack)
             made[e["id"]] = a
             ceiling = self.pack.ceiling_msat(a.tier) if a.tier else None

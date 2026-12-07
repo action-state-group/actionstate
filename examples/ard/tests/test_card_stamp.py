@@ -90,6 +90,16 @@ def gathered(monkeypatch, tmp_path, status: str) -> list[str]:
     return screens.check_lines(buyer.gather(tmp_path, m, SELLER))[1:]
 
 
+@pytest.mark.parametrize("entry, listing", [({"displayName": "Alder Print Co."}, ("Alder Print Co.", "k")), (None, None)])
+def test_a_fetched_card_keeps_its_listings_name_with_the_commitments_key(monkeypatch, tmp_path, entry, listing):
+    read = flow.CardRead(card={"outcomes": {}}, anchor="a" * 64, anchor_time="2026-11-25T22:00:00Z", signer="k",
+                         verdict="VALID", witness_status="pass", file=tmp_path / "c.json")
+    monkeypatch.setattr(flow, "fetch_card", lambda home, m, seller, key: read)
+    m = FakeMaya()
+    m.note = lambda *a, **k: {"record_id": "r"}
+    assert buyer.gather(tmp_path, m, {**SELLER, "commitment": {"key_id": "k"}, "entry": entry}).listing == listing
+
+
 def test_a_card_whose_stamp_receipt_passed_reads_time_stamped(monkeypatch, tmp_path):
     assert gathered(monkeypatch, tmp_path, "pass") == [
         "✓ witness: time-stamped by Action State's witness: its receipt verifies under the witness's key"]
