@@ -294,7 +294,7 @@ def cmd_run(args) -> int:
     if args.auto and real:
         print("--auto answers every question yes, so it is refused on a rail that moves real money")
         return 2
-    interrupted = False
+    wait = True  # whether closing the stage waits for and takes rulings
     if args.hosted and args.rail != "fake":
         print(wording.HOSTED_FAKE_RAIL_ONLY)
         return 2
@@ -339,12 +339,16 @@ def cmd_run(args) -> int:
                 s.pause("Enter: Maya asks for deal 2 to be countersigned")
                 s.countersign(d2)
         return 0
+    except finder.NoHostedSellers as exc:  # nothing was searched or bought (#980)
+        print(exc)
+        wait = False  # take no earlier deal's ruling now: one that is refused would end in a traceback
+        return 2
     except KeyboardInterrupt:
-        interrupted = True
+        wait = False
         print(f"\ninterrupted: the deals so far are kept; run `demo.py reset` and `{seed}` to start over")
         return 130
     finally:
-        s.close(wait=not interrupted)
+        s.close(wait=wait)
 
 
 def main(argv: list[str] | None = None) -> int:

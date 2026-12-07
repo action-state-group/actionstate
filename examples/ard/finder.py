@@ -3,9 +3,9 @@
 
 On your own Mac (the default) no lookup is made; with ``ARD_SELLERS=hosted`` a DNS-AID lookup (:mod:`dnsaid`) runs. When DNS returns every seller of the demo as an MCP endpoint this stage serves,
 the sellers are those endpoints, each checked through its own endpoint (:func:`ard.lookup_dns`) and Maya's deal files go
-to them over MCP. Otherwise today's path: the stand-in registry (``POST /search``, :func:`ard.lookup`), with the reason
-the lookup was not used. Either way Maya's link to the sellers (:mod:`link`) is set up here, on the endpoints DNS returned
-or the stage's own table of them."""
+to them over MCP. Otherwise, with ``ARD_SELLERS=hosted``, :class:`NoHostedSellers` is raised and nothing else is searched;
+on your own Mac it is the stand-in registry (``POST /search``, :func:`ard.lookup`). On either of those paths Maya's link
+to the sellers (:mod:`link`) is set up here, on the endpoints DNS returned or the stage's own table of them."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -28,6 +28,10 @@ class Found:
     lines: list[str]  # what the person is told about the way discovery went
     registry: str  # what the buyer's record names as the place it searched
     hosted: tuple[str, ...] = ()  # the sellers found at a hosted endpoint (https, under the zone's domain)
+
+
+class NoHostedSellers(RuntimeError):
+    """The person chose the hosted sellers and DNS found none: the message is the sentence they are told."""
 
 
 def hosted_build_problem() -> str | None:
@@ -68,7 +72,7 @@ def find(home: Path, maya, text: str = stage.QUERY) -> Found:
     d = dnsaid.discover(stage.MCP_PORTS) if wire.transport() == "mcp" else dnsaid.Decision(
         "registry", reasons=["deal files go by the shared folder (ARD_TRANSPORT=wire)"])
     if d.path == "registry" and dnsaid.sellers() == "hosted":  # the person chose the hosted path: never the local sellers instead
-        raise RuntimeError(f"--hosted, but no hosted sellers were found: {'; '.join(d.reasons)}. Nothing was searched on this "
+        raise NoHostedSellers(f"--hosted, but no hosted sellers were found: {'; '.join(d.reasons)}. Nothing was searched on this "
                            "computer; open the windows without --hosted for the run on your own Mac.")
     endpoints = d.endpoints if d.path == "dns-aid" else stage.MCP_URLS
     me = getattr(maya, "name", BUYER)
