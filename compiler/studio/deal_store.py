@@ -26,10 +26,30 @@ with `at` (or `x-deal-v0.at`), `type` and `body`. Per deal:
                     (or mix modes) carries neither member: its provenance is unknown
 
 A fact the records do not carry stays absent, and the fold reports not_evaluable.
+
+An x-deal-v1 deal opens at agreement and never closes, and `deal export` refuses it: its
+verifiable export is the deal book's Evidence Bundle (`deal report --deal ID --bundle FILE`, a
+keep copy that cuts no checkpoint and seals nothing). `sale_from_bundle` reads that bundle with
+the same sale members (evidencebook capsulectl/internal/deal, deal_v1_list.go and deal_report.go):
+
+    offered_price   the offer's terms.price_minor (extensions.x-deal-v1.book.offer)
+    accepted_price  the amount the seller's own payee-observed settlement record says it
+                    received (records[].settlement, leg payee_observed, status settled, in
+                    minor units: assetScale 2, the offer's currency; a leg a later one
+                    supersedes and a refund leg are not the payment). On a v1 deal the seller's commit is the
+                    agreed price, so a payment that differs from the offer is only visible
+                    here: price_as_offered reads "the seller was paid the price offered"
+    paid_at         that settlement record's observed_at
+    delivered_at    the `at` of the perform record with act "deliver"
+                    (extensions.evidencebook/payloads, x-deal-v1.record_type perform)
+
+Each is absent unless exactly one such record exists. A v1 deal carries no provenance_mode.
 """
+import base64
 import json
 import os
 import pathlib
+import shlex
 import subprocess
 import tempfile
 
@@ -113,6 +133,77 @@ def sale_from_records(deal_id, records):
     return sale
 
 
+# `deal list --json` states of an x-deal-v1 deal that has an agreement (deal_v1_list.go): the
+# others (offered, offer_received, agreeing, declined, cancelled) have no agreement to rehearse.
+V1_AGREED_STATES = ("open", "settled")
+
+
+def _payloads(bundle):
+    """The bundle's payloads by digest (extensions.evidencebook/payloads, base64url JSON); one that does not parse is left out."""
+    out = {}
+    ext = bundle.get("extensions") if isinstance(bundle.get("extensions"), dict) else {}
+    for digest, raw in (ext.get("evidencebook/payloads") or {}).items():
+        try:
+            out[digest] = json.loads(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)))
+        except (ValueError, TypeError):
+            continue
+    return {d: p for d, p in out.items() if isinstance(p, dict)}
+
+
+def _one(items):
+    return items[0] if len(items) == 1 else None
+
+
+def sale_from_bundle(deal_id, bundle):
+    """One normalized sale from an x-deal-v1 deal's Evidence Bundle (`deal report --bundle`)."""
+    if not isinstance(bundle, dict):
+        raise StoreError(f"deal {deal_id}: the bundle is not a JSON object")
+    sale = {"deal_id": deal_id}
+    ext = bundle.get("extensions") if isinstance(bundle.get("extensions"), dict) else {}
+    book = (ext.get("x-deal-v1") or {}).get("book") or {}
+    terms = (((book.get("offer") or {}).get("agent_input") or {}).get("body") or {}).get("terms")
+    if isinstance(terms, dict) and _minor(terms.get("price_minor")) is not None:
+        sale["offered_price"] = terms["price_minor"]
+    # The deal's payment: the payee-observed legs a later observation has not superseded (a pending leg
+    # replaced by its settled one) and that are not a refund. A settle payload names what it supersedes or
+    # reverses in body.supersedes / body.reverses, by the digest of that record's payload; a capsule's own
+    # payload is the one its disclosure's payload_commitments names.
+    by_digest = _payloads(bundle)
+    replaced = {((p.get("body") or {}).get("supersedes") or {}).get("digest") for p in by_digest.values()}
+    disclosures = bundle.get("disclosures") if isinstance(bundle.get("disclosures"), dict) else {}
+
+    def payload_of(record):
+        commits = (((disclosures.get(record.get("capsule_id")) or {}).get("agent_input") or {}).get("payload_commitments")) or []
+        return commits[0] if len(commits) == 1 else None
+    legs = []
+    for r in bundle.get("records") or []:
+        if not isinstance(r, dict) or not isinstance(r.get("settlement"), dict) or r["settlement"].get("leg") != "payee_observed":
+            continue
+        digest = payload_of(r)
+        body = (by_digest.get(digest) or {}).get("body") or {}
+        if digest is None or digest not in by_digest:
+            continue  # a leg whose payload the bundle does not carry cannot be told from a replaced or refund one
+        if digest not in replaced and not body.get("reverses"):
+            legs.append(r["settlement"])
+    leg = _one(legs)
+    if leg and leg.get("status") == "settled":
+        got = leg.get("received") if isinstance(leg.get("received"), dict) else {}
+        value = got.get("value")
+        # the offer's price is in minor units of the offer's own currency: another asset's amount is no price
+        same = isinstance(terms, dict) and got.get("assetCode") == terms.get("currency")
+        if same and got.get("assetScale") == 2 and isinstance(value, str) and value.isdigit():
+            sale["accepted_price"] = int(value)
+        if isinstance(leg.get("observed_at"), str):
+            sale["paid_at"] = leg["observed_at"]
+    delivered = [p for p in by_digest.values() if isinstance(p, dict)
+                 and (p.get("x-deal-v1") or {}).get("record_type") == "perform"
+                 and (p.get("body") or {}).get("act") == "deliver"]
+    d = _one(delivered)
+    if d and isinstance((d["x-deal-v1"]).get("at"), str):
+        sale["delivered_at"] = d["x-deal-v1"]["at"]
+    return sale
+
+
 def sales_from_exports(directory):
     """Sales from a directory of `deal export` files, one per deal, named <deal id>.json."""
     d = pathlib.Path(directory)
@@ -130,7 +221,8 @@ def sales_from_exports(directory):
 
 
 def sales_from_store(home, profile="deal", capsulectl="capsulectl", run=subprocess.run, tmp=None):
-    """Sales from a live store: `deal list --json`, then `deal export` per closed deal.
+    """Sales from a live store: `deal list --json`, then per deal `deal export` (a closed x-deal-v0
+    deal) or `deal report --bundle` (an agreed x-deal-v1 deal, see the module docstring).
     `home` is the store's XDG_HOME (the replay script's SELLER_XDG_HOME)."""
     env = dict(os.environ, XDG_CONFIG_HOME=str(home), XDG_DATA_HOME=str(home), XDG_STATE_HOME=str(home))
     base = [capsulectl, "--profile", profile, "deal"]
@@ -146,17 +238,30 @@ def sales_from_store(home, profile="deal", capsulectl="capsulectl", run=subproce
     except ValueError as e:
         raise StoreError(f"deal list --json is not JSON: {e}")
     items = listing.get("deals", listing) if isinstance(listing, dict) else listing
-    # `deal list --json` entries: {"deal_id": ..., "kind": "deal", "state": "closed", ...}
-    ids = [i.get("deal_id") for i in items if isinstance(i, dict) and i.get("kind") == "deal"
-           and i.get("state") == "closed" and isinstance(i.get("deal_id"), str) and i["deal_id"]]
-    if any("/" in d or ".." in d for d in ids):
+    # `deal list --json` entries: {"deal_id": ..., "kind": "deal", "state": "closed", "version": "x-deal-v1", ...}
+    deals = [i for i in items if isinstance(i, dict) and i.get("kind") == "deal"
+             and isinstance(i.get("deal_id"), str) and i["deal_id"]]
+    ids = [(i["deal_id"], "v1" if i.get("version") == "x-deal-v1" else "v0") for i in deals
+           if (i.get("version") == "x-deal-v1" and i.get("state") in V1_AGREED_STATES)
+           or (i.get("version") != "x-deal-v1" and i.get("state") == "closed")]
+    waiting = [i["deal_id"] for i in deals if i.get("version") == "x-deal-v1" and i.get("state") == "not_checkpointed"]
+    if waiting:
+        raise StoreError(f"{len(waiting)} x-deal-v1 deal(s) have records no checkpoint covers yet ({', '.join(waiting)}): "
+                         f"run `XDG_CONFIG_HOME={shlex.quote(str(home))} XDG_DATA_HOME={shlex.quote(str(home))} "
+                         f"XDG_STATE_HOME={shlex.quote(str(home))} capsulectl --profile {profile} deal tick --now`, "
+                         "then read the store again")
+    if any("/" in d or ".." in d for d, _ in ids):
         raise StoreError("a deal id in the listing is not a plain id")
     if not ids:
-        raise StoreError(f"{home} holds no closed deals")
+        raise StoreError(f"{home} holds no closed x-deal-v0 deals and no agreed x-deal-v1 deals")
     sales = []
     with tempfile.TemporaryDirectory(prefix="terms-export-", dir=tmp) as t:
-        for n, did in enumerate(ids):
+        for n, (did, kind) in enumerate(ids):
             out_file = pathlib.Path(t) / f"{n}.json"
-            call(["export", "--deal", did, "--output", str(out_file)])
-            sales.append(sale_from_records(did, json.loads(out_file.read_text())))
+            if kind == "v1":
+                call(["report", "--deal", did, "--bundle", str(out_file)])
+                sales.append(sale_from_bundle(did, json.loads(out_file.read_text())))
+            else:
+                call(["export", "--deal", did, "--output", str(out_file)])
+                sales.append(sale_from_records(did, json.loads(out_file.read_text())))
     return sales

@@ -11,6 +11,7 @@ import contextlib
 import io
 import json
 import pathlib
+import shlex
 import subprocess
 import sys
 import os
@@ -823,6 +824,217 @@ class CoverageReport(unittest.TestCase):
         code, res = call("run", SOURCE, "--deals", deals, "--workspace", self.t / "ws", "--generated-at", GENERATED)
         self.assertEqual(code, 0, res)
         self.assertEqual(call("verify", res["page"])[0], 0)
+
+
+def v1_bundle(offer=150, received="175", scale=2, status="settled", legs=1, delivers=1, code="USD", extra=()):
+    """The members of a `deal report --bundle` an x-deal-v1 sale is read from (evidence-bundle/v2), as capsulectl
+    8bd92267 writes them: a capsule's `settlement` member, its disclosure's payload_commitments naming its payload, and
+    a settle payload's body.supersedes / body.reverses naming an earlier record's payload digest. `extra` is
+    (name, settlement leg fields, body fields) for further payee-observed legs."""
+    import base64
+    payloads, disclosures, records = {}, {}, []
+
+    def add(name, record_type, body, at, settlement=None):
+        digest = f"payload-{name}"
+        payloads[digest] = base64.urlsafe_b64encode(json.dumps({"body": body, "x-deal-v1": {"record_type": record_type, "at": at}}).encode()).decode()
+        if settlement is not None:
+            records.append({"capsule_id": name, "settlement": settlement})
+            disclosures[name] = {"agent_input": {"payload_commitments": [digest]}}
+
+    def leg(**fields):
+        return dict({"leg": "payee_observed", "observed_at": "2026-12-06T19:30:21Z", "status": status,
+                     "received": {"assetCode": code, "assetScale": scale, "value": received}}, **fields)
+    for i in range(legs):
+        add(f"leg{i}", "settle", {"leg": "payee", "statements": []}, "2026-12-06T19:30:21Z", leg())
+    for name, fields, body in extra:
+        add(name, "settle", dict({"leg": "payee", "statements": []}, **body), "2026-12-06T19:30:23Z", leg(**fields))
+    for i in range(delivers):
+        add(f"deliver{i}", "perform", {"act": "deliver"}, "2026-12-06T19:30:22Z")
+    return {"records": records, "disclosures": disclosures,
+            "extensions": {"x-deal-v1": {"book": {"offer": {"agent_input": {"body": {"terms": {"price_minor": offer, "currency": "USD"}}}}}},
+                           "evidencebook/payloads": payloads}}
+
+
+class V1StoreRead(unittest.TestCase):
+    """deal_store reads an x-deal-v1 deal from its Evidence Bundle; no capsulectl needed (evidencebook-skills#958)."""
+
+    def test_a_bundle_gives_the_sale_members_the_fold_reads(self):
+        import deal_store
+        self.assertEqual(deal_store.sale_from_bundle("d", v1_bundle()), {
+            "deal_id": "d", "offered_price": 150, "accepted_price": 175,
+            "paid_at": "2026-12-06T19:30:21Z", "delivered_at": "2026-12-06T19:30:22Z"})
+
+    def test_a_fact_the_bundle_does_not_state_once_stays_absent(self):
+        import deal_store
+        for name, bundle, absent in (("two payee legs", v1_bundle(legs=2), ("accepted_price", "paid_at")),
+                                     ("an unsettled leg", v1_bundle(status="pending"), ("accepted_price", "paid_at")),
+                                     ("another scale", v1_bundle(scale=6, received="1750000"), ("accepted_price",)),
+                                     ("another currency", v1_bundle(code="EUR", received="150"), ("accepted_price",)),
+                                     ("no leg", v1_bundle(legs=0), ("accepted_price", "paid_at")),
+                                     ("two deliveries", v1_bundle(delivers=2), ("delivered_at",)),
+                                     ("no delivery", v1_bundle(delivers=0), ("delivered_at",))):
+            sale = deal_store.sale_from_bundle("d", bundle)
+            for key in absent:
+                self.assertNotIn(key, sale, name)
+            self.assertEqual(sale["offered_price"], 150, name)
+
+    def test_a_superseded_leg_and_a_refund_leg_are_not_the_payment(self):
+        import deal_store
+        ref = lambda name: {"digest": f"payload-{name}", "digest_alg": "SHA-256", "type": "deal-record"}
+        settled = ("settled", {"status": "settled", "observed_at": "2026-12-06T19:30:23Z", "received": {"assetCode": "USD", "assetScale": 2, "value": "150"}},
+                   {"supersedes": ref("leg0")})
+        sale = deal_store.sale_from_bundle("d", v1_bundle(status="pending", received="0", extra=[settled]))
+        self.assertEqual((sale["accepted_price"], sale["paid_at"]), (150, "2026-12-06T19:30:23Z"))
+        refund = ("refund", {"status": "settled", "observed_at": "2026-12-06T19:30:30Z", "received": {"assetCode": "USD", "assetScale": 2, "value": "150"}},
+                  {"reverses": ref("settled")})
+        sale = deal_store.sale_from_bundle("d", v1_bundle(status="pending", received="0", extra=[settled, refund]))
+        self.assertEqual((sale["accepted_price"], sale["paid_at"]), (150, "2026-12-06T19:30:23Z"))
+
+    def fake(self, listing, bundles):
+        calls = []
+
+        def run(argv, **kw):
+            calls.append(argv)
+            if "list" in argv:
+                return subprocess.CompletedProcess(argv, 0, json.dumps(listing), "")
+            if "export" in argv:
+                pathlib.Path(argv[argv.index("--output") + 1]).write_text(json.dumps(seller_export(1, 150, 150)))
+            else:
+                pathlib.Path(argv[argv.index("--bundle") + 1]).write_text(json.dumps(bundles[argv[argv.index("--deal") + 1]]))
+            return subprocess.CompletedProcess(argv, 0, "", "")
+        return run, calls
+
+    def test_a_mixed_store_reads_v0_through_export_and_v1_through_the_bundle(self):
+        import deal_store
+        listing = [{"deal_id": "v0a", "kind": "deal", "state": "closed"},
+                   {"deal_id": "v1a", "kind": "deal", "state": "open", "version": "x-deal-v1"},
+                   {"deal_id": "v1b", "kind": "deal", "state": "settled", "version": "x-deal-v1"},
+                   {"deal_id": "v1c", "kind": "deal", "state": "offered", "version": "x-deal-v1"},
+                   {"deal_id": "v1d", "kind": "deal", "state": "declined", "version": "x-deal-v1"},
+                   {"deal_id": "v0b", "kind": "deal", "state": "open"}]
+        run, calls = self.fake(listing, {"v1a": v1_bundle(), "v1b": v1_bundle(received="150")})
+        with tempfile.TemporaryDirectory() as t:
+            sales = deal_store.sales_from_store(t, run=run)
+        self.assertEqual([s["deal_id"] for s in sales], ["v0a", "v1a", "v1b"])
+        self.assertEqual([s["accepted_price"] for s in sales], [150, 175, 150])
+        verbs = [(c[4], c[c.index("--deal") + 1]) for c in calls if "list" not in c]
+        self.assertEqual(verbs, [("export", "v0a"), ("report", "v1a"), ("report", "v1b")])
+
+    def test_a_v1_deal_no_checkpoint_covers_yet_is_named_not_dropped(self):
+        import deal_store
+        listing = [{"deal_id": "v1a", "kind": "deal", "state": "open", "version": "x-deal-v1"},
+                   {"deal_id": "v1w", "kind": "deal", "state": "not_checkpointed", "version": "x-deal-v1"}]
+        run, _ = self.fake(listing, {"v1a": v1_bundle()})
+        with tempfile.TemporaryDirectory() as t, self.assertRaises(deal_store.StoreError) as cm:
+            deal_store.sales_from_store(t, run=run)
+        self.assertIn("v1w", str(cm.exception))
+        self.assertIn("deal tick --now", str(cm.exception))
+        self.assertIn(f"XDG_CONFIG_HOME={t}", str(cm.exception))
+        spaced = pathlib.Path(t) / "Seller Store"
+        with self.assertRaises(deal_store.StoreError) as cm:
+            deal_store.sales_from_store(spaced, run=run)
+        self.assertIn(f"XDG_CONFIG_HOME={shlex.quote(str(spaced))}", str(cm.exception))
+
+    def test_a_store_with_no_agreed_v1_deal_and_no_closed_v0_deal_says_so(self):
+        import deal_store
+        run, _ = self.fake([{"deal_id": "v1c", "kind": "deal", "state": "offered", "version": "x-deal-v1"}], {})
+        with tempfile.TemporaryDirectory() as t, self.assertRaises(deal_store.StoreError) as cm:
+            deal_store.sales_from_store(t, run=run)
+        self.assertIn("no closed x-deal-v0 deals and no agreed x-deal-v1 deals", str(cm.exception))
+
+
+V1_BUILD = os.environ.get("STUDIO_V1_EVIDENCEBOOK")
+
+
+@unittest.skipUnless(V1_BUILD and os.environ.get("CAPSULECTL") and os.environ.get("CAPSULECTL_PLUGIN_ROOTS"),
+                     "needs STUDIO_V1_EVIDENCEBOOK (the evidencebook checkout the deal plugin is built from), CAPSULECTL and "
+                     "CAPSULECTL_PLUGIN_ROOTS (fast.yml's terms-studio-v1 job, scripts/check.sh)")
+class V1ReplayStore(unittest.TestCase):
+    """The real x-deal-v1 Studio replay (evidencebook capsulectl/scripts/studio-replay-v1.sh seed) through the Studio
+    (evidencebook-skills#958): three separate facts, each from its own source."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.tmp.cleanup)
+        root = pathlib.Path(cls.tmp.name)
+        # the replay script and deal_store both call capsulectl by name: a folder of its own holding it as that name
+        (root / "bin").mkdir()
+        (root / "bin" / "capsulectl").symlink_to(pathlib.Path(os.environ["CAPSULECTL"]).resolve())
+        cls.env = dict(os.environ, PATH=f"{root / 'bin'}{os.pathsep}{os.environ['PATH']}")
+        cls.seller = root / "seller"
+        replay = pathlib.Path(V1_BUILD) / "capsulectl"
+        seed = subprocess.run([str(replay / "scripts" / "studio-replay-v1.sh"), "seed", str(replay / "testdata" / "studio" / "sticker-trades.json"),
+                               str(cls.seller), str(root / "buyer"), str(root / "referee")],
+                              env=cls.env, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=600)
+        assert seed.returncode == 0, seed.stderr
+        lines = [json.loads(line) for line in seed.stdout.splitlines()]
+        cls.disputable = lines[-1]["disputable"]
+        cls.trade_ids = [line["deal_id"] for line in lines[:-1]]
+        assert len(cls.trade_ids) == 10 and cls.disputable == cls.trade_ids[6]
+
+    def deal(self, *args):
+        env = dict(self.env, XDG_CONFIG_HOME=str(self.seller), XDG_DATA_HOME=str(self.seller), XDG_STATE_HOME=str(self.seller))
+        p = subprocess.run(["capsulectl", "--profile", "deal", "deal", *args], env=env, capture_output=True, text=True,
+                           stdin=subprocess.DEVNULL, timeout=300)
+        self.assertEqual(p.returncode, 0, p.stderr or p.stdout)
+        return json.loads(p.stdout)
+
+    def run_terms(self, *argv):
+        with mock_env(self.env):
+            return call(*argv)
+
+    def book(self):
+        report = self.deal("report", "--deal", self.disputable, "--read-only")["report"]
+        return report["deal_checkpoint"], report["rests_on"]["own"]
+
+    def test_the_source_store_the_studio_reads_and_compares(self):
+        # 1. the parties' signed statements, read-only on the source store: trade 7's row is in disagreement
+        report = self.deal("report", "--deal", self.disputable, "--read-only")["report"]
+        rows = {r["id"]: r["status"] for r in report["rows"]}
+        self.assertEqual(rows["paid_as_agreed"], "in_disagreement")
+        self.assertEqual(rows["delivered"], "agreed_so_far")
+        before = self.book()
+        ws = pathlib.Path(self.tmp.name) / "ws"
+        # 2. init then run read all ten trades; the price row is not_met for trade 7 only
+        code, init = self.run_terms("init", "--store", self.seller, "--workspace", ws)
+        self.assertEqual(code, 0, init)
+        self.assertEqual(init["records"], 10)
+        code, res = self.run_terms("run", SOURCE, "--store", self.seller, "--dry-run", "--workspace", ws, "--generated-at", GENERATED)
+        self.assertEqual(code, 0, res)
+        self.assertEqual((res["sales"], res["came_through"], res["rehearsal"]), (10, 9, True))
+        result = json.loads(pathlib.Path(res["result"]).read_bytes())
+        self.assertEqual({c["id"] for c in result["claims"] if c["verdict"] == "not_met"}, {f"{self.disputable}::price_as_offered"})
+        self.assertEqual({c["id"].split("::")[0] for c in result["claims"]}, set(self.trade_ids))
+        self.assertEqual([c["verdict"] for c in result["claims"] if c["id"].endswith("::paid_before_delivered")], ["met"] * 10)
+        # reading the store seals nothing in it: the book's checkpoint and own records are what they were
+        self.assertEqual(self.book(), before)
+        # 3. a second run, over the same trades with a reworded pack, compares: the price row ties, the digest moves
+        two_day = pathlib.Path(self.tmp.name) / "two.yaml"
+        two_day.write_text(SOURCE.read_text().replace("within 1 day", "within 2 days").replace(
+            "delivered_within_days(1)", "delivered_within_days(2)"))
+        code, second = self.run_terms("run", two_day, "--store", self.seller, "--dry-run", "--workspace", ws, "--generated-at", GENERATED)
+        self.assertEqual(code, 0, second)
+        code, cmp = self.run_terms("compare", res["run"], second["run"], "--workspace", ws)
+        self.assertEqual(code, 0, cmp)
+        self.assertEqual((cmp["before"]["sales"], cmp["after"]["sales"]), (10, 10))
+        self.assertEqual((cmp["before"]["came_through"], cmp["after"]["came_through"]), (9, 9))
+        self.assertNotEqual(cmp["before"]["pack_digest"], cmp["after"]["pack_digest"])
+        price = {r["row"]: r for r in cmp["rows"]}["price_as_offered"]
+        self.assertEqual((price["result"], price["improved"], price["regressed"], price["tied"]), ("Tie", 0, 0, 10))
+
+
+@contextlib.contextmanager
+def mock_env(env):
+    """os.environ set to `env` for the block: terms calls capsulectl by name with the process environment."""
+    old = dict(os.environ)
+    os.environ.clear()
+    os.environ.update(env)
+    try:
+        yield
+    finally:
+        os.environ.clear()
+        os.environ.update(old)
 
 
 if __name__ == "__main__":

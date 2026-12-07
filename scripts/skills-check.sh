@@ -75,7 +75,7 @@ cd "$root"
 # (demo_homes below).
 while read -r var; do unset "$var"; done < <(compgen -e | grep '^ARD_' || true)
 
-jobs=(unit hosted-unit hosted-image admission-engine live-engine report-grades obligations-report contracts neutrality
+jobs=(unit hosted-unit hosted-image admission-engine live-engine report-grades obligations-report terms-studio-v1 contracts neutrality
   ard-demo-unit tau2-live-unit ard-demo tau2-live viewer-drift)
 
 # The jobs tests.yml runs after merge (the two end-to-end runs and viewer-drift, #500), run only with --full.
@@ -528,6 +528,20 @@ job_obligations_report() {
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash tests/fresh_env_outcomes.sh
   # demo/quickstart/RUNBOOK.md as written, both packs (#748)
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash tests/quickstart_guide.sh
+}
+
+job_terms_studio_v1() {
+  local eb_ref cli_ref eb ctl deal roots py
+  eb_ref=$(main_sha evidencebook)
+  cli_ref=$(main_sha capsule-cli)
+  eb=$(checkout evidencebook "$eb_ref")
+  ctl=$(gobuild "$(checkout capsule-cli "$cli_ref")" capsulectl "$cli_ref" ./cmd/capsulectl)
+  deal=$(gobuild "$eb/capsulectl" capsulectl-deal "$eb_ref" ./cmd/capsulectl-deal)
+  roots=$(plugins "capsulectl-deal=$deal")
+  py=$(venv "$(req_venv)" -r requirements.txt)
+  # the Studio on a real x-deal-v1 replay store (#958); a skip fails the job
+  STUDIO_V1_EVIDENCEBOOK="$eb" CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" \
+    python tests/run_no_skip.py tests.test_terms_studio.V1ReplayStore
 }
 
 # tau2_setup: the binaries tau2-live's two jobs use, built from capsule-cli's, evidencebook's and capsule-engine's main

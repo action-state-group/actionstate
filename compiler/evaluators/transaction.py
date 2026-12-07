@@ -31,9 +31,13 @@ missed a delivery term.
                                number a seller edits lives inside the row); a
                                delivery reported before payment is not_met, never a
                                pass, so a row read alone cannot hide it
-    price_as_offered           accepted_price equals offered_price. The record has no
-                               amount actually paid, so this says the seller accepted
-                               the price offered, not that the buyer was charged it
+    price_as_offered           accepted_price equals offered_price. An x-deal-v0 record
+                               carries no amount actually paid, so there this says the
+                               seller accepted the price offered, not that the buyer was
+                               charged it; an x-deal-v1 sale's accepted_price is the amount
+                               the seller's own payee-observed settlement record says it
+                               received (scripts/studio/deal_store.py), so there it says
+                               the seller was paid the price offered
 
 `CHECKS` is the closed list of check names a row may use; `CASES` builds the two
 transactions per check (one met, one not) that `terms test` runs.

@@ -19,7 +19,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CHECK = ROOT / "scripts" / "check.sh"
 FAST = ["unit", "hosted-unit", "hosted-image", "admission-engine", "live-engine", "report-grades", "obligations-report",
-        "contracts", "neutrality", "ard-demo-unit", "tau2-live-unit"]
+        "terms-studio-v1", "contracts", "neutrality", "ard-demo-unit", "tau2-live-unit"]
 HOSTED_SKIP = "hosted-image: skipped (no change under demo/ard outside its tests, as in CI)"
 E2E = ["ard-demo", "tau2-live", "viewer-drift"]
 GIT_ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
