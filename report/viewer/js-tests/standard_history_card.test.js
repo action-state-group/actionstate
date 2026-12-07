@@ -339,6 +339,22 @@ describe("negative: deal entries never travel as the card to send", () => {
       expect(first.firstElementChild === banner, `${p.c.name} ${p.depth}`).toBe(true);
     }
   });
+  // Two cards travel: the --shared copy (the counts) and the history_card/2 attached to an offer (none).
+  it("the own copy says the shared copy has the counts and the card attached to offers has none", () => {
+    const attached = "The card your agent attaches to its offers is a different one, with no deal counts.";
+    const banner = `To share your card, send the shared copy: it has the deal counts, not the deal entries. ${attached}`;
+    const lead = `The shared copy has deal counts, not the deal entries. ${attached}`;
+    let refused = 0;
+    for (const p of everyPage(l)) {
+      const own = "deals" in p.c.block;
+      const text = pageText(p.host);
+      // A refused own copy keeps the banner and draws no lead; a shared copy says neither.
+      expect(text.includes(banner), `${p.c.name} ${p.depth}`).toBe(own);
+      expect(text.includes(lead), `${p.c.name} ${p.depth}`).toBe(own && p.model.state === "card");
+      if (own && p.model.state !== "card") refused++;
+    }
+    expect(refused).toBeGreaterThan(0);
+  });
   it("no deal entry is drawn: no deal reference, amount value or agreed time", () => {
     for (const p of everyPage(l)) {
       const text = pageText(p.host);
