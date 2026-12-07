@@ -28336,7 +28336,7 @@ ${coreTableReflowCss(`${S} `)}`;
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("9ac377f5c5950bf32c471b27557676ac6601b19d");
+    return commitPrefix("466fce22c5f4d94279be6e437c6c20104f7b3430");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -46568,6 +46568,11 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       "card.counts.none": "No deals yet.",
       "card.counts.one": "1 deal",
       "card.counts.other": "{n} deals",
+      "card.counts.v5.one": "1 deal in the window",
+      "card.counts.v5.other": "{n} deals in the window",
+      "card.counts.none.v5": "No deals in the window.",
+      "card.shop_preauth.v5.own": "{n} of {of} counted deals were shop purchases paid up front. That is how your records say each deal was paid; nobody else checked it.",
+      "card.shop_preauth.v5": "{n} of {of} counted deals were shop purchases paid up front. That is how the holder's records say each deal was paid; nobody else checked it.",
       "card.counts.all.one": ", and it was met.",
       "card.counts.all": ", every one was met.",
       "card.counts.all.theirs": ", every one went as agreed.",
@@ -46623,6 +46628,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       "row.amount.none": "No amount recorded",
       "card.row.agreed": "Agreed",
       "card.row.not_counted": "Not counted.",
+      "card.row.not_counted.v5": "Not counted: outside the window.",
       "card.row.both_halves": "Their signed agreement is in your records.",
       "card.row.receipt": "Open this deal's receipt",
       "card.status.not_reached": "never came due",
@@ -49030,8 +49036,21 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     const card2 = isObj10(disclosed) ? disclosed["agent_input"] : void 0;
     if (!isObj10(card2)) return bad2("discloses no card on its root record");
     const derivation = card2["derivation"];
-    if (typeof derivation !== "string" || !/^standard_history\/[1-4]$/u.test(derivation))
+    if (typeof derivation !== "string" || !/^standard_history\/[1-5]$/u.test(derivation))
       return bad2("its card is not a standard_history card");
+    let shopPreauth;
+    if (derivation === "standard_history/5") {
+      const props = checkCard(card2, null, null, null, derivation);
+      if (props.card_form !== "PASS" || props.counts_integral !== "PASS" || props.denominator !== "PASS")
+        return bad2(
+          "its standard_history/5 card does not pass the card's own check"
+        );
+      const sp = card2["shop_preauth"];
+      shopPreauth = {
+        of: (isObj10(sp) ? count3(sp["of"]) : void 0) ?? 0,
+        count: (isObj10(sp) ? count3(sp["count"]) : void 0) ?? 0
+      };
+    }
     const oc = card2["outcomes"];
     if (isObj10(oc) && Object.keys(oc).some(
       (k) => !["of", "held", "did_not_hold", "undecided"].includes(k)
@@ -49139,6 +49158,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         didNotHold: `card:${cardP}/outcomes/did_not_hold`,
         undecided: `card:${cardP}/outcomes/undecided`,
         waiting: `card:${cardP}/not_counted/no_witness_time`,
+        shopCount: `card:${cardP}/shop_preauth/count`,
+        shopOf: `card:${cardP}/shop_preauth/of`,
         ...Object.fromEntries(
           DISPUTE_OUTCOMES2.map((k) => [
             `dr:${k}`,
@@ -49152,6 +49173,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       signedAt,
       outcomes: { of, held: held2, didNotHold, undecided },
       waiting,
+      ...shopPreauth === void 0 ? {} : { shopPreauth },
       ...dr,
       asOf,
       deals
@@ -49521,6 +49543,10 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       const sub = k === "of" ? "input:/sample" : `input:/sample_outcomes/${k === "didNotHold" ? "did_not_hold" : k}`;
       return markedDerived("grouped_minus", [ref, sub], text3);
     };
+    const shopV = (k, n) => {
+      const ref = obj6.refs?.[k];
+      return ref === void 0 ? grouped(String(n)) : markedDerived("grouped", [ref], grouped(String(n)));
+    };
     const slotNum = (s, which) => s.src === void 0 || s.through === void 0 ? String(s.through?.[which]) : inputText(
       `${s.src.slice("input:".length)}/through/${which}`,
       String(s.through[which])
@@ -49623,7 +49649,14 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       );
     };
     const oc = real;
-    const counts2 = unsplit ? say2("card.counts.sample_unsplit") : oc.of === 0 ? say2("card.counts.none") : plural2("card.counts", oc.of, {}, cnt("of", oc.of)) + (oc.didNotHold === 0 && oc.undecided === 0 ? say2(
+    const counts2 = unsplit ? say2("card.counts.sample_unsplit") : oc.of === 0 ? say2(
+      obj6.shopPreauth === void 0 ? "card.counts.none" : "card.counts.none.v5"
+    ) : plural2(
+      obj6.shopPreauth === void 0 ? "card.counts" : "card.counts.v5",
+      oc.of,
+      {},
+      cnt("of", oc.of)
+    ) + (oc.didNotHold === 0 && oc.undecided === 0 ? say2(
       oc.of === 1 ? owner ? "card.counts.all.one" : "card.counts.all.one.theirs" : owner ? "card.counts.all" : "card.counts.all.theirs"
     ) : say2(owner ? "card.counts.didnt" : "card.counts.didnt.theirs", {
       k: cnt("didNotHold", oc.didNotHold)
@@ -49665,6 +49698,17 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         owner ? say2("card.reported.owner") : name === void 0 ? say2("card.reported.unnamed") : say2("card.reported", { name: nameV })
       ),
       disputesLine(),
+      // Under /5 (SH 14, Sherlock2 ops ed8b6bbf): the card's count of shop purchases beside the outcomes, shown at 0 too.
+      // Hidden whenever the page sets sample deals apart: the figure is the whole card's, and says nothing of how many
+      // of the samples were shop purchases, so it would sit beside a headline count of other deals.
+      obj6.shopPreauth === void 0 || sampleN > 0 ? null : el17(
+        "p",
+        { class: "cvh-hero-note", "data-history": "shop-preauth" },
+        say2(owner ? "card.shop_preauth.v5.own" : "card.shop_preauth.v5", {
+          n: shopV("shopCount", obj6.shopPreauth.count),
+          of: shopV("shopOf", obj6.shopPreauth.of)
+        })
+      ),
       obj6.waiting > 0 ? el17(
         "p",
         { class: "cvh-hero-note" },
@@ -50088,7 +50132,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           d.counted ? null : el17(
             "p",
             { class: "cvh-row-detail", "data-history": "not-counted" },
-            say2("card.row.not_counted")
+            say2(
+              obj6.shopPreauth === void 0 ? "card.row.not_counted" : "card.row.not_counted.v5"
+            )
           ),
           el17(
             "div",
@@ -50660,6 +50706,13 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         undecided: num2(oc["undecided"])
       },
       waiting: num2(nc["no_witness_time"]),
+      // The card's check (SH 14) already held `shop_preauth` a tally of the counted deals under /5.
+      ...card2["derivation"] === "standard_history/5" && isObj10(card2["shop_preauth"]) ? {
+        shopPreauth: {
+          of: num2(card2["shop_preauth"]["of"]),
+          count: num2(card2["shop_preauth"]["count"])
+        }
+      } : {},
       asOf: typeof asOf === "string" ? parseInstant(asOf) : void 0,
       deals,
       // A module card is drawn only after the card's own check accepted it, and that check refuses a `disputes` that
