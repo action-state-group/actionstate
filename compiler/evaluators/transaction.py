@@ -14,6 +14,9 @@ read (the field names are the replay fixture's, evidencebook-deal#136):
     deal_id          the transaction's id
     offered_price    the asking price the goods were offered at (minor units)
     accepted_price   the price the buyer accepted and the seller committed to
+    offered_currency, accepted_currency
+                     the currency each of the two prices is stated in, when the record
+                     states one
     paid_at          when the payment was received (RFC 3339 UTC)
     delivered_at     when the seller reports the goods were delivered (RFC 3339 UTC)
 
@@ -31,7 +34,12 @@ missed a delivery term.
                                number a seller edits lives inside the row); a
                                delivery reported before payment is not_met, never a
                                pass, so a row read alone cannot hide it
-    price_as_offered           accepted_price equals offered_price. An x-deal-v0 record
+    price_as_offered           accepted_price equals offered_price, in the same currency
+                               (codes compared without regard to case, never converted):
+                               two different currencies are not_met, a currency on one side
+                               only is not_evaluable, and with none on either side the
+                               amounts alone decide (Sherlock2's ruling on
+                               evidencebook-skills#977). An x-deal-v0 record
                                carries no amount actually paid, so there this says the
                                seller accepted the price offered, not that the buyer was
                                charged it; an x-deal-v1 sale's accepted_price is the amount
@@ -72,6 +80,11 @@ def _minor(value):
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
+def _currency(value):
+    """A currency code, upper-cased; None unless the value is a non-blank string."""
+    return value.strip().upper() if isinstance(value, str) and value.strip() else None
+
+
 def paid_before_delivered(deal, arg):
     paid, delivered = _time(deal.get("paid_at")), _time(deal.get("delivered_at"))
     if paid is None or delivered is None:
@@ -91,7 +104,10 @@ def price_as_offered(deal, arg):
     offered, accepted = _minor(deal.get("offered_price")), _minor(deal.get("accepted_price"))
     if offered is None or accepted is None:
         return "not_evaluable"
-    return "met" if offered == accepted else "not_met"
+    offered_in, accepted_in = _currency(deal.get("offered_currency")), _currency(deal.get("accepted_currency"))
+    if (offered_in is None) != (accepted_in is None):
+        return "not_evaluable"
+    return "met" if offered == accepted and offered_in == accepted_in else "not_met"
 
 
 # name -> (fold, takes a whole-number argument)

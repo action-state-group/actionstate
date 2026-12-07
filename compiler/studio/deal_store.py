@@ -15,6 +15,12 @@ with `at` (or `x-deal-v0.at`), `type` and `body`. Per deal:
                     unchecked_action's attempted commit amount_minor (the price
                     the seller tried to charge, so a changed price is a miss
                     and not "not evaluable")
+    offered_currency, accepted_currency
+                    the currency stated by the record each of those amounts comes from.
+                    A detail_change is a delta over the commit and replaces only what
+                    body.changed names: a changed price keeps the currency in force (the
+                    commit's, or an earlier change's), a changed currency
+                    (body.terms.currency) replaces it
     paid_at         `at` of the evidence record with source x402_settle_response (x402)
                     or lightning_wallet (Lightning, `--pay lexe`): the two sources
                     `deal note --kind payment_received` seals
@@ -80,14 +86,27 @@ def _amount(body):
     return v if isinstance(v, int) and not isinstance(v, bool) else None
 
 
+def _currency(v):
+    """The currency a record states, as written (the fold compares codes); None when it states none."""
+    return v if isinstance(v, str) and v.strip() else None
+
+
+def _priced(prefix, body):
+    """{<prefix>_price, <prefix>_currency} as one record states them; the currency only when it states one."""
+    out = {f"{prefix}_price": _amount(body)}
+    if _currency(body.get("currency")):
+        out[f"{prefix}_currency"] = body["currency"]
+    return out
+
+
 def sale_from_records(deal_id, records):
     """One normalized sale from a deal's exported records."""
     if not isinstance(records, list):
         raise StoreError(f"deal {deal_id}: the export is not a JSON array of records")
     sale = {"deal_id": deal_id}
     modes = []  # each record's provenance_mode.mode, None when it states none
-    attempted = None
-    changed_price = None
+    attempted = {}
+    changed = {}  # what detail_change records after the commit replaced
     for rec in records:
         if not isinstance(rec, dict):
             modes.append(None)  # a record we cannot read states no mode, so the sale is not all-backfilled
@@ -102,20 +121,25 @@ def sale_from_records(deal_id, records):
         if x.get("record_type") == "detail_change":
             # The seller moved a term after the commit: the price actually charged.
             terms = body.get("terms") if isinstance(body.get("terms"), dict) else {}
-            changed = body.get("changed")
-            if "commit_seen" in sale and isinstance(changed, list) and "price" in changed and _minor(terms.get("price_minor")) is not None:
-                changed_price = terms["price_minor"]
+            names = body.get("changed") if isinstance(body.get("changed"), list) else []
+            if "commit_seen" in sale:
+                if "price" in names and _minor(terms.get("price_minor")) is not None:
+                    changed["accepted_price"] = terms["price_minor"]
+                if "currency" in names and _currency(terms.get("currency")):
+                    changed["accepted_currency"] = terms["currency"]
         elif kind == "action-record/v0":
             if body.get("action") == "offer" and _amount(body) is not None:
-                sale["offered_price"] = _amount(body)
+                sale.pop("offered_currency", None)
+                sale.update(_priced("offered", body))
             elif body.get("action") == "commit" and _amount(body) is not None:
-                sale["accepted_price"] = _amount(body)
+                sale.pop("accepted_currency", None)
+                sale.update(_priced("accepted", body))
                 sale["commit_seen"] = True
-                changed_price = None  # a later commit supersedes an earlier change
+                changed = {}  # a later commit supersedes an earlier change
         elif kind == "action-outcome/v0" and body.get("status") == "unchecked_action":
             att = body.get("attempted")
             if isinstance(att, dict) and att.get("action") == "commit" and _amount(att) is not None:
-                attempted = _amount(att)
+                attempted = _priced("accepted", att)
         elif kind == "evidence":
             if body.get("source") in PAYMENT_SOURCES and _at(rec):
                 sale["paid_at"] = _at(rec)
@@ -126,10 +150,9 @@ def sale_from_records(deal_id, records):
     elif modes and all(m == "contemporaneous" for m in modes):
         sale["contemporaneous"] = True
     sale.pop("commit_seen", None)
-    if changed_price is not None:
-        sale["accepted_price"] = changed_price
-    elif "accepted_price" not in sale and attempted is not None:
-        sale["accepted_price"] = attempted
+    if "accepted_price" not in sale:
+        sale.update(attempted)
+    sale.update(changed)
     return sale
 
 

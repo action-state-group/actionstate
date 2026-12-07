@@ -353,21 +353,40 @@ class Folds(unittest.TestCase):
         self.assertEqual(fold({"offered_price": 500, "accepted_price": 500, "paid_price": 900}, None), "met")
         self.assertEqual(fold({"offered_price": 500, "paid_price": 500}, None), "not_evaluable")
 
+    def test_the_price_fold_reads_another_currency_as_not_met(self):
+        # evidencebook-skills#977: an equal amount in another currency is not the price offered
+        fold, _ = transaction.CHECKS["price_as_offered"]
+        sale = lambda offered, accepted, **m: dict({"offered_price": offered, "accepted_price": accepted}, **m)  # noqa: E731
+        usd = {"offered_currency": "USD"}
+        self.assertEqual(fold(sale(500, 500, accepted_currency="EUR", **usd), None), "not_met")
+        self.assertEqual(fold(sale(500, 450, accepted_currency="EUR", **usd), None), "not_met")
+        self.assertEqual(fold(sale(500, 500, accepted_currency="usd", **usd), None), "met")
+        self.assertEqual(fold(sale(500, 450, accepted_currency="usd", **usd), None), "not_met")
+        # one side only states a currency, whatever the amounts; a value that is no code states none
+        for stated in ({"offered_currency": "USD"}, {"accepted_currency": "USD"}, dict(usd, accepted_currency=True),
+                       dict(usd, accepted_currency=" ")):
+            for accepted in (500, 450):
+                self.assertEqual(fold(sale(500, accepted, **stated), None), "not_evaluable", (stated, accepted))
+        # neither side states one: the amounts, as before
+        self.assertEqual((fold(sale(500, 500), None), fold(sale(500, 450), None)), ("met", "not_met"))
+
     def test_paid_before_delivered_fails_when_delivery_comes_first(self):
         fold, _ = transaction.CHECKS["paid_before_delivered"]
         self.assertEqual(fold({"paid_at": "2026-11-01T10:00:00Z", "delivered_at": "2026-11-01T09:00:00Z"}, None), "not_met")
 
 
-def seller_export(n, offer, commit, paid="2026-11-04T10:00:01Z", delivered="2026-11-04T10:00:02Z"):
+def seller_export(n, offer, commit, paid="2026-11-04T10:00:01Z", delivered="2026-11-04T10:00:02Z",
+                  offer_currency=None, commit_currency=None):
     """A seller's `deal export` records for one trade, in evidencebook-deal's shapes
     (testdata/studio/README.md); commit=None is trade 7, the unchecked price change."""
     rec = lambda t, b, at="2026-11-04T10:00:00Z": {"type": t, "at": at, "body": b}
-    out = [rec("baseline", {}), rec("action-record/v0", {"action": "offer", "amount_minor": offer})]
+    money = lambda amount, cur: dict({"amount_minor": amount}, **({"currency": cur} if cur else {}))  # noqa: E731
+    out = [rec("baseline", {}), rec("action-record/v0", {"action": "offer", **money(offer, offer_currency)})]
     if commit is None:
         out.append(rec("action-outcome/v0", {"status": "unchecked_action", "outcome": "mismatch",
-                                             "attempted": {"action": "commit", "amount_minor": 175}}))
+                                             "attempted": {"action": "commit", **money(175, commit_currency)}}))
     else:
-        out.append(rec("action-record/v0", {"action": "commit", "amount_minor": commit}))
+        out.append(rec("action-record/v0", {"action": "commit", **money(commit, commit_currency)}))
     out += [{"body": {"source": "x402_settle_response"}, "x-deal-v0": {"record_type": "evidence", "at": paid}},
             {"body": {"source": "seller_handoff"}, "x-deal-v0": {"record_type": "evidence", "at": delivered}},
             rec("close", {})]
@@ -390,6 +409,61 @@ class DealStore(unittest.TestCase):
             result = json.loads(pathlib.Path(res["result"]).read_bytes())
             misses = {c["id"] for c in result["claims"] if c["verdict"] == "not_met"}
             self.assertEqual(misses, {"deal-07::price_as_offered"})
+
+    def test_an_exported_deal_committed_in_another_currency_is_a_price_miss(self):
+        # evidencebook-skills#977, through `terms run --exports`
+        with tempfile.TemporaryDirectory() as t:
+            tmp = pathlib.Path(t)
+            ex = tmp / "exports"
+            ex.mkdir()
+            for did, offer_in, commit_in in (("same", "USD", "usd"), ("other", "USD", "EUR"), ("no-offer", None, "USD"),
+                                             ("no-commit", "USD", None), ("neither", None, None)):
+                records = seller_export(1, 150, 150, offer_currency=offer_in, commit_currency=commit_in)
+                (ex / f"{did}.json").write_text(json.dumps(records))
+            code, res = call("run", SOURCE, "--exports", ex, "--dry-run", "--workspace", tmp / "ws",
+                             "--generated-at", GENERATED)
+            self.assertEqual(code, 0, res)
+            result = json.loads(pathlib.Path(res["result"]).read_bytes())
+            got = {c["id"].split("::")[0]: c["verdict"] for c in result["claims"] if c["id"].endswith("::price_as_offered")}
+            self.assertEqual(got, {"same": "met", "other": "not_met", "no-offer": "not_evaluable",
+                                   "no-commit": "not_evaluable", "neither": "met"})
+
+    def test_the_accepted_currency_comes_from_the_record_the_amount_comes_from(self):
+        import deal_store
+
+        def read(records):
+            sale = deal_store.sale_from_records("d", records)
+            return tuple(sale.get(k) for k in ("offered_price", "offered_currency", "accepted_price", "accepted_currency"))
+
+        def usd_deal(*after_commit):
+            records = seller_export(1, 150, 150, offer_currency="USD", commit_currency="USD")
+            records[-1:-1] = after_commit
+            return records
+
+        def change(changed, **terms):
+            return {"body": {"changed": changed, "terms": terms}, "x-deal-v0": {"record_type": "detail_change"}}
+
+        def commit(amount, **members):
+            return {"type": "action-record/v0", "body": dict({"action": "commit", "amount_minor": amount}, **members)}
+
+        self.assertEqual(read(usd_deal()), (150, "USD", 150, "USD"))
+        # a change is a delta over the commit: it replaces only what body.changed names
+        self.assertEqual(read(usd_deal(change(["price"], price_minor=175))), (150, "USD", 175, "USD"))
+        self.assertEqual(read(usd_deal(change(["currency"], currency="EUR"))), (150, "USD", 150, "EUR"))
+        self.assertEqual(read(usd_deal(change(["price"], price_minor=175, currency="EUR"))), (150, "USD", 175, "USD"))
+        self.assertEqual(read(usd_deal(change(["price", "currency"], price_minor=150, currency="EUR"))), (150, "USD", 150, "EUR"))
+        self.assertEqual(read(usd_deal(change(["currency"], currency="EUR"), change(["price"], price_minor=175))),
+                         (150, "USD", 175, "EUR"))
+        # a later commit supersedes every earlier change, its currency (or lack of one) too
+        self.assertEqual(read(usd_deal(change(["currency"], currency="EUR"), commit(200, currency="USD"))), (150, "USD", 200, "USD"))
+        self.assertEqual(read(usd_deal(commit(200))), (150, "USD", 200, None))
+        # a later offer's amount and currency replace the earlier offer's
+        self.assertEqual(read(usd_deal({"type": "action-record/v0", "body": {"action": "offer", "amount_minor": 160}})),
+                         (160, None, 150, "USD"))
+        # no commit record: the attempted commit's own amount and currency
+        attempt = seller_export(7, 150, None, offer_currency="USD", commit_currency="EUR")
+        self.assertEqual(read(attempt), (150, "USD", 175, "EUR"))
+        self.assertEqual(transaction.price_as_offered(deal_store.sale_from_records("d", attempt), None), "not_met")
 
     def test_a_lightning_sale_reads_paid_at_from_the_lightning_wallet_evidence(self):
         import deal_store
@@ -453,12 +527,16 @@ def redigest(doc):
     return doc
 
 
-def check_input(deal_id, offer, commit):
+def check_input(deal_id, offer, commit, offer_currency=None, commit_currency=None):
     body = lambda b: {"agent_input": {"body": b}}
-    return {"schema": "external-check-input/v0", "party_role": "seller",
-            "record": dict(body({"action": "commit", "amount_minor": commit}), deal_id=deal_id, action_id=f"{deal_id}/7"),
-            "history": [dict(body({"action": "offer", "amount_minor": 999}), action_id="deal-other/5"),
-                        dict(body({"action": "offer", "amount_minor": offer}), action_id=f"{deal_id}/5")]}
+    doc = {"schema": "external-check-input/v0", "party_role": "seller",
+           "record": dict(body({"action": "commit", "amount_minor": commit}), deal_id=deal_id, action_id=f"{deal_id}/7"),
+           "history": [dict(body({"action": "offer", "amount_minor": 999, "currency": "CHF"}), action_id="deal-other/5"),
+                       dict(body({"action": "offer", "amount_minor": offer}), action_id=f"{deal_id}/5")]}
+    for record, currency in ((doc["record"], commit_currency), (doc["history"][1], offer_currency)):
+        if currency is not None:
+            record["agent_input"]["body"]["currency"] = currency
+    return doc
 
 
 class RulesChecker(unittest.TestCase):
@@ -572,8 +650,86 @@ class RulesChecker(unittest.TestCase):
         sats = v1_input()
         sats["offer"]["record"]["body"]["terms"]["currency"] = "BTC"
         res = self.price_finding(redigest(sats))
-        self.assertEqual(res["reason"], f"{STATEMENT} did not hold (the commit price is not the price offered)")
+        self.assertEqual(res["reason"], f"{STATEMENT} did not hold (the commit is in USD, the offer in BTC)")
         self.assertEqual((res["verdict"], "value" in res, "limit" in res), ("fail", False, False))
+
+    def assert_currency(self, doc, verdict, detail=None):
+        res = self.price_finding(doc)
+        self.assertEqual(res["verdict"], verdict, res)
+        if verdict == "pass":
+            self.assertNotIn("reason", res)
+            return
+        said = "did not hold" if verdict == "fail" else "could not be checked:"
+        self.assertEqual(res["reason"], f"{STATEMENT} {said} {detail}")
+        self.assertEqual(("value" in res, "limit" in res), (False, False))
+
+    def test_another_currency_than_the_offers_fails_and_asks(self):
+        # evidencebook-skills#977, over the offer in the history: equal amounts, and unequal ones
+        for commit in (50, 60):
+            doc = check_input("deal-a", 50, commit, "usd", "EUR")
+            self.assert_currency(doc, "fail", "(the commit is in EUR, the offer in USD)")
+        res = self.run_checker(check_input("deal-a", 50, 50, "USD", "EUR"))
+        self.assertEqual(res["verdict"], "deny")
+        self.assertEqual({f["id"]: f.get("disposition") for f in res["findings"]}["price_as_offered"], "ask")
+        self.assert_currency(check_input("deal-a", 50, 50, "USD", "usd"), "pass")
+        self.assert_currency(check_input("deal-a", 50, 50), "pass")
+
+    def test_the_latest_offer_in_the_history_is_the_one_compared(self):
+        # capsulectl hands the history newest first; step 10 is later than step 9
+        def offered(step, amount, currency):
+            return {"action_id": f"deal-a/{step}",
+                    "agent_input": {"body": {"action": "offer", "amount_minor": amount, "currency": currency}}}
+
+        newest_first = [offered(10, 50, "EUR"), offered(9, 50, "USD")]
+        for history in (newest_first, newest_first[::-1]):
+            doc = check_input("deal-a", 50, 50, commit_currency="USD")
+            doc["history"] = history
+            self.assert_currency(doc, "fail", "(the commit is in USD, the offer in EUR)")
+        doc["history"] = [offered(10, 60, "USD"), offered(9, 50, "USD")]
+        self.assertEqual((self.price_finding(doc)["verdict"], self.price_finding(doc)["limit"]), ("fail", 60))
+
+    def test_a_long_statement_or_code_leaves_the_detail_inside_the_cards_200_characters(self):
+        compiled = json.loads(pathlib.Path(self.pin["command"][1]).read_text())
+        for row in compiled["rows"]:
+            row["statement"] = "x" * 950
+        long = self.tmp_path / "long.json"
+        long.write_text(json.dumps(compiled))
+        self.pin["command"][1] = str(long)
+        for doc, detail in ((check_input("deal-a", 50, 50, "USD", "E" * 900), "the offer in USD)"),
+                            (check_input("deal-a", 50, 50, "ABCDEFGHIJKLX", "ABCDEFGHIJKLY"), "in another currency than the offer)"),
+                            (check_input("deal-a", 50, 50, "USD", None), "the commit states no currency"),
+                            (check_input("deal-a", 2 ** 53 - 2, 2 ** 53 - 1, "USD", "USD"), "the offer $90071992547409.90)"),
+                            (dict(v1_input(), offer={"digest": "0" * 64, "record": {}}), "does not match its digest")):
+            reason = self.price_finding(doc)["reason"]
+            self.assertLessEqual(len(reason), 200, reason)
+            self.assertTrue(reason.endswith(detail), reason)
+
+    def test_a_currency_on_one_side_only_is_not_evaluable_and_names_the_side(self):
+        for commit in (50, 60):
+            self.assert_currency(check_input("deal-a", 50, commit, None, "USD"), "not_evaluable", "the offer states no currency")
+            self.assert_currency(check_input("deal-a", 50, commit, "USD", None), "not_evaluable", "the commit states no currency")
+        for no_code in (True, " ", 840):
+            self.assert_currency(check_input("deal-a", 50, 50, "USD", no_code), "not_evaluable", "the commit states no currency")
+
+    def test_a_v1_commit_in_another_currency_than_the_carried_offers(self):
+        def v1(offer_currency, commit_currency):
+            doc = v1_input(50)
+            body = doc["record"]["agent_input"]["body"]
+            del body["terms"]
+            body.pop("currency")
+            if commit_currency:
+                body["currency"] = commit_currency
+            terms = doc["offer"]["record"]["body"]["terms"]
+            del terms["currency"]
+            if offer_currency:
+                terms["currency"] = offer_currency
+            return redigest(doc)
+
+        self.assert_currency(v1("USD", "EUR"), "fail", "(the commit is in EUR, the offer in USD)")
+        self.assert_currency(v1("usd", "USD"), "pass")
+        self.assert_currency(v1(None, "USD"), "not_evaluable", "the offer states no currency")
+        self.assert_currency(v1("USD", None), "not_evaluable", "the commit states no currency")
+        self.assert_currency(v1(None, None), "pass")
 
     def test_the_largest_amounts_a_cent_apart_are_not_said_as_one(self):
         doc = v1_input(2 ** 53 - 1)
@@ -605,14 +761,12 @@ class RulesChecker(unittest.TestCase):
 
     def test_the_cards_words_name_the_row_by_the_packs_statement(self):
         # a changed price: the row's statement and both amounts, in the card's units
-        usd = check_input("deal-a", 50, 60)
-        usd["record"]["agent_input"]["body"]["currency"] = "USD"
+        usd = check_input("deal-a", 50, 60, "USD", "USD")
         bad = self.price_finding(usd)
         self.assertEqual(bad["reason"], 'your rule "The accepted price matched the price offered" did not hold (the commit was $0.60, the offer $0.50)')
         # a unit the card cannot format (sats), or none stated, leaves the amounts out, never printed wrong
         self.assertNotIn("$", self.price_finding(check_input("deal-a", 50, 60))["reason"])
-        sats = check_input("deal-a", 50, 60)
-        sats["record"]["agent_input"]["body"]["currency"] = "SAT"
+        sats = check_input("deal-a", 50, 60, "SAT", "SAT")
         self.assertEqual(self.price_finding(sats)["reason"],
                          'your rule "The accepted price matched the price offered" did not hold (the commit price is not the price offered)')
         # the offer stage: no commit yet, the row is said as pending, not as unchecked
@@ -977,6 +1131,12 @@ class V1StoreRead(unittest.TestCase):
             for key in absent:
                 self.assertNotIn(key, sale, name)
             self.assertEqual(sale["offered_price"], 150, name)
+
+    def test_a_settlement_in_another_asset_stays_not_evaluable(self):
+        import deal_store
+        sale = deal_store.sale_from_bundle("d", v1_bundle(code="EUR", received="150"))
+        self.assertEqual(transaction.price_as_offered(sale, None), "not_evaluable")
+        self.assertNotIn("offered_currency", sale)  # a v1 sale's two amounts are already of one asset
 
     def test_a_superseded_leg_and_a_refund_leg_are_not_the_payment(self):
         import deal_store
