@@ -641,8 +641,9 @@ npm install
 npm test   # the kit layout suite also needs Chromium (CHROME_PATH)
 ```
 
-`scripts/ci-local.sh` runs these plus the `ts/` package's `npm run check` and
-the `go/` module's tests, as CI does.
+Before a push, `scripts/ci-local.sh` runs these, the `go/` module's tests, the
+`ts/` format and type checks, and the `ts/` tests the change touches; CI runs the
+whole suite on every pull request.
 
 ## Packages and releases
 

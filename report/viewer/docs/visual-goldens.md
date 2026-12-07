@@ -77,7 +77,7 @@ ci/visual/run.sh -t "receipt-deal"   # arguments go to vitest
 dependencies are installed into a container volume, so the host's
 `node_modules` never enter. The suite refuses to run outside the image
 (`CV_VISUAL_ENV` must name its digest), and refuses another architecture than
-arm64: it fails, never skips. `scripts/ci-local.sh` runs it; CI runs it in the
+arm64: it fails, never skips. CI runs it in the
 `visual` job of ci.yml (on `ubuntu-24.04-arm`), ts-full.yml and publish-ts.yml.
 
 ### On a Mac

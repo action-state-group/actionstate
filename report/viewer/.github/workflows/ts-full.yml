@@ -1,7 +1,7 @@
 # The whole `npm run check` of the npm package @action-state-group/capsule-viewer
 # (ts/) on Node 22 and 24, nightly. Every pull request and push to main runs the
 # same check in ci.yml's ts job; this catches what changes without a commit,
-# such as the hosted runner's Chrome. scripts/ci-local.sh runs it before a push.
+# such as the hosted runner's Chrome.
 name: TypeScript full check
 
 on:

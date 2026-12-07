@@ -22,6 +22,11 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: ruff check src tests
       - run: pytest -q
+      # The tests of two scripts scripts/ci-local.sh runs before a push.
+      - name: Local check script tests
+        run: |
+          scripts/tests/downstream-wording-check-test.sh
+          scripts/tests/ts-touched-test.sh
       # The presentation contract's schema, examples and checkers, moved from
       # agent-action-capsule (AAC#379), and the moved spec text compared with
       # AAC at the revision the script pins.

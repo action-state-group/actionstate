@@ -6,14 +6,16 @@ Before adding a new component, page, pack, format or pin, name the existing one 
 
 ## Before you push
 
-Before every push: `scripts/ci-local.sh` (its target is under 10 min on an
-Apple-silicon Mac; measured times are on #466). It needs Google Chrome or
-Chromium, network access to github.com for the pinned agent-action-capsule
-revisions, and npm's registry for Node 22 and 24. It runs every job pull
-requests run, the whole `ts/` check on Node 22 and 24 included, and nothing
-main or the nightly run checks is left out, so `scripts/ci-local.sh --full` is
-the same command. The nightly `.github/workflows/ts-full.yml` runs the `ts/`
-check again against the hosted runner's current Chrome.
+Before every push: `scripts/ci-local.sh`, the light check. It runs the lint,
+format, type and vet checks, the whole python, root js and go suites, the
+downstream wording check, and the `ts/` tests the diff against origin/main
+touches (`scripts/ts-touched.sh`). It needs Google Chrome or Chromium, network
+access to github.com for the pinned agent-action-capsule revisions, and npm's
+registry for Node 24. The full suite is `.github/workflows/ci.yml` on the pull
+request (`python`, `js`, `ts` on Node 22 and 24, `visual`, `go`,
+`pageruntime`), and it is the merge gate. The nightly
+`.github/workflows/ts-full.yml` runs the `ts/` check again against the hosted
+runner's current Chrome.
 
 ## Changing shipped wording
 
