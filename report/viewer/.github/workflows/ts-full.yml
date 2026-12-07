@@ -20,6 +20,9 @@ concurrency:
 jobs:
   ts:
     runs-on: ubuntu-latest
+    # A stalled run fails here, not at the runner's 360-minute default. Green
+    # runs took at most 29 minutes (#1069).
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       max-parallel: 4

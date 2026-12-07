@@ -25,6 +25,10 @@ const HANG_CEILING_MS = 20 * 60_000;
 // Everywhere else the default run leaves them out.
 const VISUAL = process.env["CV_VISUAL_INSIDE"] === "1";
 
+// In GitHub Actions, name each file as it is queued and ends, beside vitest's own
+// two reporters there (test/setup/progress-reporter.ts, capsule-viewer#1069).
+const CI_PROGRESS = process.env["GITHUB_ACTIONS"] === "true";
+
 export default defineConfig({
   test: {
     include: VISUAL ? ["test/visual/**/*.visual.ts"] : ["test/**/*.test.ts"],
@@ -36,5 +40,15 @@ export default defineConfig({
     testTimeout: HANG_CEILING_MS,
     hookTimeout: HANG_CEILING_MS,
     execArgv: ["--max-old-space-size=8192"],
+    ...(CI_PROGRESS
+      ? {
+          reporters: [
+            "default",
+            "github-actions",
+            "./test/setup/progress-reporter.ts",
+          ],
+          logHeapUsage: true,
+        }
+      : {}),
   },
 });

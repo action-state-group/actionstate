@@ -93,6 +93,9 @@ jobs:
   # and each runs its half of the tests. Keep them in step with ts/package.json.
   ts:
     runs-on: ubuntu-latest
+    # A stalled run fails here, not at the runner's 360-minute default. Green
+    # shards on main took at most 19.4 minutes after #971/#973 (#1069).
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
