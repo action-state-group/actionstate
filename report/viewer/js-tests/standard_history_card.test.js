@@ -348,12 +348,10 @@ describe("negative: deal entries never travel as the card to send", () => {
     for (const p of everyPage(l)) {
       const own = "deals" in p.c.block;
       const text = pageText(p.host);
-      const card = p.host.L0.querySelector(".cv-sh__lead--own");
       // A refused own copy keeps the banner and draws no lead; a shared copy says neither.
       expect(text.includes(banner), `${p.c.name} ${p.depth}`).toBe(own);
-      expect(text.includes(lead), `${p.c.name} ${p.depth}`).toBe(card !== null);
-      if (card) expect(own).toBe(true);
-      else if (own) refused++;
+      expect(text.includes(lead), `${p.c.name} ${p.depth}`).toBe(own && p.model.state === "card");
+      if (own && p.model.state !== "card") refused++;
     }
     expect(refused).toBeGreaterThan(0);
   });
