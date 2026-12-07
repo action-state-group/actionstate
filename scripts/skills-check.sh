@@ -44,6 +44,9 @@
 # shebang only when its interpreter path is short, and the live-engine test
 # reads that shebang.
 #
+# At its end a run removes the cache's src/ checkouts and bin/ binaries that no run has used for 3 days
+# (cache_days, prune_cache below; evidencebook-skills#988). venv/, modfile/ and viewer-main/ stay.
+#
 # Needs: git, gh (signed in: the checkouts are action-state-group's), Go, uv (it provides Python 3.12), python3 and Google
 # Chrome (the report pages' check), openssl, Docker with its daemon running when hosted-image runs (a change under
 # demo/ard; without it the job fails), and network: ard-demo's end-to-end
@@ -111,7 +114,11 @@ if ((plan)); then
   exit 0
 fi
 deps=${CHECK_DEPS:-${XDG_CACHE_HOME:-$HOME/.cache}/evidencebook-skills-check}
-mkdir -p "$deps"
+# Without a trailing / or /., so that a symlinked root is seen as the symlink it is (prune_cache).
+while [[ "$deps" == */ || "$deps" == */. ]]; do deps=${deps%/*}; done
+[[ -z "$deps" ]] || mkdir -p "$deps"
+# By what it names, not by its spelling (/.. is / too): the prune would take /bin for its own.
+[[ -n "$deps" && ! "$deps" -ef / ]] || { echo "check.sh: the cache cannot be / (CHECK_DEPS)" >&2; exit 2; }
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/tmp" "$tmp/jobtmp"
@@ -146,9 +153,91 @@ deps_unlock() {
   fi
 }
 
+# The cache's pruning (evidencebook-skills#988). Each run holds an flock on a lease file of its own under runs/ for as
+# long as it, or any process it started, lives, and writes there each src/ and bin/ entry it takes, before it looks
+# whether the entry is there (use_entry). An entry's mtime is its last use. prune_cache removes nothing a live lease
+# names. The lock .use (shared to record an entry, exclusive to prune) keeps a prune from running between a run's
+# record and its look; deps_lock keeps it from running while an entry is filled. A lease file is never removed by its
+# own run, whose processes may outlive it: a later prune removes it, once unlocked and cache_days old.
+cache_days=3
+mkdir -p "$deps/runs"
+lease=$(mktemp "$deps/runs/run.XXXXXXXX")
+exec {lease_fd}<"$lease"
+python3 -c 'import fcntl, sys; fcntl.flock(int(sys.argv[1]), fcntl.LOCK_EX)' "$lease_fd"
+
+# use_entry ENTRY: record that this run takes ENTRY (src/NAME or bin/NAME), and set its last use to now.
+use_entry() {
+  python3 - "$deps" "$1" "$lease" <<'PY'
+import fcntl, os, sys
+deps, entry, lease = sys.argv[1:]
+with open(os.path.join(deps, ".use"), "a") as lock:
+    fcntl.flock(lock, fcntl.LOCK_SH)
+    with open(lease, "a") as f:
+        f.write(entry + "\n")
+    path = os.path.join(deps, entry)
+    if not any(map(os.path.islink, (deps, os.path.dirname(path), path))):
+        try:
+            os.utime(path)
+        except FileNotFoundError:
+            pass  # filled next, with a new mtime
+PY
+}
+
+# prune_cache: remove each src/ directory and bin/ file unused for cache_days that no live run has taken, naming it.
+# A symlink is never followed or removed, nor anything under a symlinked cache root, runs/, src/ or bin/. A lease that
+# cannot be read stops the whole prune; an entry that cannot be removed is named and the rest go on. Never fails the
+# check: the subshell takes a failure to lock too, and its end releases the lock.
+prune_cache() {
+  local p
+  for p in "$deps" "$deps/runs" "$deps/.lock" "$deps/.use"; do [[ ! -L "$p" ]] || return 0; done
+  (deps_lock && python3 - "$deps" "$cache_days" <<'PY'
+import fcntl, os, shutil, stat, sys, time
+deps, days = sys.argv[1], int(sys.argv[2])
+cutoff = time.time() - days * 86400
+with open(os.path.join(deps, ".use"), "a") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    used = set()
+    runs = os.path.join(deps, "runs")
+    for name in os.listdir(runs):
+        path = os.path.join(runs, name)
+        if not stat.S_ISREG(os.lstat(path).st_mode):
+            raise OSError(f"{path} is no lease file")
+        with open(path) as f:
+            try:
+                fcntl.flock(f, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            except BlockingIOError:  # its run is live
+                used.update(f.read().splitlines())
+                continue
+            if os.fstat(f.fileno()).st_mtime < cutoff:
+                os.unlink(path)
+    for sub, is_kind in (("src", stat.S_ISDIR), ("bin", stat.S_ISREG)):
+        base = os.path.join(deps, sub)
+        if os.path.islink(base) or not os.path.isdir(base):
+            continue
+        for name in sorted(os.listdir(base)):
+            path = os.path.join(base, name)
+            try:
+                st = os.lstat(path)
+                if not is_kind(st.st_mode) or f"{sub}/{name}" in used or st.st_mtime >= cutoff:
+                    continue
+                if sub == "src":
+                    # First, so that a checkout half removed is fetched again, never reused.
+                    if os.path.lexists(os.path.join(path, ".pinned")):
+                        os.unlink(os.path.join(path, ".pinned"))
+                    shutil.rmtree(path)
+                else:
+                    os.unlink(path)
+                print(f"check.sh: pruned {path} (unused for {days} days)", flush=True)
+            except OSError as e:
+                print(f"check.sh: could not prune {path}: {e}", file=sys.stderr)
+PY
+  ) || echo "check.sh: the cache was not pruned" >&2
+}
+
 # checkout REPO REF: a checkout of action-state-group/REPO at REF under .deps; prints its path.
 checkout() {
   local dir="$deps/src/$1@${2//\//_}"
+  use_entry "src/${dir##*/}"
   if [[ "$(cat "$dir/.pinned" 2>/dev/null)" != "$2" ]]; then
     deps_lock
     if [[ "$(cat "$dir/.pinned" 2>/dev/null)" != "$2" ]]; then
@@ -199,6 +288,7 @@ engine() {
 # prints the binary's path.
 gobuild() {
   local out="$deps/bin/$2@${3//\//_}"
+  use_entry "bin/${out##*/}"
   if [[ ! -x "$out" ]]; then
     deps_lock
     if [[ ! -x "$out" ]]; then
@@ -672,6 +762,7 @@ while ((${#pid_of[@]})); do
     printf '=== %s: %s\n' "$job" "${result[$job]}"
   done
 done
+prune_cache
 printf '\n'
 for job in "${jobs[@]}"; do printf '%-20s %s\n' "$job" "${result[$job]}"; done
 left=$(leaks "$tmp/tmp")
