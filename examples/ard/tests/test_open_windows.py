@@ -398,7 +398,7 @@ def test_the_hosted_line_states_the_per_buyer_limit_and_a_real_rail_is_refused(c
     monkeypatch.setattr(ow, "hosted_problem", lambda home: None)
     assert ow.main(["--rail", "fake", "--hosted"]) == 0
     said = capsys.readouterr().out
-    assert "Each seller takes 3 deals in 24 hours from one buyer. The guest run has no disputes." in said
+    assert "Each seller takes 3 deals in 24 hours from one buyer. You cannot dispute a deal in the guest run." in said
     assert "buys one deal" not in said
     env = {"CAPSULE_ENGINE": "x", "ARD_EVIDENCEBOOK": "y", "CAPSULECTL_DEAL": "z", "ARD_DNSAID_DOMAIN": "example.org"}
     spec = importlib.util.spec_from_file_location("ow_real", Path(__file__).resolve().parents[1] / "goose" / "open-windows.py")

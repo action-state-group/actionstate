@@ -722,7 +722,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.hosted:  # once nothing stops it: never "Opening" and then a refusal
         print("Opening Maya's window for the hosted sellers: she finds Alder Print Co. and Kestrel Print through DNS-AID "
               f"({os.environ.get('ARD_DNSAID_DOMAIN') or 'yzhang.io'}) and buys on the simulated rail (no money moves). Each seller takes "
-              f"{wording.HOSTED_DEALS_PER_KEY} deals in 24 hours from one buyer. The guest run has no disputes.")
+              f"{wording.HOSTED_DEALS_PER_KEY} deals in 24 hours from one buyer. {wording.HOSTED_CANNOT_DISPUTE}")
     roles = [args.only] if args.only else ["alder", "kestrel", "adjudicator", "maya"]  # Maya last: hers is the front window
     if args.show:
         for role in roles:

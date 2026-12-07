@@ -58,7 +58,7 @@ def test_after_a_hosted_deal_the_guest_is_told_where_it_stands():
     plain = buyer.after_delivery("alder", "200 of 200 badges")
     hosted = buyer.after_delivery("alder", "200 of 200 badges", hosted=True)
     assert hosted.startswith(plain) and hosted.endswith(screens.HOSTED_AFTER_DEAL)
-    assert f"{wording.CAN_STILL_BE_DISPUTED} for 7 days" in hosted and "may be replaced" in hosted and "no disputes" in hosted
+    assert f"{wording.CAN_STILL_BE_DISPUTED} for 7 days" in hosted and "may be replaced" in hosted and "Its record keeps that 7-day window, but you cannot dispute a deal in the guest run." in hosted
 
 
 def test_a_dispute_against_a_hosted_seller_is_refused_in_plain_words(tmp_path, monkeypatch):
@@ -635,7 +635,7 @@ def test_a_poll_cycle_is_three_http_requests_per_ask_and_a_hosted_seller_is_aske
 def test_a_hosted_delivery_message_offers_no_dispute_and_the_offer_line_names_no_adjudicator(monkeypatch):
     import buyer
     short = buyer.after_delivery("kestrel", "partial:badges_150_of_200", hosted=True)
-    assert "dispute the delivery" not in short and "The guest run has no disputes." in short
+    assert "dispute the delivery" not in short and "but you cannot dispute a deal in the guest run." in short
     assert "dispute the delivery" in buyer.after_delivery("kestrel", "partial:badges_150_of_200")  # on your Mac the offer stands
     said = []
     monkeypatch.setattr(link, "hosted", lambda me, seller: True)
@@ -711,3 +711,22 @@ def test_the_allowance_is_not_read_from_a_seller_on_this_computer(monkeypatch, t
     monkeypatch.setattr(link, "hosted", lambda me, seller: False)
     monkeypatch.setattr(link, "allowance", lambda me, seller: (_ for _ in ()).throw(AssertionError("asked")))
     assert buyer.hosted_problem(tmp_path, SimpleNamespace(name="maya"), "kestrel") is None
+
+
+def test_runbook_dns_guides_the_guest_by_what_run_4_says():
+    """#979: the hosted Kestrel's card can make it LIMIT, so the page names that line, what to pick instead and the pick
+    line for it, each as the code says it."""
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    import screens
+    from cast import SELLERS
+
+    text = " ".join((Path(__file__).resolve().parents[1] / "RUNBOOK-DNS.md").read_text().split())
+    limited = SimpleNamespace(verdict="LIMIT", cap_msat=10, price_msat=SELLERS["kestrel"]["price_msat"], reasons=["band-history"], own=SimpleNamespace(rulings=[]))
+    assert screens.decision_line(limited, SimpleNamespace(card={})) in text
+    alder = SELLERS["alder"]
+    # the whole of Run 5, so the Alder pick stays conditional on Alder's own GO and "neither" stays a stop
+    assert (f'Run 5. If Kestrel reads GO, do Run 5 as written. If Kestrel does not read GO and Alder does, type "Pick {alder["label"]}" '
+            f'instead. **Expect:** "Going with {alder["label"]} at {screens.msat(alder["price_msat"])}. The payment question comes next." '
+            "If neither reads GO, nothing can be bought: stop here") in text

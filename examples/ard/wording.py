@@ -123,12 +123,15 @@ def third_party_counts(o: dict) -> str:
     return f"{o['did_not_hold']} {DIDNT_GO_AS_AGREED}{still}"
 
 
+#: What the guest run cannot do, in ``open-windows.py --hosted``'s start line (the after-deal message says it after its
+#: 7-day window, in a sentence of its own: Sherlock2, buzz ff7a8207). A feature, not a count: a hosted card can count deals that didn't go as agreed with no dispute at all (evidencebook-skills#979).
+HOSTED_CANNOT_DISPUTE = "You cannot dispute a deal in the guest run."
 #: After a guest's deal with a hosted seller: where it stands, and what this demo cannot show. The deal is the subject
 #: (Sherlock2, buzz ec98a3d6).
 HOSTED_AFTER_DEAL_FIRST = f"Your deal is on this seller's card within about a minute and {CAN_STILL_BE_DISPUTED} for {DISPUTE_DAYS} days."
 HOSTED_AFTER_DEAL = (f"{HOSTED_AFTER_DEAL_FIRST} If nobody disputes it, it counts as final after that; this demo cannot show you "
                      "that, and the seller may be replaced before then. This seller's history is shared by every guest and grows "
-                     "with each deal. The guest run has no disputes.")
+                     "with each deal. " f"Its record keeps that {DISPUTE_DAYS}-day window, but you cannot dispute a deal in the guest run.")
 #: A hosted seller takes this many deals from one buyer key in 24 hours (hosted/hostlimits.py).
 HOSTED_DEALS_PER_KEY = 3
 #: ``--hosted`` with any other rail (``demo.py run`` and ``goose/open-windows.py``; Sherlock2, buzz 670b45c8).

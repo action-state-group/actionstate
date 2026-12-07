@@ -404,7 +404,7 @@ the end-to-end test has passed, and is owed after it; the twin's and her answers
    15 for Alder.) The twin: "on a demo domain" tells a first-time guest nothing, so what is made up is said instead, and the limit is stated once here.
 2. After a deal, on the guest's screen: "Your deal is on this seller's card within about a minute and can still be disputed for 7 days. If nobody disputes it,
    it counts as final after that; this demo cannot show you that, and the seller may be replaced before then. This seller's history is shared by every
-   guest and grows with each deal. The guest run has no disputes." The twin: a deal's own state names its reason ("still open to dispute"); "not
+   guest and grows with each deal. Its record keeps that 7-day window, but you cannot dispute a deal in the guest run." (the last sentence changed in evidencebook-skills#979) The twin: a deal's own state names its reason ("still open to dispute"); "not
    final yet" stays a count label; the card's count words, read by a guest, are "N not final yet"; nothing here may read as a promise or claim a check that was not run.
 3. At the limit: "This demo seller has reached its limit of 100 guest deals. A new demo seller, with a new key and fresh records, replaces it; try
    again once it is listed." (No promise about the old deals and no time.)
