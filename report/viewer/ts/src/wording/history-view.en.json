@@ -126,6 +126,7 @@
     "card.module.title": "History card",
     "card.module.signer": "Signed by key {key}",
     "card.module.signer.named": "Names key {key} as its signer",
+    "card.module.signer.listed": "Signed by key {key}, the key {name}'s listing named when this card was received",
     "card.tag.anyone": "Copy made for anyone who asks",
     "card.asof.owner": "Your copy as of",
     "card.asof.shared": "This copy as of",

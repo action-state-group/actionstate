@@ -198,14 +198,19 @@ export type HistoryCardInput = HistoryCardInputBase &
         /**
          * `recipient` draws a card someone was sent. The sealed card names no one: a name is the reader's own record's
          * (`holder.name`); without one the page says "History card" and the key that signed it (#707).
-         * `holder.listed_name` is the name the holder's own listing gives (#923): it heads the card only, said to be
-         * the listing's and not checked, and only where `holder.name` is absent and the card's signature check did not
-         * fail. The caller passes it only when the card's signer is the key the listing names.
+         * `holder.listed_name` is the name the holder's own listing gives (#923): it heads the card, said to be the
+         * listing's and not checked, only where `holder.name` is absent and the card's signature check did not fail. The
+         * caller passes it only when the card's signer is the key the listing names.
+         * `holder.listed_key` is that key in full (64 lowercase hex), as the caller read it from the listing when it
+         * received the card, never from the card; the viewer fetches and verifies no listing (#1090). Given both, where
+         * the signature check passed and the key equals the card's signing key, the key line also names the listing;
+         * otherwise (`listed_name` alone included) the key line is the unnamed card's.
          */
         readonly reader: "recipient";
         readonly holder?: {
           readonly name?: string;
           readonly listed_name?: string;
+          readonly listed_key?: string;
         };
       }
   );
@@ -1872,7 +1877,12 @@ function buildCardPage(
   // card's signing key instead; the holder's own page is always named.
   const ho =
     "holder" in o || reader === "owner"
-      ? r.object(o["holder"], "input.holder", ["name", "listed_name"], [])
+      ? r.object(
+          o["holder"],
+          "input.holder",
+          ["name", "listed_name", "listed_key"],
+          [],
+        )
       : undefined;
   const name =
     ho && "name" in ho
@@ -1890,6 +1900,22 @@ function buildCardPage(
       );
     else
       listedName = r.string(ho["listed_name"], "input.holder.listed_name", 200);
+  }
+  // #1090: the key that listing names, for the key line; the page compares it with the card's own signing key.
+  let listedKey: string | undefined;
+  if (ho && "listed_key" in ho) {
+    if (reader === "owner")
+      r.refuse(
+        "input.holder.listed_key",
+        "is only for a card someone was sent",
+      );
+    else if (!("listed_name" in ho))
+      r.refuse("input.holder.listed_key", "needs input.holder.listed_name");
+    else {
+      listedKey = r.string(ho["listed_key"], "input.holder.listed_key", 64);
+      if (listedKey !== undefined && !HEX64.test(listedKey))
+        r.refuse("input.holder.listed_key", "is not 64 lowercase hex");
+    }
   }
   const au = r.object(o["audience"], "input.audience", ["kind"], ["kind"]);
   const audience = au
@@ -2189,6 +2215,7 @@ function buildCardPage(
     words,
     name,
     listedName,
+    listedKey,
     obj,
     extras,
     sample,
@@ -2332,6 +2359,7 @@ interface CardFrame {
   readonly name: string | undefined;
   /** The holder's name as its listing gives it (#923): the heading only, where `name` is absent. */
   readonly listedName?: string | undefined;
+  readonly listedKey?: string | undefined;
   readonly obj: CardObject;
   readonly extras: ReadonlyMap<string, DealExtra>;
   readonly sample: number | undefined;
@@ -2490,6 +2518,12 @@ function drawCardParts(f: CardFrame): CardParts {
     mod?.signature.status === "PASS" && mod.signature.key !== null
       ? mod.signature.key
       : obj.keyId;
+  // #1090: the key line says the key is the listing's only where the signature passed and the keys are equal in full.
+  const namesListing =
+    sig === "pass" &&
+    f.listedName !== undefined &&
+    // One key in either hex case: a card may carry its key_id in upper case and still verify.
+    f.listedKey === signerKey.toLowerCase();
   // Header: title, tag, download (the caller's page only: on a module page
   // the core runtime draws the page's title and the bundle's download).
   const download = m
@@ -2536,13 +2570,30 @@ function drawCardParts(f: CardFrame): CardParts {
           !owner && name === undefined && signerKey !== ""
             ? el(
                 "span",
-                { class: "cvh-signer", "data-history": "signer" },
-                say(
-                  sig === "pass"
-                    ? "card.module.signer"
-                    : "card.module.signer.named",
-                  { key: keyV(signerKey) },
-                ),
+                {
+                  // The line that carries a listing's name (up to 200 characters, maybe no space) also takes the
+                  // existing small slate rule that wraps anywhere, so the stylesheet and its pin stay as they are.
+                  class: namesListing
+                    ? "cvh-signer cvh-seller-site"
+                    : "cvh-signer",
+                  "data-history": "signer",
+                },
+                namesListing
+                  ? say(
+                      "card.module.signer.listed",
+                      {
+                        key: keyV(signerKey),
+                        name: inputText("/holder/listed_name", f.listedName),
+                      },
+                      undefined,
+                      "input:/holder/listed_key",
+                    )
+                  : say(
+                      sig === "pass"
+                        ? "card.module.signer"
+                        : "card.module.signer.named",
+                      { key: keyV(signerKey) },
+                    ),
               )
             : null,
           // A card someone was sent also wears the round SHARED stamp (#481).

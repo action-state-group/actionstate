@@ -516,12 +516,43 @@ export const HISTORY_WHEN: Record<string, (state: unknown) => boolean> = {
   ),
 };
 
-export const historyAdapter = (): Adapter<HistoryInputs> => ({
-  resolve: resolveHistory,
-  derive: (how, refs, values, el) => deriveHistory(how, values, el, refs),
-  punctuation: true,
-  wrapPh: true,
-  when: HISTORY_WHEN,
-  // A witness mention is its pack words or the name the input gives (the receipt's key rule does not fit this view).
-  mention: (el, tools) => el.childNodes.forEach((c) => tools.visit(c)),
-});
+/** #1090: the listing phrase only where the signature passed and the listed key is the root record's full key. */
+function isCardSigner(listed: unknown, inputs: HistoryInputs): boolean {
+  const passed = resolveHistory(
+    "input:/machine/verify/checks/producer_signatures",
+    inputs,
+  );
+  const root = resolveHistory("card:/root", inputs);
+  const records = resolveHistory("card:/records", inputs);
+  const list = (Array.isArray(records) ? records : []) as {
+    capsule_id?: unknown;
+    key_id?: unknown;
+  }[];
+  // A bundle without `root` keeps its card first, as the view reads it.
+  const record =
+    root === undefined ? list[0] : list.find((r) => r.capsule_id === root);
+  return (
+    passed === "pass" &&
+    typeof record?.key_id === "string" &&
+    record.key_id.toLowerCase() === listed
+  );
+}
+
+export const historyAdapter = (): Adapter<HistoryInputs> => {
+  // A `when` rule gets the state alone; the checker resolves it first, so the inputs of that call are kept here.
+  let seen: HistoryInputs;
+  return {
+    resolve: (ref, inputs) => resolveHistory(ref, (seen = inputs)),
+    derive: (how, refs, values, el) => deriveHistory(how, values, el, refs),
+    punctuation: true,
+    wrapPh: true,
+    when: {
+      ...HISTORY_WHEN,
+      // The state is the caller's key and nothing else: the card's own key must not stand in for the listing's.
+      "card.module.signer.listed": (v, _el, ref) =>
+        ref === "input:/holder/listed_key" && isCardSigner(v, seen),
+    },
+    // A witness mention is its pack words or the name the input gives (the receipt's key rule does not fit this view).
+    mention: (el, tools) => el.childNodes.forEach((c) => tools.visit(c)),
+  };
+};

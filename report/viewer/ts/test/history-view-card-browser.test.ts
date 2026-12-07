@@ -308,6 +308,46 @@ describe.skipIf(executablePath === undefined)(
         await context.close();
       });
 
+    // #1090: the key line carries the listing's name too, and the longest one still fits.
+    for (const width of [360, 393])
+      it(`a key line with a listed name of 200 characters fits ${width} CSS px`, async () => {
+        const base = cases["card-theirs-listed"] as Json;
+        const key = (
+          JSON.parse((base["machine"] as Json)["text"] as string) as {
+            records: { key_id: string }[];
+          }
+        ).records[0]!.key_id;
+        const input = {
+          ...base,
+          holder: { listed_name: "K".repeat(200), listed_key: key },
+        };
+        const url = write(
+          `listed-key-${width}.html`,
+          scriptedPage(iife, input),
+        );
+        const context = await browser.newContext({
+          viewport: { width, height: 900 },
+        });
+        const page = await context.newPage();
+        await page.goto(url);
+        await page.waitForSelector('[data-history="footer"]');
+        expect(await page.textContent('[data-history="signer"]')).toContain(
+          `${"K".repeat(200)}'s listing named when this card was received`,
+        );
+        const fit = await page.evaluate(() => {
+          const line = document
+            .querySelector('[data-history="signer"]')!
+            .getBoundingClientRect();
+          return {
+            wide: document.documentElement.scrollWidth - window.innerWidth,
+            right: line.right - window.innerWidth,
+          };
+        });
+        expect(fit.wide).toBeLessThanOrEqual(0);
+        expect(fit.right).toBeLessThanOrEqual(0);
+        await context.close();
+      });
+
     // A listing's name is the seller's own text: a direction control in it must not reorder the page's own words
     // after it (the field is isolated, as a <bdi> would be).
     it("a listed name holding a right-to-left override leaves '(name from its listing, not checked)' in reading order", async () => {

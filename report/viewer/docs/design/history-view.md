@@ -796,10 +796,16 @@ absent or `{}`: "History card", "Copy made for you" and the key line, "Signed by
 signed this card" says the same). With `holder.name` the page is "History · <name>" as
 before and draws no key line; the holder's own page (`reader: owner`) is always named.
 A card someone was sent may instead carry `holder.listed_name`, the name the holder's own
-listing gives (#923, u705 (PM)): it changes the heading only, to "History · <name>
+listing gives (#923, u705 (PM)): it changes the heading, to "History · <name>
 (name from its listing, not checked)" (`card.title.listed`; a product caller words its
-source through its overlay, such as the ARD demo's "name from its ARD listing"), and the
-key line and "As its holder reported." stay. The caller passes it only where the card's
+source through its overlay, such as the ARD demo's "name from its ARD listing"), and "As
+its holder reported." stays. With it the caller may also pass `holder.listed_key`, the key
+the listing names in full (64 hex), as the caller read it from the listing, never from the
+card (#1090); the viewer fetches and verifies no listing. The line is in the past tense because the page
+outlives the run (#706) and a listing can change its key. Where the card's signature check
+passed and that key equals the card's full signing key, the key line reads "Signed by key
+<short key>, the key <name>'s listing named when this card was received" (`card.module.signer.listed`; the ARD demo's
+overlay says "ARD listing"); otherwise the key line is unchanged. The caller passes it only where the card's
 signer is the key the listing names; with only a listed name the page still draws
 "History card" where its signature check failed, `holder.name` wins wherever both are given, and the holder's own
 page refuses it. Where the card shows no outcome counts, its sample tile reads "10 sample
