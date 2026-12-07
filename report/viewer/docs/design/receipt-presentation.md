@@ -104,3 +104,17 @@ books by role and short key (Sherlock2's reading; V10 keeps names, payees, conta
 audit copy (evidencebook#1058) is a fifth cut the issue's four modes do not name and is drawn as a shared copy with its own
 panel; the old four-question trust line's "As offered" answer is not carried, since the outcome is the headline's.
 
+
+## A guest run takes no dispute (#1110)
+
+The page's caller says so with `renderEvidenceGraph`'s `guestRun: true`; the host hands it to the deal receipt module, and
+a receipt carried in a report gets the same value. `false` or absent draws the page as above; any other value is refused
+with a `TypeError` before anything is drawn. `capsulectl deal report --html` would pass it as
+`guestRun: capsulectlDealPage.guest_run` in its bootstrap, setting `guest_run: true` only for such a run.
+
+With it the main page announces no window to raise or dispute a term and offers no dispute or challenge: the window tile
+(open or ended), "Raise a problem" and "Challenge the ruling" are not drawn, the window sentences stop before the window,
+the Save proof line names no challenge, and "You cannot dispute a deal in the guest run." is said once under the headline.
+A money row with no adjudicator line is titled "About the money". What the records carry (a ruling and its disclosure, a
+recorded dispute or challenge) is still said, the sealed records are unchanged, and Technical details still give each
+term's sealed contest-window end (words: Sherlock2, ops f0639dbe).

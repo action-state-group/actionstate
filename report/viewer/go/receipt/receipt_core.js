@@ -3772,6 +3772,8 @@
   // Whether this draw is of a copy its builder made to send (host.trust.copy "shared", #618): every time is said in
   // UTC, whatever the page's audience, so its reader sees the times its sender saw (evidencebook#1156).
   var drawShared = false;
+  // The caller said this is a guest run, which takes no dispute (host.guestRun): the deal receipt offers and announces none (#1110).
+  var drawGuestRun = false;
 
   // ---- the witness's name, once per page (#607) ----------------------------------------------------------------
   //
@@ -5335,10 +5337,12 @@
     if (verdict.term) values.term = verdict.line === "other_not_met" ? this.termWord(verdict.term, at(row.src, "/id")) : this.token("deal.term", verdict.term, at(row.src, "/id"));
     // A window's end said once, from the sealed terms' own window (never computed): "You can dispute until {until}".
     var untilRow = verdict.untilRow ? rowOf(model, verdict.untilRow) : row;
-    var untilNode = verdict.until && validUtcTime(verdict.until) && untilRow ? this.dateText(verdict.until, at(untilRow.src, "/window_end")) : null;
+    // With no dispute taken there is no window to name, so the sentence stops before it.
+    var untilNode = !this.guestRun && verdict.until && validUtcTime(verdict.until) && untilRow ? this.dateText(verdict.until, at(untilRow.src, "/window_end")) : null;
     if (untilNode !== null) values.until = untilNode;
     // Without a window end in the sealed terms the sentence stops before it (".nodate"), never an empty "until".
-    var text = this.say(model, untilNode === null && own(WORDS, key + ".nodate") ? key + ".nodate" : key, values);
+    var form = this.guestRun && own(WORDS, key + ".nodispute") ? ".nodispute" : untilNode === null && own(WORDS, key + ".nodate") ? ".nodate" : "";
+    var text = this.say(model, key + form, values);
     var tone = verdict.mood === "done" ? "done" : verdict.mood === "not_as_agreed" ? "against" : "plain";
     var headlineAttrs = { class: "cv-rcpt-headline cv-rcpt-headline--" + tone, "data-top-line": verdict.line, "data-headline": "" };
     // The outcome the headline states, as the issue words it (V7): only where the copy's own facts give one.
@@ -5353,9 +5357,10 @@
     // "Going as agreed so far" says who said what under it, and until when either side can raise a problem.
     if (verdict.line === "going") {
       var said = verdict.terms.map(function (id) { var r = rowOf(model, id); return self.termWord(id, at(r.src, "/id")); });
-      var goingKey = "deal.top.going.sub" + (said.length === 1 ? ".one" : "") + (untilNode === null ? ".nodate" : "");
+      var goingKey = "deal.top.going.sub" + (said.length === 1 ? ".one" : "") + (this.guestRun ? ".nodispute" : untilNode === null ? ".nodate" : "");
       line.push(this.p(this.say(model, goingKey, { terms: this.joined(said, "list"), until: untilNode }), { class: "cv-rcpt-mood", "data-going": "" }));
     }
+    if (this.guestRun) line.push(this.p(w("deal.nodispute"), { class: "cv-rcpt-mood", "data-no-dispute": "" }));
     (warnings || []).forEach(function (wr) { line.push(self.p(w("trust.warning", { answer: typeof wr.text === "string" ? wr.text : wr.text.cloneNode(true) }), { class: "cv-rcpt-warn", "data-warning": wr.question })); });
     var parts = [];
     if (verdict.mood !== null) parts.push(this.seal(verdict.mood));
@@ -6419,7 +6424,7 @@
     // Said against the status time, not the reader's clock: a window that ended at or before it reads as ended (#564).
     var statusMs = model.as_of && validUtcTime(model.as_of) ? Date.parse(model.as_of) : NaN;
     var ended = closing !== null && !isNaN(statusMs) && Date.parse(closing.end) <= statusMs;
-    if (closing !== null && !failed) tiles.push({ key: "challenge", label: w(rows.some(function (r) { return r.status === "ruled"; }) ? (ended ? "deal.tile.challenge.ended" : "deal.tile.challenge") : (ended ? "deal.tile.problems.ended" : "deal.tile.problems")), value: this.timeEl(closing.end, closing.src), sub: null });
+    if (closing !== null && !failed && !this.guestRun) tiles.push({ key: "challenge", label: w(rows.some(function (r) { return r.status === "ruled"; }) ? (ended ? "deal.tile.challenge.ended" : "deal.tile.challenge") : (ended ? "deal.tile.problems.ended" : "deal.tile.problems")), value: this.timeEl(closing.end, closing.src), sub: null });
     return d.el("div", { class: "cv-rcpt-tiles", "data-surface": "tiles" }, tiles.map(function (t) {
       var parts = [d.el("div", { class: "cv-rcpt-card__label" }, [t.label]), d.el("div", { class: "cv-rcpt-card__value" }, [t.value])];
       if (t.sub) parts.push(d.el("div", { class: "cv-rcpt-card__note" }, [t.sub]));
@@ -6511,7 +6516,7 @@
     var sub = [operator ? w("deal.about.operator") : null, test ? w("deal.about.rail") : null].filter(function (x) { return x !== null; });
     var more = [operator ? w("deal.about.operator.more") : null, test ? w("deal.about.rail.more") : null].filter(function (x) { return x !== null; });
     return d.el("details", { class: "cv-rcpt-more-row", "data-surface": "about" }, [
-      d.el("summary", { class: "cv-rcpt-more-row__summary" }, [d.el("span", { class: "cv-rcpt-more-row__mark", "aria-hidden": "true" }, [w("deal.mark.about")]), d.el("span", { class: "cv-rcpt-proof__text" }, [d.el("span", { class: "cv-rcpt-proof__label" }, [w("deal.about.title")]), d.el("span", { class: "cv-rcpt-proof__note" }, [this.joined(sub, "dot")])])]),
+      d.el("summary", { class: "cv-rcpt-more-row__summary" }, [d.el("span", { class: "cv-rcpt-more-row__mark", "aria-hidden": "true" }, [w("deal.mark.about")]), d.el("span", { class: "cv-rcpt-proof__text" }, [d.el("span", { class: "cv-rcpt-proof__label" }, [w(this.guestRun && !operator ? "deal.about.title.money" : "deal.about.title")]), d.el("span", { class: "cv-rcpt-proof__note" }, [this.joined(sub, "dot")])])]),
       d.el("div", { class: "cv-rcpt-proof__more" }, more.map(function (m) { return d.el("p", { class: "cv-rcpt-sub" }, [m]); })),
     ]);
   };
@@ -6532,12 +6537,12 @@
     // The first ruled term whose window is still open at the status time: a later ruling is not hidden by an earlier, ended one.
     var challengeRow = model.rows_state === "listed" ? model.rows.find(function (r) { return r.status === "ruled" && r.ruling !== null && r.ruling.record && validUtcTime(r.window_end) && !isNaN(statusMs) && Date.parse(r.window_end) > statusMs; }) : undefined;
     var model_ok = this.mode(model) === "keep" && model.deal_id;
-    if (model_ok && challengeRow !== undefined) {
+    if (model_ok && !this.guestRun && challengeRow !== undefined) {
       out.push(row(w("deal.mark.challenge"), w("deal.challenge.title"), w("deal.challenge.until", { when: this.timeEl(challengeRow.window_end, at(challengeRow.src, "/window_end")) }),
         [this.note(w("deal.challenge.sub"))].concat(cmd("deal.challenge.note", w("deal.challenge.cmd", { deal: this.val(model.deal_id, model.sources.deal_id, "shell"), ruling: this.val(challengeRow.ruling.record, at(challengeRow.src, "/ruling/record"), "shell") }))), { "data-surface": "challenge" }));
     }
     // Where nothing is ruled: v11's "Raise a problem" for the first term still open to dispute (no payment recorded as settled for it).
-    if (model_ok && challengeRow === undefined && model.rows_state === "listed") {
+    if (model_ok && !this.guestRun && challengeRow === undefined && model.rows_state === "listed") {
       var settledIds = settledTerms(model);
       var open = model.rows.find(function (r) { return r.status !== "ruled" && r.status !== "agreed" && settledIds.indexOf(r.id) < 0 && validUtcTime(r.window_end) && !isNaN(statusMs) && Date.parse(r.window_end) > statusMs; });
       if (open !== undefined) {
@@ -6572,6 +6577,7 @@
     var d = this.d;
     var mode = this.mode(model);
     var sub = mode === "adjudicator" ? "deal.action.sub.adjudicator" : mode === "counterparty" ? "deal.action.sub.counterparty" : "deal.action.sub." + (model.role === "seller" ? "seller" : "buyer");
+    if (this.guestRun && own(WORDS, sub + ".nodispute")) sub += ".nodispute";
     return d.el("div", { class: "cv-rcpt-action", "data-surface": "action" }, [this.proofDownload(model, "cv-rcpt-button cv-rcpt-button--primary", "deal.surface.save"), this.note(w(sub))]);
   };
 
@@ -6633,6 +6639,7 @@
     // D1 (ruled u660): only the holder's own private page says its times in the reader's zone; anything made to send is UTC.
     dr.utcTimes = drawShared || !dr.ownPage(model);
     ownRows = dr.ownPage(model);
+    dr.guestRun = drawGuestRun;
     var verdict = dealVerdict(model);
     var checks = dr.checkList(model);
     var more = dr.moreRows(model, verdict);
@@ -7491,12 +7498,14 @@
         var core = host.L2.previousElementSibling;
         drawCore = core && core.getAttribute("data-region") === "L2-core" ? core.getAttribute("data-checked-id") || null : null;
         drawShared = !!(host.trust && host.trust.copy === "shared");
+        drawGuestRun = host.guestRun === true;
         var levels;
         try {
           levels = model && model.cannot_check === true ? cannotCheckLevels(doc, model.reason) : DRAW[kind](doc, depth, model);
         } finally {
           drawCarrier = null;
           drawCore = null;
+          drawGuestRun = false;
         }
         // A shared copy keeps the UTC the drawing wrote; only an own copy says its times in the reader's zone.
         var inReadersZone = e.localTime && !drawShared;

@@ -4338,6 +4338,8 @@ type WordedHost = PresentationHost & {
    * blind checks; `coreCalendar` alone does not say so (#987).
    */
   readonly coreWeek?: boolean;
+  /** A guest run, which takes no dispute (`RenderEvidenceGraphOptions.guestRun`). */
+  readonly guestRun?: boolean;
   /** How the report's views are drawn (capsule-viewer#801). */
   readonly views?: PageViews;
 };
@@ -5007,6 +5009,14 @@ export interface RenderEvidenceGraphOptions {
    */
   readonly verifyCommand?: string;
   /**
+   * A guest run, which takes no dispute (#1110): the x-deal-v1 deal receipt
+   * then announces no window and offers no dispute or challenge, and
+   * says so in their place. What the records carry is still shown, and the
+   * records themselves are unchanged. Any value that is not a boolean or
+   * undefined is refused: `renderEvidenceGraph` rejects and draws nothing.
+   */
+  readonly guestRun?: boolean;
+  /**
    * The host's own text for running a full verifier (for example its
    * command line), shown as plain text at the end of the verification page's
    * check lists, after the core's neutral pointer when there is one. It is how
@@ -5401,6 +5411,11 @@ export async function renderEvidenceGraph(
   countersigners?: CountersignerSource,
   options: RenderEvidenceGraphOptions = {},
 ): Promise<void> {
+  // Read once and handed down on its own, so no later read can differ from the one checked; and refused before anything
+  // is drawn: a bad value must never fall back to the page that offers a dispute.
+  const { guestRun } = options;
+  if (guestRun !== undefined && typeof guestRun !== "boolean")
+    throw new TypeError("guestRun must be true, false or undefined");
   // With no SHA-256 nothing can be verified: say so, never "failed".
   if (!isVerifiedBundleContext(input) && digestCapability() === "none") {
     renderUnableToVerify(
@@ -5418,6 +5433,7 @@ export async function renderEvidenceGraph(
         : withCountersigners(input, countersigners),
       root,
       options,
+      guestRun === true,
     );
   // Verify first. Until the verification result is in hand the page shows
   // `checking` and nothing else, and no module is consulted for a bundle
@@ -5444,10 +5460,18 @@ export async function renderEvidenceGraph(
       options.trust?.checkedAt instanceof Date
         ? options.trust.checkedAt
         : new Date();
-    await renderVerifiedContext(verifiedContext, root, {
-      ...options,
-      trust: { ...options.trust, checkedAt },
-    });
+    // As `{ ...options }`, but without reading guestRun again: any binding or spread of it would.
+    const rest = Object.fromEntries(
+      Object.keys(options)
+        .filter((key) => key !== "guestRun")
+        .map((key) => [key, options[key as keyof RenderEvidenceGraphOptions]]),
+    ) as RenderEvidenceGraphOptions;
+    await renderVerifiedContext(
+      verifiedContext,
+      root,
+      { ...rest, trust: { ...options.trust, checkedAt } },
+      guestRun === true,
+    );
   } catch (err) {
     if (checking.parentNode === root) {
       const other = [...active].find((node) => node !== checking);
@@ -6253,6 +6277,7 @@ async function openReceipt(
   text: string,
   panel: HTMLElement,
   options: RenderEvidenceGraphOptions,
+  guestRun: boolean,
 ): Promise<ReceiptOpen> {
   let bundle: unknown;
   try {
@@ -6288,6 +6313,7 @@ async function openReceipt(
     ...(options.trust?.copy === undefined
       ? {}
       : { trust: { copy: options.trust.copy } }),
+    ...(guestRun ? { guestRun } : {}),
   });
   return "opened";
 }
@@ -6387,6 +6413,7 @@ async function renderVerifiedContext(
   checkedContext: VerifiedBundleContext,
   root: HTMLElement,
   options: RenderEvidenceGraphOptions,
+  guestRun: boolean,
 ): Promise<void> {
   // capsulectl's report of an x-deal-v1 copy (#405 route 1): a pass is shown
   // as capsulectl's, a fail refuses the copy, any other report is ignored.
@@ -7072,6 +7099,7 @@ async function renderVerifiedContext(
       L2: regions.L2,
       depth,
       ...(options.wording === undefined ? {} : { wording: options.wording }),
+      ...(guestRun ? { guestRun } : {}),
       trust: {
         ...options.trust,
         copy: copyOf(options),
@@ -7114,7 +7142,7 @@ async function renderVerifiedContext(
             receipts: {
               texts: options.receipts,
               open: (text: string, panel: HTMLElement) =>
-                openReceipt(text, panel, options),
+                openReceipt(text, panel, options, guestRun),
               ...(options.receiptDeals === undefined
                 ? {}
                 : { deals: options.receiptDeals }),

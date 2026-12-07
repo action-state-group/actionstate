@@ -49,6 +49,9 @@ const standIn: PresentationModule<string> = {
     // What the host handed the module about whose copy this is.
     line.dataset.copy =
       (host as { trust?: { copy?: string } }).trust?.copy ?? "";
+    line.dataset.guestRun = String(
+      (host as { guestRun?: boolean }).guestRun ?? false,
+    );
     host.L1.append(line);
   },
 };
@@ -97,6 +100,7 @@ async function draw(
   receiptDeals?: Record<string, string>,
   subjects?: Record<string, string>,
   trust?: { copy: "shared" | "private" },
+  guestRun?: boolean,
 ): Promise<HTMLElement> {
   const { bundle } = await sealEvidenceBundle(dealsResult(subjects));
   const root = document.createElement("main");
@@ -109,6 +113,7 @@ async function draw(
     ...(receipts === undefined ? {} : { receipts }),
     ...(receiptDeals === undefined ? {} : { receiptDeals }),
     ...(trust === undefined ? {} : { trust }),
+    ...(guestRun === undefined ? {} : { guestRun }),
   });
   return root;
 }
@@ -183,6 +188,28 @@ describe("a deal line's receipt", () => {
       "deal-P",
     );
     expect(plain.querySelector('[data-receipt="withheld"]')).not.toBeNull();
+  });
+
+  it("opens a carried receipt of a guest run as one (#1110)", async () => {
+    for (const guestRun of [true, undefined]) {
+      const root = await draw(
+        { d1: await receiptText("d1") },
+        true,
+        undefined,
+        undefined,
+        undefined,
+        guestRun,
+      );
+      const line = claim(root, "d1::req-1");
+      line
+        .querySelector<HTMLButtonElement>('button[data-receipt="open"]')!
+        .click();
+      await settle(line);
+      expect(
+        line.querySelector<HTMLElement>("[data-stand-in-receipt]")!.dataset
+          .guestRun,
+      ).toBe(String(guestRun ?? false));
+    }
   });
 
   it("opens a carried receipt in a shared report as a shared copy, and in an own report with no copy (#618)", async () => {
