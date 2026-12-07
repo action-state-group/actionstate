@@ -313,6 +313,9 @@ def cmd_run(args) -> int:
         s.discover()
         s.pause("Enter: read each seller's History card and assess both")
         made = s.assess("Deal 1: History cards and assessment")
+        if not made:  # every listing or History card was refused, or none was found: there is no seller to pick (#975)
+            print("\nno seller could be assessed: no deal opens and nothing is paid")
+            return 2
         s.pause("Enter: Maya picks the cheaper seller")
         cheaper = min(made, key=lambda k: made[k].price_msat)
         deal = s.buy(made, cheaper)
