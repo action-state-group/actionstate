@@ -340,10 +340,10 @@ describe("negative: deal entries never travel as the card to send", () => {
     }
   });
   // Two cards travel: the --shared copy (the counts) and the history_card/2 attached to an offer (none).
-  it("the own copy says the copy to send has the counts and the card attached to an offer has none", () => {
-    const attached = "The card your agent attaches to an offer is a different one: it carries no deal counts.";
-    const banner = `The copy to send has the counts, not the deal entries. ${attached}`;
-    const lead = `The copy you send has deal counts, not the deal entries. ${attached}`;
+  it("the own copy says the shared copy has the counts and the card attached to offers has none", () => {
+    const attached = "The card your agent attaches to its offers is a different one, with no deal counts.";
+    const banner = `To share your card, send the shared copy: it has the deal counts, not the deal entries. ${attached}`;
+    const lead = `The shared copy has deal counts, not the deal entries. ${attached}`;
     let refused = 0;
     for (const p of everyPage(l)) {
       const own = "deals" in p.c.block;
