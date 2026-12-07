@@ -8,6 +8,9 @@ workspace it is given.
     python3 -m unittest discover -s tests -p 'test_*.py'
 """
 import contextlib
+import hashlib
+import importlib.machinery
+import importlib.util
 import io
 import json
 import pathlib
@@ -23,6 +26,7 @@ sys.path.insert(0, str(ROOT / "scripts" / "studio"))
 sys.path.insert(0, str(ROOT / "scripts" / "evaluators"))
 
 import jsonschema  # noqa: E402
+import rfc8785  # noqa: E402
 
 import dataset_plan  # noqa: E402
 import transaction  # noqa: E402
@@ -430,6 +434,25 @@ class DealStore(unittest.TestCase):
                 deal_store.sales_from_exports(t)
 
 
+# What `deal check` handed the pinned checker on an x-deal-v1 seller's commit at $0.75 after a $0.50 offer:
+# captured from capsulectl built at evidencebook 4ee3cb8f (core: capsule-cli 9acb91c6).
+V1_COMMIT = ROOT / "tests" / "fixtures" / "terms-checker" / "v1-seller-commit.json"
+STATEMENT = 'your rule "The accepted price matched the price offered"'
+NO_OFFER = f"{STATEMENT} could not be checked: no offer of this deal on record"
+BAD_OFFER = f"{STATEMENT} could not be checked: the offer on record does not match its digest"
+
+
+def v1_input(commit=75):
+    doc = json.loads(V1_COMMIT.read_text(encoding="utf-8"))
+    doc["record"]["agent_input"]["body"]["amount_minor"] = commit
+    return doc
+
+
+def redigest(doc):
+    doc["offer"]["digest"] = hashlib.sha256(rfc8785.dumps(doc["offer"]["record"])).hexdigest()
+    return doc
+
+
 def check_input(deal_id, offer, commit):
     body = lambda b: {"agent_input": {"body": b}}
     return {"schema": "external-check-input/v0", "party_role": "seller",
@@ -502,6 +525,83 @@ class RulesChecker(unittest.TestCase):
 
     def price_finding(self, doc):
         return {f["id"]: f for f in self.run_checker(doc)["findings"]}["price_as_offered"]
+
+    def test_a_v1_commit_is_compared_with_the_offer_the_input_carries(self):
+        same = self.price_finding(v1_input(50))
+        self.assertEqual((same["verdict"], same["value"], same["limit"]), ("pass", 50, 50))
+        changed = self.price_finding(v1_input())
+        self.assertEqual((changed["verdict"], changed["value"], changed["limit"]), ("fail", 75, 50))
+        self.assertEqual(changed["reason"], f"{STATEMENT} did not hold (the commit was $0.75, the offer $0.50)")
+
+    def test_a_v1_commit_without_the_offer_is_not_evaluable(self):
+        doc = v1_input()
+        del doc["offer"]
+        res = self.price_finding(doc)
+        self.assertEqual((res["verdict"], res["reason"]), ("not_evaluable", NO_OFFER))
+
+    def test_a_bad_offer_is_never_replaced_by_the_history(self):
+        tampered = v1_input()
+        tampered["offer"]["record"]["body"]["terms"]["price_minor"] = 75
+        a_float = v1_input()
+        a_float["offer"]["record"]["body"]["terms"]["price_minor"] = 75.0
+        surrogate = v1_input()
+        surrogate["offer"]["record"]["body"]["terms"]["item"] = "\ud800"
+        deep = v1_input()
+        for _ in range(600):
+            deep["offer"]["record"] = {"a": deep["offer"]["record"]}
+        # a record that is there and does not recompute, and a member that carries no record at all
+        cases = [("tampered", tampered, BAD_OFFER), ("float", a_float, BAD_OFFER), ("surrogate", surrogate, BAD_OFFER),
+                 ("deep", deep, BAD_OFFER)]
+        cases += [(repr(member), dict(v1_input(), offer=member), NO_OFFER)
+                  for member in (None, {}, {"digest": "0" * 64}, {"digest": "0" * 64, "record": None},
+                                 {"digest": "0" * 64, "record": []})]
+        for name, doc, reason in cases:
+            with self.subTest(name):
+                # a same-deal history offer that would pass, were it read
+                doc["history"] = [{"action_id": doc["record"]["deal_id"] + "/1",
+                                   "agent_input": {"body": {"action": "offer", "amount_minor": 75}}}]
+                res = self.price_finding(doc)
+                self.assertEqual((res["verdict"], res["reason"]), ("not_evaluable", reason))
+
+    def test_a_v1_offer_that_states_no_price_or_another_currency(self):
+        unpriced = v1_input()
+        del unpriced["offer"]["record"]["body"]["terms"]["price_minor"]
+        res = self.price_finding(redigest(unpriced))
+        self.assertEqual((res["verdict"], res["reason"]),
+                         ("not_evaluable", f"{STATEMENT} could not be checked: the offer states no amount"))
+        sats = v1_input()
+        sats["offer"]["record"]["body"]["terms"]["currency"] = "BTC"
+        res = self.price_finding(redigest(sats))
+        self.assertEqual(res["reason"], f"{STATEMENT} did not hold (the commit price is not the price offered)")
+        self.assertEqual((res["verdict"], "value" in res, "limit" in res), ("fail", False, False))
+
+    def test_the_largest_amounts_a_cent_apart_are_not_said_as_one(self):
+        doc = v1_input(2 ** 53 - 1)
+        doc["offer"]["record"]["body"]["terms"]["price_minor"] = 2 ** 53 - 2
+        self.assertIn("(the commit was $90071992547409.91, the offer $90071992547409.90)",
+                      self.price_finding(redigest(doc))["reason"])
+
+    def test_the_checker_alone_reads_a_v1_commit_with_only_the_standard_library(self):
+        import shutil
+        lone = self.tmp_path / "lone" / "terms-checker"
+        lone.parent.mkdir()
+        shutil.copy(self.pin["command"][0], lone)
+        # -I -S: no site-packages on sys.path; the environment is the one capsulectl gives a pinned checker
+        p = subprocess.run([sys.executable, "-I", "-S", str(lone), self.pin["command"][1]],
+                           input=V1_COMMIT.read_bytes(), capture_output=True,
+                           env={"PATH": os.environ["PATH"], "HOME": str(self.tmp_path)})
+        self.assertEqual(p.returncode, 0, p.stderr)
+        by = {f["id"]: f["verdict"] for f in json.loads(p.stdout)["findings"]}
+        self.assertEqual(by["price_as_offered"], "fail")
+
+    def test_the_checkers_jcs_writes_what_rfc8785_writes(self):
+        loader = importlib.machinery.SourceFileLoader("terms_checker", str(ROOT / "scripts" / "studio" / "terms-checker"))
+        checker = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+        loader.exec_module(checker)
+        edges = {"\U0001f600": 1, "\ue000": 2, "a": [None, True, False, 0, -7, 2 ** 53 - 1, {}, []],
+                 "s": "\x00\b\t\n\f\r\x1f \" \\ / \x7f \u00e9 \u2028 \U0001f600 <>&", "A": {"b": 1, "a": 2}}
+        for value in (edges, v1_input()["offer"]["record"]):
+            self.assertEqual(checker.jcs(value).encode("utf-8"), rfc8785.dumps(value))
 
     def test_the_cards_words_name_the_row_by_the_packs_statement(self):
         # a changed price: the row's statement and both amounts, in the card's units
