@@ -40,6 +40,7 @@ import {
   measureGaps,
   type GapPair,
 } from "../helpers/layout-checks.js";
+import { stallGuard } from "../helpers/stall-guard.js";
 import {
   visualPages,
   type Scheme,
@@ -101,6 +102,12 @@ export const MAX_DIFFERING = 0;
 const NOW = new Date("2026-11-27T12:00:00Z");
 const ZONE = "America/Chicago";
 const VIEW_HEIGHT = 900;
+
+/**
+ * One case's ceiling (helpers/stall-guard.ts, capsule-viewer#1118). A case
+ * takes seconds; this is far past what a loaded machine needs.
+ */
+const CASE_CEILING_MS = 2 * 60_000;
 
 const IMAGE = /^VISUAL_IMAGE=(\S+)$/mu.exec(
   readFileSync(join(ROOT, "ci", "visual", "env"), "utf8"),
@@ -202,6 +209,14 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
   let browser: Browser;
   let dir: string;
   const pages = visualPages();
+  const guard = stallGuard(CASE_CEILING_MS);
+
+  /** A case that drives the browser: bounded, and a stall names it and its step. */
+  const drive = (title: string, body: () => Promise<void>): void => {
+    it(title, async ({ task }) => guard.run(task.name, body));
+  };
+  const closeContext = (tab: Page): Promise<void> =>
+    guard.close("context close", () => tab.context().close());
 
   beforeAll(async () => {
     // Never a skip: outside the pinned environment this is a failure that says how to run it.
@@ -233,7 +248,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
     rmSync(OUT, { recursive: true, force: true });
   });
   afterAll(async () => {
-    await browser?.close();
+    if (browser) await guard.close("browser teardown", () => browser.close());
     if (dir) rmSync(dir, { recursive: true, force: true });
   });
 
@@ -246,6 +261,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
   ): Promise<Page> {
     const file = join(dir, `${name(page.id, width, scheme)}.html`);
     writeFileSync(file, await page.html(scheme));
+    guard.at("new context");
     const context = await browser.newContext({
       viewport: { width, height: VIEW_HEIGHT },
       deviceScaleFactor: 1,
@@ -256,16 +272,19 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
       offline: true,
     });
     try {
+      guard.at("new page");
       const tab = await context.newPage();
       const said: string[] = [];
       tab.on("pageerror", (e) => said.push(`page error: ${e.message}`));
       tab.on("console", (m) => said.push(`console ${m.type()}: ${m.text()}`));
+      guard.at("load");
       await tab.clock.setFixedTime(NOW);
       await tab.addInitScript(seedRandom);
       await tab.goto(pathToFileURL(file).href);
       await tab.evaluate(
         "Promise.resolve(window.__drawn).then(() => document.fonts.ready).then(() => true)",
       );
+      guard.at("wait for drawing");
       // The module draws after the page's checks; its element must be on the page and visible.
       const seen = await tab
         .locator(page.region)
@@ -310,6 +329,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
             ),
           `${page.id}: ${ready} drew, visible`,
         ).toBe("");
+      guard.at("scheme and mutation");
       if (page.probe !== "none")
         expect(
           await tab.evaluate(schemeOf, page.probe),
@@ -327,17 +347,19 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
           `the mutation ${JSON.stringify(mutation)} applied`,
         ).not.toBeNull();
       }
+      guard.at("fonts (CDP)");
       const unpinned = await fontsUsed(tab);
       expect(
         unpinned,
         `${page.id}: every glyph is drawn with a font fonts.conf pins`,
       ).toEqual([]);
+      guard.at("two animation frames");
       await tab.evaluate(
         "new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))",
       );
       return tab;
     } catch (err) {
-      await context.close();
+      await guard.close("context close", () => context.close());
       throw err;
     }
   }
@@ -374,6 +396,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
       }
       return [...found].sort();
     } finally {
+      guard.at("CDP detach");
       await cdp.detach();
     }
   }
@@ -386,6 +409,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
     scheme: Scheme,
     pairs: readonly GapPair[] = page.gaps,
   ): Promise<string[]> {
+    guard.at("measure gaps");
     return gapViolations(
       page.id,
       width,
@@ -396,11 +420,15 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
   }
 
   async function shot(tab: Page): Promise<Buffer> {
-    return tab.screenshot({
+    guard.at("screenshot");
+    const image = await tab.screenshot({
       fullPage: true,
       animations: "disabled",
       caret: "hide",
     });
+    // A screenshot that returns after its case was given up is not compared.
+    guard.at("compare");
+    return image;
   }
 
   it("lists the fifteen page kinds, each with its fixture, host, module, widths and schemes", () => {
@@ -440,32 +468,35 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
   for (const page of pages)
     for (const width of page.widths)
       for (const scheme of page.schemes)
-        it(`${page.id} at ${width} px, ${scheme}, has no touching blocks and matches its golden`, async () => {
-          const tab = await open(page, width, scheme);
-          try {
-            // The guard first, so a page with touching blocks says which two before its pixels differ.
-            expect(
-              await gaps(tab, page, width, scheme),
-              `${page.id}: adjacent top-level blocks closer than their scale's minimum (layout-checks.ts, GAP_MIN)`,
-            ).toEqual([]);
-            check(name(page.id, width, scheme), await shot(tab));
-          } finally {
-            await tab.context().close();
-          }
-        });
+        drive(
+          `${page.id} at ${width} px, ${scheme}, has no touching blocks and matches its golden`,
+          async () => {
+            const tab = await open(page, width, scheme);
+            try {
+              // The guard first, so a page with touching blocks says which two before its pixels differ.
+              expect(
+                await gaps(tab, page, width, scheme),
+                `${page.id}: adjacent top-level blocks closer than their scale's minimum (layout-checks.ts, GAP_MIN)`,
+              ).toEqual([]);
+              check(name(page.id, width, scheme), await shot(tab));
+            } finally {
+              await closeContext(tab);
+            }
+          },
+        );
 
   describe("the comparison fails on a real change", () => {
     const KEY = name("receipt-deal", 393, "light");
     const deal = (): VisualPage => pages.find((p) => p.id === "receipt-deal")!;
     const golden = (): Buffer => readFileSync(join(GOLDENS, `${KEY}.png`));
 
-    it("the page drawn again passes", async () => {
+    drive("the page drawn again passes", async () => {
       const tab = await open(deal(), 393, "light");
       try {
         const verdict = judge(KEY, golden(), await shot(tab));
         expect(verdict.ok, verdict.message).toBe(true);
       } finally {
-        await tab.context().close();
+        await closeContext(tab);
       }
     });
 
@@ -476,6 +507,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
     ): Promise<{ image: Buffer; value: string; left: number }> => {
       const tab = await open(deal(), 393, "light");
       try {
+        guard.at("read back");
         const [value, left] = await tab.evaluate(
           ([s, p]) => {
             const e = document.querySelector(s)!;
@@ -488,39 +520,43 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
         );
         return { image: await shot(tab), value, left };
       } finally {
-        await tab.context().close();
+        await closeContext(tab);
       }
     };
 
     // Each mutation is measured against a fresh control drawn in the same
     // run, so a stale golden can neither make it pass nor fail; the control
     // itself matches the golden (the test above).
-    it("the receipt moved right by 1 CSS px fails on its pixels, at the same size", async () => {
-      const region = '[data-region="L0"]';
-      // The region has no transform of its own, so translateX(1px) moves it
-      // by exactly 1 px; its left edge is read back to show it moved.
-      const before = await control(region, "transform");
-      expect(before.value).toBe("none");
-      const tab = await open(deal(), 393, "light", {
-        selector: region,
-        property: "transform",
-        value: "translateX(1px)",
-      });
-      try {
-        const left = await tab.evaluate(
-          (s) => document.querySelector(s)!.getBoundingClientRect().left,
-          region,
-        );
-        expect(left - before.left).toBe(1);
-        const verdict = judge(KEY, before.image, await shot(tab));
-        expect(verdict.sameSize, verdict.message).toBe(true);
-        expect(verdict.ok, verdict.message).toBe(false);
-      } finally {
-        await tab.context().close();
-      }
-    });
+    drive(
+      "the receipt moved right by 1 CSS px fails on its pixels, at the same size",
+      async () => {
+        const region = '[data-region="L0"]';
+        // The region has no transform of its own, so translateX(1px) moves it
+        // by exactly 1 px; its left edge is read back to show it moved.
+        const before = await control(region, "transform");
+        expect(before.value).toBe("none");
+        const tab = await open(deal(), 393, "light", {
+          selector: region,
+          property: "transform",
+          value: "translateX(1px)",
+        });
+        try {
+          guard.at("read back");
+          const left = await tab.evaluate(
+            (s) => document.querySelector(s)!.getBoundingClientRect().left,
+            region,
+          );
+          expect(left - before.left).toBe(1);
+          const verdict = judge(KEY, before.image, await shot(tab));
+          expect(verdict.sameSize, verdict.message).toBe(true);
+          expect(verdict.ok, verdict.message).toBe(false);
+        } finally {
+          await closeContext(tab);
+        }
+      },
+    );
 
-    it("a page 1 px taller fails as a size change", async () => {
+    drive("a page 1 px taller fails as a size change", async () => {
       const closing = '[data-surface="closing"]';
       // 1 px more than the margin the page has now, whatever it is.
       const before = await control(closing, "margin-bottom");
@@ -540,7 +576,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
         expect(verdict.ok).toBe(false);
         expect(verdict.message).toContain(`its golden 393x${height} px`);
       } finally {
-        await tab.context().close();
+        await closeContext(tab);
       }
     });
   });
@@ -549,102 +585,121 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
       pages.find((p) => p.id === "report-airline-week-case-set")!;
     const PAIR = { above: ".cv-strip", below: ".cv-counts" } as const;
 
-    it("the case-set report passes, and with the summary card's bottom margin removed fails on exactly that pair", async () => {
-      const control = await open(report(), 1280, "light");
-      try {
-        expect(await gaps(control, report(), 1280, "light")).toEqual([]);
-      } finally {
-        await control.context().close();
-      }
-      const tab = await open(report(), 1280, "light", {
-        selector: ".cv-strip",
-        property: "margin-bottom",
-        value: "0px",
-      });
-      try {
-        const [measured] = await tab.evaluate(measureGaps, [PAIR]);
-        expect(Math.abs(measured!.gap ?? NaN)).toBeLessThanOrEqual(0.5);
-        const violations = await gaps(tab, report(), 1280, "light");
-        expect(violations).toHaveLength(1);
-        const [one] = violations;
-        expect(one).toContain("report-airline-week-case-set at 1280 px, light");
-        expect(one).toContain("section.cv-strip");
-        expect(one).toContain("section.cv-counts");
-        expect(one).toContain("under the 24 px minimum");
-      } finally {
-        await tab.context().close();
-      }
-    });
+    drive(
+      "the case-set report passes, and with the summary card's bottom margin removed fails on exactly that pair",
+      async () => {
+        const control = await open(report(), 1280, "light");
+        try {
+          expect(await gaps(control, report(), 1280, "light")).toEqual([]);
+        } finally {
+          await closeContext(control);
+        }
+        const tab = await open(report(), 1280, "light", {
+          selector: ".cv-strip",
+          property: "margin-bottom",
+          value: "0px",
+        });
+        try {
+          guard.at("read back");
+          const [measured] = await tab.evaluate(measureGaps, [PAIR]);
+          expect(Math.abs(measured!.gap ?? NaN)).toBeLessThanOrEqual(0.5);
+          const violations = await gaps(tab, report(), 1280, "light");
+          expect(violations).toHaveLength(1);
+          const [one] = violations;
+          expect(one).toContain(
+            "report-airline-week-case-set at 1280 px, light",
+          );
+          expect(one).toContain("section.cv-strip");
+          expect(one).toContain("section.cv-counts");
+          expect(one).toContain("under the 24 px minimum");
+        } finally {
+          await closeContext(tab);
+        }
+      },
+    );
 
-    it("on a phone a tile's number touching its caption fails, read back as zero side by side", async () => {
-      const tab = await open(report(), 393, "light", {
-        selector: ".cv-strip .agg-bucket.met b",
-        property: "margin-right",
-        value: "0px",
-      });
-      try {
-        const xPair: GapPair = {
-          above: ".cv-strip .agg-bucket.met b",
-          below: ".cv-strip .agg-bucket.met .agg-cap",
-          scale: "group",
-          axis: "x",
-        };
-        const measures = await tab.evaluate(measureGaps, [xPair]);
-        expect(Math.abs(measures[0]!.gap ?? NaN)).toBeLessThanOrEqual(0.5);
-        const violations = await gaps(tab, report(), 393, "light");
-        expect(violations).toHaveLength(1);
-        expect(violations[0]).toContain("side by side");
-        expect(violations[0]).toContain("under the 12 px minimum");
-      } finally {
-        await tab.context().close();
-      }
-    });
+    drive(
+      "on a phone a tile's number touching its caption fails, read back as zero side by side",
+      async () => {
+        const tab = await open(report(), 393, "light", {
+          selector: ".cv-strip .agg-bucket.met b",
+          property: "margin-right",
+          value: "0px",
+        });
+        try {
+          const xPair: GapPair = {
+            above: ".cv-strip .agg-bucket.met b",
+            below: ".cv-strip .agg-bucket.met .agg-cap",
+            scale: "group",
+            axis: "x",
+          };
+          guard.at("read back");
+          const measures = await tab.evaluate(measureGaps, [xPair]);
+          expect(Math.abs(measures[0]!.gap ?? NaN)).toBeLessThanOrEqual(0.5);
+          const violations = await gaps(tab, report(), 393, "light");
+          expect(violations).toHaveLength(1);
+          expect(violations[0]).toContain("side by side");
+          expect(violations[0]).toContain("under the 12 px minimum");
+        } finally {
+          await closeContext(tab);
+        }
+      },
+    );
 
-    it("an oversized gap fails too: 130 px of padding under the report's last line is read back and rejected", async () => {
-      const tab = await open(report(), 1280, "light", {
-        selector: "#app",
-        property: "padding-bottom",
-        value: "130px",
-      });
-      try {
-        const violations = await gaps(tab, report(), 1280, "light");
-        expect(violations.length).toBeGreaterThanOrEqual(1);
-        expect(violations.join("\n")).toContain("px maximum");
-        expect(violations.join("\n")).toContain("p.trust-close");
-        expect(violations.join("\n")).toContain("aac-banner");
-      } finally {
-        await tab.context().close();
-      }
-    });
+    drive(
+      "an oversized gap fails too: 130 px of padding under the report's last line is read back and rejected",
+      async () => {
+        const tab = await open(report(), 1280, "light", {
+          selector: "#app",
+          property: "padding-bottom",
+          value: "130px",
+        });
+        try {
+          const violations = await gaps(tab, report(), 1280, "light");
+          expect(violations.length).toBeGreaterThanOrEqual(1);
+          expect(violations.join("\n")).toContain("px maximum");
+          expect(violations.join("\n")).toContain("p.trust-close");
+          expect(violations.join("\n")).toContain("aac-banner");
+        } finally {
+          await closeContext(tab);
+        }
+      },
+    );
 
-    it("too much space under the notice at the page's end fails: 400 px of bottom margin is read back and rejected", async () => {
-      const tab = await open(report(), 1280, "light", {
-        selector: ".aac-banner[data-case-set]",
-        property: "margin-bottom",
-        value: "400px",
-      });
-      try {
-        const violations = await gaps(tab, report(), 1280, "light");
-        expect(violations.join("\n")).toContain("px maximum");
-        expect(violations.join("\n")).toContain("aac-banner");
-      } finally {
-        await tab.context().close();
-      }
-    });
+    drive(
+      "too much space under the notice at the page's end fails: 400 px of bottom margin is read back and rejected",
+      async () => {
+        const tab = await open(report(), 1280, "light", {
+          selector: ".aac-banner[data-case-set]",
+          property: "margin-bottom",
+          value: "400px",
+        });
+        try {
+          const violations = await gaps(tab, report(), 1280, "light");
+          expect(violations.join("\n")).toContain("px maximum");
+          expect(violations.join("\n")).toContain("aac-banner");
+        } finally {
+          await closeContext(tab);
+        }
+      },
+    );
 
-    it("a listed block that is not on the page fails, so a renamed block cannot slip past", async () => {
-      const tab = await open(report(), 1280, "light");
-      try {
-        const violations = await gaps(tab, report(), 1280, "light", [
-          { above: ".cv-strip", below: ".cv-counts-renamed" },
-        ]);
-        expect(violations).toHaveLength(1);
-        expect(violations[0]).toContain(
-          "the listed block .cv-counts-renamed is not on the page or not visible",
-        );
-      } finally {
-        await tab.context().close();
-      }
-    });
+    drive(
+      "a listed block that is not on the page fails, so a renamed block cannot slip past",
+      async () => {
+        const tab = await open(report(), 1280, "light");
+        try {
+          const violations = await gaps(tab, report(), 1280, "light", [
+            { above: ".cv-strip", below: ".cv-counts-renamed" },
+          ]);
+          expect(violations).toHaveLength(1);
+          expect(violations[0]).toContain(
+            "the listed block .cv-counts-renamed is not on the page or not visible",
+          );
+        } finally {
+          await closeContext(tab);
+        }
+      },
+    );
   });
 });
