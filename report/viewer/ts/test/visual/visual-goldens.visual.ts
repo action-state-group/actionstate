@@ -30,7 +30,12 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { chromium, type Browser, type Page } from "playwright-core";
+import {
+  chromium,
+  type Browser,
+  type BrowserContext,
+  type Page,
+} from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { compareImages, decodePng } from "../../../js-tests/pngPixels.js";
 import { launchChromium } from "../helpers/hang-ceiling.js";
@@ -215,8 +220,11 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
   const drive = (title: string, body: () => Promise<void>): void => {
     it(title, async ({ task }) => guard.run(task.name, body));
   };
-  const closeContext = (tab: Page): Promise<void> =>
-    guard.close("context close", () => tab.context().close());
+  /** A case's cleanup is its last step; after a stall `at` throws and nothing is closed. */
+  const closeContext = async (context: BrowserContext): Promise<void> => {
+    guard.at("context close");
+    await context.close();
+  };
 
   beforeAll(async () => {
     // Never a skip: outside the pinned environment this is a failure that says how to run it.
@@ -359,7 +367,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
       );
       return tab;
     } catch (err) {
-      await guard.close("context close", () => context.close());
+      await closeContext(context);
       throw err;
     }
   }
@@ -480,7 +488,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
               ).toEqual([]);
               check(name(page.id, width, scheme), await shot(tab));
             } finally {
-              await closeContext(tab);
+              await closeContext(tab.context());
             }
           },
         );
@@ -496,7 +504,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
         const verdict = judge(KEY, golden(), await shot(tab));
         expect(verdict.ok, verdict.message).toBe(true);
       } finally {
-        await closeContext(tab);
+        await closeContext(tab.context());
       }
     });
 
@@ -520,7 +528,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
         );
         return { image: await shot(tab), value, left };
       } finally {
-        await closeContext(tab);
+        await closeContext(tab.context());
       }
     };
 
@@ -551,7 +559,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
           expect(verdict.sameSize, verdict.message).toBe(true);
           expect(verdict.ok, verdict.message).toBe(false);
         } finally {
-          await closeContext(tab);
+          await closeContext(tab.context());
         }
       },
     );
@@ -576,7 +584,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
         expect(verdict.ok).toBe(false);
         expect(verdict.message).toContain(`its golden 393x${height} px`);
       } finally {
-        await closeContext(tab);
+        await closeContext(tab.context());
       }
     });
   });
@@ -592,7 +600,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
         try {
           expect(await gaps(control, report(), 1280, "light")).toEqual([]);
         } finally {
-          await closeContext(control);
+          await closeContext(control.context());
         }
         const tab = await open(report(), 1280, "light", {
           selector: ".cv-strip",
@@ -613,7 +621,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
           expect(one).toContain("section.cv-counts");
           expect(one).toContain("under the 24 px minimum");
         } finally {
-          await closeContext(tab);
+          await closeContext(tab.context());
         }
       },
     );
@@ -641,7 +649,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
           expect(violations[0]).toContain("side by side");
           expect(violations[0]).toContain("under the 12 px minimum");
         } finally {
-          await closeContext(tab);
+          await closeContext(tab.context());
         }
       },
     );
@@ -661,7 +669,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
           expect(violations.join("\n")).toContain("p.trust-close");
           expect(violations.join("\n")).toContain("aac-banner");
         } finally {
-          await closeContext(tab);
+          await closeContext(tab.context());
         }
       },
     );
@@ -679,7 +687,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
           expect(violations.join("\n")).toContain("px maximum");
           expect(violations.join("\n")).toContain("aac-banner");
         } finally {
-          await closeContext(tab);
+          await closeContext(tab.context());
         }
       },
     );
@@ -697,7 +705,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
             "the listed block .cv-counts-renamed is not on the page or not visible",
           );
         } finally {
-          await closeContext(tab);
+          await closeContext(tab.context());
         }
       },
     );

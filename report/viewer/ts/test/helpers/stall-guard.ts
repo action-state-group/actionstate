@@ -6,15 +6,19 @@
  * wedged browser can leave one of those waiting until the suite's ceiling,
  * which neither cancels it nor says where it was.
  *
- * One stall condemns the browser: later cases fail at once, nothing more is
- * asked of it, and the abandoned case stops at its next `at()`.
+ * One stall condemns the browser: later cases fail at once without touching
+ * it, and the abandoned case stops at its next `at()`.
  */
 export interface StallGuard {
   /** Names the step about to run. Throws once the browser has stalled, so an abandoned case goes no further. */
   at(step: string): void;
   /** Runs one case under the ceiling. */
   run<T>(label: string, body: () => Promise<T>): Promise<T>;
-  /** Cleanup (a context's or the browser's close), under the ceiling too; skipped once the browser has stalled. */
+  /**
+   * Cleanup outside any case (the browser's close), under the ceiling too;
+   * skipped once the browser has stalled. A case's own cleanup is one of its
+   * steps (`at`), under the case's ceiling.
+   */
   close(label: string, close: () => Promise<unknown>): Promise<void>;
 }
 

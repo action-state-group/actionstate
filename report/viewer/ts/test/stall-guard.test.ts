@@ -18,7 +18,8 @@ describe("the visual suite's stall guard (#1118)", () => {
           guard.at("screenshot");
           await never();
         } finally {
-          await guard.close("report-outcomes at 1280 px", close);
+          guard.at("context close");
+          await close();
         }
       }),
     ).rejects.toThrow(
@@ -57,6 +58,19 @@ describe("the visual suite's stall guard (#1118)", () => {
     release();
     await expect(body).rejects.toThrow("the browser stalled");
     expect(compared).toBe(false);
+  });
+
+  it("holds a case's hung cleanup to the case's one ceiling, naming that step", async () => {
+    const guard = stallGuard(50);
+    await expect(
+      guard.run("cleanup", async () => {
+        guard.at("context close");
+        await never();
+      }),
+    ).rejects.toThrow('cleanup: step "context close" did not return');
+    await expect(guard.run("next", async () => {})).rejects.toThrow(
+      'stalled earlier (cleanup: step "context close"',
+    );
   });
 
   it("bounds a close that never returns after cases that passed", async () => {
