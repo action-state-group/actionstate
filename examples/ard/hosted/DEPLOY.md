@@ -114,9 +114,13 @@ A CAA record, if the zone has one, must allow `pki.goog` and `letsencrypt.org`. 
 
 - A redeploy by hand from GitHub: the manually triggered workflow `hosted-sellers-deploy` (DESIGN.md section 9 lists the settings it
   needs; it redeploys only services that exist). Actions, Run workflow, choose the ref and the sellers; the run waits for approval.
+  Before approving, read the `resolve` job's summary: the commit, the capsulectl version and the capsule-cli, evidencebook and
+  capsule-engine commits the image must contain. The run deploys nothing if the built image's record differs from them. A run that
+  fails after deploying switches the seller off, or says in its log that it could not: section 8, step 6, says what to do.
 - Redeploy after a release ships (`hosted/check_skew.py https://alder-svc.yzhang.io https://kestrel-svc.yzhang.io` says whether
-  the image is behind): rebuild (section 2), `gcloud run deploy SELLER --image $NEW ...` (state is in the bucket, so keys and
-  base survive; guests' open deals continue because their books are bucket objects).
+  the image is behind): run the workflow above, not `gcloud run deploy` by hand, which skips the record check and the drain that
+  keeps two revisions from writing one book (state is in the bucket, so keys and base survive; guests' open deals continue
+  because their books are bucket objects).
 - Kill switch if the bill climbs: `gcloud run services update SELLER --region us-central1 --scaling=0` on both services.  (a request then gets 503, but a revision change can still start one instance, see section 8)
 - Logs show request lines and the names and sizes of objects, never a key or a file's content.
 - Cost: DESIGN.md 6 (about 3.5 USD a month expected; the ceiling if both services were busy all month is about 137 USD, which is
@@ -143,12 +147,18 @@ seed is not possible (the witness refuses checkpoints that do not continue its l
 3. Scale the service to 0 (`gcloud run services update SELLER --region us-central1 --scaling=0`), then wait 180 s so no request is still writing state.
 4. Delete `base/SELLER.tar` and `live/SELLER.tar` in `gs://fluxxom-ard-demo-state` (and any `fork/SELLER/` objects, which only the first design wrote).
 5. Execute the seed job (the second command of section 3; do not create it again): a new key, a new chain, a new base.
-6. Run the redeploy workflow, choosing this seller only, not `both`. It never lets two revisions run at once: it scales the service to 0, waits 180 s (a request is bounded to 100 s by the code, 120 s by Cloud Run, then the instance exits), deploys
+6. Run the redeploy workflow, choosing this seller only, not `both`, and approve what its `resolve` job shows (section 6). A release
+   published between that job and the build fails the run before any Cloud Run change: start a new run. The workflow never lets two revisions run at once: it scales the service to 0, waits 180 s (a request is bounded to 100 s by the code, 120 s by Cloud Run, then the instance exits), deploys
    the new revision with no traffic, gives it all traffic while nothing runs, and only then restores `--scaling=auto` (so the first instance that
-   starts is the new revision's). The service is therefore OFF for about 3 minutes per seller during a run. Manual scaling 0 keeps requests from reaching an instance but does NOT keep a revision from starting one: Cloud Run starts an instance at a traffic shift anyway (seen in run 46318518909: `Starting new instance. Reason: DEPLOYMENT_ROLLOUT` for alder-00004-pjm at 22:39:58Z, and for alder-00003-rf9 again at the rollback). That is why the order matters: the old revision is drained first, so the only instance that starts is the new revision's. A service at scaling 0 can therefore still answer `/health` 200 right after a rollback. If a run fails, the workflow leaves the
-   service scaled to 0 on purpose (the old revision must not serve against the new base); rerun it, or switch it on by hand with
-   `gcloud run services update SELLER --region us-central1 --scaling=auto` once you know which revision holds the traffic. By hand, follow the same
-   order. Then the hand run (section 7).
+   starts is the new revision's). The service is therefore OFF for about 3 minutes per seller during a run. Manual scaling 0 keeps requests from reaching an instance but does NOT keep a revision from starting one: Cloud Run starts an instance at a traffic shift anyway (seen in run 46318518909: `Starting new instance. Reason: DEPLOYMENT_ROLLOUT` for alder-00004-pjm at 22:39:58Z, and for alder-00003-rf9 again at the rollback). That is why the order matters: the old revision is drained first, so the only instance that starts is the new revision's. A service at scaling 0 can therefore still answer `/health` 200 right after a rollback.
+   - If a run fails after deploying, the workflow scales each service it deployed to 0, waits 180 s and moves its traffic back to the
+     revision it served before. It stays at 0 on purpose: that revision must not serve against the new base. Where the log says a
+     service could not be disabled, its traffic was not moved: run the commands the log prints.
+   - A cancelled run, or one that stopped during the rollback, may not have finished it. Check each chosen service with
+     `gcloud run services describe SELLER --region us-central1` and scale it to 0 if it is not.
+   - Do not switch the service on by hand with `--scaling=auto`. Run the workflow again; a run that succeeds is what switches it on.
+
+   Then the hand run (section 7).
 Open deals of guests in the old seller are lost; say so in the guest text.
 
 **What a guest sees while a redeploy runs (and one thing not yet explained).** The workflow turns each seller off on purpose for about three minutes
@@ -161,4 +171,6 @@ https://github.com/action-state-group/evidencebook-skills/issues/550. The workfl
 revision's log if it still fails. What a guest's buyer does with a failing seller (`link.py`): the files it sends (offer, agreement, payment, statements)
 are queued and re-sent while the endpoint is down, slow or reset, so a deal that is mid-way continues once the seller is back (the seller's steps are
 idempotent and its book is saved before every answer); a page read (the seller's card or entry) is retried only when the seller answers "busy", so
-during the window it fails and the guest repeats that step. Say a redeploy is on when you run one.
+during the window it fails and the guest repeats that step. All of this is an ordinary redeploy: across an identity replacement
+(the steps above) a deal mid-way does not continue, because the old seller's key and book are deleted, and the guest starts a new deal.
+Say a redeploy is on when you run one.

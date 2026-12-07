@@ -50,7 +50,7 @@ This plan keeps Ethan's choice (CNAME to a domain mapping) and treats mapping la
   history with `seed.py`'s code, then uploads the tar. The key is generated inside Google's network and is never printed or
   logged (the entrypoint logs key ids only, the public half). Nothing passes through a laptop.
 - A redeploy replaces only the image: the seller's key and sample history come from `base/<seller>.tar`, and each guest's book from
-  `fork/<seller>/<key>.tar`, on demand (section 3). Same key and same books after any restart or redeploy. Replacing a seller's identity means deleting its object and rerunning the seed job.
+  `fork/<seller>/<key>.tar`, on demand (section 3). Same key and same books after any restart or redeploy. Replacing a seller's identity is DEPLOY.md section 8.
 - Reading the tar needs bucket object access, which the service's runtime account has (the default compute account holds
   Editor). Editor can read the object too (it is not a Secret Manager value); a Secret Manager design needs an IAM grant
   from Steven, so it is not used. This is a stated trade-off: the demo seller keys protect no money.
@@ -137,8 +137,7 @@ Limits, all checked before any capsulectl call, with a plain `REFUSED:` line or 
 
 The seed job publishes `base/` with a create-only write (`if-generation-match=0`) and refuses when the object exists, so a
 repeated or concurrent job cannot replace an identity (tested with two concurrent seeds against the local-directory store).
-Replacing an identity: scale the service to 0, delete `base/<seller>.tar` and every `fork/<seller>/` object, rerun the seed
-job, scale up. A public, unsigned `GET /build.json` on the seller's HTTPS origin reports the capsulectl version and demo
+Replacing an identity follows DEPLOY.md section 8. A public, unsigned `GET /build.json` on the seller's HTTPS origin reports the capsulectl version and demo
 commit (3c). If the hosted witness is down, stamps stay pending and cards publish without receipts (`keep_stamped`); the guest
 text says so.
 
@@ -273,12 +272,16 @@ record, no shortened window, no demo-only setting. This needs the witness, so it
 Ethan (2026-11-29): "evidencebook-skill 那个 mcp 应该弄一个手动触发的 action 用来 re-deploy". `.github/workflows/hosted-sellers-deploy.yml`
 is one `workflow_dispatch` workflow (no schedule, no push trigger) with inputs `ref` (default `main`) and `sellers` (both, alder,
 kestrel). It builds the image from that ref on the runner (no layer cache, the latest published releases, the commit in
-`/build.json`), pushes it to Artifact Registry, redeploys each service that already exists with the flags of DEPLOY.md section 4 except the invoker-IAM one (a redeploy keeps
+`/build.json`), pushes it to Artifact Registry, checks the pushed image's build record against the one approved, redeploys each service that already exists with the flags of DEPLOY.md section 4 except the invoker-IAM one (a redeploy keeps
 it from the first deploy; adding it would break the path where Steven grants `allUsers` instead)
 (it refuses a service that is not deployed: the first deploy, the seed jobs and the mappings stay DEPLOY.md's, after Steven's go),
 and checks `/health` and that `/build.json` names the deployed commit, service by service in the same loop (so a later service's
 failure never leaves an earlier one's new revision unchecked). The commit is resolved by a first job before the environment approval
-and shown in its summary, and the deploy job builds exactly that commit; the image is built before the auth step runs, and the
+and shown in its summary, and the deploy job builds exactly that commit. The same job resolves the capsulectl version and the
+capsule-cli, evidencebook and capsule-engine commits (`scripts/latest_release.sh`) and shows them; the build still resolves for
+itself, and after the push the run compares the image's `/home/ard/ard-hosted-build` with what was approved, deploying nothing on
+a difference. This catches a release published between the approval and the build; it is no check on the chosen commit, whose own
+code writes the record, so approving a run is trusting that commit. The image is built before the auth step runs, and the
 auth action's credential file is excluded from the image context. Its existence is not a go to deploy, and this lane never
 dispatches it without the coordinator's relay of Steven's go.
 
@@ -317,8 +320,9 @@ alder's Host (tested: `test_a_request_for_the_other_sellers_host_is_refused`). A
 itself, and Cloud Run's front end routes by Host so such a request does not reach the other service anyway; but a pattern also admits every
 other Cloud Run service's name and gives no defence in depth, so the endpoint takes exact names only. The deploy reads each service's own
 URLs after the fact (the `run.googleapis.com/urls` annotation lists both) and sets `ARD_HOSTED_HOSTS` in the same deploy, from the existing
-service; no second revision is needed because the URLs of an existing service are stable. A failed check puts every service this run
-deployed back on the revision it served (`update-traffic --to-revisions`), so alder and kestrel never end on different images; the next
+service; no second revision is needed because the URLs of an existing service are stable. A failed check disables every service this run
+deployed, waits 180 s and puts each one it disabled back on the revision it served (`update-traffic --to-revisions`). A service it
+could not disable or move keeps its traffic, so the two sellers can then be on different images; the log says what to do by hand. The next
 deploy restores the traffic (`--to-latest`). The revision rolled back to is the one traffic is allocated to (`status.traffic`), read before the
 deploy, not the latest ready one, so a second failed run goes back to the good revision, and a service is registered for rollback before its
 deploy runs, so a deploy that applied its change and then errored is put back too.

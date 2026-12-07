@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """The deploy workflow is a security surface (DESIGN.md "Redeploy workflow"): started by hand only, a permissions block, actions
 pinned to commits, no input in a run line, a protected environment, keyless auth."""
+import os
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -109,6 +112,127 @@ def test_the_drain_wait_outlasts_the_code_bound_on_a_request():
     import re
     import books
     step = next(s["run"] for s in load()["jobs"]["deploy"]["steps"] if s.get("name", "").startswith("Redeploy each service"))
-    wait = int(re.search(r"sleep (\d+)", step).group(1))
+    waits = [int(w) for w in re.findall(r"^\s*sleep (\d+)$", step, re.M)]
     # the request deadline, the wedge exit (1 s), the HTTP timeout (120 s) and the stop signal's 10 s: a writer is gone before the wait ends
-    assert wait > max(books.REQUEST_S + 1, 120) + 10 + 30
+    assert len(waits) == 2 and min(waits) > max(books.REQUEST_S + 1, 120) + 10 + 30  # the deploy's drain and the rollback's
+
+
+def run_of(job, step_id_or_name):
+    return next(s["run"] for s in load()["jobs"][job]["steps"] if s.get("id") == step_id_or_name or s.get("name") == step_id_or_name)
+
+
+def bash(script, cwd, fakes, **env):
+    """One step's script as the runner runs it, with `fakes` (name to bash body) first on PATH. Nothing reaches a cloud."""
+    bin_ = cwd / "bin"
+    bin_.mkdir(exist_ok=True)
+    for name, body in fakes.items():
+        (bin_ / name).write_text(f"#!/usr/bin/env bash\n{body}\n")
+        (bin_ / name).chmod(0o755)
+    return subprocess.run([shutil.which("bash"), "-c", script], cwd=cwd, capture_output=True, text=True, timeout=60,
+                          env={"PATH": f"{bin_}{os.pathsep}{os.environ['PATH']}", **env})
+
+
+RECORD = "\n".join(["evidencebook-skills: " + "a" * 40, "capsulectl: v1.2.3", "capsule-cli: " + "b" * 40,
+                    "evidencebook: " + "c" * 40, "capsule-engine: go/v4.5.6 " + "d" * 40])
+
+
+def test_the_releases_are_resolved_before_the_approval_in_the_image_records_own_format(tmp_path):
+    resolve = load()["jobs"]["resolve"]
+    assert resolve["outputs"]["record"] == "${{ steps.release.outputs.record }}"
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "latest_release.sh").write_text(
+        f"resolve_latest_capsulectl() {{ CAPSULECTL_VERSION=v1.2.3 CAPSULE_CLI_COMMIT={'b' * 40} EVIDENCEBOOK_COMMIT={'c' * 40}; }}\n"
+        f"resolve_latest_engine() {{ CAPSULE_ENGINE_TAG=go/v4.5.6 CAPSULE_ENGINE_COMMIT={'d' * 40}; }}\n")
+    out, summary = tmp_path / "out", tmp_path / "summary"
+    run = bash(run_of("resolve", "release"), tmp_path, {}, SHA="a" * 40, GITHUB_OUTPUT=str(out), GITHUB_STEP_SUMMARY=str(summary))
+    assert run.returncode == 0, run.stderr
+    assert out.read_text() == f"record<<END_OF_RECORD\n{RECORD}\nEND_OF_RECORD\n"
+    assert RECORD in summary.read_text()
+    # the same five labels, in the same order, as the build writes into the image
+    install = (WF.parents[2] / "demo" / "ard" / "hosted" / "install_release.sh").read_text()
+    written = next(line for line in install.splitlines() if line.startswith('{ echo "evidencebook-skills:'))
+    engine = (WF.parents[2] / "demo" / "ard" / "hosted" / "Dockerfile").read_text()
+    assert re.findall(r'echo "([\w-]+):', written) == [line.split(":")[0] for line in RECORD.splitlines()[:4]]
+    assert "printf 'capsule-engine: %s %s\\n' \"$CAPSULE_ENGINE_TAG\" \"$CAPSULE_ENGINE_COMMIT\"" in engine
+
+
+@pytest.mark.parametrize("approved, docker, ok", [
+    (RECORD, f"printf '%s\\n' '{RECORD}'", True),
+    (RECORD, "printf '%s\\n' '" + RECORD.replace("v1.2.3", "v1.2.4") + "'", False),
+    (RECORD, "exit 1", False),  # no record in the image
+    ("", "true", False),  # nothing approved
+])
+def test_an_image_that_is_not_what_was_approved_stops_the_run(tmp_path, approved, docker, ok):
+    only_the_pushed_digest = '[[ "$*" == "run --rm --network none --entrypoint cat r/seller@sha256:0 /home/ard/ard-hosted-build" ]] || exit 9\n'
+    run = bash(run_of("deploy", "Check the pushed image against what was approved"), tmp_path, {"docker": only_the_pushed_digest + docker},
+               APPROVED_RECORD=approved, DIGEST="r/seller@sha256:0", GITHUB_STEP_SUMMARY=str(tmp_path / "summary"))
+    assert (run.returncode == 0) is ok, run.stdout + run.stderr
+    names = [s.get("name", "") for s in load()["jobs"]["deploy"]["steps"]]
+    check = names.index("Check the pushed image against what was approved")
+    assert names.index("Push the image") < check < next(i for i, n in enumerate(names) if n.startswith("Redeploy each service"))
+
+
+def redeploy(tmp_path, cannot_disable="", cannot_move="", interrupt=False):
+    """The whole redeploy step against a fake gcloud, with kestrel's signed check failing after both services were deployed.
+    Returns the exit status, the output and the log of gcloud calls and waits."""
+    (tmp_path / "demo" / "ard" / "hosted").mkdir(parents=True)
+    (tmp_path / "demo" / "ard" / "hosted" / "signed_check.py").write_text(
+        "import sys\nsys.exit(3 if 'kestrel' in sys.argv[1] else 0)\n")
+    log = tmp_path / "calls"
+    gcloud = r'''
+echo "$*" >> "$LOG"
+case "$*" in
+  *"--format json"*) echo '{"status":{"traffic":[{"percent":100,"revisionName":"'"$4"'-old"}]}}' ;;
+  *urls*) echo '["https://'"$4"'.run.app"]' ;;
+  *status.url*) echo "https://$4.run.app" ;;
+  "run services update "*"--scaling=0")
+    # the rollback's calls are the ones after kestrel was switched on
+    if grep -q "update kestrel .*--scaling=auto" "$LOG" && [[ " $CANNOT_DISABLE " == *" $4 "* ]]; then exit 1; fi ;;
+  "run services update-traffic "*"--to-revisions"*) [ "$4" != "$CANNOT_MOVE" ] || exit 1 ;;
+esac'''
+    fakes = {"gcloud": gcloud,
+             "curl": 'case "$*" in *build.json) echo "evidencebook-skills: $DEMO_SHA" ;; esac',
+             "sleep": 'echo "sleep $1" >> "$LOG"\n'
+                      'if [ -n "$INTERRUPT" ] && grep -q "update kestrel .*--scaling=auto" "$LOG"; then kill -TERM $PPID; fi'}
+    run = bash(run_of("deploy", "Redeploy each service that exists and check it; a failure puts every deployed service back"),
+               tmp_path, fakes, LOG=str(log), SELLERS="alder kestrel", DEMO_SHA="a" * 40, DIGEST="r@sha256:0",
+               PROJECT_ID="p", REGION="r", BUCKET="b", RUNTIME_SA="sa", CANNOT_DISABLE=cannot_disable, CANNOT_MOVE=cannot_move,
+               INTERRUPT="1" if interrupt else "", GITHUB_STEP_SUMMARY=str(tmp_path / "summary"))
+    calls = log.read_text().splitlines()
+    on = max(i for i, c in enumerate(calls) if "--scaling=auto" in c)
+    return run.returncode, run.stdout, calls[on + 1:]
+
+
+def moved_back(calls):
+    return [c.split()[3] for c in calls if "--to-revisions" in c]
+
+
+def test_a_failed_run_disables_drains_and_only_then_moves_traffic_back(tmp_path):
+    rc, out, calls = redeploy(tmp_path)
+    assert rc == 3, out  # the failure's own status
+    rollback = [c for c in calls if not c.startswith("run services describe")]
+    assert [c.split()[2:4] for c in rollback[:2]] == [["update", "alder"], ["update", "kestrel"]]
+    assert all(c.endswith("--scaling=0") for c in rollback[:2]) and rollback[2] == "sleep 180"
+    assert moved_back(rollback[3:]) == ["alder", "kestrel"] and "--to-revisions alder-old=100" in rollback[3]
+
+
+def test_a_service_that_could_not_be_disabled_keeps_its_traffic_and_the_others_are_still_handled(tmp_path):
+    rc, out, calls = redeploy(tmp_path, cannot_disable="alder")
+    assert rc == 3 and moved_back(calls) == ["kestrel"], out
+    assert "could not disable alder, so its traffic is left where it is" in out and "--to-revisions alder-old=100" in out
+    assert "Only if that succeeds, wait 180 s" in out
+
+
+def test_when_nothing_could_be_disabled_no_traffic_moves(tmp_path):
+    rc, out, calls = redeploy(tmp_path, cannot_disable="alder kestrel")
+    assert rc == 3 and moved_back(calls) == [] and "sleep 180" not in calls, out
+
+
+def test_a_traffic_move_that_fails_does_not_stop_the_next_one(tmp_path):
+    rc, out, calls = redeploy(tmp_path, cannot_move="alder")
+    assert rc == 3 and moved_back(calls) == ["alder", "kestrel"] and "could not roll alder back" in out, out
+
+
+def test_a_run_stopped_during_the_rollbacks_drain_moves_no_traffic(tmp_path):
+    rc, out, calls = redeploy(tmp_path, interrupt=True)
+    assert rc != 0 and moved_back(calls) == [] and calls[-1] == "sleep 180", out
