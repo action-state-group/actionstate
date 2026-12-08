@@ -390,6 +390,8 @@ export interface PageViews {
   readonly statedCopy?: "private" | "shared";
   /** The core's strip already says the sealed totals count informational rules (#1044). */
   readonly coreSealedNote?: boolean;
+  /** The core's header title is the page's heading: the lines report draws no title of its own (#868). */
+  readonly coreTitle?: boolean;
 }
 
 export async function renderContractReport(
@@ -683,6 +685,7 @@ export async function renderContractReport(
       coreDating,
       coreWeek,
       viewRegions,
+      views.coreTitle === true,
     );
   else if (input.grouping === "groups")
     source = await drawGroups(

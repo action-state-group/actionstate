@@ -61,6 +61,10 @@ interface Seen {
   /** The headline sentence comes first (section 6.2), then the title, the calendar, the pack card, then the coverage paragraph. */
   readonly order: boolean;
   readonly covers: string | null;
+  /** Every h1 on the page, in order. */
+  readonly h1s: readonly (string | null)[];
+  /** The header's h1 stands before the headline sentence. */
+  readonly headingFirst: boolean;
   readonly violations: readonly string[];
 }
 
@@ -135,6 +139,20 @@ describe.skipIf(executablePath === undefined)(
             headline: text("p.headline"),
             title: text("h1.inv-title"),
             covers: text("[data-covers]"),
+            h1s: [...document.querySelectorAll("h1")].map((h) => h.textContent),
+            headingFirst: (() => {
+              const h1 = document.querySelector(
+                "header[data-presentation=header] h1",
+              );
+              const headline = document.querySelector("p.headline");
+              return (
+                h1 !== null &&
+                headline !== null &&
+                (h1.compareDocumentPosition(headline) &
+                  Node.DOCUMENT_POSITION_FOLLOWING) !==
+                  0
+              );
+            })(),
             order: (() => {
               const at = (selector: string): Element | null =>
                 document.querySelector(selector);
@@ -179,6 +197,7 @@ describe.skipIf(executablePath === undefined)(
     /** A case-set page's bundle and the option the builder passes, two source days. */
     async function caseSet(
       kind: (i: number) => StatedPin,
+      change: (source: Obj) => void = () => {},
     ): Promise<{ bundle: unknown; options: Obj }> {
       const source = JSON.parse(
         readFileSync(
@@ -194,6 +213,7 @@ describe.skipIf(executablePath === undefined)(
       const conversations = conversationsOf(source);
       makeCaseSet(source, { from: "2025-06-01", to: "2025-06-30" });
       await statePins(source, kind);
+      change(source);
       const { bundle, ids } = await sealEvidenceBundle(source);
       const caseDays: Record<string, string> = {};
       // 2025-06-03 23:30 at UTC-5 is 2025-06-04 04:30Z: the builder's UTC day.
@@ -223,6 +243,37 @@ describe.skipIf(executablePath === undefined)(
       expect(seen.covers).toContain("This report covers the 50 conversations");
       expect(seen.order).toBe(true);
     });
+
+    // capsule-viewer#868: the header title is the page's one title, through
+    // either module that draws the lines report.
+    for (const [entry, card] of [
+      ["the card's module", true],
+      ["the contract report module", false],
+    ] as const)
+      it(`takes the header title as the page's one heading, before the headline, through ${entry}; a blank one leaves the report's own`, async () => {
+        for (const title of ["Airline support outcomes", "  "]) {
+          const { bundle, options } = await caseSet(
+            () => "live",
+            (source) => {
+              const extensions = source.extensions as Obj;
+              extensions["presentation/v1"] = { title };
+              if (!card) extensions["contract-report/v1"] = {};
+            },
+          );
+          const seen = await open(bundle, options);
+          expect(seen.violations).toEqual([]);
+          if (title.trim() === "") {
+            expect(seen.title).toBe(
+              "Outcome report: conversations of June 2025",
+            );
+            expect(seen.headingFirst).toBe(false);
+          } else {
+            expect(seen.title).toBeNull();
+            expect(seen.h1s).toEqual([title]);
+            expect(seen.headingFirst).toBe(true);
+          }
+        }
+      });
 
     it("live pins draw no mock-judge section; the mark is absent without a pin too", async () => {
       for (const kind of ["live", "none"] as const) {
