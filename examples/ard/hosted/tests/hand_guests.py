@@ -45,7 +45,7 @@ def guest_deal(home: Path, me: str, seller: str, url: str, seller_key: str) -> s
     link.use(home, me, lambda s: url, private)
     named = adj.Adjudicator(home).create().named()
     price = SELLERS[seller]["price_msat"]
-    decision = flow.seller_decision(price)
+    decision = flow.sample_buyer_decision(price)
     item = SELLERS[seller]["item"]
     o = maya.offer(seller_key, item, price, decision["pack"]["digest"], named)
     deal_id = o["deal_id"]

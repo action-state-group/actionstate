@@ -982,6 +982,32 @@ class ArdDemoBuyer(unittest.TestCase):
         params = next(r["params"] for r in self.pack["rows"] if r["id"] == "band-history")
         self.assertEqual(params["max_adverse_permille"], 100)
 
+ARD_SELLER = REPO_ROOT / "packs/ard-demo-seller"
+
+
+class ArdDemoSeller(unittest.TestCase):
+    """ard-demo-seller (#947): the pack the ARD demo's sellers decide under, with placeholder thresholds."""
+
+    def setUp(self):
+        self.text = (ARD_SELLER / "pack-source.yaml").read_text()
+        self.pack = load(self.text)
+
+    def test_validates(self):
+        self.assertEqual(pack_compile.validate_source(self.pack), [])
+
+    def test_the_committed_artifact_is_the_compiled_source(self):
+        self.assertEqual((ARD_SELLER / "compiled/pack-definition.json").read_bytes(),
+                         admission_pack.compiled_bytes(self.pack))
+        self.assertEqual((ARD_SELLER / "compiled/contract.json").read_bytes(),
+                         ec.to_bytes(admission_pack.from_admission(self.pack)))
+
+    def test_its_placeholders_are_marked_and_it_needs_no_card(self):
+        self.assertIn("placeholder", self.pack["source"])
+        self.assertEqual({r["source"] for r in self.pack["rows"]}, {"platform", "operator", "own_history"})
+        for line in self.text.splitlines():
+            if line.lstrip().startswith(("params:", "max_decade:", "deadline_s:")):
+                self.assertIn("# placeholder", line)
+
 
 if __name__ == "__main__":
     unittest.main()

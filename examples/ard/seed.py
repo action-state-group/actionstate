@@ -71,18 +71,18 @@ def seed_hosted(home: Path, say: Callable[[str], None] = print) -> None:
 def sample_deal(buyer: pt.Party, seller: pt.Party, price_msat: int, adjudicator: dict, window_end: int) -> str:
     """One sample deal, both sides run here, handing each other the files each verb writes. Its rows are due, and their
     window ends, at ``window_end`` (a ``time.time()``)."""
-    decision = flow.seller_decision(price_msat)
+    decision, bought = flow.seller_decision(price_msat), flow.sample_buyer_decision(price_msat)
     item = SELLERS[seller.name]["item"]
     left = window_end - int(time.time())  # offer adds it to now, cut to the second: the window ends at window_end
     if left < MIN_LEFT_S:  # no time left to stamp it inside its window: it would never count as held
         raise pt.Refused(f"the sample deals took longer than their window ({MAKE_S} s) allows")
-    o = buyer.offer(seller.key_id, item, price_msat, decision["pack"]["digest"], adjudicator, due_s=left, window_s=left)
+    o = buyer.offer(seller.key_id, item, price_msat, bought["pack"]["digest"], adjudicator, due_s=left, window_s=left)
     deal_id = o["deal_id"]
     seller.receive(o["file"])
     seller.admit(deal_id, decision)
     seller.intent(deal_id, "sell at the listed price (sample deal)", "service", ["commit"], None, "the buyer")
     buyer.receive(seller.agree(o["offer"])["file"])
-    buyer.admit(deal_id, decision)
+    buyer.admit(deal_id, bought)
     intent = buyer.intent(deal_id, "sample deal", "purchase", ["pay"], price_msat, "the seller")
     seller.receive(buyer.agree(o["offer"], intent)["file"])
     ref = hashlib.sha256(f"sample payment, no money moved: {deal_id}".encode()).hexdigest()

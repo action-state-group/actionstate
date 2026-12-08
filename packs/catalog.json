@@ -62,6 +62,16 @@
       "label": "example"
     },
     {
+      "path": "packs/ard-demo-seller",
+      "id": "demo/ard_seller_admission/1.0.0",
+      "version": "1.0.0",
+      "scope": "admission",
+      "definition_digest": "84faec07f074c4a455aac9647fd8c4320f61357f9fb558967e31b38690175f74",
+      "source": "packs/ard-demo-seller/pack-source.yaml",
+      "compiled": "packs/ard-demo-seller/compiled",
+      "label": "example"
+    },
+    {
       "path": "packs/coffee-beans-sale",
       "id": "coffee-beans-sale",
       "version": "0.1.2",
