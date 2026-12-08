@@ -105,8 +105,10 @@ hosted_changed() {
 
 # light_select: for --light, what the change touches. The changed files are those that differ from the merge base with
 # origin/main, uncommitted and untracked (not ignored) ones included; without a base nothing can be selected, so the run
-# stops. A test is touched when it changed, or when it is test_<name>.py or test_<name>_<ext>.py for a changed
-# <name>.<ext> ('-' read as '_'). The hosted and tau2-live suites are small and run whole for any change under them.
+# stops. A test is touched when it changed, or, for a changed <name>.<ext> ('-' read as '_'), when it is test_<name>.py
+# (<name> as written or lowercased) or test_<name>_<ext>.py (as written only). A test's name matches case included,
+# also on a file system that ignores case (#1042). The hosted and tau2-live suites are small and run whole for any
+# change under them.
 light_select() {
   # The demo's tests' directory as a variable, for the same reason as in job_tau2_live.
   local base list f name stem t d=demo/ard/tests
@@ -117,6 +119,12 @@ light_select() {
     git -c core.quotepath=off ls-files --others --exclude-standard) ||
     { echo "check.sh: --light could not read the changed files" >&2; exit 2; }
   mapfile -t changed < <(printf '%s' "$list" | sort -u)
+  # The test files by the names their directories hold: -f on a candidate would accept test_RUNBOOK.py for
+  # test_runbook.py on macOS, and pytest would then collect nothing.
+  local -A on_disk=()
+  for t in tests/test_*.py "$d"/test_*.py; do
+    [[ ! -f "$t" ]] || on_disk[$t]=1
+  done
   for f in "${changed[@]}"; do
     name=${f##*/}
     stem=${name%.*}
@@ -126,12 +134,13 @@ light_select() {
       demo/tau2-live/*) tau2_touched=1 ;;
       "$d/test_e2e.py") ;;
       demo/ard/*)
-        for t in "demo/ard/tests/$name" "demo/ard/tests/test_$stem.py" "demo/ard/tests/test_${stem}_${name##*.}.py"; do
-          [[ "${t##*/}" != test_*.py || ! -f "$t" ]] || ard_tests[$t]=1
+        for t in "demo/ard/tests/$name" "demo/ard/tests/test_$stem.py" "demo/ard/tests/test_${stem,,}.py" \
+          "demo/ard/tests/test_${stem}_${name##*.}.py"; do
+          [[ -z "${on_disk[$t]-}" ]] || ard_tests[$t]=1
         done ;;
       *)
-        for t in "tests/$name" "tests/test_$stem.py" "tests/test_${stem}_${name##*.}.py"; do
-          [[ "${t##*/}" != test_*.py || ! -f "$t" ]] || { t=${t##*/}; unit_tests[${t%.py}]=1; }
+        for t in "tests/$name" "tests/test_$stem.py" "tests/test_${stem,,}.py" "tests/test_${stem}_${name##*.}.py"; do
+          [[ -z "${on_disk[$t]-}" ]] || { t=${t##*/}; unit_tests[${t%.py}]=1; }
         done ;;
     esac
     case $f in

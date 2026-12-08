@@ -473,7 +473,7 @@ class Light(Stubbed):
     FILES = ["scripts/rollup.py", "tests/test_rollup.py", "tests/test_check_sh.py", "demo/ard/pages.py",
              "demo/ard/goose/open-windows.py", "demo/ard/tests/test_testbed.py", "demo/ard/tests/test_e2e.py",
              "demo/tau2-live/run.py", "demo/ard/hosted/server.py", "tests/tau2_book.sh", "requirements.txt",
-             "README.md"]
+             "README.md", "demo/ard/RUNBOOK.md", "demo/ard/tests/test_runbook.py", "docs/ROLLUP.md"]
 
     def setUp(self):
         super().setUp()
@@ -513,6 +513,19 @@ class Light(Stubbed):
 
     def test_a_script_takes_its_test(self):
         self.assertEqual(self.runs("scripts/rollup.py"), self.ALWAYS + ["unit-touched: runs (test_rollup)"])
+
+    def test_a_test_name_matches_case_included(self):
+        # #1042: on macOS, -f accepts test_RUNBOOK.py for test_runbook.py, and pytest then collects nothing.
+        self.assertEqual(self.runs("demo/ard/RUNBOOK.md"),
+                         self.ALWAYS + ["ard-touched: runs (demo/ard/tests/test_runbook.py)"])
+        self.assertEqual(self.runs("docs/ROLLUP.md"), self.ALWAYS + ["unit-touched: runs (test_rollup)"])
+
+    def test_a_directory_named_like_a_test_is_not_taken(self):
+        self.write("tests/test_readme.py/keep", "b\n")
+        self.write("README.md", "b\n")
+        run = self.run_light()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("unit-touched: skipped", run.stdout)
 
     def test_the_goose_script_takes_the_real_goose_test(self):
         self.assertEqual(self.runs("demo/ard/goose/open-windows.py"),
