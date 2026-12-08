@@ -52,9 +52,8 @@ beforeEach(() => {
 describe("the EU Proofs block", () => {
   it("prints the Result capsule id once, under What ran (#1219)", async () => {
     const { block } = await proofs();
-    const id = (
-      testdata("eu-case-set-week.bundle.json") as { root: string }
-    ).root;
+    const id = (testdata("eu-case-set-week.bundle.json") as { root: string })
+      .root;
     expect(block.querySelectorAll("[data-session-proofs]").length).toBe(10);
     expect(times(block, id)).toBe(1);
     expect(times(block.querySelector("[data-ran]")!, id)).toBe(1);
