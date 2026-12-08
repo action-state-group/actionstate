@@ -2370,22 +2370,24 @@ function renderLines(
   }
   table.append(tbody);
   section.append(table);
-  const na = el(
-    "p",
-    "na-note",
-    w.p("lines.na-note", model.notApplicableCount, {
-      n: modelText(
-        w,
-        model,
-        "notApplicableCount",
-        fmtCount(model.notApplicableCount),
-        "number",
-      ),
-    }),
-  );
-  na.dataset.line = "not-applicable";
-  na.dataset.count = String(model.notApplicableCount);
-  notes.append(na);
+  if (model.notApplicableCount > 0) {
+    const na = el(
+      "p",
+      "na-note",
+      w.p("lines.na-note", model.notApplicableCount, {
+        n: modelText(
+          w,
+          model,
+          "notApplicableCount",
+          fmtCount(model.notApplicableCount),
+          "number",
+        ),
+      }),
+    );
+    na.dataset.line = "not-applicable";
+    na.dataset.count = String(model.notApplicableCount);
+    notes.append(na);
+  }
   // Result v0 section 4.2: out of scope is counted on its own, never as not
   // applicable and never as met; said only when a bundle has one.
   if (model.outOfScopeCount > 0) {

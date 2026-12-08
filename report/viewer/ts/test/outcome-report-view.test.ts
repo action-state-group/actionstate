@@ -1352,10 +1352,7 @@ it("drill-down: a missing claim the Result's exclusions do not account for is a 
   };
   const { bundle } = await sealEvidenceBundle(source);
   const root = await render(bundle);
-  expect(
-    root.querySelector<HTMLElement>('[data-line="not-applicable"]')!.dataset
-      .count,
-  ).toBe("0");
+  expect(root.querySelector('[data-line="not-applicable"]')).toBeNull();
   expand(root);
   const conv = [...root.querySelectorAll<HTMLElement>("details.conv")]
     .map((c) => open(c))
@@ -2673,4 +2670,53 @@ it("a case-set page draws each case card's conversation once, in the spot check,
   expect(links).toHaveLength(2);
   for (const link of links)
     expect(link.getAttribute("href")).toBe(`#${recordAddress(record)}`);
+});
+
+// capsule-viewer#1138: no note about zero rule checks, and the singular verb.
+it.each([
+  [0, null],
+  [
+    1,
+    "1 rule check did not apply to the conversation and counts as met beside a met rule.",
+  ],
+  [
+    3,
+    "3 rule checks did not apply to the conversation and count as met beside a met rule.",
+  ],
+])("the did-not-apply note for %i rule checks", async (n, text) => {
+  const source = fixture("outcome-report-bundle.json");
+  const resultDoc = ((source.disclosures as Obj).result as Obj)
+    .agent_input as Obj;
+  // a claim left out, with the Result's exclusions accounting for it, is
+  // one rule check that did not apply (Result v0 section 3)
+  const all = resultDoc.claims as Obj[];
+  const dropped = all
+    .filter(
+      (c) =>
+        c.requirement_ref ===
+        "grounded_communication.refunds_match_payment_records",
+    )
+    .slice(0, n);
+  expect(dropped).toHaveLength(n);
+  const kept = all.filter((c) => !dropped.includes(c));
+  const aggregate = resultDoc.aggregate as Obj;
+  (source.disclosures as Obj).result = {
+    agent_input: {
+      ...resultDoc,
+      claims: kept,
+      aggregate: {
+        ...aggregate,
+        coverage: {
+          ...(aggregate.coverage as Obj),
+          excluded_not_applicable: n,
+        },
+        buckets: rebuildBuckets(kept),
+      },
+    },
+  };
+  const { bundle } = await sealEvidenceBundle(source);
+  const root = await render(bundle);
+  expect(
+    root.querySelector('[data-line="not-applicable"]')?.textContent ?? null,
+  ).toBe(text);
 });
