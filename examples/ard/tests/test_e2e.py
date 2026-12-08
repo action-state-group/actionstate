@@ -794,6 +794,48 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
     assert f"within your {exact:,} msat per-order limit" in q.text and "over your" not in q.text
 
 
+def test_a_re_ask_after_an_unsent_cancel_still_says_first_time(world):
+    """evidencebook-skills#933 and #935: a draft cancelled after Don't buy or a timeout is not an earlier dealing, so the
+    next ask of the same seller gives the same reason line; after one sent deal with it the clause is gone."""
+    import buyer
+    import finder
+    import flow
+    import limits
+    import party as pt
+    import pay
+
+    w = world
+    w["agents"]["alder"].stop()  # an earlier test may have closed its window: open it again
+    w["agents"]["alder"] = flow.SellerAgent(w["home"], "alder")
+    new = pt.Party(w["home"], "re-asking-buyer").create("person")  # no deal with Alder
+    finder.attach(w["home"], new)
+    a = _assess(w, new)["alder"][1]
+    assert a.verdict == "GO"
+    limit = a.price_msat * 10  # within it: only the rules' own hold asks
+    limits.seal(new, limit, f"Set your spending limit to {limit:,} msat?\nAnswer: Set limit")
+    asked = []
+
+    def ask(answer):
+        return buyer.open_and_pay(w["home"], new, "alder", w["keys"]["alder"], a, w["adj"].named(), pay.FakeRail(),
+                                  "Pay (test)", lambda q: asked.append(q) or answer, lambda *_: None, simulated=True,
+                                  picked="Pick Alder Print Co.")  # her own pick, as the RUNBOOK's
+    first = "your rules ask for your OK on this; first time dealing with this seller."
+    # the first ask, the re-ask after Don't buy, the re-ask after a timeout (no answer)
+    for n, answer in enumerate(("no", None, "no"), 1):
+        assert ask(answer) is None
+        assert len(asked) == n  # this ask put its own question
+        text = asked[-1].text
+        assert first in text and "No earlier payment to this merchant" in text, text
+    made = ask("yes")
+    assert made is not None
+    assert buyer.shipped(buyer.await_delivery(w["home"], new, made[0]))
+    before = len(asked)
+    assert ask("no") is None
+    assert len(asked) == before + 1
+    text = asked[-1].text
+    assert "your rules ask for your OK on this" in text and "first time dealing" not in text, text
+
+
 def test_the_set_ups_witness_check_takes_a_real_stamp(monkeypatch, tmp_path):
     """The set-up's witness check (evidencebook-skills#359) against Action State's hosted witness: one throwaway log,
     its stamp taken. It runs only in CI's hosted leg (``ARD_E2E_WITNESS=hosted``, nightly and by hand); a run on a local

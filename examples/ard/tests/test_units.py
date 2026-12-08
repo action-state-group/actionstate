@@ -8,6 +8,8 @@ from datetime import datetime, timezone
 
 import os
 
+import subprocess
+
 import pytest
 
 import adjudicator as adj
@@ -374,6 +376,47 @@ def test_nothing_reaches_the_seller_before_the_persons_yes(monkeypatch):
     assert buyer.open_and_pay(None, who, "alder", "k", a, {}, Rail, "Pay?", ask(True), print, simulated=True)
     assert calls == ["unpin", "draft", "invoice", "check", "ask", "send", "paid", "pay"]
     assert sealed == []  # a check that passed needs no answer sealed
+
+
+def test_a_deal_software_without_unsent_stops_before_a_draft(monkeypatch, tmp_path):
+    # evidencebook-skills#935: an order it could not cancel as unsent is never drafted; a set-up run again replaces the
+    # binary at the same path, and the next order goes on
+    calls, sealed, Rail, who = _pay_world(monkeypatch, {"proceed": True, "check_id": "c"})
+    binary = tmp_path / "capsulectl-deal"
+    who.ctl = type("Ctl", (), {"binary": str(binary)})()
+
+    def pays():
+        return buyer.open_and_pay(None, who, "alder", "k", assessment("GO"), {}, Rail, "Pay?", lambda q: "yes", print,
+                                  simulated=True)
+
+    def write(body):
+        binary.write_text(f"#!/bin/sh\n{body}\n")
+        binary.chmod(0o755)
+    for body in (None, "echo '--out string'", "echo '--unsent'; exit 1"):  # no binary, v0.1.5, a help that fails
+        if body is not None:
+            write(body)
+        with pytest.raises(buyer.pt.Refused) as refused:
+            pays()
+        assert str(refused.value) == buyer.OLD_DEAL_SOFTWARE
+        assert calls == [] and sealed == []
+        calls.clear()
+    def hangs(*a, **k):
+        raise subprocess.TimeoutExpired("capsulectl-deal", 30)
+    with monkeypatch.context() as mp:
+        mp.setattr(buyer.subprocess, "run", hangs)
+        with pytest.raises(buyer.pt.Refused):
+            pays()
+    assert calls == []
+    write("echo '--unsent'")
+    assert pays()
+    assert "draft" in calls and "paid" in calls
+
+
+def test_the_unsent_drafts_cancel_says_unsent():
+    ran = []
+    who = type("Who", (), {"run": lambda self, *a: ran.append(a), "tmp": lambda self, n: n})()
+    buyer.cancel_draft(who, buyer.Deal("deal-01", "alder", "k", 1000, "offer-digest"))
+    assert ran == [("offer", "cancel", "offer-digest", "--unsent", "--out", "cancel.json")]
 
 
 def test_a_paused_payment_shows_and_seals_the_card(monkeypatch):

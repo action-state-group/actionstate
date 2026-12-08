@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import subprocess
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -352,10 +353,27 @@ def draft_deal(maya: pt.Party, seller: str, seller_key: str, chosen: Assessment,
     return deal
 
 
+#: Said before an order is drafted when this computer's ``capsulectl-deal`` cannot cancel it as unsent.
+OLD_DEAL_SOFTWARE = ("Your copy of the deal software is too old for this demo, or did not answer. Run the set-up again, then ask "
+                     "again. Nothing was sent and nothing was paid.")
+
+
+def cancel_takes_unsent(binary: str) -> bool:
+    """Whether this ``capsulectl-deal`` takes ``deal offer cancel --unsent`` (evidencebook#1331, capsulectl v0.1.6). Asked
+    before every order, since a set-up run again replaces the binary in place; no answer counts as no."""
+    try:
+        out = subprocess.run([binary, "offer", "cancel", "--help"], capture_output=True, text=True,
+                             stdin=subprocess.DEVNULL, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return out.returncode == 0 and "--unsent" in out.stdout
+
+
 def cancel_draft(maya: pt.Party, deal: Deal) -> None:
     """Withdraw an offer that was never sent (``deal offer cancel``): the seller's book holds nothing of it, and Maya's
-    holds the cancelled offer with any check and answer sealed on it."""
-    maya.run("offer", "cancel", deal.offer, "--out", maya.tmp("cancel.json"))
+    holds the cancelled offer with any check and answer sealed on it. ``--unsent`` says the offer's file never left, so
+    capsulectl does not count it as an earlier dealing with the seller (evidencebook-skills#933): only for such an offer."""
+    maya.run("offer", "cancel", deal.offer, "--unsent", "--out", maya.tmp("cancel.json"))
 
 
 def send_deal(home: Path, maya: pt.Party, deal: Deal, chosen: Assessment, say: Callable[[str], None]) -> Deal:
@@ -481,7 +499,6 @@ def quantity_problem(ask: str) -> str | None:
 def local_deal_commit() -> str | None:
     """The evidencebook commit this computer's ``capsulectl-deal`` was built from (``--version`` prints it), or None."""
     import os
-    import subprocess
     try:
         out = subprocess.run([os.environ.get("CAPSULECTL_DEAL", "capsulectl-deal"), "--version"], capture_output=True, text=True,
                              timeout=20).stdout
@@ -587,6 +604,9 @@ def open_and_pay(home: Path, maya: pt.Party, seller: str, seller_key: str, chose
     offer is cancelled, and None is returned: nothing was sent and nothing paid."""
     if (problem := hosted_problem(home, maya, seller, seller_key)):
         raise pt.Refused(problem)  # before any dialog: nothing is asked of the person for a payment that cannot go through
+    ctl = getattr(maya, "ctl", None)  # a test's stand-in party has none
+    if ctl and not cancel_takes_unsent(ctl.binary):
+        raise pt.Refused(OLD_DEAL_SOFTWARE)  # before the draft: an order it cannot cancel is never made
     limit = limits.sealed(maya)  # the ones she confirmed, in her own book: every entry to a payment reads them here
     if limit:
         limits.pin(maya, limit)
