@@ -2755,28 +2755,36 @@ function obligationCard(
           // re-grade of these rows (a row may carry more than one rating,
           // so never a count of rows), the comparable pairs, and those that
           // agree (#1020). Each count picks its own singular or plural.
-          w.p("groups.eu.cal.pairs", pairs.length, {
-            n: modelDerived(
-              w,
-              `pairsregraded:${o.key}`,
-              [[regrades!, "pairs"]],
-              fmt(pairs.length),
-            ),
-            comparable: w.p("groups.eu.cal.comparable", compared.length, {
-              c: modelDerived(
+          // A compared pair linked to its report only by the producer (a
+          // case set) makes the agreement the producer's (#1193).
+          w.p(
+            compared.some((p) => !p.checked)
+              ? "groups.eu.cal.pairs.stated"
+              : "groups.eu.cal.pairs",
+            pairs.length,
+            {
+              n: modelDerived(
                 w,
-                `pairscompared:${o.key}`,
+                `pairsregraded:${o.key}`,
                 [[regrades!, "pairs"]],
-                fmt(compared.length),
+                fmt(pairs.length),
               ),
-            }),
-            k: modelDerived(
-              w,
-              `pairsagreed:${o.key}`,
-              [[regrades!, "pairs"]],
-              fmt(compared.filter((p) => p.judge === p.person).length),
-            ),
-          })) + w.t("groups.eu.cal.tail"),
+              comparable: w.p("groups.eu.cal.comparable", compared.length, {
+                c: modelDerived(
+                  w,
+                  `pairscompared:${o.key}`,
+                  [[regrades!, "pairs"]],
+                  fmt(compared.length),
+                ),
+              }),
+              k: modelDerived(
+                w,
+                `pairsagreed:${o.key}`,
+                [[regrades!, "pairs"]],
+                fmt(compared.filter((p) => p.judge === p.person).length),
+              ),
+            },
+          )) + w.t("groups.eu.cal.tail"),
     );
     cal.dataset.calibration = calState;
     body.append(cal);
@@ -2932,10 +2940,15 @@ function renderJudgeChecked(
     const agreement = el(
       "p",
       "",
-      w.t("groups.eu.judge.summary", {
-        k: modelText(w, r, "agreed", fmt(r.agreed), "number"),
-        n: modelText(w, r, "compared", fmt(r.compared), "number"),
-      }),
+      w.t(
+        r.pairs.some((p) => p.uncompared === undefined && !p.checked)
+          ? "groups.eu.judge.summary.stated"
+          : "groups.eu.judge.summary",
+        {
+          k: modelText(w, r, "agreed", fmt(r.agreed), "number"),
+          n: modelText(w, r, "compared", fmt(r.compared), "number"),
+        },
+      ),
     );
     agreement.dataset.agreement = "";
     section.append(agreement);

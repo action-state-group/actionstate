@@ -24,6 +24,7 @@ import {
   registerStatedJudgePins,
   tallyJudges,
 } from "../src/report-provenance.js";
+import { pageModel } from "./helpers/page-model.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import { addRegrades, resultDoc } from "./helpers/regrades.js";
 import { makeCaseSet, statePins } from "./helpers/case-set.js";
@@ -198,7 +199,7 @@ async function draw(src: Obj): Promise<HTMLElement> {
 const text = (node: Element | null | undefined): string =>
   node?.textContent?.replace(/\s+/gu, " ").trim() ?? "";
 
-/** What the page draws from the sealed Result: the core strip's aggregate, the check counts, and each check's status. */
+/** What the page draws from the sealed Result: the core strip's aggregate, the check counts, the tiles, and each check by its list. */
 async function drawnReadings(src: Obj): Promise<unknown> {
   const root = await draw(src);
   const out = {
@@ -210,14 +211,16 @@ async function drawnReadings(src: Obj): Promise<unknown> {
       ),
     ].map((n) => text(n)),
     checkCounts: text(root.querySelector('[data-section="check-counts"]')),
-    checks: [...root.querySelectorAll<HTMLElement>("[data-check-status]")].map(
-      (c) => `${c.dataset.check ?? ""}=${c.dataset.checkStatus ?? ""}`,
-    ),
     sessions: text(root.querySelector('[data-tile="sessions"] .v')),
     evaluations: text(root.querySelector('[data-tile="evaluations"] .v')),
   };
   document.body.replaceChildren();
-  return out;
+  // Each check by the list it is in (the list says its status), as the
+  // verifier reads the sealed bundle for the page: the page draws these
+  // lists only where a verification run is passed in.
+  const { bundle } = await sealEvidenceBundle(src);
+  const checkLists = (await pageModel(bundle)).page.checkLists;
+  return { ...out, checkLists };
 }
 
 describe("the four admitted x- members are display-only (#1193)", () => {
@@ -237,6 +240,11 @@ describe("the four admitted x- members are display-only (#1193)", () => {
     expect(
       (admitted as { aggregate: string[] }).aggregate.length,
     ).toBeGreaterThan(1);
+    expect(
+      Object.values(
+        (admitted as { checkLists: Record<string, string[]> }).checkLists,
+      ).flat().length,
+    ).toBeGreaterThan(0);
     for (const variant of [
       { admitted: false },
       { replace: true },

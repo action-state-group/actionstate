@@ -647,6 +647,19 @@ describe("re-grade pairs are checked before they count (#943 review)", () => {
         'article[data-obligation="art5"] [data-calibration]',
       )!.dataset.calibration,
     ).toBe("pairs");
+    // The obligation card's and the matrix's agreement counts say so too.
+    expect(
+      text(
+        root.querySelector(
+          'article[data-obligation="art5"] [data-calibration]',
+        ),
+      ),
+    ).toContain(
+      "As the producer states, the judge and the blind check agreed on 1.",
+    );
+    expect(text(root.querySelector("[data-agreement]"))).toBe(
+      "As the producer states, 1 of 2 judged results re-checked blind agreed with the judge.",
+    );
   });
 
   it("a case opened from its bundle (payloads selected): a pair is checked against the claim's clause report, never the conversation", async () => {
