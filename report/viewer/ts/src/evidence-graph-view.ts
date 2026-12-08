@@ -939,7 +939,14 @@ export const CHECKED_SECTION_TITLE = "How this page was checked";
 
 /** The folded verification section's id, the banner link's target. */
 const CHECKED_SECTION_ID = "cv-checked";
-let dealSections = 0;
+/**
+ * Numbers a drawn receipt's record fold group. The count is held on the host's
+ * document, which every embedded copy of the runtime shares (#1173).
+ */
+const RECORD_GROUPS = Symbol.for("capsuleviewer.recordGroups");
+function nextRecordGroup(doc: Document & { [RECORD_GROUPS]?: number }): number {
+  return (doc[RECORD_GROUPS] = (doc[RECORD_GROUPS] ?? 0) + 1);
+}
 
 /**
  * The id of the verification section of the render on `root`. A render keeps
@@ -2984,7 +2991,8 @@ async function renderVerificationPage(
     tdStyle.textContent = TECHNICAL_DETAILS_CSS;
     page.append(tdStyle);
     // Unique per drawn receipt: two on one document never share a group.
-    const group = `${checkedId}-record-${++dealSections}`;
+    // "records", so no name an earlier runtime drew ("-record-<n>") is taken.
+    const group = `${checkedId}-records-${nextRecordGroup(root.ownerDocument)}`;
     const members = await memberRecords(
       context,
       l3.words,
@@ -6947,7 +6955,7 @@ export async function renderReceiptTechnicalDetails(
       parts,
     });
   if (slot === null || parts === null) return;
-  const host = document.createElement("div");
+  const host = root.ownerDocument.createElement("div");
   host.dataset.region = "core";
   await renderVerificationPage(
     host,
