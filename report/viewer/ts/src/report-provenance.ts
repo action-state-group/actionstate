@@ -42,6 +42,10 @@ import { DEFAULT_WORDS, type Words } from "./contract-report-wording.js";
 // The judge, as the cited reports state it
 // ---------------------------------------------------------------------------
 
+const MOCK_WORD = /\bmock\b/i;
+/** How evidencebook-skills' jev_judge.py stamps the id of any stand-in backend, a mock or not. */
+const NO_MODEL_READ = /\bno model read\b/i;
+
 /** One distinct judge pin across the cited reports. */
 export interface JudgePinCount {
   readonly digest: string;
@@ -54,6 +58,14 @@ export interface JudgePinCount {
   readonly producerStated?: number;
   /** The model the reports name for this pin, only when every report with this pin names the same components and they recompute to it. */
   readonly model?: string;
+  /**
+   * Components that recompute to this pin name a mock `model_id` (#1143):
+   * read from the id as sealed, before it is shortened for display, and even
+   * when only some reports with this pin carry them.
+   */
+  readonly mock?: true;
+  /** Components that recompute to this pin say no model read the case (#1143), read as `mock` is. */
+  readonly noModel?: true;
   /** Why no model is named: the reports carry no components, carry different ones, or theirs do not recompute to the pin. */
   readonly modelNotShown?:
     | "not_stated"
@@ -262,17 +274,30 @@ export async function tallyJudges(
   for (const [digest, entry] of pins) {
     let model: string | undefined;
     let modelNotShown: JudgePinCount["modelNotShown"];
+    // Each distinct set of components is checked against the pin once.
+    const recomputes = async (parts: JudgePinComponents): Promise<boolean> =>
+      (
+        await verifyJudgePin({
+          pinned: true,
+          judgePinDigest: digest,
+          judgePin: parts,
+        })
+      ).judgePinRecomputes === true;
+    let mock = false;
+    let noModel = false;
+    for (const parts of entry.parts.values()) {
+      const isMock = MOCK_WORD.test(parts.modelId);
+      const readNothing = NO_MODEL_READ.test(parts.modelId);
+      if (!(isMock || readNothing) || !(await recomputes(parts))) continue;
+      mock ||= isMock;
+      noModel ||= readNothing;
+    }
     if (entry.parts.size === 0) modelNotShown = "not_stated";
     else if (entry.parts.size > 1) modelNotShown = "differs";
     else if (entry.bare > 0) modelNotShown = "partly_stated";
     else {
       const parts = [...entry.parts.values()][0]!;
-      const checked = await verifyJudgePin({
-        pinned: true,
-        judgePinDigest: digest,
-        judgePin: parts,
-      });
-      if (checked.judgePinRecomputes === true)
+      if (mock || noModel || (await recomputes(parts)))
         model = quoted(
           parts.modelVersion === undefined
             ? parts.modelId
@@ -283,6 +308,8 @@ export async function tallyJudges(
     counted.push({
       digest,
       count: entry.count,
+      ...(mock ? { mock: true as const } : {}),
+      ...(noModel ? { noModel: true as const } : {}),
       ...(entry.producerStated === 0
         ? {}
         : { producerStated: entry.producerStated }),
@@ -348,7 +375,7 @@ const short = (digest: string): string =>
  */
 export function judgedByMock(tally: JudgeTally): boolean {
   return tally.pins.some(
-    (pin) => pin.model !== undefined && /\bmock\b/i.test(pin.model),
+    (pin) => pin.model !== undefined && MOCK_WORD.test(pin.model),
   );
 }
 

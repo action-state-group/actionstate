@@ -10,6 +10,7 @@ import {
 import type {
   BundleVerificationResult,
   OutcomeReportOptions,
+  ResultClaim,
   ResultRoot,
 } from "@action-state-group/agent-action-capsule";
 import type { WordingPackInput } from "./presentation-fragment.js";
@@ -61,6 +62,7 @@ import {
   type ViewName,
 } from "./report-front.js";
 import type { TrustOptions } from "./report-trust.js";
+import { registerStatedJudgePins, tallyJudges } from "./report-provenance.js";
 
 /**
  * The contract-report module: one view for every report that is an Evidence
@@ -267,19 +269,54 @@ export interface TotalsCaveats {
   readonly judged: number;
 }
 
-export function totalsCaveats(
+/** The claims the sealed totals' buckets count: a calibration claim and one not yet in force are not among them. */
+function countedClaims(
   result: ResultRoot,
-  presentation: CompliancePresentation,
-): TotalsCaveats {
-  const { met, notMet, notEvaluable, outOfScope } = result.buckets;
+): (ids: readonly string[] | undefined) => ResultClaim[] {
   const byId = new Map(result.claims.map((claim) => [claim.id, claim]));
-  const counted = (ids: readonly string[] | undefined) =>
+  return (ids) =>
     (ids ?? []).flatMap((id) => {
       const claim = byId.get(id);
       return claim === undefined || claim.type === "calibration" || claim.later
         ? []
         : [claim];
     });
+}
+
+/** The counted evaluations of the judged tier. */
+function judgedCounted(result: ResultRoot): ResultClaim[] {
+  const { met, notMet, notEvaluable, outOfScope } = result.buckets;
+  return [met, notMet, notEvaluable, outOfScope]
+    .flatMap(countedClaims(result))
+    .filter((c) => c.tier === "judged");
+}
+
+/**
+ * Of the counted judged evaluations, how many name a mock judge and how many a
+ * model that is not one, by their own judge pins (#1143). One whose pin names
+ * no model, or another stand-in no model read, is in neither.
+ */
+export async function judgedSplit(
+  result: ResultRoot,
+  resultDoc: unknown,
+): Promise<{ readonly mock: number; readonly model: number }> {
+  registerStatedJudgePins(result, resultDoc);
+  const { pins } = await tallyJudges(result.records, judgedCounted(result));
+  let mock = 0;
+  let model = 0;
+  for (const pin of pins)
+    if (pin.mock === true) mock += pin.count;
+    else if (pin.model !== undefined && pin.noModel !== true)
+      model += pin.count;
+  return { mock, model };
+}
+
+export function totalsCaveats(
+  result: ResultRoot,
+  presentation: CompliancePresentation,
+): TotalsCaveats {
+  const { met, notMet, notEvaluable, outOfScope } = result.buckets;
+  const counted = countedClaims(result);
   const future = new Set(
     presentation.obligations
       .filter((o) => o.applicability.status === "future")
@@ -301,7 +338,7 @@ export function totalsCaveats(
     },
     met: metClaims.length,
     recomputedMet: metClaims.filter((c) => c.tier === "recomputed").length,
-    judged: all.filter((c) => c.tier === "judged").length,
+    judged: judgedCounted(result).length,
   };
 }
 
@@ -521,26 +558,46 @@ export async function renderContractReport(
           met: c("met", caveats.met),
         }),
       );
-    if (caveats.judged > 0)
+    if (caveats.judged > 0) {
+      // "Judged by a model" is not said of a mock judge's verdicts (#1143):
+      // read from the pins of the evaluations this line counts, and no others.
+      const split = await judgedSplit(result, resultDoc);
+      const key =
+        split.mock === 0
+          ? "groups.rtier.quality"
+          : split.mock === caveats.judged
+            ? "groups.rtier.quality.mock"
+            : split.mock + split.model === caveats.judged
+              ? "groups.rtier.quality.split"
+              : "groups.rtier.quality.mixed";
+      const sentence =
+        protocol === undefined
+          ? `${key}.none`
+          : protocol.note === undefined
+            ? `${key}.nonote`
+            : key;
+      const vars = {
+        judged: c("judged", caveats.judged),
+        ...(key === "groups.rtier.quality.split"
+          ? {
+              model: c("judgedBy.model", split.model),
+              mock: c("judgedBy.mock", split.mock),
+            }
+          : {}),
+        note:
+          protocol?.note === undefined
+            ? ""
+            : protocol.at === undefined
+              ? protocol.note
+              : sourced(w, `bundle:${protocol.at}/note`, protocol.note),
+      };
       say(
         "quality",
-        w.t(
-          protocol === undefined
-            ? "groups.rtier.quality.none"
-            : protocol.note === undefined
-              ? "groups.rtier.quality.nonote"
-              : "groups.rtier.quality",
-          {
-            judged: c("judged", caveats.judged),
-            note:
-              protocol?.note === undefined
-                ? ""
-                : protocol.at === undefined
-                  ? protocol.note
-                  : sourced(w, `bundle:${protocol.at}/note`, protocol.note),
-          },
-        ),
+        key === "groups.rtier.quality.mock"
+          ? w.p(sentence, caveats.judged, vars)
+          : w.t(sentence, vars),
       );
+    }
   }
   if (
     tierOf !== undefined &&

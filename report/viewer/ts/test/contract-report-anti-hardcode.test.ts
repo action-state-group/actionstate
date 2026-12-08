@@ -37,10 +37,11 @@ import { outcomeModelOf } from "../src/outcome-report-view.js";
 import { registerCaseDays } from "../src/case-day.js";
 import { markCaseTextWithheld } from "../src/case-text-withheld.js";
 import { conversationsOf, makeCaseSet } from "./helpers/case-set.js";
-import { totalsCaveats } from "../src/contract-report.js";
+import { judgedSplit, totalsCaveats } from "../src/contract-report.js";
 import { readCompliancePresentation } from "../src/compliance-presentation.js";
 import { check } from "./helpers/receipt-anti-hardcode.js";
 import {
+  jsonDigest,
   buildResultRoot,
   type Conversation,
   bundleDigest,
@@ -237,7 +238,10 @@ async function drawn(c: Case): Promise<Drawn> {
                   ),
                 ),
               ),
-              caveats: totalsCaveats(result, presentation),
+              caveats: {
+                ...totalsCaveats(result, presentation),
+                judgedBy: await judgedSplit(result, undefined),
+              },
             }
           : {}),
         ...(c.page === "outcome-report" && outcomeOptions !== undefined
@@ -268,7 +272,46 @@ const problemsIn = (d: Drawn): string[] =>
     ).map((p) => `${p.what} @ ${p.at}`),
   );
 
-const cases = [...CASES, ...CASE_SET_CASES, EU_WEEK].filter(
+/** The EU page with one judged report from a mock judge and the rest from a model (#1143): the line's two figures. */
+const EU_MIXED_JUDGES = {
+  name: "eu-mixed-judges",
+  file: "compliance-bundle.json",
+  page: "compliance",
+  mutate: async (source: Obj): Promise<void> => {
+    const reports = Object.values(source.disclosures as Record<string, Obj>)
+      .map((d) => d.agent_input as Obj | undefined)
+      .filter((r) => r?.judge_pin_digest !== undefined) as Obj[];
+    for (const [i, report] of reports.entries()) {
+      const pin = {
+        model_id: i === 0 ? "judge (mock backend)" : "judge-model-1.2.3",
+        prompt_digest: "aa".repeat(32),
+        axes_digest: "bb".repeat(32),
+      };
+      report.judge_pin = pin;
+      report.judge_pin_digest = await jsonDigest({
+        ...pin,
+        model_version: null,
+        sampling_params: null,
+      });
+    }
+  },
+} as Case;
+
+it("recomputes both figures of the mock and model split, and refuses either one changed (#1143)", async () => {
+  const d = await drawn(EU_MIXED_JUDGES);
+  expect(problemsIn(d)).toEqual([]);
+  for (const figure of ["model", "mock"]) {
+    const node = d.regions
+      .map((r) => r.querySelector(`[data-derive="caveat:judgedBy.${figure}"]`))
+      .find((n) => n !== null)!;
+    const was = node.textContent;
+    node.textContent = "999";
+    expect(problemsIn(d), figure).not.toEqual([]);
+    node.textContent = was;
+  }
+}, 120_000);
+
+const cases = [...CASES, ...CASE_SET_CASES, EU_WEEK, EU_MIXED_JUDGES].filter(
   (c) => c.page in GROUPING,
 );
 const DEFAULT_WORDS_FOR_TEST = wordsOf(DEFAULT_PACKS.groups);
