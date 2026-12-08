@@ -5968,8 +5968,8 @@ const root = {};
   // screen while it is the link's target (no script, so it works offline), holding the half's agreement, whose book it is and
   // the checks drawn for the half: each passed only where this page ran it, failed where the page found the half wrong
   // (a half for another deal, a bad signature), and as the verifier reported otherwise. Only where the copy carries the
-  // half among its steps, so a copy without one has no link; the id follows the half's own record, so two receipts in
-  // one document never share one.
+  // half among its steps, so a copy without one has no link; the id follows the half's own record, so receipts of
+  // different halves never share one, and two of the same half are told apart as they are drawn (keepIdsOwn).
   P.halfPage = function (model) {
     var d = this.d, self = this;
     // The half is carried exactly when this page ran its own check on it (pass or fail); capsulectl's word alone is not
@@ -7555,6 +7555,7 @@ const root = {};
         // browser shapes each text node on its own, so a run built from several
         // would lay out a fraction of a pixel differently.
         levels.forEach(function (level) { level.normalize(); });
+        var wraps = [];
         [host.L0, host.L1, host.L2].forEach(function (region, i) {
           var wrap = doc.createElement("div");
           wrap.className = "cv-kit";
@@ -7562,9 +7563,44 @@ const root = {};
           wrap.appendChild(levels[i]);
           region.appendChild(wrap);
           if (inReadersZone) localTimes(wrap);
+          wraps.push(wrap);
         });
+        // A page that runs no script is built beside the builder's own content and saved alone, so it keeps its ids.
+        if (!(host.views && host.views.noScript)) keepIdsOwn(doc, wraps);
       },
     };
+  }
+
+  // Two receipts in one document (capsule-viewer#1197): a tip or half-page id the document already holds takes the lowest
+  // free "-<n>" here, and this drawing's own references follow. The document is the only thing separate copies of this
+  // script share; receipts drawn into a host outside the document are not seen. A half's page and its link share one base.
+  function keepIdsOwn(doc, wraps) {
+    var within = function (node) { return wraps.some(function (wrap) { return wrap.contains(node); }); };
+    var all = function (selector) {
+      return wraps.reduce(function (found, wrap) { return found.concat(Array.prototype.slice.call(wrap.querySelectorAll(selector))); }, []);
+    };
+    var taken = new Set();
+    Array.prototype.forEach.call(doc.querySelectorAll("[id]"), function (node) { if (!within(node)) taken.add(node.id); });
+    var renamed = new Map();
+    all('[id^="cv-rcpt-tip-"], [id^="cv-half-"]').forEach(function (node) {
+      var old = node.id;
+      var tail = /^cv-half-.*-link$/.test(old) ? "-link" : "";
+      var base = old.slice(0, old.length - tail.length);
+      var held = function (id) { return taken.has(id) || taken.has(id + "-link"); };
+      if (!held(base)) return;
+      var n = 2;
+      while (held(base + "-" + n)) n++;
+      node.id = base + "-" + n + tail;
+      renamed.set(old, node.id);
+    });
+    all("[aria-controls]").forEach(function (node) {
+      var id = renamed.get(node.getAttribute("aria-controls"));
+      if (id) node.setAttribute("aria-controls", id);
+    });
+    all('a[href^="#"]').forEach(function (node) {
+      var id = renamed.get(node.getAttribute("href").slice(1));
+      if (id) node.setAttribute("href", "#" + id);
+    });
   }
 
   var module = createModule(KIND, { localTime: true });
@@ -7695,7 +7731,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "b6b02a87abc732aba9e4c3f2abfe1b20105dba7053a89a5c5768111c7a406e3d",
+      "script_sha256": "0eedc016a909f83bc376e08deea7ecfc2cbbd5e73473280324c7fbe994719875",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7742,7 +7778,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "1d1a92e9c3e91f4d98269a235092123a86f63cc3be68a4868fa8ae881d30d6c8",
+      "script_sha256": "4bae541231ca2942a5d1c92a10de517365f10eb1daf2940ed7dba68ae8862673",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7788,7 +7824,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "ffb76ffa7a8ae810e8b9fc2790a7827dfea304b000456b75d4fa635a8398375f",
+      "script_sha256": "feb6d903ea9f385931b9bd2e67e7e3ce74951387139f7bcfaf745b99becc083d",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7836,7 +7872,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "fb056a85dfd5183d3ea898126d2eabc16a920c0c1d00a29f8f1b5bf78658063c",
+      "script_sha256": "304a2054237f5a88ee46ec1d8dd89a9519718be1e2ccc8fdacb4a0a24d0ba474",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7878,7 +7914,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a6bd7be476297980cd11d9d1219eacfe33e2b45abb2e79655660142df4abcc39",
+      "script_sha256": "5c889cd05ddbc6d3bfb97b273863664d2414523c57aa7644f19099f942b5d2d3",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

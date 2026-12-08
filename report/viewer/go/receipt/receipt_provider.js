@@ -5964,8 +5964,8 @@
   // screen while it is the link's target (no script, so it works offline), holding the half's agreement, whose book it is and
   // the checks drawn for the half: each passed only where this page ran it, failed where the page found the half wrong
   // (a half for another deal, a bad signature), and as the verifier reported otherwise. Only where the copy carries the
-  // half among its steps, so a copy without one has no link; the id follows the half's own record, so two receipts in
-  // one document never share one.
+  // half among its steps, so a copy without one has no link; the id follows the half's own record, so receipts of
+  // different halves never share one, and two of the same half are told apart as they are drawn (keepIdsOwn).
   P.halfPage = function (model) {
     var d = this.d, self = this;
     // The half is carried exactly when this page ran its own check on it (pass or fail); capsulectl's word alone is not
@@ -7551,6 +7551,7 @@
         // browser shapes each text node on its own, so a run built from several
         // would lay out a fraction of a pixel differently.
         levels.forEach(function (level) { level.normalize(); });
+        var wraps = [];
         [host.L0, host.L1, host.L2].forEach(function (region, i) {
           var wrap = doc.createElement("div");
           wrap.className = "cv-kit";
@@ -7558,9 +7559,44 @@
           wrap.appendChild(levels[i]);
           region.appendChild(wrap);
           if (inReadersZone) localTimes(wrap);
+          wraps.push(wrap);
         });
+        // A page that runs no script is built beside the builder's own content and saved alone, so it keeps its ids.
+        if (!(host.views && host.views.noScript)) keepIdsOwn(doc, wraps);
       },
     };
+  }
+
+  // Two receipts in one document (capsule-viewer#1197): a tip or half-page id the document already holds takes the lowest
+  // free "-<n>" here, and this drawing's own references follow. The document is the only thing separate copies of this
+  // script share; receipts drawn into a host outside the document are not seen. A half's page and its link share one base.
+  function keepIdsOwn(doc, wraps) {
+    var within = function (node) { return wraps.some(function (wrap) { return wrap.contains(node); }); };
+    var all = function (selector) {
+      return wraps.reduce(function (found, wrap) { return found.concat(Array.prototype.slice.call(wrap.querySelectorAll(selector))); }, []);
+    };
+    var taken = new Set();
+    Array.prototype.forEach.call(doc.querySelectorAll("[id]"), function (node) { if (!within(node)) taken.add(node.id); });
+    var renamed = new Map();
+    all('[id^="cv-rcpt-tip-"], [id^="cv-half-"]').forEach(function (node) {
+      var old = node.id;
+      var tail = /^cv-half-.*-link$/.test(old) ? "-link" : "";
+      var base = old.slice(0, old.length - tail.length);
+      var held = function (id) { return taken.has(id) || taken.has(id + "-link"); };
+      if (!held(base)) return;
+      var n = 2;
+      while (held(base + "-" + n)) n++;
+      node.id = base + "-" + n + tail;
+      renamed.set(old, node.id);
+    });
+    all("[aria-controls]").forEach(function (node) {
+      var id = renamed.get(node.getAttribute("aria-controls"));
+      if (id) node.setAttribute("aria-controls", id);
+    });
+    all('a[href^="#"]').forEach(function (node) {
+      var id = renamed.get(node.getAttribute("href").slice(1));
+      if (id) node.setAttribute("href", "#" + id);
+    });
   }
 
   var module = createModule(KIND, { localTime: true });
