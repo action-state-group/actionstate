@@ -40,6 +40,7 @@ const json = (...path: string[]): Obj =>
 
 interface Lists {
   readonly rungs: Readonly<Record<string, string>>;
+  readonly checkedHere: readonly string[];
   readonly page: string[];
   readonly failed: string[];
   readonly notChecked: string[];
@@ -122,6 +123,10 @@ describe.skipIf(executablePath === undefined)(
             )?.textContent ?? null,
           hint:
             document.querySelector("[data-verifier-hint]")?.textContent ?? null,
+          checkedHere: Array.from(
+            document.querySelectorAll<HTMLElement>("[data-ran-here]"),
+            (p) => p.dataset.ranHere!,
+          ),
           rungs: Object.fromEntries(
             Array.from(
               document.querySelectorAll<HTMLElement>(
@@ -192,6 +197,7 @@ describe.skipIf(executablePath === undefined)(
       // envelopes need SubtleCrypto, so they are the one thing not checked.
       // Strict verification does not run here, so the page ladder does not pass rung 5: it under-claims.
       expect(honest.rungs["5"]).toBe("NOT_CHECKED");
+      expect(honest.checkedHere).toContain("checkpoint-signature");
       expect(honest.failed).toEqual([]);
       expect(honest.notChecked).toEqual(["producer-signatures"]);
       expect(honest.verify).toBe("incomplete");

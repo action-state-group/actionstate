@@ -1363,6 +1363,7 @@ function pageTailExtras(
   shared: boolean,
   independent: string,
   failures: (host: HTMLElement) => void,
+  checkpoint: readonly HTMLElement[],
 ): Pick<TechnicalDetailsSections, "rungExtra" | "recheckNodes" | "closing"> {
   const countersigned = element("div");
   countersigned.dataset.countersignatures = "";
@@ -1370,12 +1371,42 @@ function pageTailExtras(
   const listed = element("div");
   failures(listed);
   return {
-    rungExtra: new Map([[11, [countersigned]]]),
+    rungExtra: new Map<number, Node[]>([
+      [5, [...checkpoint]],
+      [11, [countersigned]],
+    ]),
     ...(listed.childNodes.length === 0
       ? {}
       : { recheckNodes: [...listed.childNodes] }),
     closing: element("p", independent),
   };
+}
+
+/**
+ * The checkpoint checks this page ran, in the core list's words, for rung 5: a page with no SubtleCrypto verifies the
+ * checkpoint signature where the rung, which needs strict verification, does not pass. One that holds only against an
+ * unauthenticated checkpoint says so (#758).
+ */
+function checkpointLines(
+  lists: VerificationCheckLists,
+  checks: readonly { readonly name: string; readonly status: string }[],
+): HTMLElement[] {
+  const unanchored = unanchoredListIds(checks);
+  return lists.page
+    .filter((id) =>
+      ["range", "membership", "checkpoint-signature"].includes(id),
+    )
+    .map((id) => {
+      const line = element("p", verificationCheckWords(id, "page", lists));
+      line.dataset.ranHere = id;
+      if (unanchored.has(id)) {
+        line.dataset.checkpoint = UNANCHORED;
+        line.append(
+          " (holds only against a checkpoint this page could not authenticate)",
+        );
+      }
+      return line;
+    });
 }
 
 /**
@@ -2533,6 +2564,8 @@ async function renderVerificationPage(
         // self-witnessed checkpoint, and this line wherever it draws none.
         ...(tail === "page" &&
         model.receipts.length === 0 &&
+        model.parentWitness === undefined &&
+        context.strict?.witnesses?.status !== "pass" &&
         !model.selfWitnessed
           ? ([
               [w.t("technical.about.witness"), "no receipts disclosed"],
@@ -2593,6 +2626,7 @@ async function renderVerificationPage(
                       explain ? unanchoredListIds(pageChecks) : new Set(),
                       true,
                     ),
+                  checkpointLines(model.checkLists, pageChecks),
                 )
               : {}),
             ...(tail === "page" || grouping === "generic"
@@ -7535,7 +7569,8 @@ async function renderVerifiedContext(
     // An Outcomes or EU report (the contract report template) sets its chrome class.
     chrome !== undefined
       ? "report"
-      : receipt === undefined
+      : // A page the banner calls failed keeps what failed in view, outside the folded ladder.
+        receipt === undefined && bannerModel.state !== "failed"
         ? "page"
         : undefined,
     moduleRefused,

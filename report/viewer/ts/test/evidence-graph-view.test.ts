@@ -840,6 +840,26 @@ it("renders records that sit outside the checkpoint as uncheckpointed, one statu
   ).toBe("self-witnessed: no transparency-service receipt");
 });
 
+it("#693: a page the banner calls failed keeps the check lists open, not the folded Technical details", async () => {
+  // A producer signature that does not verify: the records still show, and the banner reads failed.
+  const vectors = (await fixture("aac-vectors/bundle/strict/vectors.json")) as {
+    cases: { id: string; bundle: Record<string, unknown> }[];
+  };
+  const bundle = structuredClone(
+    vectors.cases.find((c) => c.id === "pos-signed-whole-log")!.bundle,
+  );
+  const first = (bundle.records as { signature: string }[])[0]!;
+  first.signature =
+    first.signature.slice(0, -2) +
+    (first.signature.endsWith("00") ? "01" : "00");
+  const root = document.createElement("main");
+  await renderEvidenceGraph(bundle, root);
+  expect(root.querySelector<HTMLElement>("[data-verify]")!.dataset.verify).toBe(
+    "failed",
+  );
+  expect(root.querySelector("[data-technical-details]")).toBeNull();
+});
+
 it("summarizes checkpoint coverage by status, with the full per-record list behind a collapsed details", async () => {
   // Same 4-record fixture as above (2 checkpointed, 2 uncheckpointed) --
   // this test only checks the summary/collapse shape a real 500+-record
@@ -1240,6 +1260,11 @@ it("#758: range and membership under an unauthenticated checkpoint never read as
   )!;
   expect(rung.dataset.rungStatus).not.toContain("PASS");
   expect(rung.textContent).toContain("checkpoint is not authenticated");
+  expect(
+    [...rung.querySelectorAll<HTMLElement>("[data-checkpoint=unanchored]")].map(
+      (p) => p.dataset.ranHere,
+    ),
+  ).toEqual(["range", "membership"]);
 });
 
 it("#759: a row's detail opens directly under the row clicked, names its records or says none, and closes again", async () => {
