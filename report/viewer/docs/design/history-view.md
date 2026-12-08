@@ -723,7 +723,9 @@ the other History pages draw the same three stamps (#657). A shared card wears t
 **Who reported the witness check** (#1235). On a card someone was sent, the
 Checks row "Witnessed", when the witness check passed, reads "reported by
 {checked.by}, not checked here": the input's own name, as written, since the
-page did not run that check and cannot confirm who did. The holder's own card,
+page did not run that check and cannot confirm who did. A name with
+nothing visible, or with a direction control character, names nobody: the row
+keeps "reported, not checked here". The holder's own card,
 the other rows and a failed card (which has no Checks block) are unchanged.
 
 **The signature.** "Who signed this card" says what a signature shows only

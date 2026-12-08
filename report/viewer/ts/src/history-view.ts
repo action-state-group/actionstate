@@ -3947,7 +3947,13 @@ function drawCardParts(f: CardFrame): CardParts {
                 "span",
                 { class: "cvh-trust-sub" },
                 // A card someone was sent names who reported the witness check, as the input names it (#1235).
-                k === "witnessed" && st === "reported" && !owner
+                // A name with nothing visible names nobody, and so does one with a direction control, which could
+                // reorder "not checked here" after it.
+                k === "witnessed" &&
+                  st === "reported" &&
+                  !owner &&
+                  /[^\s\p{Cf}]/u.test(m.checkedBy) &&
+                  !/\p{Bidi_Control}/u.test(m.checkedBy)
                   ? say("card.checkrow.state.reported_by", {
                       by: inputText("/checked/by", m.checkedBy),
                     })
