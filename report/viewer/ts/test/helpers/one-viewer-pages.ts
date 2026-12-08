@@ -95,6 +95,7 @@ export interface CoreLists {
 export type Target =
   | "no-report"
   | "report-refused"
+  | "report-unbound"
   | "checkpoint-signature claimed by no one"
   | "checkpoint-signature failed"
   | "producer-signatures not run"
@@ -322,14 +323,15 @@ function dealV1Pages(): PageCase[] {
       {},
       { core: { ...none, page: ALL_PAGE }, target: "no-report" },
     ),
-    // Case: a verifier report for another bundle, which the page refuses.
+    // Case: a verifier report for another bundle, which refuses the x-deal-v1
+    // page (#1135).
     modulePage(
       "receipt deal/v1",
       "keep-copy + another bundle's report",
       dealV1("keep-copy.bundle.json"),
       "deal",
       { verifierReport: dealV1("ruled-dispute.verify.json") },
-      { core: { ...none, page: ALL_PAGE }, target: "report-refused" },
+      { target: "report-unbound" },
     ),
   ];
 }

@@ -182,7 +182,8 @@ whole page from shaped input (`ts/src/history-view.ts:3012` `historyViewHtml`, `
    the command that re-checks it. On a receipt page the page core's check card (its ladder commands and digests) sits inside Technical details after "For checkers", not above it. Cases: checks the
    page ran; checks only capsulectl reported; a check absent from both; a failed check; a withheld
    input; and a verifier report for another bundle, which the page must refuse
-   (`ts/src/verifier-report.ts:4-18`). A "this page checked it" line over a reported-only check
+   (`ts/src/verifier-report.ts:4-18`; an x-deal-v1 page whose report names another bundle digest
+   is refused whole, and the refusal names no re-check command of its own, #1135). A "this page checked it" line over a reported-only check
    fails the test.
 2. **It names how to re-check it without us, and that command works.** The re-check line names a
    command from a closed set: `agent-action-capsule verify ...` (the AAC reference verifier) or a

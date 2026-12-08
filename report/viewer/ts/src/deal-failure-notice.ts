@@ -15,6 +15,7 @@ export const DEAL_FAILURE_WORDS = Object.freeze({
   changed: "A step was changed after it was sealed.",
   missing: "A step is missing from the log.",
   unclear: "The steps don't line up: one may be missing or changed.",
+  unbound: "The check report this page carries does not match this file.",
   next: "Ask for the file again and open it here.",
 });
 
@@ -49,6 +50,8 @@ export interface DealFailureInput {
   readonly halfFailed: boolean;
   /** capsulectl's report failed the copy for a reason the page cannot name. */
   readonly reportFailedOther: boolean;
+  /** The carried check report names another file (#1135): the page's own finding. */
+  readonly unbound: boolean;
   readonly role: "buyer" | "seller" | null;
   /** AAC's words for a failed check id (verificationCheckWords). */
   readonly words: (id: string) => string;
@@ -72,6 +75,7 @@ export function dealFailureCauses(input: DealFailureInput): string[] {
     failed.has("disclosures")
   )
     out.push(DEAL_FAILURE_WORDS.unclear);
+  if (input.unbound) out.push(DEAL_FAILURE_WORDS.unbound);
   if (input.halfFailed) {
     const side =
       input.role === "buyer"

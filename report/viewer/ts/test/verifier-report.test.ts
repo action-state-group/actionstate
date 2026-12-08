@@ -3,8 +3,9 @@
 // capsulectl's own verify report carried into a page for an x-deal-v1 copy
 // (#405 route 1): a pass draws the v1 receipt and says capsulectl reported
 // it and the page did not check it; a fail refuses the copy; a missing
-// report, or another bundle's, keeps the can't-check line. Never a pass the
-// report did not give.
+// report keeps the can't-check line; another bundle's refuses the full page
+// (#1135) and keeps that line in the receipt API. Never a pass the report did
+// not give.
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -251,12 +252,15 @@ describe("capsulectl's report: which reports are read, and how they fail (#417)"
 });
 
 describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", () => {
-  async function page(verifierReport?: unknown): Promise<HTMLElement> {
+  async function page(
+    verifierReport?: unknown,
+    copy: Obj = bundle(),
+  ): Promise<HTMLElement> {
     const registry = createPresentationRegistry();
     for (const module of receiptModules()) registry.register(module);
     const root = document.createElement("main");
     document.body.append(root);
-    await renderEvidenceGraph(bundle(), root, undefined, {
+    await renderEvidenceGraph(copy, root, undefined, {
       depth: "L2",
       registry,
       ...(verifierReport === undefined ? {} : { verifierReport }),
@@ -349,14 +353,70 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
     );
   });
 
-  it("another bundle's report is ignored: the can't-check line, no receipt", async () => {
-    const other = report();
-    other["bundle_digest"] = "0".repeat(64);
-    const root = await page(other);
-    expect(
-      root.querySelector('[data-cannot-check-reason="report_rule"]'),
-    ).not.toBeNull();
-    expect(root.textContent).not.toContain(CAPSULECTL_LINE);
+  // The page's claims (#1135): the banner chip and the checks summary.
+  const claims = (root: HTMLElement) => ({
+    state: root.querySelector<HTMLElement>("[data-verify]")?.dataset.verify,
+    text: root.textContent ?? "",
+  });
+  const noPassingClaim = (text: string): void => {
+    expect(text).not.toContain("Unchanged since it was sealed");
+    expect(text).not.toMatch(/\d+ of \d+ checks passed/);
+  };
+  const UNBOUND =
+    "The check report this page carries does not match this file.";
+
+  it("a value changed in the x-deal-v1 block after the report was written: refused, and the page says the report does not match (#1135)", async () => {
+    const changed = bundle();
+    const v1 = (changed["extensions"] as Obj)["x-deal-v1"] as Obj;
+    v1["changed_after_check"] = "fax sticker";
+    for (const given of [report(), JSON.stringify(report())]) {
+      const root = await page(given, changed);
+      const { state, text } = claims(root);
+      expect(state).toBe("failed");
+      noPassingClaim(text);
+      expect(root.querySelector("[data-verify]")?.textContent).toBe(
+        VERIFICATION_BANNER_LINES.refused,
+      );
+      expect(
+        root.querySelector("[data-deal-failure-headline]")?.textContent,
+      ).toBe("This record can't be trusted");
+      expect(root.querySelector("[data-deal-failure-next]")?.textContent).toBe(
+        "Ask for the file again and open it here.",
+      );
+      expect(root.querySelector("[data-receipt-module]")).toBeNull();
+      expect(root.querySelector("[data-deal-failure-cause]")?.textContent).toBe(
+        UNBOUND,
+      );
+      expect(
+        root.querySelector('[data-check="deal-report-unbound"]'),
+      ).not.toBeNull();
+      expect(text).not.toContain("The verifier did not pass this file.");
+      expect(root.querySelector('[data-checks="capsulectl"]')).toBeNull();
+    }
+  });
+
+  it("no usable report: the can't-check line, and no passing claim (#1135)", async () => {
+    const undigested = report();
+    delete undigested["bundle_digest"];
+    const empty = report();
+    empty["bundle_digest"] = "";
+    for (const given of [undefined, undigested, empty, "not json"]) {
+      const root = await page(given);
+      const { state, text } = claims(root);
+      expect(
+        root.querySelector('[data-cannot-check-reason="report_rule"]'),
+      ).not.toBeNull();
+      expect(state).toBe("unable");
+      expect(root.querySelector("[data-verify]")?.textContent).toBe(
+        VERIFICATION_BANNER_LINES.unable,
+      );
+      noPassingClaim(text);
+      expect(text).not.toContain(UNBOUND);
+    }
+  });
+
+  it("a report that matches and passes keeps the verified chip (#1135)", async () => {
+    expect(claims(await page(report())).state).toBe("verified");
   });
 
   it("a counterparty half capsulectl verified is said, and the countersign line does not read as unsigned", async () => {
@@ -683,13 +743,13 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
       root.querySelector('[data-cannot-check-reason="report_rule"]'),
     ).not.toBeNull();
     expect(root.textContent).not.toContain(CAPSULECTL_LINE);
-    // No Checks section is drawn, so the checked section keeps its count in view (#1027).
+    // No Checks section is drawn, and a refused file gets no count of passed checks (#1135).
     expect(root.querySelector('[data-surface="trust"]')).toBeNull();
     expect(root.querySelector("[data-checked-line]")).toBeNull();
     expect(
       root.querySelector("[data-checked] > summary, [data-checked] > h4")
         ?.textContent,
-    ).toMatch(/^How this page was checked · \d+ of \d+ checks/u);
+    ).toBe("How this page was checked · 1 top-level record");
   });
 });
 

@@ -16,6 +16,7 @@ import {
   PROVIDER_RECEIPT,
   providerReceiptContext,
   verifierReportReading,
+  reportNamesAnotherBundle,
   withVerifierReport,
   bookWitnessOf,
   REPORTED_CHECKS,
@@ -453,9 +454,14 @@ export function plainBannerDetail(detail: string): string {
   );
 }
 
+/** AAC's banner, or its `unable` state on a file the receipt module refused (#1135). */
+type PageBanner = Omit<VerificationBanner, "state"> & {
+  readonly state: VerificationBanner["state"] | "unable";
+};
+
 function renderVerificationBanner(
   root: HTMLElement,
-  model: VerificationBanner,
+  model: PageBanner,
   coverage: { uncheckpointed: number; total: number },
   witness: WitnessNotice | undefined,
   bookWitness?: BookWitness,
@@ -559,7 +565,7 @@ function renderVerificationBanner(
  * `witnessNotice`'s, the decision the "Witnessed by" line draws from too.
  */
 function bannerWitnessNotice(
-  model: VerificationBanner,
+  model: PageBanner,
   bundle: unknown,
   verification: BundleVerificationResult,
   bookWitnessed = false,
@@ -1904,7 +1910,8 @@ type PageReportFailure =
   | "half"
   | "verdict"
   | "deal"
-  | "countersign";
+  | "countersign"
+  | "unbound";
 /** capsulectl's reading, not a check this page ran: never under "Failed on this page" (Sherlock2). */
 const REPORTED_BY_CAPSULECTL = "Reported by the verifier";
 const isCapsulectlReading = (f: PageReportFailure): boolean =>
@@ -1939,6 +1946,9 @@ const STANDALONE_REPORT_FAILED: Readonly<Record<PageReportFailure, string>> = {
     "Didn't verify: the deal report carried outside the log does not match its Capsule.",
   checkpoint:
     "Didn't verify: the deal report carried outside the log was not made at this deal's checkpoint.",
+  // A carried check report naming another file (#1135).
+  unbound:
+    "Didn't verify: the check report this page carries does not match this file.",
 };
 const STANDALONE_REPORT_CHECK = "deal-report-";
 const standaloneReportLine = (
@@ -2146,6 +2156,8 @@ async function renderVerificationPage(
   checkedAt?: Date,
   /** An Outcomes or EU report (the contract report template): its tail is the Technical details section (#693). */
   technical = false,
+  /** The receipt module refused the file (#1135): no count of checks that passed. */
+  moduleRefused = false,
 ): Promise<{
   /** The banner's summary line. */
   readonly line: string;
@@ -2674,6 +2686,7 @@ async function renderVerificationPage(
           ),
         }
       : {}),
+    ...(moduleRefused ? { omitCounts: true } : {}),
     checks: pageChecks,
     checkLists: {
       ...model.checkLists,
@@ -4982,8 +4995,8 @@ export interface RenderEvidenceGraphOptions {
    * `capsule-cli-result/v1`), for an x-deal-v1 copy whose report this page
    * cannot check itself (#405). Read only when it is this bundle's
    * (verifier-report.ts): a pass lets the receipt draw, saying capsulectl
-   * reported it and the page did not check it; a fail refuses the copy; a
-   * report for another bundle is ignored.
+   * reported it and the page did not check it; a fail refuses the copy, and
+   * so does a report naming another bundle digest (#1135).
    */
   readonly verifierReport?: unknown;
   /**
@@ -6416,7 +6429,8 @@ async function renderVerifiedContext(
   guestRun: boolean,
 ): Promise<void> {
   // capsulectl's report of an x-deal-v1 copy (#405 route 1): a pass is shown
-  // as capsulectl's, a fail refuses the copy, any other report is ignored.
+  // as capsulectl's, a fail refuses the copy; a report naming another bundle
+  // refuses it too (#1135, below); any other report is ignored.
   const reading =
     options.verifierReport === undefined ||
     !bundleVerified(checkedContext.verification)
@@ -6474,6 +6488,10 @@ async function renderVerifiedContext(
             ] as const)
           : []),
         ...((await dealStandaloneReportFailures(bundle)) ?? []),
+        ...(options.verifierReport !== undefined &&
+        reportNamesAnotherBundle(context, options.verifierReport)
+          ? (["unbound"] as const)
+          : []),
       ]
     : [];
   const verified = bundleVerified(verification) && reportFailed.length === 0;
@@ -6548,7 +6566,14 @@ async function renderVerifiedContext(
         model: await sectionResolution.module.buildModel(context),
       };
   }
-  const bannerModel =
+  // A receipt module that took the file and refuses it (#1135): nothing on
+  // the page may say the file is unchanged or that all its checks passed.
+  const moduleRefused =
+    selected !== undefined &&
+    RECEIPT_PAGE_MODULE_IDS.has(selected.module.manifest.id) &&
+    (selected.model as { cannot_check?: unknown } | undefined)?.cannot_check ===
+      true;
+  let bannerModel: PageBanner =
     reportFailed.length > 0
       ? {
           ...verificationBanner(context, stamps),
@@ -6560,6 +6585,13 @@ async function renderVerifiedContext(
           refusal: UNVERIFIED_BUNDLE_REFUSAL,
         }
       : verificationBanner(context, stamps);
+  if (moduleRefused && bannerModel.state !== "failed")
+    bannerModel = {
+      ...bannerModel,
+      state: "unable",
+      line: VERIFICATION_BANNER_LINES.unable,
+      detail: "",
+    };
   const records = object(bundle).records;
   const coverage = {
     uncheckpointed: bannerModel.uncheckpointed,
@@ -7262,7 +7294,8 @@ async function renderVerifiedContext(
         reading?.kind === "fail" &&
         reading.why === "report" &&
         reading.counterpartyHalf === "failed",
-      reportFailedOther: reportFailed.length > 0,
+      reportFailedOther: reportFailed.some((f) => f !== "unbound"),
+      unbound: reportFailed.includes("unbound"),
       role: dealHolderRole(bundle),
       words: (id) =>
         verificationCheckWords(
@@ -7370,6 +7403,7 @@ async function renderVerifiedContext(
       : undefined,
     // An Outcomes or EU report (the contract report template) sets its chrome class.
     chrome !== undefined,
+    moduleRefused,
   );
   if (coreSlot !== null) {
     coreSlot.append(regions.core);

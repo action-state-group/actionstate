@@ -419,16 +419,22 @@ export type BuiltPresentation =
     });
 
 /** The banner states a page built from a finished check can show. */
-export type StaticVerification = "verified" | "incomplete" | "failed";
+export type StaticVerification =
+  | "verified"
+  | "incomplete"
+  | "failed"
+  /** The receipt module refused the file (#1135): no result is stated. */
+  | "unable";
 
 // The static notice's words for each state.
-const STATIC_VERIFICATION_WORDS: Readonly<Record<StaticVerification, string>> =
-  {
-    verified: "verified",
-    incomplete:
-      "incomplete (none of the bundle's checks failed, but some were not run)",
-    failed: "did not verify",
-  };
+const STATIC_VERIFICATION_WORDS: Readonly<
+  Record<Exclude<StaticVerification, "unable">, string>
+> = {
+  verified: "verified",
+  incomplete:
+    "incomplete (none of the bundle's checks failed, but some were not run)",
+  failed: "did not verify",
+};
 
 /** The wording key the builder reads for the page title. */
 export const WORDING_TITLE_KEY = "page.title";
@@ -1064,10 +1070,14 @@ async function packageStatic(
     declaredProducerKeys(context.bundle),
     undefined,
   );
-  const verification = verificationBanner(context, stamps).state;
   const shown = [...root.querySelectorAll("[data-verify]")].map((e) =>
     e.getAttribute("data-verify"),
   );
+  const checked = verificationBanner(context, stamps).state;
+  // The page says `unable` over a bundle that did not fail only when its receipt
+  // module refused the file (#1135).
+  const verification: StaticVerification =
+    checked !== "failed" && shown[0] === "unable" ? "unable" : checked;
   if (shown.length !== 1 || shown[0] !== verification)
     throw new Error(
       "the rendered verification state differs from the builder's",
@@ -1104,7 +1114,9 @@ async function packageStatic(
     `<aside class="aac-static-notice" data-static-notice="not-self-verifying" data-built-verification="${verification}">` +
     `<p><strong>${escapeText(STATIC_NOT_SELF_VERIFYING)}</strong></p>` +
     `<p>${escapeText(STATIC_BUILD_TIME_STATEMENT)}</p>` +
-    `<p>Verification result when this page was built: <strong>${escapeText(STATIC_VERIFICATION_WORDS[verification])}</strong>.</p>` +
+    (verification === "unable"
+      ? ""
+      : `<p>Verification result when this page was built: <strong>${escapeText(STATIC_VERIFICATION_WORDS[verification])}</strong>.</p>`) +
     `</aside>`;
   const html = emitStaticEvidenceGraphHtml(
     {
