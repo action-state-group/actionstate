@@ -101,12 +101,12 @@ describe.skipIf(executablePath === undefined)(
           .locator('[data-section="report-proofs"]')
           .innerText();
         expect(proofs).not.toContain("no judged sessions cited");
-        expect(proofs).toContain("as the Result's producer states it");
+        expect(proofs).toContain("stated by the producer on its claims");
         const details = await page
           .locator('[data-section="obligation-detail"]')
           .textContent();
         expect(
-          details!.split("cannot show the rule's wording").length - 1,
+          details!.split("cannot show the wording of any rule").length - 1,
         ).toBe(1);
         await page.close();
       },

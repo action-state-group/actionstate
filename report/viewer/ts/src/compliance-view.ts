@@ -2080,7 +2080,7 @@ function renderObligationDetails(
     ),
   );
   if (allWithheld && model.obligations.some((o) => o.rows.length > 0))
-    part.append(el("p", "na", w.t("groups.od.wording.withheld")));
+    part.append(el("p", "na", w.t("groups.od.wording.withheld-all")));
   for (const obligation of model.obligations) {
     const box = el("div", "obd");
     box.dataset.obligationDetail = obligation.key;

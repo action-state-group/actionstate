@@ -668,7 +668,12 @@ describe.skipIf(executablePath === undefined)(
         expect(times(rule.text, WITHHELD_WORDING), rule.id).toBe(0);
         expect(has(rule.text, "not stated"), rule.id).toBe(false);
       }
-      expect(times(seen.obligationSection, WITHHELD_WORDING)).toBe(1);
+      expect(
+        times(
+          seen.obligationSection,
+          "This copy withholds the judge's reports, so it cannot show the wording of any rule the judge was given.",
+        ),
+      ).toBe(1);
     }
 
     /** An Outcomes case set whose every case is sealed `--payloads none`, over `period`. */
