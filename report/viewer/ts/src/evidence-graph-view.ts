@@ -1259,6 +1259,7 @@ function renderDealTechnicalDetails(
     readonly witness: readonly (readonly [string, HTMLElement])[];
     readonly verifier: HTMLElement;
     readonly independent: string;
+    readonly fingerprint: string | undefined;
     readonly shared: boolean;
     readonly failures: (host: HTMLElement) => void;
     /** A v0 receipt's own: the fingerprint and anchor rows its module draws no facts for. */
@@ -1352,6 +1353,16 @@ function renderDealTechnicalDetails(
         ?.textContent ?? m.id,
     ]),
   );
+  // A v0 module's record roles (the seller's offers and legs), in place of the row's kind (#1170).
+  for (const role of holder.querySelectorAll<HTMLElement>("[data-td-role]")) {
+    const name = records.node.querySelector(
+      `li[data-capsule-id="${role.dataset.tdRole}"] > details > summary > :first-child`,
+    );
+    if (name?.firstChild?.nodeType !== Node.TEXT_NODE) continue;
+    name.firstChild.textContent = " · ";
+    name.prepend(...role.childNodes);
+  }
+  holder.querySelector("[data-td-roles]")?.remove();
   if (facts === null) {
     const anchors = core.anchors(notes);
     // Section 2 counts the carried copies' records too, so the bundle's own count says theirs beside it.
@@ -1388,10 +1399,37 @@ function renderDealTechnicalDetails(
   const closing = element("div");
   if (books !== null) closing.append(books);
   if (notes !== null) closing.append(notes);
-  closing.append(element("p", core.independent));
   const failures = element("div");
   core.failures(failures);
   const recheck = [...failures.childNodes, ...content("recheck")];
+  // A v0 receipt says where to verify independently in its re-check box (#1170).
+  const independent = element("p", core.independent);
+  const box =
+    facts === null
+      ? recheck.find(
+          (node): node is HTMLElement =>
+            node instanceof HTMLElement && node.dataset.surface === "check",
+        )
+      : undefined;
+  if (box === undefined) closing.append(independent);
+  else {
+    // What the downloaded file's fingerprint should read; no verdict, since the page has none for that command.
+    const download = box.querySelector("a[data-proof-download]");
+    if (download !== null && core.fingerprint !== undefined) {
+      const expected = element(
+        "p",
+        receiptWord("receipt_page.recheck.expect", {
+          // As the deal receipt shortens it (v15).
+          fingerprint: `${core.fingerprint.slice(0, 8)}…${core.fingerprint.slice(-4)}`,
+        }),
+      );
+      expected.className = "cv-muted";
+      expected.dataset.expect = core.fingerprint;
+      download.before(expected);
+    }
+    independent.className = "cv-muted";
+    box.append(independent);
+  }
   const total = core.members.reduce((n, m) => n + m.count, records.count);
   return renderTechnicalDetails(input, w, ladderWords, {
     ladderHeading: w.t("technical.ladder.h"),
@@ -2927,6 +2965,7 @@ async function renderVerificationPage(
           witness: witnessRows(l3.words, model, receipt.bookWitness),
           verifier: verifierNode(verifierLine(bundle)),
           independent: model.verifyIndependentlyLine,
+          fingerprint: model.bundleDigest,
           shared,
           // What failed or was not checked stays listed (#693 step 5).
           failures: (host) =>
@@ -3086,7 +3125,13 @@ async function renderVerificationPage(
     // The reader gets words; the verifier's own line, tokens included, stays on the attribute for checkers.
     const said = element("p", plainBannerDetail(verifierDetail));
     said.dataset.checkedDetail = verifierDetail;
-    section.prepend(said);
+    // On a v0 receipt it is a line of section 1, under its heading (#1170).
+    const first =
+      receipt?.dealV1 === true
+        ? null
+        : section.querySelector("[data-technical-details] > .td-h");
+    if (first !== null) first.after(said);
+    else section.prepend(said);
   }
   // A page with no count strip above it keeps the counts on its closed title (Sherlock2 on #693).
   if (

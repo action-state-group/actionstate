@@ -9,6 +9,7 @@ export const RECEIPT_RECORD_PACK = {
 
 /** The receipt pack's lines the core draws on a receipt page, by key. */
 export const RECEIPT_PAGE_WORDS: Readonly<Record<string, string>> = {
+  "receipt_page.recheck.expect": "Expect: proof fingerprint {fingerprint}.",
   "receipt_page.witness.domain": " ({domain})",
   "receipt_page.witness.short": "the witness",
   "receipt_page.witness.short_start": "The witness",

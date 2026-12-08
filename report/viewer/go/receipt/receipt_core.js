@@ -4704,6 +4704,16 @@
     return dr.page(l0, w("depth.l1"), levels.l1, levels.l1_open, levels.l2, levels.l2_open, [keep ? dr.actions("none") : null, dr.recheck(model, model.deal_id, "deal", model.sources && model.sources.deal_id)]);
   }
 
+  // Each record this copy gives a role, by capsule id, for a host's list of records to name it by (#1170); hidden, as
+  // the title below is.
+  P.sellerRoles = function (model) {
+    var d = this.d;
+    var roles = model.offers.map(function (o) { return [o.step, o.action === "commit" ? "seller.action.commit" : "seller.action.offer"]; })
+      .concat(model.acceptances.map(function (a) { return [a.step, "seller.record.accepted"]; }),
+        model.evidence.map(function (e) { return [e.step, "seller.leg.payment"]; }),
+        model.handover.step !== null ? [[model.handover.step, "seller.leg.handover"]] : []);
+    return d.el("ul", { "data-td-roles": "", hidden: "" }, roles.map(function (r) { return d.el("li", { "data-td-role": r[0] }, [w(r[1])]); }));
+  };
   function drawSeller(doc, depth, model) {
     var dr = new Drawer(doc, depth, true);
     var levels = dr.sellerLevels(model);
@@ -4715,7 +4725,7 @@
     if (keep) l0.push(dr.privateBanner());
     l0 = l0.concat([levels.headline], levels.notes);
     if (keep) l0.push(dr.sides("none", [dr.missingHalf(null, true)], true, false));
-    return dr.page(l0, w("seller.depth.l1"), levels.l1, levels.l1_open, levels.l2, levels.l2_open, [keep ? dr.actions("none") : null, dr.recheck(model.receipt, model.receipt.deal_id, "deal", model.receipt.sources && model.receipt.sources.deal_id)]);
+    return dr.page(l0, w("seller.depth.l1"), levels.l1, levels.l1_open, levels.l2.concat([dr.sellerRoles(model)]), levels.l2_open, [keep ? dr.actions("none") : null, dr.recheck(model.receipt, model.receipt.deal_id, "deal", model.receipt.sources && model.receipt.sources.deal_id)]);
   }
 
   // ---- drawing: the v1 deal receipt -----------------------------------------
