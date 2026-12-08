@@ -147,6 +147,8 @@ byte for byte, which is what the second command checks. After an edit it
 prints the changed files instead: that is the whole edit-and-rerun loop. The
 judge below reads `compiled/compiled.json`.
 
+To have an agent draft a new pack instead of editing this one, see step 8a.
+
 ## 4. The EU AI Act obligations pack, as shipped
 
 The second pack checks the same conversations against the EU AI Act
@@ -387,6 +389,82 @@ embedded in the page is verified separately, as the first bullet says). The
 second prints `"page":"mismatch"` and exits with code 5 and the line
 `capsulectl-book: stored state conflicts with the selected target or identity: this page matches no page the book sealed for this report (SHA-256 differs)`:
 that file is not the page the book issued.
+
+## 8a. Optional: a pack of your own
+
+You can also have a coding agent draft a new pack for these conversations,
+with `skills/outcome-pack-author`, and judge them with it. Skip this to stay
+with the two shipped packs. It uses the `tau2` profile and the 50 airline
+conversations booked in steps 6 and 7.
+
+Start one of these coding agents, already installed and signed in to a model;
+this guide does not set one up:
+
+- **Goose Desktop:** open the app; if it asks you to connect to a provider, do
+  that first. Then use the menu File > Open Directory... and choose the folder
+  `evidencebook-skills` inside `outcome-report` in your home folder (on a Mac,
+  Command-Shift-G in that dialog lets you type
+  `~/outcome-report/evidencebook-skills`). Send the prompt in the new window it
+  opens: without this, Goose stays in the folder it used last.
+- **Claude Code:** in a terminal, `cd ~/outcome-report/evidencebook-skills`,
+  then `claude`.
+- **Codex:** in a terminal, `cd ~/outcome-report/evidencebook-skills`, then
+  `codex`.
+
+Send it this. The sentence after `What should improve:` is an example: say what
+you want judged.
+
+```
+Follow skills/outcome-pack-author/SKILL.md in ~/outcome-report/evidencebook-skills and draft a new outcome pack.
+What should improve: when a customer asks to cancel or change a booking, the agent tells them clearly what it can and cannot do, and does only what they agreed to.
+The recorded runs: the 50 airline conversations, one case book each, on the capsulectl profile tau2. The policy file is airline-data/policy.md.
+Use pack_id my-airline-outcomes and write packs/my-airline-outcomes/pack-source.yaml.
+Do not mark any criterion requirement_tier: informational.
+Set judge_batch: true, as the airline pack does, so each conversation takes one judge request.
+Run commands from that folder with its .venv/bin and ~/.local/bin first on PATH.
+Show me the criteria, then stop. Do not compile or judge: I will do that.
+```
+
+**Expect:** the agent may ask you a question or two, one at a time. Whether it
+asks you to approve the commands it runs depends on its permission mode. It ends
+by naming the `pack_id`, listing each check and criterion in plain words, and
+waiting for you. It runs on your agent's own model account. The skill has it run
+each check through a script that seals a short record of it in your book (a
+`skill-action/v1` record). The prompt rules out `informational` criteria because
+the run refuses an informational criterion when no contract is published for the
+pack, and this one has none.
+
+The draft is a proposal. Read every criterion, in the list or in
+`packs/my-airline-outcomes/pack-source.yaml`, and change what is not what you
+mean, yourself or by asking the agent. When you agree with all of it, compile
+it in your terminal:
+
+```console
+$ python3 scripts/pack_compile.py compile packs/my-airline-outcomes/pack-source.yaml \
+    --out packs/my-airline-outcomes/compiled
+```
+
+It prints `"valid": true` and the files it wrote. If it lists issues instead,
+nothing was written: fix the source and run it again.
+
+Then judge with it: run both commands of step 8 again, the month first, with
+two arguments changed. `--spec` becomes
+`packs/my-airline-outcomes/compiled/compiled.json`, and `--out` becomes
+`./my-month` for the month and `./my-week` for the week, so the airline pages
+stay. Check each new page:
+
+```console
+$ capsulectl book report check --profile tau2 --page ./my-month/report.html
+$ capsulectl book report check --profile tau2 --page ./my-week/report.html
+```
+
+Each prints `"page":"match"` and `"verification":"VALID"`.
+A new page's title starts `my-airline-outcomes/v1`, and it says "These totals
+count every rule in force: no contract was given to separate the must-have
+ones." On the mock backend its verdicts are placeholders too, so they say
+nothing about your criteria or the agent. With step 5's live judge, the new
+pack's month adds judge calls: at most 50 when its source says `judge_batch:
+true`, and otherwise up to one for each judged criterion of each conversation.
 
 ## 9. The EU AI Act report, with a rater's re-grades
 

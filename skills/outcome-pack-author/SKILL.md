@@ -90,14 +90,21 @@ only as the field shape. Never put a profile name, date range or secret in the s
 
 Write the file where the person says, by default `packs/<pack_id>/pack-source.yaml` (compiled
 files then sit beside it in `compiled/`), and tell the person its `pack_id` in those words: the next steps
-take it. Tell the person about any placeholder you copied (`counterparty` is a marked placeholder, not a party). Show the criteria in plain words (each check's question and
-each criterion's label and text, its tier, and which conversation facts or reference file it rests on) and say it is theirs to
-edit. Any count you give (checks, criteria) is the count in the file you wrote, not one from memory. Wait for their read-through; do not compile on silence.
+take it. Tell the person about any placeholder you copied, not by its value: what it stands for and whether they need to fill it in. For the other party: "The pack has a place for the other party to the agreement. Yours has none, so it holds a stand-in. You do not need to fill it in to judge these conversations." Leave out the settings they do not decide, such as the judge pin. Show the criteria in plain words (each check's question and
+each criterion's label and text, and whether it rests on the conversation, the policy or both) and say it is theirs to
+edit. What you tell them names the `pack_id` and the file you wrote, and no other field, setting, script, file
+or word of this skill (not `judge_batch`, "shelf" or "a semantic call"): say what each means ("each
+conversation takes one judge request", "this rule can be marked as not applying"). Say which criteria a
+script recomputes only if there are any. Any count you give (checks, criteria) is the count in the file you wrote, not one from memory. Wait for their read-through. End by asking them to read the criteria; do not offer to compile or judge. Go on to Step 2 only when they ask you to.
 
-Check every draft and every later edit before it goes on:
+Check every draft and every later edit before it goes on. Run the check through
+`scripts/skill_action.py`, which seals its record (see "Every action seals a record"), never `validate` on
+its own:
 
 ```sh
-python3 scripts/pack_compile.py validate packs/NAME/pack-source.yaml
+python3 scripts/skill_action.py --profile BOOK --skill outcome-pack-author --action pack-validate \
+    --at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --input source=packs/NAME/pack-source.yaml \
+    -- python3 scripts/pack_compile.py validate packs/NAME/pack-source.yaml
 ```
 
 It prints `{"valid": bool, "issues": [...]}` with every issue. A failing validation stops everything
