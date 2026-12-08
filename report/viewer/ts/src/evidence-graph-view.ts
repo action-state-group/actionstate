@@ -123,6 +123,11 @@ import type {
   WordingPackInput,
 } from "./presentation-fragment.js";
 import {
+  packChoice,
+  presentationFromPack,
+  type PackChoice,
+} from "./contract-pack-text.js";
+import {
   readOutcomeReportPresentation,
   type OutcomeReportPresentation,
 } from "./outcome-report-presentation.js";
@@ -2549,6 +2554,10 @@ async function renderVerificationPage(
   /** The receipt module refused the file (#1135): no count of checks that passed. */
   moduleRefused = false,
   noScript = false,
+  /** The report's layout, when a host pack selected it. */
+  reportGrouping: ContractReportInput["grouping"] = contractReportGroupingOf(
+    context.bundle,
+  ),
 ): Promise<{
   /** The banner's summary line. */
   readonly line: string;
@@ -2830,7 +2839,7 @@ async function renderVerificationPage(
     // is a deal's).
     if (l3 !== undefined && passed && ladderIds.length > 0) {
       const w = l3.words;
-      const grouping = contractReportGroupingOf(bundle);
+      const grouping = reportGrouping;
       const check = contract.checked;
       const unread = contract.refused;
       const about: (readonly [string, string | Node])[] = [
@@ -2925,7 +2934,7 @@ async function renderVerificationPage(
             // other page keeps the generic count.
             recordsLede:
               styled &&
-              contractReportGroupingOf(bundle) === "lines" &&
+              reportGrouping === "lines" &&
               recordsAreReportAndItsEvidence(model.records, result)
                 ? w.p("lines.summary.records", model.records.length, {
                     n: String(model.records.length),
@@ -3164,7 +3173,7 @@ async function renderVerificationPage(
     // other page keeps the generic count.
     ...(styled &&
     l3 !== undefined &&
-    contractReportGroupingOf(bundle) === "lines" &&
+    reportGrouping === "lines" &&
     recordsAreReportAndItsEvidence(model.records, result)
       ? {
           recordsWord: l3.words.p(
@@ -5016,6 +5025,32 @@ export function contractReportGroupingOf(
   return contractReportInput(bundle)?.grouping ?? "generic";
 }
 
+/** The card data of a render whose host pack selects the layout (contract-pack-text.ts): no earlier block is read. */
+function packInput(
+  choice: PackChoice,
+  result: ResultRoot,
+): ContractReportInput {
+  if (choice.grouping === "lines")
+    return {
+      grouping: "lines",
+      options: { percentages: false },
+      fromPack: true,
+    };
+  if (choice.grouping === "generic")
+    return {
+      grouping: "generic",
+      reasons: claimReasons(result.claims),
+      fromPack: true,
+    };
+  const { presentation, hasText } = presentationFromPack(choice, result);
+  return {
+    grouping: "groups",
+    presentation,
+    fromPack: true,
+    ...(hasText ? {} : { noText: true }),
+  };
+}
+
 function contractReportInput(bundle: unknown): ContractReportInput | undefined {
   const options = readOutcomeReportPresentation(bundle);
   if (options !== undefined) return { grouping: "lines", options };
@@ -5119,7 +5154,17 @@ const contractReportModule: PresentationModule<ContractReportModel> = {
       document: resultDocument(context, result),
     };
   },
-  render: async (model, host) => {
+  render: async (built, host) => {
+    const choice = await packChoice((host as WordedHost).wording, built.bundle);
+    let model = built;
+    if (choice !== undefined) {
+      const { input: _alias, unfit: _unfit, ...rest } = built;
+      model =
+        choice.grouping === "generic" ||
+        claimsFitCard(built.result, choice.grouping)
+          ? { ...rest, input: packInput(choice, built.result) }
+          : { ...rest, unfit: true as const };
+    }
     if (model.input === undefined) {
       if (model.unfit === true) {
         const note = element("p", CARD_UNFIT_NOTE);
@@ -5334,8 +5379,11 @@ const BUILTIN_MODULE_INTERPRETERS: Readonly<
 function moduleInterpreters(
   id: string,
   bundle: unknown,
+  /** This render's pack selects the layout, so no earlier kind's reader ran. */
+  packed = false,
 ): readonly PageInterpreterId[] {
   if (id === CONTRACT_REPORT_MANIFEST.id) {
+    if (packed) return ["contract-report", "result-root"];
     const drawn =
       typeof bundle === "object" && bundle !== null
         ? contractReportDrawn.get(bundle)
@@ -5661,12 +5709,18 @@ function caseDatingNote(
 /** The report grouping the chosen page module draws; none for any other page. */
 function drawnGrouping(
   selected: { module: PresentationModule; model: unknown } | undefined,
+  /** The host pack that selects a contract report's layout, when there is one. */
+  choice: PackChoice | undefined,
 ): ContractReportInput["grouping"] | undefined {
   if (selected === undefined) return undefined;
   if (selected.module === resultOutcomeReportModule) return "lines";
   if (selected.module === resultComplianceModule) return "groups";
   if (selected.module !== contractReportModule) return undefined;
-  return (selected.model as ContractReportModel).input?.grouping;
+  const model = selected.model as ContractReportModel;
+  if (choice === undefined) return model.input?.grouping;
+  return claimsFitCard(model.result, choice.grouping)
+    ? choice.grouping
+    : undefined;
 }
 
 /** The Result cites a rule the page's contract marks informational. */
@@ -7027,6 +7081,10 @@ async function renderVerifiedContext(
   // The page's own verification is the checked context's; only the receipt
   // module reads capsulectl's passing report (resolution and its model).
   const context = checkedContext;
+  // The host pack that selects a contract report's layout, when there is one.
+  const choice = await packChoice(options.wording, context.bundle);
+  const groupingOf = (bundle: unknown): ContractReportInput["grouping"] =>
+    choice?.grouping ?? contractReportGroupingOf(bundle);
   // The countersignatures as this page classifies them, for its banner and,
   // on an x-deal-v1 copy capsulectl passed, the receipt's COUNTERSIGNED stamp.
   const stamps = await pageCountersignatureStamps(context);
@@ -7202,7 +7260,7 @@ async function renderVerifiedContext(
   const charted = options.charts !== undefined && options.charts.length > 0;
   if (verified) {
     const result = await resultRootOf(context);
-    const grouping = contractReportGroupingOf(bundle);
+    const grouping = groupingOf(bundle);
     const words =
       result === undefined && !charted
         ? undefined
@@ -7219,7 +7277,7 @@ async function renderVerifiedContext(
     if (result !== undefined && caseSet)
       bandLabel = words!.t("page.band.label");
     if (result !== undefined) awaiting = regradesAwaiting(context, result);
-    if (result !== undefined && drawnGrouping(selected) === "lines")
+    if (result !== undefined && drawnGrouping(selected, choice) === "lines")
       coreTitle =
         (readPresentationBlock(bundle)?.title?.trim() ?? "") !== "" &&
         isCaseSetWith(result, readCaseDays(options.caseDays));
@@ -7233,7 +7291,7 @@ async function renderVerifiedContext(
     // The strip's sealed figures count informational rules; a report's
     // derived figures leave them out, so the card says so itself (#1044,
     // #1163). Only when a report is drawn, never the generic Result page.
-    const drawn = drawnGrouping(selected);
+    const drawn = drawnGrouping(selected, choice);
     if (
       strip !== undefined &&
       drawn !== undefined &&
@@ -7950,6 +8008,7 @@ async function renderVerifiedContext(
         for (const id of moduleInterpreters(
           ran.module.manifest.id,
           context.bundle,
+          choice !== undefined,
         ))
           applied.add(id);
   // A receipt module that leaves a slot in its Technical details (`data-core-slot`, after "For checkers") takes the
@@ -8006,11 +8065,8 @@ async function renderVerifiedContext(
           // words, laid over the generic pack's (#489).
           words:
             receipt === undefined
-              ? await contractReportWords(
-                  contractReportGroupingOf(bundle),
-                  options.wording,
-                )
-              : receiptRecordWords(contractReportGroupingOf(bundle)),
+              ? await contractReportWords(groupingOf(bundle), options.wording)
+              : receiptRecordWords(groupingOf(bundle)),
           voice: options.voice ?? "shared",
         }
       : undefined,
@@ -8042,6 +8098,7 @@ async function renderVerifiedContext(
         : undefined,
     moduleRefused,
     options.noScript === true,
+    groupingOf(bundle),
   );
   if (coreSlot !== null) {
     coreSlot.append(regions.core);

@@ -556,6 +556,17 @@ CONTRACT_REPORT_MODULE = Move(
             "| `requirement_tier.<value>` | A row's requirement tier (§2): `must_have`, `informational`, `unstated`. |",
             "capsule-viewer#199",
         ),
+        # The contract texts' keys, and when a pack takes over the page (capsule-viewer#97).
+        (
+            "| `requirement_tier.<value>` | A row's requirement tier (§2): `must_have`, `informational`, `unstated`. |",
+            "| `requirement_tier.<value>` | A row's requirement tier (§2): `must_have`, `informational`, `unstated`. |\n| `report.contract_ref` | The one `contract_ref` the pack's contract texts are written for. |\n| `report.regulation`, `.rubric_version`, `.quality_protocol`, `.quality_cadence`, `.quality_note` | The regulation the report is about, the rubric's version, and the quality protocol, how often it runs and its note. |\n| `group.<segment>.citation`, `.summary`, `.method`, `.applicability`, `.judged_term.<n>` | A group's citation, plain-language summary, method, applicability note and judged terms, numbered from 1. |\n| `row.<requirement_ref>.rule_id`, `.finding_id`, `.finding_owner`, `.finding`, `.finding_severity`, `.finding_recommendation` | A row's rule identifier and finding template: its id and owner, with either what was observed or a severity and a recommendation. |",
+            "capsule-viewer#97",
+        ),
+        (
+            'requirements (ER §1). In a Result that cites several contracts, rows and groups show their raw\nidentifiers.',
+            "requirements (ER §1). In a Result that cites several contracts, rows and groups show their raw\nidentifiers.\n\n**Contract texts** (capsule-viewer#97). The `group.*` keys other than `.title`, the `row.*.rule_id`\nand `row.*.finding*` keys and the `report.*` keys other than `.title` and `.summary` are read only\nwhen `report.contract_ref` equals the one `contract_ref` the Result cites. A pack that takes over\nthe page (below) and names another contract contributes no `row.*` or `group.*` words either, and the\npage says which contract it names. A grouping that draws obligations and has no text for the cited\ncontract says so and names it, and every requirement still shows its ref and verdict. Both sentences\nare locked entries. The module's default packs carry no contract's text. Whether an obligation is in\nforce is read from the sealed claims (§2), never from a pack.\n\n**Layout and the earlier kinds.** A host pack names its layout in `layout.grouping`; the built-in\ndefault packs name theirs the same way. A pack takes over the page, selecting the layout and\nsupplying every word with no earlier kind's block read, when it declares `report.contract_ref` or\nthe bundle carries no earlier block. Otherwise (no pack, a pack with no `layout.grouping`, or a pack\nof page words only over a bundle that still carries an earlier block) the page is drawn as before,\nfrom that block, until the block's reader is removed.",
+            "capsule-viewer#97",
+        ),
         # Claimless rows read the contract only when every non-calibration claim cites it (capsule-viewer#1044).
         (
             "  never `must_have`. A row with no claim to read `contract_ref` from takes the Result's one\n"

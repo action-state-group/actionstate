@@ -11,6 +11,8 @@ here. The format follows
 
 ## Unreleased
 
+- ts: a contract report draws the obligation texts from the host's wording pack (new module section 3 keys), with applicability read from the sealed claims and no earlier block read, when the pack names its contract (`report.contract_ref`) or the bundle has no earlier block (#97). A pack for another contract is not drawn as this one's, and the page says so. Pages with no pack, or with a pack of page words only, are drawn as before.
+
 ## ts 0.33.1 and go 0.33.1 (2026-12-08)
 
 Both state viewer 0.33.1: `ts/v0.33.1`, then `go/v0.33.1` on the commit that ships its page runtime. Everything merged to main after ts 0.33.0. The pull requests in this release:

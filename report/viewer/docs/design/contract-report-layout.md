@@ -466,3 +466,14 @@ the "not in this bundle" state. Both list the capsules behind the case.
   denominator is its claims.
 - Each claim keeps its tier, grade and status.
 - An absence is stated and scoped to the bundle, never hidden.
+
+## Where the obligation texts come from (capsule-viewer#97)
+
+The viewer's default packs carry no contract's text (Sherlock2, amending the
+issue's condition 1). A producer's pack carries it and names its contract in
+`report.contract_ref`. A host pack takes over from an earlier kind's block only
+when it names a contract or the bundle has no such block, so a pack of page
+words only (our consumer, operator and EU deployer packs) leaves an alias-era
+page's texts as they are until the readers are removed. The rule is in
+`spec/contract-report-module-v1.md` §3. The built-in layouts name
+`layout.grouping` as any host pack does.
