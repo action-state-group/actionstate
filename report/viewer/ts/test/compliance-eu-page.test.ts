@@ -647,7 +647,8 @@ describe("re-grade pairs are checked before they count (#943 review)", () => {
         'article[data-obligation="art5"] [data-calibration]',
       )!.dataset.calibration,
     ).toBe("pairs");
-    // The obligation card's and the matrix's agreement counts say so too.
+    // The obligation card's, the counts' and the matrix's compared pairs
+    // say so too.
     expect(
       text(
         root.querySelector(
@@ -655,7 +656,13 @@ describe("re-grade pairs are checked before they count (#943 review)", () => {
         ),
       ),
     ).toContain(
-      "As the producer states, the judge and the blind check agreed on 1.",
+      "As the producer states, 2 are comparable pairs (the blind check and the judge both said met or not met), and the judge and the blind check agreed on 1.",
+    );
+    expect(text(root.querySelector('[data-regrade-count="pairs"] dt'))).toMatch(
+      /^Comparable pairs, as the producer states/u,
+    );
+    expect(text(root.querySelector("[data-matrix] caption"))).toBe(
+      "Each pair as the producer states it",
     );
     expect(text(root.querySelector("[data-agreement]"))).toBe(
       "As the producer states, 1 of 2 judged results re-checked blind agreed with the judge.",

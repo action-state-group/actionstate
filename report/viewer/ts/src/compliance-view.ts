@@ -2837,6 +2837,9 @@ function renderJudgeChecked(
   // The counts kept apart, each with what it counts (#969 items 1-2): the
   // calendar's adjudication records, a fourth, are said under the calendar
   // (decorateCalendar), which is placed after this section is drawn.
+  // A compared pair linked to its report only by the producer (a case set)
+  // makes every count of compared pairs the producer's (#1193).
+  const stated = r.pairs.some((p) => p.uncompared === undefined && !p.checked);
   const counts = el("dl", "eu-regrade-counts");
   counts.dataset.regradeCounts = "";
   for (const [key, field, n] of [
@@ -2847,7 +2850,15 @@ function renderJudgeChecked(
     const row = el("div", "");
     row.dataset.regradeCount = key;
     row.append(
-      el("dt", "", w.t(`groups.eu.judge.count.${key}`)),
+      el(
+        "dt",
+        "",
+        w.t(
+          key === "pairs" && stated
+            ? "groups.eu.judge.count.pairs.stated"
+            : `groups.eu.judge.count.${key}`,
+        ),
+      ),
       el(
         "dd",
         "",
@@ -2882,6 +2893,8 @@ function renderJudgeChecked(
     // A table, so each count reads with its judge column and person row.
     const grid = el("table", "matrix");
     grid.dataset.matrix = "";
+    if (stated)
+      grid.append(el("caption", "na", w.t("groups.eu.judge.matrix.stated")));
     const head = el("tr", "");
     head.append(el("td", "mh"));
     for (const key of [
@@ -2941,9 +2954,7 @@ function renderJudgeChecked(
       "p",
       "",
       w.t(
-        r.pairs.some((p) => p.uncompared === undefined && !p.checked)
-          ? "groups.eu.judge.summary.stated"
-          : "groups.eu.judge.summary",
+        stated ? "groups.eu.judge.summary.stated" : "groups.eu.judge.summary",
         {
           k: modelText(w, r, "agreed", fmt(r.agreed), "number"),
           n: modelText(w, r, "compared", fmt(r.compared), "number"),
