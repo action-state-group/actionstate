@@ -300,6 +300,8 @@ body.cv-kit { margin: 0; }
 [data-receipt-module] .cv-rcpt-list li { margin: 0.125rem 0; }
 [data-receipt-module] .cv-rcpt-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.5rem; }
 [data-receipt-module] .cv-rcpt-tile { background: var(--cv-color-surface-sunken); border-radius: var(--cv-radius); padding: 0.625rem 0.75rem; }
+/* The plugin name in the can't-check notice stays on one line (#1227). */
+[data-receipt-module] .cv-rcpt-nowrap { white-space: nowrap; }
 /*
  * The R1 template (#556 step 2): as-of bar, party line, tiles (two columns on every width),
  * one amber callout, three badges, the full-width main action in the main column, the trust pills, the closing line.
