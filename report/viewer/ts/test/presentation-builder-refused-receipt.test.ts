@@ -30,5 +30,17 @@ describe("a static page of a receipt the module refuses (#1135)", () => {
     expect(built.html).toContain("check it with a full verifier");
     expect(built.html).not.toContain("Verification result when this page");
     expect(built.html).not.toContain(VERIFICATION_BANNER_LINES.verified);
+    // The whole notice, its command as code (#1211).
+    const root = document.createElement("div");
+    root.innerHTML = built.html;
+    const notice = root.querySelector(
+      '[data-cannot-check-reason="report_rule"]',
+    );
+    expect(notice?.textContent).toBe(
+      "This page can't check this receipt as a deal, so it gives no deal report and no verdict on the deal. The checks shown here don't verify the deal. To check the deal, run capsulectl deal verify --bundle <file> on the receipt file. It needs the capsulectl-deal plugin.",
+    );
+    expect(notice?.querySelector("code")?.textContent).toBe(
+      "capsulectl deal verify --bundle <file>",
+    );
   });
 });

@@ -70,7 +70,7 @@ export type ReceiptResult =
   /** The bundle did not verify, or could not be read: do not rely on it. */
   | { readonly kind: "did_not_verify"; readonly line: string }
   /**
-   * This page cannot check it, so it draws nothing from it and no verdict:
+   * This page cannot check it, so renderReceipt() leaves its host empty:
    * this browser cannot verify (no SHA-256 or Ed25519), or, with `reason`
    * `report_rule`, the copy is an x-deal-v1 receipt whose report passes only
    * under its profile's own rule, which no page runs yet (#405); with
