@@ -737,7 +737,7 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
     ).toHaveLength(1);
   });
 
-  it("without a report draws only the can't-check line", async () => {
+  it("without a report draws the can't-check line and Technical details", async () => {
     const root = await page();
     expect(
       root.querySelector('[data-cannot-check-reason="report_rule"]'),
@@ -749,7 +749,13 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
     expect(
       root.querySelector("[data-checked] > summary, [data-checked] > h4")
         ?.textContent,
-    ).toBe("How this page was checked · 1 top-level record");
+    ).toBe("Technical details · 1 top-level record");
+    expect(root.querySelectorAll("[data-technical-details]")).toHaveLength(1);
+  });
+
+  it("a report it can't read keeps the old layout (#693 is the no-report page)", async () => {
+    const root = await page("not json");
+    expect(root.querySelector("[data-technical-details]")).toBeNull();
   });
 });
 

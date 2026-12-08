@@ -138,3 +138,106 @@ describe.skipIf(executablePath === undefined)(
     });
   },
 );
+
+// The same copy given no verifier report: no receipt is drawn (#405), and the page still ends on the section (#693).
+describe.skipIf(executablePath === undefined)(
+  "a deal copy with no verifier report ends on Technical details (#693)",
+  () => {
+    let browser: Browser;
+    let dir: string;
+    let none: string;
+    let matching: string;
+    const copy = (name: string): Record<string, unknown> =>
+      JSON.parse(
+        readFileSync(
+          resolve(process.cwd(), "..", "tests", "testdata", "deal-v1", name),
+          "utf8",
+        ),
+      ) as Record<string, unknown>;
+    beforeAll(async () => {
+      browser = await launchChromium({
+        executablePath: executablePath!,
+        args: ["--use-mock-keychain", "--password-store=basic"],
+      });
+      dir = mkdtempSync(join(tmpdir(), "cv-693-none-"));
+      const write = async (name: string, report?: Record<string, unknown>) => {
+        const file = join(dir, name);
+        writeFileSync(
+          file,
+          await dealPage(copy("keep-copy.bundle.json"), report),
+        );
+        return pathToFileURL(file).href;
+      };
+      none = await write("none.html");
+      matching = await write("matching.html", copy("keep-copy.verify.json"));
+    });
+    afterAll(async () => {
+      await browser?.close();
+      if (dir) rmSync(dir, { recursive: true, force: true });
+    });
+
+    const headings = (tab: Page) =>
+      tab
+        .locator("[data-technical-details] > .td-h")
+        .evaluateAll((all) => all.map((h) => h.textContent));
+
+    it.each([393, 1280])(
+      "at %i px: one closed section, the receipt's headings, and nothing lost",
+      async (width) => {
+        const tab = await browser.newPage({
+          viewport: { width, height: 900 },
+        });
+        await tab.goto(matching);
+        await tab
+          .locator("[data-technical-details]")
+          .waitFor({ state: "attached" });
+        const receipts = await headings(tab);
+        await tab.goto(none);
+        await tab
+          .locator("[data-technical-details]")
+          .waitFor({ state: "attached" });
+        expect(await tab.locator("[data-technical-details]").count()).toBe(1);
+        // No Terms: nothing is read from a copy the module refused.
+        const own = await headings(tab);
+        expect(own).toHaveLength(receipts.length - 1);
+        expect(receipts.filter((h) => own.includes(h))).toEqual(own);
+        expect(
+          await tab.locator("[data-verify]").getAttribute("data-verify"),
+        ).toBe("unable");
+        const notice = tab.locator('[data-cannot-check-reason="report_rule"]');
+        expect(await notice.isVisible()).toBe(true);
+        expect(await notice.innerText()).toContain(
+          "capsulectl deal verify --bundle <file>",
+        );
+        const checked = tab.locator("[data-checked]");
+        expect(
+          await checked.evaluate((d) => (d as HTMLDetailsElement).open),
+        ).toBe(false);
+        const title = await checked.locator(":scope > summary").innerText();
+        expect(title).toContain("Technical details");
+        expect(title).not.toMatch(/passed/);
+        await checked.locator(":scope > summary").click();
+        // The page's own results, rung by rung.
+        for (const rung of [1, 3, 5])
+          expect(
+            await tab
+              .locator(`li[data-rung="${rung}"]`)
+              .getAttribute("data-rung-status"),
+          ).toBe("PASS");
+        expect(await tab.locator('[data-checks="capsulectl"]').count()).toBe(0);
+        expect(
+          await tab.locator("[data-technical-details] details[open]").count(),
+        ).toBe(0);
+        expect(await tab.locator("[data-record-page]").count()).toBe(0);
+        expect(
+          await tab.evaluate(
+            () =>
+              document.documentElement.scrollWidth <=
+              document.documentElement.clientWidth,
+          ),
+        ).toBe(true);
+        await tab.close();
+      },
+    );
+  },
+);
