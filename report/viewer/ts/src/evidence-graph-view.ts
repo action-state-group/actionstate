@@ -506,10 +506,10 @@ function renderVerificationBanner(
   }
   const link = element("a", CHECKED_SECTION_TITLE);
   link.className = "cv-shell-link";
-  const checkedId = checkedSectionId(root);
-  link.setAttribute("href", `#${checkedId}`);
+  link.setAttribute("href", `#${CHECKED_SECTION_ID}`);
   link.addEventListener("click", () => {
-    openWithAncestors(root.ownerDocument.getElementById(checkedId));
+    const id = link.getAttribute("href")!.slice(1);
+    openWithAncestors(root.ownerDocument.getElementById(id));
   });
   bar.append(link);
   // The deal receipt is one narrow centred card (#814); the bar and its details line above it are the card's width, as the targets
@@ -893,30 +893,43 @@ const CHECKED_SECTION_ID = "cv-checked";
 let dealSections = 0;
 
 /**
- * The id of the verification section of the render on `root`. A render keeps
- * `cv-checked`; one drawn inside another render's root (a receipt opened
- * under a report's claim) gets its own, so the banner link of each render
- * reaches its own section and no other.
+ * Ends a successful draw on `root` (#1166): where another element of the
+ * document already has the id of this render's check section or of one of its
+ * rungs, this one takes the lowest free `-<n>`, and its links follow. What a
+ * render nested inside `root` drew is its own. The document is the only state
+ * for ids. Two hosts both drawn while detached, or one removed and put back
+ * without a redraw, can share an id. Exported for its test.
  */
-const checkedIds = new WeakMap<HTMLElement, string>();
-const renderRoots = new WeakSet<HTMLElement>();
-let nestedRenders = 0;
-function checkedSectionId(root: HTMLElement): string {
-  const known = checkedIds.get(root);
-  if (known !== undefined) return known;
-  let nested = false;
-  for (let a = root.parentElement; a !== null; a = a.parentElement)
-    if (renderRoots.has(a)) {
-      nested = true;
-      break;
-    }
-  renderRoots.add(root);
-  nestedRenders += 1;
-  const id = nested
-    ? `${CHECKED_SECTION_ID}-${nestedRenders}`
-    : CHECKED_SECTION_ID;
-  checkedIds.set(root, id);
-  return id;
+// The mark of a drawn host is on the element, so each embedded copy of the
+// runtime sees the others'.
+const DRAWN = Symbol.for("capsuleviewer.drawnHost");
+type Host = Element & { [DRAWN]?: true };
+export function keepIdsOwn(root: HTMLElement): void {
+  (root as Host)[DRAWN] = true;
+  const own = (node: Element): boolean => {
+    let at: Host | null = node;
+    while (at !== null && at[DRAWN] !== true) at = at.parentElement;
+    return at === root;
+  };
+  // Ids and links are compared as strings: a module's id need not be a selector.
+  const ids = [...root.ownerDocument.querySelectorAll("[id]")];
+  if (!root.isConnected) ids.push(...root.querySelectorAll("[id]"));
+  const links = [...root.querySelectorAll("a[href]")].filter(own);
+  for (const node of root.querySelectorAll<HTMLElement>(
+    "[data-checked], .td-rb[id]",
+  )) {
+    if (!own(node)) continue;
+    const old = node.id;
+    const taken = (id: string): boolean =>
+      ids.some((other) => other !== node && other.id === id);
+    if (!taken(old)) continue;
+    let n = 2;
+    while (taken(`${old}-${n}`)) n++;
+    node.id = `${old}-${n}`;
+    for (const link of links)
+      if (link.getAttribute("href") === `#${old}`)
+        link.setAttribute("href", `#${node.id}`);
+  }
 }
 
 // presentation/v1 is rendered here, in the header only, and nowhere else in
@@ -6730,7 +6743,7 @@ const TRUST_ROW_RUNG: Readonly<Record<string, number>> = {
 function linkTrustRows(root: HTMLElement, slot: HTMLElement): void {
   const base =
     slot.querySelector("details.td-rec[name]")?.getAttribute("name") ??
-    checkedSectionId(root);
+    CHECKED_SECTION_ID;
   for (const row of root.querySelectorAll<HTMLElement>("[data-trust-row]")) {
     const n = TRUST_ROW_RUNG[row.dataset.trustRow!];
     const body = slot.querySelector<HTMLElement>(
@@ -6844,7 +6857,7 @@ export async function renderReceiptTechnicalDetails(
       words: receiptRecordWords(contractReportGroupingOf(context.bundle)),
       voice: "shared",
     },
-    checkedSectionId(root),
+    CHECKED_SECTION_ID,
     [],
     undefined,
     { ...receipt, inline: true, parts },
@@ -6852,6 +6865,7 @@ export async function renderReceiptTechnicalDetails(
   );
   slot.append(host);
   linkTrustRows(root, slot);
+  keepIdsOwn(root);
 }
 
 async function renderVerifiedContext(
@@ -7161,7 +7175,7 @@ async function renderVerifiedContext(
     const core = region("L2-core");
     // On a receipt page the receipt module reads where the core's check
     // list is, to point at it in place of drawing its own (#489).
-    if (receipt !== undefined) core.dataset.checkedId = checkedSectionId(root);
+    if (receipt !== undefined) core.dataset.checkedId = CHECKED_SECTION_ID;
     const L2module = region("L2-module");
     L2.append(core, L2module);
     // On a failed bundle L0 and L1 are not created (presentation contract
@@ -7837,7 +7851,7 @@ async function renderVerifiedContext(
           voice: options.voice ?? "shared",
         }
       : undefined,
-    checkedSectionId(root),
+    CHECKED_SECTION_ID,
     reportFailed,
     verdictLine,
     receipt === undefined
@@ -7922,12 +7936,12 @@ async function renderVerifiedContext(
     fillCoreCounts(
       countsNode,
       checked.counts,
-      notMetRowLinks(root, checkedSectionId(root), strip!.result),
+      notMetRowLinks(root, CHECKED_SECTION_ID, strip!.result),
     );
   // The receipt's links to the core's check list (#489) open it, as the
   // banner's own link does.
   if (receipt !== undefined) {
-    const checkedId = checkedSectionId(root);
+    const checkedId = CHECKED_SECTION_ID;
     for (const link of root.querySelectorAll<HTMLAnchorElement>(
       "a[data-cites-core]",
     ))
@@ -7935,19 +7949,23 @@ async function renderVerifiedContext(
         link.addEventListener("click", () => {
           // This render's own section: another render in the document may
           // carry an id drawn the same way.
-          openWithAncestors(root.querySelector(`[id="${checkedId}"]`));
+          const id = link.getAttribute("href")!.slice(1);
+          openWithAncestors(root.querySelector(`[id="${id}"]`));
           // The witness's line is in the ladder's rung 7 row (#693): the link opens that row too.
           if (link.dataset.citesCore === "witness")
             openWithAncestors(
               root.querySelector(
-                `[id="${checkedId}"] [data-witness-line], [id="${checkedId}"] [data-rung="7"] > details`,
+                `[id="${id}"] [data-witness-line], [id="${id}"] [data-rung="7"] > details`,
               ),
             );
         });
   }
   linkCitedBy(root);
   // A page that runs no script is its own document (#1152).
-  if (options.noScript !== true) addRecordScope(root);
+  if (options.noScript !== true) {
+    addRecordScope(root);
+    keepIdsOwn(root);
+  }
   // A page opened at a record's address shows that record.
   revealRecordsByHash(root.ownerDocument);
 }

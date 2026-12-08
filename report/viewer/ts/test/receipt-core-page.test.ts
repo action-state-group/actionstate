@@ -124,7 +124,7 @@ describe("one check list, drawn by the core, on a receipt page", () => {
       { depth: "L0" },
     );
     // The card sits in the module's Technical details as a section (#549); the link opens that disclosure.
-    const checked = root.querySelector<HTMLElement>("#cv-checked")!;
+    const checked = root.querySelector<HTMLElement>("[data-checked]")!;
     const outer = checked.closest("details")!;
     expect(checked.tagName).toBe("SECTION");
     outer.open = false;
@@ -192,7 +192,7 @@ describe("the one witness line is the core's", () => {
     expect(stamp.getAttribute("data-stamp-state")).toBe("filled");
     expect(
       stamp.querySelector('a[data-cites-core="witness"]')?.getAttribute("href"),
-    ).toBe("#cv-checked");
+    ).toBe(`#${root.querySelector("[data-checked]")!.id}`);
     // The rung 7 note is that one line; no check-list row says it again.
     expect(
       section.querySelector(
@@ -394,7 +394,7 @@ describe("the ladder once per page, in the receipt pack's words", () => {
 
   it("the checked section is a card", async () => {
     const root = await page("keep-copy", json("keep-copy.verify.json"));
-    expect(root.querySelector("#cv-checked")?.classList).toContain(
+    expect(root.querySelector("[data-checked]")?.classList).toContain(
       "cv-checked--card",
     );
   });
