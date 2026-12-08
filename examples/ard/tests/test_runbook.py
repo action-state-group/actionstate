@@ -44,6 +44,24 @@ def test_before_you_type_gives_no_time_bound_and_says_what_to_do_when_a_card_can
     assert "(#variant-the-seller-who-goes-dark)" in para and "--only kestrel --print" in RUNBOOK  # how to open one window
 
 
+def test_before_you_type_renders_its_key_links_and_only_the_typed_things_as_code():
+    """#1019: the bare backtick of Cmd+` paired with the next one, so the page showed half the paragraph as code."""
+    para = RUNBOOK.split("\n### Before you type\n\n", 1)[1].split("\n", 1)[0]
+    # As Markdown reads it: left to right, an escaped character is text and a backtick opens a code span.
+    spans = re.compile(r"\\(.)|`([^`]*)`")
+    assert [m[2] for m in spans.finditer(para) if m[2] is not None] == [
+        "Show me each seller's History card.", "--only alder", "--rail"]
+    # Only an escaped backtick loses its backslash here: any other escape, as before a link's bracket, stays and fails.
+    text = spans.sub(lambda m: "" if m[1] is None else m[1] if m[1] == "`" else m[0], para)
+    assert "(Cmd+` moves between windows)" in text
+    shown = re.sub(r"<!--.*?-->|^ *```.*?^ *```", "", RUNBOOK, flags=re.M | re.S)  # no heading in these renders
+    anchors = {re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^#+ (.*)$", shown, re.M)}
+    for words, anchor in (("the seller who goes dark", "variant-the-seller-who-goes-dark"),
+                          ("Troubleshooting 5", "troubleshooting")):
+        assert re.search(rf"(?<![\\!])\[{words}\]\(#{anchor}\)", text), words
+        assert anchor in anchors, anchor
+
+
 def test_the_limit_question_comes_after_the_search_and_one_yes_sets_only_the_limit():
     """#413."""
     step = _run(2)
