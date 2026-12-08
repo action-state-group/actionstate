@@ -580,7 +580,8 @@ describe("the EU AI Act Results (groups)", () => {
       (c: Record<string, string>) =>
         c.requirement_ref === rule && c.verdict === "not_met",
     ).contract_ref = "eu-other@1";
-    expect(await label()).toEqual(["informational", false]);
+    // The row's claims now differ, so its tier is not stated (#1175).
+    expect(await label()).toEqual(["unstated", false]);
     // The other way round: only the passing claim cites the other contract, so
     // the row is drawn as not stated and the one failure is informational.
     for (const c of source.disclosures.result.agent_input.claims as Record<
