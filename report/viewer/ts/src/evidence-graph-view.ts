@@ -3917,8 +3917,14 @@ function renderCitedMember(
     committed === undefined
   )
     return;
-  host.append(element("h5", label));
+  const heading = element("h5", label);
+  host.append(heading);
   if (resolution.state === "disclosed") {
+    // A disclosed member is headed in words, its key on a second line (#1156).
+    const key = element("span", label);
+    key.className = "cv-member-key";
+    heading.textContent = "Disclosed body";
+    heading.append(key);
     // The core states what it established, once, beside the block; the
     // content module only draws the content (presentation contract 6.1).
     const checked = element(

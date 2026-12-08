@@ -902,7 +902,7 @@ describe.skipIf(executablePath === undefined)(
                   spill: list.scrollWidth - list.clientWidth,
                   headings: headings
                     .filter((h) =>
-                      /^(Provenance|agent_input|The producer envelope|The capsule JSON)/u.test(
+                      /^(Provenance|Disclosed body|The producer envelope|The capsule JSON)/u.test(
                         h.textContent ?? "",
                       ),
                     )
@@ -984,6 +984,136 @@ describe.skipIf(executablePath === undefined)(
               expect(seen.seal).not.toBe("rgb(29, 29, 31)");
             expect(seen.indents.length).toBeGreaterThan(0);
             expect(new Set(seen.indents)).toEqual(new Set(["0px"]));
+          } finally {
+            await close();
+          }
+        }, 120_000);
+
+    // capsule-viewer#1156 and #1157: the disclosed member is headed in words,
+    // the envelope's header rows draw the same on both reports, and on a phone
+    // the JSON block shades its bottom edge while there is more below.
+    for (const report of ["airline week", "EU week"])
+      for (const width of [393, 1280])
+        it(`${report} at ${width} px: "Disclosed body" over its key, one form of header rows, and a scroll cue only on a phone (#1156, #1157)`, async () => {
+          const { page, close } =
+            report === "EU week"
+              ? await open(true, width, false, euWeekBundle, euWeekOptions)
+              : await open(true, width);
+          try {
+            await page.evaluate(() => {
+              const section = document.querySelector(
+                "[data-technical-details]",
+              )!;
+              for (let a = section.parentElement; a; a = a.parentElement)
+                if (a instanceof HTMLDetailsElement) a.open = true;
+            });
+            await page
+              .locator("[data-technical-details] .td-recs summary")
+              .first()
+              .click();
+            const record = page
+              .locator("[data-technical-details] .cv-record-body")
+              .filter({ has: page.locator(".l3-kv") })
+              .first();
+            const seen = await record.evaluate((body) => {
+              const key = body.querySelector("h5 > .cv-member-key")!;
+              const heading = key.parentElement!;
+              const words = document.createRange();
+              words.selectNodeContents(heading.firstChild!);
+              const rows = body.querySelector(".l3-kv")!;
+              const pre = body.querySelector<HTMLElement>(
+                '[data-content-module="as-recorded"] > pre',
+              )!;
+              const style = getComputedStyle(pre);
+              return {
+                heading: [heading.firstChild!.textContent, key.textContent],
+                secondLine:
+                  key.getBoundingClientRect().top >=
+                  words.getBoundingClientRect().bottom - 1,
+                keyCase: getComputedStyle(key).textTransform,
+                columns:
+                  getComputedStyle(rows).gridTemplateColumns.split(" ").length,
+                spill: rows.scrollWidth - rows.clientWidth,
+                type: [
+                  ...new Set(
+                    [...rows.querySelectorAll("dt, dd")].map((cell) => {
+                      const s = getComputedStyle(cell);
+                      return `${s.fontSize} ${s.fontFamily.split(",")[0]}`;
+                    }),
+                  ),
+                ],
+                label: getComputedStyle(rows.querySelector("dt")!).color,
+                overflows: pre.scrollHeight > pre.clientHeight,
+                cue:
+                  style.backgroundImage === "none"
+                    ? "none"
+                    : style.backgroundAttachment,
+              };
+            });
+            expect(seen.heading).toEqual([
+              "Disclosed body",
+              expect.stringMatching(/^agent_(input|output)$/u),
+            ]);
+            expect(seen.secondLine).toBe(true);
+            expect(seen.keyCase).toBe("none");
+            expect(seen.columns).toBe(width < 640 ? 1 : 2);
+            expect(seen.spill).toBe(0);
+            expect(seen.type).toEqual(["12px ui-monospace"]);
+            // stacked, a label takes the card's muted colour, readable on it
+            if (width < 640) expect(seen.label).toBe("rgb(91, 85, 71)");
+            if (width < 640) expect(seen.overflows).toBe(true);
+            expect(seen.cue).toBe(width < 640 ? "local, scroll" : "none");
+            expect(
+              await page.evaluate(() => document.documentElement.scrollWidth),
+            ).toBe(width);
+            if (width > 640) return;
+            // the pixels of the block's bottom edge: shaded with more below,
+            // the block's own colour at the end and on a short block
+            const pre = record
+              .locator('[data-content-module="as-recorded"] > pre')
+              .first();
+            const edge = async (): Promise<number> => {
+              await pre.evaluate((node) =>
+                node.scrollIntoView({ block: "center" }),
+              );
+              const box = (await pre.boundingBox())!;
+              const png = await page.screenshot({
+                clip: {
+                  x: box.x + box.width - 5,
+                  y: box.y + box.height - 11,
+                  width: 1,
+                  height: 1,
+                },
+              });
+              return page.evaluate(async (data) => {
+                const image = new Image();
+                image.src = `data:image/png;base64,${data}`;
+                await image.decode();
+                const canvas = document.createElement("canvas");
+                canvas.width = canvas.height = 1;
+                const draw = canvas.getContext("2d")!;
+                draw.drawImage(image, 0, 0);
+                return draw.getImageData(0, 0, 1, 1).data[0]!;
+              }, png.toString("base64"));
+            };
+            // #f5f5f7 is 245 red
+            expect(await edge()).toBeLessThan(225);
+            await pre.evaluate((node) => {
+              node.scrollTop = node.scrollHeight;
+            });
+            expect(await edge()).toBeGreaterThan(240);
+            await pre.evaluate((node) => {
+              node.textContent = "{}";
+            });
+            expect(await edge()).toBeGreaterThan(240);
+            // one line past the block's height still shows the shade
+            await pre.evaluate((node) => {
+              node.textContent = "{}";
+              while (node.scrollHeight <= node.clientHeight)
+                node.textContent += "\n{}";
+              node.scrollTop = 0;
+            });
+            expect(await edge()).toBeLessThan(225);
           } finally {
             await close();
           }

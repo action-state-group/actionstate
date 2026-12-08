@@ -192,11 +192,15 @@ it("a carried input that does not match its commitment is never drawn, and the b
   expect(entry.dataset.record).toBe(ids[alias]);
   openToggle(entry);
   const headings = [...entry.querySelectorAll("h5")].map((h) => h.textContent);
-  // the book's own header is disclosed; the capsule it carries is withheld
+  // the book's own header is disclosed, so it is headed in words with its key
+  // under it (#1156); the capsule it carries is withheld and keeps its label
   expect(headings).toEqual([
-    "agent_input",
+    "Disclosed bodyagent_input",
     "agent_input of the capsule it carries",
   ]);
+  expect(entry.querySelector("h5 > .cv-member-key")!.textContent).toBe(
+    "agent_input",
+  );
   // the header's content block follows its heading and the core's line
   const header = entry.querySelector("h5 ~ .cv-content")!;
   expect(header.textContent).toContain("published_capsule");
@@ -221,6 +225,12 @@ it("a claim citing the capsule an evidence-book record carries: the record has a
   );
   openToggle(entry);
   expect(entry.querySelectorAll("li.turn")).toHaveLength(4);
+  // a disclosed carried input is told apart from the record's own by its key (#1156)
+  expect(
+    [...entry.querySelectorAll("h5 > .cv-member-key")].map(
+      (k) => k.textContent,
+    ),
+  ).toContain("agent_input of the capsule it carries");
   // a card's conversation naming the carried capsule links to this entry
   const page = document.createElement("div");
   page.append(root);
