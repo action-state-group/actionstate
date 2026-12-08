@@ -6,6 +6,7 @@ import type {
 } from "./report-view-panels.js";
 import { claimText, claimsDerived, expandMarksIn } from "./report-marks.js";
 import { markNotMetRow } from "./core-strip.js";
+import { stripMarks } from "./history-marks.js";
 import { caseTextNote } from "./case-text-withheld.js";
 import {
   subjectBundleBinding,
@@ -593,7 +594,13 @@ function rowItem(
   if (notMet.length > 0)
     markNotMetRow(
       toggle,
-      label ?? row.requirementRef,
+      // The counts' link says an informational rule is one (#1163).
+      [
+        label ?? row.requirementRef,
+        ...(tier === "informational"
+          ? [stripMarks(w.t(`requirement_tier.${tier}`))]
+          : []),
+      ].join(" · "),
       notMet.map((claim) => ({ id: claim.id })),
     );
   return toggle;

@@ -23,6 +23,7 @@ import {
   buildVerifiedBundleContext,
 } from "@action-state-group/agent-action-capsule";
 import { renderContractReport } from "../src/contract-report.js";
+import { checkContractInput } from "../src/evidence-contract.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import { citeCaseBundle } from "./helpers/case-bundle.js";
 
@@ -366,4 +367,37 @@ it("renderContractReport called on a Result from the exported buildResultRoot st
     }
   }
   expect(host.querySelectorAll("[data-case-text-withheld]").length).toBe(3);
+});
+
+// A caller of the exported renderContractReport has no core strip, so the
+// module still says the sentence itself, in L0 (capsule-viewer#1163).
+it("renderContractReport with no core strip says once that the sealed result counts informational requirements", async () => {
+  const text = JSON.stringify({
+    id: "ec:airline-week:2026-09-14",
+    version: "1",
+    requirements: [
+      { id: "req-1", tier: "must_have" },
+      { id: "req-2", tier: "informational" },
+    ],
+  });
+  const { bundle } = await sealEvidenceBundle(source());
+  const context = await buildVerifiedBundleContext(bundle);
+  const host = document.createElement("main");
+  await renderContractReport(
+    await buildResultRoot(context),
+    { grouping: "generic" },
+    bundle,
+    context.verification,
+    host,
+    undefined,
+    await checkContractInput({
+      text,
+      sha256: createHash("sha256").update(text).digest("hex"),
+    }),
+  );
+  const notes = host.querySelectorAll('[data-sealed-counts="informational"]');
+  expect(notes).toHaveLength(1);
+  expect(notes[0]!.textContent).toBe(
+    DEFAULT_PACKS.generic.entries["generic.rtier.sealed-note"],
+  );
 });

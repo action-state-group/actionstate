@@ -1165,17 +1165,36 @@ function renderSummary(
         const head = el("div", "tnh");
         const testName = rowName(w, "b", "", test);
         head.append(testName, tierBadge(test.tier, w));
-        if (test.notMetCount > 0)
+        const rowTier = tier ?? (later ? tierOfRow(test) : undefined);
+        if (test.notMetCount > 0) {
+          const failed = (test.sessionsByVerdict.get("not_met") ?? []).flatMap(
+            (id) => {
+              const claim = claimOf(model, id, test.criterionId);
+              return claim === undefined ? [] : [{ claim, caseId: id }];
+            },
+          );
+          // The counts' link says an informational rule is one (#1163): when
+          // each failure it counts is, by its own claim's contract, whatever
+          // tier the row is drawn under.
+          const informational =
+            failed.length > 0 &&
+            failed.every(
+              ({ claim }) =>
+                tierOf?.(claim.contractRef, test.criterionId) ===
+                "informational",
+            );
           markNotMetRow(
             tr,
-            testName.textContent ?? test.criterionId,
-            (test.sessionsByVerdict.get("not_met") ?? []).flatMap((id) => {
-              const claim = claimOf(model, id, test.criterionId);
-              // The claim is in its session's card, which has the one address.
-              return claim === undefined ? [] : [{ id: claim.id, caseId: id }];
-            }),
+            [
+              testName.textContent ?? test.criterionId,
+              ...(informational
+                ? [stripMarks(w.t("requirement_tier.informational"))]
+                : []),
+            ].join(" · "),
+            // The claim is in its session's card, which has the one address.
+            failed.map(({ claim, caseId }) => ({ id: claim.id, caseId })),
           );
-        const rowTier = tier ?? (later ? tierOfRow(test) : undefined);
+        }
         if (rowTier !== undefined) {
           tr.dataset.requirementTier = rowTier;
           const chip = el("span", "rtier", w.t(`requirement_tier.${rowTier}`));

@@ -503,6 +503,96 @@ describe("the EU AI Act Results (groups)", () => {
     ).toBe(root.querySelectorAll("[id]").length);
   });
 
+  /** The bundle, opted into contract-report/v1 and changed by `change`. */
+  async function opted(
+    change?: (claims: { requirement_ref: string }[]) => void,
+  ): Promise<unknown> {
+    const source = JSON.parse(JSON.stringify(bundle)) as {
+      extensions: Record<string, unknown>;
+      root: string;
+      disclosures: Record<
+        string,
+        { agent_input: { claims: { requirement_ref: string }[] } }
+      >;
+    };
+    source.extensions["contract-report/v1"] = {};
+    change?.(source.disclosures[source.root]!.agent_input.claims);
+    return (await sealEvidenceBundle(source)).bundle;
+  }
+
+  it("says nothing of derived lines on the generic page a Result that does not fit the card falls back to (#1163)", async () => {
+    const unfit = await opted((claims) => {
+      claims.find(
+        (c) => c.requirement_ref === "art26.allowed_action_rules",
+      )!.requirement_ref = "extra";
+    });
+    const root = await render(unfit, contract);
+    expect(root.querySelector('[data-notice="card-unfit"]')).not.toBeNull();
+    expect(root.querySelector(".cv-strip")).not.toBeNull();
+    expect(root.querySelector("[data-sealed-counts]")).toBeNull();
+  });
+
+  it("takes the sentence off the card of a page whose later section fails (#1163)", async () => {
+    const root = document.createElement("main");
+    let said = false;
+    const sections = sectionRegistry(async () => {
+      await Promise.resolve();
+      said = root.querySelector(".cv-strip [data-sealed-counts]") !== null;
+      throw new Error("the section failed");
+    });
+    await renderEvidenceGraph(await opted(), root, undefined, {
+      contract,
+      sections,
+    });
+    // The card had the sentence before the section failed.
+    expect(said).toBe(true);
+    expect(
+      root.querySelector('[data-refusal="presentation-failed"]'),
+    ).not.toBeNull();
+    expect(root.querySelector("[data-sealed-counts]")).toBeNull();
+  });
+
+  it("does not label a Not met link informational when a failure it counts cites another contract (#1163)", async () => {
+    const source = JSON.parse(
+      readFileSync(testdata("compliance-bundle.json"), "utf8"),
+    ) as Record<string, any>;
+    const rule = "art5.no_manipulation_or_deception";
+    const label = async (): Promise<[string | undefined, boolean]> => {
+      const { bundle: sealed } = await sealEvidenceBundle(
+        JSON.parse(JSON.stringify(source)),
+      );
+      const root = await render(
+        sealed,
+        contractOf(
+          `{"id":"eu-ai-act-obligations","version":"0.1.0","requirements":[{"id":"${rule}","tier":"informational"}]}`,
+        ),
+      );
+      const row = root.querySelector<HTMLElement>(
+        `tr.test[data-criterion="${rule}"]`,
+      )!;
+      return [
+        row.dataset.requirementTier,
+        row.dataset.rowName!.includes("Informational"),
+      ];
+    };
+    expect(await label()).toEqual(["informational", true]);
+    source.disclosures.result.agent_input.claims.find(
+      (c: Record<string, string>) =>
+        c.requirement_ref === rule && c.verdict === "not_met",
+    ).contract_ref = "eu-other@1";
+    expect(await label()).toEqual(["informational", false]);
+    // The other way round: only the passing claim cites the other contract, so
+    // the row is drawn as not stated and the one failure is informational.
+    for (const c of source.disclosures.result.agent_input.claims as Record<
+      string,
+      string
+    >[])
+      if (c.requirement_ref === rule)
+        c.contract_ref =
+          c.verdict === "met" ? "eu-other@1" : "eu-ai-act-obligations@0.1.0";
+    expect(await label()).toEqual(["unstated", true]);
+  });
+
   it("reads a test's tier by its own claims' contract_ref when the Result cites two contracts", async () => {
     const source = JSON.parse(
       readFileSync(testdata("compliance-bundle.json"), "utf8"),
