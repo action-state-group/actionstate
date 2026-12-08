@@ -112,7 +112,7 @@ import {
   type ContractReportInput,
   type PageViews,
 } from "./contract-report.js";
-import type { TrustOptions } from "./report-trust.js";
+import { sectionTime, type TrustOptions } from "./report-trust.js";
 import {
   FOR_CHECKERS_HEADING,
   forCheckersToolLine,
@@ -391,6 +391,35 @@ function renderTime(value: string): HTMLElement {
     time.append(marker);
   }
   return time;
+}
+
+// Technical details' own forms (capsule-viewer#1171), over what the shared
+// renderers drew: a time that states its zone reads as v15 writes it, with
+// the sealed value in `datetime`, and a Provenance string drops its JSON
+// quotes. A date, or a time with no zone, stays as written.
+function inSectionForm<T extends Node>(root: T, shared: boolean): T {
+  const host = root as Node as Element;
+  // A record's Provenance list leads its entry; its plain cells hold JSON.
+  for (const cell of host.querySelectorAll<HTMLElement>(
+    ":scope > section:first-child > dl > dd",
+  ))
+    if (cell.childElementCount === 0 && cell.textContent!.startsWith('"'))
+      cell.textContent = JSON.parse(cell.textContent!) as string;
+  for (const span of host.querySelectorAll<HTMLElement>(
+    'span[data-tz="stated"]',
+  )) {
+    const written = span.textContent ?? "";
+    const at = new Date(written);
+    if (Number.isNaN(at.getTime())) continue;
+    const time = element(
+      "time",
+      sectionTime(at, shared ? "shared" : "private"),
+    );
+    time.setAttribute("datetime", written);
+    time.dataset.tz = "stated";
+    span.replaceWith(time);
+  }
+  return root;
 }
 
 function appendTime(
@@ -1678,6 +1707,8 @@ interface RecordEntries {
   /** Each record's kind, as the record (or its disclosed book header) names it. */
   readonly kind: (capsuleId: string) => string | undefined;
   readonly build: (capsuleId: string, record: CitedRecord) => Node;
+  /** A shared copy: Technical details writes its times in UTC. */
+  readonly shared?: boolean;
 }
 
 // Records in this bundle: one entry per capsule id, each with its own address
@@ -1812,7 +1843,12 @@ function renderRecordsList(
       .map((id) => address(id, record.capsuleId))
       .filter((a): a is HTMLElement => a !== undefined);
     fold.append(...anchors);
-    deferBody(fold, () => entries.build(record.capsuleId, read));
+    deferBody(fold, () => {
+      const body = entries.build(record.capsuleId, read);
+      return layout === "rows"
+        ? inSectionForm(body, entries.shared === true)
+        : body;
+    });
     // Where script runs, the body is built after the browser scrolled to
     // the address; bring it back into view once the body is in place.
     fold.addEventListener("toggle", () => {
@@ -2041,6 +2077,7 @@ function witnessRows(
   w: Words,
   model: ReturnType<typeof buildVerificationPageModel>,
   book: { status: string } | undefined,
+  shared: boolean,
 ): (readonly [string, HTMLElement])[] {
   const box = element("div");
   if (model.receipts.length > 0) {
@@ -2067,7 +2104,7 @@ function witnessRows(
   }
   return box.childElementCount === 0
     ? []
-    : [[w.t("technical.about.witness"), box]];
+    : [[w.t("technical.about.witness"), inSectionForm(box, shared)]];
 }
 
 function extensionsValue(
@@ -2640,6 +2677,7 @@ async function renderVerificationPage(
     verified: passed,
     read,
     kind: (id) => recordKind(rawRecords.get(id), read.get(id)),
+    shared: shared || receipt?.shared === true,
     build: (id, record) => {
       const body = renderRecordEntry(
         id,
@@ -2752,7 +2790,7 @@ async function renderVerificationPage(
                 : `${chart.sha256} (not drawn: ${chart.refused})`,
             ] as const,
         ),
-        ...witnessRows(w, model, receipt?.bookWitness),
+        ...witnessRows(w, model, receipt?.bookWitness, shared),
         // A missing receipt is said, not left to a blank rung (Sherlock2 on #693): the witness row says it for a
         // self-witnessed checkpoint, and this line wherever it draws none.
         ...(tail === "page" &&
@@ -2924,7 +2962,7 @@ async function renderVerificationPage(
           completeness: model.completeness,
           extensions,
           notices: presentationRefusalNotices(refused),
-          witness: witnessRows(l3.words, model, receipt.bookWitness),
+          witness: witnessRows(l3.words, model, receipt.bookWitness, shared),
           verifier: verifierNode(verifierLine(bundle)),
           independent: model.verifyIndependentlyLine,
           shared,

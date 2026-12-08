@@ -1634,9 +1634,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "bebdf574a65833f90c7c2b67e695315949d7f20ae4f7c4a4bcfa07045574bde3",
-  groups: "dcd165a1eb9d3574f3344936b49cd385f2ee1f38c31c4065c4c2e332f607c1ec",
-  generic: "261104dc78540b0ccf61ce85841c1f4754201ea051e1e03c4f6afe87d7bb43dc",
+  lines: "9d33d627e03732183ffa386ec281b0ba0e2699245596faf2938116636d27e120",
+  groups: "a71e6af5ed28ec251347ab89b6901a82abe8ede9775f10574251cde42d01ef82",
+  generic: "a7fc6b1e51e50ff21ee9cff7abfb022c0e0d887400160f318b4c7b853e871157",
 });
 
 export interface Words {

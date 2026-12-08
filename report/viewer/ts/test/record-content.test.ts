@@ -473,6 +473,7 @@ it("the core, not the content module, states once beside each content block that
 });
 
 it("a record no claim cites shows its own seal status and exact log position", async () => {
+  let timed = 0;
   const { bundle } = await withConversation();
   const root = await render(bundle);
   const memberships = (bundle.completeness_certificate as Obj)
@@ -493,10 +494,19 @@ it("a record no claim cites shows its own seal status and exact log position", a
       ]),
     );
     expect(values.get("seal status"), id).toBe("checkpointed");
-    expect(values.get("log ID"), id).toBe(JSON.stringify(coordinates.log_id));
+    expect(values.get("log ID"), id).toBe(String(coordinates.log_id));
     expect(values.get("sequence"), id).toBe(String(coordinates.seq));
     expect(values.get("leaf"), id).toBe(String(coordinates.leaf_index));
+    // v15's time form, the sealed value kept on the element (#1171).
+    for (const time of entry.querySelectorAll(".cv-record-body dd time")) {
+      expect(time.textContent, id).toMatch(
+        /^[A-Z][a-z]{2} \d{1,2}, \d{4} · \d{1,2}:\d{2} [AP]M \S+$/u,
+      );
+      expect(time.getAttribute("datetime"), id).toMatch(/^\d{4}-\d{2}-\d{2}T/u);
+      timed += 1;
+    }
   }
+  expect(timed).toBeGreaterThan(0);
 });
 
 it("a fragment that does not decode names no record: neither the first render nor a later address change fails", async () => {
