@@ -102,8 +102,14 @@ it("the embedded snippet renders as mount() does", async () => {
     // run), never "failed" or "unable".
     expect(verdicts(fromSnippet)).toEqual(["incomplete"]);
     expect(verdicts(fromSnippet)).toEqual(verdicts(fromMount));
-    expect(fromSnippet.innerHTML).toBe(fromMount.innerHTML);
-    expect(fromSnippet.textContent).toBe(fromMount.textContent);
+    // The two renders ran their checks at different moments, which the page
+    // states (#693): compare everything but that time.
+    const timeless = (text: string | null): string =>
+      (text ?? "").replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z/gu, "<time>");
+    expect(timeless(fromSnippet.innerHTML)).toBe(timeless(fromMount.innerHTML));
+    expect(timeless(fromSnippet.textContent)).toBe(
+      timeless(fromMount.textContent),
+    );
   } finally {
     page.window.close();
   }
