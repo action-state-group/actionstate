@@ -14,6 +14,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { jsonDigest } from "@action-state-group/agent-action-capsule";
 import { renderEvidenceGraph } from "../src/browser.js";
+import { fillForNoScript } from "../src/report-levels.js";
 import { CASE_BUNDLE_ID } from "./helpers/case-bundle.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 
@@ -143,6 +144,23 @@ describe("a case-set Result's claims state the judge pin themselves", () => {
     );
     expect(marks(root)).toHaveLength(0);
     expect(judgeLine(root)).not.toContain("mock backend");
+  });
+
+  it("a case's proofs give the producer's pin for a judged claim, never for a recomputed one (#1193)", async () => {
+    const PRODUCER =
+      "stated by the Result's producer on this conversation's claims";
+    const judged = await render(await caseSetSource(() => "live"));
+    fillForNoScript(judged);
+    expect(judged.textContent).toContain(PRODUCER);
+    document.body.replaceChildren();
+    const recomputed = await render(
+      await caseSetSource(
+        () => "live",
+        () => "recomputed",
+      ),
+    );
+    fillForNoScript(recomputed);
+    expect(recomputed.textContent).not.toContain(PRODUCER);
   });
 
   it("a pin whose digest does not match its body names no model and draws no mark", async () => {

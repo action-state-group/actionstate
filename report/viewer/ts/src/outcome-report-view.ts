@@ -1204,7 +1204,12 @@ function producerOnlyPins(conversation: Conversation): string[] | undefined {
     return undefined;
   const digests = new Set(
     conversation.criteria.flatMap((c) => {
-      const pin = c.claim === undefined ? undefined : statedJudgePin(c.claim);
+      // A recomputed claim never takes a pin from the producer, as in
+      // tallyJudges (module spec §2, capsule-viewer#1193).
+      const pin =
+        c.claim === undefined || c.claim.tier === "recomputed"
+          ? undefined
+          : statedJudgePin(c.claim);
       return pin === undefined ? [] : [pin.digest];
     }),
   );
