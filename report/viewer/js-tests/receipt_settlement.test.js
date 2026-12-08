@@ -339,7 +339,7 @@ describe("the settlement line (#383)", () => {
           if (!Object.keys(member.bundle.extensions).includes("x-deal-seller/v0")) return member;
           // The commit step's record: its id is the one the member's own records give.
           const record = stubbed.pick(member);
-          const copy = stub(member, stubbed.legs ? { legs: { [record]: stubbed.legs }, preimages: { [record]: stubbed.preimage } } : {});
+          const copy = stub(member, stubbed.legs ? { legs: { [record]: stubbed.legs }, preimages: { [record]: stubbed.preimage }, withhold: stubbed.withhold ? [record] : [] } : {});
           const given = stubbed.unsealed ? { ...copy, bundle: { ...copy.bundle, extensions: { ...copy.bundle.extensions, "x-deal-v0": {} } } } : copy;
           originals.set(given, member);
           return given;
@@ -379,6 +379,13 @@ describe("the settlement line (#383)", () => {
       const got = await bilateral({ pick, legs: leg({ ref: { type: "ln.payment_hash", value: OTHER_HASH } }), preimage: PREIMAGE });
       expect(got.settlement.state).toBe("failed");
       expect(got.headline).toBe("Payment: Recorded as settled on Lightning, but its proof did not match its invoice when this page checked it");
+    });
+
+    it("says the proof is sealed when no check can run, and not shown when its record is withheld", async () => {
+      const sealed = await bilateral({ pick, legs: sale, preimage: PREIMAGE }, { check: async () => "NOT_CHECKED" });
+      expect(sealed.headline).toBe("Payment: Recorded as settled on Lightning; its proof is sealed in this file, so this page can't check it");
+      const withheld = await bilateral({ pick, legs: sale, preimage: PREIMAGE, withhold: true });
+      expect(withheld.headline).toBe("Payment: Recorded as settled on Lightning; this copy does not show its proof");
     });
 
     it("checks no proof of a copy the seller receipt refuses", async () => {
