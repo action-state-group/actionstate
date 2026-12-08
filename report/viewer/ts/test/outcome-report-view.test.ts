@@ -948,6 +948,13 @@ function proofs(conv: HTMLElement): HTMLElement {
   )!;
 }
 
+/** The notes said once after the last case in the report's Proofs (#1092); call `proofs` first. */
+function proofsNotes(conv: HTMLElement): HTMLElement {
+  return proofs(conv).closest<HTMLElement>(
+    '[data-section="conversation-proofs"]',
+  )!;
+}
+
 /** The fixture's sealed report payloads, keyed by the claim id that cites them. */
 function reportsByClaim(source: Obj): Map<string, Obj> {
   const resultDoc = ((source.disclosures as Obj).result as Obj)
@@ -1045,8 +1052,9 @@ it("two levels: the missed line opens (toggle 1) into every missed conversation,
     expect(row.dataset.critVerdict).toBe(report.verdict);
   }
   expect(
-    proofs(conv).querySelector<HTMLElement>('[data-rationale-label="derived"]')!
-      .textContent,
+    proofsNotes(conv).querySelector<HTMLElement>(
+      '[data-rationale-label="derived"]',
+    )!.textContent,
   ).toContain(
     "The judge's note is derived from its probabilities; the judge returns no free-text reasoning",
   );
@@ -1073,16 +1081,20 @@ it("drill-down: says plainly the transcript is absent, and gives the record ids 
     anyReport.source_capsule_id as string,
   );
   const check = proofs(conv).querySelector<HTMLElement>("[data-check-it]")!;
-  expect(check.textContent).toContain(ids["result"]);
+  // the Result capsule is the same for every case: listed once, below them
+  expect(check.textContent).not.toContain(ids["result"]);
+  expect(root.querySelector('[data-report-ids="true"]')!.textContent).toContain(
+    ids["result"],
+  );
   expect(check.textContent).toContain(anyReport.source_capsule_id as string);
   expect(check.textContent).toContain(
     "d1eb15a561a0eb31fb4bb6be88ce239aa903a77e79985291429065e83c305b96",
   );
-  // case, case record, result capsule, transcript, judge pin
-  expect(check.querySelectorAll("dt")).toHaveLength(5);
+  // case, case record, transcript, judge pin
+  expect(check.querySelectorAll("dt")).toHaveLength(4);
   const why = conv.querySelector<HTMLElement>('[data-why="missed"]')!;
   expect(why.textContent).toMatch(/^Missed: \d+ of \d+ rules that applied/u);
-  expect(proofs(conv).textContent).toContain(
+  expect(proofsNotes(conv).textContent).toContain(
     "cites no turn of the conversation",
   );
   // still a static page: no button, no script
@@ -1549,8 +1561,8 @@ it("a resolved conversation counts the criteria its pack judged, not a fixed nin
   expect(conv.querySelector('[data-why="resolved"]')!.textContent).toBe(
     "Resolved: all 4 rules that applied were met.",
   );
-  const box = proofs(conv);
-  expect(box.textContent).toContain("take the AND of the four verdicts");
+  const box = proofsNotes(conv);
+  expect(box.textContent).toContain("take the AND of its four verdicts");
   expect(box.textContent).not.toContain("nine");
 });
 
@@ -1623,9 +1635,37 @@ it("a conversation judged on one criterion says so in the singular", async () =>
   expect(conv.querySelector('[data-why="resolved"]')!.textContent).toBe(
     "Resolved: the 1 rule that applied was met.",
   );
-  const box = proofs(conv);
-  expect(box.textContent).toContain("take the AND of the one verdict");
+  const box = proofsNotes(conv);
+  expect(box.textContent).toContain("take the AND of its one verdict");
   expect(box.textContent).not.toContain("rules that applied");
+});
+
+it("cases judged on different numbers of rules get one recompute note that names no count", async () => {
+  const source = fixture("outcome-report-bundle.json");
+  const resultDoc = ((source.disclosures as Obj).result as Obj)
+    .agent_input as Obj;
+  const claims = resultDoc.claims as Obj[];
+  // one rule not yet in force, with no claim for it in the first case: that
+  // case lists nine rules, every other lists eight
+  const [{ id, requirement_ref: ref }] = claims as [Obj];
+  const all = claims.filter((c) => c.id !== id);
+  for (const claim of all)
+    if (claim.requirement_ref === ref) claim.applies_from = "2099-01-01";
+  (source.disclosures as Obj).result = {
+    agent_input: {
+      ...resultDoc,
+      claims: all,
+      aggregate: {
+        ...(resultDoc.aggregate as Obj),
+        buckets: rebuildBuckets(all.filter((c) => c.requirement_ref !== ref)),
+      },
+    },
+  };
+  const { bundle } = await sealEvidenceBundle(source);
+  const root = expand(await render(bundle));
+  const part = proofsNotes(root.querySelector<HTMLElement>("details.conv")!);
+  expect(part.textContent!.split("To recompute").length).toBe(2);
+  expect(part.textContent).toContain("take the AND of its verdicts");
 });
 
 it("drill-down: a tampered bundle draws no conversation at all (verify-first holds)", async () => {
@@ -2285,19 +2325,26 @@ it("a claim whose cited evidence is not in the bundle is its own state: 'could n
   expect(cells.some((c) => c[3] === "1")).toBe(true);
 });
 
-it("the proofs say the judge's note is derived from its probabilities only when every rationale is the judge's probability line", async () => {
+it("the proofs say how to read the judge's notes once, after the last case: derived from its probabilities only when every rationale is the judge's probability line", async () => {
+  const labels = (root: HTMLElement): (string | undefined)[] => {
+    proofs(root.querySelector<HTMLElement>("details.conv")!);
+    return [
+      ...root.querySelectorAll<HTMLElement>("[data-rationale-label]"),
+    ].map((p) => p.dataset.rationaleLabel);
+  };
   // the fixture's rationales are all the judge's own probability lines
   {
     const { bundle } = await sealedOutcomeReportBundle();
     const root = expand(await render(bundle));
-    const box = proofs(open(root.querySelector<HTMLElement>("details.conv")!));
-    expect(
-      box.querySelector<HTMLElement>("[data-rationale-label]")!.dataset
-        .rationaleLabel,
-    ).toBe("derived");
+    expect(labels(root)).toEqual(["derived"]);
+    const part = root.querySelector('[data-section="conversation-proofs"]')!;
+    expect(part.textContent!.split("To recompute").length).toBe(2);
+    expect(part.lastElementChild!.textContent).toMatch(
+      /^To recompute a case: read each of its reports/u,
+    );
   }
-  // one report with a free-text rationale: the paragraph no longer says
-  // every note is derived from probabilities
+  // one report with a free-text rationale: the notes no longer say every
+  // note is derived from probabilities, and still say what the lines are
   const { bundle } = await sealedOutcomeReportBundle((source) => {
     for (const disclosed of Object.values(source.disclosures as Obj)) {
       const report = (disclosed as Obj).agent_input as Obj | undefined;
@@ -2309,22 +2356,14 @@ it("the proofs say the judge's note is derived from its probabilities only when 
   });
   const root = expand(await render(bundle));
   expect(root.querySelector('[data-verify="incomplete"]')).not.toBeNull();
-  const labels = [...root.querySelectorAll<HTMLElement>("details.conv")].map(
-    (conv) =>
-      proofs(open(conv)).querySelector<HTMLElement>("[data-rationale-label]")
-        ?.dataset.rationaleLabel,
+  expect(labels(root)).toEqual(["sealed", "derived"]);
+  const part = root.querySelector('[data-section="conversation-proofs"]')!;
+  expect(part.textContent).not.toContain(
+    "The judge's note is derived from its probabilities",
   );
-  expect(labels).toContain("sealed");
-  for (const conv of root.querySelectorAll<HTMLElement>("details.conv")) {
-    const box = proofs(conv);
-    const free = [
-      ...box.querySelectorAll<HTMLElement>('[data-rationale="sealed"]'),
-    ].some((r) => !(r.textContent ?? "").startsWith("jev choice:"));
-    if (free)
-      expect(box.textContent).not.toContain(
-        "The judge's note is derived from its probabilities",
-      );
-  }
+  expect(part.textContent).toContain(
+    "Where a note is the judge's probability line",
+  );
 });
 
 it("an undecided rule whose report is withheld reads 'could not decide', with the note that the report is withheld, never 'not checked'", async () => {

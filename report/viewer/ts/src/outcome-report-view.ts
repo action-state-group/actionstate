@@ -1164,7 +1164,49 @@ function renderConversationProofs(
     );
     part.append(box);
   }
+  conversationNotes(part, model.conversations, w);
   host.append(part);
+}
+
+/**
+ * How to read and recompute the cases above, said once after the last case
+ * (capsule-viewer#1092). "Derived from its probabilities" holds only when
+ * every sealed rationale is the judge backend's own synthesized line; any
+ * other rationale is shown as sealed, and `judgeNote` passes it through
+ * unchanged. With both kinds, both are said.
+ */
+function conversationNotes(
+  host: HTMLElement,
+  conversations: readonly Conversation[],
+  w: Words,
+): void {
+  if (conversations.length === 0) return;
+  const note = (text: string, label?: string): void => {
+    const p = el("p", "", text);
+    if (label !== undefined) p.dataset.rationaleLabel = label;
+    host.append(p);
+  };
+  const rationales = conversations
+    .flatMap((c) => c.criteria.map((cr) => cr.rationale))
+    .filter((r): r is string => r !== undefined);
+  const lines = rationales.filter((r) => /^jev choice:/u.test(r)).length;
+  if (lines > 0 && lines === rationales.length)
+    note(w.t("lines.pf.derived"), "derived");
+  else if (rationales.length > 0) {
+    note(w.t("lines.pf.sealed-rationale"), "sealed");
+    if (lines > 0) note(w.t("lines.pf.derived-lines"), "derived");
+  }
+  const counts = new Set(conversations.map((c) => c.criteria.length));
+  const [count] = counts;
+  note(
+    counts.size === 1
+      ? w.t("lines.pf.recompute", {
+          verdicts: w.p("lines.pf.verdicts", count!, {
+            n: countWord(count!, w),
+          }),
+        })
+      : w.t("lines.pf.recompute.each"),
+  );
 }
 
 /**
@@ -1285,10 +1327,6 @@ function conversationProofs(
         : modelText(w, conversation, "judgedDay", conversation.judgedDay),
     ]);
   }
-  rows.push([
-    w.t("card.pf.result-capsule"),
-    modelText(w, model, "capsuleId", model.capsuleId),
-  ]);
   rows.push(...transcriptRows(conversation.transcript, w));
   // A case none of whose reports states a pin, but whose claims carry the
   // producer's own: said as the producer's, never as a pin read from a report
@@ -1423,35 +1461,6 @@ function conversationProofs(
   const scroll = el("div", "tscroll");
   scroll.append(table);
   box.append(scroll);
-  // "Derived from its probabilities" holds only when every sealed rationale
-  // is the judge backend's own synthesized line; any other rationale is
-  // shown as sealed, and `judgeNote` passes it through unchanged.
-  const rationales = conversation.criteria
-    .map((c) => c.rationale)
-    .filter((r): r is string => r !== undefined);
-  if (
-    rationales.length > 0 &&
-    rationales.every((r) => /^jev choice:/u.test(r))
-  ) {
-    const derived = el("p", "", w.t("lines.pf.derived"));
-    derived.dataset.rationaleLabel = "derived";
-    box.append(derived);
-  } else if (rationales.length > 0) {
-    const shown = el("p", "", w.t("lines.pf.sealed-rationale"));
-    shown.dataset.rationaleLabel = "sealed";
-    box.append(shown);
-  }
-  box.append(
-    el(
-      "p",
-      "",
-      w.t("lines.pf.recompute", {
-        verdicts: w.p("lines.pf.verdicts", conversation.criteria.length, {
-          n: countWord(conversation.criteria.length, w),
-        }),
-      }),
-    ),
-  );
   return box;
 }
 
