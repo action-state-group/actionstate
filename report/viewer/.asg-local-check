@@ -3,7 +3,7 @@
 #   python tests, schema and agent-action-capsule checks, release and leak lint
 #     tests: job `python`
 #   root js tests: job `js`
-#   go test and go test -race: job `go`
+#   go tests, under the race detector: job `go`
 #   ts/ tests, build and check:package: job `ts` (Node 22 and 24)
 #   pixel goldens: job `visual`; page runtime and its script tests: `pageruntime`
 # Local only: scripts/downstream-wording-check.sh, which no job runs.

@@ -89,11 +89,12 @@ jobs:
       - run: npm test
 
   # The npm package @action-state-group/capsule-viewer: the whole `npm run
-  # check` on Node 22 and 24, as publish-ts.yml checks it before uploading.
-  # Its tests are CPU-bound jsdom work, about 72 file-minutes per Node version,
-  # so each version runs in five vitest shards on runners of their own to keep
-  # every job under 10 minutes (capsule-viewer#466, #1137; vitest splits files
-  # by a hash of their path, so shards are uneven). The shards together run
+  # check` on Node 22 and 24 (publish-ts.yml checks it again on Node 24 before
+  # uploading). Its tests are CPU-bound jsdom work, about 72 file-minutes per
+  # Node version, so each version runs in five vitest shards on runners of their
+  # own to keep every job under 10 minutes (capsule-viewer#466, #1137). A shard
+  # runs the files ts/test/shards.json lists for it, packed by their recorded
+  # times (#1260, ts/scripts/refresh-shards.mjs). The shards together run
   # `npm run check`'s steps: format:check and typecheck in shard 1, build and
   # check:package in shard 2, and each runs its share of the test files. Keep
   # them in step with ts/package.json.
@@ -188,7 +189,6 @@ jobs:
       # read a runtime built from this checkout (#623), not a committed one.
       - run: ../scripts/pageruntime.sh --stage
       - run: go vet ./...
-      - run: go test ./...
       - run: go test -race ./...
 
   # The runtime go/pageruntime ships, rebuilt at the commit it states
