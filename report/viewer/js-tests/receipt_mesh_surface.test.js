@@ -19,6 +19,8 @@ import { caseInputs, loadScript, readBundle, receiptGolden, renderInto, ROOT } f
 const GOLDENS = join(ROOT, "tests", "goldens");
 const UPDATE = process.env.UPDATE_GOLDENS === "1";
 const chromePath = findChrome();
+// An update without Chromium would rewrite the pages and leave the PNGs beside them stale, so it stops before any write.
+if (UPDATE && !chromePath) throw new Error("UPDATE_GOLDENS=1 needs Google Chrome or Chromium (set CHROME_PATH) to redraw the PNGs");
 const WIDTHS = [393, 1440];
 
 // AAC's strict result for mesh-provider-selected in the page's runtime (ts/test/receipt-provider-trust.test.ts holds it equal).
@@ -97,9 +99,6 @@ describe("the fixtures are the copies the modes name (#556)", () => {
 });
 
 describe("the mesh golden pages are checked in as the scripts draw them now (#556)", () => {
-  it.runIf(UPDATE)("UPDATE_GOLDENS=1 has a Chromium to redraw the PNGs with", () => {
-    expect(chromePath, "UPDATE_GOLDENS=1 needs Google Chrome or Chromium (set CHROME_PATH) to redraw the PNGs").toBeTruthy();
-  });
   for (const page of PAGES) {
     it(`receipt-mesh-${page.name}.html`, async () => {
       const html = await goldenPage(page);

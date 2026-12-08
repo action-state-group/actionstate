@@ -1469,5 +1469,82 @@ describe.skipIf(executablePath === undefined)(
         await close();
       }
     }, 120_000);
+
+    // actionstate-site#235: the frame guard compares computed styles, so a
+    // length in viewport units in the report's own rules changed with the
+    // window and refused the report when its height changed mid-render (a
+    // wrapper page reflowing around the iframe).
+    it("a portrait window whose height changes before the settled frame check keeps the report", async () => {
+      let html = emitEvidenceGraphHtml(euBundle, runtime, {
+        bootstrap: `renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, ${JSON.stringify(euOptions)}).then(() => { window.__RENDERED__ = true; });`,
+      });
+      const at = html.indexOf("<body>") + "<body>".length;
+      html = html.slice(0, at) + NOTICE + html.slice(at);
+      const file = join(directory, `page-${count++}.html`);
+      writeFileSync(file, html);
+      const context = await browser.newContext({
+        viewport: { width: 390, height: 630 },
+      });
+      try {
+        const page = await context.newPage();
+        // Frames are held until released, so the check that follows the next
+        // frame runs after the resize.
+        await page.addInitScript(() => {
+          const real = window.requestAnimationFrame.bind(window);
+          const held: FrameRequestCallback[] = [];
+          let holding = true;
+          window.requestAnimationFrame = (callback) =>
+            holding ? held.push(callback) : real(callback);
+          Object.assign(window, {
+            __HELD__: held,
+            __RELEASE__: () => {
+              holding = false;
+              for (const callback of held.splice(0)) real(callback);
+            },
+          });
+        });
+        await page.goto(pathToFileURL(file).href);
+        // The module has drawn and passed the first check; the render now
+        // waits for a frame.
+        // A refusal ends the wait too, so a first check that fails says so
+        // at once.
+        await page.waitForFunction(
+          () =>
+            document.querySelector("[data-refusal]") !== null ||
+            (document.querySelector('[data-legend="words-and-toggles"]') !==
+              null &&
+              (window as unknown as { __HELD__: unknown[] }).__HELD__.length >
+                0),
+          undefined,
+          { polling: 50 },
+        );
+        expect(await page.$("[data-refusal]")).toBeNull();
+        await page.setViewportSize({ width: 390, height: 700 });
+        await page.waitForFunction(
+          () => window.innerHeight === 700,
+          undefined,
+          {
+            polling: 50,
+          },
+        );
+        expect(await page.evaluate(() => "__RENDERED__" in window)).toBe(false);
+        await page.evaluate(() =>
+          (window as unknown as { __RELEASE__: () => void }).__RELEASE__(),
+        );
+        await page.waitForFunction(() => "__RENDERED__" in window);
+        expect(
+          await page.evaluate(() => ({
+            refusal:
+              document.querySelector<HTMLElement>("[data-refusal]")?.dataset
+                .refusal ?? null,
+            module:
+              document.querySelector('[data-legend="words-and-toggles"]') !==
+              null,
+          })),
+        ).toEqual({ refusal: null, module: true });
+      } finally {
+        await context.close();
+      }
+    });
   },
 );
