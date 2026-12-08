@@ -342,7 +342,9 @@ it("words no line says more than the page checked", async () => {
     "agent's key",
   );
   for (const n of [6, 8])
-    expect(w.t(`record.rung.${n}.check`)).toContain("not yet available");
+    expect(w.t(`record.rung.${n}.check`)).toBe(
+      "Not available in the tools yet.",
+    );
 });
 
 it("the receipt's witness line shows on rung 7: as not checked where no receipt was found, as failed whatever the file's receipts say (#693 step 5)", async () => {
