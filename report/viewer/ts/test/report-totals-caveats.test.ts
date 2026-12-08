@@ -404,18 +404,6 @@ it("ignores a mock pin on a calibration claim that sits in a bucket (#1143)", as
   );
 });
 
-it("counts a stand-in that is not a mock as neither a mock nor a model (#1143)", async () => {
-  const root = await reportPins((i) => ({
-    model:
-      i === 0
-        ? MOCK
-        : i === 1
-          ? "judge-model-1.2.3 (EchoBackend backend, no model read the evidence)"
-          : LIVE,
-  }));
-  expect(caveat(root, "quality")).toContain(SOME_MOCK);
-});
-
 it("says one mock evaluation in the singular (#1143)", async () => {
   const root = await reportPins(
     () => ({ model: MOCK }),
@@ -427,4 +415,165 @@ it("says one mock evaluation in the singular (#1143)", async () => {
   expect(caveat(root, "quality")).toContain(
     "1 of the evaluations in the sealed totals is a placeholder verdict from a mock judge, not a model's judgment.",
   );
+});
+
+// capsule-viewer#1150: a stand-in that is not a mock is not "judged by a model".
+
+const ECHO = "jev-1.13.0 (EchoBackend backend, no model read the evidence)";
+const ALL_STAND_IN =
+  "6 of the evaluations in the sealed totals are placeholder verdicts from a stand-in judge that read no conversation, not a model's judgment.";
+const SOME_STAND_IN =
+  "6 of the evaluations in the sealed totals were judged, some by a stand-in judge whose verdicts are placeholders, not a model's judgment.";
+
+const protocolCases: readonly [string, (source: Obj) => void, string][] = [
+  ["a note", () => {}, "The producer's note"],
+  [
+    "no note",
+    (source) => {
+      delete (
+        ((source.extensions as Obj)["eu-ai-act-compliance/v1"] as Obj)
+          .quality_protocol as Obj
+      ).note;
+    },
+    "Whether any were quality-sampled",
+  ],
+  [
+    "no protocol",
+    (source) => {
+      delete ((source.extensions as Obj)["eu-ai-act-compliance/v1"] as Obj)
+        .quality_protocol;
+    },
+    "This report declares no quality sampling of them.",
+  ],
+];
+
+it.each(protocolCases)(
+  "says a stand-in's evaluations are placeholders, all or some, with %s (#1150)",
+  async (_name, mutate, next) => {
+    const all = await reportPins(() => ({ model: ECHO }), mutate);
+    expect(caveat(all, "quality")).toContain(`${ALL_STAND_IN} ${next}`);
+    const some = await reportPins(
+      (i) => ({ model: i === 0 ? ECHO : LIVE }),
+      mutate,
+    );
+    expect(caveat(some, "quality")).toContain(`${SOME_STAND_IN} ${next}`);
+  },
+);
+
+it("gives the no-figures form for a stand-in beside a pin that names no model (#1150)", async () => {
+  const root = await reportPins((i) =>
+    i === 0 ? { model: ECHO } : { model: LIVE, bare: true },
+  );
+  expect(caveat(root, "quality")).toContain(SOME_STAND_IN);
+});
+
+it("names both when a mock and a stand-in are counted, all or some (#1150)", async () => {
+  const all = await reportPins((i) => ({ model: i === 0 ? MOCK : ECHO }));
+  expect(caveat(all, "quality")).toContain(
+    "6 of the evaluations in the sealed totals are placeholder verdicts from a mock judge or a stand-in judge, not a model's judgment.",
+  );
+  const some = await reportPins((i) => ({
+    model: i === 0 ? MOCK : i === 1 ? ECHO : LIVE,
+  }));
+  expect(caveat(some, "quality")).toContain(
+    "6 of the evaluations in the sealed totals were judged, some by a mock judge or a stand-in judge, whose verdicts are placeholders, not a model's judgment.",
+  );
+});
+
+it("reads any pin saying no model read as a stand-in, and none from a pin that does not recompute (#1150)", async () => {
+  const phrase = await reportPins(() => ({ model: "x, no model read it" }));
+  expect(caveat(phrase, "quality")).toContain(ALL_STAND_IN);
+  const wrong = await reportPins(
+    () => ({ model: ECHO }),
+    (source) => {
+      for (const { report } of judgedClaims(source))
+        report.judge_pin_digest = "cc".repeat(32);
+    },
+  );
+  expect(caveat(wrong, "quality")).toContain(BY_MODEL);
+});
+
+it("says one stand-in evaluation in the singular (#1150)", async () => {
+  const root = await reportPins(
+    () => ({ model: ECHO }),
+    (source) => {
+      for (const { claim } of judgedClaims(source).slice(1))
+        claim.tier = "recomputed";
+    },
+  );
+  expect(caveat(root, "quality")).toContain(
+    "1 of the evaluations in the sealed totals is a placeholder verdict from a stand-in judge that read no conversation, not a model's judgment.",
+  );
+});
+
+const notice = (root: HTMLElement): string | undefined =>
+  root.querySelector('[data-section="mock-judge"]')?.textContent ?? undefined;
+
+const STAND_IN_NOTICE =
+  "erdicts are from a stand-in judge that read no conversation and are placeholders.";
+const BOTH_NOTICE =
+  "erdicts are from a mock judge or a stand-in judge that read no conversation, and are placeholders.";
+
+// The fixture's judged claims are all that the report counts as judged.
+it.each([
+  [
+    "all mock",
+    () => MOCK,
+    "Verdicts are from a mock judge and are placeholders.",
+  ],
+  [
+    "five models and a mock",
+    (i: number) => (i === 0 ? MOCK : LIVE),
+    "Some verdicts are from a mock judge and are placeholders.",
+  ],
+  ["all stand-ins", () => ECHO, `V${STAND_IN_NOTICE}`],
+  [
+    "some stand-ins",
+    (i: number) => (i === 0 ? ECHO : LIVE),
+    `Some v${STAND_IN_NOTICE}`,
+  ],
+  [
+    "mock and stand-ins",
+    (i: number) => (i === 0 ? MOCK : ECHO),
+    `V${BOTH_NOTICE}`,
+  ],
+  [
+    "mock, stand-in and models",
+    (i: number) => (i === 0 ? MOCK : i === 1 ? ECHO : LIVE),
+    `Some v${BOTH_NOTICE}`,
+  ],
+] as const)(
+  "says on the front whose verdicts are placeholders: %s (#1150)",
+  async (_name, model, expected) => {
+    const root = await reportPins((i) => ({ model: model(i) }));
+    expect(notice(root)).toBe(expected);
+  },
+);
+
+it("keeps Some when the other counted evaluations have no readable pin (#1150)", async () => {
+  const stand = await pinFor(ECHO);
+  const root = await page((source) => {
+    for (const [i, { report }] of judgedClaims(source).entries()) {
+      delete report.judge_pin_digest;
+      delete report.judge_pin;
+      if (i === 0) {
+        report.judge_pin_digest = stand.digest;
+        report.judge_pin = stand.pin;
+      }
+    }
+  });
+  expect(notice(root)).toBe(`Some v${STAND_IN_NOTICE}`);
+});
+
+it("draws no front notice for a live judge (#1150)", async () => {
+  expect(notice(await reportPins(() => ({ model: LIVE })))).toBeUndefined();
+});
+
+it("carries the same notices in all three packs (#1150)", () => {
+  for (const key of ["mock", "standin", "both"])
+    for (const tail of ["", ".some"])
+      for (const grouping of ["lines", "generic"] as const)
+        expect(DEFAULT_PACKS[grouping].entries[`front.${key}${tail}`]).toBe(
+          DEFAULT_PACKS.groups.entries[`front.${key}${tail}`],
+        );
 });

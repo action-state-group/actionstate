@@ -16,6 +16,7 @@ import {
   type JudgePinComponents,
   type ObjectValue,
   type ResultClaim,
+  type ResultRoot,
 } from "@action-state-group/agent-action-capsule";
 import { buildVerificationPageModel } from "@action-state-group/agent-action-capsule";
 import { VIEWER_BUILD, type ViewerBuild } from "./viewer-build.js";
@@ -377,6 +378,60 @@ export function judgedByMock(tally: JudgeTally): boolean {
   return tally.pins.some(
     (pin) => pin.model !== undefined && MOCK_WORD.test(pin.model),
   );
+}
+
+/** The claims the sealed totals' buckets count: a calibration claim and one not yet in force are not among them. */
+export function countedClaims(
+  result: ResultRoot,
+): (ids: readonly string[] | undefined) => ResultClaim[] {
+  const byId = new Map(result.claims.map((claim) => [claim.id, claim]));
+  return (ids) =>
+    (ids ?? []).flatMap((id) => {
+      const claim = byId.get(id);
+      return claim === undefined || claim.type === "calibration" || claim.later
+        ? []
+        : [claim];
+    });
+}
+
+/** The counted evaluations of the judged tier. */
+export function judgedCounted(result: ResultRoot): ResultClaim[] {
+  const { met, notMet, notEvaluable, outOfScope } = result.buckets;
+  return [met, notMet, notEvaluable, outOfScope]
+    .flatMap(countedClaims(result))
+    .filter((c) => c.tier === "judged");
+}
+
+/**
+ * Which front notice the judge pins call for (#1150): a mock, another
+ * stand-in no model read, or both, and whether only some of the counted
+ * judged evaluations are theirs. An evaluation with no readable pin is not
+ * theirs, so it keeps "some".
+ */
+export async function placeholderNotice(
+  result: ResultRoot,
+  tally: JudgeTally,
+): Promise<
+  | "mock"
+  | "standin"
+  | "both"
+  | `${"mock" | "standin" | "both"}.some`
+  | undefined
+> {
+  const standIn = tally.pins.some((pin) => pin.noModel && !pin.mock);
+  const mock =
+    tally.pins.some((pin) => pin.mock) || (!standIn && judgedByMock(tally));
+  if (!mock && !standIn) return undefined;
+  const judged = judgedCounted(result);
+  const counted = await tallyJudges(result.records, judged);
+  const flagged = counted.pins
+    .filter(
+      (pin) =>
+        pin.mock || pin.noModel || judgedByMock({ ...counted, pins: [pin] }),
+    )
+    .reduce((n, pin) => n + pin.count, 0);
+  const kind = mock && standIn ? "both" : mock ? "mock" : "standin";
+  return judged.length > 0 && flagged === judged.length ? kind : `${kind}.some`;
 }
 
 /** "Judged by", from the tally alone. */
