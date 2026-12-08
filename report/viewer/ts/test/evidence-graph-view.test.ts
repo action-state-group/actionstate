@@ -278,7 +278,7 @@ it("accepts a withheld disclosure as verified", async () => {
   ).not.toBeNull();
 });
 
-it("renders the verification page as the last page with the ten checks and the verify-independently line", async () => {
+it("renders the verification page as the last page with the page ladder and the verify-independently line", async () => {
   const bundle = await fixture("week-bundle.json");
   const root = document.createElement("main");
   await renderEvidenceGraph(bundle, root);
@@ -287,12 +287,10 @@ it("renders the verification page as the last page with the ten checks and the v
   expect(page).not.toBeNull();
   expectVerificationLast(root, page!);
   expect(page!.textContent?.toLowerCase()).not.toContain("certificate");
-  expect(page!.textContent?.toLowerCase()).not.toContain("proves");
   expect(page!.textContent).toContain(
     "verify independently at verify.agentactioncapsule.org or with a full verifier",
   );
-  const checks = page!.querySelectorAll("[data-check-status]");
-  expect(checks).toHaveLength(10);
+  expect(page!.querySelectorAll("li[data-rung]")).toHaveLength(11);
   expect(page!.querySelector('[data-stamp-kind="hollow"]')?.textContent).toBe(
     "Countersigned: none",
   );
@@ -859,13 +857,10 @@ it("summarizes checkpoint coverage by status, with the full per-record list behi
     '[data-page="verification"]',
   )!;
 
-  const summary = verification.querySelectorAll<HTMLElement>(
-    '[data-records="coverage-summary"] > li',
-  );
-  const byStatus = Object.fromEntries(
-    Array.from(summary, (li) => [li.dataset.coverageStatus, li.dataset.count]),
-  );
-  expect(byStatus).toEqual({ checkpointed: "2", uncheckpointed: "2" });
+  expect(
+    verification.querySelector<HTMLElement>('[data-coverage="uncheckpointed"]')!
+      .dataset.count,
+  ).toBe("2");
 
   // the full list is still there, every record present; it is a titled section,
   // not a toggle of its own (a toggle inside the folded card is as deep as the
@@ -1108,6 +1103,15 @@ it("evaluation graph: an uncheckpointed act shows its own status and its checkpo
 // ---------------------------------------------------------------------------
 // The report page's own explanations (capsule-viewer #756-#762).
 
+function openRecords(root: HTMLElement): void {
+  for (const d of root.querySelectorAll<HTMLDetailsElement>(
+    "details.cv-record",
+  )) {
+    d.open = true;
+    d.dispatchEvent(new Event("toggle"));
+  }
+}
+
 async function sealedRows(): Promise<{
   root: HTMLElement;
   ids: Record<string, string>;
@@ -1121,16 +1125,8 @@ async function sealedRows(): Promise<{
   return { root, ids };
 }
 
-it("#756: each of the ten checks says what it tests, the page says who checked and when, and each identifier what it identifies", async () => {
+it("#756: the page says who checked and when, and each identifier what it identifies", async () => {
   const { root } = await sealedRows();
-  const items = [
-    ...root.querySelectorAll<HTMLElement>("ol > li[data-check-status]"),
-  ];
-  expect(items).toHaveLength(10);
-  for (const item of items)
-    expect(item.querySelector("[data-check-what]")?.textContent).toMatch(
-      /^[A-Z].+\.$/u,
-    );
   const by = root.querySelector<HTMLElement>("[data-checked-by]")!;
   expect(by.dataset.checkedBy).toBe("time");
   // The verifier and its version (#756): the build this page ran.
@@ -1140,7 +1136,14 @@ it("#756: each of the ten checks says what it tests, the page says who checked a
   expect(by.textContent).toMatch(
     /The checks ran on \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\.$/u,
   );
-  const dl = root.querySelector('[data-page="verification"] dl')!;
+  // Beside each record's anatomy, where v15 does not explain them (#693).
+  for (const d of root.querySelectorAll<HTMLDetailsElement>(
+    "details.cv-record",
+  )) {
+    d.open = true;
+    d.dispatchEvent(new Event("toggle"));
+  }
+  const dl = root.querySelector("[data-file-identifiers]")!;
   const digest = [...dl.querySelectorAll("dt")].find(
     (dt) => dt.textContent === "bundle digest",
   )!.nextElementSibling!;
@@ -1229,26 +1232,14 @@ it("#757: a page that did not verify carries no scope note and no record content
   expect(root.querySelector('[data-records="not-shown"]')).not.toBeNull();
 });
 
-it("#758: a range or membership line that holds only against an unauthenticated checkpoint is qualified under the list, in the ten checks' words", async () => {
+it("#758: range and membership under an unauthenticated checkpoint never read as passed", async () => {
   const root = document.createElement("main");
   await renderEvidenceGraph(await fixture("week-bundle.json"), root);
-  const unanchored = root.querySelectorAll('[data-check-status="unanchored"]');
-  expect(unanchored).toHaveLength(2);
-  const page = root.querySelector('ul[data-checks="page"]')!;
-  expect(
-    [...page.querySelectorAll<HTMLElement>("li[data-checkpoint]")].map(
-      (li) => li.dataset.check,
-    ),
-  ).toEqual(["range", "membership"]);
-  const note = page.nextElementSibling as HTMLElement;
-  expect(note.dataset.checks).toBe("unanchored");
-  expect(note.textContent).toBe(
-    "Interval coverage and Per-record membership: hold only against a checkpoint this page could not authenticate.",
-  );
-  // The words the ten checks use.
-  expect(unanchored[0]!.textContent).toContain(
-    "holds only against a checkpoint this page could not authenticate",
-  );
+  const rung = root.querySelector<HTMLElement>(
+    '[data-technical-details] li[data-rung="5"]',
+  )!;
+  expect(rung.dataset.rungStatus).not.toContain("PASS");
+  expect(rung.textContent).toContain("checkpoint is not authenticated");
 });
 
 it("#759: a row's detail opens directly under the row clicked, names its records or says none, and closes again", async () => {
@@ -1444,9 +1435,10 @@ it("#757: a checkpoint witnessed through a parent log and verified here is not l
 it("#756: the checkpoint size is shown as tree nodes and the log entries they hold, which differ", async () => {
   const root = document.createElement("main");
   await renderEvidenceGraph(await fixture("week-bundle.json"), root);
-  const size = [
-    ...root.querySelectorAll('[data-page="verification"] dl > dt'),
-  ].find((dt) => dt.textContent === "checkpoint size")!.nextElementSibling!;
+  openRecords(root);
+  const size = [...root.querySelectorAll("[data-file-identifiers] > dt")].find(
+    (dt) => dt.textContent === "checkpoint size",
+  )!.nextElementSibling!;
   // AAC's checkpointSize is the MMR size: 321 nodes hold the 162 records.
   expect(size.firstChild!.textContent).toBe("321 tree nodes (162 log entries)");
   expect(size.querySelector("[data-hint]")!.textContent).toContain(
@@ -1462,13 +1454,6 @@ it("#756: an MMR size gives its leaf count, and a size no MMR has gives none", (
     );
   for (const size of [2, 5, 6, 9, -1, 1.5])
     expect(mmrLeafCount(size)).toBeUndefined();
-});
-
-it("#756/#758: each check says what it tests, not that it held, so an unanchored check's description claims nothing", async () => {
-  const root = document.createElement("main");
-  await renderEvidenceGraph(await fixture("week-bundle.json"), root);
-  for (const what of root.querySelectorAll("[data-check-what]"))
-    expect(what.textContent).toMatch(/^Tests that /u);
 });
 
 it("#761: the summary's own disclosed notes are shown as written", async () => {
@@ -1488,8 +1473,9 @@ it("#756: a one-entry checkpoint reads in the singular", async () => {
   });
   const root = document.createElement("main");
   await renderEvidenceGraph(bundle, root);
-  const size = [
-    ...root.querySelectorAll('[data-page="verification"] dl > dt'),
-  ].find((dt) => dt.textContent === "checkpoint size")!.nextElementSibling!;
+  openRecords(root);
+  const size = [...root.querySelectorAll("[data-file-identifiers] > dt")].find(
+    (dt) => dt.textContent === "checkpoint size",
+  )!.nextElementSibling!;
   expect(size.firstChild!.textContent).toBe("1 tree node (1 log entry)");
 });

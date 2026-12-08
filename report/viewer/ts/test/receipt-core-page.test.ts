@@ -469,8 +469,8 @@ describe("no record time on a copy made for someone else (#482, u239)", () => {
   });
 });
 
-describe("a page with no receipt module is unchanged", () => {
-  it("keeps the ten checks, a ladder in each record view, and no card", async () => {
+describe("a page with no receipt module", () => {
+  it("ends on Technical details with one page ladder, and no receipt card (#693)", async () => {
     const root = document.createElement("main");
     document.body.append(root);
     // The default registry carries no receipt module.
@@ -484,12 +484,14 @@ describe("a page with no receipt module is unchanged", () => {
       (d as HTMLDetailsElement).open = true;
       d.dispatchEvent(new Event("toggle"));
     }
-    expect(headings(root)).toContain("The ten checks");
-    expect(root.querySelector("[data-page-ladder]")).toBeNull();
+    expect(headings(root)).not.toContain("The ten checks");
+    expect(
+      root.querySelectorAll("[data-technical-details] [data-page-ladder]"),
+    ).toHaveLength(1);
     const records = root.querySelectorAll("[data-record-page]");
     expect(records.length).toBeGreaterThan(0);
     for (const record of records)
-      expect(record.querySelector('[data-l3="ladder"]')).not.toBeNull();
+      expect(record.querySelector('[data-l3="ladder"]')).toBeNull();
     expect(root.querySelector(".cv-checked--card")).toBeNull();
     expect(root.querySelector('[data-checks="capsulectl"]')).toBeNull();
     expect(

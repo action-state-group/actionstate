@@ -83,20 +83,14 @@ describe("the page shell", () => {
       root.querySelector<HTMLDetailsElement>("details.cv-checked")!;
     expect(
       bar.querySelector<HTMLElement>("[data-verify-summary]")!.textContent,
-    ).toBe(
-      "8 of 10 checks passed, 2 hold only against a checkpoint this page could not authenticate (Interval coverage, Per-record membership) · 5 top-level records",
-    );
+    ).toBe("✓ 8 passed · 0 failed · 2 not checked · 5 top-level records");
     expect(folded.querySelector(":scope > summary")!.textContent).toContain(
-      "8 of 10 checks passed, 2 hold only against a checkpoint this page could not authenticate (Interval coverage, Per-record membership) · 5 top-level records",
+      "✓ 8 passed · 0 failed · 2 not checked · 5 top-level records",
     );
-    // The ten-check list agrees: the two checkpoint checks are not "passed" (#542).
-    const unanchored = Array.from(
-      root.querySelectorAll<HTMLElement>("li[data-check-status='unanchored']"),
-    ).map((li) => li.textContent);
-    expect(unanchored).toEqual([
-      "Interval coverage: holds only against a checkpoint this page could not authenticate",
-      "Per-record membership: holds only against a checkpoint this page could not authenticate",
-    ]);
+    // Never "N of M" (u672 item 1).
+    expect(folded.querySelector(":scope > summary")!.textContent).not.toContain(
+      " of ",
+    );
     const link = bar.querySelector<HTMLAnchorElement>("a.cv-shell-link")!;
     expect(link.textContent).toBe(CHECKED_SECTION_TITLE);
     expect(link.getAttribute("href")).toBe(`#${folded.id}`);
@@ -117,7 +111,7 @@ describe("the page shell", () => {
       folded.querySelector(':scope > [data-page="verification"]'),
     ).not.toBeNull();
     expect(folded.querySelector(":scope > summary")!.textContent).toBe(
-      `${CHECKED_SECTION_TITLE} · 8 of 10 checks passed, 2 hold only against a checkpoint this page could not authenticate (Interval coverage, Per-record membership) · 5 top-level records`,
+      `Technical details · ✓ 8 passed · 0 failed · 2 not checked · 5 top-level records`,
     );
   });
 

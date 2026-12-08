@@ -792,6 +792,12 @@ export function checkedSummaryLine(
   return parts.join(" · ");
 }
 
+const pageCountsLine = (
+  counts: ReturnType<typeof checkCounts>,
+  records: number,
+): string =>
+  `✓ ${counts.passed} passed · ${counts.failed} failed · ${counts.notChecked} not checked · ${topLevelRecordsWord(records)}`;
+
 /** The status of a check that ran and passed, but only against a checkpoint the page could not authenticate (#542). */
 export const UNANCHORED = "unanchored";
 
@@ -2338,6 +2344,8 @@ async function renderVerificationPage(
       `${contract.refused.sha256} (not read: ${contract.refused.reason})`,
     );
   if (receipt === undefined && !technical) page.append(summary);
+  const fileIdentifiers = summary.cloneNode(true) as HTMLElement;
+  fileIdentifiers.dataset.fileIdentifiers = "";
   // A receipt page says a file with no receipt once, in "What this copy
   // carries" (Sherlock2's ruling on #518); a receipt it discloses is listed.
   if (
@@ -2434,6 +2442,8 @@ async function renderVerificationPage(
             { ladder: receipt === undefined && !technical },
           ),
         );
+      // This view's own pages explain the file's identifiers beside the anatomy, where v15 does not (#756, #693).
+      if (explain && technical) body.append(fileIdentifiers.cloneNode(true));
       return body;
     },
   };
@@ -2519,6 +2529,15 @@ async function renderVerificationPage(
             ] as const,
         ),
         ...witnessRows(w, model, receipt?.bookWitness),
+        // A missing receipt is said, not left to a blank rung (Sherlock2 on #693): the witness row says it for a
+        // self-witnessed checkpoint, and this line wherever it draws none.
+        ...(tail === "page" &&
+        model.receipts.length === 0 &&
+        !model.selfWitnessed
+          ? ([
+              [w.t("technical.about.witness"), "no receipts disclosed"],
+            ] as const)
+          : []),
         [w.t("technical.about.verifier"), verifierNode(verifierLine(bundle))],
       ];
       page.append(
@@ -2542,7 +2561,17 @@ async function renderVerificationPage(
                 : w.p("technical.records.lede", ladderIds.length, {
                     n: ladderIds.length,
                   }),
-            records: renderRecordsList(model.records, listEntries, "rows"),
+            records:
+              tail === "page"
+                ? coveredRecords(
+                    renderRecordsList(model.records, listEntries, "rows"),
+                    coverageLine(
+                      model.records,
+                      model.uncheckpointedCount,
+                      model.coverage,
+                    ),
+                  )
+                : renderRecordsList(model.records, listEntries, "rows"),
             aboutHeading: w.t("technical.about.h"),
             about,
             // The locked line on what the checkpoint is, and (EU) what a tampered bundle draws (kept from the
@@ -2762,10 +2791,16 @@ async function renderVerificationPage(
   // A count-free receipt that drew its Checks section says no count of the numbered checks here either (#1027).
   const countFree =
     receipt?.countFreeBanner === true && receipt.checksDrawn === true;
-  const line = checkedSummaryLine(passed, {
-    ...summaryModel,
-    ...(countFree ? { omitCounts: true } : {}),
-  });
+  // A page with no count strip says its counts by themselves, never "N of M" (Sherlock2 on #693, u672 item 1).
+  const pageCounts =
+    tail === "page" && technical ? checkCounts(summaryModel) : undefined;
+  const line =
+    pageCounts !== undefined
+      ? pageCountsLine(pageCounts, summaryModel.records.length)
+      : checkedSummaryLine(passed, {
+          ...summaryModel,
+          ...(countFree ? { omitCounts: true } : {}),
+        });
   const heading = element(inline ? "h4" : "summary");
   // A count-free receipt whose section is a toggle of its own (the provider's, which leaves no slot in Technical
   // details) keeps the count off the closed toggle, which a reader sees beside the Checks section's own count (#1027):
@@ -2793,7 +2828,11 @@ async function renderVerificationPage(
     said.dataset.checkedDetail = "";
     section.prepend(said);
   }
-  if ((technical && l3 !== undefined) || (dealSection && inline)) {
+  // A page with no count strip above it keeps the counts on its closed title (Sherlock2 on #693).
+  if (
+    (technical && tail === "report" && l3 !== undefined) ||
+    (dealSection && inline)
+  ) {
     // no count beside the title
   } else if (!countInside)
     heading.append(document.createTextNode(` · ${line}`));
@@ -2814,9 +2853,10 @@ async function renderVerificationPage(
   if (receipt?.countFreeBanner === true)
     return { line: "", counts: checkCounts(summaryModel) };
   return {
-    line: styled
-      ? checkedSummaryLine(passed, { ...summaryModel, omitRecords: true })
-      : line,
+    line:
+      styled && pageCounts === undefined
+        ? checkedSummaryLine(passed, { ...summaryModel, omitRecords: true })
+        : line,
     counts: checkCounts(summaryModel),
     ...(explain && passed
       ? {
