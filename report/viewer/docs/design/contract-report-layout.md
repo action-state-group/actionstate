@@ -124,8 +124,10 @@ every report mode.
    (#58 already draws those lists); EU "29 / 30 sessions with at least one
    test not met", from phase 2, when the session grid exists to trace it to.
 
-Per D5 (b), one more L0 line, drawn only when the judge is mock:
-"Verdicts are from a mock judge and are placeholders." Since
+Per D5 (b), one more L0 line, drawn only when a judge is a mock or another
+stand-in no model read (capsule-viewer#1150): "Verdicts are from a mock judge
+and are placeholders.", its stand-in form, or one naming both; each starts
+"Some verdicts" unless every counted judged evaluation is a placeholder. Since
 capsule-viewer#81 it is the first line of the core's strip, before any
 figure (it was a mark in the report's header from 2026-10-23), and the
 folded assurance line in L1 then leaves the judge out, so the page says it

@@ -720,12 +720,9 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.rtier.quality.standin-mixed",
   "groups.rtier.quality.standin-mixed.nonote",
   "groups.rtier.quality.standin-mixed.none",
-  "groups.rtier.quality.both.one",
-  "groups.rtier.quality.both.nonote.one",
-  "groups.rtier.quality.both.none.one",
-  "groups.rtier.quality.both.other",
-  "groups.rtier.quality.both.nonote.other",
-  "groups.rtier.quality.both.none.other",
+  "groups.rtier.quality.both",
+  "groups.rtier.quality.both.nonote",
+  "groups.rtier.quality.both.none",
   "groups.rtier.quality.both-mixed",
   "groups.rtier.quality.both-mixed.nonote",
   "groups.rtier.quality.both-mixed.none",
@@ -1638,7 +1635,7 @@ export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
   lines: "bebdf574a65833f90c7c2b67e695315949d7f20ae4f7c4a4bcfa07045574bde3",
-  groups: "c600bf7fa127f22bb2eb1acc4949043d0ed961b88c1e9a6efa7aee18ac1a28ce",
+  groups: "dcd165a1eb9d3574f3344936b49cd385f2ee1f38c31c4065c4c2e332f607c1ec",
   generic: "261104dc78540b0ccf61ce85841c1f4754201ea051e1e03c4f6afe87d7bb43dc",
 });
 

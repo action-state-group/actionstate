@@ -402,36 +402,40 @@ export function judgedCounted(result: ResultRoot): ResultClaim[] {
     .filter((c) => c.tier === "judged");
 }
 
+type PlaceholderKind = "mock" | "standin" | "both";
+
+/** The kind of placeholder judge a tally's checked pins name (#1150). */
+function placeholderKind(tally: JudgeTally): PlaceholderKind | undefined {
+  const mock = tally.pins.some((pin) => pin.mock);
+  const standIn = tally.pins.some((pin) => pin.noModel && !pin.mock);
+  if (mock && standIn) return "both";
+  return mock ? "mock" : standIn ? "standin" : undefined;
+}
+
 /**
- * Which front notice the judge pins call for (#1150): a mock, another
- * stand-in no model read, or both, and whether only some of the counted
- * judged evaluations are theirs. An evaluation with no readable pin is not
- * theirs, so it keeps "some".
+ * Which front notice the judge pins call for (#1150), as the `front.*` key's
+ * tail. Its kind and "some" are read from the counted judged evaluations; an
+ * evaluation with no readable pin is not a placeholder's, so it keeps "some".
+ * A placeholder named only outside them is still said, as "some".
  */
 export async function placeholderNotice(
   result: ResultRoot,
   tally: JudgeTally,
-): Promise<
-  | "mock"
-  | "standin"
-  | "both"
-  | `${"mock" | "standin" | "both"}.some`
-  | undefined
-> {
-  const standIn = tally.pins.some((pin) => pin.noModel && !pin.mock);
-  const mock =
-    tally.pins.some((pin) => pin.mock) || (!standIn && judgedByMock(tally));
-  if (!mock && !standIn) return undefined;
+): Promise<PlaceholderKind | `${PlaceholderKind}.some` | undefined> {
   const judged = judgedCounted(result);
   const counted = await tallyJudges(result.records, judged);
-  const flagged = counted.pins
-    .filter(
-      (pin) =>
-        pin.mock || pin.noModel || judgedByMock({ ...counted, pins: [pin] }),
-    )
-    .reduce((n, pin) => n + pin.count, 0);
-  const kind = mock && standIn ? "both" : mock ? "mock" : "standin";
-  return judged.length > 0 && flagged === judged.length ? kind : `${kind}.some`;
+  const kind = placeholderKind(counted);
+  if (kind !== undefined) {
+    const flagged = counted.pins
+      .filter((pin) => pin.mock || pin.noModel)
+      .reduce((n, pin) => n + pin.count, 0);
+    return flagged === judged.length ? kind : `${kind}.some`;
+  }
+  const elsewhere = placeholderKind(tally);
+  if (elsewhere !== undefined)
+    return judged.length === 0 ? elsewhere : `${elsewhere}.some`;
+  // "mock" only in a pin's version: the notice fails closed, as before (D4).
+  return judgedByMock(tally) ? "mock" : undefined;
 }
 
 /** "Judged by", from the tally alone. */

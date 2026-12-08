@@ -591,8 +591,7 @@ export async function renderContractReport(
       say(
         "quality",
         key === "groups.rtier.quality.mock" ||
-          key === "groups.rtier.quality.standin" ||
-          key === "groups.rtier.quality.both"
+          key === "groups.rtier.quality.standin"
           ? w.p(sentence, caveats.judged, vars)
           : w.t(sentence, vars),
       );
