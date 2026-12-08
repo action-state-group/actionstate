@@ -7496,7 +7496,8 @@ async function renderVerifiedContext(
   }
   linkCitedBy(root);
   // A page that runs no script is its own document (#1152).
-  if (options.noScript !== true) addRecordScope(root);
+  if (options.noScript !== true)
+    addRecordScope(root, () => revealRecordsByHash(root.ownerDocument));
   // A page opened at a record's address shows that record.
   revealRecordsByHash(root.ownerDocument);
 }

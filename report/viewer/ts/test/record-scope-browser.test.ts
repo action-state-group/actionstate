@@ -164,6 +164,11 @@ describe.skipIf(executablePath === undefined)(
             (row) => row.closest("section[id^='host-']")!.id,
           ),
           duplicates: ids.length - new Set(ids).size,
+          records: [
+            ...document.querySelectorAll<HTMLElement>(
+              "details.cv-record[open]",
+            ),
+          ].map((row) => row.dataset.record),
         };
       });
 
@@ -208,9 +213,11 @@ describe.skipIf(executablePath === undefined)(
       "opens each render's own row from its Cites link (%s)",
       async (layout) => {
         const page = await draw(2, "report", layout);
-        expect(await follow(page, 1)).toMatch(copy);
-        expect(await landed(page)).toEqual({
+        const href = await follow(page, 1);
+        expect(href).toMatch(copy);
+        expect(await landed(page)).toMatchObject({
           opened: ["host-1"],
+          records: [href.slice("#record-".length, -2)],
           duplicates: 0,
         });
         await closeRows(page);
@@ -219,7 +226,8 @@ describe.skipIf(executablePath === undefined)(
         expect(await landed(page)).toMatchObject({ opened: ["host-0"] });
         // The first render gone, the one left takes the published address.
         await page.evaluate(() => document.getElementById("host-0")!.remove());
-        expect(await follow(page, 1)).toBe(first);
+        // Its links still name it, so one copied stays its own.
+        expect(await follow(page, 1)).toMatch(copy);
         expect(await landed(page)).toMatchObject({ opened: ["host-1"] });
         await page.close();
       },
@@ -230,8 +238,10 @@ describe.skipIf(executablePath === undefined)(
       expect(await follow(page, 0)).toMatch(published);
       expect(await landed(page)).toMatchObject({ opened: ["host-0"] });
       await closeRows(page);
-      expect(await follow(page, 1)).toMatch(copy);
-      expect(await landed(page)).toEqual({
+      const inner = await follow(page, 1);
+      expect(inner).toMatch(copy);
+      expect(await landed(page)).toMatchObject({
+        records: [inner.slice("#record-".length, -2)],
         // The nested render's row, inside the outer host.
         opened: ["host-1"],
         duplicates: 0,
@@ -261,7 +271,7 @@ describe.skipIf(executablePath === undefined)(
       expect(`#${address}`).toMatch(copy);
       await closeRows(page);
       await page.evaluate((to) => (location.hash = to), address);
-      expect(await landed(page)).toEqual({
+      expect(await landed(page)).toMatchObject({
         opened: ["host-1"],
         duplicates: 0,
       });
@@ -276,14 +286,16 @@ describe.skipIf(executablePath === undefined)(
       await page.evaluate(() => document.getElementById("host-0")!.remove());
       await closeRows(page);
       await page.evaluate((to) => (location.hash = to), second);
-      expect(await landed(page)).toEqual({
+      expect(await landed(page)).toMatchObject({
         opened: ["host-1"],
         duplicates: 0,
       });
       await page.close();
-      const early = await draw(2, "receipt", "attached", second);
-      expect(await landed(early)).toMatchObject({ opened: ["host-1"] });
-      await early.close();
+      for (const layout of ["attached", "later"] as const) {
+        const early = await draw(2, "receipt", layout, second);
+        expect(await landed(early)).toMatchObject({ opened: ["host-1"] });
+        await early.close();
+      }
     });
 
     it("keeps a redrawn second report's Cited by lines", async () => {
@@ -321,7 +333,7 @@ describe.skipIf(executablePath === undefined)(
       expect(`#${address}`).toMatch(published);
       await closeRows(page);
       await page.evaluate((to) => (location.hash = to), address);
-      expect(await landed(page)).toEqual({
+      expect(await landed(page)).toMatchObject({
         opened: ["host-0"],
         duplicates: 0,
       });

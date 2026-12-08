@@ -56,7 +56,9 @@ function alias(anchor: HTMLElement, id: string | undefined): void {
   anchor.after(span);
 }
 
-function reconcile(doc: Document): void {
+/** Gives every anchor and link its address; returns the ids newly given. */
+function reconcile(doc: Document): Set<string> {
+  const given = new Set<string>();
   const anchors = [...doc.querySelectorAll<HTMLElement>(".cv-record-anchor")]
     .map((anchor) => ({ anchor, scope: scopeOf(anchor) }))
     .filter((a): a is { anchor: HTMLElement; scope: Element } => !!a.scope)
@@ -73,6 +75,7 @@ function reconcile(doc: Document): void {
     if (anchor.id !== id) {
       anchor.dataset.recordAddress = address;
       anchor.id = id;
+      given.add(id);
     }
     const n = numbers.get(scope);
     alias(anchor, holds && n !== undefined ? `${address}~${n}` : undefined);
@@ -90,16 +93,37 @@ function reconcile(doc: Document): void {
     const to =
       target === undefined && held.has(address)
         ? null
-        : `#${target?.id ?? address}`;
+        : target === undefined
+          ? `#${address}`
+          : // A render with a number keeps naming it, so a link copied from
+            // it stays its own when another render takes the plain address.
+            `#${numbers.has(scope) ? `${address}~${numbers.get(scope)}` : target.id}`;
     if (to === href) continue;
     link.dataset.recordLink = address;
     if (to === null) link.removeAttribute("href");
     else link.setAttribute("href", to);
   }
+  return given;
 }
 
-/** Registers `root` as one render's own records, once it is drawn. */
-export function addRecordScope(root: Element): void {
+// Whether a change brings or takes a record anchor or link: opening other
+// content costs no pass over the page.
+const RECORDS = '.cv-record-anchor, a[href^="#record-"], a[data-record-link]';
+const touchesRecords = (changes: readonly MutationRecord[]): boolean =>
+  changes.some((change) =>
+    [...change.addedNodes, ...change.removedNodes].some(
+      (node) =>
+        node.nodeType === 1 &&
+        ((node as Element).matches(RECORDS) ||
+          (node as Element).querySelector(RECORDS) !== null),
+    ),
+  );
+
+/**
+ * Registers `root` as one render's own records, once it is drawn. `arrived`
+ * is run when a later change gives the document the address it is open at.
+ */
+export function addRecordScope(root: Element, arrived: () => void): void {
   const doc = root.ownerDocument;
   if (!scopes.has(root)) renders.set(doc, (renders.get(doc) ?? 0) + 1);
   scopes.add(root);
@@ -109,7 +133,11 @@ export function addRecordScope(root: Element): void {
     const Observer = doc.defaultView?.MutationObserver;
     if (Observer !== undefined) {
       watched.add(doc);
-      new Observer(() => reconcile(doc)).observe(doc.documentElement, {
+      new Observer((changes) => {
+        if (!touchesRecords(changes)) return;
+        const given = reconcile(doc);
+        if (given.has(doc.defaultView!.location.hash.slice(1))) arrived();
+      }).observe(doc.documentElement, {
         childList: true,
         subtree: true,
       });

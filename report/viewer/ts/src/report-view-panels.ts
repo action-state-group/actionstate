@@ -299,7 +299,8 @@ interface CalendarReading {
   readonly dayOf: ReadonlyMap<string, string>;
 }
 
-function readCalendar(
+/** Exported for its tests. */
+export function readCalendar(
   figure: Element,
   caseOfRecord: ReadonlyMap<string, string>,
 ): CalendarReading {
