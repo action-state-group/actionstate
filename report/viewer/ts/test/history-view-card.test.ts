@@ -958,7 +958,8 @@ describe("times", () => {
       div,
       readJson("vectors/history-view/overlay.json"),
     );
-    expect(div.innerHTML).toBe(
+    // Each DOM draw numbers its Technical details ids and record group (#693).
+    expect(div.innerHTML.replace(/-i\d+(?=")/gu, "")).toBe(
       historyViewHtml(input, readJson("vectors/history-view/overlay.json")),
     );
   });

@@ -7310,28 +7310,27 @@ export function historyViewHtml(input: unknown, overlay?: unknown): string {
 }
 
 /**
- * The same History drawn twice into one document keeps its own rung ids, links and record fold group: a draw whose
- * ids another part of the document already holds suffixes them. (A static page is one text; two copies of it are
- * the host's to keep apart.)
+ * Numbers each DOM draw. The count is held on the host's document, which every embedded copy of the runtime shares
+ * (#1173), and is the record pages' own counter.
+ */
+const RECORD_GROUPS = Symbol.for("capsuleviewer.recordGroups");
+
+/**
+ * The same History drawn twice into one document keeps its own rung ids, links and record fold group, whether or
+ * not it is attached yet. (A static page is one text; two copies of it are the host's to keep apart.)
  */
 function ownTechnicalNames(container: Element): void {
-  const id = container.querySelector('[id^="cvh-rung-"]')?.id;
-  if (id === undefined) return;
-  const root = container.getRootNode() as Document | Element;
-  const taken = (candidate: string): boolean =>
-    Array.from(root.querySelectorAll(`[id="${candidate}"]`)).some(
-      (node) => !container.contains(node),
-    );
-  if (!taken(id)) return;
-  let n = 2;
-  while (taken(`${id}-d${n}`)) n += 1;
+  const doc = container.ownerDocument as Document & {
+    [RECORD_GROUPS]?: number;
+  };
+  const n = (doc[RECORD_GROUPS] = (doc[RECORD_GROUPS] ?? 0) + 1);
   for (const [selector, attr] of [
     ['[id^="cvh-rung-"]', "id"],
     ['a[href^="#cvh-rung-"]', "href"],
     ['details[name^="cvh-rec-"]', "name"],
   ] as const)
     for (const node of container.querySelectorAll(selector))
-      node.setAttribute(attr, `${node.getAttribute(attr)}-d${n}`);
+      node.setAttribute(attr, `${node.getAttribute(attr)}-i${n}`);
 }
 
 /**

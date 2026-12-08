@@ -92,7 +92,10 @@ describe("a shaped History's reported checks (#693)", () => {
     const doc = new JSDOM("<body><div></div><div></div></body>").window
       .document;
     const hosts = [...doc.querySelectorAll("div")].slice(0, 2);
-    for (const host of hosts) renderHistoryView(cases["muse-owner"], host);
+    // Drawn before either is attached, as a host that builds off-document does.
+    const built = hosts.map(() => doc.createElement("div"));
+    for (const box of built) renderHistoryView(cases["muse-owner"], box);
+    hosts.forEach((host, i) => host.append(built[i]!));
     const names = hosts.map((h) =>
       h.querySelector("details.td-rec")?.getAttribute("name"),
     );

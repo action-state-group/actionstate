@@ -109,6 +109,8 @@ describe("the History view's vectors", () => {
       // The marks (#533) are annotations only: the comparison is of the page without them.
       const ranHere = (html: string): string =>
         unmarkHtml(html)
+          // Each DOM draw numbers its Technical details ids and record group (#693).
+          .replace(/-i\d+(?=")/gu, "")
           .replace(provenance, "")
           .replace(/<ul data-checks="page" hidden="">.*?<\/ul>/gu, "")
           .replace(/data-state="(?:passed|reported)"/gu, 'data-state="ran"')
