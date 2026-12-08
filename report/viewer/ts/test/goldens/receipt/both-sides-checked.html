@@ -698,6 +698,7 @@ body.cv-kit { margin: 0; }
 [data-receipt-module] .td-term { border-top: 1px solid var(--cv-color-border); }
 [data-receipt-module] .td-term>summary { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,.7fr) minmax(0,1.2fr) 18px; gap: 0 8px; align-items: center; padding: 9px 0; font-size: 14px; cursor: pointer; list-style: none; }
 [data-receipt-module] .td-term>summary::-webkit-details-marker { display: none; }
+[data-receipt-module] .td-term:not([data-td-term])>summary { grid-template-columns: minmax(0,1fr) 18px; }
 [data-receipt-module] .td-term>summary::after { content: ""; width: 9px; height: 9px; border-right: 2px solid var(--cv-color-text-muted); border-bottom: 2px solid var(--cv-color-text-muted); transform: rotate(-45deg); justify-self: end; margin-right: 4px; }
 [data-receipt-module] .td-term[open]>summary::after { transform: rotate(45deg); }
 [data-receipt-module] .td-term .td-rb { padding-left: 0; }
