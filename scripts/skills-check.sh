@@ -107,8 +107,8 @@ hosted_changed() {
 # origin/main, uncommitted and untracked (not ignored) ones included; without a base nothing can be selected, so the run
 # stops. A test is touched when it changed, or, for a changed <name>.<ext> ('-' read as '_'), when it is test_<name>.py
 # (<name> as written or lowercased) or test_<name>_<ext>.py (as written only). A test's name matches case included,
-# also on a file system that ignores case (#1042). The hosted and tau2-live suites are small and run whole for any
-# change under them.
+# also on a file system that ignores case (#1042). The hosted, tau2-live and backfill suites are small and run
+# whole for any change under them.
 light_select() {
   # The demo's tests' directory as a variable, for the same reason as in job_tau2_live.
   local base list f name stem t d=demo/ard/tests
@@ -132,6 +132,7 @@ light_select() {
     case $f in
       demo/ard/hosted/*) hosted_touched=1 ;;
       demo/tau2-live/*) tau2_touched=1 ;;
+      demo/backfill/*) backfill_touched=1 ;;
       "$d/test_e2e.py") ;;
       demo/ard/*)
         for t in "demo/ard/tests/$name" "demo/ard/tests/test_$stem.py" "demo/ard/tests/test_${stem,,}.py" \
@@ -157,9 +158,9 @@ light_select() {
 
 changed=()
 declare -A unit_tests=() ard_tests=()
-all_unit=0 hosted_touched=0 tau2_touched=0 report_touched=0 obligations_touched=0 need_goose=0
+all_unit=0 hosted_touched=0 backfill_touched=0 tau2_touched=0 report_touched=0 obligations_touched=0 need_goose=0
 if ((light)); then
-  jobs=(syntax contracts neutrality unit-touched hosted-unit ard-touched tau2-live-unit report-grades obligations-report)
+  jobs=(syntax contracts neutrality unit-touched backfill-unit hosted-unit ard-touched tau2-live-unit report-grades obligations-report)
   light_select
 fi
 
@@ -167,6 +168,7 @@ fi
 touched() {
   case $1 in
     unit-touched) ((all_unit || ${#unit_tests[@]})) ;;
+    backfill-unit) ((backfill_touched)) ;;
     hosted-unit) ((hosted_touched)) ;;
     ard-touched) ((${#ard_tests[@]})) ;;
     tau2-live-unit) ((tau2_touched)) ;;
@@ -426,13 +428,20 @@ plugins() {
 }
 
 job_unit() {
-  local aac py req
+  local aac py req all=$((!$#))
   req=$(req_venv)
   aac=$(checkout agent-action-capsule "$(main_sha agent-action-capsule)")
   py=$(venv "$req" -r requirements.txt)
   (($#)) || set -- discover -s tests -p 'test_*.py'
   # tests/ on the path, as discover has it: modules import each other by bare name (--light names them so too).
   AAC_CHECKOUT=$aac PYTHONPATH=tests PATH="$py/bin:$PATH" python -m unittest "$@"
+  # The full run also takes the backfill demo's tests, as fast.yml's unit job does; --light has backfill-unit for them.
+  ((!all || light)) || PATH="$py/bin:$PATH" job_backfill_unit
+}
+
+# The backfill demo's tests: standard library only, outside tests/, so discover does not reach them.
+job_backfill_unit() {
+  python3 demo/backfill/test_provenance_builder.py
 }
 
 # --light's jobs (light_select).
