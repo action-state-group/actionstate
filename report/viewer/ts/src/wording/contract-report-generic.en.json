@@ -4,7 +4,7 @@
   "locale": "en",
   "entries": {
     "layout.grouping": "generic",
-    "generic.pack.other-contract": "The wording carried with this page is for {declared}, not {contract}, so its names for the requirements are not shown; every result is still shown.",
+    "generic.pack.other-contract": "The wording carried with this page is for {declared}, but these results are for {contract}, so its names for the requirements are not shown; every result is still shown.",
     "judge.note.sure": "The judge gave this verdict a probability of {p}%.",
     "case.label": "task {task}",
     "case.label.trial": "task {task}, trial {trial}",

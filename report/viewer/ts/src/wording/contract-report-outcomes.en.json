@@ -4,7 +4,7 @@
   "locale": "en",
   "entries": {
     "layout.grouping": "lines",
-    "lines.pack.other-contract": "The wording carried with this page is for {declared}, not {contract}, so its names for the rules are not shown; every result is still shown.",
+    "lines.pack.other-contract": "The wording carried with this page is for {declared}, but these results are for {contract}, so its names for the rules are not shown; every result is still shown.",
     "lines.rtier.must_have.title": "Must-have rules · {n}",
     "lines.rtier.must_have.note": "These count in the answer.",
     "lines.rtier.informational.title": "Informational rules · {n}",

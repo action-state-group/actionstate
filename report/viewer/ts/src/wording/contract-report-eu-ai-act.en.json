@@ -5,9 +5,9 @@
   "entries": {
     "groups.eu.applies.in-force": "In force",
     "layout.grouping": "groups",
-    "groups.pack.no-text": "The obligation text for this contract was not included with this page ({contract}).",
-    "groups.pack.other-contract": "The wording carried with this page is for {declared}, not {contract}, so its text for the obligations is not shown; every result is still shown.",
-    "groups.summary.basis.pack": "Every count and result is read from the sealed claims and reports in this bundle, or marked \"not stated\". Descriptive text about the regulation, the method and the requirements, and the finding texts, come from this page's wording pack, not from a sealed record.",
+    "groups.pack.no-text": "This page carries no obligation text for {contract}; every result is still shown.",
+    "groups.pack.other-contract": "The wording carried with this page is for {declared}, but these results are for {contract}, so its text for the obligations is not shown; every result is still shown.",
+    "groups.summary.basis.pack": "Every count and result is read from the sealed claims and reports in this bundle, or marked \"not stated\". The finding texts and the descriptions of the regulation, the method and the requirements come from this page's wording pack, not from a sealed record.",
     "groups.od.mapped.pack": "Title, article, summary, method and requirement names: from this page's wording pack, not a sealed record.",
     "groups.rtier.must_have.title": "Must-have requirements · {n}",
     "groups.rtier.must_have.note": "These count in the answer.",
