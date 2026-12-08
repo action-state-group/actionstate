@@ -10,6 +10,7 @@ import {
 import type {
   BundleVerificationResult,
   OutcomeReportOptions,
+  ResultClaim,
   ResultRoot,
 } from "@action-state-group/agent-action-capsule";
 import type { WordingPackInput } from "./presentation-fragment.js";
@@ -61,6 +62,7 @@ import {
   type ViewName,
 } from "./report-front.js";
 import type { TrustOptions } from "./report-trust.js";
+import { registerStatedJudgePins, tallyJudges } from "./report-provenance.js";
 
 /**
  * The contract-report module: one view for every report that is an Evidence
@@ -242,6 +244,28 @@ export function mustHaveTotals(
   };
 }
 
+/** The claims the sealed totals' buckets count: a calibration claim and one not yet in force are not among them. */
+function countedClaims(
+  result: ResultRoot,
+): (ids: readonly string[] | undefined) => ResultClaim[] {
+  const byId = new Map(result.claims.map((claim) => [claim.id, claim]));
+  return (ids) =>
+    (ids ?? []).flatMap((id) => {
+      const claim = byId.get(id);
+      return claim === undefined || claim.type === "calibration" || claim.later
+        ? []
+        : [claim];
+    });
+}
+
+/** The counted evaluations of the judged tier. */
+function judgedCounted(result: ResultRoot): ResultClaim[] {
+  const { met, notMet, notEvaluable, outOfScope } = result.buckets;
+  return [met, notMet, notEvaluable, outOfScope]
+    .flatMap(countedClaims(result))
+    .filter((c) => c.tier === "judged");
+}
+
 /**
  * What the sealed totals count that a reader may not expect (#541), read
  * from the sealed buckets and the claims' own `tier`, never recomputed:
@@ -272,14 +296,7 @@ export function totalsCaveats(
   presentation: CompliancePresentation,
 ): TotalsCaveats {
   const { met, notMet, notEvaluable, outOfScope } = result.buckets;
-  const byId = new Map(result.claims.map((claim) => [claim.id, claim]));
-  const counted = (ids: readonly string[] | undefined) =>
-    (ids ?? []).flatMap((id) => {
-      const claim = byId.get(id);
-      return claim === undefined || claim.type === "calibration" || claim.later
-        ? []
-        : [claim];
-    });
+  const counted = countedClaims(result);
   const future = new Set(
     presentation.obligations
       .filter((o) => o.applicability.status === "future")
@@ -301,7 +318,7 @@ export function totalsCaveats(
     },
     met: metClaims.length,
     recomputedMet: metClaims.filter((c) => c.tier === "recomputed").length,
-    judged: all.filter((c) => c.tier === "judged").length,
+    judged: judgedCounted(result).length,
   };
 }
 
@@ -521,15 +538,29 @@ export async function renderContractReport(
           met: c("met", caveats.met),
         }),
       );
-    if (caveats.judged > 0)
+    if (caveats.judged > 0) {
+      // "Judged by a model" is not said of a mock judge's verdicts (#1143):
+      // read from the pins of the evaluations this line counts, and no others.
+      registerStatedJudgePins(result, resultDoc);
+      const tally = await tallyJudges(result.records, judgedCounted(result));
+      const mocked = tally.pins.reduce(
+        (n, pin) => n + (pin.mock === true ? pin.count : 0),
+        0,
+      );
+      const key =
+        mocked === 0
+          ? "groups.rtier.quality"
+          : mocked === caveats.judged
+            ? "groups.rtier.quality.mock"
+            : "groups.rtier.quality.mixed";
       say(
         "quality",
         w.t(
           protocol === undefined
-            ? "groups.rtier.quality.none"
+            ? `${key}.none`
             : protocol.note === undefined
-              ? "groups.rtier.quality.nonote"
-              : "groups.rtier.quality",
+              ? `${key}.nonote`
+              : key,
           {
             judged: c("judged", caveats.judged),
             note:
@@ -541,6 +572,7 @@ export async function renderContractReport(
           },
         ),
       );
+    }
   }
   if (
     tierOf !== undefined &&

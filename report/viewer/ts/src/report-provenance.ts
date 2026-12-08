@@ -42,6 +42,8 @@ import { DEFAULT_WORDS, type Words } from "./contract-report-wording.js";
 // The judge, as the cited reports state it
 // ---------------------------------------------------------------------------
 
+const MOCK_WORD = /\bmock\b/i;
+
 /** One distinct judge pin across the cited reports. */
 export interface JudgePinCount {
   readonly digest: string;
@@ -54,6 +56,12 @@ export interface JudgePinCount {
   readonly producerStated?: number;
   /** The model the reports name for this pin, only when every report with this pin names the same components and they recompute to it. */
   readonly model?: string;
+  /**
+   * Components that recompute to this pin name a mock `model_id` (#1143):
+   * read from the id as sealed, before it is shortened for display, and even
+   * when only some reports with this pin carry them.
+   */
+  readonly mock?: true;
   /** Why no model is named: the reports carry no components, carry different ones, or theirs do not recompute to the pin. */
   readonly modelNotShown?:
     | "not_stated"
@@ -280,9 +288,20 @@ export async function tallyJudges(
         );
       else modelNotShown = "does_not_recompute";
     }
+    let mock = false;
+    for (const parts of entry.parts.values()) {
+      if (mock || !MOCK_WORD.test(parts.modelId)) continue;
+      const checked = await verifyJudgePin({
+        pinned: true,
+        judgePinDigest: digest,
+        judgePin: parts,
+      });
+      mock = checked.judgePinRecomputes === true;
+    }
     counted.push({
       digest,
       count: entry.count,
+      ...(mock ? { mock: true as const } : {}),
       ...(entry.producerStated === 0
         ? {}
         : { producerStated: entry.producerStated }),
@@ -348,7 +367,7 @@ const short = (digest: string): string =>
  */
 export function judgedByMock(tally: JudgeTally): boolean {
   return tally.pins.some(
-    (pin) => pin.model !== undefined && /\bmock\b/i.test(pin.model),
+    (pin) => pin.model !== undefined && MOCK_WORD.test(pin.model),
   );
 }
 
