@@ -810,11 +810,8 @@ function rungCounts(section: HTMLElement): ReturnType<typeof checkCounts> {
   return counts;
 }
 
-const pageCountsLine = (
-  counts: ReturnType<typeof checkCounts>,
-  records: number,
-): string =>
-  `✓ ${counts.passed} passed · ${counts.failed} failed · ${counts.notChecked} not checked · ${topLevelRecordsWord(records)}`;
+const pageCountsLine = (counts: ReturnType<typeof checkCounts>): string =>
+  `✓ ${counts.passed} passed · ${counts.failed} failed · ${counts.notChecked} not checked`;
 
 /** The status of a check that ran and passed, but only against a checkpoint the page could not authenticate (#542). */
 export const UNANCHORED = "unanchored";
@@ -1423,7 +1420,7 @@ function checkpointLines(
   checks: readonly { readonly name: string; readonly status: string }[],
 ): HTMLElement[] {
   const unanchored = unanchoredListIds(checks);
-  const lines = lists.page
+  return lists.page
     .filter((id) =>
       ["range", "membership", "checkpoint-signature"].includes(id),
     )
@@ -1438,11 +1435,6 @@ function checkpointLines(
       }
       return line;
     });
-  // The lines read "That …", so they stand under the heading the core's list gives them.
-  if (lines.length === 0) return [];
-  const lead = element("p");
-  lead.append(element("b", CHECKED_ON_THIS_PAGE));
-  return [lead, ...lines];
 }
 
 /**
@@ -2299,7 +2291,7 @@ async function renderVerificationPage(
   // Who ran the checks and when (#756): this page's own code and the
   // verifier it runs, and the time the checks ran when the page has it (a
   // supplied verified context with no time omits it, never the render time).
-  if (explain) {
+  if (explain || (tail === "page" && technical)) {
     const by = element("p");
     by.dataset.checkedBy = checkedAt === undefined ? "no-time" : "time";
     if (tail === "page") by.className = "td-lede";
@@ -2880,7 +2872,7 @@ async function renderVerificationPage(
     tail === "page" && technical ? rungCounts(section) : undefined;
   const line =
     pageCounts !== undefined
-      ? pageCountsLine(pageCounts, summaryModel.records.length)
+      ? pageCountsLine(pageCounts)
       : checkedSummaryLine(passed, {
           ...summaryModel,
           ...(countFree ? { omitCounts: true } : {}),
