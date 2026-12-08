@@ -554,3 +554,28 @@ it("a record's own id outranks a carried capsule's: a book record listed before 
   const all = [...root.querySelectorAll("[id]")].map((e) => e.id);
   expect(new Set(all).size).toBe(all.length);
 });
+
+it("keeps a time Date would move, and says UTC on a page with no script (#1171)", async () => {
+  const { bundle } = await withConversation();
+  const opened = async (noScript: boolean): Promise<string[]> => {
+    const root = document.createElement("main");
+    await renderEvidenceGraph(bundle, root, undefined, { noScript });
+    return [...root.querySelectorAll<HTMLDetailsElement>("details.td-rec")]
+      .flatMap((entry) => {
+        openToggle(entry);
+        return [...entry.querySelectorAll(".cv-record-body dd time")];
+      })
+      .map((time) => time.textContent!);
+  };
+  const zone = process.env["TZ"];
+  try {
+    process.env["TZ"] = "America/Chicago";
+    expect((await opened(false))[0]).toMatch(/ C[SD]T$/u);
+    const unscripted = await opened(true);
+    expect(unscripted.length).toBeGreaterThan(0);
+    for (const time of unscripted) expect(time).toMatch(/ UTC$/u);
+  } finally {
+    if (zone === undefined) delete process.env["TZ"];
+    else process.env["TZ"] = zone;
+  }
+});

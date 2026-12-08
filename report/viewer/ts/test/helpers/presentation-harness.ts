@@ -80,8 +80,13 @@ export const parsed = (html: string): string => {
 // A report page names the time its checks ran (#756), which differs between
 // two renders of one bundle: compared as a placeholder.
 const RAN_AT = /The checks ran on \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\./gu;
+// A static page says Technical details' times in UTC, a page with script in
+// the reader's zone (R6, #1171): the words are compared as a placeholder, the
+// sealed instant stays in `datetime`.
+const SAID_AT =
+  /[A-Z][a-z]{2} \d{1,2}, \d{4} · \d{1,2}:\d{2} [AP]M [A-Z]{2,5}(?:[+-][\d:]+)?/gu;
 export const unclocked = (text: string): string =>
-  text.replace(RAN_AT, "The checks ran on <time>.");
+  text.replace(RAN_AT, "The checks ran on <time>.").replace(SAID_AT, "<said>");
 
 /**
  * The page with its view switcher (capsule-viewer#801) in one form: a page

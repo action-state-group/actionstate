@@ -393,6 +393,29 @@ function renderTime(value: string): HTMLElement {
   return time;
 }
 
+function sectionTimeNode(
+  at: Date,
+  sealed: string,
+  copy: "shared" | "private",
+): HTMLElement {
+  const time = element("time", sectionTime(at, copy));
+  time.setAttribute("datetime", sealed);
+  time.dataset.tz = "stated";
+  return time;
+}
+
+// A zoned time as a Date, or undefined where `Date` would move it to another
+// instant (a 31st of February, an hour 24).
+function sealedInstant(written: string): Date | undefined {
+  const day = written.slice(0, 10);
+  const at = new Date(written);
+  return Number.isNaN(at.getTime()) ||
+    written.slice(11, 13) > "23" ||
+    new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) !== day
+    ? undefined
+    : at;
+}
+
 // Technical details' own forms (capsule-viewer#1171), over what the shared
 // renderers drew: a time that states its zone reads as v15 writes it, with
 // the sealed value in `datetime`, and a Provenance string drops its JSON
@@ -1162,20 +1185,24 @@ export function parentWitnessTime(seconds: number | null): string {
 function renderParentWitness(
   host: HTMLElement,
   parent: ParentWitnessEntry,
+  /** Set inside Technical details: its time form, in UTC or the reader's zone. */
+  section?: "shared" | "private",
 ): void {
   const line = element("p", parentWitnessLine(parent));
   line.dataset.witness = "parent";
   line.dataset.whole = String(parent.whole);
   host.append(line);
   const list = element("ul");
-  parent.receipts.forEach((receipt) =>
-    list.append(
-      element(
-        "li",
-        `${receipt.witness} \u00b7 ${parentWitnessTime(receipt.registrationTime)}`,
-      ),
-    ),
-  );
+  parent.receipts.forEach((receipt) => {
+    const seconds = receipt.registrationTime;
+    const at = new Date((seconds ?? NaN) * 1000);
+    const item = element("li", `${receipt.witness} \u00b7 `);
+    if (section === undefined || Number.isNaN(at.getTime()))
+      item.append(parentWitnessTime(seconds));
+    else
+      item.append("recorded ", sectionTimeNode(at, at.toISOString(), section));
+    list.append(item);
+  });
   host.append(list);
 }
 
@@ -2093,7 +2120,11 @@ function witnessRows(
     box.append(list);
   }
   if (model.parentWitness !== undefined)
-    renderParentWitness(box, model.parentWitness);
+    renderParentWitness(
+      box,
+      model.parentWitness,
+      shared ? "shared" : "private",
+    );
   if (model.selfWitnessed && book?.status !== "verified") {
     const witness = element(
       "p",
@@ -2452,6 +2483,7 @@ async function renderVerificationPage(
   tail?: "report" | "page",
   /** The receipt module refused the file (#1135): no count of checks that passed. */
   moduleRefused = false,
+  noScript = false,
 ): Promise<{
   /** The banner's summary line. */
   readonly line: string;
@@ -2673,11 +2705,14 @@ async function renderVerificationPage(
       rawRecords.set(object(raw).capsule_id as string, raw);
   // A receipt page says its checks once, in the check lists below (#489).
   const pageChecks = withUnanchoredChecks(model.checks, verified);
+  // Technical details says UTC on a copy made for others, and on a page that
+  // runs no script, which cannot know the reader's zone (R6).
+  const utc = shared || receipt?.shared === true || noScript;
   const listEntries: RecordEntries = {
     verified: passed,
     read,
     kind: (id) => recordKind(rawRecords.get(id), read.get(id)),
-    shared: shared || receipt?.shared === true,
+    shared: utc,
     build: (id, record) => {
       const body = renderRecordEntry(
         id,
@@ -2790,7 +2825,7 @@ async function renderVerificationPage(
                 : `${chart.sha256} (not drawn: ${chart.refused})`,
             ] as const,
         ),
-        ...witnessRows(w, model, receipt?.bookWitness, shared),
+        ...witnessRows(w, model, receipt?.bookWitness, utc),
         // A missing receipt is said, not left to a blank rung (Sherlock2 on #693): the witness row says it for a
         // self-witnessed checkpoint, and this line wherever it draws none.
         ...(tail === "page" &&
@@ -2962,7 +2997,7 @@ async function renderVerificationPage(
           completeness: model.completeness,
           extensions,
           notices: presentationRefusalNotices(refused),
-          witness: witnessRows(l3.words, model, receipt.bookWitness, shared),
+          witness: witnessRows(l3.words, model, receipt.bookWitness, utc),
           verifier: verifierNode(verifierLine(bundle)),
           independent: model.verifyIndependentlyLine,
           shared,
@@ -7901,6 +7936,7 @@ async function renderVerifiedContext(
         ? "page"
         : undefined,
     moduleRefused,
+    options.noScript === true,
   );
   if (coreSlot !== null) {
     coreSlot.append(regions.core);
