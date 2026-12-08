@@ -697,7 +697,7 @@ it("prints a naive report timestamp verbatim with a timezone-not-stated marker, 
   expect(rows["seal time"]!.querySelector('[data-tz="stated"]')).not.toBeNull();
 });
 
-it("says 'action time not stated' for a record with a seal time and no action time, never the seal time", async () => {
+it("says 'not stated' under 'action time' for a record with a seal time and no action time, never the seal time", async () => {
   const { bundle, ids } = await sealEvidenceBundle(
     (await fixture("report-mixed-tz-bundle.json")) as Record<string, unknown>,
   );
@@ -715,7 +715,7 @@ it("says 'action time not stated' for a record with a seal time and no action ti
     ]),
   );
   expect(rows["provenance"]).toBeUndefined();
-  expect(rows["action time"]!.textContent).toBe("action time not stated");
+  expect(rows["action time"]!.textContent).toBe("not stated");
   expect(rows["action time"]!.dataset.time).toBe("not-stated");
   expect(rows["seal time"]!.textContent).toBe("2026-09-14T00:00:00Z");
   // the report tile, case header and every provenance panel: the seal time
@@ -787,7 +787,7 @@ it("renders records that sit outside the checkpoint as uncheckpointed, one statu
   ).toBe("checkpointed");
   expect(sealOf("grounded-live", ids["act-live"]!)).toBe("checkpointed");
   expect(page.textContent).toContain("evidence from a checkpointed turn");
-  expect(page.textContent).toContain("action time not stated");
+  expect(page.textContent).toContain("action timenot stated");
   expect(sealOf("grounded-backfilled", ids["act-backfilled"]!)).toBe(
     "uncheckpointed",
   );
