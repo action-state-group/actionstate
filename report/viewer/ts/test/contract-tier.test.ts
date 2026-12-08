@@ -581,6 +581,16 @@ describe("the EU AI Act Results (groups)", () => {
         c.requirement_ref === rule && c.verdict === "not_met",
     ).contract_ref = "eu-other@1";
     expect(await label()).toEqual(["informational", false]);
+    // The other way round: only the passing claim cites the other contract, so
+    // the row is drawn as not stated and the one failure is informational.
+    for (const c of source.disclosures.result.agent_input.claims as Record<
+      string,
+      string
+    >[])
+      if (c.requirement_ref === rule)
+        c.contract_ref =
+          c.verdict === "met" ? "eu-other@1" : "eu-ai-act-obligations@0.1.0";
+    expect(await label()).toEqual(["unstated", true]);
   });
 
   it("reads a test's tier by its own claims' contract_ref when the Result cites two contracts", async () => {

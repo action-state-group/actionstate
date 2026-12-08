@@ -1173,20 +1173,22 @@ function renderSummary(
               return claim === undefined ? [] : [{ claim, caseId: id }];
             },
           );
-          // The counts' link says an informational rule is one (#1163): only
-          // when each failure it counts is, by its own claim's contract.
+          // The counts' link says an informational rule is one (#1163): when
+          // each failure it counts is, by its own claim's contract, whatever
+          // tier the row is drawn under.
           const informational =
-            rowTier === "informational" &&
+            failed.length > 0 &&
             failed.every(
               ({ claim }) =>
-                tierOf?.(claim.contractRef, test.criterionId) === rowTier,
+                tierOf?.(claim.contractRef, test.criterionId) ===
+                "informational",
             );
           markNotMetRow(
             tr,
             [
               testName.textContent ?? test.criterionId,
               ...(informational
-                ? [stripMarks(w.t(`requirement_tier.${rowTier}`))]
+                ? [stripMarks(w.t("requirement_tier.informational"))]
                 : []),
             ].join(" · "),
             // The claim is in its session's card, which has the one address.
