@@ -27,6 +27,7 @@ Both state viewer 0.33.1: `ts/v0.33.1`, then `go/v0.33.1` on the commit that shi
 - #1241 build(pageruntime): ship the runtime built at ts/v0.33.0
 - #1254 fix(report): 'not stated' action time and one seal status colour
 - #1256 fix(report): say why a Week cell is blank while re-grades await a summary
+- #1264 ci: balance vitest shards by time, run go tests once, cancel superseded leak-lint runs
 - #1265 ci(publish-ts): stage the page runtime before npm run check
 
 ## ts 0.33.0 and go 0.33.0 (2026-12-08)
