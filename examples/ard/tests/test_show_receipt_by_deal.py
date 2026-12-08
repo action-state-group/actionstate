@@ -51,6 +51,21 @@ def test_a_number_carries_that_deals_own_guest_flag_not_the_latest_deals(window,
     assert guests == [True, False]
 
 
+def test_the_receipt_page_carries_the_shown_deals_own_guest_flag(window, monkeypatch):  # #990
+    import pages
+    guests = []
+    def report(deal_id):
+        raise ds.pt.Refused("no report here: only the page is under test")
+    ds._own_deal()[0].log, ds._own_deal()[0].report = (lambda *_: None), report
+    monkeypatch.setattr(ds.link, "hosted", lambda me, seller: seller == "kestrel")  # SECOND's; the latest deal is Alder's
+    monkeypatch.setattr(receipt, "receipt_page", lambda p, name, deal_id, **kw: guests.append((deal_id, kw["guest"])) or "page")
+    monkeypatch.setattr(pages, "open_page", lambda path: True)
+    monkeypatch.setattr(ds, "_rail_name", lambda: "fake")
+    for said in ("", "71ccc0ff"):
+        assert ds.ard_open_receipt_page(said) == "Your receipt page opened in the browser."
+    assert guests == [(THIRD.deal_id, False), (SECOND.deal_id, True)]
+
+
 def test_a_number_may_be_shorter_or_carry_the_deal_prefix_and_capitals(window):
     assert ds.ard_show_receipt(" DEAL-C139 ") == "receipt c139be6c"
 
@@ -117,7 +132,7 @@ def test_the_page_line_speaks_to_the_buyer_as_your_and_a_seller_adds_the_shop_na
     monkeypatch.setattr(ds, "_rail_name", lambda: "fake")
     monkeypatch.setattr(ds, "ROLE", "maya")
     monkeypatch.setattr(ds, "_own_deal", lambda: (p, "Maya", FIRST.deal_id))
-    monkeypatch.setattr(ds, "session", lambda: types.SimpleNamespace(latest=lambda key=None: FIRST))
+    monkeypatch.setattr(ds, "session", lambda: types.SimpleNamespace(latest=lambda key=None: FIRST, deals=[]))
     monkeypatch.setitem(ds.SELLERS, "alder", {**ds.SELLERS.get("alder", {}), "label": "Alder Print Co."})
     assert ds.ard_open_receipt_page().startswith("Your receipt page was written (not opened): ")
     monkeypatch.setattr(ds, "ROLE", "alder")

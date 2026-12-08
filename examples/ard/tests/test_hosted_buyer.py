@@ -58,7 +58,8 @@ def test_after_a_hosted_deal_the_guest_is_told_where_it_stands():
     plain = buyer.after_delivery("alder", "200 of 200 badges")
     hosted = buyer.after_delivery("alder", "200 of 200 badges", hosted=True)
     assert hosted.startswith(plain) and hosted.endswith(screens.HOSTED_AFTER_DEAL)
-    assert f"{wording.CAN_STILL_BE_DISPUTED} for 7 days" in hosted and "may be replaced" in hosted and "Its record keeps that 7-day window, but you cannot dispute a deal in the guest run." in hosted
+    assert f"your own card counts it as one that {wording.CAN_STILL_BE_DISPUTED}. {wording.HOSTED_CANNOT_DISPUTE}" in hosted
+    assert "may be replaced" in hosted and "nobody disputes" not in hosted
 
 
 def test_a_dispute_against_a_hosted_seller_is_refused_in_plain_words(tmp_path, monkeypatch):
@@ -640,7 +641,7 @@ def test_a_poll_cycle_is_three_http_requests_per_ask_and_a_hosted_seller_is_aske
 def test_a_hosted_delivery_message_offers_no_dispute_and_the_offer_line_names_no_adjudicator(monkeypatch):
     import buyer
     short = buyer.after_delivery("kestrel", "partial:badges_150_of_200", hosted=True)
-    assert "dispute the delivery" not in short and "but you cannot dispute a deal in the guest run." in short
+    assert "dispute the delivery" not in short and wording.HOSTED_CANNOT_DISPUTE in short
     assert "dispute the delivery" in buyer.after_delivery("kestrel", "partial:badges_150_of_200")  # on your Mac the offer stands
     said = []
     monkeypatch.setattr(link, "hosted", lambda me, seller: True)

@@ -351,13 +351,16 @@ def witness_line(witnessed: dict | None, name: str) -> str:
     return f"  No witness time: capsulectl verify reported none it could check for {whose(name)} own book."
 
 
-def receipt_page(p: pt.Party, name: str, deal_id: str, *, rail: str, seller: bool) -> Path:
+def receipt_page(p: pt.Party, name: str, deal_id: str, *, rail: str, seller: bool, guest: bool = False) -> Path:
     """Write the party's receipt page for a deal, and return its path: capsulectl's own page
-    (``capsulectl deal report --html``, evidencebook#935), drawn with capsule-viewer's Go receipt package."""
+    (``capsulectl deal report --html``, evidencebook#935), drawn with capsule-viewer's Go receipt package. A hosted guest run's page (``guest``) is drawn with ``--guest-run``,
+    so it offers and announces no dispute (evidencebook-skills#990). A capsulectl that refuses the flag gives no page:
+    never drawn without it."""
     out = pages.path(p.name, f"receipt-{deal_id}")
     # with the hosted witness's directory, so the page says the book's witness time capsulectl verified
     args = ("report", "--deal", deal_id, "--html", str(out),
-            "--witness-directory", p.write("witnesses.json", pt.witness_directory()), *p.ruling_args(deal_id))
+            "--witness-directory", p.write("witnesses.json", pt.witness_directory()), *p.ruling_args(deal_id),
+            *(("--guest-run",) if guest else ()))
     # A page rests on a checkpoint, and says the witness time only once the witness has taken it: stamp now and
     # wait for the witness, as the card page does. If it does not take the stamp in time the page is still drawn,
     # without the witness line, since capsulectl says only what it verified.

@@ -128,10 +128,11 @@ def third_party_counts(o: dict) -> str:
 HOSTED_CANNOT_DISPUTE = "You cannot dispute a deal in the guest run."
 #: After a guest's deal with a hosted seller: where it stands, and what this demo cannot show. The deal is the subject
 #: (Sherlock2, buzz ec98a3d6).
-HOSTED_AFTER_DEAL_FIRST = f"Your deal is on this seller's card within about a minute and {CAN_STILL_BE_DISPUTED} for {DISPUTE_DAYS} days."
-HOSTED_AFTER_DEAL = (f"{HOSTED_AFTER_DEAL_FIRST} If nobody disputes it, it counts as final after that; this demo cannot show you "
-                     "that, and the seller may be replaced before then. This seller's history is shared by every guest and grows "
-                     "with each deal. " f"Its record keeps that {DISPUTE_DAYS}-day window, but you cannot dispute a deal in the guest run.")
+HOSTED_AFTER_DEAL = ("Your deal is on this seller's card within about a minute. "
+                     f"Its record keeps a {DISPUTE_DAYS}-day dispute window, so until then the seller's card counts it as not final, "
+                     f"and your own card counts it as one that {CAN_STILL_BE_DISPUTED}. {HOSTED_CANNOT_DISPUTE} "
+                     f"It counts as final after {DISPUTE_DAYS} days; this demo cannot show you that, and the seller may be replaced "
+                     "before then. This seller's history is shared by every guest and grows with each deal.")
 #: A hosted seller takes this many deals from one buyer key in 24 hours (hosted/hostlimits.py).
 HOSTED_DEALS_PER_KEY = 3
 #: ``--hosted`` with any other rail (``demo.py run`` and ``goose/open-windows.py``; Sherlock2, buzz 670b45c8).
@@ -175,7 +176,7 @@ RETIRED = (
 #: ``demo/ard`` -> strings that must appear in it verbatim.
 DOC_PINS = {
     "RUNBOOK.md": (f"{CAN_STILL_BE_DISPUTED}", "you fell short on"),
-    "RUNBOOK-DNS.md": (f"{CAN_STILL_BE_DISPUTED} for {DISPUTE_DAYS} days", NOT_FINAL_YET),
-    "hosted/DESIGN.md": (f"{CAN_STILL_BE_DISPUTED} for {DISPUTE_DAYS} days", NOT_FINAL_YET, DEAL_STILL_OPEN.capitalize()),
-    "hosted/DEPLOY.md": (f"{CAN_STILL_BE_DISPUTED} for {DISPUTE_DAYS} days", NOT_FINAL_YET),
+    "RUNBOOK-DNS.md": (f"not final for {DISPUTE_DAYS} days", NOT_FINAL_YET),
+    "hosted/DESIGN.md": (CAN_STILL_BE_DISPUTED, NOT_FINAL_YET, DEAL_STILL_OPEN.capitalize()),
+    "hosted/DEPLOY.md": (f"not final for {DISPUTE_DAYS} days", NOT_FINAL_YET),
 }

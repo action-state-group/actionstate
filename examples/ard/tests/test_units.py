@@ -916,6 +916,16 @@ def test_the_receipt_page_is_capsulectls_own(monkeypatch, tmp_path):
     directory = json.loads(Path(args[args.index("--witness-directory") + 1]).read_text())
     assert directory == buyer.pt.witness_directory()
 
+    assert "--guest-run" not in args
+    hosted = P([])
+    receipt.receipt_page(hosted, "Maya", "deal-0123456789abcdef", rail="simulated", seller=False, guest=True)
+    assert "--guest-run" in hosted.calls[0]
+    # a capsulectl that refuses the flag gives no page, and is never asked again without it (#990)
+    old = P(["unknown flag: --guest-run"])
+    with pytest.raises(receipt.ReceiptError, match="guest-run"):
+        receipt.receipt_page(old, "Maya", "deal-0123456789abcdef", rail="simulated", seller=False, guest=True)
+    assert len(old.calls) == 1
+
     with pytest.raises(receipt.ReceiptError, match="disk full"):
         receipt.receipt_page(P(["disk full"]), "Maya", "deal-0123456789abcdef", rail="simulated", seller=False)
 

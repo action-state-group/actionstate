@@ -99,8 +99,6 @@ def test_the_card_line_reads_the_module(monkeypatch):
 def test_the_hosted_lines_are_the_modules():
     assert screens.HOSTED_AFTER_DEAL is wording.HOSTED_AFTER_DEAL
     assert screens.HOSTED_CARD_NOTE is wording.HOSTED_CARD_NOTE and screens.HOSTED_CARD_NOTE_OWN is wording.HOSTED_CARD_NOTE_OWN
-    assert wording.HOSTED_AFTER_DEAL.startswith("Your deal is on this seller's card within about a minute and "
-                                                f"{wording.CAN_STILL_BE_DISPUTED} for 7 days.")
     assert screens.HOSTED_CARD_NOTE_OWN.endswith(wording.HOSTED_NOT_FINAL_NOTE)
 
 
@@ -152,9 +150,8 @@ def test_each_doc_quotes_the_modules_words(doc):
 
 
 def test_the_hosted_after_deal_line_in_the_docs_is_the_modules():
-    first = wording.HOSTED_AFTER_DEAL_FIRST
     for doc in ("hosted/DESIGN.md",):
-        assert _squash(first) in _squash((ARD / doc).read_text()).replace("’", "'"), doc
+        assert _squash(wording.HOSTED_AFTER_DEAL) in _squash((ARD / doc).read_text()).replace("’", "'"), doc
 
 
 @pytest.mark.parametrize("witnessed, line", [

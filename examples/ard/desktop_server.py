@@ -1856,7 +1856,7 @@ def ard_open_receipt_page(deal: str = "") -> None:
         print(_labelled(name, "no deal yet, so no receipt page"))
         return
     try:
-        path = receipt.receipt_page(p, name, deal_id, rail=_rail_name(), seller=ROLE in SELLERS)
+        path = receipt.receipt_page(p, name, deal_id, rail=_rail_name(), seller=ROLE in SELLERS, guest=_guest(deal_id))
     except receipt.ReceiptError as exc:
         p.log(f"receipt page of {deal_id}: {exc!r}")
         print(_labelled(name, f"no receipt page was written: {receipt.unreadable(exc, receipt.whose(receipt.YOU))}."))

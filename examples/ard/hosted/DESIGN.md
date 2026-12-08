@@ -406,9 +406,10 @@ the end-to-end test has passed, and is owed after it; the twin's and her answers
 1. On a hosted seller's screen and listing: "Demo seller run by Action State, not an independent business. Payment is simulated and no money moves;
    its first N deals are sample history made before the guest run. It is replaced after 100 guest deals." (N is the seller's real count: 10 for Kestrel,
    15 for Alder.) The twin: "on a demo domain" tells a first-time guest nothing, so what is made up is said instead, and the limit is stated once here.
-2. After a deal, on the guest's screen: "Your deal is on this seller's card within about a minute and can still be disputed for 7 days. If nobody disputes it,
-   it counts as final after that; this demo cannot show you that, and the seller may be replaced before then. This seller's history is shared by every
-   guest and grows with each deal. Its record keeps that 7-day window, but you cannot dispute a deal in the guest run." (the last sentence changed in evidencebook-skills#979) The twin: a deal's own state names its reason ("still open to dispute"); "not
+2. After a deal, on the guest's screen: "Your deal is on this seller's card within about a minute. Its record keeps a 7-day dispute window, so until
+   then the seller's card counts it as not final, and your own card counts it as one that can still be disputed. You cannot dispute a deal in the guest
+   run. It counts as final after 7 days; this demo cannot show you that, and the seller may be replaced before then. This seller's history is shared by
+   every guest and grows with each deal." (changed in evidencebook-skills#990, Sherlock2's wording) The twin: a deal's own state names its reason ("still open to dispute"); "not
    final yet" stays a count label; the card's count words, read by a guest, are "N not final yet"; nothing here may read as a promise or claim a check that was not run.
 3. At the limit: "This demo seller has reached its limit of 100 guest deals. A new demo seller, with a new key and fresh records, replaces it; try
    again once it is listed." (No promise about the old deals and no time.)
