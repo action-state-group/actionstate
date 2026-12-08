@@ -74,6 +74,11 @@ describe.skipIf(executablePath === undefined)(
         ))
           d.open = true;
       });
+      // Each body is built after its toggle, so wait for what is measured.
+      await page
+        .locator('table.pft tbody td, [data-section="session-proofs"] .asv')
+        .first()
+        .waitFor();
       if (process.env.PROOFS_SHOT !== undefined) {
         const table = page.locator("table.pft, [data-section=session-proofs]");
         await table.first().evaluate((e) => e.scrollIntoView());
@@ -93,6 +98,7 @@ describe.skipIf(executablePath === undefined)(
             display: getComputedStyle(t).display,
             headWidth: t.querySelector("thead")!.getBoundingClientRect().width,
             hidden: box.scrollWidth - box.clientWidth,
+            shown: t.checkVisibility(),
             rows: [...t.querySelectorAll("tbody tr")].map((tr) => ({
               height: tr.getBoundingClientRect().height,
               cells: [...tr.querySelectorAll<HTMLElement>("td")].map(
@@ -116,10 +122,13 @@ describe.skipIf(executablePath === undefined)(
       expect(tables.length).toBeGreaterThan(0);
       for (const table of tables) {
         expect(table.display).toBe("block");
+        expect(table.shown).toBe(true);
+        expect(table.headWidth).toBeLessThanOrEqual(1);
         expect(table.hidden).toBeLessThanOrEqual(1);
         expect(table.rows.length).toBeGreaterThan(0);
         for (const row of table.rows) {
           // The hidden-column layout drew 840 to 990 px rows.
+          expect(row.height).toBeGreaterThan(100);
           expect(row.height).toBeLessThan(600);
           expect(row.cells).toHaveLength(6);
           for (const cell of row.cells) {
@@ -128,6 +137,19 @@ describe.skipIf(executablePath === undefined)(
           }
         }
       }
+      await page.close();
+    });
+
+    // A host's pack may give a column a longer head than "P".
+    it("wraps a long column head at 393 px", async () => {
+      const page = await open("airline-case-set-week", 393);
+      const hidden = await page.evaluate(() => {
+        const cell = document.querySelector<HTMLElement>("table.pft td.n")!;
+        cell.dataset.head = "probability of the sealed verdict ".repeat(4);
+        const box = cell.closest("table")!.parentElement!;
+        return box.scrollWidth - box.clientWidth;
+      });
+      expect(hidden).toBeLessThanOrEqual(1);
       await page.close();
     });
 
@@ -160,6 +182,13 @@ describe.skipIf(executablePath === undefined)(
             return proofs.scrollWidth - proofs.clientWidth;
           }),
         ).toBeLessThanOrEqual(1);
+        // This week seals no free-text rationale, so only Assurance is read.
+        expect(
+          await page
+            .locator('[data-section="session-proofs"] .asv')
+            .first()
+            .isVisible(),
+        ).toBe(true);
         await page.close();
       },
     );
