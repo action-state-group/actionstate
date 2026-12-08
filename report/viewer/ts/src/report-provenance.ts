@@ -69,7 +69,10 @@ export interface JudgePinCount {
   readonly noModel?: true;
   /** Why no model is named: the reports carry no components, carry different ones, or theirs do not recompute to the pin. */
   readonly modelNotShown?:
-    "not_stated" | "partly_stated" | "differs" | "does_not_recompute";
+    | "not_stated"
+    | "partly_stated"
+    | "differs"
+    | "does_not_recompute";
 }
 
 export interface JudgeTally {
@@ -163,7 +166,8 @@ export function registerStatedJudgePins(
     const pin = byId.get(claim.id);
     if (!isObject(pin)) continue;
     const digest = asString(pin.pin_digest);
-    if (digest === undefined) continue;
+    // A blank digest names no pin, so it never disagrees with a stated one.
+    if (digest === undefined || digest.trim() === "") continue;
     stated.set(claim, { digest, components: pinComponents(pin.pin) });
   }
 }

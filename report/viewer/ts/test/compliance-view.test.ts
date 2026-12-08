@@ -1508,3 +1508,23 @@ it("a case-set EU page draws each session card's conversation once, in the spot 
   for (const link of links)
     expect(link.getAttribute("href")).toBe(`#${recordAddress(record)}`);
 });
+
+// capsule-viewer#1220: the withheld wording is said once for the block only
+// when every rule's wording is withheld; beside a sealed one, each rule keeps
+// its own line.
+it("with one rule's wording sealed and others withheld, each rule says its own, and the block says nothing for all", async () => {
+  const { bundle } = await sealedComplianceBundle((source) =>
+    citeCaseBundle(source, "none"),
+  );
+  const root = await render(bundle);
+  const proofs = open(
+    root.querySelector('[data-section="report-proofs"] details')!,
+  );
+  const block = proofs.querySelector('[data-section="obligation-detail"]')!;
+  const line = "cannot show the rule's wording";
+  const rows = [...block.querySelectorAll<HTMLElement>(".ck")];
+  expect(rows.some((r) => r.dataset.wording === "sealed")).toBe(true);
+  const withheld = rows.filter((r) => r.textContent!.includes(line));
+  expect(withheld.length).toBeGreaterThan(0);
+  expect(block.textContent!.split(line).length - 1).toBe(withheld.length);
+});
