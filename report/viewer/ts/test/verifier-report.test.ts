@@ -468,7 +468,7 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
     expect(root.querySelector("[data-banner-detail]")?.textContent).toContain(
       "This page cannot check signatures",
     );
-    expect(root.querySelector("[data-receipt-module]")).not.toBeNull();
+    expect(root.querySelector("[data-cannot-check]")).not.toBeNull();
   });
 
   it("a report that matches and passes keeps the verified chip (#1135)", async () => {

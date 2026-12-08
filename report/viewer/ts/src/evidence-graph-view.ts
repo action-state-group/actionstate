@@ -506,14 +506,9 @@ export function plainBannerDetail(detail: string): string {
   );
 }
 
-/** AAC's banner, or its `unable` state on a file the receipt module refused (#1135). */
-type PageBanner = Omit<VerificationBanner, "state"> & {
-  readonly state: VerificationBanner["state"];
-};
-
 function renderVerificationBanner(
   root: HTMLElement,
-  model: PageBanner,
+  model: VerificationBanner,
   coverage: { uncheckpointed: number; total: number },
   witness: WitnessNotice | undefined,
   bookWitness?: BookWitness,
@@ -617,7 +612,7 @@ function renderVerificationBanner(
  * `witnessNotice`'s, the decision the "Witnessed by" line draws from too.
  */
 function bannerWitnessNotice(
-  model: PageBanner,
+  model: VerificationBanner,
   bundle: unknown,
   verification: BundleVerificationResult,
   bookWitnessed = false,
@@ -7160,7 +7155,7 @@ async function renderVerifiedContext(
     RECEIPT_PAGE_MODULE_IDS.has(selected.module.manifest.id) &&
     (selected.model as { cannot_check?: unknown } | undefined)?.cannot_check ===
       true;
-  let bannerModel: PageBanner =
+  let bannerModel: VerificationBanner =
     reportFailed.length > 0
       ? {
           ...verificationBanner(context, stamps),

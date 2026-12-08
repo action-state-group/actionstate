@@ -113,7 +113,9 @@ describe.skipIf(executablePath === undefined)(
         });
         await tab.goto(pathToFileURL(file).href);
         const chip = tab.locator('[data-verify]:not([data-verify="checking"])');
-        await chip.waitFor();
+        await tab.evaluate(
+          () => (window as unknown as { __drawn: Promise<unknown> }).__drawn,
+        );
         expect(await chip.getAttribute("data-verify")).toBe("incomplete");
         expect(await chip.getAttribute("data-verdict")).toBe("incomplete");
         expect(await chip.isVisible()).toBe(true);
@@ -123,6 +125,11 @@ describe.skipIf(executablePath === undefined)(
         const text = await tab.locator("body").innerText();
         expect(text).not.toContain("Unchanged since it was sealed");
         expect(text).not.toMatch(/\d+ of \d+ checks passed/);
+        // The records are still there to open.
+        await tab.locator("details[data-checked] > summary").click();
+        const record = tab.locator("details.cv-record").first();
+        await record.locator(":scope > summary").click();
+        expect(await record.getAttribute("open")).not.toBeNull();
         await tab.close();
       },
     );
