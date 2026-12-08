@@ -12,7 +12,7 @@ const CASES = [
   ["unilateral", "downgraded", "capsulectl deal verify --bundle <file> reports this copy as INVALID (sealed_report_not_named)."],
   ["seller", "downgraded", "capsulectl deal verify --bundle <file> reports this copy as INVALID (sealed_report_not_named)."],
   ["bilateral", "downgraded", "capsulectl deal verify --bundle <file> reports this copy as INVALID (sealed_report_not_named)."],
-  ["deal", "report_rule", "This page can't check this receipt, so it shows nothing from it and no verdict. To check it, run capsulectl deal verify --bundle <file> on the receipt file. It needs the capsulectl-deal plugin."],
+  ["deal", "report_rule", "This page can't check this receipt as a deal, so it gives no deal report and no verdict on the deal. The checks shown here don't verify the deal. To check the deal, run capsulectl deal verify --bundle <file> on the receipt file. It needs the capsulectl-deal plugin."],
 ];
 
 function drawCannotCheck(kind, reason) {

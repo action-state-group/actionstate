@@ -339,7 +339,7 @@ describe("the receipt export (#383)", () => {
 
   it("an x-deal-v1 keep copy: the page can't check its report, so it draws only that line and how to check it (#405)", async () => {
     const LINE =
-      "This page can't check this receipt, so it shows nothing from it and no verdict. To check it, run capsulectl deal verify --bundle <file> on the receipt file. It needs the capsulectl-deal plugin.";
+      "This page can't check this receipt as a deal, so it gives no deal report and no verdict on the deal. The checks shown here don't verify the deal. To check the deal, run capsulectl deal verify --bundle <file> on the receipt file. It needs the capsulectl-deal plugin.";
     const result = await checkReceipt(v1Keep());
     expect(result).toEqual({ kind: "cannot_check", reason: "report_rule" });
     expect(receiptLabel(result)).toBe("can't be checked here");
