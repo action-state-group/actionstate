@@ -54,7 +54,7 @@ A view is an entry of the existing `charts` setting, told from a chart spec by
 its `view` member (a chart spec has `$schema`). No new builder setting, no new
 packaging rule: `fragment` still reports `fragment-has-charts`, `static` draws
 views at build time, `html` checks and draws them in the page runtime, and the
-"How this page was checked" section states the SHA-256 of each entry.
+Technical details section (on a failed page, "How this page was checked") states the SHA-256 of each entry.
 
 ```json
 { "view": "calendar",

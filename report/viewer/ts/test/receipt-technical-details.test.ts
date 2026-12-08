@@ -147,8 +147,9 @@ describe("the Receipts line (Sherlock2 on #518)", () => {
       undefined,
       { depth: "L2" },
     );
-    expect(heading(root, "Receipts")?.nextElementSibling?.textContent).toBe(
-      "no receipts disclosed",
+    // Said as a fact line in "About this file" (Sherlock2 on #693).
+    expect(root.querySelector("[data-about]")!.textContent).toMatch(
+      /no transparency-service receipt|no receipts disclosed/u,
     );
   });
 });

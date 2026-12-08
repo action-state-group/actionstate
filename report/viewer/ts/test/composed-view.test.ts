@@ -103,9 +103,21 @@ async function render(
   return root;
 }
 
-const extensionCells = (root: HTMLElement): string[][] =>
+/** A page that did not verify keeps the extensions table. */
+const tableCells = (root: HTMLElement): string[][] =>
   Array.from(root.querySelectorAll("table[data-extensions] tbody tr"), (tr) =>
     Array.from(tr.querySelectorAll("td"), (td) => td.textContent ?? ""),
+  );
+
+const extensionCells = (root: HTMLElement): string[][] =>
+  // Technical details' "About this file" lists them (#693), each with its marks.
+  Array.from(
+    root.querySelectorAll<HTMLElement>("ul[data-extensions] > li"),
+    (li) => [
+      li.querySelector("code")!.textContent ?? "",
+      li.dataset.integrity ?? "",
+      li.querySelector("span")!.textContent ?? "",
+    ],
   );
 
 describe("the composition section", () => {
@@ -179,7 +191,7 @@ describe("the composition section", () => {
         ],
       ]);
       expect(
-        root.querySelector<HTMLElement>('tr[data-extension-id="composed/v1"]')
+        root.querySelector<HTMLElement>('li[data-extension-id="composed/v1"]')
           ?.dataset.interpreter,
       ).toBe(BUILTIN_MANIFEST_COMPOSED.id);
     },
@@ -238,7 +250,7 @@ describe("the composition section", () => {
       root.querySelector('[data-refusal="unverified-bundle"]'),
     ).not.toBeNull();
     expect(root.querySelector('[data-section="composition"]')).toBeNull();
-    expect(extensionCells(root)).toEqual([
+    expect(tableCells(root)).toEqual([
       ["composed/v1", "covered", EXTENSION_NOT_INTERPRETED],
     ]);
   });
@@ -418,7 +430,7 @@ describe("the presentation ABI on the composition section and the extension rows
     return registry;
   };
   const composedRow = (root: HTMLElement): HTMLElement =>
-    root.querySelector<HTMLElement>('tr[data-extension-id="composed/v1"]')!;
+    root.querySelector<HTMLElement>('li[data-extension-id="composed/v1"]')!;
   /** The refusal lines after the extension rows, as the page draws them. */
   const refusalLines = (root: HTMLElement): string[][] =>
     Array.from(
@@ -449,7 +461,7 @@ describe("the presentation ABI on the composition section and the extension rows
     const root = await render(await agree(), { sections });
     expect(root.querySelector('[data-section="composition"]')).toBeNull();
     expect(root.dataset.presentationRefused).toBe(BUILTIN_MANIFEST_COMPOSED.id);
-    const rows = root.querySelectorAll("tr[data-extension-id]");
+    const rows = root.querySelectorAll("li[data-extension-id]");
     expect(rows).toHaveLength(1);
     const row = composedRow(root);
     expect(row.dataset.semantics).toBe("refused");
@@ -530,7 +542,7 @@ describe("the presentation ABI on the composition section and the extension rows
       ],
     ]);
     // The line follows the extension rows.
-    const table = root.querySelector("table[data-extensions]")!;
+    const table = root.querySelector("ul[data-extensions]")!;
     const line = root.querySelector(
       '[data-page="verification"] p[data-presentation-refused]',
     )!;
@@ -565,7 +577,7 @@ describe("the presentation ABI on the composition section and the extension rows
     // One row, named by the first refusal in resolution order.
     expect(
       Array.from(
-        root.querySelectorAll<HTMLElement>("tr[data-extension-id]"),
+        root.querySelectorAll<HTMLElement>("li[data-extension-id]"),
         (tr) => tr.dataset.refusedModule,
       ),
     ).toEqual(["org.example.composition-page/v0"]);

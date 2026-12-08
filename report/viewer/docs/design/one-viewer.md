@@ -168,6 +168,11 @@ nothing new is pinned by path or digest on a host.
 
 ### 2.2 The three points, held by one acceptance test
 
+Since capsule-viewer#693, a page that is not a receipt and did not fail ends on the shared Technical details section
+(`ts/src/technical-details.ts`): its page ladder stands for the "Checked on this page" list, what failed or was not
+checked stays listed there, and the re-check command has no "For checkers" heading.
+On those pages, read "above \"For checkers\"" below as above the Technical details section.
+
 capsule-viewer gets one acceptance test over every page-producing entry point, not only the
 presentation modules: each module's fixtures (receipt v0 kinds, deal v1, provider, History,
 contract report, and each module this note adds) and the standalone entry points that draw a

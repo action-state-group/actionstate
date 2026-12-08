@@ -10,7 +10,13 @@ import { expect, it } from "vitest";
 import { renderEvidenceGraph } from "../src/browser.js";
 import { contractReportWords } from "../src/contract-report-wording.js";
 import { nestingProblems } from "../src/report-levels.js";
-import { fieldRows, readEnvelope, shortHex } from "../src/record-page.js";
+import { buildVerifiedBundleContext } from "@action-state-group/agent-action-capsule";
+import {
+  fieldRows,
+  readEnvelope,
+  renderRecordPage,
+  shortHex,
+} from "../src/record-page.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 
 type Obj = Record<string, any>;
@@ -31,21 +37,24 @@ function signedBundle(): Obj {
   );
 }
 
+/**
+ * Each record's own page with its own ladder, as `renderRecordPage` draws it. The core page draws one ladder for
+ * the whole file (#693), so a record's ladder is read from the renderer itself.
+ */
 async function render(
   bundle: unknown,
-  voice?: "own" | "shared",
+  voice: "own" | "shared" = "shared",
 ): Promise<HTMLElement> {
+  const context = await buildVerifiedBundleContext(bundle);
+  const words = await contractReportWords("generic");
   const root = document.createElement("main");
-  await renderEvidenceGraph(bundle, root, undefined, {
-    depth: "L2",
-    ...(voice === undefined ? {} : { voice }),
-  });
-  for (const d of root.querySelectorAll<HTMLDetailsElement>(
-    "details.cv-record",
-  )) {
-    d.open = true;
-    d.dispatchEvent(new Event("toggle"));
-  }
+  for (const capsuleId of context.recordIndex.keys())
+    root.append(
+      renderRecordPage(
+        { context, capsuleId, stamps: [], result: undefined, voice },
+        words,
+      ),
+    );
   return root;
 }
 
@@ -69,7 +78,6 @@ it("draws one page per record, at the record's entry, with the canvas's four par
   expect(pages).toHaveLength(3);
   const page = pageOf(root, FIRST);
   expect(page.dataset.level).toBe("3");
-  expect(page.closest("details.cv-record")).not.toBeNull();
   expect(
     [...page.querySelectorAll<HTMLElement>("[data-l3]")].map(
       (n) => n.dataset.l3,
@@ -257,7 +265,14 @@ it("a Result bundle's records name the claims that cite them (rung 10)", async (
     ),
   ) as Obj;
   const { bundle } = await sealEvidenceBundle(input);
-  const root = await render(bundle);
+  const root = document.createElement("main");
+  await renderEvidenceGraph(bundle, root, undefined, { depth: "L2" });
+  for (const d of root.querySelectorAll<HTMLDetailsElement>(
+    "details.cv-record",
+  )) {
+    d.open = true;
+    d.dispatchEvent(new Event("toggle"));
+  }
   // The one ladder over every record says it (Technical details, section 1): some record is cited by a claim,
   // and an unsigned record is not drawn as signed.
   const rung = (n: number): HTMLElement =>

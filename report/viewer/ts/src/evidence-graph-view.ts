@@ -171,6 +171,7 @@ import {
   renderLadderRows,
   renderTechnicalDetails,
   TECHNICAL_DETAILS_CSS,
+  type TechnicalDetailsSections,
 } from "./technical-details.js";
 import { checkAnchorRows } from "./report-front.js";
 import {
@@ -792,6 +793,27 @@ export function checkedSummaryLine(
   return parts.join(" · ");
 }
 
+/**
+ * The counts of the rungs the section draws, so the title and the ladder under it have one source. A rung counts once,
+ * by the worst status any record has: failed, else not checked, else passed. A rung with nothing to check is not counted.
+ */
+function rungCounts(section: HTMLElement): ReturnType<typeof checkCounts> {
+  const counts = { passed: 0, failed: 0, notChecked: 0 };
+  for (const rung of section.querySelectorAll<HTMLElement>(
+    "[data-technical-details] li[data-rung]",
+  )) {
+    const states = (rung.dataset.rungStatus ?? "").split(" ");
+    if (states.includes("FAIL")) counts.failed++;
+    else if (states.includes("NOT_CHECKED") || states.includes("INCONCLUSIVE"))
+      counts.notChecked++;
+    else if (states.includes("PASS")) counts.passed++;
+  }
+  return counts;
+}
+
+const pageCountsLine = (counts: ReturnType<typeof checkCounts>): string =>
+  `✓ ${counts.passed} passed · ${counts.failed} failed · ${counts.notChecked} not checked`;
+
 /** The status of a check that ran and passed, but only against a checkpoint the page could not authenticate (#542). */
 export const UNANCHORED = "unanchored";
 
@@ -1407,6 +1429,76 @@ function renderDealTechnicalDetails(
     ...(recheck.length === 0 ? {} : { recheckNodes: recheck }),
     rungExtra: extra,
   });
+}
+
+/**
+ * What a page that is neither a receipt nor a report keeps inside its Technical details (#693), placed as the
+ * receipt places them: the countersignature stamps under rung 11, what failed or was not checked beside the
+ * re-check line, and the line on checking the file without this page.
+ */
+function pageTailExtras(
+  stamps: readonly CountersignatureStamp[],
+  shared: boolean,
+  independent: string,
+  failures: (host: HTMLElement) => void,
+  checkpoint: readonly HTMLElement[],
+): Pick<TechnicalDetailsSections, "rungExtra" | "recheckNodes" | "closing"> {
+  const countersigned = element("div");
+  countersigned.dataset.countersignatures = "";
+  renderStamps(countersigned, stamps, undefined, shared);
+  const listed = element("div");
+  failures(listed);
+  return {
+    rungExtra: new Map<number, Node[]>([
+      [5, [...checkpoint]],
+      [11, [countersigned]],
+    ]),
+    ...(listed.childNodes.length === 0
+      ? {}
+      : { recheckNodes: [...listed.childNodes] }),
+    closing: ledeLine(independent),
+  };
+}
+
+function ledeLine(text: string): HTMLElement {
+  const line = element("p", text);
+  line.className = "td-lede";
+  return line;
+}
+
+/** Section 2 opens one record at a time (v15): the rows share a name, unique per drawn section. */
+function oneAtATime(records: HTMLElement, name: string): HTMLElement {
+  for (const fold of records.querySelectorAll("details.td-rec"))
+    fold.setAttribute("name", name);
+  return records;
+}
+
+/**
+ * The checkpoint checks this page ran, in the core list's words, for rung 5: a page with no SubtleCrypto verifies the
+ * checkpoint signature where the rung, which needs strict verification, does not pass. One that holds only against an
+ * unauthenticated checkpoint says so (#758).
+ */
+function checkpointLines(
+  lists: VerificationCheckLists,
+  checks: readonly { readonly name: string; readonly status: string }[],
+): HTMLElement[] {
+  const unanchored = unanchoredListIds(checks);
+  return lists.page
+    .filter((id) =>
+      ["range", "membership", "checkpoint-signature"].includes(id),
+    )
+    .map((id) => {
+      // A statement of its own: the core's list words hang under a heading this rung does not draw.
+      const line = element("p", REPORT_PAGE_WORDS.t(`rung5.${id}`));
+      line.dataset.ranHere = id;
+      if (unanchored.has(id)) {
+        line.dataset.checkpoint = UNANCHORED;
+        line.append(
+          " (holds only against a checkpoint this page could not authenticate)",
+        );
+      }
+      return line;
+    });
 }
 
 /**
@@ -2315,8 +2407,12 @@ async function renderVerificationPage(
   /** This view's own report pages (#756-#762): the explanations around the checks; never a receipt or contract report. */
   explain = false,
   checkedAt?: Date,
-  /** An Outcomes or EU report (the contract report template): its tail is the Technical details section (#693). */
-  technical = false,
+  /**
+   * Where the tail is the Technical details section (#693). "report": an Outcomes or EU report (the contract report
+   * template), whatever its checks said. "page": any other page that is not a receipt, once its bundle verified and it
+   * has a record to draw the ladder over; otherwise it keeps the check lists, so what failed stays said.
+   */
+  tail?: "report" | "page",
   /** The receipt module refused the file (#1135): no count of checks that passed. */
   moduleRefused = false,
 ): Promise<{
@@ -2331,6 +2427,15 @@ async function renderVerificationPage(
   // The bundle's own checks passed but its standalone report did not: the
   // page refuses it (#412), and says so wherever it says the bundle verified.
   const passed = bundleVerified(verified) && reportFailed.length === 0;
+  const technical =
+    tail === "report" ||
+    (tail === "page" &&
+      passed &&
+      l3 !== undefined &&
+      (Array.isArray(object(bundle).records)
+        ? (object(bundle).records as unknown[])
+        : []
+      ).some((r) => context.recordIndex.has(object(r).capsule_id as string)));
   const section = element("section");
   section.dataset.page = "verification";
   let page = section;
@@ -2348,9 +2453,10 @@ async function renderVerificationPage(
   // Who ran the checks and when (#756): this page's own code and the
   // verifier it runs, and the time the checks ran when the page has it (a
   // supplied verified context with no time omits it, never the render time).
-  if (explain) {
+  if (explain || (tail === "page" && technical)) {
     const by = element("p");
     by.dataset.checkedBy = checkedAt === undefined ? "no-time" : "time";
+    if (tail === "page") by.className = "td-lede";
     by.append(
       element("strong", `${REPORT_PAGE_WORDS.t("checked-by.label")}: `),
       `${verifierLine(bundle).text} `,
@@ -2460,6 +2566,10 @@ async function renderVerificationPage(
       `${contract.refused.sha256} (not read: ${contract.refused.reason})`,
     );
   if (receipt === undefined && !technical) page.append(summary);
+  const fileIdentifiers = summary.cloneNode(true) as HTMLElement;
+  fileIdentifiers.dataset.fileIdentifiers = "";
+  // On a page that ends with Technical details it reads as the section's label and value box.
+  if (technical) fileIdentifiers.className = "td-foot";
   // A receipt page says a file with no receipt once, in "What this copy
   // carries" (Sherlock2's ruling on #518); a receipt it discloses is listed.
   if (
@@ -2556,6 +2666,8 @@ async function renderVerificationPage(
             { ladder: receipt === undefined && !technical },
           ),
         );
+      // This view's own pages explain the file's identifiers beside the anatomy, where v15 does not (#756, #693).
+      if (explain && technical) body.append(fileIdentifiers.cloneNode(true));
       return body;
     },
   };
@@ -2641,7 +2753,26 @@ async function renderVerificationPage(
             ] as const,
         ),
         ...witnessRows(w, model, receipt?.bookWitness),
-        [w.t("technical.about.verifier"), verifierNode(verifierLine(bundle))],
+        // A missing receipt is said, not left to a blank rung (Sherlock2 on #693): the witness row says it for a
+        // self-witnessed checkpoint, and this line wherever it draws none.
+        ...(tail === "page" &&
+        model.receipts.length === 0 &&
+        model.parentWitness === undefined &&
+        context.strict?.witnesses?.status !== "pass" &&
+        !model.selfWitnessed
+          ? ([
+              [w.t("technical.about.witness"), "no receipts disclosed"],
+            ] as const)
+          : []),
+        // A core page says who ran the checks once, under the title.
+        ...(tail === "page"
+          ? []
+          : [
+              [
+                w.t("technical.about.verifier"),
+                verifierNode(verifierLine(bundle)),
+              ] as [string, Node],
+            ]),
       ];
       page.append(
         renderTechnicalDetails(
@@ -2664,12 +2795,45 @@ async function renderVerificationPage(
                 : w.p("technical.records.lede", ladderIds.length, {
                     n: ladderIds.length,
                   }),
-            records: renderRecordsList(model.records, listEntries, "rows"),
+            records:
+              tail === "page"
+                ? coveredRecords(
+                    oneAtATime(
+                      renderRecordsList(model.records, listEntries, "rows"),
+                      `${checkedId}-record`,
+                    ),
+                    coverageLine(
+                      model.records,
+                      model.uncheckpointedCount,
+                      model.coverage,
+                    ),
+                  )
+                : renderRecordsList(model.records, listEntries, "rows"),
             aboutHeading: w.t("technical.about.h"),
             about,
             // The locked line on what the checkpoint is, and (EU) what a tampered bundle draws (kept from the
             // proofs' "Verification details", #693).
-            ...(grouping === "generic"
+            ...(tail === "page"
+              ? pageTailExtras(
+                  stamps,
+                  shared,
+                  model.verifyIndependentlyLine,
+                  (host) =>
+                    renderCheckLists(
+                      host,
+                      model.checkLists,
+                      verifierHint,
+                      reportFailed,
+                      verdict,
+                      [],
+                      false,
+                      explain ? unanchoredListIds(pageChecks) : new Set(),
+                      true,
+                    ),
+                  checkpointLines(model.checkLists, pageChecks),
+                )
+              : {}),
+            ...(tail === "page" || grouping === "generic"
               ? {}
               : {
                   closing: element(
@@ -2679,7 +2843,9 @@ async function renderVerificationPage(
                     ),
                   ),
                 }),
-            ...(verifierHint === undefined || verifierHint.trim() === ""
+            ...(tail === "page" ||
+            verifierHint === undefined ||
+            verifierHint.trim() === ""
               ? {}
               : {
                   recheck: {
@@ -2884,10 +3050,16 @@ async function renderVerificationPage(
   // A count-free receipt that drew its Checks section says no count of the numbered checks here either (#1027).
   const countFree =
     receipt?.countFreeBanner === true && receipt.checksDrawn === true;
-  const line = checkedSummaryLine(passed, {
-    ...summaryModel,
-    ...(countFree ? { omitCounts: true } : {}),
-  });
+  // A page with no count strip says its counts by themselves, never "N of M" (Sherlock2 on #693, u672 item 1).
+  const pageCounts =
+    tail === "page" && technical ? rungCounts(section) : undefined;
+  const line =
+    pageCounts !== undefined
+      ? pageCountsLine(pageCounts)
+      : checkedSummaryLine(passed, {
+          ...summaryModel,
+          ...(countFree ? { omitCounts: true } : {}),
+        });
   const heading = element(inline ? "h4" : "summary");
   // A count-free receipt whose section is a toggle of its own (the provider's, which leaves no slot in Technical
   // details) keeps the count off the closed toggle, which a reader sees beside the Checks section's own count (#1027):
@@ -2916,7 +3088,11 @@ async function renderVerificationPage(
     said.dataset.checkedDetail = verifierDetail;
     section.prepend(said);
   }
-  if ((technical && l3 !== undefined) || (dealSection && inline)) {
+  // A page with no count strip above it keeps the counts on its closed title (Sherlock2 on #693).
+  if (
+    (technical && tail === "report" && l3 !== undefined) ||
+    (dealSection && inline)
+  ) {
     // no count beside the title
   } else if (!countInside)
     heading.append(document.createTextNode(` · ${line}`));
@@ -2935,18 +3111,21 @@ async function renderVerificationPage(
   // who ran it; a number here would be a second count that the section does not show. The section's own line keeps the
   // full count.
   if (receipt?.countFreeBanner === true)
-    return { line: "", counts: checkCounts(summaryModel) };
+    return { line: "", counts: pageCounts ?? checkCounts(summaryModel) };
   return {
-    line: styled
-      ? checkedSummaryLine(passed, { ...summaryModel, omitRecords: true })
-      : line,
-    counts: checkCounts(summaryModel),
+    line:
+      styled && pageCounts === undefined
+        ? checkedSummaryLine(passed, { ...summaryModel, omitRecords: true })
+        : line,
+    counts: pageCounts ?? checkCounts(summaryModel),
     ...(explain && passed
       ? {
           scope: reportScope(
             model.checkLists,
             model.receipts.length > 0 || model.parentWitness !== undefined,
             stamps,
+            // A page with the ladder under it does not count the checks as ten.
+            pageCounts !== undefined ? "scope.checks.ladder" : "scope.checks",
           ),
         }
       : {}),
@@ -2964,6 +3143,7 @@ function reportScope(
   lists: VerificationCheckLists,
   carriesWitness: boolean,
   stamps: readonly CountersignatureStamp[],
+  checksKey: "scope.checks" | "scope.checks.ladder",
 ): HTMLElement {
   const W = REPORT_PAGE_WORDS;
   const ran = (id: string): boolean =>
@@ -2975,9 +3155,9 @@ function reportScope(
   const scope = element("section");
   scope.className = "cv-report-scope";
   scope.dataset.reportScope = "";
-  for (const key of ["scope.checks", "scope.passed"]) {
+  for (const key of [checksKey, "scope.passed"] as const) {
     const line = element("p", W.t(key));
-    line.dataset.scope = key.slice("scope.".length);
+    line.dataset.scope = key === "scope.passed" ? "passed" : "checks";
     scope.append(line);
   }
   const missing: string[] = [];
@@ -7676,20 +7856,49 @@ async function renderVerifiedContext(
       ? options.trust.checkedAt
       : undefined,
     // An Outcomes or EU report (the contract report template) sets its chrome class.
-    chrome !== undefined,
+    chrome !== undefined
+      ? "report"
+      : // A page the banner calls failed keeps what failed in view, outside the folded ladder.
+        receipt === undefined && bannerModel.state !== "failed"
+        ? "page"
+        : undefined,
     moduleRefused,
   );
   if (coreSlot !== null) {
     coreSlot.append(regions.core);
     linkTrustRows(root, coreSlot);
   }
-  // A contract report ends with Technical details (#693): the report's own proofs come first.
-  else if (chrome !== undefined && verified) {
+  // A page that ends with Technical details has it last (#693): the module's own detail comes first.
+  else if (
+    verified &&
+    (chrome !== undefined ||
+      regions.core.querySelector("[data-technical-details]") !== null)
+  ) {
     const L2 = regions.core.parentElement;
     L2?.append(regions.core);
     // The one-line closing of the trust section stays the page's last text (#593).
     const close = root.querySelector(".trust-close");
     if (close !== null) L2?.append(close);
+  }
+  // The History card module draws a Technical details panel of its own; the page has one (#693), so the card's own
+  // checks and identifiers move into it, under the ladder, and the module's panel goes.
+  const cardPanel = regions.L2.querySelector<HTMLElement>(
+    'details[data-history="technical"]',
+  );
+  const recordsHeading = regions.core.querySelectorAll(
+    "[data-technical-details] > .td-h",
+  )[1];
+  if (cardPanel !== null && recordsHeading !== undefined) {
+    const kept = element("div");
+    kept.className = "cv-history cvh-card cvh-module";
+    kept.dataset.history = "technical";
+    kept.append(
+      ...[...cardPanel.childNodes].filter(
+        (node) => (node as Element).tagName !== "SUMMARY",
+      ),
+    );
+    recordsHeading.before(kept);
+    cardPanel.closest('[data-depth="L2"]')?.remove();
   }
   // A report page's scope note sits right under the banner, before the
   // module's content, beside the check result it qualifies (#757).

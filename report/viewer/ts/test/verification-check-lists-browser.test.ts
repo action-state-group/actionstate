@@ -39,6 +39,9 @@ const json = (...path: string[]): Obj =>
   JSON.parse(readFileSync(resolve(process.cwd(), ...path), "utf8")) as Obj;
 
 interface Lists {
+  readonly rungs: Readonly<Record<string, string>>;
+  readonly checkedHere: readonly string[];
+  readonly rung5: string;
   readonly page: string[];
   readonly failed: string[];
   readonly notChecked: string[];
@@ -121,6 +124,19 @@ describe.skipIf(executablePath === undefined)(
             )?.textContent ?? null,
           hint:
             document.querySelector("[data-verifier-hint]")?.textContent ?? null,
+          rung5: document.querySelector('li[data-rung="5"]')?.textContent ?? "",
+          checkedHere: Array.from(
+            document.querySelectorAll<HTMLElement>("[data-ran-here]"),
+            (p) => p.dataset.ranHere!,
+          ),
+          rungs: Object.fromEntries(
+            Array.from(
+              document.querySelectorAll<HTMLElement>(
+                "[data-technical-details] li[data-rung]",
+              ),
+              (li) => [li.dataset.rung!, li.dataset.rungStatus!],
+            ),
+          ),
           verify:
             document
               .querySelector("[data-verify]")
@@ -155,7 +171,8 @@ describe.skipIf(executablePath === undefined)(
       });
       const shown = await open(bundle);
       expect(shown.verify).toBe("verified");
-      expect(shown.page).toContain("checkpoint-signature");
+      // Rung 5 passes only under an authenticated checkpoint.
+      expect(shown.rungs["5"]).toBe("PASS");
       expect(shown.failed).toEqual([]);
       expect(shown.notChecked).toEqual([]);
       expect(shown.checkpointLine).toBeNull();
@@ -180,7 +197,18 @@ describe.skipIf(executablePath === undefined)(
       const honest = await open(bundle, undefined, true);
       // The checkpoint is checked by cll's pure-JS Ed25519; only the producer
       // envelopes need SubtleCrypto, so they are the one thing not checked.
-      expect(honest.page).toContain("checkpoint-signature");
+      // Strict verification does not run here, so the page ladder does not pass rung 5: it under-claims.
+      expect(honest.rungs["5"]).toBe("NOT_CHECKED");
+      // Exactly what ran: no envelope check, which needs SubtleCrypto.
+      expect(honest.rung5).toContain(
+        "No record is missing from the stretch of the log this file covers.",
+      );
+      expect(honest.rung5).not.toMatch(/That (no|each) record/u);
+      expect(honest.checkedHere).toEqual([
+        "range",
+        "membership",
+        "checkpoint-signature",
+      ]);
       expect(honest.failed).toEqual([]);
       expect(honest.notChecked).toEqual(["producer-signatures"]);
       expect(honest.verify).toBe("incomplete");
@@ -232,7 +260,6 @@ describe.skipIf(executablePath === undefined)(
         bundle,
         'renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, { verifierHint: "example-verifier --bundle FILE" });',
       );
-      expect(shown.page).toContain("cited-signers");
       expect(shown.notChecked).toEqual(["producer-signatures"]);
       expect(shown.hint).toBe("example-verifier --bundle FILE");
     });

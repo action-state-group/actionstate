@@ -117,7 +117,9 @@ export function renderLadderRows(
     const by = new Map<RungStatus, string[]>();
     for (const record of per) {
       const status = record.rungs[i]!.status;
-      by.set(status, [...(by.get(status) ?? []), record.capsuleId]);
+      const ids = by.get(status);
+      if (ids === undefined) by.set(status, [record.capsuleId]);
+      else ids.push(record.capsuleId);
     }
     const li = el("li");
     li.dataset.rung = String(number);
@@ -185,8 +187,11 @@ export function renderLadderRows(
       for (const record of per)
         if (record.rungs[i]!.status === state) {
           const note = record.rungs[i]!.note;
-          if (note !== undefined)
-            notes.set(note, [...(notes.get(note) ?? []), record.capsuleId]);
+          if (note !== undefined) {
+            const about = notes.get(note);
+            if (about === undefined) notes.set(note, [record.capsuleId]);
+            else about.push(record.capsuleId);
+          }
         }
       for (const [note, about] of notes) {
         const said = el("p", "td-note", note === WITNESS_LINE ? "" : note);

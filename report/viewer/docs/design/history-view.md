@@ -777,6 +777,8 @@ answers from the JSON (PRD v1.3 section 3, H1). `historyViewModelJson` is that
 JSON for a page writer to save beside the page (H3); the page draws only from
 the model, so the parsed JSON draws the same page.
 
+On the bundle module page the card's own checks sit inside the page's one Technical details section (#693).
+
 **What it draws.** The card anatomy of section 11, placed in the host's regions:
 L0 the counts (and, on the holder's own copy, the rows), L1 "Who signed this
 card" (from the page's own signature check) and "What this does not prove", L2
