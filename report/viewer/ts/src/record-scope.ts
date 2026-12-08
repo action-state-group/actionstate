@@ -42,25 +42,32 @@ function reconcile(doc: Document): void {
     .sort((a, b) => depth(a.scope) - depth(b.scope));
   const copies = new Map<string, number>();
   for (const { anchor } of anchors) {
-    const address = (anchor.dataset.recordAddress ??= anchor.id);
+    const address = addressOf(anchor);
     const n = (copies.get(address) ?? 0) + 1;
     copies.set(address, n);
     const id = n === 1 ? address : `${address}~${n}`;
-    if (anchor.id !== id) anchor.id = id;
+    if (anchor.id === id) continue;
+    anchor.dataset.recordAddress = address;
+    anchor.id = id;
   }
   for (const link of doc.querySelectorAll<HTMLElement>(
     'a[href^="#record-"], a[data-record-link]',
   )) {
     const scope = scopeOf(link);
     if (scope === null) continue;
-    const address = (link.dataset.recordLink ??= link
-      .getAttribute("href")!
-      .slice(1));
+    const href = link.getAttribute("href");
+    const address = link.dataset.recordLink ?? href!.slice(1);
     const own = anchorIn(scope, address);
     // A record this render does not list, but another does: no link, rather
     // than one into the other render.
-    if (own === undefined && copies.has(address)) link.removeAttribute("href");
-    else link.setAttribute("href", `#${own?.id ?? address}`);
+    const to =
+      own === undefined && copies.has(address)
+        ? null
+        : `#${own?.id ?? address}`;
+    if (to === href) continue;
+    link.dataset.recordLink = address;
+    if (to === null) link.removeAttribute("href");
+    else link.setAttribute("href", to);
   }
 }
 
