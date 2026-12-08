@@ -11,7 +11,8 @@ format, type and vet checks, the downstream wording check, and the python, root
 js, go and `ts/` tests the diff against origin/main touches
 (`scripts/ts-touched.sh`). It needs Google Chrome or Chromium, network access to
 github.com and npm's registry for Node 24. `scripts/ci-local.sh --full` runs
-every suite locally. The full suite is `.github/workflows/ci.yml` on the pull
+every suite locally, the
+pixel goldens included (they need Docker, `ci/visual/run.sh`). The full suite is `.github/workflows/ci.yml` on the pull
 request (`python`, `js`, `ts` on Node 22 and 24, `visual`, `go`,
 `pageruntime`), and it is the merge gate. The nightly
 `.github/workflows/ts-full.yml` runs the `ts/` check again against the hosted

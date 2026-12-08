@@ -4,8 +4,11 @@
 # Tests scripts/ts-touched.sh on a throwaway repository.
 set -euo pipefail
 script="$(git rev-parse --show-toplevel)/scripts/ts-touched.sh"
-work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
+# A space in the path, as a worktree may have.
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+work="$tmp/a work tree"
+mkdir "$work"
 git -C "$work" init -q
 mkdir -p "$work/ts/src" "$work/ts/test/testdata" "$work/ts/scripts" "$work/go/receipt"
 echo 'export const a = 1;' > "$work/ts/src/a.ts"
@@ -65,6 +68,11 @@ suite go "a ts source reaches the page runtime and its importers" ts/src/a.ts $'
 suite go "a named file selects its package" go/receipt/receipt.css "./other"
 suite go "a package file selects its package" go/other/other.go "./other"
 suite go "two packages at once" "go/other/other.go go/page/page.go" $'./other\n./page'
+suite js "the root lock file" package-lock.json ALL
+suite js "the agent-action-capsule version" ts/package.json ALL
+suite go "the runtime's build script" ts/scripts/build-iife.mjs $'./page\n./pageruntime'
+echo 'open("history-card.md")' > "$work/tests/test_doc.py"
+suite py "a document a test reads" docs/design/history-card.md "tests/test_doc.py"
 suite go "a module file change runs everything" go/go.mod ALL
 suite go "an unread file selects nothing" scripts/other.sh ""
 echo "ts-touched-test: passed"

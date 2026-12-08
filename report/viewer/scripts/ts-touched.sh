@@ -10,7 +10,7 @@
 # A suite takes each of its changed files, and every file of the suite that
 # names a changed file outside a comment, wherever the changed file lives, since
 # many tests read fixtures, pages and styles from disk, which no module graph
-# sees. Prose (*.md) outside ts/, vectors/ and testdata selects nothing. A file
+# sees. A README.md outside ts/, vectors/ and testdata selects nothing. A file
 # reached only by a computed name can be missed here; ci.yml runs every suite on
 # every pull request.
 set -euo pipefail
@@ -49,7 +49,9 @@ while IFS= read -r path; do
   # Changes that reach a suite by more than a file name run all of it.
   case "$suite:$path" in
     ts:ts/package.json | ts:ts/package-lock.json | ts:ts/vitest.config.ts | ts:ts/tsconfig*.json) all ;;
-    js:package.json | js:vitest.config.* | js:src/*) all ;;
+    js:package.json | js:package-lock.json | js:vitest.config.* | js:src/*) all ;;
+    # Names the agent-action-capsule version the shape comparisons read.
+    js:ts/package.json) all ;;
     # Receipt modules and manifests are read by names built from the kind.
     js:go/receipt/receipt_*.js | js:go/receipt/manifest-*.json) all ;;
     py:go/receipt/receipt_*.js | py:go/receipt/manifest-*.json) all ;;
@@ -60,11 +62,10 @@ while IFS= read -r path; do
     py:tests/*) all ;;
     go:go/go.mod | go:go/go.sum) all ;;
   esac
-  # Prose elsewhere is read by no test, and a name like README.md would select
-  # every test that reads its own.
+  # A name like README.md would select every test that reads its own.
   case "$path" in
     ts/* | vectors/* | */testdata/*) ;;
-    *.md) continue ;;
+    README.md | */README.md) continue ;;
   esac
 
   case "$suite:$path" in
@@ -78,7 +79,7 @@ while IFS= read -r path; do
       [ "$d" = go ] || add "$d/-"
       ;;
     # The go tests read the page runtime built from ts/ (scripts/pageruntime.sh).
-    go:ts/src/* | go:ts/package.json | go:ts/package-lock.json) add "go/pageruntime/-" ;;
+    go:ts/src/* | go:ts/scripts/* | go:ts/package.json | go:ts/package-lock.json) add "go/pageruntime/-" ;;
   esac
 
   names="$(naming "$base")"
@@ -108,13 +109,13 @@ case "$suite" in
     # tests import one of them, directly or not.
     dirs="$(printf '%s\n' "$selected" | sed 's#/[^/]*$##; s#^go$#.#; s#^go/##' | sort -u | tr '\n' ' ')"
     cd go
-    graph="$(go list -f '{{.Dir}} {{.ImportPath}} {{join .Imports " "}} {{join .TestImports " "}} {{join .XTestImports " "}}' ./...)"
-    printf '%s\n' "$graph" | awk -v root="$(pwd -P)" -v dirs="$dirs" '
+    graph="$(go list -f '{{.Dir}}{{"\t"}}{{.ImportPath}}{{"\t"}}{{join .Imports " "}} {{join .TestImports " "}} {{join .XTestImports " "}}' ./...)"
+    printf '%s\n' "$graph" | awk -F '\t' -v root="$(pwd -P)" -v dirs="$dirs" '
       BEGIN { n = split(dirs, d, " "); for (i = 1; i <= n; i++) want[d[i]] = 1 }
       {
         rel = $1; if (rel == root) rel = "."; else rel = substr(rel, length(root) + 2)
-        dir[$2] = rel; imports[$2] = ""
-        for (i = 3; i <= NF; i++) imports[$2] = imports[$2] " " $i
+        dir[$2] = rel
+        imports[$2] = $3
         if (rel in want) hit[$2] = 1
       }
       END {

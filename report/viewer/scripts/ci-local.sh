@@ -7,7 +7,8 @@
 #
 #   scripts/ci-local.sh
 #   scripts/ci-local.sh --full   # every suite and check, as before a pull request
-#                                # could be relied on; ts/ on Node 24 only
+#                                # could be relied on; ts/ on Node 24 only; the
+#                                # pixel goldens need Docker (ci/visual/run.sh)
 #   scripts/ci-local.sh --ack https://github.com/OWNER/REPO/pull/N
 #                                # also names a downstream pull request for
 #                                # the downstream wording check (repeatable;
@@ -139,7 +140,7 @@ else
   phase "python tests: ${files[*]}"
   .venv/bin/pytest -q "${files[@]}"
 fi
-if touched '^\.github/.*(release|leak)'; then
+if [ "$(cat "$tmp/py-tests")" != ALL ] && touched '^\.github/.*(release|leak)'; then
   phase "release helper and leak lint tests"
   .venv/bin/pytest -q .github/test_release.py
   .venv/bin/pytest -q .github/test_leak_lint.py
@@ -236,6 +237,12 @@ fi
 if $full; then
   phase "ts/ build and check:package"
   (cd ts && npx -y -p node@24 -- npm run build && npx -y -p node@24 -- npm run check:package)
+fi
+
+# ci.yml: visual. Needs Docker; run --full under the machine gate with containers.
+if $full; then
+  phase "ci/visual/run.sh"
+  ci/visual/run.sh
 fi
 
 phase "done"
