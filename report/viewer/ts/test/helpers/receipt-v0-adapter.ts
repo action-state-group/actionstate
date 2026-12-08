@@ -28,6 +28,8 @@ type Api = {
     deadline(e: unknown): { text: string };
     item(e: unknown, key: string): { text: string } | null;
     journeyLine(e: unknown, carrier: string | null): string | null;
+    legBand(settlements: unknown[]): unknown;
+    sizeLabel(band: unknown): string;
   };
   FORMATS: Record<string, (v: unknown) => string>;
   reading: {
@@ -290,6 +292,11 @@ function derive(
       )
         ? text
         : null;
+    }
+    // The settlement line's size (settlementOf): the legs' own amounts, banded.
+    case "legs": {
+      const band = api.entryReaders.legBand(got);
+      return band === null ? null : api.entryReaders.sizeLabel(band);
     }
     case "journey_line":
       return isObj(got[0])
