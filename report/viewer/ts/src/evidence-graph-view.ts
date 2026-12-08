@@ -5451,6 +5451,7 @@ export async function renderEvidenceGraph(
         ? {}
         : { verifyCommand: options.verifyCommand },
     );
+    addRecordScope(root);
     return;
   }
   if (isVerifiedBundleContext(input))

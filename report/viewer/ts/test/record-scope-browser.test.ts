@@ -317,16 +317,10 @@ describe.skipIf(executablePath === undefined)(
       await page.close();
     });
 
-    it("keeps the addresses apart when a receipt is put first, or drawn while another redraws", async () => {
-      const page = await draw(1);
-      const first = await page.evaluate(
-        () => document.querySelector("#host-0 .cv-record-anchor")!.id,
-      );
-      await closeRows(page);
-      await page.evaluate((to) => (location.hash = to), first);
-      await closeRows(page);
-      await page.evaluate(
-        async ({ text, report }) => {
+    /** Draws a receipt of `text` into the host `id`, put first if new. */
+    const redraw = (page: Page, id: string, text = bundle) =>
+      page.evaluate(
+        async ({ id, text, report }) => {
           const w = globalThis as unknown as {
             Receipt: {
               renderReceipt(
@@ -336,25 +330,55 @@ describe.skipIf(executablePath === undefined)(
               ): Promise<unknown>;
             };
           };
-          const options = { verifierReport: JSON.parse(report) };
-          const host = document.createElement("section");
-          host.id = "host-1";
-          document.body.prepend(host);
-          const one = w.Receipt.renderReceipt(text, host, options);
-          const again = w.Receipt.renderReceipt(
-            text,
-            document.getElementById("host-0")!,
-            options,
-          );
-          await Promise.all([one, again]);
+          let host = document.getElementById(id);
+          if (host === null) {
+            host = document.createElement("section");
+            host.id = id;
+            document.body.prepend(host);
+          }
+          await w.Receipt.renderReceipt(text, host, {
+            verifierReport: JSON.parse(report),
+          });
         },
-        { text: bundle, report },
+        { id, text, report },
       );
+
+    it("opens only the first receipt's row when another is put before it", async () => {
+      const page = await draw(1);
+      const first = await page.evaluate(
+        () => document.querySelector("#host-0 .cv-record-anchor")!.id,
+      );
+      await page.evaluate((to) => (location.hash = to), first);
+      await closeRows(page);
+      await redraw(page, "host-1");
       expect(await landed(page)).toMatchObject({
         opened: ["host-0"],
         duplicates: 0,
       });
       await page.close();
+    });
+
+    it("holds a receipt's address while it redraws, and lets it go when it draws none", async () => {
+      const page = await draw(1);
+      // The moment inside a redraw: the host emptied, its records not yet back.
+      await page.evaluate(() =>
+        document.getElementById("host-0")!.replaceChildren(),
+      );
+      await redraw(page, "host-1");
+      await redraw(page, "host-0");
+      expect(await landed(page)).toMatchObject({ duplicates: 0 });
+      await page.close();
+      // It fails, another takes the plain address, it comes back.
+      const failed = await draw(1);
+      await redraw(failed, "host-0", "{}");
+      await redraw(failed, "host-1");
+      await redraw(failed, "host-0");
+      expect(await landed(failed)).toMatchObject({ duplicates: 0 });
+      const taken = await failed.evaluate(
+        () => document.querySelector("#host-1 .cv-record-anchor")!.id,
+      );
+      expect(`#${taken}`).toMatch(published);
+      await failed.close();
     });
 
     it("keeps a redrawn second report's Cited by lines", async () => {

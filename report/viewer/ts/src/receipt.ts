@@ -11,7 +11,7 @@
  * verify. The words are the receipt modules' own (the example English
  * pack), so a consumer carries no receipt words of its own.
  */
-import { addRecordScope, dropRecords } from "./record-scope.js";
+import { addRecordScope } from "./record-scope.js";
 import { revealRecordsByHash } from "./report-levels.js";
 import {
   buildVerifiedBundleContext,
@@ -336,7 +336,7 @@ export async function renderReceipt(
   const done = result(found);
   if (done.kind !== "checked" || "result" in found) {
     host.replaceChildren();
-    dropRecords(host);
+    addRecordScope(host);
     return done;
   }
   const doc = host.ownerDocument;

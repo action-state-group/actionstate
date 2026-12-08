@@ -48,10 +48,19 @@ function suffix(root: Element): void {
   }
 }
 
-/** Registers `root` as one render's own records, once it is drawn. */
+/**
+ * Registers `root` as one render's own records, each time a draw of it ends.
+ * One that ends with no records lets its address go.
+ */
 export function addRecordScope(root: Element): void {
   const doc = root.ownerDocument;
   let end = suffixes.get(root);
+  if (root.querySelector(ANCHORS) === null) {
+    holders.delete(root);
+    // A suffix stays this render's own; the plain address is decided again.
+    if (end === "") suffixes.delete(root);
+    return;
+  }
   if (end === undefined) {
     end = "";
     // By holder, not by its anchors: a render being redrawn has none for
@@ -74,12 +83,7 @@ export function addRecordScope(root: Element): void {
       });
   }
   if (end !== "") suffix(root);
-  if (root.querySelector(ANCHORS) !== null) holders.add(root);
-}
-
-/** `root` was emptied for good: it holds no records now. */
-export function dropRecords(root: Element): void {
-  holders.delete(root);
+  holders.add(root);
 }
 
 /** The element a record link at `from` lands on: its own render's. */
