@@ -840,7 +840,7 @@ it("renders records that sit outside the checkpoint as uncheckpointed, one statu
   ).toBe("self-witnessed: no transparency-service receipt");
 });
 
-it("#693: a page the banner calls failed keeps the check lists open, not the folded Technical details", async () => {
+it("#693: a page the banner calls failed keeps the old layout with its check lists, not Technical details", async () => {
   // A producer signature that does not verify: the records still show, and the banner reads failed.
   const vectors = (await fixture("aac-vectors/bundle/strict/vectors.json")) as {
     cases: { id: string; bundle: Record<string, unknown> }[];
@@ -858,6 +858,7 @@ it("#693: a page the banner calls failed keeps the check lists open, not the fol
     "failed",
   );
   expect(root.querySelector("[data-technical-details]")).toBeNull();
+  expect(root.querySelector('ul[data-checks="failed"] > li')).not.toBeNull();
 });
 
 it("summarizes checkpoint coverage by status, with the full per-record list behind a collapsed details", async () => {

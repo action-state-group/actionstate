@@ -197,7 +197,12 @@ describe.skipIf(executablePath === undefined)(
       // envelopes need SubtleCrypto, so they are the one thing not checked.
       // Strict verification does not run here, so the page ladder does not pass rung 5: it under-claims.
       expect(honest.rungs["5"]).toBe("NOT_CHECKED");
-      expect(honest.checkedHere).toContain("checkpoint-signature");
+      // Exactly what ran: no envelope check, which needs SubtleCrypto.
+      expect(honest.checkedHere).toEqual([
+        "range",
+        "membership",
+        "checkpoint-signature",
+      ]);
       expect(honest.failed).toEqual([]);
       expect(honest.notChecked).toEqual(["producer-signatures"]);
       expect(honest.verify).toBe("incomplete");
