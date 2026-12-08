@@ -924,6 +924,23 @@ describe.skipIf(executablePath === undefined)(
                   ].map((dd) => getComputedStyle(dd).marginInlineStart),
                 };
               });
+            // a rung's pills sit beside its title at every width, as v15 has them
+            const beside = await page
+              .locator("[data-technical-details] .td-rung > summary")
+              .evaluateAll((rows) =>
+                rows.map((row) => {
+                  const title = row.querySelector(".td-t")!;
+                  const pills = row.querySelector(".td-pills")!;
+                  const t = title.getBoundingClientRect();
+                  const p = pills.getBoundingClientRect();
+                  return p.left >= t.right && p.top < t.bottom;
+                }),
+              );
+            expect(beside.length).toBeGreaterThan(0);
+            expect(new Set(beside)).toEqual(new Set([true]));
+            expect(
+              await page.evaluate(() => document.documentElement.scrollWidth),
+            ).toBe(width);
             expect(seen.headings).toEqual(
               Array(4).fill(
                 "11px 400 rgb(142, 142, 147) uppercase 0.55px 10px 2px 0px 0px",
