@@ -557,6 +557,7 @@ def test_a_held_order_answered_after_its_time_says_so_and_nothing_is_paid(monkey
     out = ds.ard_confirm()
     assert (ds.HELD_LATE in out) == late, out
     assert ("You didn't answer in time" in out) == (not late), out
+    assert (f"each on its own line:\n{ds.HELD_REASONS}\nThe payment is not" in out, out
     assert "The payment is not refundable" in out and "Say if you want to order from Alder Print Co. again" in out
     assert done == []
     assert "no step is waiting" in ds.ard_confirm()  # told once

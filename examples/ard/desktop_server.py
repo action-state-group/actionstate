@@ -1175,6 +1175,9 @@ HELD_NOT_YES = {NO: "You chose Don't buy", NO_ANSWER: "You didn't answer in time
 #: What a held order's outcome says instead when an answer was typed, but after the question's time (Sherlock2 on
 #: evidencebook-skills#1058).
 HELD_LATE = f"Your answer came after the {DIALOG_GIVE_UP_S // 60} minutes, so it was not used. Nothing was paid."
+#: The line Maya reads before the reasons of a held order that was not approved, on every path (Sherlock2 on
+#: evidencebook-skills#1068 and #1100): HELD_LATE and the hold's not-approved sentence name no reason themselves.
+HELD_REASONS = "The Everyday Rules held this order for these reasons:"
 
 
 def usable_other(s, key: str) -> bool:
@@ -1195,11 +1198,12 @@ def declined_next(name: str, reasons: list[str] | None = None, other: bool = Tru
     sentence already says nothing was paid, so the statement starts at "Say if you want"; that sentence names no
     reason, so each reason is in the result once (#1081). The agent first says each
     reason on its own line, in the hold's own words with a capital (the dialog's reasons layout lists the same lines),
-    and the skill asks the same (evidencebook-skills#591: one statement alone left the reasons out)."""
+    and the skill asks the same (evidencebook-skills#591: one statement alone left the reasons out). HELD_REASONS is the line before
+    the reasons, listed with them so the agent says it too."""
     start = "" if reasons else "Nothing was paid. "
     choice = ", or choose the other seller" if other else ""
     statement = f'"{start}Say if you want to order from {name} again{choice}."'
-    said = (("The reasons the Everyday Rules gave, each on its own line:\n" + "\n".join(screens.reason_lines(reasons))
+    said = (("The reasons the Everyday Rules gave, each on its own line:\n" + "\n".join([HELD_REASONS] + screens.reason_lines(reasons))
              + "\nThe closing sentence on its own line: ") if reasons else "The statement: ")
     return said + statement
 
@@ -1222,7 +1226,7 @@ _PAY = ("Step 6: pay the picked seller on the {rail}. A dialog appears in this w
         "If it ends instead with the held order's answer (the hold's sentence, then that she chose Don't buy or did not answer in "
         "time) or that her answer came after the 10 minutes, or in an error saying the order was not placed or was held, "
         "nothing was paid: do not retry on your "
-        "own. When it says her answer came too late, say that sentence to her word for word first. Tell Maya, with no question, first every reason it lists, each on its own line, then its closing "
+        "own. When it says her answer came too late, say that sentence to her word for word first. Tell Maya, with no question, first every line it lists before the closing sentence (the line that introduces the reasons, then each reason), each on its own line, then its closing "
         "sentence or statement word for word; if she asks for the same seller again, call ard_pay again: its dialog asks "
         "her; if she chooses the other seller, call ard_pick for it first. Never "
         "offer to change her spending limit: change it only when she asks for that in her own words. When the error says "
