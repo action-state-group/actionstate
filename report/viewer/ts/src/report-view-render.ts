@@ -762,6 +762,11 @@ export function renderCalendar(
     const month = isoOf(ms).slice(0, 7);
     if (months[months.length - 1] !== month) months.push(month);
   }
+  const awaiting = cases?.awaiting === true;
+  const raters =
+    awaiting && ratersOf([...inWindow], cases.raters ?? new Map()).length === 0
+      ? undefined
+      : cases?.raters;
   const scroll = el("div", "cv-view-table");
   for (const month of months) {
     const table = el("table", "cv-cal");
@@ -773,12 +778,6 @@ export function renderCalendar(
       th.setAttribute("scope", "col");
       head.append(th);
     }
-    const awaiting = cases?.awaiting === true;
-    const raters =
-      awaiting &&
-      ratersOf([...inWindow], cases.raters ?? new Map()).length === 0
-        ? undefined
-        : cases?.raters;
     if (raters !== undefined) {
       // The long word, and the short one a phone shows (the stylesheet picks).
       const th = el("th", "cv-wk");
