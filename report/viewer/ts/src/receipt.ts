@@ -12,6 +12,7 @@
  * pack), so a consumer carries no receipt words of its own.
  */
 import { addRecordScope } from "./record-scope.js";
+import { revealRecordsByHash } from "./report-levels.js";
 import {
   buildVerifiedBundleContext,
   bundleVerified,
@@ -365,6 +366,8 @@ export async function renderReceipt(
   core.nameWitnesses(host);
   // Another receipt in this document may hold the same records (#1152).
   addRecordScope(host);
+  // The page may be open at an address this receipt has only now.
+  revealRecordsByHash(host.ownerDocument);
   return done;
 }
 

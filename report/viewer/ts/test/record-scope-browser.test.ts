@@ -49,6 +49,18 @@ const cited = readFileSync(
   "utf8",
 );
 
+// A report whose numbers cite its records ("Cited by").
+const numbered = readFileSync(
+  resolve(
+    process.cwd(),
+    "test",
+    "testdata",
+    "show-evidence",
+    "monthly-outcome.bundle.json",
+  ),
+  "utf8",
+);
+
 const executablePath = [
   process.env.CHROME_PATH,
   process.env.AAC_CHROMIUM_PATH,
@@ -99,9 +111,10 @@ describe.skipIf(executablePath === undefined)(
       count: number,
       how: "receipt" | "report" = "receipt",
       layout: "attached" | "later" | "nested" = "attached",
+      hash = "",
     ): Promise<Page> {
       const page = await browser.newPage();
-      await page.goto(url);
+      await page.goto(hash === "" ? url : `${url}#${hash}`);
       await page.evaluate(
         async ({ text, report, count, how, layout }) => {
           const w = globalThis as unknown as {
@@ -215,8 +228,28 @@ describe.skipIf(executablePath === undefined)(
     it("leaves the outer page the published address when a render is opened inside it", async () => {
       const page = await draw(2, "report", "nested");
       expect(await follow(page, 0)).toMatch(published);
+      expect(await landed(page)).toMatchObject({ opened: ["host-0"] });
       await closeRows(page);
       expect(await follow(page, 1)).toMatch(copy);
+      expect(await landed(page)).toEqual({
+        // The nested render's row, inside the outer host.
+        opened: ["host-1"],
+        duplicates: 0,
+      });
+      // A record the outer page no longer lists is not looked for inside.
+      await closeRows(page);
+      const href = await page.evaluate(() => {
+        const link = document.getElementById("follow-0")!;
+        const to = link.getAttribute("href")!.slice(1);
+        [...document.querySelectorAll(`[data-record-address="${to}"], #${to}`)]
+          .map((a) => a.closest("details.cv-record")!)
+          .find((row) => row.closest("section[id^='host-']")!.id === "host-0")!
+          .remove();
+        return new Promise<string | null>((done) =>
+          setTimeout(() => done(link.getAttribute("href")), 20),
+        );
+      });
+      expect(href).toBeNull();
       await page.close();
     });
 
@@ -232,6 +265,51 @@ describe.skipIf(executablePath === undefined)(
         opened: ["host-1"],
         duplicates: 0,
       });
+      await page.close();
+    });
+
+    it("never moves a copied address to another receipt, and opens one set before drawing", async () => {
+      const page = await draw(3);
+      const second = await page.evaluate(
+        () => document.querySelector("#host-1 .cv-record-anchor")!.id,
+      );
+      await page.evaluate(() => document.getElementById("host-0")!.remove());
+      await closeRows(page);
+      await page.evaluate((to) => (location.hash = to), second);
+      expect(await landed(page)).toEqual({
+        opened: ["host-1"],
+        duplicates: 0,
+      });
+      await page.close();
+      const early = await draw(2, "receipt", "attached", second);
+      expect(await landed(early)).toMatchObject({ opened: ["host-1"] });
+      await early.close();
+    });
+
+    it("keeps a redrawn second report's Cited by lines", async () => {
+      const page = await draw(0);
+      const counts = await page.evaluate(async (text) => {
+        const w = globalThis as unknown as {
+          Receipt: {
+            renderEvidenceGraph(b: unknown, h: HTMLElement): Promise<void>;
+          };
+        };
+        const count = (id: string): number =>
+          document.querySelectorAll(`#${id} .cv-cited-by`).length;
+        // The first, the second, then the second again.
+        for (const id of ["host-0", "host-1", "host-1"]) {
+          let host = document.getElementById(id);
+          if (host === null) {
+            host = document.createElement("section");
+            host.id = id;
+            document.body.append(host);
+          }
+          await w.Receipt.renderEvidenceGraph(JSON.parse(text), host);
+        }
+        return [count("host-0"), count("host-1")];
+      }, numbered);
+      expect(counts[0]).toBeGreaterThan(0);
+      expect(counts[1]).toBe(counts[0]);
       await page.close();
     });
 

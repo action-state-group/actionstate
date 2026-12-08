@@ -166,7 +166,7 @@ import {
   type FailedRowLink,
 } from "./core-strip.js";
 import { RECORD_CONTENT_CSS, renderContent } from "./record-content.js";
-import { addRecordScope } from "./record-scope.js";
+import { addRecordScope, addressOf } from "./record-scope.js";
 import {
   renderLadderRows,
   renderTechnicalDetails,
@@ -7511,7 +7511,7 @@ async function renderVerifiedContext(
 function linkCitedBy(root: ParentNode): void {
   const anchors = new Map<string, HTMLElement>();
   for (const anchor of root.querySelectorAll<HTMLElement>(".cv-record-anchor"))
-    anchors.set(anchor.id, anchor);
+    anchors.set(addressOf(anchor), anchor);
   const citing = new Map<HTMLElement, HTMLElement[]>();
   for (const action of root.querySelectorAll<HTMLElement>(
     "details.cv-ev[data-cites]",
