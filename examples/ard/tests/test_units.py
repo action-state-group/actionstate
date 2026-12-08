@@ -20,7 +20,7 @@ import pages
 import screens
 import wording
 
-RECEIVED = "Disputes received from other parties, across all counted deals: "  # the page's line (vendored capsule-viewer 0.31.0)
+RECEIVED = "Disputes received from other parties, across all counted deals: "  # the page's line (vendored capsule-viewer 0.32.0)
 
 
 def card(of=12, held=12, dnh=0, undecided=0, against=0, open_=0, for_=0, split=0, no_finding=0, withdrawn=0):
@@ -1432,7 +1432,7 @@ def test_the_viewer_drift_check_fails_only_when_the_vendored_copy_is_behind():
     assert viewer_drift.behind("0.27.10", tags) is None
     assert viewer_drift.behind("0.25.0", ["refs/tags/ts/v0.25.0"]) is None
     assert viewer_drift.behind("0.25.0", []) is None
-    assert viewer_drift.vendored_version() == pages.VIEWER.removeprefix("capsule-viewer-") == "0.31.0"
+    assert viewer_drift.vendored_version() == pages.VIEWER.removeprefix("capsule-viewer-") == "0.32.0"
 
 
 @pytest.mark.parametrize("result,want,said", [

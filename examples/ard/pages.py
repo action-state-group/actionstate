@@ -3,9 +3,9 @@
 §3.6 item 11).
 
 The page is capsule-viewer's History view (``history-view/v0``, capsule-viewer
-``docs/design/history-view.md``), drawn by the released script itself: ``vendor/capsule-viewer-0.31.0/
+``docs/design/history-view.md``), drawn by the released script itself: ``vendor/capsule-viewer-0.32.0/
 history-view.iife.js`` is ``dist/history-view.iife.js`` of the npm package
-``@action-state-group/capsule-viewer@0.31.0``, copied unchanged with the package's own ``.sha256`` and
+``@action-state-group/capsule-viewer@0.32.0``, copied unchanged with the package's own ``.sha256`` and
 licences, and :data:`VIEWER_SHA256` pins it. The view draws and never verifies: the party builds the
 view model from its own ``standard_history/3`` card (``capsulectl deal standard-history card``, its own copy, which
 lists the deal entries the card counts), and the page inlines the script and the model, so it opens offline and
@@ -24,7 +24,8 @@ capsule-viewer lane on #681: both a release and a main set-up send the base row 
 A deal's ``second_signature`` is capsulectl's own countersign stamp for it (the one the receipt says; #641), and a page
 made for capsule-viewer main (``setup.sh --main``) also carries the owner page's extra raw members (#627, capsule-viewer
 #692): the seller's site, the dispute counts, each row's own price and counterparty, the other side's statement, and a
-named, timed check. The demo sends them only for a main viewer, so a release set-up keeps drawing as before."""
+named, timed check. The demo sends them only for a main viewer, so a release set-up
+still sends only the base owner-page members."""
 from __future__ import annotations
 
 import calendar
@@ -44,11 +45,11 @@ import party as pt
 from cast import HELD_FROM, SAMPLE_DEALS, label as seller_label
 
 HERE = Path(__file__).resolve().parent
-VIEWER = "capsule-viewer-0.31.0"
+VIEWER = "capsule-viewer-0.32.0"
 VIEWER_DIR = HERE / "vendor" / VIEWER
 VIEWER_SCRIPT = VIEWER_DIR / "history-view.iife.js"
 #: The package's own digest of the script (``dist/history-view.iife.js.sha256``).
-VIEWER_SHA256 = "eec5b77f063c4588440a97b935f6dbc92ff8a92febbea1f9fdc84cfe0ee8dcf3"
+VIEWER_SHA256 = "499a2c275124281d907f01027fbc263f61bad53da1f373415e59957f14350808"
 DEFAULT_HOME = "~/.config/ard-commerce-demo"
 
 
@@ -427,11 +428,13 @@ def _script_json(value: dict) -> str:
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
 
 
-#: The heading of a card Maya was sent before any deal, headed with the name its ARD listing gives (Sherlock2's words,
-#: capsule-viewer#923). The viewer's own ``card.title.listed`` says "its listing" and takes other words only from an overlay,
-#: and only on a ``product`` page.
+#: The heading and signer line of a card Maya was sent before any deal, headed with the name its ARD listing gives
+#: (Sherlock2's words, capsule-viewer#923 and #1090). The viewer's own ``card.title.listed`` and
+#: ``card.module.signer.listed`` say "listing" and take other words only from an overlay, and only on a ``product`` page.
 LISTED_TITLE = "History · {name} (name from its ARD listing, not checked)"
-_LISTED_OVERLAY = {"id": "ard-demo.listed-name", "entries": {"card.title.listed": LISTED_TITLE}}
+LISTED_SIGNER = "Signed by key {key}, the key {name}'s ARD listing named when this card was received"
+_LISTED_OVERLAY = {"id": "ard-demo.listed-name",
+                   "entries": {"card.title.listed": LISTED_TITLE, "card.module.signer.listed": LISTED_SIGNER}}
 
 
 def history_page(view_input: dict, title: str) -> str:
@@ -670,8 +673,9 @@ def received_card_input(bundle: Path, verify_out: dict, *, seller: str, deals: l
     viewer checks. The page runs and counts its own checks on the card; the demo adds none. The heading's name is
     :func:`received_holder_name` for the signer of THIS bundle (the file hashed and drawn, not a key read earlier), left out
     when None. With no such name, ``holder.listed_name`` is :func:`listed_holder_name` of the same signer and ``listing``,
-    on a ``product`` page, so :func:`history_page` can word that heading. Refused when the bundle's canonical text is not the one verify answered for: never a page for a bundle nobody
-    verified.
+    and ``holder.listed_key`` is that listing's key (never read from the card), lower-cased as the viewer takes it, on a
+    ``product`` page, so :func:`history_page` can word that heading and the signer line. Refused when the bundle's canonical
+    text is not the one verify answered for: never a page for a bundle nobody verified.
 
     ``sample_deals`` is ``(count, signer, held_from)``: how many of the card's deals are the operator's sample history
     (cast.SAMPLE_DEALS), the key of the seller this demo seeded, and the seed's ``sample-held-from`` time (the first minute
@@ -710,7 +714,7 @@ def received_card_input(bundle: Path, verify_out: dict, *, seller: str, deals: l
     signer = keys.pop() if ok else None
     name = received_holder_name(signer, seller, deals) if ok else None
     listed = listed_holder_name(signer, listing) if ok and not name else None
-    holder = {"name": name} if name else {"listed_name": listed} if listed else {}
+    holder = {"name": name} if name else {"listed_name": listed, "listed_key": listing[1].lower()} if listed else {}
     out = {"view": "history-view/v0", "kind": "deal", "surface": "product" if listed else "neutral", "reader": "recipient",
            "holder": holder,
            "audience": {"kind": "shared"}, "built_at": built_at,

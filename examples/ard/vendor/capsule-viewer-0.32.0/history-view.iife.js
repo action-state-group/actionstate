@@ -33,6 +33,7 @@ var HistoryView = (() => {
     historyViewHtml: () => historyViewHtml,
     historyViewStyles: () => historyViewStyles,
     renderHistoryView: () => renderHistoryView,
+    rowAmountText: () => rowAmountText,
     sealSvg: () => sealSvg,
     serializeHistoryElement: () => serializeHistoryElement,
     sha256Hex: () => sha256Hex,
@@ -168,6 +169,7 @@ var HistoryView = (() => {
       "card.module.title": "History card",
       "card.module.signer": "Signed by key {key}",
       "card.module.signer.named": "Names key {key} as its signer",
+      "card.module.signer.listed": "Signed by key {key}, the key {name}'s listing named when this card was received",
       "card.tag.anyone": "Copy made for anyone who asks",
       "card.asof.owner": "Your copy as of",
       "card.asof.shared": "This copy as of",
@@ -205,6 +207,11 @@ var HistoryView = (() => {
       "card.counts.none": "No deals yet.",
       "card.counts.one": "1 deal",
       "card.counts.other": "{n} deals",
+      "card.counts.v5.one": "1 deal in the window",
+      "card.counts.v5.other": "{n} deals in the window",
+      "card.counts.none.v5": "No deals in the window.",
+      "card.shop_preauth.v5.own": "{n} of {of} counted deals were shop purchases paid up front. That is how your records say each deal was paid; nobody else checked it.",
+      "card.shop_preauth.v5": "{n} of {of} counted deals were shop purchases paid up front. That is how the holder's records say each deal was paid; nobody else checked it.",
       "card.counts.all.one": ", and it was met.",
       "card.counts.all": ", every one was met.",
       "card.counts.all.theirs": ", every one went as agreed.",
@@ -257,8 +264,10 @@ var HistoryView = (() => {
       "card.row.outcome.undecided": "Not final, and this card does not say why",
       "card.row.amount.band": "{amount} or more (value band)",
       "row.amount.floor": "{amount} or more",
+      "row.amount.none": "No amount recorded",
       "card.row.agreed": "Agreed",
       "card.row.not_counted": "Not counted.",
+      "card.row.not_counted.v5": "Not counted: outside the window.",
       "card.row.both_halves": "Their signed agreement is in your records.",
       "card.row.receipt": "Open this deal's receipt",
       "card.status.not_reached": "never came due",
@@ -324,7 +333,7 @@ var HistoryView = (() => {
       "card.check.title": "Check it yourself",
       "card.check.download": "On the downloaded card:",
       "card.check.expect": "Expect: {verdict}, fingerprint {fingerprint}.",
-      "card.not_proven.true.owner": "That what the agents said was true. Only that your records weren't changed after sealing.",
+      "card.not_proven.true.owner": "That what the agents said was true. This page shows only that your records haven't changed since they were sealed.",
       "card.not_proven.true": "That the deals went as {name} counted them. This page shows only that {name} signed these counts and they haven't changed since.",
       "card.not_proven.who.owner": "Who made the records. The signing key is on your agent's machine.",
       "card.not_proven.who": "Nor who made the records: anyone holding the signing key could sign.",
@@ -380,7 +389,7 @@ var HistoryView = (() => {
       "card.reported.unnamed": "As its holder reported.",
       "card.signed.by.unnamed": "Signed by key {key}",
       "card.signed.claimed.unnamed": "This card names its signer as key {key}",
-      "card.not_proven.true.unnamed": "That the deals went as its holder counted them. Only that whoever holds the signing key signed these counts and they weren't changed since.",
+      "card.not_proven.true.unnamed": "That the deals went as its holder counted them. This page shows only that whoever holds the signing key signed these counts and they haven't changed since.",
       "card.module.property.card_form": "The card has exactly the members a standard card has",
       "card.module.property.counts_integral": "Every count is a whole number, never a fraction or a share",
       "card.module.property.denominator": "Every count carries its total, and the totals agree",
@@ -1170,9 +1179,142 @@ var HistoryView = (() => {
   }
 
   // src/standard-history-card.ts
+  var DERIVATION = "standard_history/1";
+  var DERIVATION_2 = "standard_history/2";
   var DERIVATION_3 = "standard_history/3";
+  var DERIVATION_4 = "standard_history/4";
+  var DERIVATION_5 = "standard_history/5";
+  function shelf(d) {
+    return d === DERIVATION_3 || d === DERIVATION_4 || d === DERIVATION_5;
+  }
+  var COUNTERPARTY_CLASSES = ["person_agent", "business_agent", "shop_preauth"];
   var NOT_COUNTED = "shop_preauth";
+  var HOLDER_KINDS = ["person", "node"];
+  var CONTROLLER_CLASSES = {
+    person: "person_declared",
+    node: "node_declared"
+  };
+  var ROLES2 = ["provided", "bought"];
+  var OUTCOMES = ["held", "did_not_hold", "undecided"];
+  var HAPPENED = ["stamped_by_both", "receipt_only", "no_record"];
+  var SIDES = ["raised", "received"];
+  var DISPUTE_OUTCOMES = [
+    "open",
+    "for",
+    "against",
+    "split",
+    "no_finding",
+    "withdrawn"
+  ];
+  var FORUMS = ["auto", "network", "rail", "external"];
+  var NOT_COUNTED_3 = ["shop_preauth", "no_witness_time"];
+  var ROW_STATUSES = [
+    "not_reached",
+    "not_due",
+    "no_statement",
+    "waiting",
+    "uncontested",
+    "agreed_so_far",
+    "agreed",
+    "in_disagreement",
+    "in_dispute",
+    "ruled"
+  ];
+  var VALUED = ["waiting", "uncontested", "agreed_so_far", "agreed", "ruled"];
+  var ROW_VALUES = ["met", "not_met"];
+  var REMEDIES = ["none", "due", "made", "not_honoured"];
+  var UNRULED_REMEDIES = ["none", "made"];
+  var UNMET_STATUSES = ["agreed_so_far", "agreed", "uncontested"];
+  var OWED_BY = ["holder", "counterparty"];
+  var ENTRY_MEMBERS_3 = [
+    "deal",
+    "agreed_at",
+    "counterparty_class",
+    "left_out",
+    "role",
+    "amount",
+    "rows",
+    "happened",
+    "disputes"
+  ];
+  var ENTRY_MEMBERS_4 = [
+    "deal",
+    "agreed_at",
+    "counterparty_class",
+    "no_witness_time",
+    "role",
+    "amount",
+    "rows",
+    "happened",
+    "disputes"
+  ];
+  var ROW_MEMBERS = ["owed_by", "status", "value", "remedy", "local"];
+  var BASE_TALLIES = [
+    ["in_window", ["counted", "not_counted"]],
+    ["class_missing", ["count"]],
+    ["outcomes", OUTCOMES],
+    ["roles", ROLES2],
+    ["happened", HAPPENED]
+  ];
+  function talliesOf(derivation) {
+    if (!shelf(derivation)) return BASE_TALLIES;
+    const rest = [
+      ["remedied", ["count"]],
+      ["not_honoured", ["count"]],
+      ["local_times", ["count"]]
+    ];
+    return BASE_TALLIES.concat(
+      derivation === DERIVATION_3 ? [["not_counted", NOT_COUNTED_3]] : [],
+      rest,
+      derivation === DERIVATION_5 ? [["shop_preauth", ["count"]]] : []
+    );
+  }
+  function membersOf(derivation) {
+    const base = [
+      "derivation",
+      "holder_kind",
+      "controller_class",
+      "anchor",
+      "since",
+      "window",
+      "policy",
+      "bands",
+      "disputes"
+    ].concat(BASE_TALLIES.map((t) => t[0]));
+    if (derivation === DERIVATION) return base;
+    if (derivation === DERIVATION_4)
+      return base.concat([
+        "unpriced",
+        "coverage_start",
+        "remedied",
+        "not_honoured",
+        "local_times"
+      ]);
+    if (derivation === DERIVATION_5)
+      return base.concat([
+        "unpriced",
+        "coverage_start",
+        "remedied",
+        "not_honoured",
+        "local_times",
+        "shop_preauth"
+      ]);
+    return derivation === DERIVATION_3 ? base.concat([
+      "unpriced",
+      "coverage_start",
+      "not_counted",
+      "remedied",
+      "not_honoured",
+      "local_times"
+    ]) : base.concat(["unpriced"]);
+  }
+  var BAND_KEYS = ["currency", "decade"];
+  var MAX_COUNT = 9007199254740991;
+  var HEX64 = /^[0-9a-f]{64}$/u;
+  var MONTH = /^[0-9]{4}-(?:0[1-9]|1[0-2])$/u;
   var TIME = /^([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})Z$/u;
+  var VALUE = /^(?:0|[1-9][0-9]*)$/u;
+  var CURRENCY = /^(?:[A-Z]{3}|[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}\/[-a-z0-9]{3,8}:[-.%a-zA-Z0-9]{1,128})$/u;
   var StandardHistoryInputError = class extends Error {
     constructor(message) {
       super(message);
@@ -1181,6 +1323,24 @@ var HistoryView = (() => {
   };
   var InputError = StandardHistoryInputError;
   var own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  var isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  var isNumber = (v) => typeof v === "number";
+  var has = (list, v) => list.indexOf(v) >= 0;
+  var keys = (o) => Object.keys(o);
+  function sameSet(a, b) {
+    if (a.length !== b.length) return false;
+    return a.every((x) => has(b, x));
+  }
+  function subset(a, b) {
+    return a.every((x) => has(b, x));
+  }
+  function equal(a, b) {
+    if (Array.isArray(a) || Array.isArray(b))
+      return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => equal(x, b[i]));
+    if (isObj(a) || isObj(b))
+      return isObj(a) && isObj(b) && sameSet(keys(a), keys(b)) && keys(a).every((k) => equal(a[k], b[k]));
+    return a === b;
+  }
   var DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   function daysIn(year, month) {
     const leap = year % 4 === 0 && year % 100 !== 0 || year % 400 === 0;
@@ -1234,8 +1394,397 @@ var HistoryView = (() => {
   }
   function dealCounted(deal, derivation, window, anchorTime) {
     if (!inWindow(time(deal.agreed_at), window, time(anchorTime))) return false;
-    if (deal.counterparty_class === NOT_COUNTED) return false;
+    if (deal.counterparty_class === NOT_COUNTED && derivation !== DERIVATION_5)
+      return false;
     return !(derivation === DERIVATION_3 && own(deal, "left_out"));
+  }
+  function decade(amount) {
+    const value = amount.value;
+    const scale = amount.assetScale;
+    if (typeof value !== "string" || !VALUE.test(value))
+      throw new InputError(
+        `amount value is not an exact integer string: ${JSON.stringify(value)}`
+      );
+    if (!Number.isInteger(scale) || scale < 0 || scale > 255)
+      throw new InputError(
+        `amount assetScale out of range: ${JSON.stringify(scale)}`
+      );
+    return value === "0" ? null : value.length - scale - 1;
+  }
+  function checkRow(ref, row) {
+    const bad = (what) => new InputError(`deal ${ref}: ${what} ${JSON.stringify(row)}`);
+    if (!isObj(row) || !subset(keys(row), ROW_MEMBERS))
+      throw bad("malformed row result");
+    if (!has(OWED_BY, row.owed_by) || !has(ROW_STATUSES, row.status))
+      throw bad("malformed row result");
+    if (own(row, "value") !== has(VALUED, row.status) || own(row, "value") && !has(ROW_VALUES, row.value))
+      throw bad("row value");
+    const unmet = has(UNMET_STATUSES, row.status) && row.value === "not_met";
+    const allowed = row.status === "ruled" ? REMEDIES : unmet ? UNRULED_REMEDIES : [];
+    if (own(row, "remedy") !== allowed.length > 0 || own(row, "remedy") && !has(allowed, row.remedy))
+      throw bad("row remedy");
+    if (own(row, "local") && row.local !== true) throw bad("row local");
+  }
+  function checkEntry(deal, derivation) {
+    if (!isObj(deal)) throw new InputError("a deal entry is not an object");
+    if (typeof deal.deal !== "string" || !deal.deal)
+      throw new InputError("deal entry without a deal reference");
+    const v3 = shelf(derivation);
+    if (v3 && !subset(
+      keys(deal),
+      derivation === DERIVATION_3 ? ENTRY_MEMBERS_3 : ENTRY_MEMBERS_4
+    ))
+      throw new InputError(
+        `deal ${deal.deal}: a member a /3 or /4 entry does not have`
+      );
+    time(deal.agreed_at);
+    if (own(deal, "counterparty_class") && !has(COUNTERPARTY_CLASSES, deal.counterparty_class))
+      throw new InputError(
+        `unknown counterparty_class: ${JSON.stringify(deal.counterparty_class)}`
+      );
+    const enums = [
+      ["role", ROLES2],
+      ["happened", HAPPENED]
+    ];
+    if (!v3) enums.push(["outcome", OUTCOMES]);
+    for (const [name, list] of enums)
+      if (!has(list, deal[name]))
+        throw new InputError(
+          `deal ${deal.deal}: ${name} ${JSON.stringify(deal[name])}`
+        );
+    if (v3) {
+      if (derivation !== DERIVATION_3 && own(deal, "no_witness_time") && deal.no_witness_time !== true)
+        throw new InputError(
+          `deal ${deal.deal}: no_witness_time ${JSON.stringify(deal.no_witness_time)}`
+        );
+      if (own(deal, "left_out") && deal.left_out !== "no_witness_time")
+        throw new InputError(
+          `deal ${deal.deal}: left_out ${JSON.stringify(deal.left_out)}`
+        );
+      if (!Array.isArray(deal.rows) || deal.rows.length === 0)
+        throw new InputError(`deal ${deal.deal}: rows is not a non-empty array`);
+      for (const r of deal.rows) checkRow(deal.deal, r);
+    }
+    if (own(deal, "amount") || derivation === DERIVATION) {
+      const amount = deal.amount;
+      if (!isObj(amount) || typeof amount.assetCode !== "string" || !CURRENCY.test(amount.assetCode))
+        throw new InputError(`deal ${deal.deal}: amount without an SR assetCode`);
+      decade(amount);
+    }
+    if (!Array.isArray(deal.disputes))
+      throw new InputError(`deal ${deal.deal}: disputes is not an array`);
+    for (const d of deal.disputes)
+      if (!isObj(d) || !has(SIDES, d.side) || !has(DISPUTE_OUTCOMES, d.outcome) || !has(FORUMS, d.forum))
+        throw new InputError(
+          `deal ${deal.deal}: malformed dispute ${JSON.stringify(d)}`
+        );
+  }
+  function outcomeOf(rows) {
+    const mine = rows.filter((r) => r.owed_by === "holder");
+    if (mine.some((r) => r.status === "ruled" && r.remedy === "not_honoured"))
+      return { outcome: "did_not_hold", detail: "not_honoured" };
+    const unmet = mine.filter(
+      (r) => (has(UNMET_STATUSES, r.status) || r.status === "ruled") && r.value === "not_met"
+    );
+    const failed = {
+      outcome: "did_not_hold",
+      detail: unmet.every((r) => r.remedy === "made") ? "remedied" : null
+    };
+    if (unmet.some((r) => r.status !== "agreed_so_far")) return failed;
+    if (rows.some(
+      (r) => r.status === "in_disagreement" || r.status === "in_dispute" || r.status === "no_statement" || r.status === "waiting" && r.value === "not_met"
+    ))
+      return { outcome: "undecided", detail: null };
+    if (unmet.length) return failed;
+    if (rows.some(
+      (r) => has(["not_reached", "not_due", "waiting", "agreed_so_far"], r.status)
+    ))
+      return { outcome: "undecided", detail: null };
+    return { outcome: "held", detail: null };
+  }
+  function zero(parts) {
+    const t = { of: 0 };
+    for (const p of parts) t[p] = 0;
+    return t;
+  }
+  function bandOrder(a, b) {
+    if (a.currency !== b.currency) return a.currency < b.currency ? -1 : 1;
+    if (a.decade === null !== (b.decade === null))
+      return a.decade === null ? -1 : 1;
+    const x = a.decade === null ? 0 : a.decade;
+    const y = b.decade === null ? 0 : b.decade;
+    return x === y ? 0 : x < y ? -1 : 1;
+  }
+  function counts(deals, window, anchor, derivation) {
+    const v3 = shelf(derivation);
+    const t = {};
+    for (const [name, parts] of talliesOf(derivation)) t[name] = zero(parts);
+    if (derivation !== DERIVATION) t["unpriced"] = zero(OUTCOMES);
+    const bands = {};
+    const order = [];
+    const disputes = {};
+    for (const side of SIDES)
+      disputes[side] = {
+        of: 0,
+        by_outcome: zero(DISPUTE_OUTCOMES),
+        by_forum: zero(FORUMS)
+      };
+    for (const deal of deals) {
+      checkEntry(deal, derivation);
+      if (!inWindow(time(deal.agreed_at), window, anchor)) continue;
+      t["in_window"].of += 1;
+      const shop = deal.counterparty_class === NOT_COUNTED;
+      if (shop && derivation !== DERIVATION_5 || derivation === DERIVATION_3 && own(deal, "left_out")) {
+        t["in_window"].not_counted += 1;
+        if (derivation === DERIVATION_3) {
+          t["not_counted"].of += 1;
+          t["not_counted"][shop ? "shop_preauth" : "no_witness_time"] += 1;
+        }
+        continue;
+      }
+      t["in_window"].counted += 1;
+      t["class_missing"].of += 1;
+      if (!own(deal, "counterparty_class")) t["class_missing"].count += 1;
+      if (derivation === DERIVATION_5) {
+        t["shop_preauth"].of += 1;
+        if (shop) t["shop_preauth"].count += 1;
+      }
+      let result = deal.outcome;
+      if (v3) {
+        const r = outcomeOf(deal.rows);
+        result = r.outcome;
+        if (result === "did_not_hold")
+          for (const name of ["remedied", "not_honoured"]) {
+            t[name].of += 1;
+            if (r.detail === name) t[name].count += 1;
+          }
+        t["local_times"].of += 1;
+        if (deal.rows.some((x) => x.local === true) || deal.no_witness_time === true)
+          t["local_times"].count += 1;
+      }
+      for (const [name, value] of [
+        ["outcomes", result],
+        ["roles", deal.role],
+        ["happened", deal.happened]
+      ]) {
+        t[name].of += 1;
+        t[name][value] += 1;
+      }
+      let band;
+      if (!own(deal, "amount")) {
+        band = t["unpriced"];
+      } else {
+        const d = decade(deal.amount);
+        const key = JSON.stringify([deal.amount.assetCode, d]);
+        if (!own(bands, key)) {
+          bands[key] = {
+            currency: deal.amount.assetCode,
+            decade: d,
+            of: 0,
+            held: 0,
+            did_not_hold: 0,
+            undecided: 0
+          };
+          order.push(bands[key]);
+        }
+        band = bands[key];
+      }
+      band.of += 1;
+      band[result] += 1;
+      for (const x of deal.disputes) {
+        const tally = disputes[x.side];
+        tally.of += 1;
+        tally.by_outcome.of += 1;
+        tally.by_outcome[x.outcome] += 1;
+        tally.by_forum.of += 1;
+        tally.by_forum[x.forum] += 1;
+      }
+    }
+    t["bands"] = order.sort(bandOrder);
+    t["disputes"] = disputes;
+    return t;
+  }
+  function windowForm(w) {
+    if (!isObj(w)) return false;
+    if (sameSet(keys(w), ["all"])) return w.all === true;
+    return sameSet(keys(w), ["months"]) && isNumber(w.months) && w.months >= 1;
+  }
+  function policyWindow(w) {
+    return windowForm(w) && (own(w, "all") || Number.isInteger(w.months) && w.months <= MAX_COUNT);
+  }
+  function tallyForm(t, parts) {
+    if (!isObj(t)) return false;
+    const k = keys(t);
+    if (!subset(parts, k) || !subset(k, parts.concat(["of"]))) return false;
+    return k.every((x) => isNumber(t[x]));
+  }
+  function cardForm(card, derivation) {
+    if (!isObj(card) || !sameSet(keys(card), membersOf(derivation))) return false;
+    if (card.derivation !== derivation || !has(HOLDER_KINDS, card.holder_kind))
+      return false;
+    if (card.controller_class !== CONTROLLER_CLASSES[card.holder_kind])
+      return false;
+    if (!["anchor", "policy"].every(
+      (m) => typeof card[m] === "string" && HEX64.test(card[m])
+    ))
+      return false;
+    if (typeof card.since !== "string" || !MONTH.test(card.since)) return false;
+    if (!windowForm(card.window)) return false;
+    if (!talliesOf(derivation).every(
+      ([name, parts]) => tallyForm(card[name], parts)
+    ))
+      return false;
+    if (derivation !== DERIVATION && !tallyForm(card.unpriced, OUTCOMES))
+      return false;
+    if (shelf(derivation)) {
+      if (typeof card.coverage_start !== "string" || !MONTH.test(card.coverage_start) || card.coverage_start < card.since)
+        return false;
+    }
+    const bands = card.bands;
+    if (!Array.isArray(bands)) return false;
+    for (let i = 0; i < bands.length; i += 1) {
+      const band = bands[i];
+      if (!isObj(band) || !subset(BAND_KEYS, keys(band))) return false;
+      if (typeof band.currency !== "string" || !CURRENCY.test(band.currency))
+        return false;
+      if (band.decade !== null && !isNumber(band.decade)) return false;
+      const rest = /* @__PURE__ */ Object.create(null);
+      for (const k of keys(band)) if (!has(BAND_KEYS, k)) rest[k] = band[k];
+      if (!tallyForm(rest, OUTCOMES)) return false;
+      if (i > 0 && bandOrder(bands[i - 1], band) >= 0) return false;
+    }
+    const disputes = card.disputes;
+    if (!isObj(disputes) || !sameSet(keys(disputes), SIDES)) return false;
+    return SIDES.every((side) => {
+      const d = disputes[side];
+      if (!isObj(d) || !subset(["by_outcome", "by_forum"], keys(d)) || !subset(keys(d), ["of", "by_outcome", "by_forum"]))
+        return false;
+      if (own(d, "of") && !isNumber(d.of)) return false;
+      return tallyForm(d.by_outcome, DISPUTE_OUTCOMES) && tallyForm(d.by_forum, FORUMS);
+    });
+  }
+  function numbers(v, out) {
+    if (Array.isArray(v)) for (const x of v) numbers(x, out);
+    else if (isObj(v)) for (const k of keys(v)) numbers(v[k], out);
+    else if (isNumber(v)) out.push(v);
+    return out;
+  }
+  function integral(n, low) {
+    return Number.isInteger(n) && n >= low && n <= MAX_COUNT;
+  }
+  function countsIntegral(card) {
+    const decades = [];
+    let rest = card;
+    if (isObj(card) && Array.isArray(card.bands)) {
+      rest = /* @__PURE__ */ Object.create(null);
+      for (const k of keys(card)) rest[k] = card[k];
+      rest.bands = card.bands.map((band) => {
+        if (!isObj(band) || !own(band, "decade")) return band;
+        decades.push(band.decade);
+        const copy = /* @__PURE__ */ Object.create(null);
+        for (const k of keys(band)) if (k !== "decade") copy[k] = band[k];
+        return copy;
+      });
+    }
+    return numbers(rest, []).every((n) => integral(n, 0)) && numbers(decades, []).every((n) => integral(n, -MAX_COUNT));
+  }
+  function sum(list, f) {
+    return list.reduce((s, x) => s + f(x), 0);
+  }
+  function partitions(t, parts) {
+    return own(t, "of") && sum(parts, (p) => t[p]) === t.of;
+  }
+  function denominator(card, derivation) {
+    const v3 = shelf(derivation);
+    for (const [name, parts] of talliesOf(derivation)) {
+      const t = card[name];
+      if (!own(t, "of")) return false;
+      if (name === "class_missing" || name === "remedied" || name === "not_honoured" || name === "local_times" || name === "shop_preauth") {
+        if (t.count > t.of) return false;
+      } else if (!partitions(t, parts)) return false;
+    }
+    const counted = card.in_window.counted;
+    if (["class_missing", "outcomes", "roles", "happened"].some(
+      (n) => card[n].of !== counted
+    ))
+      return false;
+    if (derivation === DERIVATION_5 && (card.in_window.not_counted !== 0 || card.shop_preauth.of !== counted || card.shop_preauth.count + card.class_missing.count > counted))
+      return false;
+    if (v3 && (card.local_times.of !== counted || derivation === DERIVATION_3 && card.not_counted.of !== card.in_window.not_counted))
+      return false;
+    if (card.bands.some((band) => !partitions(band, OUTCOMES) || band.of < 1))
+      return false;
+    const priced = card.bands.slice();
+    if (derivation !== DERIVATION) {
+      if (!partitions(card.unpriced, OUTCOMES)) return false;
+      priced.push(card.unpriced);
+    }
+    if (["of"].concat(OUTCOMES).some((o) => sum(priced, (b) => b[o]) !== card.outcomes[o]))
+      return false;
+    if (v3) {
+      const dnh = card.outcomes.did_not_hold;
+      if (["remedied", "not_honoured"].some((n) => card[n].of !== dnh) || card.remedied.count + card.not_honoured.count > dnh)
+        return false;
+    }
+    return SIDES.every((side) => {
+      const d = card.disputes[side];
+      if (!own(d, "of")) return false;
+      if (!partitions(d.by_outcome, DISPUTE_OUTCOMES) || !partitions(d.by_forum, FORUMS))
+        return false;
+      return d.by_outcome.of === d.of && d.by_forum.of === d.of;
+    });
+  }
+  var status = (ok) => ok ? "PASS" : "FAIL";
+  function checkCard(card, policy, asOf, deals, derivation = DERIVATION) {
+    if (!has(
+      [DERIVATION, DERIVATION_2, DERIVATION_3, DERIVATION_4, DERIVATION_5],
+      derivation
+    ))
+      throw new InputError(
+        `not a standard_history token: ${JSON.stringify(derivation)}`
+      );
+    const p = {};
+    p.card_form = status(cardForm(card, derivation));
+    p.counts_integral = status(countsIntegral(card));
+    p.denominator = p.card_form === "PASS" && p.counts_integral === "PASS" ? status(denominator(card, derivation)) : "NOT_CHECKED";
+    if (policy === null || policy === void 0) {
+      p.window_from_policy = "NOT_CHECKED";
+    } else {
+      if (!policyWindow(policy.window))
+        throw new InputError(
+          `not a policy window: ${JSON.stringify(policy.window)}`
+        );
+      p.window_from_policy = status(
+        isObj(card) && windowForm(card.window) && equal(card.window, policy.window) && card.policy === policy.digest
+      );
+    }
+    if (asOf === null || asOf === void 0) {
+      p.as_of = "NOT_CHECKED";
+    } else {
+      time(asOf.first_checkpoint_time);
+      let ok = isObj(card) && card.anchor === asOf.anchor && card.since === asOf.first_checkpoint_time.slice(0, 7);
+      if (shelf(derivation)) {
+        time(asOf.coverage_start_time);
+        time(asOf.anchor_time);
+        ok = ok && card.coverage_start === asOf.coverage_start_time.slice(0, 7) && asOf.coverage_start_time <= asOf.anchor_time;
+      }
+      p.as_of = status(ok);
+    }
+    const policyHeld = derivation !== DERIVATION || policy !== null && policy !== void 0;
+    const ready = deals !== null && deals !== void 0 && policyHeld && asOf !== null && asOf !== void 0 && ["card_form", "counts_integral", "denominator"].every(
+      (k) => p[k] === "PASS"
+    );
+    if (!ready) {
+      p.counts_recompute = "NOT_CHECKED";
+    } else {
+      const from = derivation === DERIVATION ? policy.window : card.window;
+      const window = own(from, "all") ? { all: true } : { months: from.months };
+      const derived = counts(deals, window, time(asOf.anchor_time), derivation);
+      p.counts_recompute = status(
+        keys(derived).every((k) => equal(card[k], derived[k]))
+      );
+    }
+    return p;
   }
 
   // src/history-view.ts
@@ -1357,7 +1906,24 @@ var HistoryView = (() => {
     for (const [n, v] of node2.attrs) out.setAttribute(n, v);
     for (const child of node2.children)
       out.appendChild(historyElementToDom(child, doc));
+    if (node2.tag === "li") wireTile(out, node2);
     return out;
+  }
+  function wireTile(li, node2) {
+    const button = node2.children.find(
+      (c) => typeof c !== "string" && c.tag === "button" && c.attrs.some(([n]) => n === "data-tile-button")
+    );
+    if (button === void 0) return;
+    const id = button.attrs.find(([n]) => n === "aria-controls")?.[1];
+    if (id === void 0) return;
+    li.addEventListener("click", () => {
+      const control = li.querySelector("button[data-tile-button]");
+      const line = li.closest(".cv-history")?.querySelector(`[id="${id}"]`);
+      if (control === null || line === null || line === void 0) return;
+      const open = control.getAttribute("aria-expanded") !== "true";
+      control.setAttribute("aria-expanded", open ? "true" : "false");
+      line.hidden = !open;
+    });
   }
   var Reader = class {
     reasons = [];
@@ -1635,7 +2201,7 @@ var HistoryView = (() => {
     };
   }
   function readRow(r, v, path, ownerPage) {
-    if (isObj(v) && v["kind"] === "checkpoint") {
+    if (isObj2(v) && v["kind"] === "checkpoint") {
       r.refuse(
         `${path}.kind`,
         "a checkpoint is not a row: a History page lists deals, and the checkpoint chain goes in `chain`"
@@ -1730,15 +2296,15 @@ var HistoryView = (() => {
           `${path}.value_band.currency`,
           40
         );
-        const decade = bo["decade"];
-        if (currency !== void 0 && !CURRENCY.test(currency))
+        const decade2 = bo["decade"];
+        if (currency !== void 0 && !CURRENCY2.test(currency))
           r.refuse(`${path}.value_band.currency`, "is not an asset code");
-        else if (typeof decade !== "number" || !Number.isSafeInteger(decade) || decade < (currency === "BTC" ? -11 : -30) || decade > 30)
+        else if (typeof decade2 !== "number" || !Number.isSafeInteger(decade2) || decade2 < (currency === "BTC" ? -11 : -30) || decade2 > 30)
           r.refuse(
             `${path}.value_band.decade`,
             "is not a whole power of ten (BTC down to -11, others -30 to 30)"
           );
-        else if (currency !== void 0) band = { currency, decade };
+        else if (currency !== void 0) band = { currency, decade: decade2 };
       }
     }
     let otherSide;
@@ -1916,7 +2482,7 @@ var HistoryView = (() => {
     }
     return h.map((x) => (x >>> 0).toString(16).padStart(8, "0")).join("");
   }
-  var ROW_STATUSES = [
+  var ROW_STATUSES2 = [
     "not_reached",
     "not_due",
     "no_statement",
@@ -1951,10 +2517,10 @@ var HistoryView = (() => {
   ];
   var FILE_JSON = /^[A-Za-z0-9][A-Za-z0-9._-]{0,150}\.json$/u;
   var FILE_HTML = /^[A-Za-z0-9][A-Za-z0-9._-]{0,150}\.html$/u;
-  var HEX64 = /^[0-9a-f]{64}$/u;
+  var HEX642 = /^[0-9a-f]{64}$/u;
   var DIGITS = /^(0|[1-9][0-9]{0,299})$/u;
-  var CURRENCY = /^(?:[A-Z]{3}|[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}\/[-a-z0-9]{3,8}:[-.%a-zA-Z0-9]{1,128})$/u;
-  function isObj(v) {
+  var CURRENCY2 = /^(?:[A-Z]{3}|[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}\/[-a-z0-9]{3,8}:[-.%a-zA-Z0-9]{1,128})$/u;
+  function isObj2(v) {
     return typeof v === "object" && v !== null && !Array.isArray(v);
   }
   function count(v) {
@@ -1971,7 +2537,7 @@ var HistoryView = (() => {
     const value = typeof o["value"] === "string" ? o["value"] : "";
     const code = typeof o["assetCode"] === "string" ? o["assetCode"] : "";
     const scale = o["assetScale"];
-    if (!DIGITS.test(value) || !CURRENCY.test(code) || typeof scale !== "number" || !Number.isSafeInteger(scale) || scale < 0 || scale > 255) {
+    if (!DIGITS.test(value) || !CURRENCY2.test(code) || typeof scale !== "number" || !Number.isSafeInteger(scale) || scale < 0 || scale > 255) {
       r.refuse(
         path,
         "is not an amount (an integer value, an ISO 4217 or CAIP-19 assetCode, assetScale 0 to 255)"
@@ -1996,19 +2562,30 @@ var HistoryView = (() => {
     const whole = padded.slice(0, padded.length - a.scale);
     return `${grouped(whole)}.${padded.slice(padded.length - a.scale)} ${a.code}`;
   }
-  function tierFloorText(currency, decade) {
+  function rowAmountText(a) {
+    if (a.code !== "BTC") return amountText(a);
+    const finer = a.scale - 11;
+    if (finer > 0 && !(a.value === "0" || a.value.endsWith("0".repeat(finer))))
+      return amountText(a);
+    const msat = a.value === "0" ? "0" : finer > 0 ? a.value.slice(0, -finer) : a.value + "0".repeat(-finer);
+    const whole = msat.length > 3 ? msat.slice(0, -3) : "0";
+    const thousandths = msat.slice(-3).padStart(3, "0").replace(/0+$/u, "");
+    const sat = thousandths === "" ? grouped(whole) : `${grouped(whole)}.${thousandths}`;
+    return `${grouped(msat)} msat \xB7 ${sat} sat`;
+  }
+  function tierFloorText(currency, decade2) {
     if (currency === "BTC")
       return amountText({
-        value: "1" + "0".repeat(decade + 11),
+        value: "1" + "0".repeat(decade2 + 11),
         code: "BTC",
         scale: 11
       });
-    const power = decade >= 0 ? "1" + "0".repeat(decade) : "0." + "0".repeat(-decade - 1) + "1";
+    const power = decade2 >= 0 ? "1" + "0".repeat(decade2) : "0." + "0".repeat(-decade2 - 1) + "1";
     const [whole, frac] = power.split(".");
     const num = grouped(whole) + (frac === void 0 ? "" : "." + frac);
     return currency === "USD" ? "$" + num : num + " " + currency;
   }
-  var DISPUTE_OUTCOMES = [
+  var DISPUTE_OUTCOMES2 = [
     "against",
     "open",
     "for",
@@ -2021,21 +2598,21 @@ var HistoryView = (() => {
     if (!("disputes" in card)) return {};
     const bad = { disputesBad: "its card's received disputes are not a tally" };
     const d = card["disputes"];
-    const rd = isObj(d) ? d["received"] : void 0;
-    const bo = isObj(rd) ? rd["by_outcome"] : void 0;
-    if (!isObj(rd) || !isObj(bo)) return bad;
+    const rd = isObj2(d) ? d["received"] : void 0;
+    const bo = isObj2(rd) ? rd["by_outcome"] : void 0;
+    if (!isObj2(rd) || !isObj2(bo)) return bad;
     if (Object.keys(bo).some(
-      (k) => k !== "of" && !DISPUTE_OUTCOMES.includes(k)
+      (k) => k !== "of" && !DISPUTE_OUTCOMES2.includes(k)
     ))
       return bad;
     const of = count(rd["of"]);
     const byOf = count(bo["of"]);
-    const n = DISPUTE_OUTCOMES.map((k) => count(bo[k]));
+    const n = DISPUTE_OUTCOMES2.map((k) => count(bo[k]));
     if (of === void 0 || byOf !== of || n.some((x) => x === void 0))
       return bad;
     if (n.reduce((a, x) => a + (x ?? 0), 0) !== of) return bad;
     const bf = rd["by_forum"];
-    if (!isObj(bf) || Object.keys(bf).some(
+    if (!isObj2(bf) || Object.keys(bf).some(
       (k) => k !== "of" && !DISPUTE_FORUMS.includes(k)
     ) || count(bf["of"]) !== of)
       return bad;
@@ -2046,7 +2623,7 @@ var HistoryView = (() => {
       disputesReceived: {
         of,
         ...Object.fromEntries(
-          DISPUTE_OUTCOMES.map((k, i) => [k, n[i]])
+          DISPUTE_OUTCOMES2.map((k, i) => [k, n[i]])
         )
       }
     };
@@ -2068,49 +2645,62 @@ var HistoryView = (() => {
       r.refuse("input.machine.text", why);
       return void 0;
     };
-    if (!isObj(doc)) return bad("is not a bundle");
+    if (!isObj2(doc)) return bad("is not a bundle");
     const records = doc["records"];
     const rootId = doc["root"];
-    const ri = typeof rootId === "string" && Array.isArray(records) ? records.findIndex((x) => isObj(x) && x["capsule_id"] === rootId) : 0;
+    const ri = typeof rootId === "string" && Array.isArray(records) ? records.findIndex((x) => isObj2(x) && x["capsule_id"] === rootId) : 0;
     if (ri < 0) return bad("its root names no record it carries");
     const root = Array.isArray(records) ? records[ri] : void 0;
-    if (!isObj(root)) return bad("has no root record");
+    if (!isObj2(root)) return bad("has no root record");
     const cid = root["capsule_id"];
     const disclosures = doc["disclosures"];
-    const disclosed = typeof cid === "string" && isObj(disclosures) ? disclosures[cid] : void 0;
-    const card = isObj(disclosed) ? disclosed["agent_input"] : void 0;
-    if (!isObj(card)) return bad("discloses no card on its root record");
+    const disclosed = typeof cid === "string" && isObj2(disclosures) ? disclosures[cid] : void 0;
+    const card = isObj2(disclosed) ? disclosed["agent_input"] : void 0;
+    if (!isObj2(card)) return bad("discloses no card on its root record");
     const derivation = card["derivation"];
-    if (typeof derivation !== "string" || !/^standard_history\/[1-4]$/u.test(derivation))
+    if (typeof derivation !== "string" || !/^standard_history\/[1-5]$/u.test(derivation))
       return bad("its card is not a standard_history card");
+    let shopPreauth;
+    if (derivation === "standard_history/5") {
+      const props = checkCard(card, null, null, null, derivation);
+      if (props.card_form !== "PASS" || props.counts_integral !== "PASS" || props.denominator !== "PASS")
+        return bad(
+          "its standard_history/5 card does not pass the card's own check"
+        );
+      const sp = card["shop_preauth"];
+      shopPreauth = {
+        of: (isObj2(sp) ? count(sp["of"]) : void 0) ?? 0,
+        count: (isObj2(sp) ? count(sp["count"]) : void 0) ?? 0
+      };
+    }
     const oc = card["outcomes"];
-    if (isObj(oc) && Object.keys(oc).some(
+    if (isObj2(oc) && Object.keys(oc).some(
       (k) => !["of", "held", "did_not_hold", "undecided"].includes(k)
     ))
       return bad("its card's outcomes carry a member SH \xA74 does not have");
-    const of = isObj(oc) ? count(oc["of"]) : void 0;
-    const held = isObj(oc) ? count(oc["held"]) : void 0;
-    const didNotHold = isObj(oc) ? count(oc["did_not_hold"]) : void 0;
-    const undecided = isObj(oc) ? count(oc["undecided"]) : void 0;
+    const of = isObj2(oc) ? count(oc["of"]) : void 0;
+    const held = isObj2(oc) ? count(oc["held"]) : void 0;
+    const didNotHold = isObj2(oc) ? count(oc["did_not_hold"]) : void 0;
+    const undecided = isObj2(oc) ? count(oc["undecided"]) : void 0;
     if (of === void 0 || held === void 0 || didNotHold === void 0 || undecided === void 0 || held + didNotHold + undecided !== of)
       return bad("its card's outcomes are not a tally");
     const nc = card["not_counted"];
-    const waiting = isObj(nc) ? count(nc["no_witness_time"]) ?? 0 : 0;
+    const waiting = isObj2(nc) ? count(nc["no_witness_time"]) ?? 0 : 0;
     const dr = readReceivedDisputes(card);
     const keyId = typeof root["key_id"] === "string" ? root["key_id"] : "";
     const signedAt = typeof root["timestamp"] === "string" ? atCard(parseInstant(root["timestamp"]), `/records/${ri}/timestamp`) : void 0;
     const cardP = `/disclosures/${seg(cid)}/agent_input`;
     const extP = "/extensions/x-standard-history~1v0";
-    const ext = isObj(doc["extensions"]) ? doc["extensions"]["x-standard-history/v0"] : void 0;
-    const asOf = isObj(ext) && isObj(ext["as_of"]) && typeof ext["as_of"]["anchor_time"] === "string" ? atCard(
+    const ext = isObj2(doc["extensions"]) ? doc["extensions"]["x-standard-history/v0"] : void 0;
+    const asOf = isObj2(ext) && isObj2(ext["as_of"]) && typeof ext["as_of"]["anchor_time"] === "string" ? atCard(
       parseInstant(ext["as_of"]["anchor_time"]),
       `${extP}/as_of/anchor_time`
     ) : void 0;
-    const policyWindow = isObj(ext) && isObj(ext["policy"]) ? ext["policy"]["window"] : void 0;
-    const windowFrom = derivation === "standard_history/1" ? policyWindow : card["window"];
-    const anchorTime = isObj(ext) && isObj(ext["as_of"]) ? ext["as_of"]["anchor_time"] : void 0;
+    const policyWindow2 = isObj2(ext) && isObj2(ext["policy"]) ? ext["policy"]["window"] : void 0;
+    const windowFrom = derivation === "standard_history/1" ? policyWindow2 : card["window"];
+    const anchorTime = isObj2(ext) && isObj2(ext["as_of"]) ? ext["as_of"]["anchor_time"] : void 0;
     const countedBy = (d) => {
-      if (!isObj(windowFrom) || typeof anchorTime !== "string") return true;
+      if (!isObj2(windowFrom) || typeof anchorTime !== "string") return true;
       try {
         return dealCounted(
           d,
@@ -2124,13 +2714,13 @@ var HistoryView = (() => {
       }
     };
     let deals;
-    if (isObj(ext) && "deals" in ext) {
+    if (isObj2(ext) && "deals" in ext) {
       deals = [];
       const list = ext["deals"];
       if (!Array.isArray(list)) return bad("its deals are not a list");
       for (const [i, d] of list.entries()) {
         const path = `input.machine.text deals[${i}]`;
-        if (!isObj(d)) {
+        if (!isObj2(d)) {
           r.refuse(path, "is not a deal entry");
           continue;
         }
@@ -2152,16 +2742,16 @@ var HistoryView = (() => {
         if (Array.isArray(d["rows"])) {
           terms = [];
           for (const row of d["rows"]) {
-            const status = isObj(row) ? row["status"] : void 0;
-            const value = isObj(row) ? row["value"] : void 0;
-            const remedy = isObj(row) ? row["remedy"] : void 0;
-            if (!isObj(row) || row["owed_by"] !== "holder" && row["owed_by"] !== "counterparty" || typeof status !== "string" || !ROW_STATUSES.includes(status) || value !== void 0 && value !== "met" && value !== "not_met" || remedy !== void 0 && typeof remedy !== "string") {
+            const status2 = isObj2(row) ? row["status"] : void 0;
+            const value = isObj2(row) ? row["value"] : void 0;
+            const remedy = isObj2(row) ? row["remedy"] : void 0;
+            if (!isObj2(row) || row["owed_by"] !== "holder" && row["owed_by"] !== "counterparty" || typeof status2 !== "string" || !ROW_STATUSES2.includes(status2) || value !== void 0 && value !== "met" && value !== "not_met" || remedy !== void 0 && typeof remedy !== "string") {
               r.refuse(path, "has a row that is not an SH \xA711.2 row result");
               continue;
             }
             terms.push({
               holder: row["owed_by"] === "holder",
-              status,
+              status: status2,
               value,
               remedy
             });
@@ -2190,8 +2780,10 @@ var HistoryView = (() => {
         didNotHold: `card:${cardP}/outcomes/did_not_hold`,
         undecided: `card:${cardP}/outcomes/undecided`,
         waiting: `card:${cardP}/not_counted/no_witness_time`,
+        shopCount: `card:${cardP}/shop_preauth/count`,
+        shopOf: `card:${cardP}/shop_preauth/of`,
         ...Object.fromEntries(
-          DISPUTE_OUTCOMES.map((k) => [
+          DISPUTE_OUTCOMES2.map((k) => [
             `dr:${k}`,
             `card:${cardP}/disputes/received/by_outcome/${k}`
           ])
@@ -2203,6 +2795,7 @@ var HistoryView = (() => {
       signedAt,
       outcomes: { of, held, didNotHold, undecided },
       waiting,
+      ...shopPreauth === void 0 ? {} : { shopPreauth },
       ...dr,
       asOf,
       deals
@@ -2238,7 +2831,12 @@ var HistoryView = (() => {
         r.refuse("overlay", "a neutral page takes no overlay");
       else words = readOverlay(r, overlay);
     }
-    const ho = "holder" in o || reader === "owner" ? r.object(o["holder"], "input.holder", ["name", "listed_name"], []) : void 0;
+    const ho = "holder" in o || reader === "owner" ? r.object(
+      o["holder"],
+      "input.holder",
+      ["name", "listed_name", "listed_key"],
+      []
+    ) : void 0;
     const name = ho && "name" in ho ? r.string(ho["name"], "input.holder.name", 200) : void 0;
     if (reader === "owner" && ho && !("name" in ho))
       r.refuse("input.holder.name", "is missing");
@@ -2251,6 +2849,21 @@ var HistoryView = (() => {
         );
       else
         listedName = r.string(ho["listed_name"], "input.holder.listed_name", 200);
+    }
+    let listedKey;
+    if (ho && "listed_key" in ho) {
+      if (reader === "owner")
+        r.refuse(
+          "input.holder.listed_key",
+          "is only for a card someone was sent"
+        );
+      else if (!("listed_name" in ho))
+        r.refuse("input.holder.listed_key", "needs input.holder.listed_name");
+      else {
+        listedKey = r.string(ho["listed_key"], "input.holder.listed_key", 64);
+        if (listedKey !== void 0 && !HEX642.test(listedKey))
+          r.refuse("input.holder.listed_key", "is not 64 lowercase hex");
+      }
     }
     const au = r.object(o["audience"], "input.audience", ["kind"], ["kind"]);
     const audience = au ? r.oneOf(au["kind"], "input.audience.kind", ["private", "shared"]) : void 0;
@@ -2320,7 +2933,7 @@ var HistoryView = (() => {
       "INVALID"
     ]) : void 0;
     const digest = vo ? r.string(vo["bundle_digest"], "input.machine.verify.bundle_digest", 64) : void 0;
-    if (digest !== void 0 && !HEX64.test(digest))
+    if (digest !== void 0 && !HEX642.test(digest))
       r.refuse("input.machine.verify.bundle_digest", "is not 64 lowercase hex");
     if (text !== void 0 && digest !== void 0 && sha256Hex(text) !== digest)
       r.refuse(
@@ -2414,7 +3027,7 @@ var HistoryView = (() => {
           ) : void 0;
           const settleRecord = settleObj ? r.string(settleObj["record"], `${path}.settle.record`, 200) : void 0;
           const settleDigest = settleObj ? r.string(settleObj["digest"], `${path}.settle.digest`, 64) : void 0;
-          if (settleDigest !== void 0 && !HEX64.test(settleDigest))
+          if (settleDigest !== void 0 && !HEX642.test(settleDigest))
             r.refuse(
               `${path}.settle.digest`,
               "is not a SHA-256 in lower-case hex"
@@ -2473,6 +3086,7 @@ var HistoryView = (() => {
       words,
       name,
       listedName,
+      listedKey,
       obj,
       extras,
       sample,
@@ -2572,6 +3186,10 @@ var HistoryView = (() => {
       const sub = k === "of" ? "input:/sample" : `input:/sample_outcomes/${k === "didNotHold" ? "did_not_hold" : k}`;
       return markedDerived("grouped_minus", [ref, sub], text);
     };
+    const shopV = (k, n) => {
+      const ref = obj.refs?.[k];
+      return ref === void 0 ? grouped(String(n)) : markedDerived("grouped", [ref], grouped(String(n)));
+    };
     const slotNum = (s, which) => s.src === void 0 || s.through === void 0 ? String(s.through?.[which]) : inputText(
       `${s.src.slice("input:".length)}/through/${which}`,
       String(s.through[which])
@@ -2596,6 +3214,8 @@ var HistoryView = (() => {
     );
     const sig = m ? (m.proof["producer_signatures"] ?? "absent") === "pass" ? "pass" : m.proof["producer_signatures"] === "fail" ? "fail" : "absent" : mod?.signature.status === "PASS" ? "pass" : mod?.signature.status === "FAIL" ? "fail" : mod?.signature.status === "NOT_PRESENT" ? "none" : "absent";
     const signerKey = mod?.signature.status === "PASS" && mod.signature.key !== null ? mod.signature.key : obj.keyId;
+    const namesListing = sig === "pass" && f.listedName !== void 0 && // One key in either hex case: a card may carry its key_id in upper case and still verify.
+    f.listedKey === signerKey.toLowerCase();
     const download = m ? el(
       "a",
       {
@@ -2633,8 +3253,21 @@ var HistoryView = (() => {
         // record) says whose key signed it, "Signed by" only where the signature check passed (#707).
         !owner && name === void 0 && signerKey !== "" ? el(
           "span",
-          { class: "cvh-signer", "data-history": "signer" },
-          say(
+          {
+            // The line that carries a listing's name (up to 200 characters, maybe no space) also takes the
+            // existing small slate rule that wraps anywhere, so the stylesheet and its pin stay as they are.
+            class: namesListing ? "cvh-signer cvh-seller-site" : "cvh-signer",
+            "data-history": "signer"
+          },
+          namesListing ? say(
+            "card.module.signer.listed",
+            {
+              key: keyV(signerKey),
+              name: inputText("/holder/listed_name", f.listedName)
+            },
+            void 0,
+            "input:/holder/listed_key"
+          ) : say(
             sig === "pass" ? "card.module.signer" : "card.module.signer.named",
             { key: keyV(signerKey) }
           )
@@ -2665,7 +3298,7 @@ var HistoryView = (() => {
       return el(
         "p",
         attrs,
-        say("card.disputes.received", { n: num("of", d.of) }) + DISPUTE_OUTCOMES.filter((k) => d[k] > 0).map(
+        say("card.disputes.received", { n: num("of", d.of) }) + DISPUTE_OUTCOMES2.filter((k) => d[k] > 0).map(
           (k) => say(
             k === "against" || k === "for" ? named(`card.disputes.${k}`) : `card.disputes.${k}`,
             { n: num(k, d[k]), name: nameV }
@@ -2674,7 +3307,14 @@ var HistoryView = (() => {
       );
     };
     const oc = real;
-    const counts = unsplit ? say("card.counts.sample_unsplit") : oc.of === 0 ? say("card.counts.none") : plural("card.counts", oc.of, {}, cnt("of", oc.of)) + (oc.didNotHold === 0 && oc.undecided === 0 ? say(
+    const counts2 = unsplit ? say("card.counts.sample_unsplit") : oc.of === 0 ? say(
+      obj.shopPreauth === void 0 ? "card.counts.none" : "card.counts.none.v5"
+    ) : plural(
+      obj.shopPreauth === void 0 ? "card.counts" : "card.counts.v5",
+      oc.of,
+      {},
+      cnt("of", oc.of)
+    ) + (oc.didNotHold === 0 && oc.undecided === 0 ? say(
       oc.of === 1 ? owner ? "card.counts.all.one" : "card.counts.all.one.theirs" : owner ? "card.counts.all" : "card.counts.all.theirs"
     ) : say(owner ? "card.counts.didnt" : "card.counts.didnt.theirs", {
       k: cnt("didNotHold", oc.didNotHold)
@@ -2708,7 +3348,7 @@ var HistoryView = (() => {
           // count to hold against its rows, so none is marked.
           ...owner && sampleN === 0 && f.obj.deals !== void 0 && f.obj.deals.length > 0 && f.obj.deals.filter((d) => d.counted).length === real.of ? { "data-headline-count": String(real.of) } : {}
         },
-        counts
+        counts2
       ),
       el(
         "p",
@@ -2716,6 +3356,17 @@ var HistoryView = (() => {
         owner ? say("card.reported.owner") : name === void 0 ? say("card.reported.unnamed") : say("card.reported", { name: nameV })
       ),
       disputesLine(),
+      // Under /5 (SH 14, Sherlock2 ops ed8b6bbf): the card's count of shop purchases beside the outcomes, shown at 0 too.
+      // Hidden whenever the page sets sample deals apart: the figure is the whole card's, and says nothing of how many
+      // of the samples were shop purchases, so it would sit beside a headline count of other deals.
+      obj.shopPreauth === void 0 || sampleN > 0 ? null : el(
+        "p",
+        { class: "cvh-hero-note", "data-history": "shop-preauth" },
+        say(owner ? "card.shop_preauth.v5.own" : "card.shop_preauth.v5", {
+          n: shopV("shopCount", obj.shopPreauth.count),
+          of: shopV("shopOf", obj.shopPreauth.of)
+        })
+      ),
       obj.waiting > 0 ? el(
         "p",
         { class: "cvh-hero-note" },
@@ -3040,9 +3691,9 @@ var HistoryView = (() => {
               d.at === void 0 ? void 0 : `${d.at}/rows`
             );
           else {
-            const has = (st) => t.some((x2) => x2.status === st);
+            const has2 = (st) => t.some((x2) => x2.status === st);
             line = say(
-              has("waiting") ? "card.row.open.waiting" : has("agreed_so_far") ? "card.row.open.contest" : has("no_statement") ? "card.row.open.no_statement" : has("not_due") ? "card.row.open.not_due" : has("not_reached") ? "card.row.open.not_reached" : "card.row.outcome.undecided"
+              has2("waiting") ? "card.row.open.waiting" : has2("agreed_so_far") ? "card.row.open.contest" : has2("no_statement") ? "card.row.open.no_statement" : has2("not_due") ? "card.row.open.not_due" : has2("not_reached") ? "card.row.open.not_reached" : "card.row.outcome.undecided"
             );
           }
         } else {
@@ -3139,7 +3790,9 @@ var HistoryView = (() => {
           d.counted ? null : el(
             "p",
             { class: "cvh-row-detail", "data-history": "not-counted" },
-            say("card.row.not_counted")
+            say(
+              obj.shopPreauth === void 0 ? "card.row.not_counted" : "card.row.not_counted.v5"
+            )
           ),
           el(
             "div",
@@ -3231,7 +3884,7 @@ var HistoryView = (() => {
     );
     const statuses = PROOF_CHECKS.map((c) => proof[c]);
     const lede = failed ? "card.proof.lede.failed" : statuses.some((s) => s === "fail") || proof["witnesses"] === "fail" ? "card.proof.lede.failed" : statuses.every((s) => s === "pass") ? "card.proof.lede.passed" : "card.proof.lede.partial";
-    const proofRow = (code, status, label, row = {
+    const proofRow = (code, status2, label, row = {
       id: code,
       by: "capsulectl"
     }) => el(
@@ -3239,15 +3892,15 @@ var HistoryView = (() => {
       {
         class: "cvh-proof-row",
         "data-check": code,
-        "data-check-status": status,
+        "data-check-status": status2,
         "data-trust-row": row.id,
-        "data-state": STATE_WORD[status] ?? "not-checked",
+        "data-state": STATE_WORD[status2] ?? "not-checked",
         "data-by": row.by
       },
       el(
         "span",
-        { class: "cvh-mark", "data-status": status },
-        STATE_MARK[STATE_WORD[status] ?? "not-checked"] ?? "\u25CB"
+        { class: "cvh-mark", "data-status": status2 },
+        STATE_MARK[STATE_WORD[status2] ?? "not-checked"] ?? "\u25CB"
       ),
       el(
         "span",
@@ -3257,7 +3910,7 @@ var HistoryView = (() => {
           "span",
           { class: "cvh-sr" },
           // A countersignature is read from the copy; the verifier did not report it.
-          `${say(`card.proof.status.${status === "reported" && row.by === "copy" ? "reported_copy" : status}`)}: `
+          `${say(`card.proof.status.${status2 === "reported" && row.by === "copy" ? "reported_copy" : status2}`)}: `
         ) : null,
         el("span", null, ...label),
         row.reason === void 0 ? null : el("span", null, row.reason),
@@ -3601,19 +4254,19 @@ var HistoryView = (() => {
     };
   }
   function moduleChecks(mod, say, time2) {
-    const mark2 = (status) => status === "PASS" ? "\u2713" : status === "FAIL" ? "\u2717" : "\u2013";
+    const mark2 = (status2) => status2 === "PASS" ? "\u2713" : status2 === "FAIL" ? "\u2717" : "\u2013";
     const rows = Object.entries(mod.properties ?? {}).map(
-      ([p, status]) => el(
+      ([p, status2]) => el(
         "li",
-        { class: "cvh-proof-row", "data-check": p, "data-check-status": status },
-        el("span", { class: "cvh-mark", "data-status": status }, mark2(status)),
+        { class: "cvh-proof-row", "data-check": p, "data-check-status": status2 },
+        el("span", { class: "cvh-mark", "data-status": status2 }, mark2(status2)),
         el(
           "span",
           null,
           el(
             "span",
             { class: "cvh-sr" },
-            `${say(`card.module.status.${status}`)}: `
+            `${say(`card.module.status.${status2}`)}: `
           ),
           el("span", null, say(`card.module.property.${p}`)),
           mod.skipped.includes(p) ? el("span", { class: "cvh-note" }, say("card.module.skipped")) : null
@@ -3670,13 +4323,13 @@ var HistoryView = (() => {
   }
   function moduleCardObject(mc) {
     const card = mc.card ?? {};
-    const byRows = card["derivation"] === "standard_history/3" || card["derivation"] === "standard_history/4";
+    const byRows = card["derivation"] === "standard_history/3" || card["derivation"] === "standard_history/4" || card["derivation"] === "standard_history/5";
     const num = (v) => typeof v === "number" ? v : 0;
-    const oc = isObj(card["outcomes"]) ? card["outcomes"] : {};
-    const nc = isObj(card["not_counted"]) ? card["not_counted"] : {};
+    const oc = isObj2(card["outcomes"]) ? card["outcomes"] : {};
+    const nc = isObj2(card["not_counted"]) ? card["not_counted"] : {};
     const asOf = mc.asOf?.["anchor_time"];
-    const deals = mc.deals === void 0 ? void 0 : mc.deals.filter(isObj).map((d) => {
-      const amount = isObj(d["amount"]) ? d["amount"] : void 0;
+    const deals = mc.deals === void 0 ? void 0 : mc.deals.filter(isObj2).map((d) => {
+      const amount = isObj2(d["amount"]) ? d["amount"] : void 0;
       const outcome = byRows ? void 0 : d["outcome"];
       return {
         id: typeof d["deal"] === "string" ? d["deal"] : "",
@@ -3691,7 +4344,7 @@ var HistoryView = (() => {
           scale: num(amount["assetScale"])
         },
         outcome: outcome === "held" || outcome === "did_not_hold" || outcome === "undecided" ? outcome : void 0,
-        terms: byRows && Array.isArray(d["rows"]) ? d["rows"].filter(isObj).map((row) => ({
+        terms: byRows && Array.isArray(d["rows"]) ? d["rows"].filter(isObj2).map((row) => ({
           holder: row["owed_by"] === "holder",
           status: row["status"],
           value: row["value"] === "met" || row["value"] === "not_met" ? row["value"] : void 0,
@@ -3711,6 +4364,13 @@ var HistoryView = (() => {
         undecided: num(oc["undecided"])
       },
       waiting: num(nc["no_witness_time"]),
+      // The card's check (SH 14) already held `shop_preauth` a tally of the counted deals under /5.
+      ...card["derivation"] === "standard_history/5" && isObj2(card["shop_preauth"]) ? {
+        shopPreauth: {
+          of: num(card["shop_preauth"]["of"]),
+          count: num(card["shop_preauth"]["count"])
+        }
+      } : {},
       asOf: typeof asOf === "string" ? parseInstant(asOf) : void 0,
       deals,
       // A module card is drawn only after the card's own check accepted it, and that check refuses a `disputes` that
@@ -3838,7 +4498,7 @@ var HistoryView = (() => {
   ];
   function buildHistoryView(input, overlay, options = {}) {
     const r = new Reader();
-    if (isObj(input) && "machine" in input) {
+    if (isObj2(input) && "machine" in input) {
       if (input["view"] !== HISTORY_VIEW)
         r.refuse("input.view", `is not ${HISTORY_VIEW}`);
       return buildCardPage(r, input, overlay);
@@ -4033,7 +4693,7 @@ var HistoryView = (() => {
         );
         if (!co) return;
         const id = r.oneOf(co["id"], `${path}.id`, HISTORY_CHECK_IDS);
-        const status = r.oneOf(co["status"], `${path}.status`, [
+        const status2 = r.oneOf(co["status"], `${path}.status`, [
           "pass",
           "fail",
           "not_run"
@@ -4065,15 +4725,15 @@ var HistoryView = (() => {
               r.refuse(`${path}.at`, "is not a UTC time (ending in Z)");
           }
         }
-        if (ranBy2 !== void 0 && status !== void 0 && status === "not_run") {
+        if (ranBy2 !== void 0 && status2 !== void 0 && status2 === "not_run") {
           r.refuse(`${path}.by`, "names who ran a check that did not run");
           ranBy2 = void 0;
           ranAt = void 0;
         }
-        if (id && status)
+        if (id && status2)
           checks.push({
             id,
-            status,
+            status: status2,
             ...ranBy2 !== void 0 && ranBy2 !== "" && ranAt !== void 0 ? { ranBy: ranBy2, ranAt } : {}
           });
       });
@@ -4137,7 +4797,7 @@ var HistoryView = (() => {
       );
     if ("sharing" in o) {
       if (!isNode) r.refuse("input.sharing", "is only for a node page");
-      const keys = [
+      const keys2 = [
         "standard_history",
         "history_segments",
         "record_at_completion",
@@ -4150,7 +4810,7 @@ var HistoryView = (() => {
         "share_deal_half",
         "stranger_safe"
       ];
-      const so = r.object(o["sharing"], "input.sharing", keys, []);
+      const so = r.object(o["sharing"], "input.sharing", keys2, []);
       if (so) {
         let witnesses;
         if ("witnesses" in so) {
@@ -4286,8 +4946,8 @@ var HistoryView = (() => {
       const a = x.amount;
       if (a === void 0) return void 0;
       const ptr = `input:${x.at}/amount`;
+      if (!x.floor) return markedDerived("amount_pair", [ptr], rowAmountText(a));
       const text = markedDerived("amount", [ptr], amountText(a));
-      if (!x.floor) return text;
       return say(
         "row.amount.floor",
         { amount: text },
@@ -4444,10 +5104,10 @@ var HistoryView = (() => {
     } else {
       drawRows = true;
       if (isNode) {
-        const counts = /* @__PURE__ */ new Map();
+        const counts2 = /* @__PURE__ */ new Map();
         for (const x of rows) {
           const w = x.outcome.toLowerCase();
-          counts.set(w, (counts.get(w) ?? 0) + 1);
+          counts2.set(w, (counts2.get(w) ?? 0) + 1);
         }
         heroLines.push(
           plural(
@@ -4457,7 +5117,7 @@ var HistoryView = (() => {
               outcomes: inputDerived(
                 "outcomes",
                 ["/rows"],
-                [...counts].map(([w, n]) => `${n} ${w}`).join(", ")
+                [...counts2].map(([w, n]) => `${n} ${w}`).join(", ")
               ),
               sealed: chain ? say("hero.node.sealed", { at: minuteOf(chain.sealed) }) : ""
             },
@@ -4599,7 +5259,7 @@ var HistoryView = (() => {
       const items = rows.map((x) => {
         const detail = [
           inputText(`${x.at}/outcome`, x.outcome),
-          ...x.amount !== void 0 ? [rowAmount(x)] : x.money !== void 0 ? [inputText(`${x.at}/money`, x.money)] : [],
+          ...x.amount !== void 0 ? [rowAmount(x)] : x.money !== void 0 ? [inputText(`${x.at}/money`, x.money)] : [say("row.amount.none")],
           say("row.opened", { at: minuteOf(x.opened) }),
           say("row.last", { at: minuteOf(x.last) })
         ].join(" \xB7 ");
@@ -4865,7 +5525,12 @@ var HistoryView = (() => {
         state: badgeStates[id],
         by: id === "signed" && statusOf("both_sides_signed") === void 0 ? "none" : checks.find((c) => c.id === CHECK_OF_BADGE_EARLY[id])?.ranBy ?? ranBy,
         // The state is shown beside the explanation, as it is on the badge (one list, V6).
-        text: `${rowLead(badgeStates[id])}${text}`
+        text: `${rowLead(badgeStates[id])}${text}`,
+        // "None" is a fact: its opened line is the row's own words, "No countersignature" (u332).
+        line: id === "countersigned" && countersignNone ? say("deals.trust.sub.none") : (
+          // A failed stamp says so on its opened line, as its row did before it opened.
+          badgeStates[id] === "failed" ? `${rowLead("failed")}${text}` : text
+        )
       })) : [],
       ...checks.map((c) => ({
         id: c.id,
@@ -4873,6 +5538,12 @@ var HistoryView = (() => {
         state: stateWord(c.status, c.id),
         by: c.ranBy ?? ranBy,
         text: stateWord(c.status, c.id) === "not-checked" ? `${rowLead("not-checked")}${say(`check.${c.id}`)}` : say("check.line", {
+          status: say(`trust.state.${stateWord(c.status, c.id)}`),
+          name: say(`check.${c.id}`)
+        }),
+        // A check not run here says what "not checked here" means (u331); one that passed says what it covers; any other
+        // state keeps the row's own words, so an opened row never claims what its mark does not.
+        line: stateWord(c.status, c.id) === "not-checked" ? say("unchecked.note") : stateWord(c.status, c.id) === "passed" ? say(`check.${c.id}`) : say("check.line", {
           status: say(`trust.state.${stateWord(c.status, c.id)}`),
           name: say(`check.${c.id}`)
         })
@@ -4927,6 +5598,8 @@ var HistoryView = (() => {
       );
     const anchorKey = `${(rows[0]?.record ?? "page").replace(/[^A-Za-z0-9_-]/gu, "_")}`;
     const checkAnchor = (k) => `cvh-check-${anchorKey}-${k}`;
+    const tileOpens = dealsMode && options.static !== true;
+    const tileLineId = (k) => `cvh-tile-line-${anchorKey}-${k}`;
     let reached = true;
     const badges = drawRows && !noTotals ? el(
       "ul",
@@ -4943,7 +5616,9 @@ var HistoryView = (() => {
           // The v3 stamp: its state, then how many deals it covers ("Unchecked · 11 of 11" in the target; #713 step 8b).
           markedList(
             [
-              say(`trust.state.${badgeStates[k]}`),
+              // A stamp not checked here leads with its mark alone; the legend beside the stamps names it (#815 item 2,
+              // Sherlock2).
+              badgeStates[k] === "not-checked" ? say("trust.lead.not-checked") : say(`trust.state.${badgeStates[k]}`),
               say(
                 "tile.fraction",
                 {
@@ -4953,7 +5628,8 @@ var HistoryView = (() => {
                 }[k]
               )
             ],
-            " \xB7 "
+            // The bare mark and its fraction read "○ 0 of 2" (Sherlock2); a state word keeps its dot.
+            badgeStates[k] === "not-checked" ? " " : " \xB7 "
           )
         );
         return el(
@@ -4965,7 +5641,19 @@ var HistoryView = (() => {
           },
           // The name goes to its check in "How you can trust this history" (an arrow: it goes elsewhere, #713 tap grammar), the state is
           // its own line beneath.
-          el(
+          // On a scripted owner page the name is a button that opens its line in place, as the v3 targets do (#918); a static
+          // page keeps the jump to the check row.
+          tileOpens ? el(
+            "button",
+            {
+              type: "button",
+              class: "cvh-stamp-name cvh-tile-button",
+              "aria-expanded": "false",
+              "aria-controls": tileLineId(k),
+              "data-tile-button": k
+            },
+            say(`card.badge.${k}`)
+          ) : el(
             "a",
             { class: "cvh-stamp-name", href: `#${checkAnchor(k)}` },
             say(`card.badge.${k}`)
@@ -4974,6 +5662,16 @@ var HistoryView = (() => {
           el("span", { class: "cvh-stamp-state" }, state)
         );
       })
+    ) : null;
+    const badgeLegend = badges !== null && ["signed", "witnessed", "countersigned"].some(
+      (k) => badgeStates[k] === "not-checked" && !(k === "countersigned" && countersignNone)
+    ) ? el(
+      "p",
+      {
+        class: "cvh-legend cvh-stamp-legend",
+        "data-history": "stamp-legend"
+      },
+      say("card.legend.not_checked")
     ) : null;
     const CHECK_OF_BADGE = {
       signed: "both_sides_signed",
@@ -4988,8 +5686,8 @@ var HistoryView = (() => {
       (r2) => noTotals || !(r2.status !== void 0 && BADGE_OF_CHECK.has(r2.id))
     ).map((r2) => {
       const check = CHECK_OF_BADGE[r2.id];
-      const status = r2.status === void 0 && check !== void 0 ? statusOf(check) : void 0;
-      return status === void 0 ? r2 : { ...r2, status };
+      const status2 = r2.status === void 0 && check !== void 0 ? statusOf(check) : void 0;
+      return status2 === void 0 ? r2 : { ...r2, status: status2 };
     }).sort((a, b) => {
       const at = (r2) => checks.findIndex((c) => c.id === (CHECK_OF_BADGE[r2.id] ?? r2.id));
       return at(a) - at(b);
@@ -5231,7 +5929,7 @@ var HistoryView = (() => {
             {
               // `cvh-check` rows are the input's checks, one each, carrying its status; the badge rows are
               // read from the rows' slots and are not checks of the input.
-              class: r2.status === void 0 ? "cvh-badge-row" : "cvh-check",
+              class: (r2.status === void 0 ? "cvh-badge-row" : "cvh-check") + (dealsMode && r2.line !== void 0 && !r2.none ? " cvh-check-row" : ""),
               ...r2.status !== void 0 ? { "data-status": r2.status } : {},
               "data-trust-row": r2.id,
               ...r2.id === "signed" || r2.id === "witnessed" || r2.id === "countersigned" ? { id: checkAnchor(r2.id) } : {},
@@ -5239,7 +5937,18 @@ var HistoryView = (() => {
               "data-by": r2.by,
               ...r2.none ? { "data-fact": "none" } : {}
             },
-            ...dealsMode ? dealsTrustLine(r2) : [
+            ...dealsMode ? r2.line !== void 0 && !r2.none ? (
+              // A check row opens to one line saying what it covers and what it does not (#825), a native disclosure so a
+              // static page opens it too.
+              [
+                el(
+                  "details",
+                  null,
+                  el("summary", null, ...dealsTrustLine(r2)),
+                  el("p", { class: "cvh-check-line" }, r2.line)
+                )
+              ]
+            ) : dealsTrustLine(r2) : [
               ...typeof r2.text === "string" ? [r2.text] : r2.text,
               // A failed owner page still says who ran each passed check (#793).
               ...ownerNamed ? (() => {
@@ -5467,14 +6176,13 @@ var HistoryView = (() => {
               " "
             ] : []
           ),
-          ...x.amount !== void 0 || x.money !== void 0 || x.band !== void 0 ? [
-            el(
-              "span",
-              { class: "cvh-deal-amount" },
-              el("span", { class: "cvh-sep" }, " \xB7 "),
-              x.amount !== void 0 ? rowAmount(x) : x.money !== void 0 ? inputText(`${x.at}/money`, x.money) : tierOf(x)
-            )
-          ] : []
+          // A row with no amount, money or band says so (#815 item 3), a fact about the record, not that nothing was paid.
+          el(
+            "span",
+            { class: "cvh-deal-amount" },
+            el("span", { class: "cvh-sep" }, " \xB7 "),
+            x.amount !== void 0 ? rowAmount(x) : x.money !== void 0 ? inputText(`${x.at}/money`, x.money) : x.band !== void 0 ? tierOf(x) : say("row.amount.none")
+          )
         ),
         // A ruled deal leads with the caller's own words, its result small beneath; any other deal leads with its result and keeps
         // the caller's words beneath (#713 step 8, the target's order).
@@ -5488,13 +6196,13 @@ var HistoryView = (() => {
             },
             say(`deals.side.${x.otherSide.side}.${x.otherSide.result}`)
           ) : null;
-          const status = isRuledResult(x) && x.outcome !== "" ? x.result === "ruled_not_met" ? say("deals.tile.ruled") : resultLine(x) : x.result !== void 0 && !isRuledResult(x) ? inputText(`${x.at}/outcome`, x.outcome) : null;
-          return status === null && side === null ? [] : [
+          const status2 = isRuledResult(x) && x.outcome !== "" ? x.result === "ruled_not_met" ? say("deals.tile.ruled") : resultLine(x) : x.result !== void 0 && !isRuledResult(x) ? inputText(`${x.at}/outcome`, x.outcome) : null;
+          return status2 === null && side === null ? [] : [
             el(
               "p",
               { class: "cvh-deal-detail" },
-              ...status === null ? [] : [status],
-              ...status !== null && side !== null ? [" \xB7 "] : [],
+              ...status2 === null ? [] : [status2],
+              ...status2 !== null && side !== null ? [" \xB7 "] : [],
               ...side === null ? [] : [side]
             )
           ];
@@ -5583,7 +6291,24 @@ var HistoryView = (() => {
           ),
           dealTiles,
           badges === null ? null : el("p", { class: "cvh-backed" }, say("deals.backed")),
-          badges
+          badges,
+          badgeLegend,
+          badges !== null && tileOpens ? el(
+            "div",
+            { class: "cvh-tile-lines", "data-history": "tile-lines" },
+            ...["signed", "witnessed", "countersigned"].map(
+              (k) => el(
+                "p",
+                {
+                  class: "cvh-tile-line",
+                  id: tileLineId(k),
+                  "data-tile-line": k,
+                  hidden: ""
+                },
+                trustRows.find((r2) => r2.id === k)?.line ?? ""
+              )
+            )
+          ) : null
         ),
         el(
           "section",
@@ -5646,6 +6371,7 @@ var HistoryView = (() => {
           tiles,
           callout,
           badges,
+          badgeLegend,
           rowList,
           periodBlock,
           shares
@@ -5721,7 +6447,7 @@ var HistoryView = (() => {
       );
     }
     const note = container.querySelector('[data-history="times"]');
-    const words = isObj(overlay) && isObj(overlay["entries"]) ? overlay["entries"]["card.footer.local"] : void 0;
+    const words = isObj2(overlay) && isObj2(overlay["entries"]) ? overlay["entries"]["card.footer.local"] : void 0;
     if (note) {
       const word = container.ownerDocument.createElement("data");
       word.setAttribute("data-src", "pack");
@@ -5811,7 +6537,7 @@ var HistoryView = (() => {
 .cvh-outcome .cvh-badge-item::before{content:"";display:grid;place-items:center;width:56px;height:56px;border-radius:50%;box-sizing:border-box;border:2.5px dashed var(--cvh-line);background:var(--cv-color-surface);position:relative;z-index:1;font-size:20px;font-weight:700;line-height:1;margin-bottom:6px}
 .cvh-outcome .cvh-badge-item::after{content:"";position:absolute;top:27px;right:50%;width:100%;border-top:2px dashed var(--cvh-line);z-index:0}.cvh-outcome .cvh-badge-item:first-child::after{display:none}.cvh-outcome .cvh-badge-joined::after{border-top-style:solid;border-top-color:var(--cv-color-text)}
 .cvh-outcome .cvh-badge-item[data-state=passed]::before{content:"\\2713";border:2.5px solid var(--cv-color-positive-fg);background:var(--cv-color-positive-bg);color:var(--cv-color-positive-fg)}.cvh-outcome .cvh-badge-item[data-state=reported]::before{content:"\\25D0";border:2.5px solid var(--cv-color-text);color:var(--cv-color-text-muted)}.cvh-outcome .cvh-badge-item[data-state=failed]::before{content:"\\2717";border:2.5px solid var(--cv-color-negative-fg);background:var(--cv-color-negative-bg);color:var(--cv-color-negative-fg)}
-.cvh-stamp-name{display:block;color:inherit;text-decoration:none;font-weight:600}.cvh-stamp-name::after{content:"\\00a0\\203A";content:"\\00a0\\203A" / ""}.cvh-badge-item .cvh-stamp-name::before{content:"";position:absolute;left:50%;top:9px;width:38px;height:38px;margin-left:-19px;border-radius:50%;z-index:1;pointer-events:none;background:repeating-conic-gradient(var(--cvh-line) 0 8deg,transparent 8deg 16deg);-webkit-mask:radial-gradient(circle,transparent 0 17px,var(--cv-color-text) 17.5px 19px,transparent 19.5px);mask:radial-gradient(circle,transparent 0 17px,var(--cv-color-text) 17.5px 19px,transparent 19.5px)}.cvh-badge-item[data-state=passed] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-positive-fg) 0 8deg,transparent 8deg 16deg)}.cvh-badge-item[data-state=failed] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-negative-fg) 0 8deg,transparent 8deg 16deg)}.cvh-badge-item[data-state=reported] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-text) 0 8deg,transparent 8deg 16deg)}.cvh-stamp-state{display:block;color:var(--cvh-slate);font-size:12px}
+.cvh-stamp-name{display:block;color:inherit;text-decoration:none;font-weight:600}.cvh-stamp-name::after{content:"\\00a0\\203A";content:"\\00a0\\203A" / ""}.cvh-outcome .cvh-badge-item .cvh-stamp-name::before{content:"";position:absolute;left:50%;top:9px;width:38px;height:38px;margin-left:-19px;border-radius:50%;z-index:1;pointer-events:none;background:repeating-conic-gradient(var(--cvh-line) 0 8deg,transparent 8deg 16deg);-webkit-mask:radial-gradient(circle,transparent 0 17px,var(--cv-color-text) 17.5px 19px,transparent 19.5px);mask:radial-gradient(circle,transparent 0 17px,var(--cv-color-text) 17.5px 19px,transparent 19.5px)}.cvh-badge-item[data-state=passed] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-positive-fg) 0 8deg,transparent 8deg 16deg)}.cvh-badge-item[data-state=failed] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-negative-fg) 0 8deg,transparent 8deg 16deg)}.cvh-badge-item[data-state=reported] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-text) 0 8deg,transparent 8deg 16deg)}.cvh-stamp-state{display:block;color:var(--cvh-slate);font-size:12px}
 /* A deal row's three stamps in the v3 form (#713 step 8b): a small circle mark with the name beside it and what its check found under the name, the three on one line and wrapping where they do not fit, not the 104 px discs the Backed by row keeps. */
 .cvh-row .cvh-stamps{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 0}
 .cvh-row .cvh-stamp{display:contents}
@@ -5826,17 +6552,39 @@ var HistoryView = (() => {
 .cvh-deals .cvh-deal{border-left-width:1px}.cvh-deals .cvh-deal:has(>.cvh-seal-art){display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:12px}.cvh-deals .cvh-deal>.cvh-seal-art{grid-row:1/span 6;width:44px;height:44px}.cvh-deals .cvh-deal:has(>.cvh-seal-art)>:not(.cvh-seal-art){grid-column:2}
 .cvh-deal-meta{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px}.cvh-deal-when{min-width:0;overflow-wrap:anywhere}.cvh-deal-amount{min-width:0;overflow-wrap:anywhere;text-align:right;margin-left:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}.cvh-sep{display:none}.cvh-deal-with{font-weight:600}
 .cvh-deal[data-result^=ruled] .cvh-deal-what{color:var(--cvh-bad)}.cvh-deal[data-sample] .cvh-deal-what{color:var(--cvh-slate);font-weight:400}.cvh-sample-rows .cvh-deal{box-shadow:none;background:transparent}
-.cvh-samples{border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);background:var(--cv-color-surface);box-shadow:var(--cv-shadow-card);padding:10px 12px;margin-top:10px}.cvh-samples>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--cvh-slate)}.cvh-samples>summary::after{content:"\\203A";content:"\\203A" / "";font-size:20px;line-height:1;margin-left:8px}.cvh-samples[open]>summary::after{transform:rotate(90deg)}.cvh-sample-rows{margin-top:10px}
+.cvh-samples{border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);background:var(--cv-color-surface);box-shadow:var(--cv-shadow-card);padding:10px 12px;margin-top:12px}.cvh-samples>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--cvh-slate)}.cvh-samples>summary::after{content:"\\203A";content:"\\203A" / "";font-size:20px;line-height:1;margin-left:8px}.cvh-samples[open]>summary::after{transform:rotate(90deg)}.cvh-sample-rows{margin-top:10px}
 @media (min-width:560px){.cv-history[data-layout=deals] .cvh-header:has(>.cvh-header-side){display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}.cv-history[data-layout=deals] .cvh-header-side{max-width:none;text-align:right}}
 .cv-history[data-layout=deals] .cvh-rows-block{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;align-items:baseline}.cv-history[data-layout=deals] .cvh-rows-block>h2{grid-column:1}.cv-history[data-layout=deals] .cvh-rows-block>.cvh-note:first-of-type{grid-column:2;text-align:right;font-size:12px;margin:0}.cv-history[data-layout=deals] .cvh-rows-block>ol,.cv-history[data-layout=deals] .cvh-rows-block>details{grid-column:1/-1}
 /* The owner page draws its headings and numbers in the mono face, as the v3 targets do (#713 step 8b). */
 .cv-history[data-layout=deals] .cvh-deal{border-left-color:var(--cvh-line)}
 .cv-history[data-layout=deals]{grid-template-columns:minmax(0,600px);--cvh-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace}.cv-history[data-layout=deals] :is(h1,h2,h3,h4,.cvh-tile-n,.cvh-hero-line){font-family:var(--cvh-mono);font-weight:600}
-.cv-history[data-layout=deals] .cvh-seller{display:block;margin:0 0 -4px}.cv-history[data-layout=deals] .cvh-seller p{display:inline;margin:0;font-size:12px;font-weight:400;color:var(--cvh-slate)}.cv-history[data-layout=deals] .cvh-seller-name::after{content:" \xB7 "}
+.cv-history[data-layout=deals] .cvh-seller{display:block;margin:0}.cv-history[data-layout=deals] .cvh-seller p{display:inline;margin:0;font-size:12px;font-weight:400;color:var(--cvh-slate)}.cv-history[data-layout=deals] .cvh-seller-name::after{content:" \xB7 "}
 .cv-history[data-layout=deals] .cvh-share{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.cv-history[data-layout=deals] .cvh-share-button{display:inline-block;padding:7px 18px;font-size:14px}.cv-history[data-layout=deals] .cvh-share .cvh-note{text-align:left;font-size:12px;flex:1 1 14rem}
 .cvh-samples>summary.cvh-samples-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:baseline}.cvh-samples-title{grid-column:1;font-weight:600;color:var(--cv-color-text)}.cvh-samples-sub{grid-column:1;font-size:12px;color:var(--cvh-slate)}.cvh-samples>summary::after{grid-column:2;grid-row:1/span 2;align-self:center}
 /* The card page built on the v3 target's structure (targets-v3/kestrel-history.html; #713 step 8b): a 600 px column, the mono face for headings, numbers and labels, the header on one row, label-over-value tiles on hairlines, the Backed by row, and one Checks card. */
-.cv-history[data-layout=card]{grid-template-columns:minmax(0,600px);padding:20px 16px 64px;row-gap:12px;--cvh-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;color:var(--cv-color-text)}[data-layout=card] :is(h1,h2,h3,h4){font-family:var(--cvh-mono);font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:4px 4px 0}[data-layout=card] .cvh-top .cvh-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0;padding:0;border:0}[data-layout=card] .cvh-top .cvh-title{font-size:20px;margin:0;overflow-wrap:anywhere}.cv-history [data-ptr^="input:/holder/"]{unicode-bidi:isolate}[data-layout=card] .cvh-top .cvh-tags{margin:0;gap:4px 8px;font-size:12px}[data-layout=card] .cvh-top .cvh-tag{background:none;border:0;padding:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-top .cvh-asof{margin:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-outcome{padding:28px 24px 24px;gap:22px;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-outcome .cvh-mood-words{margin:0;font-size:15px;font-weight:600;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line{font-family:var(--cvh-mono);font-size:23px;line-height:1.25;font-weight:600;text-wrap:balance;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line[data-outcome="not met"]{color:var(--cv-color-negative-fg)}[data-layout=card] .cvh-outcome .cvh-tiles{grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--cvh-line);border-radius:8px}[data-layout=card] .cvh-outcome .cvh-tile{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;padding:12px 14px;min-height:0}[data-layout=card] .cvh-outcome .cvh-tile-n{font-family:var(--cvh-mono);font-size:17px;font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-tile-label{font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-backed{font:600 11px var(--cvh-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cvh-slate);text-align:center;margin:0}[data-layout=card] .cvh-outcome .cvh-badge-item{font-size:13.5px}[data-layout=card] .cvh-outcome .cvh-stamp-name{font-weight:500}[data-layout=card] .cvh-outcome .cvh-stamp-state{font-size:12px}[data-layout=card] .cvh-checks{padding:0;overflow:hidden;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-checks>h2{font-size:17px;margin:0;padding:20px 24px 10px}[data-layout=card] .cvh-checks>.cvh-ran{margin:0 24px 10px;border:2.5px solid var(--cv-color-accent);padding:10px 14px;font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-ran::before{content:"\\25CB\\00a0\\00a0";content:"\\25CB\\00a0\\00a0" / "";font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>.cvh-trust-block{border:0;padding:0 24px 12px}[data-layout=card] .cvh-checks>.cvh-legend{margin:0;padding:0 24px 14px;font:12px var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-unchecked{margin:0;padding:0 24px 14px;font-size:12px;line-height:1.5;color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li{grid-template-columns:16px minmax(0,1fr) auto;column-gap:12px;padding:12px 24px;border-top:1px solid var(--cv-color-neutral-bg)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li::before{font-family:var(--cvh-mono);font-weight:600}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:3;font:12px var(--cvh-mono);color:var(--cvh-slate);text-align:right}@media (max-width:480px){[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:2;text-align:left}}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{overflow-wrap:normal;word-break:normal}[data-layout=card] .cvh-checks>.cvh-trust-block,[data-layout=card] .cvh-checks>.cvh-callout{margin:0;padding:0 24px;border:0;font-size:12px;line-height:1.5;color:var(--cvh-slate);display:inline}[data-layout=card] .cvh-checks>.cvh-trust-block{display:block;border-top:1px solid var(--cvh-line);padding-top:14px}[data-layout=card] .cvh-checks>.cvh-trust-block>*,[data-layout=card] .cvh-checks>.cvh-callout>*,[data-layout=card] .cvh-checks>.cvh-callout li{display:inline;margin:0;padding:0;font-size:12px;color:var(--cvh-slate);font-weight:400}[data-layout=card] .cvh-checks>.cvh-trust-block>h2,[data-layout=card] .cvh-checks>.cvh-callout>h2{display:none}[data-layout=card] .cvh-checks>.cvh-callout{display:block;padding:14px 24px;border-top:1px solid var(--cvh-line)}[data-layout=card] .cvh-checks>.cvh-callout li::after{content:" "}[data-layout=card] .cvh-checks>.cvh-trust-block>p+p::before{content:" "}[data-layout=card] .cvh-checks>.cvh-technical{margin:0;border-top:1px solid var(--cvh-line);padding:0}[data-layout=card] .cvh-checks>.cvh-technical>summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 24px;font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer;list-style:none}[data-layout=card] .cvh-checks>.cvh-technical>summary::before{content:"\\2699";content:"\\2699" / "";width:16px;font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>summary::after{content:"\\203A";content:"\\203A" / "";margin-left:auto;font:20px var(--cvh-mono);color:var(--cv-color-text-muted)}[data-layout=card] .cvh-checks>.cvh-technical[open]>summary::after{transform:rotate(90deg)}[data-layout=card] .cvh-checks>.cvh-technical>:not(summary){padding:0 24px}[data-layout=card] .cvh-footer,[data-layout=card] [data-history=footer]{text-align:center;font-size:12px;color:var(--cvh-slate)}
+.cv-history[data-layout=card]{grid-template-columns:minmax(0,600px);padding:20px 16px 64px;row-gap:12px;--cvh-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;color:var(--cv-color-text)}[data-layout=card] :is(h1,h2,h3,h4){font-family:var(--cvh-mono);font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:4px 4px 0}[data-layout=card] .cvh-top .cvh-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0;padding:0;border:0}[data-layout=card] .cvh-top .cvh-title{font-size:20px;margin:0;overflow-wrap:anywhere}.cv-history [data-ptr^="input:/holder/"]{unicode-bidi:isolate}[data-layout=card] .cvh-top .cvh-tags{margin:0;gap:4px 8px;font-size:12px}[data-layout=card] .cvh-top .cvh-tag{background:none;border:0;padding:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-top .cvh-asof{margin:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-outcome{padding:28px 24px 24px;gap:22px;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-outcome .cvh-mood-words{margin:0;font-size:15px;font-weight:600;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line{font-family:var(--cvh-mono);font-size:23px;line-height:1.25;font-weight:600;text-wrap:balance;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line[data-outcome="not met"]{color:var(--cv-color-negative-fg)}[data-layout=card] .cvh-outcome .cvh-tiles{grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--cvh-line);border-radius:8px}[data-layout=card] .cvh-outcome .cvh-tile{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;padding:12px 14px;min-height:0}[data-layout=card] .cvh-outcome .cvh-tile-n{font-family:var(--cvh-mono);font-size:17px;font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-tile-label{font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-backed{font:600 11px var(--cvh-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cvh-slate);text-align:center;margin:0}[data-layout=card] .cvh-outcome .cvh-badge-item{font-size:13.5px}[data-layout=card] .cvh-outcome .cvh-stamp-name{font-weight:500}[data-layout=card] .cvh-outcome .cvh-stamp-state{font-size:12px}[data-layout=card] .cvh-checks{padding:0;overflow:hidden;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-checks>h2{font-size:17px;margin:0;padding:20px 24px 10px}[data-layout=card] .cvh-checks>.cvh-ran{margin:0 24px 10px;border:2.5px solid var(--cv-color-accent);padding:10px 14px;font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-ran::before{content:"\\25CB\\00a0\\00a0";content:"\\25CB\\00a0\\00a0" / "";font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>.cvh-trust-block{border:0;padding:0 24px 12px}[data-layout=card] .cvh-checks>.cvh-legend{margin:0;padding:0 24px 14px;font:12px var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-unchecked{margin:0;padding:0 24px 14px;font-size:12px;line-height:1.5;color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li{grid-template-columns:16px minmax(0,1fr) auto;column-gap:12px;padding:12px 24px;border-top:1px solid var(--cv-color-neutral-bg)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li::before{font-family:var(--cvh-mono);font-weight:600}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:3;font:12px var(--cvh-mono);color:var(--cvh-slate);text-align:right}@media (max-width:480px){[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:2;text-align:left}}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{overflow-wrap:normal;word-break:normal}[data-layout=card] .cvh-checks>.cvh-trust-block,[data-layout=card] .cvh-checks>.cvh-callout{margin:0;padding:0 24px;border:0;font-size:12px;line-height:1.5;color:var(--cvh-slate);display:inline}[data-layout=card] .cvh-checks>.cvh-trust-block{display:block;border-top:1px solid var(--cvh-line);padding-top:14px}[data-layout=card] .cvh-checks>.cvh-trust-block>*,[data-layout=card] .cvh-checks>.cvh-callout>*,[data-layout=card] .cvh-checks>.cvh-callout li{display:inline;margin:0;padding:0;font-size:12px;color:var(--cvh-slate);font-weight:400}[data-layout=card] .cvh-checks>.cvh-trust-block>h2{display:none}[data-layout=card] .cvh-checks>.cvh-callout>h2{display:block;margin:0 0 4px;font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-checks>.cvh-callout{display:block;padding:14px 24px;border-top:1px solid var(--cvh-line)}[data-layout=card] .cvh-checks>.cvh-callout li::after{content:" "}[data-layout=card] .cvh-checks>.cvh-trust-block>p+p::before{content:" "}[data-layout=card] .cvh-checks>.cvh-technical{margin:0;border-top:1px solid var(--cvh-line);padding:0}[data-layout=card] .cvh-checks>.cvh-technical>summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 24px;font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer;list-style:none}[data-layout=card] .cvh-checks>.cvh-technical>summary::before{content:"\\2699";content:"\\2699" / "";width:16px;font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>summary::after{content:"\\203A";content:"\\203A" / "";margin-left:auto;font:20px var(--cvh-mono);color:var(--cv-color-text-muted)}[data-layout=card] .cvh-checks>.cvh-technical[open]>summary::after{transform:rotate(90deg)}[data-layout=card] .cvh-checks>.cvh-technical>:not(summary){padding:0 24px}[data-layout=card] .cvh-footer,[data-layout=card] [data-history=footer]{text-align:center;font-size:12px;color:var(--cvh-slate)}
+/* An owner-page check row is a disclosure (#825): the row's grid moves from the li to its summary, one chevron says it opens (#713 step 2), and the opened line sits under the title. A Backed-by tile is a button that opens its line in place (#918). */
+.cv-history .cvh-trust-rows>li.cvh-check-row{display:block;padding:0}
+.cv-history .cvh-trust-rows>li.cvh-check-row[data-state]::before{content:none}
+.cvh-check-row>details>summary{display:grid;grid-template-columns:1.25rem minmax(0,1fr) auto 1rem;column-gap:10px;align-items:baseline;padding:12px 0;list-style:none;cursor:pointer}
+.cvh-check-row>details>summary::-webkit-details-marker{display:none}
+.cvh-check-row>details>summary::before{grid-column:1;grid-row:1/span 3;font-size:14px;color:var(--cvh-slate);content:"\\25CB";content:"\\25CB" / ""}
+.cvh-check-row[data-state=passed]>details>summary::before{content:"\\2713";content:"\\2713" / "";color:var(--cv-color-positive-fg)}
+.cvh-check-row[data-state=reported]>details>summary::before{content:"\\25D0";content:"\\25D0" / "";color:var(--cv-color-text)}
+.cvh-check-row[data-state=failed]>details>summary::before{content:"\\2717";content:"\\2717" / "";color:var(--cv-color-negative-fg)}
+.cvh-check-row>details>summary::after{content:"\\203A";content:"\\203A" / "";grid-column:4;grid-row:1;color:var(--cv-color-text-muted);font-size:20px;line-height:1}
+.cvh-check-row>details[open]>summary::after{transform:rotate(90deg)}
+.cvh-check-row>details>summary>.cvh-trust-title{grid-column:2;font-weight:600}
+.cvh-check-row>details>summary>.cvh-trust-sub{grid-column:3;text-align:right;font:12px ui-monospace,SFMono-Regular,Menlo,monospace;max-width:16rem}
+.cvh-check-row[data-state=passed]>details>summary>.cvh-trust-sub{color:var(--cvh-ok)}
+.cvh-check-row[data-state=failed]>details>summary>.cvh-trust-sub{color:var(--cvh-bad)}
+.cvh-check-line{margin:0;padding:0 0 12px calc(1.25rem + 10px);font-size:12px;line-height:1.5;color:var(--cvh-slate)}
+@media (max-width:480px){.cvh-check-row>details>summary>.cvh-trust-sub{grid-column:2;grid-row:2;text-align:left;max-width:none}}
+.cvh-badge-item:has(>.cvh-tile-button){cursor:pointer}
+.cvh-tile-button{width:100%;padding:0;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:inherit}
+.cvh-tile-line{margin:0;font-size:13px;line-height:1.5;color:var(--cvh-slate);text-align:center}
+.cvh-tile-lines{display:contents}
+.cvh-stamp-legend{margin:0;font-size:12px;color:var(--cvh-slate);text-align:center}
 @media print{.cv-history{max-width:none;grid-template-columns:1fr}.cvh-proof code{display:block}}
 `;
   function historyViewDocument(input, overlay, title = "History") {
