@@ -1899,9 +1899,12 @@ function titleBlock(
   model: LinesModel,
   w: Words,
   stated?: { readonly from: string; readonly to: string },
+  /** The core's header already holds the title (#868): only what goes under it. */
+  coreTitle = false,
 ): HTMLElement {
   const title = el("div", "ih-title");
-  title.append(el("h1", "inv-title", reportTitle(model, w, stated)));
+  if (!coreTitle)
+    title.append(el("h1", "inv-title", reportTitle(model, w, stated)));
   const summary = reportSummary(w);
   if (summary !== undefined) title.append(summary);
   // No Evidence Contract field states when the terms were locked; the line
@@ -1926,11 +1929,14 @@ function renderTitle(
   model: LinesModel,
   w: Words,
   stated?: { readonly from: string; readonly to: string },
+  coreTitle = false,
 ): void {
+  const block = titleBlock(model, w, stated, coreTitle);
+  if (!block.hasChildNodes()) return;
   const section = el("section", "");
   section.dataset.section = "title";
   const row = el("div", "ih-row");
-  row.append(titleBlock(model, w, stated));
+  row.append(block);
   section.append(row);
   host.append(section);
 }
@@ -3515,6 +3521,8 @@ export async function drawLines(
   coreWeek = false,
   /** All obligations' own regions (capsule-viewer#801): what the view holds goes there. */
   views: ViewRegions,
+  /** The core's header already holds the page's title (#868). */
+  coreTitle = false,
 ): Promise<ViewSource> {
   installScrollCues(levels.L0.ownerDocument);
   const built = outcomeModelOf(result, options);
@@ -3555,7 +3563,7 @@ export async function drawLines(
   // report.sh page is drawn as before, its calendar among the details.
   if (caseSet) {
     renderLinesTiles(pad, model, w);
-    renderTitle(pad, model, w, casePeriodOf(result));
+    renderTitle(pad, model, w, casePeriodOf(result), coreTitle);
   }
   renderMeta(
     pad,

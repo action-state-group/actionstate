@@ -207,9 +207,11 @@ describe.skipIf(executablePath === undefined)(
                 )?.textContent ?? null,
               header: style("#app > header[data-presentation=header]"),
               producer: style(
-                "#app > header[data-presentation=header] [data-presentation-field]:not(strong)",
+                "#app > header[data-presentation=header] [data-presentation-field]:not([data-presentation-field=title])",
               ),
-              title: style("#app > header[data-presentation=header] strong"),
+              title: style(
+                "#app > header[data-presentation=header] [data-presentation-field=title]",
+              ),
               bandLabel: style(
                 "#app > header[data-presentation=header] .cv-band-label",
               ),

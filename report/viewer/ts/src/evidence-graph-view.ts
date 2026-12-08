@@ -239,6 +239,7 @@ import {
 } from "@action-state-group/agent-action-capsule";
 import {
   caseSetDaysOf,
+  isCaseSet,
   readCaseDays,
   registerCaseDays,
   type CaseDays,
@@ -909,6 +910,8 @@ function renderPresentationHeader(
    * presentation/v1 field, so it carries no field marker.
    */
   bandLabel?: string,
+  /** The title is the page's main heading, and the report draws none of its own (capsule-viewer#868). */
+  titleIsHeading = false,
 ): void {
   const presentation = readPresentationBlock(bundle);
   if (presentation === undefined) return;
@@ -938,7 +941,7 @@ function renderPresentationHeader(
     }
   }
   if (presentation.title !== undefined) {
-    const title = element("strong", presentation.title);
+    const title = element(titleIsHeading ? "h1" : "strong", presentation.title);
     title.dataset.presentationField = "title";
     header.append(title);
   }
@@ -5122,6 +5125,16 @@ function coreDatingOf(charts: Element | undefined | null): string | undefined {
   );
 }
 
+/** `isCaseSet` with this render's case days, on its own copy of the root. */
+function isCaseSetWith(
+  sealed: ResultRoot,
+  caseDays: CaseDays | undefined,
+): boolean {
+  const result: ResultRoot = { ...sealed };
+  registerCaseDays(result, caseDays);
+  return isCaseSet(result);
+}
+
 /** The Result's dating statement on a case-set page, or undefined when its days need none. */
 function caseDatingNote(
   sealed: ResultRoot,
@@ -6619,6 +6632,9 @@ async function renderVerifiedContext(
   let bandLabel: string | undefined;
   let chartsNode: HTMLElement | undefined;
   let awaiting = false;
+  // An Outcomes case-set page whose header has a title takes it as the
+  // page's one title, ahead of the headline (capsule-viewer#868).
+  let coreTitle = false;
   const chartDigests = await chartDigestsOf(options.charts);
   const contract = await pageContract(options.contract);
   const charted = options.charts !== undefined && options.charts.length > 0;
@@ -6641,6 +6657,10 @@ async function renderVerifiedContext(
     if (result !== undefined && caseSet)
       bandLabel = words!.t("page.band.label");
     if (result !== undefined) awaiting = regradesAwaiting(context, result);
+    if (result !== undefined && drawsOutcomeLines(selected))
+      coreTitle =
+        (readPresentationBlock(bundle)?.title?.trim() ?? "") !== "" &&
+        isCaseSetWith(result, readCaseDays(options.caseDays));
     if (result !== undefined)
       strip = await coreStripModel(
         result,
@@ -6720,7 +6740,7 @@ async function renderVerifiedContext(
   const drawFrame = (): void => {
     root.replaceChildren();
     root.classList.remove("cv-shell-chrome");
-    renderPresentationHeader(root, bundle, bandLabel);
+    renderPresentationHeader(root, bundle, bandLabel, coreTitle);
     bar = renderVerificationBanner(
       root,
       // An Evidence Result page and a count-free receipt draw a trust section: their banner carries no token.
@@ -7192,6 +7212,7 @@ async function renderVerifiedContext(
       views: {
         noScript: options.noScript === true,
         ...(strip?.sealedNote === undefined ? {} : { coreSealedNote: true }),
+        ...(coreTitle ? { coreTitle } : {}),
         // The copy as the caller stated it, not `copyOf`'s default: the
         // contact view groups a holder-only handle only on a page stated
         // to be the holder's own (docs/design/report-views.md, Contacts).
