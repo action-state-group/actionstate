@@ -11,6 +11,7 @@
  * verify. The words are the receipt modules' own (the example English
  * pack), so a consumer carries no receipt words of its own.
  */
+import { addRecordScope } from "./record-scope.js";
 import {
   buildVerifiedBundleContext,
   bundleVerified,
@@ -362,6 +363,8 @@ export async function renderReceipt(
   // A receipt drawn on its own is its own page: the witness's name is decided
   // over it once, in L0, L1, L2 order (#607).
   core.nameWitnesses(host);
+  // Another receipt in this document may hold the same records (#1152).
+  addRecordScope(host);
   return done;
 }
 

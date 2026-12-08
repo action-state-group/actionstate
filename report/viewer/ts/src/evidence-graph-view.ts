@@ -166,6 +166,7 @@ import {
   type FailedRowLink,
 } from "./core-strip.js";
 import { RECORD_CONTENT_CSS, renderContent } from "./record-content.js";
+import { addRecordScope } from "./record-scope.js";
 import {
   renderLadderRows,
   renderTechnicalDetails,
@@ -3282,7 +3283,7 @@ function renderReportRow(row: ReportRow, host: HTMLElement): void {
       const link = element("a", citation.capsuleId);
       link.setAttribute("href", `#${recordAddress(citation.capsuleId)}`);
       link.addEventListener("click", () =>
-        revealRecord(host.ownerDocument, citation.capsuleId),
+        revealRecord(link, citation.capsuleId),
       );
       judged.append(link);
     });
@@ -7494,6 +7495,8 @@ async function renderVerifiedContext(
         });
   }
   linkCitedBy(root);
+  // A page that runs no script is its own document (#1152).
+  if (options.noScript !== true) addRecordScope(root);
   // A page opened at a record's address shows that record.
   revealRecordsByHash(root.ownerDocument);
 }
