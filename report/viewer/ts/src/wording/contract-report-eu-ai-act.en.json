@@ -410,7 +410,6 @@
     "technical.title": "Technical details",
     "technical.ladder.h": "How it was checked",
     "technical.ladder.lede": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself.",
-    "technical.ladder.outer": "These checks cover this file's own records only, not the records inside the copies it carries, which are listed under Every sealed record.",
     "technical.records.h": "Every sealed record",
     "technical.records.lede.one": "{n} record. Open its row to see its signed envelope and fields.",
     "technical.records.lede.other": "{n} records. Open a row to see that record's signed envelope and fields, one at a time.",

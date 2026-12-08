@@ -61,6 +61,7 @@ export const RECEIPT_PAGE_WORDS: Readonly<Record<string, string>> = {
   "deal.proof.witness.audit": "Witness time stamp: left out of this copy",
   "deal.proof.lede.answers.some": "These are the only answers the verifier gave this page; a test marked ○ was not among them. Download the proof file and check it yourself.",
   "receipt_page.check.reported": "{check}: {status}, as the verifier reported it. This page did not run this check.",
+  "receipt_page.ladder.outer_only": "These checks cover this file's own records only, not the records inside the copies it carries, which are listed under Every sealed record.",
   "receipt_page.check.reported.withheld": "{check}: not checked here: the verifier did not run this test on this copy.",
   "receipt_page.check.reported.also.withheld": "{check}: the verifier did not run this test on this copy. This page ran this check itself, in the list above.",
   "receipt_page.check.reported.also": "{check}: {status}, as the verifier reported it. This page also ran this check itself, in the list above.",

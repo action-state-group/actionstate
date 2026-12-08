@@ -1376,7 +1376,7 @@ function renderDealTechnicalDetails(
     ladderLede:
       core.members.length === 0
         ? w.t("technical.ladder.lede")
-        : `${w.t("technical.ladder.lede")} ${w.t("technical.ladder.outer")}`,
+        : `${w.t("technical.ladder.lede")} ${receiptWord("receipt_page.ladder.outer_only")}`,
     recordsHeading: w.t("technical.records.h"),
     recordsLede: w.p("technical.records.lede", total, { n: total }),
     records: records.node,
