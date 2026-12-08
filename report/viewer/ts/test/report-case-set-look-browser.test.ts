@@ -863,7 +863,7 @@ describe.skipIf(executablePath === undefined)(
               .filter({ has: page.locator("[data-record-page]") })
               .first()
               .evaluate((record) => {
-                const headings = [...record.querySelectorAll("h4")];
+                const headings = [...record.querySelectorAll("h4, h5")];
                 const provenance = headings.find(
                   (h) => h.textContent === "Provenance",
                 );
@@ -871,6 +871,7 @@ describe.skipIf(executablePath === undefined)(
                 const box = getComputedStyle(list);
                 return {
                   list: [box.display, box.backgroundColor].join(" "),
+                  term: getComputedStyle(list.querySelector("dt")!).color,
                   seal: getComputedStyle(list.querySelector("[data-seal]")!)
                     .color,
                   fields: getComputedStyle(record.querySelector(".l3-fields")!)
@@ -887,7 +888,7 @@ describe.skipIf(executablePath === undefined)(
                   spill: list.scrollWidth - list.clientWidth,
                   headings: headings
                     .filter((h) =>
-                      /^(Provenance|The producer envelope|The capsule JSON)/u.test(
+                      /^(Provenance|agent_input|The producer envelope|The capsule JSON)/u.test(
                         h.textContent ?? "",
                       ),
                     )
@@ -912,7 +913,7 @@ describe.skipIf(executablePath === undefined)(
                 };
               });
             expect(seen.headings).toEqual(
-              Array(3).fill(
+              Array(4).fill(
                 "11px 400 rgb(142, 142, 147) uppercase 0.55px 10px 2px 0px 0px",
               ),
             );
@@ -922,6 +923,10 @@ describe.skipIf(executablePath === undefined)(
             expect(seen.columns).toBe(width < 640 ? 1 : 2);
             expect(seen.text).toEqual(["12px ui-monospace"]);
             expect(seen.spill).toBe(0);
+            // stacked on a phone, a label reads apart from its value
+            expect(seen.term).toBe(
+              width < 640 ? "rgb(142, 142, 147)" : "rgb(29, 29, 31)",
+            );
             // the airline report colours the seal status; the list keeps that
             if (report === "airline week")
               expect(seen.seal).not.toBe("rgb(29, 29, 31)");
