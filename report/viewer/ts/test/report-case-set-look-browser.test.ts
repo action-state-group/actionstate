@@ -882,6 +882,10 @@ describe.skipIf(executablePath === undefined)(
                         s.color,
                         s.textTransform,
                         s.letterSpacing,
+                        s.marginTop,
+                        s.marginBottom,
+                        s.borderTopWidth,
+                        s.paddingTop,
                       ].join(" ");
                     }),
                   indents: [
@@ -891,7 +895,9 @@ describe.skipIf(executablePath === undefined)(
                 };
               });
             expect(seen.headings).toEqual(
-              Array(3).fill("11px 400 rgb(142, 142, 147) uppercase 0.55px"),
+              Array(3).fill(
+                "11px 400 rgb(142, 142, 147) uppercase 0.55px 10px 2px 0px 0px",
+              ),
             );
             expect(seen.indents.length).toBeGreaterThan(0);
             expect(new Set(seen.indents)).toEqual(new Set(["0px"]));
