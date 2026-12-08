@@ -152,8 +152,8 @@ rules bind it:
     that line and the tile's value with no pair are worded as what this Result or the producer
     states, with no number. The producer's `note` for a state other than `rated` is drawn marked as
     the producer's. The host also reads `state`: `rated_awaiting_summary` keeps it from drawing an
-    empty calibration section or placing the calendar's weekly blind checks, so neither contradicts
-    the statement.
+    empty calibration section, or saying that a week of the calendar has no blind check sealed, so
+    neither contradicts the statement.
   - `x-judge-pin` (claim): the judge provenance. Its `pin_digest` must be a string; a `pin` object
     is read as the pin's components. It is used only for a claim whose tier is not `recomputed` and
     whose cited record names no pin the page can read: a report withheld or not carried, a cited

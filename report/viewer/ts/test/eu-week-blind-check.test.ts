@@ -121,6 +121,24 @@ describe("round 3's EU week page: 12 sealed re-grades, 0 comparable pairs", () =
     expect(text(root)).not.toContain("Blind check: none sealed.");
   });
 
+  it("re-grades awaiting a summary do not hide the sealed rater (#1200)", async () => {
+    const source = testdata("eu-case-set-week-rated.bundle.json");
+    const result = (source.disclosures as Obj)[source.root as string] as Obj;
+    ((result.agent_input as Obj).statement as Obj)["x-human-regrades"] = {
+      state: "rated_awaiting_summary",
+      pairs: [],
+      summaries: [],
+      unpaired_ratings: 0,
+    };
+    const root = await draw(
+      (await sealEvidenceBundle(source)).bundle,
+      testdata("eu-case-set-week-rated.options.json"),
+    );
+    expect(text(root.querySelector("td.cv-wk .cv-wk-r"))).toBe(
+      "demo-model-session",
+    );
+  });
+
   it("each date says what it is (#834)", async () => {
     const root = await rated();
     const ran = text(root.querySelector('[data-ran="true"]'));
