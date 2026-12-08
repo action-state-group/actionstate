@@ -1869,10 +1869,6 @@ function sessionProofs(
       ],
     ];
   rows.push(...transcriptRows(session.transcript, w));
-  rows.push([
-    w.t("card.pf.result-capsule"),
-    modelText(w, model, "capsuleId", model.capsuleId),
-  ]);
   const dl = proofList(rows);
   dl.dataset.checkIt = session.conversationId;
   box.append(dl);

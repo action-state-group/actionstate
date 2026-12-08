@@ -76,6 +76,14 @@ describe.skipIf(executablePath === undefined)(
           .locator('[data-section="report-proofs"] details > summary')
           .first()
           .click();
+        // #1219: the Result capsule id is printed once, under What ran
+        const id = testdata("eu-case-set-week.bundle.json").root as string;
+        await page.locator("[data-ran]").waitFor();
+        const printed = await page
+          .locator('[data-section="report-proofs"]')
+          .innerText();
+        expect(printed.split(id).length - 1).toBe(1);
+        expect(await page.locator("[data-ran]").innerText()).toContain(id);
         const values = page.locator('[data-section="session-proofs"] .asv');
         await values
           .nth((await values.count()) - 5)
