@@ -96,6 +96,23 @@ describe("renderReceipt on a v0 receipt (#693)", () => {
     expect(payer.querySelector("[data-td-records] table")).not.toBeNull();
   });
 
+  it("names each carried copy as its module does, and the bundle's record count says theirs beside it", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    await renderReceipt(receipt("bilateral-keep.bundle.json"), host, {
+      verifierReport: receipt("bilateral-keep.verify.json"),
+      depth: "L2",
+    });
+    const section = host.querySelector("[data-technical-details]")!;
+    const names = [...section.querySelectorAll("h4")]
+      .map((h) => h.textContent!)
+      .filter((name) => name.includes("copy ("));
+    expect(names).toHaveLength(2);
+    const count = section.querySelector('[data-anchor="records"]')!;
+    for (const name of names) expect(count.textContent).toContain(`${name}: `);
+    document.body.replaceChildren();
+  });
+
   it("a damaged record draws no receipt and empties the host", async () => {
     const bundle = receipt("keep.bundle.json") as {
       records: { action_id: string }[];

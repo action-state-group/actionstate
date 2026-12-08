@@ -1321,7 +1321,24 @@ function renderDealTechnicalDetails(
       own.push([field.querySelector("dt")!.firstChild ?? "", value]);
     else about.push([w.t(`technical.about.${shared}`), value]);
   }
-  if (facts === null) about.push(...core.anchors(notes));
+  // Each copy under the name its module gives it ("buyer copy (party-a)"), read before the notes leave the holder.
+  const names = new Map(
+    core.members.map((m) => [
+      m.id,
+      holder.querySelector(`[data-party="${m.id}"] .cv-section__title`)
+        ?.textContent ?? m.id,
+    ]),
+  );
+  if (facts === null) {
+    const anchors = core.anchors(notes);
+    // Section 2 counts the carried copies' records too, so the bundle's own count says theirs beside it.
+    for (const [, value] of anchors)
+      if (value instanceof HTMLElement && value.dataset.anchor === "records")
+        value.append(
+          ...core.members.map((m) => ` · ${names.get(m.id)}: ${m.count}`),
+        );
+    about.push(...anchors);
+  }
   about.push(
     [
       w.t("technical.about.completeness"),
@@ -1362,13 +1379,9 @@ function renderDealTechnicalDetails(
     ...(core.members.length === 0
       ? {}
       : {
-          // Each copy under the name its module gives it ("buyer copy (party-a)").
           recordsExtra: core.members.flatMap((m) => {
             const head = element("h4");
-            const title = holder.querySelector(
-              `[data-party="${m.id}"] .cv-section__title`,
-            );
-            head.append(title?.textContent ?? m.id);
+            head.append(names.get(m.id)!);
             return [head, m.records];
           }),
         }),
