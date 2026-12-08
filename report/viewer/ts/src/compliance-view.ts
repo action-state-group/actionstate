@@ -2258,8 +2258,13 @@ function renderPins(host: HTMLElement, model: ComplianceModel, w: Words): void {
       "evaluation",
       suite === undefined
         ? undefined
-        : suite.revision === undefined
-          ? modelText(w, suite, "name", suite.name)
+        : // The suite is the producer's `x-evaluation-suite` statement, which
+          // no sealed record checks: it reads as the producer's, never as a
+          // fact (module spec §2, capsule-viewer#1193).
+          suite.revision === undefined
+          ? w.t("groups.eu.pin.suite.name", {
+              name: modelText(w, suite, "name", suite.name),
+            })
           : w.t("groups.eu.pin.suite", {
               name: modelText(w, suite, "name", suite.name),
               revision: modelText(
@@ -2280,7 +2285,11 @@ function renderPins(host: HTMLElement, model: ComplianceModel, w: Words): void {
       "judge",
       st.judgeModel === undefined
         ? undefined
-        : modelText(w, st, "judgeModel", st.judgeModel),
+        : st.judgeModelStated === true
+          ? w.t("groups.eu.pin.judge.stated", {
+              model: modelText(w, st, "judgeModel", st.judgeModel),
+            })
+          : modelText(w, st, "judgeModel", st.judgeModel),
     ),
     pin(
       w,
@@ -2448,10 +2457,18 @@ function renderEuTiles(
 function agreementValue(r: ComplianceRegrades | undefined, w: Words): string {
   if (r === undefined) return w.t("groups.eu.not-stated");
   if (r.compared > 0)
-    return w.t("groups.eu.tile.agreement.value", {
-      k: modelText(w, r, "agreed", fmt(r.agreed), "number"),
-      n: modelText(w, r, "compared", fmt(r.compared), "number"),
-    });
+    // A compared pair whose link to its report is the producer's (a case
+    // set: `checked: false`) makes the count the producer's statement too
+    // (module spec §2, capsule-viewer#1193).
+    return w.t(
+      r.pairs.some((p) => p.uncompared === undefined && !p.checked)
+        ? "groups.eu.tile.agreement.value.stated"
+        : "groups.eu.tile.agreement.value",
+      {
+        k: modelText(w, r, "agreed", fmt(r.agreed), "number"),
+        n: modelText(w, r, "compared", fmt(r.compared), "number"),
+      },
+    );
   if (r.state === "none" || r.state === "sampled_none_rated")
     return w.t("groups.eu.tile.agreement.none");
   if (r.state === "rated_awaiting_summary")
@@ -2738,28 +2755,36 @@ function obligationCard(
           // re-grade of these rows (a row may carry more than one rating,
           // so never a count of rows), the comparable pairs, and those that
           // agree (#1020). Each count picks its own singular or plural.
-          w.p("groups.eu.cal.pairs", pairs.length, {
-            n: modelDerived(
-              w,
-              `pairsregraded:${o.key}`,
-              [[regrades!, "pairs"]],
-              fmt(pairs.length),
-            ),
-            comparable: w.p("groups.eu.cal.comparable", compared.length, {
-              c: modelDerived(
+          // A compared pair linked to its report only by the producer (a
+          // case set) makes the agreement the producer's (#1193).
+          w.p(
+            compared.some((p) => !p.checked)
+              ? "groups.eu.cal.pairs.stated"
+              : "groups.eu.cal.pairs",
+            pairs.length,
+            {
+              n: modelDerived(
                 w,
-                `pairscompared:${o.key}`,
+                `pairsregraded:${o.key}`,
                 [[regrades!, "pairs"]],
-                fmt(compared.length),
+                fmt(pairs.length),
               ),
-            }),
-            k: modelDerived(
-              w,
-              `pairsagreed:${o.key}`,
-              [[regrades!, "pairs"]],
-              fmt(compared.filter((p) => p.judge === p.person).length),
-            ),
-          })) + w.t("groups.eu.cal.tail"),
+              comparable: w.p("groups.eu.cal.comparable", compared.length, {
+                c: modelDerived(
+                  w,
+                  `pairscompared:${o.key}`,
+                  [[regrades!, "pairs"]],
+                  fmt(compared.length),
+                ),
+              }),
+              k: modelDerived(
+                w,
+                `pairsagreed:${o.key}`,
+                [[regrades!, "pairs"]],
+                fmt(compared.filter((p) => p.judge === p.person).length),
+              ),
+            },
+          )) + w.t("groups.eu.cal.tail"),
     );
     cal.dataset.calibration = calState;
     body.append(cal);
@@ -2812,6 +2837,9 @@ function renderJudgeChecked(
   // The counts kept apart, each with what it counts (#969 items 1-2): the
   // calendar's adjudication records, a fourth, are said under the calendar
   // (decorateCalendar), which is placed after this section is drawn.
+  // A compared pair linked to its report only by the producer (a case set)
+  // makes every count of compared pairs the producer's (#1193).
+  const stated = r.pairs.some((p) => p.uncompared === undefined && !p.checked);
   const counts = el("dl", "eu-regrade-counts");
   counts.dataset.regradeCounts = "";
   for (const [key, field, n] of [
@@ -2822,7 +2850,15 @@ function renderJudgeChecked(
     const row = el("div", "");
     row.dataset.regradeCount = key;
     row.append(
-      el("dt", "", w.t(`groups.eu.judge.count.${key}`)),
+      el(
+        "dt",
+        "",
+        w.t(
+          key === "pairs" && stated
+            ? "groups.eu.judge.count.pairs.stated"
+            : `groups.eu.judge.count.${key}`,
+        ),
+      ),
       el(
         "dd",
         "",
@@ -2857,6 +2893,8 @@ function renderJudgeChecked(
     // A table, so each count reads with its judge column and person row.
     const grid = el("table", "matrix");
     grid.dataset.matrix = "";
+    if (stated)
+      grid.append(el("caption", "na", w.t("groups.eu.judge.matrix.stated")));
     const head = el("tr", "");
     head.append(el("td", "mh"));
     for (const key of [
@@ -2915,10 +2953,13 @@ function renderJudgeChecked(
     const agreement = el(
       "p",
       "",
-      w.t("groups.eu.judge.summary", {
-        k: modelText(w, r, "agreed", fmt(r.agreed), "number"),
-        n: modelText(w, r, "compared", fmt(r.compared), "number"),
-      }),
+      w.t(
+        stated ? "groups.eu.judge.summary.stated" : "groups.eu.judge.summary",
+        {
+          k: modelText(w, r, "agreed", fmt(r.agreed), "number"),
+          n: modelText(w, r, "compared", fmt(r.compared), "number"),
+        },
+      ),
     );
     agreement.dataset.agreement = "";
     section.append(agreement);
@@ -3265,12 +3306,18 @@ export async function complianceGiven(
     result.records,
     result.claims.filter((c) => c.type !== "calibration"),
   );
-  const judgeModel = tally.pins.length === 1 ? tally.pins[0]!.model : undefined;
+  const one = tally.pins.length === 1 ? tally.pins[0]! : undefined;
+  const judgeModel = one?.model;
+  // A model that rests, even in part, on the producer's own `x-judge-pin`
+  // reads as the producer's statement (module spec §2, #1193).
+  const judgeModelStated =
+    judgeModel !== undefined && (one?.producerStated ?? 0) > 0;
   const records = (bundle as { records?: unknown } | null)?.records;
   return {
     document: resultDoc,
     ...(Array.isArray(records) ? { bundleRecords: records.length } : {}),
     ...(judgeModel === undefined ? {} : { judgeModel }),
+    ...(judgeModelStated ? { judgeModelStated: true as const } : {}),
   };
 }
 

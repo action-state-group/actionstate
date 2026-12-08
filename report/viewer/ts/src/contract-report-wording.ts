@@ -825,6 +825,23 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.eu.not-stated",
   "groups.eu.reports.absent",
   "groups.eu.reports.lede",
+  // The producer's own x- statements no sealed record checks (module spec
+  // §2, capsule-viewer#1193): a pack cannot make one read as a fact.
+  "groups.eu.pin.suite",
+  "groups.eu.pin.suite.name",
+  "groups.eu.pin.judge.stated",
+  "groups.eu.reports.uncompared",
+  "groups.eu.reports.same.one",
+  "groups.eu.reports.same.other",
+  "groups.eu.reports.differ",
+  "groups.eu.tile.agreement.value.stated",
+  "groups.eu.tile.agreement.none",
+  "groups.eu.tile.agreement.uncounted",
+  "groups.eu.cal.pairs.stated.one",
+  "groups.eu.cal.pairs.stated.other",
+  "groups.eu.judge.summary.stated",
+  "groups.eu.judge.count.pairs.stated",
+  "groups.eu.judge.matrix.stated",
   "groups.eu.both-tiers",
   "groups.eu.cal.tail",
   "groups.eu.cal.unstated",
@@ -860,6 +877,8 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "front.core.result",
   "front.core.pin",
   "front.core.pins",
+  "front.core.pin.stated",
+  "front.core.pins.stated",
   "groups.headline.one",
   "groups.headline.other",
   "groups.headline.missed",
@@ -1635,9 +1654,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "72d644e42b009a6618ad61c617b51785b0f2db63fac37f66e35c8b7a63b364e8",
-  groups: "f4d6bc858ce4ee6e8c15a4d303b0fc8d0ea22395400fd2cbc7011635c911440b",
-  generic: "53eca6ac3eff2499f3481742857229153eb6a7a52c773bc5f094c4b822acaf7b",
+  lines: "35620e5a6732256bab09d552e35fcb0b5868f177fb7fc50e44f3d765ca34f794",
+  groups: "26a5f7679b29d0bcc68ab62351d0ed2f985c441a10bd70f5f7d6221a44fccaab",
+  generic: "14a605bacf29c8145c4f8cede0335bd32b5406bcc5c32785dee4e162d5f93fa3",
 });
 
 export interface Words {

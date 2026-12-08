@@ -491,6 +491,8 @@
     "front.core.result": "Result {digest}",
     "front.core.pin": "judge pin {digest}",
     "front.core.pins": "{n} judge pins",
+    "front.core.pin.stated": "judge pin {digest}, as the producer states",
+    "front.core.pins.stated": "{n} judge pins, one or more as the producer states",
     "front.check.key": "Producer key",
     "front.check.log": "Log",
     "front.check.root": "Checkpoint root · size",

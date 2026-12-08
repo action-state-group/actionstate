@@ -618,6 +618,65 @@ CONTRACT_REPORT_MODULE = Move(
             "  an `x-` name is not shown.\n",
             "capsule-viewer#344: the producer's reason beside the claim",
         ),
+        # Section 2: the four x- members a contract-report page reads, each
+        # display-only (capsule-viewer#1193; Sherlock2's door confirmation).
+        (
+            "- **`x-` members** (ER §8a) are never read.\n",
+            "- **`x-` members** (ER §8a). A contract-report page reads exactly the four `x-` members below and\n"
+            "  no other (capsule-viewer#1193). Each is display-only: none changes a claim's verdict, tier, grade\n"
+            "  or support, the aggregate or its buckets, a row's tally or a count of evaluations, or a check.\n"
+            "  Each value drawn from one is either checked against the sealed records or worded as the\n"
+            "  producer's statement, never as a fact. A member absent, or in a shape other than the one named,\n"
+            "  is not read, and what it would feed reads \"not stated\" or is not drawn. Reading any other `x-`\n"
+            "  member is a change to this list.\n"
+            "  - `x-evaluation-suite` (document): the EU header's evaluation pin. It is drawn only when the member\n"
+            "    is an object whose `suites` is a list of exactly one object with a string `name` and a\n"
+            "    non-negative whole-number `cases`, and whose `cases_not_stating` is 0; a string `revision` is\n"
+            "    drawn beside the name, any other `revision` is left out. No sealed record checks it: it is worded\n"
+            "    as the producer's statement.\n"
+            "  - `x-case-set-comparison` (document): the EU sentence on this report beside its companion report.\n"
+            "    It is read only when `companion_pack` is a string. When `result` is a string, `same_members` a\n"
+            "    boolean and `members.here`, `members.there` and `members.in_both` non-negative whole numbers, the\n"
+            "    sentence says the members are the same only when `same_members` is true and the three counts are\n"
+            "    equal, and otherwise gives the three counts and the lengths of the lists `only_here`,\n"
+            "    `only_there` and `conversation_differs` (\"not stated\" for a list that is absent); either way it\n"
+            "    is worded as the producer's comparison, never as a shared seal. Otherwise only the companion pack\n"
+            "    and the producer's string `note` (\"not stated\" when absent) are drawn, worded as the producer's\n"
+            "    statement. No sealed record checks it.\n"
+            "  - `x-human-regrades` (document): the EU judge-by-person comparison, its agreement count (k of n,\n"
+            "    never a percentage) and each obligation card's calibration line. It is read only when `state`\n"
+            "    is a string; otherwise the EU page reads the calibration summaries the Result's calibration\n"
+            "    claims cite, as it does with no member. Each `pairs` entry is checked against the sealed records\n"
+            "    in order: its `claim` is a judged claim the card counts; its `rating`, not already taken by an\n"
+            "    earlier pair that passed, is cited by its `calibration_claim`, a calibration claim of this\n"
+            "    Result; and it links to its `report`. Where the claim's first citation is a report the page\n"
+            "    opened from a case, that report's own id must be `report`; else the claim must cite `report`;\n"
+            "    else, on a case set whose claim cites a case bundle the page does not open, the link is the\n"
+            "    producer's statement. A disclosed `human-rating/v1` rating must have rated `report`. A pair\n"
+            "    that fails is not drawn and is counted as refused. A withheld rating, or a disclosed one that is\n"
+            "    not a readable `human-rating/v1` record, is drawn with no person's verdict. A count that rests on\n"
+            "    a pair whose link is the producer's is worded as the producer's statement. An obligation card\n"
+            "    with no comparable pair says first that a stated pair cannot be compared, then that one was\n"
+            "    refused, and only then the line `state` picks (none in the window, awaiting a summary, no pair);\n"
+            "    that line and the tile's value with no pair are worded as what this Result or the producer\n"
+            "    states, with no number. The producer's `note` for a state other than `rated` is drawn marked as\n"
+            "    the producer's. The host also reads `state`: `rated_awaiting_summary` keeps it from drawing an\n"
+            "    empty calibration section or placing the calendar's weekly blind checks, so neither contradicts\n"
+            "    the statement.\n"
+            "  - `x-judge-pin` (claim): the judge provenance. Its `pin_digest` must be a string; a `pin` object\n"
+            "    is read as the pin's components. It is used only for a claim whose tier is not `recomputed` and\n"
+            "    whose cited record names no pin the page can read: a report withheld or not carried, a cited\n"
+            "    record that is not a report, or a disclosed report with no `judge_pin_digest`, never a\n"
+            "    `recomputed_determination` report. Its digest is counted with the pins the reports state, and\n"
+            "    the count of pins the producer states is drawn with it. A model is named only when every\n"
+            "    use of that digest gives components, they are the same, and they recompute to it. The core strip's judge pin\n"
+            "    line, a case's judge pin, and the EU header's judge model, when they rest on it in any part, are\n"
+            "    worded as the producer's statement. The mock and stand-in judge lines read a model id from\n"
+            "    components that recompute to the pin, the producer's included: a producer's statement that its\n"
+            "    judge was a placeholder only lowers what a reader may take from the verdicts, so it is drawn as\n"
+            "    the caution it is (capsule-viewer#828).\n",
+            "capsule-viewer#1193: the x- members a contract-report page reads",
+        ),
         # Section 2: the deal receipts a report page may carry
         # (capsule-viewer#228).
         (

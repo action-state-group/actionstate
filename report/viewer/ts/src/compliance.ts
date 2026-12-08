@@ -247,6 +247,11 @@ export interface ComplianceStatements {
   };
   /** The one judge model the cited reports name and recompute (`tallyJudges`), else absent. */
   readonly judgeModel?: string;
+  /**
+   * Some claims behind `judgeModel` give the producer's own `x-judge-pin`, not a pin read from a report
+   * (`JudgePinCount.producerStated`): the model then reads as the producer's statement (module spec §2, #1193).
+   */
+  readonly judgeModelStated?: true;
   /** The bundle's `records` count. */
   readonly bundleRecords?: number;
   /** The pack's rubric version (presentation block). */
@@ -1169,6 +1174,9 @@ function buildStatements(
     inEffectOn: utcDateOf(result.generatedAt) ?? NOT_STATED,
     ...(suite === undefined ? {} : { suite }),
     ...(given.judgeModel === undefined ? {} : { judgeModel: given.judgeModel }),
+    ...(given.judgeModel !== undefined && given.judgeModelStated === true
+      ? { judgeModelStated: true as const }
+      : {}),
     ...(given.bundleRecords === undefined
       ? {}
       : { bundleRecords: given.bundleRecords }),
@@ -1224,6 +1232,8 @@ export interface ComplianceGiven {
   readonly bundleRecords?: number;
   /** The one judge model the cited reports name and recompute (report-provenance.ts `tallyJudges`), else absent. */
   readonly judgeModel?: string;
+  /** `judgeModel` rests in part on the producer's own `x-judge-pin` (`ComplianceStatements.judgeModelStated`). */
+  readonly judgeModelStated?: true;
 }
 
 export function buildComplianceModel(

@@ -143,7 +143,7 @@ export const hostPage = (bundle: Obj, themeCss: string): Promise<string> =>
   emitted(bundle, null, {}, themeCss);
 
 /** A deal receipt page as a host emits it, for a bundle and the verifier's report on it. */
-export const dealPage = (bundle: Obj, verifierReport: Obj): Promise<string> =>
+export const dealPage = (bundle: Obj, verifierReport?: Obj): Promise<string> =>
   emitted(bundle, "deal", { verifierReport });
 
 const visibleReceipt = (kind: string, version: string): string =>
