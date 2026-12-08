@@ -1056,10 +1056,10 @@ describe("a requirement row whose claims read different tiers (groups)", () => {
 
   it("says not stated for a row wholly not yet in force whose claims differ", async () => {
     const root = await mixed(sessions[1], "all");
-    expect(row(root).closest("table")).not.toBeNull();
-    expect(
-      root.querySelector('[data-section="not-yet-in-force"]'),
-    ).not.toBeNull();
+    // The row's group directly follows the readiness section's title.
+    expect(row(root).closest("tbody")?.previousElementSibling).toBe(
+      root.querySelector('tbody[data-section="not-yet-in-force"]'),
+    );
     expect(row(root).dataset.requirementTier).toBe("unstated");
     expect(row(root).querySelector(".rtier")?.textContent).toBe(
       "Tier not stated",
