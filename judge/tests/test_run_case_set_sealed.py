@@ -331,13 +331,15 @@ class InformationalPackSealed(_InformationalPack):
         bundle = json.loads((work / "bundle-wired.json").read_text())
         return {k: d.get("agent_input") or {} for k, d in bundle["disclosures"].items()}
 
-    def cited_by(self, text, work, case):
-        """The page's "Cited by" line under `case`'s case bundle record: the verdict of each rule that cites it."""
+    def cited_by(self, dom, work, case):
+        """The "Cited by" line inside `case`'s case bundle record, whose fold carries the full digest (its heading
+        shows only a short form): the verdict of each rule that cites it."""
         (digest,) = [k for k, i in self.disclosures(work).items() if i.get("record_type") == "case_bundle"
                      and (i.get("statement") or {}).get("case") == f"urn:{case}"]
-        line = re.search(rf"{digest} · case_bundle · checkpointed Cited by: (.*?)(?= [0-9a-f]{{64}} · | Show |$)", text)
+        line = re.search(rf'<details[^>]*\sdata-record="{digest}"[^>]*>(?:(?!</?details).)*?'
+                         r'<p class="cv-cited-by"[^>]*>Cited by: (.*?)</p>', dom, re.S)
         self.assertIsNotNone(line, f"no Cited by line under {case}'s record")
-        return line.group(1)
+        return re.sub(r"<[^>]+>", "", line.group(1))
 
     def seed_case_set_rows(self, work, version):
         """Append this report's calendar rows as the case-set path wrote them before #1044: tagged by the contract_ref,
@@ -376,9 +378,10 @@ class InformationalPackSealed(_InformationalPack):
             self.assertEqual(self.calendar(work), [(CASE_A, "met"), (CASE_B, "not_met"), (CASE_C, "not_evaluable")], version)
             claims = {c["id"]: c["verdict"] for c in json.loads((work / "result-sealed.json").read_text())["claims"]}
             self.assertEqual(claims.get(f"{CASE_A}::{INFORMATIONAL}"), "not_met" if version == "0.1.0" else None)
-            text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", self.page_text(page)))
+            dom = self.page_text(page)
+            text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", dom))
             # Case A's own line on the page: its informational rule shown with its verdict, at 0.1.0 only.
-            cited = self.cited_by(text, work, CASE_A)
+            cited = self.cited_by(dom, work, CASE_A)
             if version == "0.1.0":
                 self.assertIn("Courteous tone · not met: 1", cited)
             else:
