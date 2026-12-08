@@ -29815,7 +29815,7 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("35577d5f31b2b6802e23a36e82fc68573acd4214");
+    return commitPrefix("765de8ef4dde35b0bf574120e033f49eb675b918");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -34617,6 +34617,11 @@ header[data-presentation="header"] .cv-band-label{display:none}
       strip.append(note);
     }
     strip.append(renderAggregate(model.result, model.words));
+    if (model.sealedNote !== void 0) {
+      const note = el11("p", "agg-note", model.sealedNote);
+      note.dataset.sealedCounts = "informational";
+      strip.append(note);
+    }
     return strip;
   }
   function caseSetCoreCss() {
@@ -36613,7 +36618,12 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
           if (notMet.length > 0)
             markNotMetRow(
               tr,
-              criterionLabel(model, check.id, criterion2.id, w).label,
+              // The counts' link says an informational rule is one (#1044):
+              // its Not met decides nothing.
+              [
+                criterionLabel(model, check.id, criterion2.id, w).label,
+                ...tier === "informational" ? [stripMarks(w.t(`requirement_tier.${tier}`))] : []
+              ].join(" \xB7 "),
               notMet.flatMap(
                 (c) => c.criteria.flatMap(
                   (cr) => cr.checkId === check.id && cr.criterionId === criterion2.id && isMiss(cr.verdict) && cr.claim !== void 0 ? [
@@ -40460,7 +40470,7 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
         );
       }
     }
-    if (tierOf !== void 0 && result2.claims.some(
+    if (views.coreSealedNote !== true && tierOf !== void 0 && result2.claims.some(
       (claim) => tierOf(claim.contractRef, claim.requirementRef) === "informational"
     )) {
       const note = document.createElement("p");
@@ -45549,6 +45559,11 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     const model = outcomeModelOf(result2, { percentages: false });
     return datingStatement(model.dating, model.totalCount, words);
   }
+  function drawsOutcomeLines(selected) {
+    if (selected === void 0) return false;
+    if (selected.module === resultOutcomeReportModule) return true;
+    return selected.module === contractReportModule && selected.model.input?.grouping === "lines";
+  }
   function informationalClaims(result2, contract) {
     const tierOf = result2 === void 0 ? void 0 : tierReader(result2, contract);
     return result2 !== void 0 && tierOf !== void 0 && result2.claims.some(
@@ -46389,6 +46404,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           resultDocument2(context, result2),
           copyOf(options)
         );
+      if (strip !== void 0 && drawsOutcomeLines(selected) && informationalClaims(result2, contract.checked))
+        strip = { ...strip, sealedNote: words.t("lines.rtier.sealed-note") };
       if (charted)
         chartsNode = await drawCharts(
           context,
@@ -46450,7 +46467,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       L2.append(core, L2module);
       if (verified) {
         regions = { L0: region("L0"), L1: region("L1"), L2: L2module, core };
-        stripNode = strip === void 0 ? void 0 : renderCoreStrip(strip);
+        stripNode = strip === void 0 ? void 0 : renderCoreStrip(
+          refusal === void 0 ? strip : { ...strip, sealedNote: void 0 }
+        );
         countsNode = void 0;
         identityNode = void 0;
         restNode = void 0;
@@ -46697,6 +46716,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         ...coreDatingOf(chartsNode) === void 0 ? {} : { coreDating: coreDatingOf(chartsNode) },
         views: {
           noScript: options.noScript === true,
+          ...strip?.sealedNote === void 0 ? {} : { coreSealedNote: true },
           // The copy as the caller stated it, not `copyOf`'s default: the
           // contact view groups a holder-only handle only on a page stated
           // to be the holder's own (docs/design/report-views.md, Contacts).
@@ -46729,9 +46749,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         chrome = void 0;
         receiptQuiet = false;
         receiptCountFree = false;
+        refusal = "presentation-failed";
         drawFrame();
         frame2 = frameOf();
-        refusal = "presentation-failed";
       }
     }
     if (refusal === void 0 && resolution.kind === "no-presentation") {
@@ -46763,8 +46783,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         chrome = void 0;
         receiptQuiet = false;
         receiptCountFree = false;
-        drawFrame();
         refusal = "presentation-failed";
+        drawFrame();
       }
     }
     const view = root2.ownerDocument.defaultView;
@@ -46776,8 +46796,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
         chrome = void 0;
         receiptQuiet = false;
         receiptCountFree = false;
-        drawFrame();
         refusal = "presentation-failed";
+        drawFrame();
       }
     }
     settleCaseLinks(root2);
