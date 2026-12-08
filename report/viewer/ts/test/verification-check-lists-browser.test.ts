@@ -41,6 +41,7 @@ const json = (...path: string[]): Obj =>
 interface Lists {
   readonly rungs: Readonly<Record<string, string>>;
   readonly checkedHere: readonly string[];
+  readonly rung5: string;
   readonly page: string[];
   readonly failed: string[];
   readonly notChecked: string[];
@@ -123,6 +124,7 @@ describe.skipIf(executablePath === undefined)(
             )?.textContent ?? null,
           hint:
             document.querySelector("[data-verifier-hint]")?.textContent ?? null,
+          rung5: document.querySelector('li[data-rung="5"]')?.textContent ?? "",
           checkedHere: Array.from(
             document.querySelectorAll<HTMLElement>("[data-ran-here]"),
             (p) => p.dataset.ranHere!,
@@ -198,6 +200,10 @@ describe.skipIf(executablePath === undefined)(
       // Strict verification does not run here, so the page ladder does not pass rung 5: it under-claims.
       expect(honest.rungs["5"]).toBe("NOT_CHECKED");
       // Exactly what ran: no envelope check, which needs SubtleCrypto.
+      expect(honest.rung5).toContain(
+        "No record is missing from the stretch of the log this file covers.",
+      );
+      expect(honest.rung5).not.toMatch(/That (no|each) record/u);
       expect(honest.checkedHere).toEqual([
         "range",
         "membership",

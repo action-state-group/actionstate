@@ -1425,7 +1425,8 @@ function checkpointLines(
       ["range", "membership", "checkpoint-signature"].includes(id),
     )
     .map((id) => {
-      const line = element("p", verificationCheckWords(id, "page", lists));
+      // A statement of its own: the core's list words hang under a heading this rung does not draw.
+      const line = element("p", REPORT_PAGE_WORDS.t(`rung5.${id}`));
       line.dataset.ranHere = id;
       if (unanchored.has(id)) {
         line.dataset.checkpoint = UNANCHORED;
