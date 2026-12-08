@@ -16,6 +16,8 @@ import tempfile
 import time
 import unittest
 
+import yaml
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CHECK = ROOT / "scripts" / "check.sh"
 FAST = ["unit", "hosted-unit", "hosted-image", "admission-engine", "live-engine", "report-grades", "obligations-report",
@@ -55,7 +57,7 @@ class Selection(unittest.TestCase):
     def test_an_unknown_argument_is_refused(self):
         run = subprocess.run([str(CHECK), "--fast"], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
         self.assertEqual(run.returncode, 2)
-        self.assertIn("usage: scripts/check.sh [--full] [--plan]", run.stderr)
+        self.assertIn("usage: scripts/check.sh [--full|--light] [--plan]", run.stderr)
 
 
 class Stubbed(unittest.TestCase):
@@ -463,6 +465,110 @@ exit 0
         self.assertRegex(run.stdout, r"hosted-image: could not remove volume ard-hosted-smoke-vol-\d+ image "
                                      r"ard-hosted-check-[0-9a-f]{12} image 0123456789ab")
         self.assertRegex(run.stdout, r"(?m)^=== hosted-image: FAIL  \d+s$")
+
+
+class Light(Stubbed):
+    """--light (evidencebook-skills#1032) in a repository of its own, asked through `--plan`: what each change selects."""
+
+    FILES = ["scripts/rollup.py", "tests/test_rollup.py", "tests/test_check_sh.py", "demo/ard/pages.py",
+             "demo/ard/goose/open-windows.py", "demo/ard/tests/test_testbed.py", "demo/ard/tests/test_e2e.py",
+             "demo/tau2-live/run.py", "demo/ard/hosted/server.py", "tests/tau2_book.sh", "requirements.txt",
+             "README.md"]
+
+    def setUp(self):
+        super().setUp()
+        self.repo = self.dir / "repo"
+        self.git("init", "-q")
+        for name in self.FILES:
+            self.write(name, "a\n")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "base")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+
+    def git(self, *args):
+        subprocess.run(["git", "-C", str(self.repo), *args], check=True, env=GIT_ENV)
+
+    def write(self, name, text):
+        (self.repo / name).parent.mkdir(parents=True, exist_ok=True)
+        # check.sh itself keeps its text: the copy is the script under test.
+        if name != "scripts/check.sh":
+            (self.repo / name).write_text(text)
+
+    def run_light(self):
+        return subprocess.run([str(self.repo / "scripts" / "check.sh"), "--light", "--plan"], capture_output=True,
+                              text=True, stdin=subprocess.DEVNULL, timeout=60, env=GIT_ENV)
+
+    def runs(self, *changed):
+        for name in changed:
+            self.write(name, "b\n")
+        run = self.run_light()
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.git("checkout", "-q", "--", ".")
+        return [line for line in run.stdout.splitlines() if ": runs" in line]
+
+    ALWAYS = ["syntax: runs", "contracts: runs", "neutrality: runs"]
+
+    def test_a_change_no_test_covers_runs_only_the_static_checks(self):
+        self.assertEqual(self.runs("README.md"), self.ALWAYS)
+
+    def test_a_script_takes_its_test(self):
+        self.assertEqual(self.runs("scripts/rollup.py"), self.ALWAYS + ["unit-touched: runs (test_rollup)"])
+
+    def test_the_goose_script_takes_the_real_goose_test(self):
+        self.assertEqual(self.runs("demo/ard/goose/open-windows.py"),
+                         self.ALWAYS + ["ard-touched: runs (demo/ard/tests/test_testbed.py)"])
+
+    def test_the_end_to_end_test_is_not_taken(self):
+        self.assertEqual(self.runs("demo/ard/tests/test_e2e.py"), self.ALWAYS)
+
+    def test_the_small_demo_suites_run_whole(self):
+        self.assertEqual(self.runs("demo/tau2-live/run.py", "demo/ard/hosted/server.py"),
+                         self.ALWAYS + ["hosted-unit: runs", "tau2-live-unit: runs"])
+
+    def test_shared_inputs_take_the_jobs_that_read_them(self):
+        self.assertEqual(self.runs("tests/tau2_book.sh"),
+                         self.ALWAYS + ["report-grades: runs", "obligations-report: runs"])
+        self.assertEqual(self.runs("requirements.txt"),
+                         self.ALWAYS + ["unit-touched: runs (every module)", "report-grades: runs",
+                                        "obligations-report: runs"])
+
+    def test_a_non_ascii_name_is_read(self):
+        self.write("tests/test_\u00e9.py", "b\n")
+        self.assertIn("unit-touched: runs (test_\u00e9)", self.run_light().stdout)
+
+    def test_the_job_imports_modules_as_discover_does(self):
+        # tests import each other by bare name (test_rollup_day imports test_result_v0).
+        body = CHECK.read_text().split("\njob_unit() {", 1)[1].split("\n}\n", 1)[0]
+        self.assertIn('PYTHONPATH=tests PATH="$py/bin:$PATH" python -m unittest "$@"', body)
+
+    def test_an_untracked_test_is_taken(self):
+        self.write("tests/test_new.py", "b\n")
+        self.assertIn("unit-touched: runs (test_new)", self.run_light().stdout)
+
+    def test_without_a_base_it_stops(self):
+        self.git("update-ref", "-d", "refs/remotes/origin/main")
+        run = self.run_light()
+        self.assertEqual(run.returncode, 2)
+        self.assertIn("needs a merge base with origin/main", run.stderr)
+
+
+class PullRequestCoverage(unittest.TestCase):
+    """What --light drops from tests.yml's two unit suites runs on every pull request, and nothing end to end does."""
+
+    def test_tests_yml_runs_the_unit_suites_on_pull_requests(self):
+        workflow = (ROOT / ".github" / "workflows" / "tests.yml").read_text()
+        self.assertRegex(workflow, r"(?m)^on:\n  pull_request:\n")
+        jobs = yaml.safe_load(workflow)["jobs"]
+        for job in ("ard-demo", "tau2-live", "macos-bash3"):
+            # the whole condition, however it is folded: a job that names the event may leave pull requests out
+            self.assertNotIn("event_name", str(jobs[job].get("if", "")), job)
+        self.assertIn("github.event_name == 'pull_request') && '[\"local\"]'", workflow)
+        steps = {s.split("\n", 1)[0]: s for s in workflow.split("\n      - name: ")[1:]}
+        for name in ("the demo's tests", "unit tests"):
+            self.assertNotIn("github.event_name", steps[name].split("run:", 1)[0], name)
+        for name in ("the witness this job starts (local leg)", "both deals end to end (the local witness)",
+                     "a scripted case, end to end", "the range report on the ended-window fixture"):
+            self.assertIn("github.event_name != 'pull_request'", steps[name], name)
 
 
 class CIStillRunsIt(unittest.TestCase):

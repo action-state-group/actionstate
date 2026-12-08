@@ -11,10 +11,13 @@
 #                             checks of contracts.yml and neutrality.yml, and
 #                             the unit tests tests.yml's ard-demo and tau2-live
 #                             jobs run (ard-demo-unit, tau2-live-unit)
+#   scripts/check.sh --light  the documented check before a push (.asg-local-check; evidencebook-skills#1032): syntax of
+#                             the changed .py and .sh files, contracts, neutrality, and the tests the change touches
+#                             (light_select below). The rest of the default set is the pull request's CI.
 #   scripts/check.sh --full   every job, ard-demo, tau2-live and viewer-drift
 #                             (tests.yml) included
 #   scripts/check.sh --plan   print which jobs a run would take and run none
-#                             (with --full: the full set)
+#                             (with --full or --light: that set)
 #
 # viewer-drift (tests.yml, #500: a capsule-viewer release is no change's fault, so it
 # is no pull request's check) runs only with --full, as ard-demo and tau2-live, the
@@ -61,14 +64,17 @@ fi
 # A failure inside $(...) fails the job too.
 shopt -s inherit_errexit
 
-full=0 plan=0
+full=0 plan=0 light=0
+usage="usage: scripts/check.sh [--full|--light] [--plan]"
 for arg in "$@"; do
   case "$arg" in
     --full) full=1 ;;
+    --light) light=1 ;;
     --plan) plan=1 ;;
-    *) echo "usage: scripts/check.sh [--full] [--plan]" >&2; exit 2 ;;
+    *) echo "$usage" >&2; exit 2 ;;
   esac
 done
+((!full || !light)) || { echo "$usage" >&2; exit 2; }
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
@@ -97,9 +103,82 @@ hosted_changed() {
   [[ -n "$changed" ]]
 }
 
+# light_select: for --light, what the change touches. The changed files are those that differ from the merge base with
+# origin/main, uncommitted and untracked (not ignored) ones included; without a base nothing can be selected, so the run
+# stops. A test is touched when it changed, or when it is test_<name>.py or test_<name>_<ext>.py for a changed
+# <name>.<ext> ('-' read as '_'). The hosted and tau2-live suites are small and run whole for any change under them.
+light_select() {
+  # The demo's tests' directory as a variable, for the same reason as in job_tau2_live.
+  local base list f name stem t d=demo/ard/tests
+  base=$(git merge-base HEAD origin/main 2>/dev/null) ||
+    { echo "check.sh: --light needs a merge base with origin/main (git fetch origin)" >&2; exit 2; }
+  # quotepath off: a non-ASCII name is read as it is, not quoted and then taken for a deleted file.
+  list=$(git -c core.quotepath=off diff --name-only --no-renames "$base" -- &&
+    git -c core.quotepath=off ls-files --others --exclude-standard) ||
+    { echo "check.sh: --light could not read the changed files" >&2; exit 2; }
+  mapfile -t changed < <(printf '%s' "$list" | sort -u)
+  for f in "${changed[@]}"; do
+    name=${f##*/}
+    stem=${name%.*}
+    stem=${stem//-/_}
+    case $f in
+      demo/ard/hosted/*) hosted_touched=1 ;;
+      demo/tau2-live/*) tau2_touched=1 ;;
+      "$d/test_e2e.py") ;;
+      demo/ard/*)
+        for t in "demo/ard/tests/$name" "demo/ard/tests/test_$stem.py" "demo/ard/tests/test_${stem}_${name##*.}.py"; do
+          [[ "${t##*/}" != test_*.py || ! -f "$t" ]] || ard_tests[$t]=1
+        done ;;
+      *)
+        for t in "tests/$name" "tests/test_$stem.py" "tests/test_${stem}_${name##*.}.py"; do
+          [[ "${t##*/}" != test_*.py || ! -f "$t" ]] || { t=${t##*/}; unit_tests[${t%.py}]=1; }
+        done ;;
+    esac
+    case $f in
+      # No CI runner has Goose.app, so its four-process test (test_testbed.py) stays here.
+      demo/ard/goose/open-windows.py | "$d/test_testbed.py") ard_tests[$d/test_testbed.py]=1 need_goose=1 ;;
+      requirements.txt) all_unit=1 report_touched=1 obligations_touched=1 ;;
+      tests/fresh_env_report.sh | tests/fresh_env_deals.sh) report_touched=1 ;;
+      tests/fresh_env_obligations.sh | tests/fresh_env.sh | tests/fresh_env_outcomes.sh | tests/quickstart_guide.sh) obligations_touched=1 ;;
+      tests/stub_judge.py | tests/stub_rater.py) obligations_touched=1 ;;
+      tests/tau2_book.sh) report_touched=1 obligations_touched=1 ;;
+    esac
+  done
+}
+
+changed=()
+declare -A unit_tests=() ard_tests=()
+all_unit=0 hosted_touched=0 tau2_touched=0 report_touched=0 obligations_touched=0 need_goose=0
+if ((light)); then
+  jobs=(syntax contracts neutrality unit-touched hosted-unit ard-touched tau2-live-unit report-grades obligations-report)
+  light_select
+fi
+
+# touched JOB: whether --light takes JOB.
+touched() {
+  case $1 in
+    unit-touched) ((all_unit || ${#unit_tests[@]})) ;;
+    hosted-unit) ((hosted_touched)) ;;
+    ard-touched) ((${#ard_tests[@]})) ;;
+    tau2-live-unit) ((tau2_touched)) ;;
+    report-grades) ((report_touched)) ;;
+    obligations-report) ((obligations_touched)) ;;
+  esac
+}
+
+# selected JOB: the tests --light gives JOB, for --plan.
+selected() {
+  case $1 in
+    unit-touched) if ((all_unit)); then echo "every module"; else printf '%s\n' "${!unit_tests[@]}" | sort | paste -sd ' ' -; fi ;;
+    ard-touched) printf '%s\n' "${!ard_tests[@]}" | sort | paste -sd ' ' - ;;
+  esac
+}
+
 # skip JOB: why this run does not take JOB; prints nothing when it does.
 skip() {
-  if ((!full)) && [[ " ${e2e[*]} " == *" $1 "* ]]; then
+  if ((light)); then
+    touched "$1" || echo "no test the change touches; the pull request's CI runs it"
+  elif ((!full)) && [[ " ${e2e[*]} " == *" $1 "* ]]; then
     echo "scripts/check.sh --full runs it"
   elif [[ "$1" == hosted-image ]] && ! hosted_changed; then
     echo "no change under demo/ard outside its tests, as in CI"
@@ -109,7 +188,11 @@ skip() {
 if ((plan)); then
   for job in "${jobs[@]}"; do
     why=$(skip "$job")
-    if [[ -z "$why" ]]; then printf '%s: runs\n' "$job"; else printf '%s: skipped (%s)\n' "$job" "$why"; fi
+    if [[ -z "$why" ]]; then
+      list=""
+      ((!light)) || list=$(selected "$job")
+      printf '%s: runs%s\n' "$job" "${list:+ ($list)}"
+    else printf '%s: skipped (%s)\n' "$job" "$why"; fi
   done
   exit 0
 fi
@@ -315,7 +398,33 @@ job_unit() {
   req=$(req_venv)
   aac=$(checkout agent-action-capsule "$(main_sha agent-action-capsule)")
   py=$(venv "$req" -r requirements.txt)
-  AAC_CHECKOUT=$aac PATH="$py/bin:$PATH" python -m unittest discover -s tests -p 'test_*.py'
+  (($#)) || set -- discover -s tests -p 'test_*.py'
+  # tests/ on the path, as discover has it: modules import each other by bare name (--light names them so too).
+  AAC_CHECKOUT=$aac PYTHONPATH=tests PATH="$py/bin:$PATH" python -m unittest "$@"
+}
+
+# --light's jobs (light_select).
+job_unit_touched() {
+  if ((all_unit)); then job_unit; else job_unit "${!unit_tests[@]}"; fi
+}
+
+job_ard_touched() {
+  if ((need_goose)) && [[ ! -x /Applications/Goose.app/Contents/Resources/bin/goose ]]; then
+    echo "ard-touched: this change needs the real Goose test, which no CI runs: install Goose.app" >&2
+    return 1
+  fi
+  job_ard_demo_unit "${!ard_tests[@]}"
+}
+
+job_syntax() {
+  local f
+  for f in "${changed[@]}"; do
+    [[ -f "$f" ]] || continue
+    case $f in
+      *.py) python3 -c 'import sys; compile(open(sys.argv[1], "rb").read(), sys.argv[1], "exec")' "$f" ;;
+      *.sh) bash -n "$f" ;;
+    esac
+  done
 }
 
 # fast.yml's hosted-unit: the hosted sellers' own tests, with ARD_EVIDENCEBOOK at evidencebook's current main.
@@ -480,8 +589,9 @@ job_ard_demo_unit() {
   # The tests' directory as a variable, for the same reason as in job_tau2_live.
   local eb ce deal core py vm t=demo/ard/tests
   ard_setup
+  (($#)) || set -- "$t" --ignore "$t/test_e2e.py"
   ARD_VIEWER_MAIN="$vm" ARD_EVIDENCEBOOK="$eb" CAPSULE_ENGINE="$ce" CAPSULECTL_DEAL="$deal" PATH="$py/bin:$PATH" \
-    python -m pytest -q --durations=20 -n 4 --dist loadfile "$t" --ignore "$t/test_e2e.py"
+    python -m pytest -q --durations=20 -n 4 --dist loadfile "$@"
 }
 
 job_ard_demo() {
@@ -597,11 +707,14 @@ job_report_grades() {
   py=$(venv report pyyaml rfc8785)
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash tests/fresh_env_report.sh
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash tests/fresh_env_deals.sh
-  # the sealed Result tests, a skip failing the job (#851), in the requirements.txt environment job_unit also uses
+  # the sealed Result tests and the contract-validate tests (the unit job has no capsulectl, #1032), a skip failing the job (#851), in the requirements.txt environment job_unit also uses
   py=$(venv "$(req_venv)" -r requirements.txt)
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" \
     python tests/run_no_skip.py tests.test_result_v0.SealedByCapsulectl tests.test_run_case_set_sealed.RegradesSealed \
-    tests.test_run_case_set_sealed.InformationalPackSealed
+    tests.test_run_case_set_sealed.InformationalPackSealed \
+    tests.test_evidence_contract.SchemaValid.test_capsulectl_contract_validate_accepts_every_compiled_contract \
+    tests.test_evidence_contract.SchemaValid.test_capsulectl_refuses_a_contract_with_a_status \
+    tests.test_live_pack.LiveFixtures.test_capsulectl_contract_validate_accepts_the_compiled_contracts
 }
 
 job_obligations_report() {
