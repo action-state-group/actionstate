@@ -31,4 +31,8 @@ it("draws one Technical details section, with the card's own checks in it", asyn
     root.querySelector('[data-technical-details] [data-history="technical"]'),
   ).not.toBeNull();
   expect(root.querySelector('details[data-history="technical"]')).toBeNull();
+  const rows = [...root.querySelectorAll("details.td-rec")];
+  expect(rows.length).toBeGreaterThan(0);
+  expect(new Set(rows.map((row) => row.getAttribute("name"))).size).toBe(1);
+  expect(rows[0]!.getAttribute("name")).toBeTruthy();
 });

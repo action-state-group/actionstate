@@ -1378,8 +1378,21 @@ function pageTailExtras(
     ...(listed.childNodes.length === 0
       ? {}
       : { recheckNodes: [...listed.childNodes] }),
-    closing: element("p", independent),
+    closing: ledeLine(independent),
   };
+}
+
+function ledeLine(text: string): HTMLElement {
+  const line = element("p", text);
+  line.className = "td-lede";
+  return line;
+}
+
+/** Section 2 opens one record at a time (v15): the rows share a name, unique per drawn section. */
+function oneAtATime(records: HTMLElement, name: string): HTMLElement {
+  for (const fold of records.querySelectorAll("details.td-rec"))
+    fold.setAttribute("name", name);
+  return records;
 }
 
 /**
@@ -2266,6 +2279,7 @@ async function renderVerificationPage(
   if (explain) {
     const by = element("p");
     by.dataset.checkedBy = checkedAt === undefined ? "no-time" : "time";
+    if (tail === "page") by.className = "td-lede";
     by.append(
       element("strong", `${REPORT_PAGE_WORDS.t("checked-by.label")}: `),
       `${verifierLine(bundle).text} `,
@@ -2597,7 +2611,10 @@ async function renderVerificationPage(
             records:
               tail === "page"
                 ? coveredRecords(
-                    renderRecordsList(model.records, listEntries, "rows"),
+                    oneAtATime(
+                      renderRecordsList(model.records, listEntries, "rows"),
+                      `${checkedId}-record`,
+                    ),
                     coverageLine(
                       model.records,
                       model.uncheckpointedCount,
