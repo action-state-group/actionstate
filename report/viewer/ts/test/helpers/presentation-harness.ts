@@ -84,9 +84,17 @@ export const unclocked = (text: string): string =>
   text.replace(RAN_AT, "The checks ran on <time>.");
 
 // A record fold group is numbered per draw on its document (#1187), so two
-// renders of one bundle differ in the number alone.
-const unnumbered = (html: string): string =>
-  html.replace(/-records-\d+"/gu, '-records"');
+// renders of one bundle differ in the number alone. Groups are renumbered in
+// order of appearance, which keeps which records share one.
+function renumberRecordGroups(root: Element): void {
+  const seen = new Map<string, string>();
+  for (const fold of root.querySelectorAll("details.td-rec[name]")) {
+    const name = fold.getAttribute("name")!;
+    if (!seen.has(name))
+      seen.set(name, name.replace(/\d+$/u, String(seen.size + 1)));
+    fold.setAttribute("name", seen.get(name)!);
+  }
+}
 
 /**
  * The page with its view switcher (capsule-viewer#801) in one form: a page
@@ -112,6 +120,7 @@ function oneSwitcher(root: Element): Element {
 
 export function snapshot(page: Element): Snapshot {
   const root = oneSwitcher(page);
+  renumberRecordGroups(root);
   const values = (name: string): (string | null)[] =>
     [...root.querySelectorAll(`[${name}]`)].map((e) => e.getAttribute(name));
   return {
@@ -123,7 +132,7 @@ export function snapshot(page: Element): Snapshot {
       ...new Set(root.innerHTML.match(/[0-9a-f]{64}/gu) ?? []),
     ].sort(),
     text: unclocked((root.textContent ?? "").replace(/\s+/gu, " ").trim()),
-    html: unnumbered(unclocked(parsed(root.innerHTML))),
+    html: unclocked(parsed(root.innerHTML)),
   };
 }
 
