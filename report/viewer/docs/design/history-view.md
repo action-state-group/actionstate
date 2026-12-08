@@ -269,8 +269,15 @@ members in `v0`; a change of meaning is `v1`.
 | Badges | Both sides signed · Witnessed · Countersigned, each with its state | the same |
 | Rows | asked, outcome and amount, opened, last step; the three stamps; no proof inside a row | the same |
 | Block | "What this node shares" (section 5) | none |
-| Trust | "How you can trust this history": summary pills, one row per check and per badge, the chain row ("127 entries in this node's log, last sealed <time> by the witness"), then the records (node key, chain anchor, record ids) | the same, with no chain row |
+| Trust | "How you can trust this history": summary pills, one row per check and per badge, the chain row ("127 entries in this node's log, last sealed <time> by the witness"). The records and ids are in Technical details, below | the same, with no chain row |
 | Closing | what the page proves and does not; the positive half only when the chain's checks ran | the same |
+
+Every History drawn from a shaped input, the card page included, ends on the shared Technical details section
+(`ts/src/technical-details-tree.ts`, capsule-viewer#693): 1 "How it was checked", 2 "Every sealed record", 4 "About
+this file"; a History has no deal terms. The input holds no record bytes, so every rung reads NOT_CHECKED. What the
+input reports is said with who reported it: both sides' signatures on rung 3, the witness on rung 7, the second
+signature on rung 11, any other check in a line under the ladder. The three check rows link to their rungs. Record
+rows open one at a time, and the page needs no script for any of it.
 
 The owner's deals page is one 600 px column (as the v3 targets), its header wraps by width and never by title length, and its headings, headline and tile numbers are in the mono face (#713 step 8b).
 

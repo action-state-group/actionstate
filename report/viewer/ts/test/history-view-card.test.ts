@@ -203,10 +203,15 @@ describe("the shared layer order and trust line (capsule-viewer#448)", () => {
     expect((outer[0] as HTMLDetailsElement).open).toBe(false);
     expect(outer[0]!.querySelector('[data-history="signed"]')).not.toBeNull();
     expect(outer[0]!.querySelector('[data-history="proof"]')).not.toBeNull();
-    expect(p.querySelectorAll("details")).toHaveLength(1);
-    expect(p.querySelector("h3.cvh-technical-part")?.textContent).toBe(
-      shared["technical.checks"],
-    );
+    // The one disclosure outside the shared section; its own rows (rungs, records) open inside it (#693).
+    expect(
+      [...p.querySelectorAll("details")].filter(
+        (d) => !d.closest("[data-technical-details]"),
+      ),
+    ).toHaveLength(1);
+    expect(
+      outer[0]!.querySelector("[data-technical-details] h3")?.textContent,
+    ).toContain("How it was checked");
   });
 
   it("the trust line answers the four questions in the pack's order; a not-as-offered count warns in the verdict only", () => {
@@ -898,7 +903,12 @@ describe("caller text stays text", () => {
     expect(html).not.toContain("<script>");
     expect(html).toContain("&quot;&gt;&lt;script&gt;".replace("&quot;", '"'));
     const p = page(input);
-    expect(p.querySelector("script, b")).toBeNull();
+    // The shared section's legend has its own bold labels.
+    expect(
+      [...p.querySelectorAll("script, b")].filter(
+        (e) => !e.closest(".l3-foot"),
+      ),
+    ).toEqual([]);
   });
 
   it("an amount or time cannot carry markup into an attribute", () => {

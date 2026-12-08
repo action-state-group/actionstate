@@ -16,6 +16,12 @@
  * text: it never goes in an attribute and is never parsed as HTML.
  */
 import PACK from "./wording/history-view.en.json" with { type: "json" };
+// The rung and section words are the record pages' own, so History says them as every page does (#693).
+import RECORD_PACK from "./wording/contract-report-generic.en.json" with { type: "json" };
+import {
+  reportedTechnicalDetails,
+  TECHNICAL_DETAILS_CSS,
+} from "./technical-details-tree.js";
 import {
   expandMarked,
   hasMarks,
@@ -321,6 +327,38 @@ const SLOT_CHECKS: ReadonlySet<string> = new Set([
 ]);
 
 const BASE: Readonly<Record<string, string>> = PACK.entries;
+
+/** A word of the record pages' pack: a rung's name, what it proves, its command, a section heading. */
+const recordWord = (key: string): string => {
+  const text = (RECORD_PACK.entries as Readonly<Record<string, string>>)[key];
+  if (text === undefined) throw new Error(`history-view: no words for ${key}`);
+  return text;
+};
+
+/** The rung a History check is about (#693): both sides' signatures, the witness, the second signature. */
+const RUNG_OF_CHECK: Readonly<Record<string, number>> = {
+  signed: 3,
+  both_sides_signed: 3,
+  witnessed: 7,
+  witness: 7,
+  countersigned: 11,
+  second_signature: 11,
+};
+
+/** A check row's way to its rung: a link to the rung's body, which opens every disclosure around it. */
+const rungLink = (key: string, n: number): HistoryElement =>
+  el(
+    "a",
+    {
+      class: "cvh-rung-link",
+      href: `#cvh-rung-${key}-${n}`,
+      "data-opens-rung": String(n),
+    },
+    recordWord(`record.rung.${n}.title`),
+  );
+
+/** A string fit for an id: two Histories in one document never share one. */
+const idKey = (text: string): string => text.replace(/[^A-Za-z0-9_-]/gu, "_");
 
 /** The view's wording pack, as shipped (neutral words only). */
 export const HISTORY_VIEW_WORDING = PACK;
@@ -1498,6 +1536,8 @@ interface CardObject {
   readonly shopPreauth?: { readonly of: number; readonly count: number };
   readonly asOf: Instant | undefined;
   readonly deals: readonly CardDeal[] | undefined;
+  /** The ids of the records the card's file holds, with their places in it (absent on a module page's card). */
+  readonly sealed?: readonly { readonly at: number; readonly id: string }[];
   /** The card's own `disputes.received` tally (AAC SH §5.4), when the card carries `disputes`. */
   readonly disputesReceived?: DisputeTally;
   /** Why the card's `disputes` is not a tally: refused only on the page that would draw it (a sent card that verified). */
@@ -1800,6 +1840,11 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
     }
   }
   return {
+    sealed: (Array.isArray(records) ? records : []).flatMap((x, at) =>
+      isObj(x) && typeof x["capsule_id"] === "string"
+        ? [{ at, id: x["capsule_id"] }]
+        : [],
+    ),
     refs: {
       keyId: `card:/records/${ri}/key_id`,
       derivation: `card:${cardP}/derivation`,
@@ -3823,7 +3868,8 @@ function drawCardParts(f: CardFrame): CardParts {
     ),
   );
 
-  const technical = el(
+  // The module page's Technical details is its core's (#1151): it takes these parts into its own section.
+  const moduleTechnical = el(
     "details",
     { class: "cvh-technical", "data-history": "technical" },
     el("summary", null, dealing("layer.technical")),
@@ -3895,6 +3941,125 @@ function drawCardParts(f: CardFrame): CardParts {
     ),
   );
 
+  const cardTechnical = (): HistoryElement => {
+    const key = idKey(obj.keyId);
+    const reported = new Map<number, HistoryElement[]>();
+    for (const k of ["signed", "witnessed", "countersigned"] as const) {
+      const status =
+        badgeChecks[k] === "reported"
+          ? "pass"
+          : badgeChecks[k] === "fail"
+            ? "fail"
+            : "not_run";
+      reported.set(RUNG_OF_CHECK[k]!, [
+        el(
+          "p",
+          { "data-reported": k, "data-reported-status": status },
+          say(`technical.reported.${status}`, {
+            name: say(`card.badge.${k}`),
+            // The verifier has no countersign check: a countersignature is this copy's own say-so (#631).
+            by:
+              k === "countersigned"
+                ? say("technical.reported.copy")
+                : say("technical.reported.capsulectl"),
+          }),
+        ),
+      ]);
+    }
+    const sealed = obj.sealed ?? [];
+    const sealedId = (r: (typeof sealed)[number]): string =>
+      markedDerived("text", [`card:/records/${r.at}/capsule_id`], r.id);
+    const deals = owner ? (obj.deals ?? []) : [];
+    const code = (value: string): HistoryElement => el("code", null, value);
+    return el(
+      "details",
+      { class: "cvh-technical", "data-history": "technical" },
+      el("summary", null, dealing("layer.technical")),
+      reportedTechnicalDetails<HistoryElement>(el, {
+        t: recordWord,
+        voice: owner ? "own" : "shared",
+        inclusionSub: say("technical.inclusion"),
+        reported,
+        rungId: (n) => `cvh-rung-${key}-${n}`,
+        checks: [signed, proofPanel],
+        recordsLede:
+          sealed.length === 0
+            ? say("technical.records.none")
+            : plural(
+                "technical.records.lede",
+                sealed.length,
+                {},
+                markedDerived("len", ["card:/records"], String(sealed.length)),
+              ),
+        recordGroup: `cvh-rec-${key}`,
+        records: sealed.map((r) => ({
+          label: say("proof.record", {
+            id: markedDerived(
+              "short12",
+              [`card:/records/${r.at}/capsule_id`],
+              r.id.slice(0, 12),
+            ),
+          }),
+          checkpoint: "NOT_CHECKED",
+          body: [code(sealedId(r))],
+        })),
+        about: [
+          [
+            say("card.technical.card"),
+            code(
+              obj.refs?.["derivation"] === undefined
+                ? obj.derivation
+                : markedDerived(
+                    "text",
+                    [obj.refs["derivation"]],
+                    obj.derivation,
+                  ),
+            ),
+          ],
+          [
+            say("card.technical.key"),
+            code(
+              obj.refs?.["keyId"] === undefined
+                ? obj.keyId
+                : markedDerived("text", [obj.refs["keyId"]], obj.keyId),
+            ),
+          ],
+          ...(m
+            ? [
+                [
+                  say("card.technical.digest"),
+                  code(
+                    inputText("/machine/verify/bundle_digest", digest ?? ""),
+                  ),
+                ] as const,
+              ]
+            : []),
+          ...(deals.length === 0
+            ? []
+            : [
+                [
+                  say("card.technical.deals"),
+                  el(
+                    "span",
+                    null,
+                    ...deals.map((d) =>
+                      el(
+                        "code",
+                        { class: "cvh-id" },
+                        d.at === undefined
+                          ? d.id
+                          : markedDerived("text", [`${d.at}/deal`], d.id),
+                      ),
+                    ),
+                  ),
+                ] as const,
+              ]),
+        ],
+      }),
+    );
+  };
+  const technical = mod === undefined ? cardTechnical() : moduleTechnical;
+
   const footer = !m
     ? null
     : el(
@@ -3938,6 +4103,7 @@ function drawCardParts(f: CardFrame): CardParts {
                 "data-state": STATE_WORD[st] ?? "not-checked",
               },
               el("span", { class: "cvh-trust-title" }, say(`card.badge.${k}`)),
+              rungLink(idKey(obj.keyId), RUNG_OF_CHECK[k]!),
               // The row's glyph is drawn on its left, so the state on the right is words alone (the v3 row form).
               el(
                 "span",
@@ -5480,18 +5646,6 @@ export function buildHistoryView(
       slotLine(row.second, true),
     ),
   ];
-  const proof = (key: string, id: string, ptr: string): HistoryElement =>
-    el(
-      "details",
-      { class: "cvh-proof" },
-      el(
-        "summary",
-        null,
-        say(key, { id: inputDerived("short12", [ptr], short(id)) }),
-      ),
-      el("code", null, inputText(ptr, id)),
-    );
-
   let rowList: HistoryElement | null = null;
   if (drawRows) {
     const items = rows.map((x) => {
@@ -6244,13 +6398,25 @@ export function buildHistoryView(
           ),
         ];
   });
-  const records: HistoryElement[] = [
-    ...(node !== undefined ? [proof("proof.node", node, "/holder/node")] : []),
-    ...(chain
-      ? [proof("proof.checkpoint", chain.anchor, "/chain/anchor")]
-      : []),
-    ...shown.map((x) => proof("proof.record", x.record, `${x.at}/record`)),
-  ];
+  const tdKey = idKey(rows[0]?.record ?? node ?? "page");
+  /** What was reported about one check, and by whom: the page ran none of the rungs. */
+  const reportedLine = (
+    id: string,
+    status: CheckStatus,
+    by: string | undefined,
+    at: number,
+  ): HistoryElement =>
+    el(
+      "p",
+      { "data-reported": id, "data-reported-status": status },
+      say(`technical.reported.${status}`, {
+        name: say(`check.${id}`),
+        by:
+          by === undefined
+            ? inputText("/checked/by", checkedBy)
+            : inputText(`/checks/${at}/by`, by),
+      }),
+    );
   // Who ran the check and when, from the input's own `by`/`at` (#692): the words name that program, never a fixed one.
   const ranWords = (
     r: { state: string },
@@ -6405,7 +6571,7 @@ export function buildHistoryView(
         )
       : null;
   const trust =
-    trustRows.length === 0 && records.length === 0
+    trustRows.length === 0 && node === undefined && !chain && shown.length === 0
       ? null
       : el(
           "section",
@@ -6446,8 +6612,10 @@ export function buildHistoryView(
           el(
             "ul",
             { class: "cvh-trust-rows" },
-            ...trustCounted.map((r) =>
-              el(
+            ...trustCounted.map((r) => {
+              const rung = RUNG_OF_CHECK[r.id];
+              const link = rung === undefined ? [] : [rungLink(tdKey, rung)];
+              return el(
                 "li",
                 {
                   // `cvh-check` rows are the input's checks, one each, carrying its status; the badge rows are
@@ -6480,9 +6648,10 @@ export function buildHistoryView(
                           null,
                           el("summary", null, ...dealsTrustLine(r)),
                           el("p", { class: "cvh-check-line" }, r.line),
+                          ...link,
                         ),
                       ]
-                    : dealsTrustLine(r)
+                    : [...dealsTrustLine(r), ...(r.none ? [] : link)]
                   : [
                       ...(typeof r.text === "string" ? [r.text] : r.text),
                       // A failed owner page still says who ran each passed check (#793).
@@ -6504,9 +6673,10 @@ export function buildHistoryView(
                                 ];
                           })()
                         : []),
+                      ...link,
                     ]),
-              ),
-            ),
+              );
+            }),
           ),
           // What the builder named as having run each passed check, for the page checks (V12). Markup only.
           verifierPassed
@@ -6580,35 +6750,6 @@ export function buildHistoryView(
               )
             : null,
           dealsMode ? closing : null,
-          ...(dealsMode && records.length > 0
-            ? [
-                el(
-                  "details",
-                  { class: "cvh-records", "data-history": "records" },
-                  el(
-                    "summary",
-                    null,
-                    el(
-                      "span",
-                      { class: "cvh-trust-title" },
-                      dealing("layer.technical"),
-                    ),
-                    el(
-                      "span",
-                      { class: "cvh-trust-sub" },
-                      plural(
-                        "deals.records.sub",
-                        records.length,
-                        {},
-                        inputDerived("len", ["/rows"], String(records.length)),
-                      ),
-                    ),
-                  ),
-                  ...(uncheckedNote === null ? [] : [uncheckedNote]),
-                  ...records,
-                ),
-              ]
-            : records),
         );
   // The owner's v5 layout (#681): a headline from this run's real results, the sample line, the tiles and badges, then
   // the deals (ruled ones first, the operator's sample deals folded into one row). Every count and order below is read
@@ -7019,6 +7160,72 @@ export function buildHistoryView(
     ];
   }
 
+  // The shared Technical details section (#693), last on the page. The input holds no record bytes, so this page runs
+  // no rung: each reads NOT_CHECKED, and the matching one says what was reported about it and by whom.
+  const reported = new Map<number, HistoryElement[]>();
+  const otherChecks: HistoryElement[] = [];
+  checks.forEach((c, at) => {
+    const line = reportedLine(c.id, c.status, c.ranBy, at);
+    const rung = RUNG_OF_CHECK[c.id];
+    if (rung === undefined) otherChecks.push(line);
+    else reported.set(rung, [...(reported.get(rung) ?? []), line]);
+  });
+  const technical = el(
+    "details",
+    { class: "cvh-technical", "data-history": "technical" },
+    el("summary", null, dealing("layer.technical")),
+    reportedTechnicalDetails<HistoryElement>(el, {
+      t: recordWord,
+      voice: reader === "owner" ? "own" : "shared",
+      inclusionSub: say("technical.inclusion"),
+      reported,
+      rungId: (n) => `cvh-rung-${tdKey}-${n}`,
+      checks: [
+        ...otherChecks,
+        ...(dealsMode && uncheckedNote !== null ? [uncheckedNote] : []),
+      ],
+      recordsLede:
+        shown.length === 0
+          ? say("technical.records.none")
+          : plural(
+              "technical.records.lede",
+              shown.length,
+              {},
+              inputDerived("len", ["/rows"], String(shown.length)),
+            ),
+      recordGroup: `cvh-rec-${tdKey}`,
+      records: shown.map((x) => ({
+        label: say("proof.record", {
+          id: inputDerived("short12", [`${x.at}/record`], short(x.record)),
+        }),
+        checkpoint: "NOT_CHECKED",
+        body: [el("code", null, inputText(`${x.at}/record`, x.record))],
+      })),
+      about: [
+        ...(node !== undefined
+          ? [
+              [
+                say("technical.about.node"),
+                el("code", null, inputText("/holder/node", node)),
+              ] as const,
+            ]
+          : []),
+        ...(chain
+          ? [
+              [
+                say("technical.about.checkpoint"),
+                el("code", null, inputText("/chain/anchor", chain.anchor)),
+              ] as const,
+            ]
+          : []),
+        [
+          say("technical.about.checked_by"),
+          inputText("/checked/by", checkedBy),
+        ] as const,
+      ],
+    }),
+  );
+
   const tree = el(
     "section",
     {
@@ -7055,6 +7262,7 @@ export function buildHistoryView(
             say("card.asof.newer"),
           )
         : null,
+      technical,
     ),
   );
   return { ok: true, tree };
@@ -7160,7 +7368,7 @@ function localTimes(container: Element, overlay: unknown): void {
 }
 
 /** The view's stylesheet: one column under 900px, two above, print, and a dark palette (with its own background) on a dark screen. */
-export const historyViewStyles = `${HISTORY_TOKENS_CSS}.cv-history{--cvh-ink:var(--cv-color-text);--cvh-slate:var(--cv-color-text-muted);--cvh-line:var(--cv-color-border);--cvh-cream:var(--cv-color-surface-sunken);--cvh-navy:var(--cv-color-accent);--cvh-ok:var(--cv-color-positive-fg);--cvh-bad:var(--cv-color-negative-fg);font:16px/1.45 system-ui,sans-serif;color:var(--cvh-ink);max-width:1120px;margin:0 auto;padding:16px;display:grid;gap:16px}
+export const historyViewStyles = `${HISTORY_TOKENS_CSS}${TECHNICAL_DETAILS_CSS}.cvh-rung-link{display:block;grid-column:2/-1;font-size:12px}.cv-history .cvh-technical{--l3-line:var(--cv-color-border);--l3-sunken:var(--cv-color-surface-sunken);--l3-muted:var(--cv-color-text-muted);--l3-ok:var(--cv-color-positive-fg);--l3-ok-bg:var(--cv-color-positive-bg);--l3-bad:var(--cv-color-negative-fg);--l3-bad-bg:var(--cv-color-negative-bg);--l3-neutral-bg:var(--cv-color-neutral-bg);--l3-caution:var(--cv-color-caution-fg);--l3-caution-bg:var(--cv-color-caution-bg)}.cv-history .cvh-technical{min-width:0}.cv-history .cvh-technical .td-rb code{overflow-wrap:anywhere;word-break:break-all}.cv-history .cvh-technical .td{display:grid;grid-template-columns:minmax(0,1fr)}.cv-history .cvh-technical .td h3.td-h{color:var(--cv-color-text-muted)}.cv-history .cvh-technical .td summary{font-weight:400;color:inherit}.cv-history .cvh-technical .td :is(.l3-note,[data-reported],.cvh-unchecked){font-size:13px}.cv-history{--cvh-ink:var(--cv-color-text);--cvh-slate:var(--cv-color-text-muted);--cvh-line:var(--cv-color-border);--cvh-cream:var(--cv-color-surface-sunken);--cvh-navy:var(--cv-color-accent);--cvh-ok:var(--cv-color-positive-fg);--cvh-bad:var(--cv-color-negative-fg);font:16px/1.45 system-ui,sans-serif;color:var(--cvh-ink);max-width:1120px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .cv-history h1{font-size:22px;margin:0}.cv-history h2{font-size:15px;margin:0 0 8px;color:var(--cvh-navy)}
 .cvh-header p{margin:4px 0}.cvh-badge{display:inline-block;border:1px solid var(--cvh-line);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;letter-spacing:.02em}
 .cvh-badge[data-audience=private]{background:var(--cv-color-caution-bg);border-color:var(--cv-color-action-bg)}.cvh-built,.cvh-note,.cvh-unchecked{color:var(--cvh-slate);font-size:13px}
@@ -7222,7 +7430,6 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}.cv-history{--cvh-ink:var
 .cvh-seller{display:grid;gap:2px}.cvh-seller-name{margin:0;font-weight:700}.cvh-seller-site{margin:0;font-size:13px;color:var(--cvh-slate);overflow-wrap:anywhere}.cvh-deal-side{margin:2px 0 0;font-size:13px;color:var(--cvh-slate)}.cvh-share{display:grid;gap:6px}.cvh-share-button{display:block;text-align:center;padding:13px;border-radius:var(--cv-radius-pill);background:var(--cv-color-action-bg);color:var(--cv-color-action-fg);font-weight:700;text-decoration:none}.cvh-share .cvh-note{margin:0;text-align:center}
 .cvh-deal[data-result=ruled_for_holder]{border-left-color:var(--cv-color-judged-fg)}
 .cvh-trust-rows li{display:grid;gap:1px}.cvh-trust-rows li[data-status]{color:var(--cvh-ink)}.cvh-trust-title{font-weight:600}.cvh-trust-sub{font-size:13px;color:var(--cvh-slate)}.cvh-trust-rows li[data-state=passed] .cvh-trust-sub{color:var(--cvh-ok)}.cvh-trust-rows li[data-state=failed] .cvh-trust-sub{color:var(--cvh-bad)}
-.cvh-records{margin-top:8px}.cvh-records summary{cursor:pointer;position:relative;display:grid;gap:1px;list-style:none;padding-right:22px}.cvh-records summary::-webkit-details-marker{display:none}.cvh-records summary::after{content:"\\203A";content:"\\203A" / "";position:absolute;right:4px;top:50%;margin-top:-14px;font-size:24px;color:var(--cvh-slate)}.cvh-records[open] summary::after{transform:rotate(90deg)}.cvh-tally .cvh-pill[data-state=passed]{color:var(--cvh-ok)}.cv-history{overflow-wrap:break-word}.cv-history,.cvh-main{min-width:0}
 @media screen and (prefers-color-scheme:dark){.cv-history{background:var(--cv-color-surface);color-scheme:dark}}
 @media (min-width:900px){.cv-history{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.cvh-header{grid-column:1/-1}.cvh-wide{grid-column:1/-1}}
 /* The v3 owner page (#713 step 8): one narrow centred column on paper edge to edge, a header of title then tag and time, the outcome as one centred card with its seal at 96 px, the three stamps as big circles on a line, one card per deal with a 44 px seal, the sample deals as one chevron card. */

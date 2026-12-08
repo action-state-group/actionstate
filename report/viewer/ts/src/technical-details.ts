@@ -29,6 +29,9 @@ import {
   type PageLadderWords,
   type RungStatus,
 } from "./record-page.js";
+import { dom, rungEnd, rungRow } from "./technical-details-tree.js";
+
+export { TECHNICAL_DETAILS_CSS } from "./technical-details-tree.js";
 
 /** The full section's own parts. */
 export interface TechnicalDetailsSections {
@@ -64,15 +67,6 @@ export interface TechnicalDetailsSections {
  * with many, the count says it (a rung over 265 records does not list 235 ids).
  */
 const MAX_NAMED = 5;
-
-/** How a status is written in the pill's class: v15's three colours, and red for a failure. */
-const PILL: Readonly<Record<RungStatus, string>> = {
-  PASS: "pass",
-  FAIL: "fail",
-  NOT_PRESENT: "np",
-  NOT_CHECKED: "nc",
-  INCONCLUSIVE: "nc",
-};
 
 /**
  * Section 1: the page's one ladder as rung rows. Each rung's status is counted
@@ -121,50 +115,17 @@ export function renderLadderRows(
       if (ids === undefined) by.set(status, [record.capsuleId]);
       else ids.push(record.capsuleId);
     }
-    const li = el("li");
-    li.dataset.rung = String(number);
-    li.dataset.rungStatus = [...by.keys()].sort().join(" ");
-    const row = document.createElement("details");
-    row.className = "td-rung";
-    if (heading.open === true) row.open = true;
-    const summary = el("summary");
-    const name = el("span", "td-t");
-    name.append(
-      w.t(`record.rung.${number}.title`),
-      el(
-        "small",
-        "",
-        // A rung's line names one record's parent or log position on a
-        // record's own ladder; here it names no record.
-        number === 4
-          ? w.t("record.rung.4.sub.none")
-          : number === 5
-            ? words.inclusionSub()
-            : per[0]!.rungs[i]!.sub,
-      ),
+    const pills = STATUS_ORDER.filter((state) => by.has(state)).map(
+      (state) =>
+        [
+          state,
+          // Where the records differ, each status says for how many of them.
+          heading.counted === true && by.size > 1
+            ? `${state} ${by.get(state)!.length}`
+            : state,
+        ] as const,
     );
-    const pills = el("span", "td-pills");
-    for (const state of STATUS_ORDER) {
-      if (!by.has(state)) continue;
-      const pill = el(
-        "span",
-        `td-pill ${PILL[state]}`,
-        // Where the records differ, each status says for how many of them.
-        heading.counted === true && by.size > 1
-          ? `${state} ${by.get(state)!.length}`
-          : state,
-      );
-      pill.dataset.status = state;
-      pills.append(pill);
-    }
-    summary.append(
-      el("span", "td-rn", String(number)),
-      name,
-      pills,
-      el("span", "td-chev"),
-    );
-    row.append(summary);
-    const body = el("div", "td-rb");
+    const body: Node[] = [];
     for (const state of STATUS_ORDER) {
       const ids = by.get(state);
       if (ids === undefined) continue;
@@ -179,7 +140,7 @@ export function renderLadderRows(
           " · ",
           words.records(ids.map((id) => shortHex(id)).join(", ")),
         );
-      body.append(line);
+      body.push(line);
       // Each rung's own note (what was disclosed, why it was not checked),
       // once per distinct note, with the records it is about when it is not
       // every record of this status.
@@ -206,19 +167,29 @@ export function renderLadderRows(
             " · ",
             words.records(about.map((id) => shortHex(id)).join(", ")),
           );
-        body.append(said);
+        body.push(said);
       }
     }
-    body.append(...(heading.extra?.get(number) ?? []));
-    body.append(
-      el("p", "td-proves", w.t(`record.rung.${number}.proves.${input.voice}`)),
+    body.push(...(heading.extra?.get(number) ?? []));
+    body.push(...rungEnd(dom, (key) => w.t(key), number, input.voice));
+    list.append(
+      rungRow(dom, {
+        number,
+        statuses: [...by.keys()],
+        open: heading.open === true,
+        title: w.t(`record.rung.${number}.title`),
+        // A rung's line names one record's parent or log position on a
+        // record's own ladder; here it names no record.
+        sub:
+          number === 4
+            ? w.t("record.rung.4.sub.none")
+            : number === 5
+              ? words.inclusionSub()
+              : per[0]!.rungs[i]!.sub,
+        pills,
+        body,
+      }),
     );
-    const check = el("div", "td-mono", w.t(`record.rung.${number}.check`));
-    check.dataset.rungCheck = "";
-    body.append(check);
-    row.append(body);
-    li.append(row);
-    list.append(li);
   }
   card.append(list, footer(w));
   page.append(card);
@@ -310,63 +281,3 @@ export function renderTechnicalDetails(
   if (sections.closing !== undefined) root.append(sections.closing);
   return root;
 }
-
-/** The section's stylesheet: v15's, on the tokens the report page already declares. */
-export const TECHNICAL_DETAILS_CSS = `
-.td{margin:16px 0}
-.td h3.td-h{font:700 12px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#8e8e93;margin:22px 0 6px}
-.td-n{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#1d1d1f;color:#fff;font-size:11px;margin-right:6px;vertical-align:1px}
-.td-lede{font-size:13px;margin:0 0 6px}
-.td .cv-td-ladder{margin:0}
-.td .cv-td-ladder .l3-card{border:0;padding:0;background:none}
-.td-rungs{list-style:none;margin:0;padding:0}
-.td-rungs>li{border-top:1px solid var(--l3-line,#e8e8ed)}
-.td-rungs>li:first-child{border-top:0}
-.td-rung>summary,.td-rec>summary{cursor:pointer;list-style:none}
-.td-rung>summary::-webkit-details-marker,.td-rec>summary::-webkit-details-marker{display:none}
-.td-rung>summary{display:grid;grid-template-columns:28px minmax(0,1fr) auto 18px;gap:0 10px;align-items:center;padding:10px 0}
-.td-rn{font:600 12px ui-monospace,Menlo,monospace;text-align:right;color:var(--l3-muted,#8e8e93)}
-.td-t{font-size:15px;font-weight:500;line-height:1.3;overflow-wrap:break-word}
-.td-t small{display:block;font-weight:400;font-size:13px;color:var(--l3-muted,#8e8e93)}
-.td-pills{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
-.td-pill{font:600 11px/1 ui-monospace,Menlo,monospace;padding:4px 7px;border-radius:99px;white-space:nowrap;background:var(--l3-neutral-bg,#f5f5f7);color:var(--l3-muted,#8e8e93)}
-.td-pill.pass{background:var(--l3-ok-bg,#eef8f0);color:var(--l3-ok,#1e7d3a)}
-.td-pill.fail{background:var(--l3-bad-bg,#fdf1f0);color:var(--l3-bad,#c4271b)}
-.td-pill.nc{background:var(--l3-caution-bg,#fff7e8);color:var(--l3-caution,#a05a00)}
-.td-chev{width:9px;height:9px;border-right:2px solid var(--l3-muted,#8e8e93);border-bottom:2px solid var(--l3-muted,#8e8e93);transform:rotate(-45deg);transition:transform .15s;justify-self:end;margin-right:4px}
-details[open]>summary .td-chev{transform:rotate(45deg)}
-.td-rb{padding:0 0 12px 38px;font-size:14px}
-.td-rb p{margin:4px 0}
-.td-note{color:var(--l3-muted,#8e8e93)}
-.td-mono{font:12px/1.5 ui-monospace,Menlo,monospace;background:var(--l3-sunken,#f5f5f7);border-radius:10px;padding:8px 10px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:break-word}
-.td-leg{font-size:13px;background:var(--l3-sunken,#f5f5f7);border-radius:12px;padding:10px 12px;margin-top:8px}
-.td-leg p{margin:3px 0}
-.td .cv-td-ladder .l3-foot{display:block;margin-top:8px;font-size:13px;color:var(--l3-muted,#6e6e73);background:var(--l3-sunken,#f5f5f7);border-radius:12px;padding:10px 12px}
-.td .l3-foot p{margin:3px 0}
-.td-recs [data-records=coverage]{list-style:none;margin:0;padding:0}
-.td-recs [data-records=coverage]>li{border-top:1px solid var(--l3-line,#e8e8ed)}
-.td-rec>summary{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 18px;gap:0 8px;align-items:center;padding:9px 0;font-size:14px}
-.td-rec .td-cov{font-size:12px}
-.td-foot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px;font-size:13px;background:var(--l3-sunken,#f5f5f7);border-radius:12px;padding:12px 14px;margin:0}
-.td-foot dt{color:var(--l3-muted,#8e8e93)}
-.td-foot dd{margin:0;overflow-wrap:break-word}.td-foot code,.td-foot dd.td-hex{overflow-wrap:anywhere}
-/* The report chrome sets word-break:break-all on its own dd and code rules; prose here breaks between words, hex anywhere. */
-html [data-technical-details] .td-foot dd,html [data-technical-details] .td-mono{word-break:normal;overflow-wrap:break-word}html [data-technical-details] .td-foot dd.td-hex,html [data-technical-details] .td-foot code{word-break:break-all;overflow-wrap:anywhere}
-/* An opened record's labels are v15's .anat .k on every page, over the report's own heading and list styles (#1141). */
-html [data-technical-details] .cv-record-body :is(h4,h5){font-size:11px;font-weight:400;color:#8e8e93;text-transform:uppercase;letter-spacing:.05em;margin:10px 0 2px;border:0;padding:0}
-html [data-technical-details] .cv-record-body dd{margin-inline-start:0}
-/* Its Provenance list, capsule JSON fields and disclosed body are v15's .mono blocks on every page; a list is one column on a phone and text wraps, so nothing scrolls sideways. */
-html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields){display:grid;grid-template-columns:fit-content(40%) minmax(0,1fr);gap:0 14px}
-html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields,pre:not([class])){margin:0;padding:8px 10px;border-radius:10px;font:12px/1.5 ui-monospace,"SF Mono",Menlo,monospace;background-color:#f5f5f7;background-color:light-dark(#f5f5f7,#2c353e);color:#1d1d1f;color:light-dark(#1d1d1f,#dee3e7)}
-html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields) :is(dt,dd){margin:0;font:inherit;word-break:normal;overflow-wrap:anywhere}
-/* The JSON block's scroll cue covers with this block's colour (record-content.ts). */
-html [data-technical-details] .cv-record-body .cv-content>pre:not([class]){--cvc-more-bg:#f5f5f7}
-@supports (color: light-dark(#000, #fff)){html [data-technical-details] .cv-record-body .cv-content>pre:not([class]){--cvc-more-bg:light-dark(#f5f5f7,#2c353e)}}
-/* The envelope's protected header rows draw the same on every report: two columns, one on a phone (#1157). */
-html [data-technical-details] .cv-record-body dl.l3-kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 12px;font-size:12px}
-html [data-technical-details] .cv-record-body dl.l3-kv :is(dt,dd){margin:0;color:inherit;font:inherit;word-break:normal;overflow-wrap:anywhere}
-/* The seal status keeps the colour its report gives it. */
-html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields) :is(dt,dd:not([data-seal])){color:#1d1d1f;color:light-dark(#1d1d1f,#dee3e7)}
-@media (max-width:40rem){html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields){grid-template-columns:minmax(0,1fr)}html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields)>dt:not([data-seal]){color:#8e8e93;color:light-dark(#8e8e93,#c2cad1)}html [data-technical-details] .cv-record-body dl.l3-kv{grid-template-columns:minmax(0,1fr)}html [data-technical-details] .cv-record-body dl.l3-kv>dt{color:var(--l3-muted)}}
-@media (max-width:520px){.td-rb{padding-left:0}.td-pills{flex-direction:column;align-items:flex-end}.td-foot{grid-template-columns:minmax(0,1fr)}.td-foot dd{margin-bottom:6px}.td-rec>summary{grid-template-columns:minmax(0,1fr) 18px}.td-rec>summary>:nth-child(2){display:none}}
-`;
