@@ -35,6 +35,12 @@ describe("a bilateral receipt with a carried settled leg (#1180)", () => {
     expect(lines[0]!.closest("[data-party]")!.getAttribute("data-party")).toBe(
       "party-b",
     );
+    // The note's "the payment line at the top" holds only while this is the page's one such line (Sherlock2, #1185).
+    const payment = host.querySelectorAll('[data-seller-line="payment"]');
+    expect(payment).toHaveLength(1);
+    expect(
+      payment[0]!.closest("[data-party]")!.getAttribute("data-party"),
+    ).toBe("party-b");
     expect(
       host.querySelector('[data-seller-line="payment"]')!.textContent,
     ).toBe(
