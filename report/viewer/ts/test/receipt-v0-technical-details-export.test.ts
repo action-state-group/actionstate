@@ -213,18 +213,23 @@ describe("renderReceipt on a v0 receipt (#693)", () => {
     const named = [...alone].filter(([, name]) => roles.test(name));
     expect(named.length).toBeGreaterThan(0);
     expect(named.length).toBeLessThan(alone.size);
-    const all = [
-      ...page.querySelectorAll<HTMLElement>("li[data-capsule-id]"),
-    ].map((li) => [
-      li.dataset.capsuleId!,
-      li.querySelector(":scope > details > summary > :first-child")
-        ?.textContent ?? "",
-    ]);
-    // The carried seller copy's rows read as on its own page, named or not.
-    for (const [id, name] of alone)
-      expect(all.filter(([i]) => i === id).map(([, n]) => n)).toContain(name);
-    // No row outside that copy takes a role.
-    expect(all.filter(([, n]) => roles.test(n!))).toHaveLength(named.length);
+    // Section 2 holds one list per copy, under its name: only the seller copy's takes roles, row for row as alone.
+    const lists = [
+      ...page.querySelectorAll("[data-technical-details] li[data-capsule-id]"),
+    ].reduce(
+      (all, li) => all.add(li.parentElement!),
+      new Set<HTMLElement>(),
+    );
+    const sellers = [...lists].filter((list) =>
+      [...rows(list).keys()].every((id) => alone.has(id)),
+    );
+    expect(sellers).toHaveLength(1);
+    expect([...rows(sellers[0]!)].sort()).toEqual([...alone].sort());
+    expect(lists.size).toBeGreaterThan(1);
+    for (const list of lists)
+      if (list !== sellers[0])
+        for (const name of rows(list).values())
+          expect(name).not.toMatch(roles);
     expect(page.querySelector("[data-td-roles]")).toBeNull();
   });
 
