@@ -352,7 +352,12 @@ describe("the settlement line (#383)", () => {
       const legRow = [...half(host.L1).querySelectorAll("tr"), ...half(host.L2).querySelectorAll("tr")].find((tr) => tr.firstElementChild && tr.firstElementChild.textContent === "Payment");
       const all = [host.L0, host.L1, host.L2].map((n) => n.textContent).join("\n");
       expect(all).not.toContain(PREIMAGE);
+      // The names this copy's own block gives its records for section 2 (#1177), by capsule id.
+      const roles = Object.fromEntries([...half(host.L2).parentElement.querySelectorAll(`[data-party="${party.member}"] [data-td-role]`)].map((li) => [li.dataset.tdRole, li.textContent]));
       return {
+        roles,
+        records: party.seller.receipt.steps.map((s) => s.capsule_id),
+        settled: party.seller.receipt.settlement?.src.from.map((at) => at.record) ?? [],
         settlement: party.seller.receipt.settlement,
         line: half(host.L0).querySelector('[data-rung="settlement"]'),
         lines: host.L0.querySelectorAll('[data-rung="settlement"]').length,
@@ -373,6 +378,15 @@ describe("the settlement line (#383)", () => {
       expect(got.headline).toBe("Payment: Settled on Lightning; this page checked its proof against its invoice");
       expect(got.note).toMatch(/^This copy carries a payment record:/);
       expect(got.legRow).toBe("recorded");
+    });
+
+    it("names a settled record with no role of its own \"Payment\" in that copy's list", async () => {
+      const before = await bilateral({ pick, legs: null });
+      // A disclosed record the copy gives no role.
+      const unnamed = (member) => [...member.resolvedDisclosures].find(([id, e]) => e.agent_input.state === "disclosed" && !(id in before.roles))[0];
+      const got = await bilateral({ pick: unnamed, legs: sale, preimage: PREIMAGE });
+      expect(got.settled).toHaveLength(1);
+      expect(got.roles[got.settled[0]]).toBe("Payment");
     });
 
     it("says the proof did not match when it does not", async () => {
