@@ -44,9 +44,10 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/fresh-env.XXXXXX")
 # Signal the process group, as Ctrl-C does: bash runs a trap only when its current foreground command ends, so a signal to the shell alone waits for it.
 # KEEP_WORK=1 keeps it and prints its path; pass LOG_FILE to keep the log without the folder.
 exec 3>&2
-cleanup_work() {
-  local rc=$?
-  trap - EXIT INT TERM HUP
+cleanup_work() { # [STATUS], default the status the shell is exiting with
+  local rc=${1:-$?}
+  trap '' INT TERM HUP # ignored, not reset: a signal landing now must not kill the cleanup (#1022)
+  trap - EXIT
   if [[ "${KEEP_WORK:-}" == 1 ]]; then
     printf 'KEEP_WORK=1: kept %s\n' "$work" >&3 || true
   else
@@ -56,9 +57,9 @@ cleanup_work() {
   exit "$rc"
 }
 trap cleanup_work EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
-trap 'exit 129' HUP
+trap 'cleanup_work 130' INT
+trap 'cleanup_work 143' TERM
+trap 'cleanup_work 129' HUP
 # END work-dir cleanup
 log=${1:-$work/fresh-env.log}
 # tee ignores INT and TERM so a signal to the process group does not close the pipe before the cleanup trap has run (a write to it would be SIGPIPE)

@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
-# The fresh-env suites (fresh_env_report.sh, fresh_env_deals.sh, fresh_env_obligations.sh, quickstart_guide.sh) remove their own `mktemp -d` work folder
+# The fresh-env suites (fresh_env.sh, fresh_env_report.sh, fresh_env_deals.sh, fresh_env_obligations.sh, fresh_env_outcomes.sh, quickstart_guide.sh) remove their own `mktemp -d` work folder
 # on every exit path (evidencebook-skills#594, #598). Each case runs in its own TMPDIR and lists it before and after:
 #   failure      the run stops early (a failing capsulectl) -> nothing left, the exit status kept
 #   interrupt    SIGINT, then separately SIGTERM and SIGHUP, to the run's process group while it blocks -> 130 / 143 / 129, nothing left
+#   late signal  SIGINT while the cleanup after a failed run is inside `rm` -> it finishes, the status kept (#1022)
 #   KEEP_WORK=1  the folder stays (and is the only thing in TMPDIR); a log named by LOG_FILE survives a normal removal
 #   success      the cleanup block each script carries, extracted and run to a normal exit, an exit 42 and over a read-only
 #                tree (the Go module cache); a run that really succeeds needs the network and the published releases, so
-#                the block is what this case checks, and the four copies must stay identical
+#                the block is what this case checks, and the copies must stay identical
 # macOS's `mktemp -d` ignores TMPDIR, so the scripts name a template under it (fresh-env.XXXXXX); that is what lets this test isolate them.
 # Usage: tests/test_fresh_env_cleanup.sh   (no network, no model; needs bash, git and python3)
 set -uo pipefail
 unset KEEP_WORK  # an outer KEEP_WORK=1 must not turn the default cases into keep cases
 
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-scripts=(fresh_env_report fresh_env_deals fresh_env_obligations quickstart_guide)
+scripts=(fresh_env fresh_env_report fresh_env_deals fresh_env_obligations fresh_env_outcomes quickstart_guide)
 base=$(mktemp -d)
 trap 'chmod -R u+w "$base" 2>/dev/null; rm -rf "$base"' EXIT
 fails=0
@@ -25,6 +26,10 @@ mkdir -p "$base/stubs"
 printf '#!/bin/sh\ntouch "$READY"\nexec sleep 60\n' >"$base/stubs/blocker"
 chmod +x "$base/stubs/blocker"
 ln -s blocker "$base/stubs/git"
+# an `rm` that says it is running, then waits (at most 30s) until the signal has been sent, so it lands inside the cleanup
+mkdir -p "$base/slow"
+printf '#!/bin/sh\ntouch "$READY"\ni=0\nwhile [ ! -e "$READY.sent" ] && [ $i -lt 300 ]; do sleep 0.1; i=$((i + 1)); done\n[ -e "$READY.sent" ] || exit 1\nexec %s "$@"\n' "$(command -v rm)" >"$base/slow/rm"
+chmod +x "$base/slow/rm"
 
 # after a run, report what is left of its process group. macOS can answer the signal-0 probe of our own group with EPERM
 # rather than ESRCH (evidencebook-skills#983), so only the probe accepts it; a refused SIGKILL still fails the case.
@@ -69,7 +74,12 @@ if mode in ("int", "term", "hup"):
         os.killpg(p.pid, signal.SIGKILL)
         print("never-ready")
         sys.exit(0)
-    os.killpg(p.pid, {"int": signal.SIGINT, "term": signal.SIGTERM, "hup": signal.SIGHUP}[mode])
+    sig = {"int": signal.SIGINT, "term": signal.SIGTERM, "hup": signal.SIGHUP}[mode]
+    # The shell first, then the group: killpg signals one process at a time, and under load the child could die of it
+    # before the shell had its own copy, so the shell went on to `fail` and exited 1 (evidencebook-skills#1022).
+    os.kill(p.pid, sig)
+    os.killpg(p.pid, sig)
+    open(case + "/ready.sent", "w").close()
 try:
     rc = p.wait(timeout=60)
 except subprocess.TimeoutExpired:
@@ -151,10 +161,18 @@ for s in "${scripts[@]}"; do
     else fail "$s: $sig: '$out', TMPDIR: $(ls -A "$base/$s-$sig/tmp" | tr '\n' ' ')"; fi
   done
 
+  # a group signal that reaches the shell late, while it is already cleaning up after its dead child (#1022): the block's
+  # cleanup, held inside `rm`, is signalled; it must finish and keep the status it was exiting with
+  mkdir -p "$base/$s-late/tmp"
+  out=$(PATH="$base/slow:$PATH" run_case "$s-late" "$s" int "${stop[@]}")
+  rc=${out%% *}
+  if [[ $rc == 1 && $out == *clean && -z "$(ls -A "$base/$s-late/tmp")" ]]; then ok "$s: a SIGINT during cleanup does not stop it"
+  else fail "$s: SIGINT during cleanup: '$out', TMPDIR: $(ls -A "$base/$s-late/tmp" | tr '\n' ' ')"; fi
+
   # the cleanup block, extracted
   sed -n '/^# BEGIN work-dir cleanup/,/^# END work-dir cleanup/p' "$repo/tests/$s.sh" >"$base/$s.block"
   if [[ $(wc -l <"$base/$s.block") -lt 10 ]]; then fail "$s: no cleanup block between its BEGIN and END markers"; continue; fi
-  if ! grep -q "^trap cleanup_work EXIT" "$base/$s.block" || ! grep -q "^trap 'exit 130' INT" "$base/$s.block" || ! grep -q "^trap 'exit 143' TERM" "$base/$s.block" || ! grep -q "^trap 'exit 129' HUP" "$base/$s.block"; then
+  if ! grep -q "^trap cleanup_work EXIT" "$base/$s.block" || ! grep -q "^trap 'cleanup_work 130' INT" "$base/$s.block" || ! grep -q "^trap 'cleanup_work 143' TERM" "$base/$s.block" || ! grep -q "^trap 'cleanup_work 129' HUP" "$base/$s.block"; then
     fail "$s: the cleanup block lacks an EXIT, INT or TERM trap"
   fi
   harness() { # harness BLOCK EXITCODE [KEEP]: a work folder with a read-only tree, the block, then exit
