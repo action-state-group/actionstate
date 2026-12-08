@@ -309,7 +309,7 @@ export function renderTechnicalDetails(
 /** The section's stylesheet: v15's, on the tokens the report page already declares. */
 export const TECHNICAL_DETAILS_CSS = `
 .td{margin:16px 0}
-.td h3.td-h{font:600 12px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--l3-muted,#6e6e73);margin:22px 0 6px}
+.td h3.td-h{font:700 12px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#8e8e93;margin:22px 0 6px}
 .td-n{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#1d1d1f;color:#fff;font-size:11px;margin-right:6px;vertical-align:1px}
 .td-lede{font-size:13px;margin:0 0 6px}
 .td .cv-td-ladder{margin:0}
@@ -347,5 +347,15 @@ details[open]>summary .td-chev{transform:rotate(45deg)}
 .td-foot dd{margin:0;overflow-wrap:break-word}.td-foot code,.td-foot dd.td-hex{overflow-wrap:anywhere}
 /* The report chrome sets word-break:break-all on its own dd and code rules; prose here breaks between words, hex anywhere. */
 html [data-technical-details] .td-foot dd,html [data-technical-details] .td-mono{word-break:normal;overflow-wrap:break-word}html [data-technical-details] .td-foot dd.td-hex,html [data-technical-details] .td-foot code{word-break:break-all;overflow-wrap:anywhere}
-@media (max-width:520px){.td-rb{padding-left:0}.td-rung>summary{grid-template-columns:28px minmax(0,1fr) 18px}.td-rung>summary .td-pills{grid-column:2;grid-row:2;justify-content:flex-start;padding-top:4px}.td-rung>summary .td-chev{grid-column:3;grid-row:1}.td-foot{grid-template-columns:minmax(0,1fr)}.td-foot dd{margin-bottom:6px}.td-rec>summary{grid-template-columns:minmax(0,1fr) 18px}.td-rec>summary>:nth-child(2){display:none}}
+/* An opened record's labels are v15's .anat .k on every page, over the report's own heading and list styles (#1141). */
+html [data-technical-details] .cv-record-body :is(h4,h5){font-size:11px;font-weight:400;color:#8e8e93;text-transform:uppercase;letter-spacing:.05em;margin:10px 0 2px;border:0;padding:0}
+html [data-technical-details] .cv-record-body dd{margin-inline-start:0}
+/* Its Provenance list, capsule JSON fields and disclosed body are v15's .mono blocks on every page; a list is one column on a phone and text wraps, so nothing scrolls sideways. */
+html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields){display:grid;grid-template-columns:fit-content(40%) minmax(0,1fr);gap:0 14px}
+html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields,pre:not([class])){margin:0;padding:8px 10px;border-radius:10px;font:12px/1.5 ui-monospace,"SF Mono",Menlo,monospace;background:#f5f5f7;background:light-dark(#f5f5f7,#2c353e);color:#1d1d1f;color:light-dark(#1d1d1f,#dee3e7)}
+html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields) :is(dt,dd){margin:0;font:inherit;word-break:normal;overflow-wrap:anywhere}
+/* The seal status keeps the colour its report gives it. */
+html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields) :is(dt,dd:not([data-seal])){color:#1d1d1f;color:light-dark(#1d1d1f,#dee3e7)}
+@media (max-width:40rem){html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields){grid-template-columns:minmax(0,1fr)}html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields)>dt:not([data-seal]){color:#8e8e93;color:light-dark(#8e8e93,#c2cad1)}}
+@media (max-width:520px){.td-rb{padding-left:0}.td-pills{flex-direction:column;align-items:flex-end}.td-foot{grid-template-columns:minmax(0,1fr)}.td-foot dd{margin-bottom:6px}.td-rec>summary{grid-template-columns:minmax(0,1fr) 18px}.td-rec>summary>:nth-child(2){display:none}}
 `;

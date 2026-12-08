@@ -334,23 +334,22 @@ describe.skipIf(executablePath === undefined)(
                 spill: list.scrollWidth - list.clientWidth,
               }));
             expect(fields.columns).toHaveLength(width < 400 ? 1 : 2);
-            // an unbroken member name, wider than a phone, wraps inside the list
-            if (width < 400)
-              expect(
-                await record.locator(".l3-fields").evaluate((list) => {
-                  const term = list.querySelector("dt")!;
-                  const said = term.textContent;
-                  term.textContent = "x".repeat(200);
-                  const spill = list.scrollWidth - list.clientWidth;
-                  term.textContent = said;
-                  return spill;
-                }),
-              ).toBeLessThanOrEqual(0);
+            // an unbroken member name, wider than its column, wraps inside the list
+            expect(
+              await record.locator(".l3-fields").evaluate((list) => {
+                const term = list.querySelector("dt")!;
+                const said = term.textContent;
+                term.textContent = "x".repeat(200);
+                const spill = list.scrollWidth - list.clientWidth;
+                term.textContent = said;
+                return spill;
+              }),
+            ).toBeLessThanOrEqual(0);
             if (width < 400) {
-              expect(fields.columns[0]).toBeGreaterThan(fields.width - 1);
+              // the whole width inside the block's 10 px padding (#1141)
+              expect(fields.columns[0]).toBeGreaterThan(fields.width - 21);
               expect(fields.spill).toBeLessThanOrEqual(0);
-            } else if (report !== "EU week")
-              expect(fields.columns[0]).toBe(150);
+            }
             const recordHeadings = await record
               .locator("h4")
               .evaluateAll((all) =>
@@ -378,7 +377,7 @@ describe.skipIf(executablePath === undefined)(
             expect(seen.outside).toEqual([]);
             expect(seen.headings.length).toBeGreaterThan(0);
             expect(new Set(seen.headings)).toEqual(
-              new Set(["system-ui 12px rgb(110, 110, 115) 0.72px"]),
+              new Set(["system-ui 12px rgb(142, 142, 147) 0.72px"]),
             );
             expect(seen.indents).toEqual(["0px", "0px"]);
             expect(seen.termColor).toBe("rgb(142, 142, 147)");
@@ -832,6 +831,157 @@ describe.skipIf(executablePath === undefined)(
             expect(seen.focusedInOpenCard).toBe(true);
             expect(seen.claimInView).toBe(true);
             expect(seen.headInView).toBe(true);
+          } finally {
+            await close();
+          }
+        }, 120_000);
+
+    // capsule-viewer#1141: an opened record's labels and Provenance list took
+    // each report's own styles; both take v15's .anat .k.
+    for (const report of ["airline week", "EU week"])
+      for (const width of [393, 1280])
+        it(`${report} at ${width} px: an opened record's headings are v15's, and Provenance values are not indented (#1141)`, async () => {
+          const { page, close } =
+            report === "EU week"
+              ? await open(true, width, false, euWeekBundle, euWeekOptions)
+              : await open(true, width);
+          try {
+            await page.evaluate(() => {
+              const section = document.querySelector(
+                "[data-technical-details]",
+              )!;
+              for (let a = section.parentElement; a; a = a.parentElement)
+                if (a instanceof HTMLDetailsElement) a.open = true;
+            });
+            await page
+              .locator("[data-technical-details] .td-recs summary")
+              .first()
+              .click();
+            const seen = await page
+              .locator("[data-technical-details] .cv-record-body")
+              .filter({ has: page.locator("[data-record-page]") })
+              .first()
+              .evaluate((record) => {
+                const headings = [...record.querySelectorAll("h4, h5")];
+                const provenance = headings.find(
+                  (h) => h.textContent === "Provenance",
+                );
+                const list = provenance!.parentElement!.querySelector("dl")!;
+                const box = getComputedStyle(list);
+                return {
+                  list: [box.display, box.backgroundColor].join(" "),
+                  term: getComputedStyle(list.querySelector("dt")!).color,
+                  seal: getComputedStyle(list.querySelector("[data-seal]")!)
+                    .color,
+                  blocks: [
+                    record.querySelector(".l3-fields")!,
+                    record.querySelector("pre:not([class])")!,
+                  ].map((block) => {
+                    const s = getComputedStyle(block);
+                    return `${s.backgroundColor} ${s.fontSize} ${s.fontFamily.split(",")[0]}`;
+                  }),
+                  section: (() => {
+                    const s = getComputedStyle(
+                      record
+                        .closest("[data-technical-details]")!
+                        .querySelector("h3.td-h")!,
+                    );
+                    return `${s.fontWeight} ${s.color}`;
+                  })(),
+                  columns: box.gridTemplateColumns.split(" ").length,
+                  text: [
+                    ...new Set(
+                      [...list.querySelectorAll("dt, dd")].map((cell) => {
+                        const s = getComputedStyle(cell);
+                        return `${s.fontSize} ${s.fontFamily.split(",")[0]}`;
+                      }),
+                    ),
+                  ],
+                  spill: list.scrollWidth - list.clientWidth,
+                  headings: headings
+                    .filter((h) =>
+                      /^(Provenance|agent_input|The producer envelope|The capsule JSON)/u.test(
+                        h.textContent ?? "",
+                      ),
+                    )
+                    .map((h) => {
+                      const s = getComputedStyle(h);
+                      return [
+                        s.fontSize,
+                        s.fontWeight,
+                        s.color,
+                        s.textTransform,
+                        s.letterSpacing,
+                        s.marginTop,
+                        s.marginBottom,
+                        s.borderTopWidth,
+                        s.paddingTop,
+                      ].join(" ");
+                    }),
+                  indents: [
+                    ...(provenance?.parentElement?.querySelectorAll("dd") ??
+                      []),
+                  ].map((dd) => getComputedStyle(dd).marginInlineStart),
+                };
+              });
+            // a rung's pills sit beside its title at every width, as v15 has them
+            const beside = await page
+              .locator("[data-technical-details] .td-rung > summary")
+              .evaluateAll((rows) =>
+                rows.map((row) => {
+                  const title = row.querySelector(".td-t")!;
+                  const pills = row.querySelector(".td-pills")!;
+                  const t = title.getBoundingClientRect();
+                  const p = pills.getBoundingClientRect();
+                  return p.left >= t.right && p.top < t.bottom;
+                }),
+              );
+            expect(beside.length).toBeGreaterThan(0);
+            expect(new Set(beside)).toEqual(new Set([true]));
+            // a rung with two statuses stacks them on a phone, right edges level
+            const second = await page
+              .locator("[data-technical-details] .td-rung .td-pills")
+              .first()
+              .evaluate((pills) => {
+                const added = pills.firstElementChild!.cloneNode(true);
+                pills.append(added);
+                const a = pills.firstElementChild!.getBoundingClientRect();
+                const b = pills.lastElementChild!.getBoundingClientRect();
+                pills.lastElementChild!.remove();
+                return {
+                  below: b.top >= a.bottom,
+                  level: Math.abs(a.right - b.right) < 1,
+                };
+              });
+            if (width <= 520)
+              expect(second).toEqual({ below: true, level: true });
+            else expect(second.below).toBe(false);
+            expect(
+              await page.evaluate(() => document.documentElement.scrollWidth),
+            ).toBe(width);
+            expect(seen.headings).toEqual(
+              Array(4).fill(
+                "11px 400 rgb(142, 142, 147) uppercase 0.55px 10px 2px 0px 0px",
+              ),
+            );
+            // the list is v15's .mono block, the same on both reports
+            expect(seen.list).toBe("grid rgb(245, 245, 247)");
+            expect(seen.blocks).toEqual(
+              Array(2).fill("rgb(245, 245, 247) 12px ui-monospace"),
+            );
+            expect(seen.section).toBe("700 rgb(142, 142, 147)");
+            expect(seen.columns).toBe(width < 640 ? 1 : 2);
+            expect(seen.text).toEqual(["12px ui-monospace"]);
+            expect(seen.spill).toBe(0);
+            // stacked on a phone, a label reads apart from its value
+            expect(seen.term).toBe(
+              width < 640 ? "rgb(142, 142, 147)" : "rgb(29, 29, 31)",
+            );
+            // the airline report colours the seal status; the list keeps that
+            if (report === "airline week")
+              expect(seen.seal).not.toBe("rgb(29, 29, 31)");
+            expect(seen.indents.length).toBeGreaterThan(0);
+            expect(new Set(seen.indents)).toEqual(new Set(["0px"]));
           } finally {
             await close();
           }
