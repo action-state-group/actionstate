@@ -72,6 +72,9 @@ while IFS= read -r path; do
     ts:ts/*) [ ! -f "$path" ] || add "$path" ;;
     js:js-tests/*) [ ! -f "$path" ] || add "$path" ;;
     py:tests/test_*.py | py:.github/test_*.py) [ ! -f "$path" ] || add "$path" ;;
+    # pytest's testpaths do not collect .github/, whose tests import by module.
+    py:.github/*release*) add .github/test_release.py ;;
+    py:.github/*leak*) add .github/test_leak_lint.py ;;
     go:go/*)
       # The nearest directory that is a package.
       d="$(dirname "$path")"
@@ -79,7 +82,7 @@ while IFS= read -r path; do
       [ "$d" = go ] || add "$d/-"
       ;;
     # The go tests read the page runtime built from ts/ (scripts/pageruntime.sh).
-    go:ts/src/* | go:ts/scripts/* | go:ts/package.json | go:ts/package-lock.json) add "go/pageruntime/-" ;;
+    go:ts/src/* | go:ts/scripts/build-iife.mjs | go:ts/scripts/built-commit.mjs | go:ts/package.json | go:ts/package-lock.json) add "go/pageruntime/-" ;;
   esac
 
   names="$(naming "$base")"

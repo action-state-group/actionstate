@@ -73,6 +73,8 @@ suite js "the agent-action-capsule version" ts/package.json ALL
 suite go "the runtime's build script" ts/scripts/build-iife.mjs $'./page\n./pageruntime'
 echo 'open("history-card.md")' > "$work/tests/test_doc.py"
 suite py "a document a test reads" docs/design/history-card.md "tests/test_doc.py"
+suite py "the release helper" .github/release.py ".github/test_release.py"
+suite go "the package check builds no runtime" ts/scripts/check-package.mjs ""
 suite go "a module file change runs everything" go/go.mod ALL
 suite go "an unread file selects nothing" scripts/other.sh ""
 echo "ts-touched-test: passed"

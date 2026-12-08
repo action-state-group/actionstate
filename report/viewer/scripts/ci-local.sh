@@ -140,11 +140,6 @@ else
   phase "python tests: ${files[*]}"
   .venv/bin/pytest -q "${files[@]}"
 fi
-if [ "$(cat "$tmp/py-tests")" != ALL ] && touched '^\.github/.*(release|leak)'; then
-  phase "release helper and leak lint tests"
-  .venv/bin/pytest -q .github/test_release.py
-  .venv/bin/pytest -q .github/test_leak_lint.py
-fi
 
 # The pinned comparisons with agent-action-capsule, when the change touches what
 # they compare.
@@ -242,7 +237,7 @@ fi
 # ci.yml: visual. Needs Docker; run --full under the machine gate with containers.
 if $full; then
   phase "ci/visual/run.sh"
-  ci/visual/run.sh
+  env -u UPDATE_GOLDENS ci/visual/run.sh # compare, never redraw
 fi
 
 phase "done"
