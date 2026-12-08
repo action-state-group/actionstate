@@ -352,7 +352,9 @@ html [data-technical-details] .cv-record-body h4{font-size:11px;font-weight:400;
 html [data-technical-details] .cv-record-body dd{margin-inline-start:0}
 /* Its Provenance list is v15's .mono block on every page; one column on a phone, so nothing scrolls sideways. */
 html [data-technical-details] .cv-record-body h4+dl:not([class]){display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 14px;margin:0;padding:8px 10px;border-radius:10px;background:#f5f5f7;background:light-dark(#f5f5f7,#2c353e)}
-html [data-technical-details] .cv-record-body h4+dl:not([class]) :is(dt,dd){margin:0;font:12px/1.5 ui-monospace,"SF Mono",Menlo,monospace;color:#1d1d1f;color:light-dark(#1d1d1f,#dee3e7);word-break:normal;overflow-wrap:anywhere}
+html [data-technical-details] .cv-record-body h4+dl:not([class]) :is(dt,dd){margin:0;font:12px/1.5 ui-monospace,"SF Mono",Menlo,monospace;word-break:normal;overflow-wrap:anywhere}
+/* The seal status keeps the colour its report gives it. */
+html [data-technical-details] .cv-record-body h4+dl:not([class]) :is(dt,dd:not([data-seal])){color:#1d1d1f;color:light-dark(#1d1d1f,#dee3e7)}
 @media (max-width:40rem){html [data-technical-details] .cv-record-body h4+dl:not([class]){grid-template-columns:minmax(0,1fr)}}
 @media (max-width:520px){.td-rb{padding-left:0}.td-rung>summary{grid-template-columns:28px minmax(0,1fr) 18px}.td-rung>summary .td-pills{grid-column:2;grid-row:2;justify-content:flex-start;padding-top:4px}.td-rung>summary .td-chev{grid-column:3;grid-row:1}.td-foot{grid-template-columns:minmax(0,1fr)}.td-foot dd{margin-bottom:6px}.td-rec>summary{grid-template-columns:minmax(0,1fr) 18px}.td-rec>summary>:nth-child(2){display:none}}
 `;

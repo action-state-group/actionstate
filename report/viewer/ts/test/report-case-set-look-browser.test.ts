@@ -871,6 +871,8 @@ describe.skipIf(executablePath === undefined)(
                 const box = getComputedStyle(list);
                 return {
                   list: [box.display, box.backgroundColor].join(" "),
+                  seal: getComputedStyle(list.querySelector("[data-seal]")!)
+                    .color,
                   fields: getComputedStyle(record.querySelector(".l3-fields")!)
                     .backgroundColor,
                   columns: box.gridTemplateColumns.split(" ").length,
@@ -920,6 +922,9 @@ describe.skipIf(executablePath === undefined)(
             expect(seen.columns).toBe(width < 640 ? 1 : 2);
             expect(seen.text).toEqual(["12px ui-monospace"]);
             expect(seen.spill).toBe(0);
+            // the airline report colours the seal status; the list keeps that
+            if (report === "airline week")
+              expect(seen.seal).not.toBe("rgb(29, 29, 31)");
             expect(seen.indents.length).toBeGreaterThan(0);
             expect(new Set(seen.indents)).toEqual(new Set(["0px"]));
           } finally {
