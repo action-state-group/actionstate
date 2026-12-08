@@ -143,6 +143,8 @@ describe("the x-deal-v1 receipt pages say what they said before the source tags"
         ).not.toBeNull();
         pages[`${fixture.name} / ${carrier ?? "own"}`] =
           regions.map(textByPlace);
+        // Each page is read alone: one left in the document would take its ids (#1197).
+        root.parentElement!.remove();
       }
     }
     if (process.env.UPDATE_GOLDENS === "1") {

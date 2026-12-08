@@ -7575,6 +7575,8 @@ const root = {};
   // free "-<n>" here, and this drawing's own references follow. The document is the only thing separate copies of this
   // script share; receipts drawn into a host outside the document are not seen. A half's page and its link share one base.
   function keepIdsOwn(doc, wraps) {
+    var selector = '[id^="cv-rcpt-tip-"], [id^="cv-half-"]';
+    if (!wraps.some(function (wrap) { return wrap.querySelector(selector); })) return;
     var within = function (node) { return wraps.some(function (wrap) { return wrap.contains(node); }); };
     var all = function (selector) {
       return wraps.reduce(function (found, wrap) { return found.concat(Array.prototype.slice.call(wrap.querySelectorAll(selector))); }, []);
@@ -7582,7 +7584,7 @@ const root = {};
     var taken = new Set();
     Array.prototype.forEach.call(doc.querySelectorAll("[id]"), function (node) { if (!within(node)) taken.add(node.id); });
     var renamed = new Map();
-    all('[id^="cv-rcpt-tip-"], [id^="cv-half-"]').forEach(function (node) {
+    all(selector).forEach(function (node) {
       var old = node.id;
       var tail = /^cv-half-.*-link$/.test(old) ? "-link" : "";
       var base = old.slice(0, old.length - tail.length);
@@ -7731,7 +7733,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "0eedc016a909f83bc376e08deea7ecfc2cbbd5e73473280324c7fbe994719875",
+      "script_sha256": "2bd4400e232c7809343341f8acf6fc84adab87342dfa75f4f71d82fe68d58f0c",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7778,7 +7780,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "4bae541231ca2942a5d1c92a10de517365f10eb1daf2940ed7dba68ae8862673",
+      "script_sha256": "b78a612a6b27d6c0d8cc667553e45cb72d920544b1b7bc42f5bb2018bcbd0f60",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7824,7 +7826,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "feb6d903ea9f385931b9bd2e67e7e3ce74951387139f7bcfaf745b99becc083d",
+      "script_sha256": "a07473b910ecc68d113b4aa7e15a3717611338a0da90eabd661aa09cb32d3f4a",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7872,7 +7874,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "304a2054237f5a88ee46ec1d8dd89a9519718be1e2ccc8fdacb4a0a24d0ba474",
+      "script_sha256": "a00c6dffb6748d03e617cdd7b7c162ea8ad4a10b02c3a42577dfa318ca3aa2a1",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7914,7 +7916,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "5c889cd05ddbc6d3bfb97b273863664d2414523c57aa7644f19099f942b5d2d3",
+      "script_sha256": "ad89bef7b6def0fd49457a7799dbdbbc59c5b6733dfd31e8a2a99c33c911fb3e",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

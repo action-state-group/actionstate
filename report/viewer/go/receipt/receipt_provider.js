@@ -7571,6 +7571,8 @@
   // free "-<n>" here, and this drawing's own references follow. The document is the only thing separate copies of this
   // script share; receipts drawn into a host outside the document are not seen. A half's page and its link share one base.
   function keepIdsOwn(doc, wraps) {
+    var selector = '[id^="cv-rcpt-tip-"], [id^="cv-half-"]';
+    if (!wraps.some(function (wrap) { return wrap.querySelector(selector); })) return;
     var within = function (node) { return wraps.some(function (wrap) { return wrap.contains(node); }); };
     var all = function (selector) {
       return wraps.reduce(function (found, wrap) { return found.concat(Array.prototype.slice.call(wrap.querySelectorAll(selector))); }, []);
@@ -7578,7 +7580,7 @@
     var taken = new Set();
     Array.prototype.forEach.call(doc.querySelectorAll("[id]"), function (node) { if (!within(node)) taken.add(node.id); });
     var renamed = new Map();
-    all('[id^="cv-rcpt-tip-"], [id^="cv-half-"]').forEach(function (node) {
+    all(selector).forEach(function (node) {
       var old = node.id;
       var tail = /^cv-half-.*-link$/.test(old) ? "-link" : "";
       var base = old.slice(0, old.length - tail.length);
