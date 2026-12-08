@@ -11,6 +11,40 @@ here. The format follows
 
 ## Unreleased
 
+## ts 0.33.0 and go 0.33.0 (2026-12-08)
+
+Both state viewer 0.33.0: `ts/v0.33.0`, then `go/v0.33.0` on the commit that ships its page runtime. Everything merged to main after ts 0.32.0. The pull requests in this release:
+
+- #1121 fix(receipt): give the delivery count on a guest run's not-met line
+- #1124 build(pageruntime): ship the runtime built at ts/v0.32.0
+- #1125 fix(receipt): say "1 record" for a log holding one record
+- #1126 test(visual): bound each case and name the step that stalled
+- #1127 fix(history-card): say what each card a user sends carries
+- #1129 ci(ts-full): stage the page runtime before the nightly ts check
+- #1132 test(ts): move the golden update guard out of the test cases (#1131)
+- #1136 ci: run only the tests the change touches before a push
+- #1140 fix(report): one-column record fields on a phone; sans record headings
+- #1142 fix(receipt): no passing claim on a receipt the page refuses (#1135)
+- #1144 ci: run the ts tests in five shards per Node version
+- #1145 fix(report): no did-not-apply note at zero; singular reads "counts"
+- #1148 fix(report): v15 headings and Provenance list in an opened record in Technical details
+- #1151 feat(page): core, History selection and History card pages end on Technical details (#693)
+- #1153 fix(report): a mock judge's evaluations are not "judged by a model"
+- #1154 test(js): check for a Chromium before a golden redraw outside the cases
+- #1158 fix(report): a window height change no longer refuses the case-set report
+- #1159 fix(report): a stand-in judge's verdicts are not "judged by a model"
+- #1160 feat(receipt): the v0 receipts end on the shared Technical details section (#693)
+- #1164 fix(outcomes): say on the first screen which Not met rules are informational (#1044)
+- #1169 fix(receipt): two receipts in one document keep their own record anchors
+- #1174 fix(receipt): two receipts in one document keep their own check-section and rung ids
+- #1181 fix(report): a case-set page takes its title from the presentation header
+- #1182 fix(report): say on the EU and generic first screens which Not met rules are informational (#1163)
+- #1184 fix(receipt): two embedded receipts keep their own record fold groups
+- #1186 fix(page): wording and format nits in the shared Technical details section (#1171)
+- #1190 fix(page): two embedded core pages keep their own record fold groups
+- #1178 fix(receipt): v0 Technical details: record roles, expected fingerprint and layout nits
+- #1192 fix(report): restore the build after #1181 on top of #1182 (#868)
+
 - ts: on a narrow screen an opened record's capsule field list is one column,
   and its headings no longer take a report's serif font (#1106).
 - A receipt page that refuses a receipt makes no passing claim (#1135): no "Unchanged since it was sealed" chip and no count of passed checks. A carried check report that names a different file refuses the copy and says so.
