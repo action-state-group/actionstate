@@ -831,6 +831,12 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.eu.pin.suite.name",
   "groups.eu.pin.judge.stated",
   "groups.eu.reports.uncompared",
+  "groups.eu.reports.same.one",
+  "groups.eu.reports.same.other",
+  "groups.eu.reports.differ",
+  "groups.eu.tile.agreement.value.stated",
+  "groups.eu.tile.agreement.none",
+  "groups.eu.tile.agreement.uncounted",
   "groups.eu.both-tiers",
   "groups.eu.cal.tail",
   "groups.eu.cal.unstated",
@@ -866,6 +872,8 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "front.core.result",
   "front.core.pin",
   "front.core.pins",
+  "front.core.pin.stated",
+  "front.core.pins.stated",
   "groups.headline.one",
   "groups.headline.other",
   "groups.headline.missed",
@@ -1641,9 +1649,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "72d644e42b009a6618ad61c617b51785b0f2db63fac37f66e35c8b7a63b364e8",
-  groups: "242f416577429e2b679c1f14e3b8188ef767850c4fdc74f110f29eb1571c1797",
-  generic: "53eca6ac3eff2499f3481742857229153eb6a7a52c773bc5f094c4b822acaf7b",
+  lines: "35620e5a6732256bab09d552e35fcb0b5868f177fb7fc50e44f3d765ca34f794",
+  groups: "77a3068a3531377239909a56b48141449f46ea7a93cd6a6cd4919b0e9a94ebcf",
+  generic: "14a605bacf29c8145c4f8cede0335bd32b5406bcc5c32785dee4e162d5f93fa3",
 });
 
 export interface Words {

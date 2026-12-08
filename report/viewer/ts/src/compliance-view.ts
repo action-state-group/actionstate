@@ -2457,10 +2457,18 @@ function renderEuTiles(
 function agreementValue(r: ComplianceRegrades | undefined, w: Words): string {
   if (r === undefined) return w.t("groups.eu.not-stated");
   if (r.compared > 0)
-    return w.t("groups.eu.tile.agreement.value", {
-      k: modelText(w, r, "agreed", fmt(r.agreed), "number"),
-      n: modelText(w, r, "compared", fmt(r.compared), "number"),
-    });
+    // A compared pair whose link to its report is the producer's (a case
+    // set: `checked: false`) makes the count the producer's statement too
+    // (module spec §2, capsule-viewer#1193).
+    return w.t(
+      r.pairs.some((p) => p.uncompared === undefined && !p.checked)
+        ? "groups.eu.tile.agreement.value.stated"
+        : "groups.eu.tile.agreement.value",
+      {
+        k: modelText(w, r, "agreed", fmt(r.agreed), "number"),
+        n: modelText(w, r, "compared", fmt(r.compared), "number"),
+      },
+    );
   if (r.state === "none" || r.state === "sampled_none_rated")
     return w.t("groups.eu.tile.agreement.none");
   if (r.state === "rated_awaiting_summary")

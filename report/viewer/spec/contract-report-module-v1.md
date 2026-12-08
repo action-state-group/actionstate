@@ -120,35 +120,52 @@ rules bind it:
   producer's statement, never as a fact. A member absent, or in a shape other than the one named,
   is not read, and what it would feed reads "not stated" or is not drawn. Reading any other `x-`
   member is a change to this list.
-  - `x-evaluation-suite` (document): the EU header's evaluation pin, drawn only when `suites` holds
-    exactly one suite with a `name` and a whole-number `cases`, and `cases_not_stating` is 0; its
-    optional `revision` is drawn beside the name. No sealed record checks it: it is worded as the
-    producer's statement.
-  - `x-case-set-comparison` (document): the EU sentence on this report beside its companion
-    report (`companion_pack`): the same or differing members, with the counts `members.here`,
-    `members.there` and `members.in_both` and the lengths of `only_here`, `only_there` and
-    `conversation_differs`. No sealed record checks it, and it is never read as a shared seal: it is
-    worded as the producer's comparison. With no `result`, `same_members` or counts, only the
-    producer's `note` is drawn, worded as the producer's statement.
-  - `x-human-regrades` (document): the EU judge-by-person comparison and its agreement count (k of
-    n, never a percentage). A `pairs` entry is drawn only when it checks against the sealed records:
-    its `claim` is a judged claim the card counts and cites its `report`, its `calibration_claim` is
-    a calibration claim of this Result citing its `rating`, the rating is in no other pair, and a
-    disclosed rating rated that `report`. On a case set, where the claim cites a case bundle the page
-    does not open, the link to the report is worded as the producer's statement. A pair that fails
-    is not drawn and is counted as refused; a withheld rating is drawn with no person's verdict.
-    `state` picks an obligation card's calibration line when none of its pairs compares (none in the
-    window, awaiting a summary, no pair), worded as what this Result states, with no number; the
-    producer's `note` for a state other than `rated` is drawn marked as the producer's. The host
-    also reads `state`: `rated_awaiting_summary` keeps it from drawing an empty calibration section.
-  - `x-judge-pin` (claim): the judge provenance, only for a judged claim whose cited record names no
-    pin the page can read (a report withheld or not carried, a cited record that is not a report,
-    or a disclosed report with no `judge_pin_digest`), and never for a recomputed claim or a
-    `recomputed_determination` report. Its `pin_digest` is counted with the pins the reports state,
-    and the count of pins the producer states is drawn with it; a model is named only when the
-    pin's components recompute to it, and the mock and stand-in judge lines read the components the
-    same way. A pin, or the EU header's judge model, that rests on it is worded as the producer's
-    statement.
+  - `x-evaluation-suite` (document): the EU header's evaluation pin. It is drawn only when the member
+    is an object whose `suites` is a list of exactly one object with a string `name` and a
+    non-negative whole-number `cases`, and whose `cases_not_stating` is 0; a string `revision` is
+    drawn beside the name, any other `revision` is left out. No sealed record checks it: it is worded
+    as the producer's statement.
+  - `x-case-set-comparison` (document): the EU sentence on this report beside its companion report.
+    It is read only when `companion_pack` is a string. When `result` is a string, `same_members` a
+    boolean and `members.here`, `members.there` and `members.in_both` non-negative whole numbers, the
+    sentence says the members are the same only when `same_members` is true and the three counts are
+    equal, and otherwise gives the three counts and the lengths of the lists `only_here`,
+    `only_there` and `conversation_differs` ("not stated" for a list that is absent); either way it
+    is worded as the producer's comparison, never as a shared seal. Otherwise only the companion pack
+    and the producer's string `note` ("not stated" when absent) are drawn, worded as the producer's
+    statement. No sealed record checks it.
+  - `x-human-regrades` (document): the EU judge-by-person comparison, its agreement count (k of n,
+    never a percentage) and each obligation card's calibration line. It is read only when `state`
+    is a string; otherwise the EU page reads the calibration summaries the Result's calibration
+    claims cite, as it does with no member. Each `pairs` entry is checked against the sealed records
+    in order: its `claim` is a judged claim the card counts; its `rating`, not already taken by an
+    earlier pair that passed, is cited by its `calibration_claim`, a calibration claim of this
+    Result; and it links to its `report`. Where the claim's first citation is a report the page
+    opened from a case, that report's own id must be `report`; else the claim must cite `report`;
+    else, on a case set whose claim cites a case bundle the page does not open, the link is the
+    producer's statement. A disclosed `human-rating/v1` rating must have rated `report`. A pair
+    that fails is not drawn and is counted as refused. A withheld rating, or a disclosed one that is
+    not a readable `human-rating/v1` record, is drawn with no person's verdict. A count that rests on
+    a pair whose link is the producer's is worded as the producer's statement. An obligation card
+    with no comparable pair says first that a stated pair cannot be compared, then that one was
+    refused, and only then the line `state` picks (none in the window, awaiting a summary, no pair);
+    that line and the tile's value with no pair are worded as what this Result or the producer
+    states, with no number. The producer's `note` for a state other than `rated` is drawn marked as
+    the producer's. The host also reads `state`: `rated_awaiting_summary` keeps it from drawing an
+    empty calibration section or placing the calendar's weekly blind checks, so neither contradicts
+    the statement.
+  - `x-judge-pin` (claim): the judge provenance. Its `pin_digest` must be a string; a `pin` object
+    is read as the pin's components. It is used only for a claim whose tier is not `recomputed` and
+    whose cited record names no pin the page can read: a report withheld or not carried, a cited
+    record that is not a report, or a disclosed report with no `judge_pin_digest`, never a
+    `recomputed_determination` report. Its digest is counted with the pins the reports state, and
+    the count of pins the producer states is drawn with it. A model is named only when every
+    use of that digest gives components, they are the same, and they recompute to it. The core strip's judge pin
+    line, a case's judge pin, and the EU header's judge model, when they rest on it in any part, are
+    worded as the producer's statement. The mock and stand-in judge lines read a model id from
+    components that recompute to the pin, the producer's included: a producer's statement that its
+    judge was a placeholder only lowers what a reader may take from the verdicts, so it is drawn as
+    the caution it is (capsule-viewer#828).
 - **Reasons** (ER §4.4). A claim's `reason` is the producer's token for why the claim is unavailable
   or why its grade stopped short of `countersigned`. A module that draws a claim's row (the generic
   grouping) shows it beside the claim's verdict, and on a decided claim beside its grade, labelled as

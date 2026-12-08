@@ -26,7 +26,7 @@ import {
 } from "../src/report-provenance.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import { addRegrades, resultDoc } from "./helpers/regrades.js";
-import { statePins } from "./helpers/case-set.js";
+import { makeCaseSet, statePins } from "./helpers/case-set.js";
 
 type Obj = Record<string, unknown>;
 
@@ -187,6 +187,39 @@ async function readings(built: Built): Promise<unknown> {
   };
 }
 
+async function draw(src: Obj): Promise<HTMLElement> {
+  const { bundle } = await sealEvidenceBundle(src);
+  const root = document.body.appendChild(document.createElement("main"));
+  await renderEvidenceGraph(bundle, root);
+  fillPanels(root);
+  return root;
+}
+
+const text = (node: Element | null | undefined): string =>
+  node?.textContent?.replace(/\s+/gu, " ").trim() ?? "";
+
+/** What the page draws from the sealed Result: the core strip's aggregate, the check counts, and each check's status. */
+async function drawnReadings(src: Obj): Promise<unknown> {
+  const root = await draw(src);
+  const out = {
+    // The sealed aggregate as the strip draws it: its line and buckets (the
+    // mock-judge caution above them is the judge pin's permitted display).
+    aggregate: [
+      ...root.querySelectorAll(
+        '[data-section="aggregate"] .agg-line, [data-section="aggregate"] .agg-bucket',
+      ),
+    ].map((n) => text(n)),
+    checkCounts: text(root.querySelector('[data-section="check-counts"]')),
+    checks: [...root.querySelectorAll<HTMLElement>("[data-check-status]")].map(
+      (c) => `${c.dataset.check ?? ""}=${c.dataset.checkStatus ?? ""}`,
+    ),
+    sessions: text(root.querySelector('[data-tile="sessions"] .v')),
+    evaluations: text(root.querySelector('[data-tile="evaluations"] .v')),
+  };
+  document.body.replaceChildren();
+  return out;
+}
+
 describe("the four admitted x- members are display-only (#1193)", () => {
   it("adding, removing or replacing them leaves every verdict, tier, grade, bucket, tally and count unchanged", async () => {
     const admitted = await readings(await build(await source()));
@@ -196,6 +229,23 @@ describe("the four admitted x- members are display-only (#1193)", () => {
     expect(
       await readings(await build(await source({ replace: true }))),
     ).toEqual(admitted);
+  });
+
+  it("the page draws the same aggregate, check counts and check statuses with or without them", async () => {
+    const admitted = await drawnReadings(await source());
+    expect(admitted).toMatchObject({ sessions: "2", evaluations: "9" });
+    expect(
+      (admitted as { aggregate: string[] }).aggregate.length,
+    ).toBeGreaterThan(1);
+    for (const variant of [
+      { admitted: false },
+      { replace: true },
+      { extra: true },
+    ])
+      expect(
+        await drawnReadings(await source(variant)),
+        JSON.stringify(variant),
+      ).toEqual(admitted);
   });
 
   it("an x- member the spec does not admit is never read", async () => {
@@ -253,15 +303,6 @@ describe("the four admitted x- members are display-only (#1193)", () => {
 });
 
 describe("what an admitted member feeds reads as the producer's statement (#1193)", () => {
-  async function draw(src: Obj): Promise<HTMLElement> {
-    const { bundle } = await sealEvidenceBundle(src);
-    const root = document.body.appendChild(document.createElement("main"));
-    await renderEvidenceGraph(bundle, root);
-    fillPanels(root);
-    return root;
-  }
-  const text = (node: Element | null | undefined): string =>
-    node?.textContent?.replace(/\s+/gu, " ").trim() ?? "";
   const pin = (root: HTMLElement, key: string): string =>
     text(root.querySelector(`[data-pin="${key}"] .pv`));
 
@@ -301,5 +342,49 @@ describe("what an admitted member feeds reads as the producer's statement (#1193
     expect(pin(await draw(src), "judge")).toBe(
       '"judge-model-1.2.3", as the producer states',
     );
+  });
+
+  it("the core strip's judge pin line says when the producer's pin is among them", async () => {
+    const line = async (src: Obj): Promise<string> => {
+      const root = await draw(src);
+      const t = text(root.querySelector('[data-section="core-identity"]'));
+      document.body.replaceChildren();
+      return t;
+    };
+    // The reports' pin alone: read from the reports, not the producer's.
+    const reports = await line(await source({ admitted: false }));
+    expect(reports).toContain("judge pin pin-1");
+    expect(reports).not.toContain("as the producer states");
+    // The reports' pin and the producer's own: one or more is the producer's.
+    expect(await line(await source())).toContain(
+      "2 judge pins, one or more as the producer states",
+    );
+  });
+
+  it("the agreement tile: checked pairs as counted, a pair linked only by the producer as the producer's, a state as the producer's", async () => {
+    const tile = async (src: Obj): Promise<string> => {
+      const root = await draw(src);
+      const t = text(root.querySelector('[data-tile="agreement"] .v'));
+      document.body.replaceChildren();
+      return t;
+    };
+    // Every pair checks against the claim's own report.
+    expect(await tile(await source())).toBe("2 of 3");
+    // On a case set the claims cite case bundles: the link is the producer's.
+    const caseSetSource = testdata("compliance-bundle.json");
+    makeCaseSet(caseSetSource);
+    const caseSet = addRegrades(caseSetSource, [
+      { alias: "r1", claim: ART5_S1, report: "s1.art5", label: "met" },
+      { alias: "r3", claim: ART50_S1, report: "s1.art50j", label: "met" },
+    ]);
+    expect(await tile(caseSet)).toMatch(
+      /^\d+ of \d+, as the producer states$/u,
+    );
+    // No pair, only the producer's state.
+    const none = await source();
+    const regrades = resultDoc(none)["x-human-regrades"] as Obj;
+    regrades.state = "none";
+    regrades.pairs = [];
+    expect(await tile(none)).toBe("no re-grades yet, as the producer states");
   });
 });

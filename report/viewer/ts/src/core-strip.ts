@@ -568,10 +568,13 @@ export function renderCoreIdentity(model: CoreStripModel): HTMLElement {
   const facts: string[] = [
     w.t("front.core.result", { digest: shortDigest(result.capsuleId) }),
   ];
+  const stated = model.pinsStated === true ? ".stated" : "";
   if (model.pins.length === 1)
-    facts.push(w.t("front.core.pin", { digest: shortDigest(model.pins[0]!) }));
+    facts.push(
+      w.t(`front.core.pin${stated}`, { digest: shortDigest(model.pins[0]!) }),
+    );
   else if (model.pins.length > 1)
-    facts.push(w.t("front.core.pins", { n: fmt(model.pins.length) }));
+    facts.push(w.t(`front.core.pins${stated}`, { n: fmt(model.pins.length) }));
   const block = el("div", "core-id cv-core-id");
   block.dataset.section = "core-identity";
   const top = tagSource(
@@ -639,6 +642,12 @@ export interface CoreStripModel {
   /** The distinct judge pins the cited reports name, in `tallyJudges` order. */
   readonly pins: readonly string[];
   /**
+   * Some of `pins` rest on the producer's own `x-judge-pin`, not a pin read
+   * from a report (`JudgePinCount.producerStated`): the line then reads as
+   * the producer's statement (module spec §2, capsule-viewer#1193).
+   */
+  readonly pinsStated?: true;
+  /**
    * Whose copy this is, for the one time the strip prints (D1, #593): a
    * private copy prints the reader's zone, named; a shared one UTC. Default private.
    */
@@ -665,6 +674,9 @@ export async function coreStripModel(
     words,
     notice: await placeholderNotice(result, tally),
     pins: tally.pins.map((pin) => pin.digest),
+    ...(tally.pins.some((pin) => (pin.producerStated ?? 0) > 0)
+      ? { pinsStated: true as const }
+      : {}),
     copy,
   };
 }

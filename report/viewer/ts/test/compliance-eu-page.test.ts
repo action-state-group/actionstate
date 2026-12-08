@@ -197,7 +197,7 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     expect(tiles(root)).toEqual({
       sessions: "10",
       evaluations: "360",
-      agreement: "no re-grades yet",
+      agreement: "no re-grades yet, as the producer states",
       records: String((bundle.records as unknown[]).length),
     });
     expect(text(root.querySelector('[data-section="tiles"]'))).not.toContain(
@@ -570,7 +570,9 @@ describe("the judge blind-checked, from the Result's x-human-regrades (#943)", (
       "Re-grades of this Result's judged reports are in the searched window, but no calibration summary of their week carries them yet.";
     const { bundle } = await sealEvidenceBundle(source);
     const root = await draw(bundle);
-    expect(tiles(root).agreement).toBe("not counted yet");
+    expect(tiles(root).agreement).toBe(
+      "not counted yet, as the producer states",
+    );
     expect(text(root.querySelector('[data-section="human-checks"]'))).toContain(
       "no calibration summary of their week carries them yet",
     );
@@ -626,7 +628,8 @@ describe("re-grade pairs are checked before they count (#943 review)", () => {
     );
     const { bundle } = await sealEvidenceBundle(source);
     const root = await draw(bundle);
-    expect(tiles(root).agreement).toBe("1 of 2");
+    // A case set: the claim-to-report link, so the count, is the producer's (#1193).
+    expect(tiles(root).agreement).toBe("1 of 2, as the producer states");
     expect(root.querySelector("[data-matrix]")).not.toBeNull();
     // The calibration claim under the pack's own -calibration@1 is not a
     // second pack: the EU page and one pack in the core's line (#943).
@@ -1064,7 +1067,7 @@ describe("each uncompared re-grade under one reason, and the counts kept apart (
       ),
     );
     expect(counts).toEqual({ claims: "1", ratings: "4", pairs: "1" });
-    expect(tiles(root).agreement).toBe("1 of 1");
+    expect(tiles(root).agreement).toBe("1 of 1, as the producer states");
     // The producer's rated note calls the rater a person: never printed.
     expect(text(section)).not.toContain("Each pair is");
     expect(text(section)).not.toMatch(/\b(person|people|human)\b/iu);
