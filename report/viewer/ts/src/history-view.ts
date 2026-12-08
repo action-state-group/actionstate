@@ -7426,8 +7426,50 @@ function localTimes(container: Element, overlay: unknown): void {
   }
 }
 
+/**
+ * The shared section's stylesheet as History inserts it: only inside History's own fold (a bundle module page keeps
+ * its core's section as it is), colours and radii from the kit's tokens (#713), and without the rules for an opened
+ * record's anatomy, which a page with no record bytes never draws.
+ */
+function historyTechnicalCss(css: string): string {
+  const scope = ".cvh-technical>.td";
+  const scoped = (rule: string): string => {
+    const open = rule.indexOf("{");
+    const selectors = rule
+      .slice(0, open)
+      .trim()
+      .split(",")
+      .map((selector) =>
+        /^\.td(?![-\w])/u.test(selector)
+          ? `${scope}${selector.slice(".td".length)}`
+          : `${scope} ${selector}`,
+      );
+    return `${selectors.join(",")}${rule.slice(open)}`;
+  };
+  const rules =
+    css
+      .replace(/\/\*[\s\S]*?\*\//gu, "")
+      .match(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*\}|[^{}@]+\{[^{}]*\}/gu) ?? [];
+  return rules
+    .filter((rule) => !rule.includes(".cv-record-body"))
+    .map((rule) => {
+      const text = rule.trim();
+      if (!text.startsWith("@media")) return scoped(text);
+      const open = text.indexOf("{");
+      const inner = text.slice(open + 1, -1).match(/[^{}]+\{[^{}]*\}/gu) ?? [];
+      return `${text.slice(0, open)}{${inner.map(scoped).join("")}}`;
+    })
+    .join("")
+    .replace(/var\((--l3-[a-z-]+),#[0-9a-f]+\)/gu, "var($1)")
+    .replace(/#8e8e93/gu, "var(--cv-color-text-muted)")
+    .replace(/#1d1d1f/gu, "var(--cv-color-accent)")
+    .replace(/#fff\b/gu, "var(--cv-color-surface)")
+    .replace(/border-radius:99px/gu, "border-radius:var(--cv-radius-pill)")
+    .replace(/border-radius:1[02]px/gu, "border-radius:var(--cv-radius-card)");
+}
+
 /** The view's stylesheet: one column under 900px, two above, print, and a dark palette (with its own background) on a dark screen. */
-export const historyViewStyles = `${HISTORY_TOKENS_CSS}${TECHNICAL_DETAILS_CSS}.cvh-rung-link{display:block;grid-column:2/-1;font-size:12px}.cv-history .cvh-technical{--l3-line:var(--cv-color-border);--l3-sunken:var(--cv-color-surface-sunken);--l3-muted:var(--cv-color-text-muted);--l3-ok:var(--cv-color-positive-fg);--l3-ok-bg:var(--cv-color-positive-bg);--l3-bad:var(--cv-color-negative-fg);--l3-bad-bg:var(--cv-color-negative-bg);--l3-neutral-bg:var(--cv-color-neutral-bg);--l3-caution:var(--cv-color-caution-fg);--l3-caution-bg:var(--cv-color-caution-bg)}.cv-history .cvh-technical{min-width:0}.cv-history .cvh-technical .td-rb code{overflow-wrap:anywhere;word-break:break-all}.cv-history .cvh-technical .td{display:grid;grid-template-columns:minmax(0,1fr)}.cv-history .cvh-technical .td h3.td-h{color:var(--cv-color-text-muted)}.cv-history .cvh-technical .td summary{font-weight:400;color:inherit}.cv-history .cvh-technical .td :is(.l3-note,[data-reported],.cvh-unchecked){font-size:13px}.cv-history{--cvh-ink:var(--cv-color-text);--cvh-slate:var(--cv-color-text-muted);--cvh-line:var(--cv-color-border);--cvh-cream:var(--cv-color-surface-sunken);--cvh-navy:var(--cv-color-accent);--cvh-ok:var(--cv-color-positive-fg);--cvh-bad:var(--cv-color-negative-fg);font:16px/1.45 system-ui,sans-serif;color:var(--cvh-ink);max-width:1120px;margin:0 auto;padding:16px;display:grid;gap:16px}
+export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TECHNICAL_DETAILS_CSS)}.cvh-rung-link{display:block;grid-column:2/-1;font-size:12px}.cv-history .cvh-technical{--l3-line:var(--cv-color-border);--l3-sunken:var(--cv-color-surface-sunken);--l3-muted:var(--cv-color-text-muted);--l3-ok:var(--cv-color-positive-fg);--l3-ok-bg:var(--cv-color-positive-bg);--l3-bad:var(--cv-color-negative-fg);--l3-bad-bg:var(--cv-color-negative-bg);--l3-neutral-bg:var(--cv-color-neutral-bg);--l3-caution:var(--cv-color-caution-fg);--l3-caution-bg:var(--cv-color-caution-bg)}.cv-history .cvh-technical{min-width:0}.cv-history .cvh-technical .td-rb code{overflow-wrap:anywhere;word-break:break-all}.cv-history .cvh-technical .td{display:grid;grid-template-columns:minmax(0,1fr)}.cv-history .cvh-technical .td h3.td-h{color:var(--cv-color-text-muted)}.cv-history .cvh-technical .td summary{font-weight:400;color:inherit}.cv-history .cvh-technical .td :is(.l3-note,[data-reported],.cvh-unchecked){font-size:13px}.cv-history{--cvh-ink:var(--cv-color-text);--cvh-slate:var(--cv-color-text-muted);--cvh-line:var(--cv-color-border);--cvh-cream:var(--cv-color-surface-sunken);--cvh-navy:var(--cv-color-accent);--cvh-ok:var(--cv-color-positive-fg);--cvh-bad:var(--cv-color-negative-fg);font:16px/1.45 system-ui,sans-serif;color:var(--cvh-ink);max-width:1120px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .cv-history h1{font-size:22px;margin:0}.cv-history h2{font-size:15px;margin:0 0 8px;color:var(--cvh-navy)}
 .cvh-header p{margin:4px 0}.cvh-badge{display:inline-block;border:1px solid var(--cvh-line);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;letter-spacing:.02em}
 .cvh-badge[data-audience=private]{background:var(--cv-color-caution-bg);border-color:var(--cv-color-action-bg)}.cvh-built,.cvh-note,.cvh-unchecked{color:var(--cvh-slate);font-size:13px}
