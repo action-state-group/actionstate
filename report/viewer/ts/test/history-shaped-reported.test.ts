@@ -46,9 +46,9 @@ describe("a shaped History's reported checks (#693)", () => {
       const word = status === "pass" ? "passed" : "failed";
       expect(
         section.querySelector('[data-rung="7"] [data-reported]')?.textContent,
-      ).toContain(`: ${word}, reported by the host.`);
+      ).toContain(`Result: ${word}. Reported by the host.`);
       const other = section.querySelector('[data-reported="readable"]')!;
-      expect(other.textContent).toContain(`: ${word}, reported by the host.`);
+      expect(other.textContent).toContain(`Result: ${word}. Reported by the host.`);
       expect(other.closest("li[data-rung]")).toBeNull();
       expect(
         [...section.querySelectorAll("li[data-rung]")].map((li) =>
@@ -85,7 +85,7 @@ describe("a shaped History's reported checks (#693)", () => {
     expect(
       drawn(input, "static").querySelector('[data-rung="3"] [data-reported]')
         ?.textContent,
-    ).toContain(": passed, reported by capsulectl.");
+    ).toContain("Result: passed. Reported by capsulectl.");
   });
 
   it("the same History drawn twice keeps each copy's ids and record group", () => {

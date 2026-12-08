@@ -3950,7 +3950,6 @@ function drawCardParts(f: CardFrame): CardParts {
       answer: "pass" | "fail" | "withheld" | undefined,
       name: string,
       by: string,
-      ...more: (HistoryElement | string)[]
     ): void => {
       if (answer === undefined) return;
       const status = answer === "withheld" ? "not_run" : answer;
@@ -3959,7 +3958,6 @@ function drawCardParts(f: CardFrame): CardParts {
           "p",
           { "data-reported": String(rung), "data-reported-status": status },
           say(`technical.reported.${status}`, { name, by }),
-          ...more,
         ),
       ]);
     };
@@ -3970,22 +3968,28 @@ function drawCardParts(f: CardFrame): CardParts {
       say("card.proof.producer_signatures"),
       capsulectl,
     );
-    say1(
-      7,
-      proof["witnesses"],
-      say("technical.reported.witness"),
-      capsulectl,
-      ...(proof["witnesses"] === "pass" && witnessAt !== undefined
-        ? [
-            " ",
-            say("card.proof.witness.filled", {
-              witness: inputText("/machine/verify/witness/by", witnessBy ?? ""),
-            }),
-            " ",
-            time(witnessAt),
-          ]
-        : []),
-    );
+    // A witness that passed with its time is one sentence: who stamped, when, and who reports it.
+    if (proof["witnesses"] === "pass" && witnessAt !== undefined)
+      reported.set(7, [
+        el(
+          "p",
+          { "data-reported": "7", "data-reported-status": "pass" },
+          say("technical.reported.witness.at", {
+            witness: inputText("/machine/verify/witness/by", witnessBy ?? ""),
+          }),
+          " ",
+          time(witnessAt),
+          " ",
+          say("technical.reported.witness.by", { by: capsulectl }),
+        ),
+      ]);
+    else
+      say1(
+        7,
+        proof["witnesses"],
+        say("technical.reported.witness"),
+        capsulectl,
+      );
     // The verifier has no countersign check: a countersignature is this copy's own say-so (#631).
     say1(
       11,
@@ -4072,7 +4076,7 @@ function drawCardParts(f: CardFrame): CardParts {
                   say("card.technical.deals"),
                   el(
                     "span",
-                    null,
+                    { class: "cvh-deal-ids" },
                     ...deals.map((d) =>
                       el(
                         "code",
@@ -6442,13 +6446,16 @@ export function buildHistoryView(
     el(
       "p",
       { "data-reported": id, "data-reported-status": status },
-      say(`technical.reported.${status}`, {
-        name: say(`check.${id}`),
-        by:
-          by === undefined
-            ? inputText("/checked/by", checkedBy)
-            : inputText(`/checks/${at}/by`, by),
-      }),
+      say(
+        `technical.reported.${id === "deal_report" ? "deal_report." : ""}${status}`,
+        {
+          ...(id === "deal_report" ? {} : { name: say(`check.${id}`) }),
+          by:
+            by === undefined
+              ? inputText("/checked/by", checkedBy)
+              : inputText(`/checks/${at}/by`, by),
+        },
+      ),
     );
   // Who ran the check and when, from the input's own `by`/`at` (#692): the words name that program, never a fixed one.
   const ranWords = (
@@ -7469,7 +7476,7 @@ function historyTechnicalCss(css: string): string {
 }
 
 /** The view's stylesheet: one column under 900px, two above, print, and a dark palette (with its own background) on a dark screen. */
-export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TECHNICAL_DETAILS_CSS)}.cvh-rung-link{display:block;grid-column:2/-1;font-size:12px}.cv-history .cvh-technical{--l3-line:var(--cv-color-border);--l3-sunken:var(--cv-color-surface-sunken);--l3-muted:var(--cv-color-text-muted);--l3-ok:var(--cv-color-positive-fg);--l3-ok-bg:var(--cv-color-positive-bg);--l3-bad:var(--cv-color-negative-fg);--l3-bad-bg:var(--cv-color-negative-bg);--l3-neutral-bg:var(--cv-color-neutral-bg);--l3-caution:var(--cv-color-caution-fg);--l3-caution-bg:var(--cv-color-caution-bg)}.cv-history .cvh-technical{min-width:0}.cv-history .cvh-technical .td-rb code{overflow-wrap:anywhere;word-break:break-all}.cv-history .cvh-technical .td{display:grid;grid-template-columns:minmax(0,1fr)}.cv-history .cvh-technical .td h3.td-h{color:var(--cv-color-text-muted)}.cv-history .cvh-technical .td summary{font-weight:400;color:inherit}.cv-history .cvh-technical .td :is(.l3-note,[data-reported],.cvh-unchecked){font-size:13px}.cv-history{--cvh-ink:var(--cv-color-text);--cvh-slate:var(--cv-color-text-muted);--cvh-line:var(--cv-color-border);--cvh-cream:var(--cv-color-surface-sunken);--cvh-navy:var(--cv-color-accent);--cvh-ok:var(--cv-color-positive-fg);--cvh-bad:var(--cv-color-negative-fg);font:16px/1.45 system-ui,sans-serif;color:var(--cvh-ink);max-width:1120px;margin:0 auto;padding:16px;display:grid;gap:16px}
+export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TECHNICAL_DETAILS_CSS)}.cvh-rung-link{display:block;grid-column:2/-1;font-size:12px}.cv-history .cvh-technical{--l3-line:var(--cv-color-border);--l3-sunken:var(--cv-color-surface-sunken);--l3-muted:var(--cv-color-text-muted);--l3-ok:var(--cv-color-positive-fg);--l3-ok-bg:var(--cv-color-positive-bg);--l3-bad:var(--cv-color-negative-fg);--l3-bad-bg:var(--cv-color-negative-bg);--l3-neutral-bg:var(--cv-color-neutral-bg);--l3-caution:var(--cv-color-caution-fg);--l3-caution-bg:var(--cv-color-caution-bg)}.cv-history .cvh-technical{min-width:0}.cv-history:not([data-layout=card]) .cvh-technical{padding-inline:16px}.cvh-deal-ids>.cvh-id{display:inline-block;margin-right:.6em}.cv-history .cvh-technical .td-rb code{overflow-wrap:anywhere;word-break:break-all}.cv-history .cvh-technical .td{display:grid;grid-template-columns:minmax(0,1fr)}.cv-history .cvh-technical .td h3.td-h{color:var(--cv-color-text-muted)}.cv-history .cvh-technical .td summary{font-weight:400;color:inherit}.cv-history .cvh-technical .td :is(.l3-note,[data-reported],.cvh-unchecked){font-size:13px}.cv-history{--cvh-ink:var(--cv-color-text);--cvh-slate:var(--cv-color-text-muted);--cvh-line:var(--cv-color-border);--cvh-cream:var(--cv-color-surface-sunken);--cvh-navy:var(--cv-color-accent);--cvh-ok:var(--cv-color-positive-fg);--cvh-bad:var(--cv-color-negative-fg);font:16px/1.45 system-ui,sans-serif;color:var(--cvh-ink);max-width:1120px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .cv-history h1{font-size:22px;margin:0}.cv-history h2{font-size:15px;margin:0 0 8px;color:var(--cvh-navy)}
 .cvh-header p{margin:4px 0}.cvh-badge{display:inline-block;border:1px solid var(--cvh-line);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;letter-spacing:.02em}
 .cvh-badge[data-audience=private]{background:var(--cv-color-caution-bg);border-color:var(--cv-color-action-bg)}.cvh-built,.cvh-note,.cvh-unchecked{color:var(--cvh-slate);font-size:13px}
