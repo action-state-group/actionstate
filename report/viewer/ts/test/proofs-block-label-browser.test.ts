@@ -95,6 +95,19 @@ describe.skipIf(executablePath === undefined)(
         expect(shown.top).toBeGreaterThanOrEqual(0);
         expect(shown.bottom).toBeLessThan(800);
         expect(shown.onTop).toBe(true);
+        // #1220: What ran states the claims' pin, and the withheld wording
+        // is said once in Obligation details.
+        const proofs = await page
+          .locator('[data-section="report-proofs"]')
+          .innerText();
+        expect(proofs).not.toContain("no judged sessions cited");
+        expect(proofs).toContain("as the Result's producer states it");
+        const details = await page
+          .locator('[data-section="obligation-detail"]')
+          .textContent();
+        expect(
+          details!.split("cannot show the rule's wording").length - 1,
+        ).toBe(1);
         await page.close();
       },
     );

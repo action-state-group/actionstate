@@ -135,6 +135,8 @@
     "groups.pf.absent": "absent",
     "groups.pin.differs": "disagrees across sessions",
     "groups.pin.none": "no judged sessions cited",
+    "groups.pin.not-stated": "not stated",
+    "groups.pin.producer-stated": "{digest}, as the Result's producer states it on its claims, not read from a report, so the page has not checked it against one",
     "groups.rp.toggle": "Proofs for this report: each session's record ids, digests and judge pin, method, requirement wording, and what ran",
     "groups.od.h": "Method and the wording of each requirement's check",
     "groups.od.mapped": "Title, article, summary, method, requirement names and the note on sessions that could not be decided: the producer's mapping, in italics, not a sealed record.",

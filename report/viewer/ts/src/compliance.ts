@@ -28,6 +28,7 @@ import { caseDayOf, casePeriodOf, isDay } from "./case-day.js";
 import { withheldCaseOf, withheldSealedDay } from "./case-text-withheld.js";
 import { isNestedRecord, shownRecordId } from "./case-nested.js";
 import { calibrationOf } from "./report-calibration.js";
+import { claimJudgePin } from "./report-provenance.js";
 import { buildDating, caseRecord, conversationDate } from "./record-dating.js";
 import { utcDateOf } from "@action-state-group/agent-action-capsule";
 import {
@@ -192,6 +193,10 @@ export interface ComplianceFindingModel {
 export interface ComplianceRunInfo {
   readonly contract?: string;
   readonly judgePinDigest?: string;
+  /** `judgePinDigest` is only what claims state themselves (`x-judge-pin`), read from no report. */
+  readonly judgePinProducerStated?: boolean;
+  /** Some session test reads tier judged. */
+  readonly judged?: boolean;
   readonly pinned: boolean;
   /** Claims whose cited report the bundle carries but does not disclose, of `reportsCited` (see outcome-report.ts `withheldReports`). Mismatched or unreadable reports are counted apart, never as withheld. */
   readonly reportsWithheld?: number;
@@ -306,11 +311,7 @@ export interface RegradePair {
 }
 
 export type RegradeReason =
-  | "withheld"
-  | "unreadable"
-  | "unverified"
-  | "out_of_scope"
-  | "undecided";
+  "withheld" | "unreadable" | "unverified" | "out_of_scope" | "undecided";
 
 /** The order the reasons are tried in and said in. */
 export const REGRADE_REASONS: readonly RegradeReason[] = [
@@ -783,14 +784,24 @@ function buildRunInfo(
 ): ComplianceRunInfo {
   const contracts = new Set<string>();
   const pins = new Set<string>();
+  let fromReport = false;
+  let judged = false;
   for (const session of sessions)
     for (const test of session.tests) {
       if (test.contract !== undefined) contracts.add(test.contract);
-      if (test.judgePinDigest !== undefined) pins.add(test.judgePinDigest);
+      if (test.tier === "judged") judged = true;
+      // The same pin the provenance tally counts, so the two agree (#1220).
+      if (test.claim === undefined) continue;
+      const pin = claimJudgePin(result.records, test.claim);
+      if (pin === undefined) continue;
+      pins.add(pin.digest);
+      fromReport ||= !pin.producerStated;
     }
   return {
     ...(contracts.size === 1 ? { contract: [...contracts][0]! } : {}),
     ...(pins.size === 1 ? { judgePinDigest: [...pins][0]! } : {}),
+    ...(pins.size === 1 && !fromReport ? { judgePinProducerStated: true } : {}),
+    ...(judged ? { judged: true } : {}),
     pinned: contracts.size <= 1 && pins.size <= 1,
     ...withheldOf(result, sessions),
   };

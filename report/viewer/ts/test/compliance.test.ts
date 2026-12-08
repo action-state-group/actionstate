@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { buildComplianceModel } from "../src/compliance.js";
 import { readCompliancePresentation } from "../src/compliance-presentation.js";
+import { registerStatedJudgePins } from "../src/report-provenance.js";
 import { buildResultRoot } from "@action-state-group/agent-action-capsule";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 
@@ -483,4 +484,45 @@ it("a claim not yet in force keeps its own signed tier (#943)", async () => {
     "not_yet_in_force",
   ]);
   expect(tests.every((t) => t.tier === "recomputed")).toBe(true);
+});
+
+// capsule-viewer#1220: What ran reads the pin the provenance tally reads.
+async function withClaimPins(pinOf: (i: number) => string | undefined) {
+  const { bundle } = await sealedComplianceBundle();
+  const result = await buildResultRoot(bundle);
+  registerStatedJudgePins(result, {
+    claims: result.claims.map((c, i) => ({
+      id: c.id,
+      "x-judge-pin": { pin_digest: pinOf(i) },
+    })),
+  });
+  const records = new Map(
+    [...result.records].map(([id, record]) => [
+      id,
+      { ...record, agentInput: { state: "withheld" as const } },
+    ]),
+  );
+  return buildComplianceModel(
+    { ...result, records },
+    readCompliancePresentation(bundle)!,
+  ).runInfo;
+}
+
+it("with the reports withheld, the pin the judged claims state is read and marked as the producer's", async () => {
+  const info = await withClaimPins(() => "pin-x");
+  expect(info.judgePinDigest).toBe("pin-x");
+  expect(info.judgePinProducerStated).toBe(true);
+  expect(info.pinned).toBe(true);
+});
+
+it("several claim pins: none is picked, and they read as disagreeing", async () => {
+  const info = await withClaimPins((i) => `pin-${i}`);
+  expect(info.judgePinDigest).toBeUndefined();
+  expect(info.pinned).toBe(false);
+});
+
+it("judged tests with no pin anywhere still say they are judged", async () => {
+  const info = await withClaimPins(() => undefined);
+  expect(info.judgePinDigest).toBeUndefined();
+  expect(info.judged).toBe(true);
 });

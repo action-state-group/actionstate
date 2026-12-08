@@ -69,10 +69,7 @@ export interface JudgePinCount {
   readonly noModel?: true;
   /** Why no model is named: the reports carry no components, carry different ones, or theirs do not recompute to the pin. */
   readonly modelNotShown?:
-    | "not_stated"
-    | "partly_stated"
-    | "differs"
-    | "does_not_recompute";
+    "not_stated" | "partly_stated" | "differs" | "does_not_recompute";
 }
 
 export interface JudgeTally {
@@ -177,6 +174,42 @@ export function statedJudgePin(claim: ResultClaim): StatedJudgePin | undefined {
 }
 
 /**
+ * The judge pin read for one claim: its report's `judge_pin_digest`, else the
+ * claim's own `x-judge-pin` where the report names none the page can read (a
+ * withheld or uncarried report, or a cited record that is not a report). A
+ * recomputed claim or report has none, and a claim that cites no report none.
+ */
+export function claimJudgePin(
+  records: ReadonlyMap<string, CitedRecord>,
+  claim: ResultClaim,
+): (StatedJudgePin & { readonly producerStated: boolean }) | undefined {
+  if (claim.evidence[0]?.digest === undefined) return undefined;
+  const state = reportState(records, claim);
+  const producer = claim.tier === "recomputed" ? undefined : stated.get(claim);
+  const own =
+    producer === undefined ? undefined : { ...producer, producerStated: true };
+  if (state === "not_carried" || state === "withheld") return own;
+  if (state !== "disclosed") return undefined;
+  const payload = reportPayload(records, claim);
+  // "Recomputed" is decided by epistemic_type alone, checked before any
+  // judge pin: a report can carry both a judge_pin_digest (kept for
+  // traceability) and epistemic_type: "recomputed_determination", and
+  // the card's own tier (keyed purely on epistemic_type) calls that
+  // recomputed, not judged. Checking the pin first would contradict it,
+  // the same way a bare checker_ref on a semantic_judgment report would.
+  if (asString(payload?.epistemic_type) === "recomputed_determination")
+    return undefined;
+  const digest = asString(payload?.judge_pin_digest);
+  return digest === undefined
+    ? own
+    : {
+        digest,
+        components: pinComponents(payload?.judge_pin),
+        producerStated: false,
+      };
+}
+
+/**
  * Count the judge pins the cited reports state, each distinct pin with its
  * count (never one picked for all), with the model named only where the
  * reports' own components recompute to that pin.
@@ -227,19 +260,17 @@ export async function tallyJudges(
     if (claim.evidence[0]?.digest === undefined) continue;
     const state = reportState(records, claim);
     cited += 1;
-    // The Result's own `x-judge-pin`, only for a claim whose report names no
-    // pin the page can read: a withheld or uncarried report, or a cited
-    // record (a case_bundle's header) that is not a report. A recomputed
-    // claim carries none and is never read as judged.
-    const producer =
-      claim.tier === "recomputed" ? undefined : stated.get(claim);
-    if (state === "not_carried" || state === "withheld") {
-      if (producer !== undefined) {
-        addPin(producer.digest, producer.components, true);
-        continue;
-      }
-      if (state === "not_carried") notCarried += 1;
-      else withheld += 1;
+    const pin = claimJudgePin(records, claim);
+    if (pin !== undefined) {
+      addPin(pin.digest, pin.components, pin.producerStated);
+      continue;
+    }
+    if (state === "not_carried") {
+      notCarried += 1;
+      continue;
+    }
+    if (state === "withheld") {
+      withheld += 1;
       continue;
     }
     if (state !== "disclosed") {
@@ -247,26 +278,11 @@ export async function tallyJudges(
       continue;
     }
     const payload = reportPayload(records, claim);
-    // "Recomputed" is decided by epistemic_type alone, checked before any
-    // judge pin: a report can carry both a judge_pin_digest (kept for
-    // traceability) and epistemic_type: "recomputed_determination", and
-    // the card's own tier (keyed purely on epistemic_type) calls that
-    // recomputed, not judged. Checking the pin first would contradict it,
-    // the same way a bare checker_ref on a semantic_judgment report would.
     if (asString(payload?.epistemic_type) === "recomputed_determination") {
       const checker = asString(payload?.checker_ref);
       if (checker !== undefined)
         checkers.set(checker, (checkers.get(checker) ?? 0) + 1);
       else recomputedUnnamed += 1;
-      continue;
-    }
-    const digest = asString(payload?.judge_pin_digest);
-    if (digest !== undefined) {
-      addPin(digest, pinComponents(payload?.judge_pin), false);
-      continue;
-    }
-    if (producer !== undefined) {
-      addPin(producer.digest, producer.components, true);
       continue;
     }
     unnamed += 1;
