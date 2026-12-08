@@ -160,6 +160,7 @@ import {
   NOT_MET_ROW_ATTRIBUTE,
   renderCoreCounts,
   renderCoreIdentity,
+  addSealedNote,
   renderCoreStrip,
   notMetClaimIds,
   type CoreStripModel,
@@ -5136,7 +5137,6 @@ function caseDatingNote(
   return datingStatement(model.dating, model.totalCount, words);
 }
 
-/** The Result cites a rule the page's contract marks informational. */
 /** Whether the page module chosen draws the Outcomes (`lines`) report. */
 function drawsOutcomeLines(
   selected: { module: PresentationModule; model: unknown } | undefined,
@@ -5150,6 +5150,7 @@ function drawsOutcomeLines(
   );
 }
 
+/** The Result cites a rule the page's contract marks informational. */
 function informationalClaims(
   result: ResultRoot | undefined,
   contract: CheckedContract | undefined,
@@ -6616,6 +6617,7 @@ async function renderVerifiedContext(
   // words are the contract report's, in the grouping the module draws and
   // the page's wording pack; a page with no Result draws no strip.
   let strip: CoreStripModel | undefined;
+  let sealedNote: string | undefined;
   let bandLabel: string | undefined;
   let chartsNode: HTMLElement | undefined;
   let awaiting = false;
@@ -6649,14 +6651,14 @@ async function renderVerifiedContext(
         copyOf(options),
       );
     // The strip's sealed figures count informational rules; the Outcomes
-    // report's lines leave them out, so the card says so itself (#1044).
-    // Only when that report is the one drawn, never its generic fallback.
+    // report's lines leave them out, so the card says so itself (#1044),
+    // once that report is drawn, never on its generic fallback.
     if (
       strip !== undefined &&
       drawsOutcomeLines(selected) &&
       informationalClaims(result, contract.checked)
     )
-      strip = { ...strip, sealedNote: words!.t("lines.rtier.sealed-note") };
+      sealedNote = words!.t("lines.rtier.sealed-note");
     // With no Result there is no dataset: each chart shows its notice
     // (chart-no-dataset), never nothing.
     if (charted)
@@ -6749,15 +6751,7 @@ async function renderVerifiedContext(
     // section 9.1, I1): no module renders, and a notice goes before L2.
     if (verified) {
       regions = { L0: region("L0"), L1: region("L1"), L2: L2module, core };
-      // A refused report draws no lines, so the card says nothing of them.
-      stripNode =
-        strip === undefined
-          ? undefined
-          : renderCoreStrip(
-              refusal === undefined
-                ? strip
-                : { ...strip, sealedNote: undefined },
-            );
+      stripNode = strip === undefined ? undefined : renderCoreStrip(strip);
       countsNode = undefined;
       identityNode = undefined;
       restNode = undefined;
@@ -7191,7 +7185,7 @@ async function renderVerifiedContext(
         : { coreDating: coreDatingOf(chartsNode)! }),
       views: {
         noScript: options.noScript === true,
-        ...(strip?.sealedNote === undefined ? {} : { coreSealedNote: true }),
+        ...(sealedNote === undefined ? {} : { coreSealedNote: true }),
         // The copy as the caller stated it, not `copyOf`'s default: the
         // contact view groups a holder-only handle only on a page stated
         // to be the holder's own (docs/design/report-views.md, Contacts).
@@ -7233,9 +7227,9 @@ async function renderVerifiedContext(
       chrome = undefined;
       receiptQuiet = false;
       receiptCountFree = false;
-      refusal = "presentation-failed";
       drawFrame();
       frame = frameOf();
+      refusal = "presentation-failed";
     }
   }
   if (refusal === undefined && resolution.kind === "no-presentation") {
@@ -7269,8 +7263,8 @@ async function renderVerifiedContext(
       chrome = undefined;
       receiptQuiet = false;
       receiptCountFree = false;
-      refusal = "presentation-failed";
       drawFrame();
+      refusal = "presentation-failed";
     }
   }
   // A module may still draw once its render has returned, from a timer or
@@ -7294,13 +7288,19 @@ async function renderVerifiedContext(
       chrome = undefined;
       receiptQuiet = false;
       receiptCountFree = false;
-      refusal = "presentation-failed";
       drawFrame();
+      refusal = "presentation-failed";
     }
   }
   // The modules have drawn their cards (or none, on a refusal): a calendar
   // case link with no card points at its record, or is plain text (#942).
   settleCaseLinks(root);
+  if (
+    refusal === undefined &&
+    sealedNote !== undefined &&
+    stripNode !== undefined
+  )
+    addSealedNote(stripNode, sealedNote);
   if (refusal !== undefined) {
     const note = element("p", PRESENTATION_REFUSALS[refusal]);
     note.dataset.refusal = refusal;

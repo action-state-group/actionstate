@@ -86,8 +86,12 @@ rules bind it:
   totals below; any other mix, a contract whose drawn rules are all informational included, draws
   chips, sections and the split totals. The EU AI Act grouping always draws them. The sealed aggregate
   the core strip shows is the producer's and counts every claim, so when the Result has an
-  informational row the module says, in L0, that the sealed result counts informational rows and
-  its derived lines do not. With a contract, the module also states the must-have totals in L0: the
+  informational row the page says, once, that the sealed result counts informational rows and
+  its derived lines do not: the EU AI Act and generic groupings say it in L0; for the Outcomes
+  grouping the host says it in the core strip's card, under the figures, and only once that report
+  is drawn and kept, never on the generic Result page it falls back to. In the Outcomes grouping an
+  informational rule's Not met link on the first screen also carries the pack's
+  `requirement_tier.informational` word. With a contract, the module also states the must-have totals in L0: the
   Result's sealed `buckets` claim ids (calibration claims left out) counted by the contract's tier,
   as Met, Not met, Could not decide and, when the Result has that bucket, Out of scope, of the
   must-have evaluations, with the informational count apart, the contract's id and sha256, the

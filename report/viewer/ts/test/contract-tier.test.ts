@@ -17,6 +17,10 @@ import { resolve } from "node:path";
 import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 import { renderEvidenceGraph } from "../src/browser.js";
+import {
+  PresentationRegistry,
+  type PresentationModule,
+} from "../src/presentation-registry.js";
 import { mustHaveTotals } from "../src/contract-report.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import {
@@ -251,14 +255,69 @@ describe("the Outcomes report (lines)", () => {
     expect(figures(root)).toEqual(figures(without));
   });
 
-  it("labels only an informational rule's Not met link (#1044)", async () => {
-    const links = [
-      ...(await render(bundle, contract)).querySelectorAll(".counts-failed a"),
-    ].map((link) => link.textContent!);
-    expect(links.filter((t) => t.includes("Informational"))).toEqual([
-      expect.stringMatching(/ · Informational · 1 Not met$/u),
-    ]);
-    expect(links.length).toBeGreaterThan(1);
+  for (const opted of [false, true])
+    it(`labels only the informational rule's Not met link${opted ? ", on the contract-report module too" : ""} (#1044)`, async () => {
+      let drawn: unknown = bundle;
+      if (opted) {
+        const source = JSON.parse(JSON.stringify(bundle)) as {
+          extensions: Record<string, unknown>;
+        };
+        source.extensions["contract-report/v1"] = {};
+        drawn = (await sealEvidenceBundle(source)).bundle;
+      }
+      const root = await render(drawn, contract);
+      const labelled = Object.fromEntries(
+        [...root.querySelectorAll(".counts-failed a")].map((link) => {
+          const id = link.getAttribute("href")!.slice(1);
+          const row = root.querySelector<HTMLElement>(`[id="${id}"]`)!;
+          return [
+            row.dataset.rule,
+            link.textContent!.includes("Informational"),
+          ];
+        }),
+      );
+      expect(labelled).toEqual({
+        "resolution.done_in_full": false,
+        "policy.confirmed_before_acting": false,
+        "resolution.right_change": true,
+        "communication.no_invented_terms": false,
+      });
+      expect(
+        root.querySelectorAll('[data-sealed-counts="informational"]'),
+      ).toHaveLength(1);
+    });
+
+  it("never says it in the card of a page whose later section fails (#1044)", async () => {
+    const root = document.createElement("main");
+    const during: boolean[] = [];
+    const sections = new PresentationRegistry();
+    sections.register({
+      manifest: {
+        spec_version: "aac.presentation-manifest/v0",
+        id: "org.example.section/v0",
+        presentation_api: "aac.presentation-api/v0",
+        runtime_min: "0.1.0",
+        trust_class: "trusted-executable",
+        requires: { bundle_kind: "evidence-bundle/v2" },
+        audiences: ["*"],
+        formats: ["html", "fragment", "embedded"],
+        fallback: true,
+        executable: { carrier: "module-slot", script_sha256: "0".repeat(64) },
+      },
+      canRender: () => true,
+      buildModel: () => ({}),
+      render: async () => {
+        await Promise.resolve();
+        during.push(root.textContent!.includes(SEALED_NOTE));
+        throw new Error("the section failed");
+      },
+    } as PresentationModule);
+    await renderEvidenceGraph(bundle, root, undefined, { contract, sections });
+    expect(during).toEqual([false]);
+    expect(
+      root.querySelector('[data-refusal="presentation-failed"]'),
+    ).not.toBeNull();
+    expect(root.textContent).not.toContain(SEALED_NOTE);
   });
 
   it("says nothing of derived lines on the generic page a Result that does not fit the card falls back to (#1044)", async () => {

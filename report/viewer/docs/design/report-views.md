@@ -674,7 +674,8 @@ the claims do not bear out and its count-mismatch marker, core-strip.ts) is
 unchanged and said where it is said today. The tier rules the module already applies stay: informational rows, not yet
 in force and failed claims keep their own columns and notes in every view,
 and the must-have totals note (contract-report.ts) is drawn once, above the
-switcher. The calendar's lanes count records, not claims, by their own
+switcher. The Outcomes page's line that the sealed figures count informational
+rules sits in the core strip's card (capsule-viewer#1044). The calendar's lanes count records, not claims, by their own
 population (`chart.population.*`), as today; the By day / week view shows
 both and never adds a lane count to a claim count. A record dated on a day
 that did not run stays in `view.unplaced`, and the cases the calendar does

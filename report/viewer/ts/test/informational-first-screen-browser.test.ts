@@ -88,14 +88,16 @@ describe.skipIf(executablePath === undefined)(
         try {
           await page.goto(pathToFileURL(page_).href);
           await page.waitForSelector(".counts-failed a[href]");
+          await page.waitForSelector('[data-sealed-counts="informational"]');
           expect(await page.locator("[data-refusal]").count()).toBe(0);
           const note = page.locator('[data-sealed-counts="informational"]');
           expect(await note.count()).toBe(1);
-          expect(
-            await page
-              .locator('.cv-strip [data-sealed-counts="informational"]')
-              .isVisible(),
-          ).toBe(true);
+          // On the first screen: the whole sentence, before any scroll.
+          const box = (await page
+            .locator('.cv-strip [data-sealed-counts="informational"]')
+            .boundingBox())!;
+          expect(box.y).toBeGreaterThanOrEqual(0);
+          expect(box.y + box.height).toBeLessThanOrEqual(900);
           const links = page.locator(".counts-failed a");
           const texts = await links.allTextContents();
           expect(texts.filter((t) => t.includes("Informational"))).toHaveLength(
