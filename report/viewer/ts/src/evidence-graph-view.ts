@@ -3563,12 +3563,7 @@ function renderProvenance(
   // A shared receipt copy shows neither (u239, #482): the records section
   // says once why.
   if (!timesWithheld) {
-    appendTime(
-      details,
-      "action time",
-      times.actionTime,
-      "not stated",
-    );
+    appendTime(details, "action time", times.actionTime, "not stated");
     appendTime(details, "seal time", times.sealTime, "seal time not stated");
   }
   // The seal status is this record's own: coordinates exist only for a
