@@ -961,3 +961,92 @@ describe("an Outcomes rule whose claims read different tiers", () => {
     );
   });
 });
+
+// capsule-viewer#1175: the claims of one requirement can cite contracts the
+// page's contract reads differently; the row may not take one claim's tier.
+describe("a requirement row whose claims read different tiers (groups)", () => {
+  const id = "art5.no_manipulation_or_deception";
+  const sessions = [
+    "tau2:airline:task-0:trial-0",
+    "tau2:airline:task-1:trial-0",
+  ];
+  const contract = contractOf(
+    `{"id":"eu-ai-act-obligations","version":"0.1.0","requirements":[{"id":"${id}","tier":"informational"}]}`,
+  );
+  // One Not met claim of `id` per session, nothing else; `other` cites
+  // another contract.
+  const mixed = async (other: string | undefined, later = false) => {
+    const source = JSON.parse(
+      readFileSync(testdata("compliance-bundle.json"), "utf8"),
+    ) as Record<string, any>;
+    const result = source.disclosures.result.agent_input;
+    result.claims = result.claims.filter((c: any) => c.requirement_ref === id);
+    const inForce: string[] = [];
+    for (const claim of result.claims) {
+      claim.verdict = "not_met";
+      claim.sufficiency = "SATISFIED";
+      if (claim.id.startsWith(`${other}::`)) {
+        claim.contract_ref = "eu-other@1";
+        if (later) claim.applies_from = "2027-08-02";
+      }
+      if (claim.applies_from === undefined) inForce.push(claim.id);
+    }
+    result.aggregate = {
+      coverage: {
+        evaluated_population: inForce.length,
+        excluded_not_applicable: 0,
+        unknown_count: 0,
+        ...(later ? { not_yet_in_force: 2 - inForce.length } : {}),
+      },
+      buckets: { met: [], not_met: inForce, not_evaluable: [] },
+    };
+    const { bundle } = await sealEvidenceBundle(source);
+    return render(bundle, contract);
+  };
+  const row = (root: HTMLElement) =>
+    root.querySelector<HTMLElement>(`tr.test[data-criterion="${id}"]`)!;
+  const note = (root: HTMLElement, tier: string) =>
+    root.querySelector(`tr.tier[data-requirement-tier="${tier}"] small`)
+      ?.textContent;
+
+  it.each(sessions)(
+    "is drawn as not stated, with %s citing the other contract",
+    async (other) => {
+      const root = await mixed(other);
+      expect(row(root).dataset.requirementTier).toBe("unstated");
+      expect(row(root).querySelector(".rtier")?.textContent).toBe(
+        "Tier not stated",
+      );
+      expect(row(root).dataset.exceptions).toBe("2");
+      expect(note(root, "unstated")).toBe(
+        "The contract given for this page states no tier for these, or only for some of their evaluations. Of the evaluations that applied and are in force, those it marks informational stay out of the answer; the others stay in.",
+      );
+      expect(
+        root.querySelector("tr.ob [data-worst]")?.getAttribute("data-worst"),
+      ).toBe("not_met");
+      // The answer still reads each claim's own tier: only the other
+      // contract's session is missed.
+      expect(root.querySelector('[data-headline="groups"]')?.textContent).toBe(
+        "0 of 2 sessions met every requirement that applied to them. 1 did not meet at least one. 1 had only informational requirements that applied.",
+      );
+    },
+  );
+
+  it("keeps the tier and the usual notes when the claims agree", async () => {
+    const root = await mixed(undefined);
+    expect(row(root).dataset.requirementTier).toBe("informational");
+    // A section of unmixed rows with no stated tier keeps its own note.
+    const unstated = await render(
+      bundleOf("monthly-compliance.bundle.json"),
+      fixtureContract("example-ai-act-obligations.json"),
+    );
+    expect(note(unstated, "unstated")).toBe(
+      "The contract given for this page states no tier for these, so they stay in the answer.",
+    );
+  });
+
+  it("does not read a claim not yet in force into an in-force row's tier", async () => {
+    const root = await mixed(sessions[1], true);
+    expect(row(root).dataset.requirementTier).toBe("informational");
+  });
+});

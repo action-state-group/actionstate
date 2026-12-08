@@ -1012,15 +1012,29 @@ function renderSummary(
   // section's tests, so an informational test changes no must-have line.
   // Without a contract, one section, as before.
   // Read by the contract_ref of the claims behind the test, as the
-  // headline reads each session's test (`sessionStatus`).
-  const tierOfRow = (row: ObligationRowModel): RowTier | undefined =>
-    tierOf?.(
-      model.sessions
-        .flatMap((s) => s.tests)
-        .find((t) => t.criterionId === row.criterionId && t.claim)?.claim
-        ?.contractRef,
-      row.criterionId,
+  // headline reads each session's test (`sessionStatus`): the claims the row
+  // counts, or all of them for a test not yet in force. Claims that read
+  // different tiers leave the row's tier not stated (#1175).
+  const tiersOfRow = (row: ObligationRowModel): ReadonlySet<RowTier> => {
+    if (tierOf === undefined) return new Set();
+    const claims = allLater(row)
+      ? model.sessions.map((s) =>
+          claimOf(model, s.conversationId, row.criterionId),
+        )
+      : populationClaims(row, model);
+    const tiers = new Set(
+      claims.flatMap((c) =>
+        c === undefined ? [] : [tierOf(c.contractRef, row.criterionId)],
+      ),
     );
+    return tiers.size > 0
+      ? tiers
+      : new Set([tierOf(undefined, row.criterionId)]);
+  };
+  const tierOfRow = (row: ObligationRowModel): RowTier | undefined => {
+    const [first, ...others] = tiersOfRow(row);
+    return others.length > 0 ? "unstated" : first;
+  };
   // Tests whose every claim is not yet in force are drawn in their own
   // section after the in-force tests, never merged with them (Result v0
   // section 4.3, contract-report module spec section 2).
@@ -1052,7 +1066,15 @@ function renderSummary(
             n: fmt(allRows.filter((r) => tierOfRow(r) === tier).length),
           }),
         ),
-        el("small", "", w.t(`groups.rtier.${tier}.note`)),
+        el(
+          "small",
+          "",
+          w.t(
+            tier === "unstated" && allRows.some((r) => tiersOfRow(r).size > 1)
+              ? "groups.rtier.unstated.note.mixed"
+              : `groups.rtier.${tier}.note`,
+          ),
+        ),
       );
       tr.append(cell);
       head.append(tr);

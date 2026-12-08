@@ -684,6 +684,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "lines.rtier.unstated.note",
   "lines.rtier.unstated.note.mixed",
   "groups.rtier.unstated.note",
+  "groups.rtier.unstated.note.mixed",
   "lines.rtier.sealed-note",
   "groups.rtier.sealed-note",
   // Which evaluations a total counts: a pack cannot make an all-requirements

@@ -10,6 +10,7 @@
     "groups.rtier.informational.note": "Reported, never in the answer: a requirement not met here changes nothing above it.",
     "groups.rtier.unstated.title": "Requirements with no stated tier · {n}",
     "groups.rtier.unstated.note": "The contract given for this page states no tier for these, so they stay in the answer.",
+    "groups.rtier.unstated.note.mixed": "The contract given for this page states no tier for these, or only for some of their evaluations. Of the evaluations that applied and are in force, those it marks informational stay out of the answer; the others stay in.",
     "groups.rtier.sealed-note": "The sealed result counts informational requirements too; the lines this report derives leave them out.",
     "groups.rtier.totals": "Must-have only, under contract {contract}: {met} Met · {not_met} Not met · {undecided} Could not decide{out_of_scope}, of {n} must-have evaluations. {informational} informational evaluations are reported apart.{unstated}{failed}",
     "groups.rtier.totals.out-of-scope": " · {n} Out of scope",
