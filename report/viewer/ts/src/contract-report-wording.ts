@@ -711,6 +711,21 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.rtier.quality.mixed",
   "groups.rtier.quality.mixed.nonote",
   "groups.rtier.quality.mixed.none",
+  "groups.rtier.quality.standin.one",
+  "groups.rtier.quality.standin.nonote.one",
+  "groups.rtier.quality.standin.none.one",
+  "groups.rtier.quality.standin.other",
+  "groups.rtier.quality.standin.nonote.other",
+  "groups.rtier.quality.standin.none.other",
+  "groups.rtier.quality.standin-mixed",
+  "groups.rtier.quality.standin-mixed.nonote",
+  "groups.rtier.quality.standin-mixed.none",
+  "groups.rtier.quality.both",
+  "groups.rtier.quality.both.nonote",
+  "groups.rtier.quality.both.none",
+  "groups.rtier.quality.both-mixed",
+  "groups.rtier.quality.both-mixed.nonote",
+  "groups.rtier.quality.both-mixed.none",
   "groups.rtier.totals",
   "groups.rtier.totals.out-of-scope",
   "groups.rtier.totals.unstated",
@@ -753,6 +768,11 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   // aggregate's unknown count is, what the page and the bundle carry, and
   // the producer's findings label.
   "front.mock",
+  "front.mock.some",
+  "front.standin",
+  "front.standin.some",
+  "front.both",
+  "front.both.some",
   "front.agg.imported",
   "front.agg.unknown.one",
   "front.agg.unknown.other",
@@ -1614,9 +1634,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "b1117d1b856f34f86579e85b69966bd8a94d48e65b259d75b4ca79b6254f7e94",
-  groups: "d5119fc09fa1580ea3382c9a014cc0b5c3174cd707c0fc17d6420005dbc6748c",
-  generic: "eab7de7064761cdca37d673c45cd7435ed602f126adfbfe57a081f505bdbde2a",
+  lines: "bebdf574a65833f90c7c2b67e695315949d7f20ae4f7c4a4bcfa07045574bde3",
+  groups: "dcd165a1eb9d3574f3344936b49cd385f2ee1f38c31c4065c4c2e332f607c1ec",
+  generic: "261104dc78540b0ccf61ce85841c1f4754201ea051e1e03c4f6afe87d7bb43dc",
 });
 
 export interface Words {

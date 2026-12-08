@@ -26,7 +26,7 @@ import type { Words } from "./contract-report-wording.js";
 import { tagSource } from "./report-legend.js";
 import { OUTCOME_FRAME_VARS } from "./frame-tokens.generated.js";
 import {
-  judgedByMock,
+  placeholderNotice,
   registerStatedJudgePins,
   tallyJudges,
 } from "./report-provenance.js";
@@ -633,8 +633,8 @@ export interface CoreStripModel {
   /** Whether the Result rests on backfill alone (`backfillOnly`). */
   readonly imported: boolean;
   readonly words: Words;
-  /** Whether any claim's cited report names a mock judge (decision D5 (b)). */
-  readonly mock: boolean;
+  /** The placeholder-verdict notice, as the `front.*` key's tail (#1150). */
+  readonly notice: Awaited<ReturnType<typeof placeholderNotice>>;
   /** The distinct judge pins the cited reports name, in `tallyJudges` order. */
   readonly pins: readonly string[];
   /**
@@ -656,7 +656,7 @@ export async function coreStripModel(
     result,
     imported: backfillOnly(document),
     words,
-    mock: judgedByMock(tally),
+    notice: await placeholderNotice(result, tally),
     pins: tally.pins.map((pin) => pin.digest),
     copy,
   };
@@ -676,8 +676,8 @@ export function renderCoreStrip(model: CoreStripModel): HTMLElement {
   const style = document.createElement("style");
   style.textContent = CORE_STRIP_CSS;
   strip.append(style);
-  if (model.mock) {
-    const mark = el("p", "mockmark", model.words.t("front.mock"));
+  if (model.notice !== undefined) {
+    const mark = el("p", "mockmark", model.words.t(`front.${model.notice}`));
     mark.dataset.section = "mock-judge";
     strip.append(mark);
   }

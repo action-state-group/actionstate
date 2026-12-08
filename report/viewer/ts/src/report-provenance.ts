@@ -16,6 +16,7 @@ import {
   type JudgePinComponents,
   type ObjectValue,
   type ResultClaim,
+  type ResultRoot,
 } from "@action-state-group/agent-action-capsule";
 import { buildVerificationPageModel } from "@action-state-group/agent-action-capsule";
 import { VIEWER_BUILD, type ViewerBuild } from "./viewer-build.js";
@@ -377,6 +378,65 @@ export function judgedByMock(tally: JudgeTally): boolean {
   return tally.pins.some(
     (pin) => pin.model !== undefined && MOCK_WORD.test(pin.model),
   );
+}
+
+/** The claims the sealed totals' buckets count: a calibration claim and one not yet in force are not among them. */
+export function countedClaims(
+  result: ResultRoot,
+): (ids: readonly string[] | undefined) => ResultClaim[] {
+  const byId = new Map(result.claims.map((claim) => [claim.id, claim]));
+  return (ids) =>
+    (ids ?? []).flatMap((id) => {
+      const claim = byId.get(id);
+      return claim === undefined || claim.type === "calibration" || claim.later
+        ? []
+        : [claim];
+    });
+}
+
+/** The counted evaluations of the judged tier. */
+export function judgedCounted(result: ResultRoot): ResultClaim[] {
+  const { met, notMet, notEvaluable, outOfScope } = result.buckets;
+  return [met, notMet, notEvaluable, outOfScope]
+    .flatMap(countedClaims(result))
+    .filter((c) => c.tier === "judged");
+}
+
+type PlaceholderKind = "mock" | "standin" | "both";
+
+/** The kind of placeholder judge a tally's checked pins name (#1150). */
+function placeholderKind(tally: JudgeTally): PlaceholderKind | undefined {
+  const mock = tally.pins.some((pin) => pin.mock);
+  const standIn = tally.pins.some((pin) => pin.noModel && !pin.mock);
+  if (mock && standIn) return "both";
+  return mock ? "mock" : standIn ? "standin" : undefined;
+}
+
+/**
+ * Which front notice the judge pins call for (#1150), as the `front.*` key's
+ * tail. Its kind and "some" are read from the counted judged evaluations; an
+ * evaluation with no readable pin is not a placeholder's, so it keeps "some".
+ * A placeholder named only outside them is still said, as "some".
+ */
+export async function placeholderNotice(
+  result: ResultRoot,
+  tally: JudgeTally,
+): Promise<PlaceholderKind | `${PlaceholderKind}.some` | undefined> {
+  const judged = judgedCounted(result);
+  const counted = await tallyJudges(result.records, judged);
+  const kind = placeholderKind(counted);
+  if (kind !== undefined) {
+    const flagged = counted.pins
+      .filter((pin) => pin.mock || pin.noModel)
+      .reduce((n, pin) => n + pin.count, 0);
+    return flagged === judged.length ? kind : `${kind}.some`;
+  }
+  const elsewhere = placeholderKind(tally);
+  if (elsewhere !== undefined)
+    return judged.length === 0 ? elsewhere : `${elsewhere}.some`;
+  // "mock" only in a pin's version still weakens the page (D4), without
+  // calling every verdict a placeholder: the totals count it as a model's.
+  return judgedByMock(tally) ? "mock.some" : undefined;
 }
 
 /** "Judged by", from the tally alone. */
