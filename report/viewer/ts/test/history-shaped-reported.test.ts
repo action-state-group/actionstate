@@ -87,7 +87,27 @@ describe("a shaped History's reported checks (#693)", () => {
     expect(
       drawn(input, "static").querySelector('[data-rung="3"] [data-reported]')
         ?.textContent,
-    ).toContain("Result: passed. Reported by capsulectl.");
+    ).toContain(
+      `Result: passed. Reported by ${(input["checked"] as { by: string }).by}.`,
+    );
+  });
+
+  it("a card's rungs name the verifier as the input does, or as the verifier (#1235)", () => {
+    for (const [by, shown] of [
+      ["host verify", "host verify"],
+      ["\u202ehost", "the verifier"],
+      ["\u200b", "the verifier"],
+    ] as const) {
+      const input = structuredClone(cases["card-yours"]!);
+      input["checked"] = { where: "builder", by };
+      const page = drawn(input, "static");
+      expect(
+        page.querySelector('[data-rung="3"] [data-reported]')?.textContent,
+      ).toContain(`Reported by ${shown}.`);
+      expect(
+        page.querySelector('[data-rung="7"] [data-reported]')?.textContent,
+      ).toContain(`(reported by ${shown}).`);
+    }
   });
 
   it("the same History drawn twice keeps each copy's ids and record group", () => {

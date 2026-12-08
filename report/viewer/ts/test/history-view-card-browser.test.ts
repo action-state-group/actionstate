@@ -308,6 +308,49 @@ describe.skipIf(executablePath === undefined)(
         await context.close();
       });
 
+    // #1235: the Witnessed row names the input's checker; the longest one the input holds wraps inside the row.
+    for (const width of [360, 393, 1280])
+      it(`a checker name of 200 characters fits ${width} CSS px, whole`, async () => {
+        const input = {
+          ...cases["card-theirs"],
+          checked: { where: "builder", by: "K".repeat(200) },
+        };
+        const url = write(
+          `checker-long-${width}.html`,
+          scriptedPage(iife, input),
+        );
+        const context = await browser.newContext({
+          viewport: { width, height: 900 },
+        });
+        const page = await context.newPage();
+        await page.goto(url);
+        await page.waitForSelector('[data-history="footer"]');
+        const sub = '[data-check-row="witnessed"] .cvh-trust-sub';
+        expect(await page.textContent(sub)).toBe(
+          `reported by ${"K".repeat(200)}, not checked here`,
+        );
+        const fit = await page.evaluate((selector) => {
+          const el = document.querySelector(selector)!;
+          const box = el.closest(".cvh-checks")!.getBoundingClientRect();
+          const title = el
+            .closest("li")!
+            .querySelector(".cvh-trust-title")!
+            .getBoundingClientRect();
+          return {
+            wide: document.documentElement.scrollWidth - window.innerWidth,
+            // The Checks card clips what spills, so measure the text itself against the card.
+            past: el.getBoundingClientRect().right - box.right,
+            spill: el.scrollWidth - el.clientWidth,
+            titleHeight: title.height,
+          };
+        }, sub);
+        expect(fit.wide).toBeLessThanOrEqual(0);
+        expect(fit.past).toBeLessThanOrEqual(0);
+        expect(fit.spill).toBeLessThanOrEqual(0);
+        expect(fit.titleHeight).toBeLessThan(30);
+        await context.close();
+      });
+
     // #1090: the key line carries the listing's name too, and the longest one still fits.
     for (const width of [360, 393])
       it(`a key line with a listed name of 200 characters fits ${width} CSS px`, async () => {
