@@ -36,6 +36,7 @@ Both state viewer 0.33.0: `ts/v0.33.0`, then `go/v0.33.0` on the commit that shi
 - #1160 feat(receipt): the v0 receipts end on the shared Technical details section (#693)
 - #1164 fix(outcomes): say on the first screen which Not met rules are informational (#1044)
 - #1169 fix(receipt): two receipts in one document keep their own record anchors
+- #1174 fix(receipt): two receipts in one document keep their own check-section and rung ids
 - #1181 fix(report): a case-set page takes its title from the presentation header
 - #1182 fix(report): say on the EU and generic first screens which Not met rules are informational (#1163)
 - #1184 fix(receipt): two embedded receipts keep their own record fold groups
