@@ -3942,30 +3942,61 @@ function drawCardParts(f: CardFrame): CardParts {
   );
 
   const cardTechnical = (): HistoryElement => {
-    const key = idKey(obj.keyId);
+    const key = idKey(digest ?? obj.keyId);
+    // Each line is what its source itself answered, never a badge this page worked out from several answers.
     const reported = new Map<number, HistoryElement[]>();
-    for (const k of ["signed", "witnessed", "countersigned"] as const) {
-      const status =
-        badgeChecks[k] === "reported"
-          ? "pass"
-          : badgeChecks[k] === "fail"
-            ? "fail"
-            : "not_run";
-      reported.set(RUNG_OF_CHECK[k]!, [
+    const say1 = (
+      rung: number,
+      answer: "pass" | "fail" | "withheld" | undefined,
+      name: string,
+      by: string,
+      ...more: (HistoryElement | string)[]
+    ): void => {
+      if (answer === undefined) return;
+      const status = answer === "withheld" ? "not_run" : answer;
+      reported.set(rung, [
         el(
           "p",
-          { "data-reported": k, "data-reported-status": status },
-          say(`technical.reported.${status}`, {
-            name: say(`card.badge.${k}`),
-            // The verifier has no countersign check: a countersignature is this copy's own say-so (#631).
-            by:
-              k === "countersigned"
-                ? say("technical.reported.copy")
-                : say("technical.reported.capsulectl"),
-          }),
+          { "data-reported": String(rung), "data-reported-status": status },
+          say(`technical.reported.${status}`, { name, by }),
+          ...more,
         ),
       ]);
-    }
+    };
+    const capsulectl = say("technical.reported.capsulectl");
+    say1(
+      3,
+      proof["producer_signatures"],
+      say("card.proof.producer_signatures"),
+      capsulectl,
+    );
+    say1(
+      7,
+      proof["witnesses"],
+      say("card.badge.witnessed"),
+      capsulectl,
+      ...(proof["witnesses"] === "pass" && witnessAt !== undefined
+        ? [
+            " ",
+            say("card.proof.witness.filled", {
+              witness: inputText("/machine/verify/witness/by", witnessBy ?? ""),
+            }),
+            " ",
+            time(witnessAt),
+          ]
+        : []),
+    );
+    // The verifier has no countersign check: a countersignature is this copy's own say-so (#631).
+    say1(
+      11,
+      badgeChecks.countersigned === "reported"
+        ? "pass"
+        : badgeChecks.countersigned === "fail"
+          ? "fail"
+          : undefined,
+      say("card.badge.countersigned"),
+      say("technical.reported.copy"),
+    );
     const sealed = obj.sealed ?? [];
     const sealedId = (r: (typeof sealed)[number]): string =>
       markedDerived("text", [`card:/records/${r.at}/capsule_id`], r.id);
@@ -4000,7 +4031,7 @@ function drawCardParts(f: CardFrame): CardParts {
               r.id.slice(0, 12),
             ),
           }),
-          checkpoint: "NOT_CHECKED",
+          checkpoint: say("technical.record.checkpoint"),
           body: [code(sealedId(r))],
         })),
         about: [
@@ -4103,7 +4134,7 @@ function drawCardParts(f: CardFrame): CardParts {
                 "data-state": STATE_WORD[st] ?? "not-checked",
               },
               el("span", { class: "cvh-trust-title" }, say(`card.badge.${k}`)),
-              rungLink(idKey(obj.keyId), RUNG_OF_CHECK[k]!),
+              rungLink(idKey(digest ?? obj.keyId), RUNG_OF_CHECK[k]!),
               // The row's glyph is drawn on its left, so the state on the right is words alone (the v3 row form).
               el(
                 "span",
@@ -4831,6 +4862,8 @@ export function buildHistoryView(
   const checks: {
     id: string;
     status: CheckStatus;
+    /** Added by this view, not stated by the input: no one reported it. */
+    implied?: true;
     /** Who ran this check and when, as the builder names them (#692); both or neither. Owner page only. */
     ranBy?: string;
     ranAt?: Instant;
@@ -4902,7 +4935,7 @@ export function buildHistoryView(
     // A person's own store says whether its deals were read with their reports; a node page's rows are what the node
     // gave, so it has no such check to miss (Sherlock2, F10).
     if (!isNode && !checks.some((x) => x.id === "deal_report"))
-      checks.push({ id: "deal_report", status: "not_run" });
+      checks.push({ id: "deal_report", status: "not_run", implied: true });
   } else r.refuse("input.checks", "is not a list");
   // The seller card, the Disputes tile, the share button, the other side's line and a named verifier are drawn by the
   // owner's v5 layout only; a page whose rows name neither a result nor a sample draws none of it, so it is refused
@@ -7165,6 +7198,7 @@ export function buildHistoryView(
   const reported = new Map<number, HistoryElement[]>();
   const otherChecks: HistoryElement[] = [];
   checks.forEach((c, at) => {
+    if (c.implied === true) return;
     const line = reportedLine(c.id, c.status, c.ranBy, at);
     const rung = RUNG_OF_CHECK[c.id];
     if (rung === undefined) otherChecks.push(line);
@@ -7198,7 +7232,7 @@ export function buildHistoryView(
         label: say("proof.record", {
           id: inputDerived("short12", [`${x.at}/record`], short(x.record)),
         }),
-        checkpoint: "NOT_CHECKED",
+        checkpoint: say("technical.record.checkpoint"),
         body: [el("code", null, inputText(`${x.at}/record`, x.record))],
       })),
       about: [
@@ -7276,6 +7310,31 @@ export function historyViewHtml(input: unknown, overlay?: unknown): string {
 }
 
 /**
+ * The same History drawn twice into one document keeps its own rung ids, links and record fold group: a draw whose
+ * ids another part of the document already holds suffixes them. (A static page is one text; two copies of it are
+ * the host's to keep apart.)
+ */
+function ownTechnicalNames(container: Element): void {
+  const id = container.querySelector('[id^="cvh-rung-"]')?.id;
+  if (id === undefined) return;
+  const root = container.getRootNode() as Document | Element;
+  const taken = (candidate: string): boolean =>
+    Array.from(root.querySelectorAll(`[id="${candidate}"]`)).some(
+      (node) => !container.contains(node),
+    );
+  if (!taken(id)) return;
+  let n = 2;
+  while (taken(`${id}-d${n}`)) n += 1;
+  for (const [selector, attr] of [
+    ['[id^="cvh-rung-"]', "id"],
+    ['a[href^="#cvh-rung-"]', "href"],
+    ['details[name^="cvh-rec-"]', "name"],
+  ] as const)
+    for (const node of container.querySelectorAll(selector))
+      node.setAttribute(attr, `${node.getAttribute(attr)}-d${n}`);
+}
+
+/**
  * Draws the History view into `container`, replacing what it holds. A
  * refused input draws one visible refusal line and returns false.
  */
@@ -7300,6 +7359,7 @@ export function renderHistoryView(
         doc,
       );
   container.replaceChildren(node);
+  ownTechnicalNames(container);
   if (built.ok && options.localTime !== false) localTimes(container, overlay);
   return built.ok;
 }

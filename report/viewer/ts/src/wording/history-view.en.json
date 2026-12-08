@@ -27,6 +27,7 @@
     "technical.reported.not_run": "{name}. {by} reported: not checked.",
     "technical.reported.copy": "This copy",
     "technical.reported.capsulectl": "capsulectl",
+    "technical.record.checkpoint": "checkpoint NOT_CHECKED",
     "technical.inclusion": "each record's place in the log",
     "technical.records.lede.one": "{n} record, listed by its id. This page did not check it.",
     "technical.records.lede.other": "{n} records, listed by id. This page did not check them. Open one at a time.",

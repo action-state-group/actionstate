@@ -68,8 +68,42 @@ describe("a shaped History's reported checks (#693)", () => {
       named,
     );
     expect(rows.map((r) => r.querySelector(".td-cov")?.textContent)).toEqual(
-      named.map(() => "NOT_CHECKED"),
+      named.map(() => "checkpoint NOT_CHECKED"),
     );
+  });
+
+  it("a check the input leaves out is reported by nobody", () => {
+    const input = structuredClone(cases["muse-owner"]!);
+    input["checks"] = [];
+    expect(drawn(input, "static").querySelector("[data-reported]")).toBeNull();
+  });
+
+  it("a card's rung says only what the verifier answered", () => {
+    const input = structuredClone(cases["card-yours"]!);
+    const verify = (input["machine"] as { verify: { checks: Json } }).verify;
+    verify.checks["graph_closure"] = "fail";
+    expect(
+      drawn(input, "static").querySelector('[data-rung="3"] [data-reported]')
+        ?.textContent,
+    ).toContain("capsulectl reported: passed.");
+  });
+
+  it("the same History drawn twice keeps each copy's ids and record group", () => {
+    const doc = new JSDOM("<body><div></div><div></div></body>").window
+      .document;
+    const hosts = [...doc.querySelectorAll("div")].slice(0, 2);
+    for (const host of hosts) renderHistoryView(cases["muse-owner"], host);
+    const names = hosts.map((h) =>
+      h.querySelector("details.td-rec")?.getAttribute("name"),
+    );
+    expect(names[0]).not.toBe(names[1]);
+    const ids = [...doc.querySelectorAll("[id^=cvh-rung-]")].map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const host of hosts)
+      for (const link of host.querySelectorAll("a[data-opens-rung]"))
+        expect(
+          host.querySelector(`[id="${link.getAttribute("href")!.slice(1)}"]`),
+        ).not.toBeNull();
   });
 
   it("a card page keeps its verify command, download line and expected fingerprint", () => {
