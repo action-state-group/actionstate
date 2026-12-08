@@ -792,6 +792,27 @@ export function checkedSummaryLine(
   return parts.join(" · ");
 }
 
+/**
+ * The counts of the rungs the section draws, so the title and the ladder under it have one source. A rung counts once,
+ * by the worst status any record has: failed, else not checked, else passed. A rung with nothing to check is not counted.
+ */
+function rungCounts(section: HTMLElement): ReturnType<typeof checkCounts> {
+  const counts = { passed: 0, failed: 0, notChecked: 0 };
+  for (const rung of section.querySelectorAll<HTMLElement>(
+    "[data-technical-details] li[data-rung]",
+  )) {
+    const states = (rung.dataset.rungStatus ?? "").split(" ");
+    if (states.includes("FAIL")) counts.failed++;
+    else if (
+      states.includes("NOT_CHECKED") ||
+      states.includes("INCONCLUSIVE")
+    )
+      counts.notChecked++;
+    else if (states.includes("PASS")) counts.passed++;
+  }
+  return counts;
+}
+
 const pageCountsLine = (
   counts: ReturnType<typeof checkCounts>,
   records: number,
@@ -1405,7 +1426,7 @@ function checkpointLines(
   checks: readonly { readonly name: string; readonly status: string }[],
 ): HTMLElement[] {
   const unanchored = unanchoredListIds(checks);
-  return lists.page
+  const lines = lists.page
     .filter((id) =>
       ["range", "membership", "checkpoint-signature"].includes(id),
     )
@@ -1420,6 +1441,11 @@ function checkpointLines(
       }
       return line;
     });
+  // The lines read "That …", so they stand under the heading the core's list gives them.
+  if (lines.length === 0) return [];
+  const lead = element("p");
+  lead.append(element("b", CHECKED_ON_THIS_PAGE));
+  return [lead, ...lines];
 }
 
 /**
@@ -2844,7 +2870,7 @@ async function renderVerificationPage(
     receipt?.countFreeBanner === true && receipt.checksDrawn === true;
   // A page with no count strip says its counts by themselves, never "N of M" (Sherlock2 on #693, u672 item 1).
   const pageCounts =
-    tail === "page" && technical ? checkCounts(summaryModel) : undefined;
+    tail === "page" && technical ? rungCounts(section) : undefined;
   const line =
     pageCounts !== undefined
       ? pageCountsLine(pageCounts, summaryModel.records.length)
@@ -2902,13 +2928,13 @@ async function renderVerificationPage(
   // who ran it; a number here would be a second count that the section does not show. The section's own line keeps the
   // full count.
   if (receipt?.countFreeBanner === true)
-    return { line: "", counts: checkCounts(summaryModel) };
+    return { line: "", counts: pageCounts ?? checkCounts(summaryModel) };
   return {
     line:
       styled && pageCounts === undefined
         ? checkedSummaryLine(passed, { ...summaryModel, omitRecords: true })
         : line,
-    counts: checkCounts(summaryModel),
+    counts: pageCounts ?? checkCounts(summaryModel),
     ...(explain && passed
       ? {
           scope: reportScope(

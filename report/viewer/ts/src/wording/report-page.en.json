@@ -23,7 +23,7 @@
     "hash.log-id": "The log the record was appended to.",
     "hash.sequence": "The record's position number in that log.",
     "hash.leaf": "The record's position in the checkpoint's Merkle tree.",
-    "scope.checks": "The ten checks cover the records' integrity and their place in the log only. No rule result follows from them.",
+    "scope.checks": "These checks cover the records' integrity and their place in the log only. No rule result follows from them.",
     "scope.passed": "\"Passed\" means the file is internally consistent and unchanged since it was sealed, nothing more.",
     "not-shown.title": "What this report does not show",
     "not-shown.witness.none": "This file carries no witness receipt: no transparency service's record of its checkpoint is included.",

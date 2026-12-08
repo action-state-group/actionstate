@@ -1216,7 +1216,7 @@ it("#757: by the headline, the checks' scope, what passed means, and what the fi
     scope.compareDocumentPosition(root.querySelector('[data-region="L1"]')!),
   ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   expect(scope.querySelector('[data-scope="checks"]')?.textContent).toBe(
-    "The ten checks cover the records' integrity and their place in the log only. No rule result follows from them.",
+    "These checks cover the records' integrity and their place in the log only. No rule result follows from them.",
   );
   const missing = [
     ...scope.querySelectorAll<HTMLElement>("li[data-not-shown]"),
