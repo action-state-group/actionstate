@@ -265,6 +265,7 @@ import {
   UNVERIFIED_BUNDLE_REFUSAL,
   VERIFICATION_BANNER_LINES,
   verificationBanner,
+  verificationCheckLists,
   verificationCheckWords,
   type VerificationBanner,
   type VerificationCheckLists,
@@ -507,7 +508,7 @@ export function plainBannerDetail(detail: string): string {
 
 /** AAC's banner, or its `unable` state on a file the receipt module refused (#1135). */
 type PageBanner = Omit<VerificationBanner, "state"> & {
-  readonly state: VerificationBanner["state"] | "unable";
+  readonly state: VerificationBanner["state"];
 };
 
 function renderVerificationBanner(
@@ -7171,13 +7172,29 @@ async function renderVerifiedContext(
           refusal: UNVERIFIED_BUNDLE_REFUSAL,
         }
       : verificationBanner(context, stamps);
-  if (moduleRefused && bannerModel.state !== "failed")
+  // The checks ran and the records show, so the state is not `unable` (#1214);
+  // `verified` would claim all of them passed. A display override: AAC's
+  // verdict is unchanged, and an incomplete or failed one keeps its own banner.
+  if (moduleRefused && bannerModel.state === "verified") {
+    const notChecked = verificationCheckLists(
+      context.bundle,
+      context.verification,
+      {
+        stamps,
+        ...(context.strict === undefined ? {} : { strict: context.strict }),
+      },
+    ).notChecked;
     bannerModel = {
       ...bannerModel,
-      state: "unable",
-      line: VERIFICATION_BANNER_LINES.unable,
+      state: "incomplete",
+      verdict: "incomplete",
+      line:
+        notChecked.length > 0
+          ? VERIFICATION_BANNER_LINES.incomplete
+          : VERIFICATION_BANNER_LINES.incompleteNoList,
       detail: "",
     };
+  }
   const records = object(bundle).records;
   const coverage = {
     uncheckpointed: bannerModel.uncheckpointed,

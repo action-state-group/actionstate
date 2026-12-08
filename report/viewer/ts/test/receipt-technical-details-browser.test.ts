@@ -100,6 +100,33 @@ describe.skipIf(executablePath === undefined)(
       },
     );
 
+    it.each([393, 1280])(
+      "a copy with no report reads incomplete, not unable, at %i px (#1214)",
+      async (width) => {
+        const file = join(dir, `no-report-${width}.html`);
+        writeFileSync(
+          file,
+          await dealPage(run("../deal-v1/keep-copy.bundle.json")),
+        );
+        const tab = await browser.newPage({
+          viewport: { width, height: 900 },
+        });
+        await tab.goto(pathToFileURL(file).href);
+        const chip = tab.locator('[data-verify]:not([data-verify="checking"])');
+        await chip.waitFor();
+        expect(await chip.getAttribute("data-verify")).toBe("incomplete");
+        expect(await chip.getAttribute("data-verdict")).toBe("incomplete");
+        expect(await chip.isVisible()).toBe(true);
+        expect(
+          await tab.locator('[data-cannot-check-reason="report_rule"]').count(),
+        ).toBe(1);
+        const text = await tab.locator("body").innerText();
+        expect(text).not.toContain("Unchanged since it was sealed");
+        expect(text).not.toMatch(/\d+ of \d+ checks passed/);
+        await tab.close();
+      },
+    );
+
     it("opens one record at a time", async () => {
       const tab = await open(1280);
       const rows = tab.locator(

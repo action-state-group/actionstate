@@ -23,6 +23,7 @@ import {
   withVerifierReport,
 } from "../src/verifier-report.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { withoutEd25519 } from "./helpers/without-ed25519.js";
 
 type Obj = Record<string, unknown>;
 const data = (name: string): string =>
@@ -420,10 +421,11 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
       expect(
         root.querySelector('[data-cannot-check-reason="report_rule"]'),
       ).not.toBeNull();
-      expect(state).toBe("unable");
-      expect(root.querySelector("[data-verify]")?.textContent).toBe(
-        VERIFICATION_BANNER_LINES.unable,
-      );
+      // The checks ran and passed, but the deal's did not run (#1214).
+      expect(state).toBe("incomplete");
+      const chip = root.querySelector<HTMLElement>("[data-verify]")!;
+      expect(chip.dataset.verdict).toBe("incomplete");
+      expect(chip.textContent).toBe(VERIFICATION_BANNER_LINES.incompleteNoList);
       noPassingClaim(text);
       expect(text).not.toContain(UNBOUND);
       expectNotice(root);
@@ -446,6 +448,27 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
       expect(root.textContent).toContain("Walnut desk lamp"),
     );
     expectNotice(root);
+  });
+
+  it("with a not-checked list, the can't-check page's banner points at it (#1214)", async () => {
+    const copy = bundle();
+    copy["countersignatures"] = [{ type: "x" }];
+    const root = await page(undefined, copy);
+    const chip = root.querySelector<HTMLElement>("[data-verify]")!;
+    expect(chip.dataset.verify).toBe("incomplete");
+    expect(chip.textContent).toBe(VERIFICATION_BANNER_LINES.incomplete);
+    expect(root.textContent).toContain("Not checked on this page");
+  });
+
+  it("a can't-check page whose own check is incomplete keeps that banner's detail (#1214)", async () => {
+    withoutEd25519();
+    const root = await page();
+    const chip = root.querySelector<HTMLElement>("[data-verify]")!;
+    expect(chip.dataset.verify).toBe("incomplete");
+    expect(root.querySelector("[data-banner-detail]")?.textContent).toContain(
+      "This page cannot check signatures",
+    );
+    expect(root.querySelector("[data-receipt-module]")).not.toBeNull();
   });
 
   it("a report that matches and passes keeps the verified chip (#1135)", async () => {
