@@ -867,7 +867,22 @@ describe.skipIf(executablePath === undefined)(
                 const provenance = headings.find(
                   (h) => h.textContent === "Provenance",
                 );
+                const list = provenance!.parentElement!.querySelector("dl")!;
+                const box = getComputedStyle(list);
                 return {
+                  list: [box.display, box.backgroundColor].join(" "),
+                  fields: getComputedStyle(record.querySelector(".l3-fields")!)
+                    .backgroundColor,
+                  columns: box.gridTemplateColumns.split(" ").length,
+                  text: [
+                    ...new Set(
+                      [...list.querySelectorAll("dt, dd")].map((cell) => {
+                        const s = getComputedStyle(cell);
+                        return `${s.fontSize} ${s.fontFamily.split(",")[0]}`;
+                      }),
+                    ),
+                  ],
+                  spill: list.scrollWidth - list.clientWidth,
                   headings: headings
                     .filter((h) =>
                       /^(Provenance|The producer envelope|The capsule JSON)/u.test(
@@ -899,6 +914,12 @@ describe.skipIf(executablePath === undefined)(
                 "11px 400 rgb(142, 142, 147) uppercase 0.55px 10px 2px 0px 0px",
               ),
             );
+            // the list is v15's .mono block, the same on both reports
+            expect(seen.list).toBe("grid rgb(245, 245, 247)");
+            expect(seen.fields).toBe("rgba(0, 0, 0, 0)");
+            expect(seen.columns).toBe(width < 640 ? 1 : 2);
+            expect(seen.text).toEqual(["12px ui-monospace"]);
+            expect(seen.spill).toBe(0);
             expect(seen.indents.length).toBeGreaterThan(0);
             expect(new Set(seen.indents)).toEqual(new Set(["0px"]));
           } finally {
