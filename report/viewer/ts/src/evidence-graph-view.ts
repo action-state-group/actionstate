@@ -406,7 +406,7 @@ function sectionTimeNode(
 
 // A zoned time as a Date, or undefined where `Date` would move it to another
 // instant (a 31st of February, an hour 24).
-function sealedInstant(written: string): Date | undefined {
+export function sealedInstant(written: string): Date | undefined {
   const day = written.slice(0, 10);
   const at = new Date(written);
   return Number.isNaN(at.getTime()) ||
@@ -432,15 +432,11 @@ function inSectionForm<T extends Node>(root: T, shared: boolean): T {
     'span[data-tz="stated"]',
   )) {
     const written = span.textContent ?? "";
-    const at = new Date(written);
-    if (Number.isNaN(at.getTime())) continue;
-    const time = element(
-      "time",
-      sectionTime(at, shared ? "shared" : "private"),
+    const at = sealedInstant(written);
+    if (at === undefined) continue;
+    span.replaceWith(
+      sectionTimeNode(at, written, shared ? "shared" : "private"),
     );
-    time.setAttribute("datetime", written);
-    time.dataset.tz = "stated";
-    span.replaceWith(time);
   }
   return root;
 }

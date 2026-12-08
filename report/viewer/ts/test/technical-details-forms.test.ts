@@ -5,6 +5,7 @@ import GENERIC from "../src/wording/contract-report-generic.en.json" with { type
 import OUTCOMES from "../src/wording/contract-report-outcomes.en.json" with { type: "json" };
 import EU from "../src/wording/contract-report-eu-ai-act.en.json" with { type: "json" };
 import { sectionTime } from "../src/report-trust.js";
+import { sealedInstant } from "../src/evidence-graph-view.js";
 
 describe("sectionTime", () => {
   const at = new Date("2026-12-01T22:45:16Z");
@@ -24,6 +25,17 @@ describe("sectionTime", () => {
       if (zone === undefined) delete process.env["TZ"];
       else process.env["TZ"] = zone;
     }
+  });
+});
+
+describe("sealedInstant", () => {
+  it("refuses a time Date would move to another instant", () => {
+    expect(sealedInstant("2026-02-31T14:45:00Z")).toBeUndefined();
+    expect(sealedInstant("2026-02-01T24:00:00Z")).toBeUndefined();
+    expect(sealedInstant("2026-02-01T23:60:00Z")).toBeUndefined();
+    expect(sealedInstant("2026-02-01T14:45:00+02:00")?.toISOString()).toBe(
+      "2026-02-01T12:45:00.000Z",
+    );
   });
 });
 
