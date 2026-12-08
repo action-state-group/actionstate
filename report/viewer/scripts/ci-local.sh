@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # The light local check, run from anywhere in the repository before every push
-# (.asg-local-check): lint, format, type and vet checks, the whole python, root
-# js and go suites (a few minutes), and the ts/ tests the diff against
-# origin/main touches (scripts/ts-touched.sh). The full suite, the ts/ check on
-# Node 22 and 24 and the visual goldens included, runs on every pull request
+# (.asg-local-check): lint, format, type and vet checks, the downstream wording
+# check, and the python, root js, go and ts/ tests the diff against origin/main
+# touches (scripts/ts-touched.sh). The full suite runs on every pull request
 # (ci.yml) and is the merge gate.
 #
 #   scripts/ci-local.sh
+#   scripts/ci-local.sh --full   # every suite and check, as before a pull request
+#                                # could be relied on; ts/ on Node 24 only
 #   scripts/ci-local.sh --ack https://github.com/OWNER/REPO/pull/N
 #                                # also names a downstream pull request for
 #                                # the downstream wording check (repeatable;
@@ -28,10 +29,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 acks=()
+full=false
 while [ $# -gt 0 ]; do
   case "$1" in
+    --full) full=true; shift ;;
     --ack) acks+=(--ack "${2:?--ack needs a URL}"); shift 2 ;;
-    *) echo "usage: scripts/ci-local.sh [--ack PR_URL]..." >&2; exit 2 ;;
+    *) echo "usage: scripts/ci-local.sh [--full] [--ack PR_URL]..." >&2; exit 2 ;;
   esac
 done
 
@@ -76,7 +79,17 @@ base="$(git merge-base HEAD origin/main)"
 # runtime staging below rewrites go/pageruntime.
 { git -c core.quotePath=false diff --name-only --no-renames "$base"
   git -c core.quotePath=false ls-files --others --exclude-standard; } | sort -u > "$tmp/changed"
-touched() { grep -qE "$1" "$tmp/changed"; }
+touched() { $full || grep -qE "$1" "$tmp/changed"; }
+# What a suite runs (ALL, a list, or nothing), into $tmp/<suite>-tests.
+select_tests() {
+  if $full; then echo ALL > "$tmp/$1-tests"
+  else scripts/ts-touched.sh "$1" < "$tmp/changed" > "$tmp/$1-tests"; fi
+}
+for suite in py js go ts; do select_tests "$suite"; done
+selected() { # suite: fills the files array
+  files=()
+  while IFS= read -r f; do files+=("$f"); done < "$tmp/$1-tests"
+}
 
 # ci.yml: pageruntime. It checks the committed runtime, so it runs before the
 # staging below replaces that file; as on a pull request, the check applies only
@@ -110,40 +123,71 @@ if touched '^(ci/visual/|scripts/tests/visual)'; then
 fi
 
 # ci.yml: python
-phase "python"
+phase "python: ruff"
 python3 -m venv .venv >/dev/null 2>&1 || true
 .venv/bin/pip install -q -e ".[dev]"
 .venv/bin/ruff check src tests
-.venv/bin/pytest -q
-.venv/bin/python schemas/check_presentation_manifest_examples.py
-.venv/bin/python schemas/check_contract_report_examples.py
-rev="$(.venv/bin/python scripts/check-moved-spec.py --rev)"
-vendored="$(.venv/bin/python scripts/check-vendored-aac.py --print-rev)"
-git init -q "$tmp/aac"
-git -C "$tmp/aac" fetch -q --depth 1 "$aac" "$rev" "$vendored"
-.venv/bin/python scripts/check-moved-spec.py --aac "$tmp/aac"
-.venv/bin/python scripts/check-vendored-aac.py --aac "$tmp/aac" --rev "$vendored"
-rev="$(.venv/bin/python scripts/check-chart-golden.py --rev)"
-git init -q "$tmp/aac-charts"
-git -C "$tmp/aac-charts" fetch -q --depth 1 "$aac" "$rev"
-.venv/bin/python scripts/check-chart-golden.py --aac "$tmp/aac-charts"
-# Warns, never fails, as in CI: a failed clone or comparison only warns.
-if ! { git clone -q --depth 1 "$aac" "$tmp/aac-main" \
-  && .venv/bin/python scripts/check-vendored-aac.py --aac "$tmp/aac-main"; }; then
-  echo "warning: vendored agent-action-capsule files differ from its main, or its main could not be fetched; re-vendor them with the next AAC pin bump" >&2
+if [ ! -s "$tmp/py-tests" ]; then
+  phase "python tests: the change touches none"
+elif [ "$(cat "$tmp/py-tests")" = ALL ]; then
+  phase "python tests: all"
+  .venv/bin/pytest -q
+  .venv/bin/pytest -q .github/test_release.py
+  .venv/bin/pytest -q .github/test_leak_lint.py
+else
+  selected py
+  phase "python tests: ${files[*]}"
+  .venv/bin/pytest -q "${files[@]}"
 fi
-.venv/bin/pytest -q .github/test_release.py
-.venv/bin/pytest -q .github/test_leak_lint.py
+if touched '^\.github/.*(release|leak)'; then
+  phase "release helper and leak lint tests"
+  .venv/bin/pytest -q .github/test_release.py
+  .venv/bin/pytest -q .github/test_leak_lint.py
+fi
+
+# The pinned comparisons with agent-action-capsule, when the change touches what
+# they compare.
+if touched '^(schemas/|spec/|scripts/check-|ts/test/testdata/(aac-vectors|charts)/)'; then
+  phase "schema and agent-action-capsule checks"
+  .venv/bin/python schemas/check_presentation_manifest_examples.py
+  .venv/bin/python schemas/check_contract_report_examples.py
+  rev="$(.venv/bin/python scripts/check-moved-spec.py --rev)"
+  vendored="$(.venv/bin/python scripts/check-vendored-aac.py --print-rev)"
+  git init -q "$tmp/aac"
+  git -C "$tmp/aac" fetch -q --depth 1 "$aac" "$rev" "$vendored"
+  .venv/bin/python scripts/check-moved-spec.py --aac "$tmp/aac"
+  .venv/bin/python scripts/check-vendored-aac.py --aac "$tmp/aac" --rev "$vendored"
+  rev="$(.venv/bin/python scripts/check-chart-golden.py --rev)"
+  git init -q "$tmp/aac-charts"
+  git -C "$tmp/aac-charts" fetch -q --depth 1 "$aac" "$rev"
+  .venv/bin/python scripts/check-chart-golden.py --aac "$tmp/aac-charts"
+  # Warns, never fails, as in CI: a failed clone or comparison only warns.
+  if ! { git clone -q --depth 1 "$aac" "$tmp/aac-main" \
+    && .venv/bin/python scripts/check-vendored-aac.py --aac "$tmp/aac-main"; }; then
+    echo "warning: vendored agent-action-capsule files differ from its main, or its main could not be fetched; re-vendor them with the next AAC pin bump" >&2
+  fi
+fi
 
 # ci.yml: js, with AAC's source at the tag of the version ts/package.json
 # depends on, for the vendored AAC shape comparisons
-phase "js"
-npm install --no-audit --no-fund
-version="$(node -p 'require("./ts/package.json").dependencies["@action-state-group/agent-action-capsule"]')"
-git init -q "$tmp/aac-ts"
-git -C "$tmp/aac-ts" fetch -q --depth 1 "$aac" "refs/tags/ts/v$version"
-git -C "$tmp/aac-ts" checkout -q FETCH_HEAD
-AAC_TS_SRC="$tmp/aac-ts/ts/src" npm test -- "${root_workers[@]+"${root_workers[@]}"}"
+if [ ! -s "$tmp/js-tests" ]; then
+  phase "js tests: the change touches none"
+else
+  npm install --no-audit --no-fund
+  version="$(node -p 'require("./ts/package.json").dependencies["@action-state-group/agent-action-capsule"]')"
+  git init -q "$tmp/aac-ts"
+  git -C "$tmp/aac-ts" fetch -q --depth 1 "$aac" "refs/tags/ts/v$version"
+  git -C "$tmp/aac-ts" checkout -q FETCH_HEAD
+  export AAC_TS_SRC="$tmp/aac-ts/ts/src"
+  if [ "$(cat "$tmp/js-tests")" = ALL ]; then
+    phase "js tests: all"
+    npm test -- "${root_workers[@]+"${root_workers[@]}"}"
+  else
+    selected js
+    phase "js tests related to: ${files[*]}"
+    npx vitest related --run --passWithNoTests "${root_workers[@]+"${root_workers[@]}"}" "${files[@]}"
+  fi
+fi
 
 # ci.yml: go's formatting and module-file check, before the staging below
 # changes go/pageruntime.
@@ -166,24 +210,34 @@ phase "pageruntime.sh --stage"
 scripts/pageruntime.sh --stage
 
 # ci.yml: go
-phase "go"
-(cd go && go vet ./... && go test ./... && go test -race ./...)
+phase "go vet"
+(cd go && go vet ./...)
+if [ ! -s "$tmp/go-tests" ]; then
+  phase "go tests: the change touches none"
+else
+  if [ "$(cat "$tmp/go-tests")" = ALL ]; then files=(./...); else selected go; fi
+  phase "go tests: ${files[*]}"
+  (cd go && go test "${files[@]}" && go test -race "${files[@]}")
+fi
 
-# The ts/ tests the change touches.
-scripts/ts-touched.sh < "$tmp/changed" > "$tmp/ts-tests"
+# ci.yml: ts, on one Node version
 vitest_env=(-u VITEST_MAX_WORKERS)
 [ -z "${ASG_GATE_CPUS+set}" ] || vitest_env=(VITEST_MAX_WORKERS="$ASG_GATE_CPUS")
 if [ ! -s "$tmp/ts-tests" ]; then
   phase "ts/ tests: the change touches none"
 elif [ "$(cat "$tmp/ts-tests")" = ALL ]; then
-  phase "ts/ tests: all (a dependency or test configuration changed)"
+  phase "ts/ tests: all"
   (cd ts && env "${vitest_env[@]}" npx -y -p node@24 -- npx vitest run)
 else
-  files=()
-  while IFS= read -r f; do files+=("$f"); done < "$tmp/ts-tests"
+  selected ts
   phase "ts/ tests related to: ${files[*]}"
   (cd ts && env "${vitest_env[@]}" npx -y -p node@24 -- npx vitest related --run --passWithNoTests "${files[@]}")
 fi
+if $full; then
+  phase "ts/ build and check:package"
+  (cd ts && npx -y -p node@24 -- npm run build && npx -y -p node@24 -- npm run check:package)
+fi
 
 phase "done"
-echo "ci-local: the light check passed; the full suite runs on the pull request"
+if $full; then echo "ci-local: the full check passed"
+else echo "ci-local: the light check passed; the full suite runs on the pull request"; fi
