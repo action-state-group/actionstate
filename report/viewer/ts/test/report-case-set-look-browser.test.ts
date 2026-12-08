@@ -837,6 +837,69 @@ describe.skipIf(executablePath === undefined)(
           }
         }, 120_000);
 
+    // capsule-viewer#1141: an opened record's labels and Provenance list took
+    // each report's own styles; both take v15's .anat .k.
+    for (const report of ["airline week", "EU week"])
+      for (const width of [393, 1280])
+        it(`${report} at ${width} px: an opened record's headings are v15's, and Provenance values are not indented (#1141)`, async () => {
+          const { page, close } =
+            report === "EU week"
+              ? await open(true, width, false, euWeekBundle, euWeekOptions)
+              : await open(true, width);
+          try {
+            await page.evaluate(() => {
+              const section = document.querySelector(
+                "[data-technical-details]",
+              )!;
+              for (let a = section.parentElement; a; a = a.parentElement)
+                if (a instanceof HTMLDetailsElement) a.open = true;
+            });
+            await page
+              .locator("[data-technical-details] .td-recs summary")
+              .first()
+              .click();
+            const seen = await page
+              .locator("[data-technical-details] .cv-record-body")
+              .filter({ has: page.locator("[data-record-page]") })
+              .first()
+              .evaluate((record) => {
+                const headings = [...record.querySelectorAll("h4")];
+                const provenance = headings.find(
+                  (h) => h.textContent === "Provenance",
+                );
+                return {
+                  headings: headings
+                    .filter((h) =>
+                      /^(Provenance|The producer envelope|The capsule JSON)/u.test(
+                        h.textContent ?? "",
+                      ),
+                    )
+                    .map((h) => {
+                      const s = getComputedStyle(h);
+                      return [
+                        s.fontSize,
+                        s.fontWeight,
+                        s.color,
+                        s.textTransform,
+                        s.letterSpacing,
+                      ].join(" ");
+                    }),
+                  indents: [
+                    ...(provenance?.parentElement?.querySelectorAll("dd") ??
+                      []),
+                  ].map((dd) => getComputedStyle(dd).marginInlineStart),
+                };
+              });
+            expect(seen.headings).toEqual(
+              Array(3).fill("11px 400 rgb(142, 142, 147) uppercase 0.55px"),
+            );
+            expect(seen.indents.length).toBeGreaterThan(0);
+            expect(new Set(seen.indents)).toEqual(new Set(["0px"]));
+          } finally {
+            await close();
+          }
+        }, 120_000);
+
     it("the calendar's Week column: one cell per week row after the padded days, 'none sealed' when no rating is sealed", async () => {
       const { page, close } = await open(true, 1280);
       try {
