@@ -3118,7 +3118,7 @@
 
   // bilateral.build_bilateral. Asynchronous: each carried copy is verified by
   // the page's runtime, which may need a digest.
-  function buildBilateral(v, env) {
+  function buildBilateral(v, env, pageChecks) {
     if (!v.verified) return Promise.reject(new Unavailable("the bundle did not verify"));
     var composition;
     try {
@@ -3145,8 +3145,10 @@
     })).then(function (contexts) {
       var copies = composition.members.filter(function (m) { return m.outcome === "artifact"; }).length;
       if (contexts.length !== copies) throw new Unavailable("the bundle does not carry the copies its report assessed");
+      var views = [];
       var parties = contexts.map(function (ctx, i) {
         var pv = view(ctx, env);
+        views.push(pv);
         var m = members[i];
         var observer = composition.observers.find(function (o) { return o.id === m.observer; }) || null;
         var cut = copyAudience(pv);
@@ -3199,7 +3201,21 @@
         deal: model.deal === null ? null : { derived: "one_deal", from: parties.map(function (p, i) { return { bundle: rawsAt[i] }; }) },
         bundle_digest: { checked: "bundle_digest" },
       });
-      return model;
+      return withCarriedSettlement(parties, views, env, pageChecks).then(function () { return model; });
+    });
+  }
+
+  // A carried seller copy's settled leg is read as that copy's own seller receipt reads it (capsule-viewer#1180):
+  // the same proof check on its own context, then the same line. Asked only once buildSeller accepted the copy.
+  // With no settled leg nothing is written, so a rail alone draws no line here.
+  function withCarriedSettlement(parties, views, env, pageChecks) {
+    var sellers = parties.map(function (p, i) { return { seller: p.seller, view: views[i] }; }).filter(function (c) { return c.seller !== null; });
+    var asked = sellers.map(function (c) { return pageChecks ? askSettlementCheck(c.view.context, env.preimageCheck) : null; });
+    return Promise.all(asked).then(function () {
+      sellers.forEach(function (c) {
+        var line = settlementOf(c.view, pageChecks && SETTLEMENT_CHECKS !== null ? SETTLEMENT_CHECKS.get(c.view.context) : undefined);
+        if (settledLine(line)) c.seller.receipt.settlement = line;
+      });
     });
   }
 
@@ -4091,7 +4107,7 @@
       return line.rail === "card" ? w("settlement.card") : w("settlement.missing", { rail: line.rail.replace(/_/g, " ") });
     }
     var text = w(["x402", "other"].indexOf(line.state) >= 0 ? "settlement." + line.state : "settlement.lightning." + line.state);
-    return line.band ? text + w("settlement.size", { band: bandLabel(line.band) }) : text;
+    return line.band ? text + w("settlement.size", { band: VD("legs", bandLabel(line.band), line.src && line.src.from) }) : text;
   };
   P.countersign = function (model) {
     // The countersigned copy the page carries and checked (#456) is a separate signature over the whole copy,
@@ -7491,7 +7507,7 @@
       if (kind === "provider") { var served = buildProvider(v); served.trust = providerTrust(v, served); return withProofFile(v, served); }
       if (kind === "deal") return buildDeal(v, e.audience);
       if (kind === "bilateral") {
-        var both = buildBilateral(v, e);
+        var both = buildBilateral(v, e, pageChecks);
         return both && typeof both.then === "function" ? both.then(function (m) { return withProofFile(v, m); }) : withProofFile(v, both);
       }
       if (kind === "seller") {
@@ -7650,6 +7666,7 @@
           return label ? mover + " · " + label : mover;
         } finally { marking = was; drawCarrier = wasCarrier; }
       },
+      sizeLabel: function (band) { return bandLabel(band); },
       legBand: function (settlements) { return legBand(settlements.map(function (s) { return { settlement: map(s) }; })); },
     },
     // The anti-hardcode test's formatters and derivations (capsule-viewer#488), unit-tested there.

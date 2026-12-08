@@ -3121,7 +3121,7 @@ const root = {};
 
   // bilateral.build_bilateral. Asynchronous: each carried copy is verified by
   // the page's runtime, which may need a digest.
-  function buildBilateral(v, env) {
+  function buildBilateral(v, env, pageChecks) {
     if (!v.verified) return Promise.reject(new Unavailable("the bundle did not verify"));
     var composition;
     try {
@@ -3148,8 +3148,10 @@ const root = {};
     })).then(function (contexts) {
       var copies = composition.members.filter(function (m) { return m.outcome === "artifact"; }).length;
       if (contexts.length !== copies) throw new Unavailable("the bundle does not carry the copies its report assessed");
+      var views = [];
       var parties = contexts.map(function (ctx, i) {
         var pv = view(ctx, env);
+        views.push(pv);
         var m = members[i];
         var observer = composition.observers.find(function (o) { return o.id === m.observer; }) || null;
         var cut = copyAudience(pv);
@@ -3202,7 +3204,21 @@ const root = {};
         deal: model.deal === null ? null : { derived: "one_deal", from: parties.map(function (p, i) { return { bundle: rawsAt[i] }; }) },
         bundle_digest: { checked: "bundle_digest" },
       });
-      return model;
+      return withCarriedSettlement(parties, views, env, pageChecks).then(function () { return model; });
+    });
+  }
+
+  // A carried seller copy's settled leg is read as that copy's own seller receipt reads it (capsule-viewer#1180):
+  // the same proof check on its own context, then the same line. Asked only once buildSeller accepted the copy.
+  // With no settled leg nothing is written, so a rail alone draws no line here.
+  function withCarriedSettlement(parties, views, env, pageChecks) {
+    var sellers = parties.map(function (p, i) { return { seller: p.seller, view: views[i] }; }).filter(function (c) { return c.seller !== null; });
+    var asked = sellers.map(function (c) { return pageChecks ? askSettlementCheck(c.view.context, env.preimageCheck) : null; });
+    return Promise.all(asked).then(function () {
+      sellers.forEach(function (c) {
+        var line = settlementOf(c.view, pageChecks && SETTLEMENT_CHECKS !== null ? SETTLEMENT_CHECKS.get(c.view.context) : undefined);
+        if (settledLine(line)) c.seller.receipt.settlement = line;
+      });
     });
   }
 
@@ -4094,7 +4110,7 @@ const root = {};
       return line.rail === "card" ? w("settlement.card") : w("settlement.missing", { rail: line.rail.replace(/_/g, " ") });
     }
     var text = w(["x402", "other"].indexOf(line.state) >= 0 ? "settlement." + line.state : "settlement.lightning." + line.state);
-    return line.band ? text + w("settlement.size", { band: bandLabel(line.band) }) : text;
+    return line.band ? text + w("settlement.size", { band: VD("legs", bandLabel(line.band), line.src && line.src.from) }) : text;
   };
   P.countersign = function (model) {
     // The countersigned copy the page carries and checked (#456) is a separate signature over the whole copy,
@@ -7494,7 +7510,7 @@ const root = {};
       if (kind === "provider") { var served = buildProvider(v); served.trust = providerTrust(v, served); return withProofFile(v, served); }
       if (kind === "deal") return buildDeal(v, e.audience);
       if (kind === "bilateral") {
-        var both = buildBilateral(v, e);
+        var both = buildBilateral(v, e, pageChecks);
         return both && typeof both.then === "function" ? both.then(function (m) { return withProofFile(v, m); }) : withProofFile(v, both);
       }
       if (kind === "seller") {
@@ -7653,6 +7669,7 @@ const root = {};
           return label ? mover + " · " + label : mover;
         } finally { marking = was; drawCarrier = wasCarrier; }
       },
+      sizeLabel: function (band) { return bandLabel(band); },
       legBand: function (settlements) { return legBand(settlements.map(function (s) { return { settlement: map(s) }; })); },
     },
     // The anti-hardcode test's formatters and derivations (capsule-viewer#488), unit-tested there.
@@ -7734,7 +7751,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "b3e84e3a569a5953a1a194c4dae79579096b9183198606aafde9065c6314519a",
+      "script_sha256": "7f5f01b9e97dd0ce3a0c705b511c6a5d66b43973b217e5768f0b4cec7af35f5e",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7781,7 +7798,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a4fa8cfbfb003308e7bd7f83eae933775243ca8b51da8818601d120715f07fd6",
+      "script_sha256": "3139f43aebe14e494638711f207e346d86e22b01663eba96d44e36e4cb943336",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7827,7 +7844,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "22377bd1ee5de679fa7d53f6679b5327f44c51b10c28250a9d7ef9a417e7c597",
+      "script_sha256": "6cf9325954c63066f7045fda7f3edac8a9263bff0c1ea359df1e20f83eeb5628",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7875,7 +7892,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "59f9a216c87aa32b7d3c4f3316e473ed59893152f41c3b54381d7214c5c0bb6b",
+      "script_sha256": "52826a9f1224b4b5a7d18fc4ff7706cd2446bc18587212a2c9e0d63d61e467f7",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7917,7 +7934,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "d3963cd6db03a00da53ad232a8daae7e8bf7cdb8d6c207952c21573edd21dd26",
+      "script_sha256": "22c4a14374a95c52b3acd6be28cca1c474da0d294d60fcca5be7f0cf8c64b024",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

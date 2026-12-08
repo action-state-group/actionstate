@@ -321,13 +321,76 @@ describe("the settlement line (#383)", () => {
     });
   });
 
-  it("is not drawn by the bilateral module", async () => {
-    const c = receiptGolden().cases.find((x) => x.name === "bilateral-keep" && x.audience === "keep");
-    const lib = loadScript("bilateral");
-    const { context, env } = caseInputs(c);
-    const module = lib.api.createModule("bilateral", env);
-    const model = await module.buildModel(context);
-    const host = renderInto(lib, module, model, "L2");
-    expect(host.L0.querySelector('[data-rung="settlement"]')).toBeNull();
+  describe("a bilateral receipt reads a carried seller copy's leg as the seller receipt does (#1180)", () => {
+    // The seller copy bilateral-keep carries: the member whose records hold the commit stubbed as a settled leg.
+    const bilateral = async (stubbed, { check = paymentPreimageCheck } = {}) => {
+      const c = receiptGolden().cases.find((x) => x.name === "bilateral-keep" && x.audience === "keep");
+      const lib = loadScript("bilateral");
+      lib.window.EvidenceGraph.paymentPreimageCheck = check;
+      const { context, env } = caseInputs(c);
+      const originals = new Map();
+      const module = lib.api.createModule("bilateral", {
+        audience: env.audience,
+        // A stubbed member context is a new object: it takes the verifier's result of the one it was made from.
+        verification: (ctx) => env.verification(originals.get(ctx) ?? ctx),
+        composition: env.composition,
+        memberContext: async (...args) => {
+          const member = await env.memberContext(...args);
+          if (!Object.keys(member.bundle.extensions).includes("x-deal-seller/v0")) return member;
+          // The commit step's record: its id is the one the member's own records give.
+          const record = stubbed.pick(member);
+          const copy = stub(member, stubbed.legs ? { legs: { [record]: stubbed.legs }, preimages: { [record]: stubbed.preimage } } : {});
+          originals.set(copy, member);
+          return copy;
+        },
+      });
+      const model = await module.buildModel(context);
+      const host = renderInto(lib, module, model, "L2");
+      const party = model.parties.find((p) => p.seller !== null);
+      const half = (region) => region.querySelector(`[data-party="${party.member}"]`);
+      const legRow = [...half(host.L1).querySelectorAll("tr"), ...half(host.L2).querySelectorAll("tr")].find((tr) => tr.firstElementChild && tr.firstElementChild.textContent === "Payment");
+      const all = [host.L0, host.L1, host.L2].map((n) => n.textContent).join("\n");
+      expect(all).not.toContain(PREIMAGE);
+      return {
+        settlement: party.seller.receipt.settlement,
+        line: half(host.L0).querySelector('[data-rung="settlement"]'),
+        lines: host.L0.querySelectorAll('[data-rung="settlement"]').length,
+        headline: half(host.L0).querySelector('[data-seller-line="payment"]').textContent,
+        note: half(host.L1).querySelector('[data-seller="payment"]').textContent,
+        legRow: legRow && legRow.lastElementChild.textContent,
+      };
+    };
+    // A record of the member that discloses its agent_input, so a preimage can sit on it.
+    const pick = (member) => [...member.resolvedDisclosures].find(([, e]) => e.agent_input.state === "disclosed")[0];
+    const sale = leg({ received: money("190000"), fee: money("0") });
+
+    it("says it settled when its proof passes, in the seller receipt's words", async () => {
+      const got = await bilateral({ pick, legs: sale, preimage: PREIMAGE });
+      expect(got.settlement.state).toBe("proof");
+      expect(got.lines).toBe(1);
+      expect(got.line.textContent).toBe("Payment: settled on Lightning; this page checked its proof against its invoice. Size: $1,000 – $9,999.");
+      expect(got.headline).toBe("Payment: Settled on Lightning; this page checked its proof against its invoice");
+      expect(got.note).toMatch(/^This copy carries a payment record:/);
+      expect(got.legRow).toBe("recorded");
+    });
+
+    it("says the proof did not match when it does not", async () => {
+      const got = await bilateral({ pick, legs: leg({ ref: { type: "ln.payment_hash", value: OTHER_HASH } }), preimage: PREIMAGE });
+      expect(got.settlement.state).toBe("failed");
+      expect(got.headline).toBe("Payment: Recorded as settled on Lightning, but its proof did not match its invoice when this page checked it");
+    });
+
+    it("keeps \"not recorded\" for an unsettled leg and for no leg, and checks nothing", async () => {
+      for (const legs of [leg({ status: "pending" }), null]) {
+        let asked = 0;
+        const got = await bilateral({ pick, legs, preimage: PREIMAGE }, { check: async () => { asked += 1; return "PASS"; } });
+        expect(asked).toBe(0);
+        expect(got.settlement).toBeUndefined();
+        expect(got.lines).toBe(0);
+        expect(got.headline).toBe("Payment: Not recorded in this copy");
+        expect(got.note).toMatch(/^This copy carries no payment record\./);
+        expect(got.legRow).toBe("not recorded");
+      }
+    });
   });
 });

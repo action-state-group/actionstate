@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: Apache-2.0
+// @vitest-environment jsdom
+// A bilateral receipt reads a carried seller copy's settled leg (capsule-viewer#1180), through the normal verify entry:
+// `bilateral-settled-keep` is the bilateral-keep deal whose seller noted an x402 payment received before cutting its
+// copy (capsule-cli 7a6b1014, capsulectl verify: VALID).
+
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { renderReceipt } from "../src/receipt.js";
+
+const receipt = (name: string): Record<string, unknown> =>
+  JSON.parse(
+    readFileSync(
+      resolve(process.cwd(), "..", "tests", "testdata", "receipt", name),
+      "utf8",
+    ),
+  ) as Record<string, unknown>;
+
+describe("a bilateral receipt with a carried settled leg (#1180)", () => {
+  it("says it settled in the seller copy's half, and nowhere else", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const drawn = await renderReceipt(
+      receipt("bilateral-settled-keep.bundle.json"),
+      host,
+      {
+        verifierReport: receipt("bilateral-settled-keep.verify.json"),
+        depth: "L2",
+      },
+    );
+    expect(drawn.kind).toBe("checked");
+    const lines = host.querySelectorAll('[data-rung="settlement"]');
+    expect(lines).toHaveLength(1);
+    expect(lines[0]!.closest("[data-party]")!.getAttribute("data-party")).toBe(
+      "party-b",
+    );
+    expect(
+      host.querySelector('[data-seller-line="payment"]')!.textContent,
+    ).toBe(
+      "Payment: Recorded as settled on x402; this page does not check the on-chain record",
+    );
+    expect(host.textContent).not.toContain("Not recorded in this copy");
+    expect(host.textContent).not.toContain("carries no payment record");
+    document.body.replaceChildren();
+  });
+});
