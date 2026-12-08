@@ -304,7 +304,6 @@ def test_no_tool_of_the_agent_answers_a_dialog(role):
 
 import json as _json
 import threading
-import time
 import sqlite3 as _sqlite3
 
 
@@ -546,16 +545,15 @@ def _held_pay_that_times_out(monkeypatch):
 
 @pytest.mark.parametrize("replies,late", [
     ([], False),
-    ([("Buy anyway", 60)], True),
-    ([("Don't buy", 60)], True),
-    ([("hello?", 60), ("buy anyway.", 61)], True),
-    ([("yes please", 60)], False),
-    ([("Buy anyway", -60)], False),  # recorded within the time, never read before it ran out
+    (["Buy anyway"], True),
+    (["Don't buy"], True),
+    (["hello?", "buy anyway."], True),
+    (["yes please"], False),
 ])
 def test_a_held_order_answered_after_its_time_says_so_and_nothing_is_paid(monkeypatch, record, replies, late):
     done = _held_pay_that_times_out(monkeypatch)
-    for text, offset in replies:
-        record.typed("chat-1", text, at=time.time() + offset)
+    for text in replies:
+        record.typed("chat-1", text)
     out = ds.ard_confirm()
     assert (ds.HELD_LATE in out) == late, out
     assert ("You didn't answer in time" in out) == (not late), out
@@ -564,12 +562,21 @@ def test_a_held_order_answered_after_its_time_says_so_and_nothing_is_paid(monkey
     assert "no step is waiting" in ds.ard_confirm()  # told once
 
 
-@pytest.mark.parametrize("newer", ["question", "chat"])
+@pytest.mark.parametrize("newer", ["question", "question during the read", "chat", "unreadable record"])
 def test_a_reply_for_a_newer_question_or_in_another_chat_is_not_late(monkeypatch, record, newer):
     done = _held_pay_that_times_out(monkeypatch)
+    record.typed("chat-2" if newer == "chat" else "chat-1", "Buy anyway")
+    read = ds.typed_reply
+
+    def typed_reply(chat, after):
+        if newer == "unreadable record":
+            raise _sqlite3.OperationalError("database is locked")
+        if newer == "question during the read":
+            ds._typed_asked += 1
+        return read(chat, after)
     if newer == "question":
         monkeypatch.setattr(ds, "_typed_asked", ds._typed_asked + 1)
-    record.typed("chat-1" if newer == "question" else "chat-2", "Buy anyway", at=time.time() + 60)
+    monkeypatch.setattr(ds, "typed_reply", typed_reply)
     out = ds.ard_confirm()
     assert "You didn't answer in time" in out and ds.HELD_LATE not in out and done == [], out
 

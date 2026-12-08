@@ -399,7 +399,7 @@ def _typed_answer(title: str, text: str, yes: str, no: str) -> str:
         after = last_record_id()  # before the question goes out: an earlier message never answers it
         job.pause(title, text, yes, no)
         chat = None  # Goose records the call's own request only once the call has returned the question
-        end, until = time.monotonic() + DIALOG_GIVE_UP_S, time.time() + DIALOG_GIVE_UP_S  # until: the record's clock
+        end = time.monotonic() + DIALOG_GIVE_UP_S
         while time.monotonic() < end and not _shutdown.is_set():
             chat = chat or chat_of(meta)
             got = typed_reply(chat, after) if chat else None
@@ -413,14 +413,13 @@ def _typed_answer(title: str, text: str, yes: str, no: str) -> str:
                 # read instead of guessing at it.
                 _log(f"dialog {title!r}: a typed reply that was not the exact answer: {reply!r}")
                 job.pause(title, text, yes, no, read=reply)  # ard_confirm collects it
-                until = time.time() + DIALOG_GIVE_UP_S
                 end = time.monotonic() + DIALOG_GIVE_UP_S  # the question says ten minutes from now, so it gets them
                 continue
             _shutdown.wait(REPLY_POLL_S)
         if chat is None:
             _log(f"dialog {title!r}: its chat was not found in Goose's record ({goose_db()})")
         else:
-            job.unanswered = (chat, after, yes, no, until, _typed_asked)
+            job.unanswered = (chat, after, yes, no, _typed_asked)
         return NO_ANSWER
     finally:
         _typed_one.release()
@@ -428,17 +427,18 @@ def _typed_answer(title: str, text: str, yes: str, no: str) -> str:
 
 
 def answered_late(unanswered: tuple) -> bool:
-    """Whether the person typed one of the two answers after that question's time ran out (``_Job.unanswered``), and no
-    newer question was asked since. A reply recorded within the time but not read before it ran out is not called late."""
-    chat, after, yes, no, until, asked = unanswered
-    if asked != _typed_asked:
-        return False
-    while (got := typed_reply(chat, after)) is not None:
-        after, reply = got
-        if reply_matches(reply, yes) or reply_matches(reply, no):
-            at = _read_db("SELECT created_timestamp FROM messages WHERE id = ?", (after,))
-            if at and at[0][0] > until:
-                return True
+    """Whether the person typed one of the two answers after the wait for that question ended (``_Job.unanswered``): the
+    wait read the record until its time ran out, so an answer it did not read came too late. False once a newer question
+    was asked, whose answer it may be, and when the record cannot be read, so the outcome already written stands."""
+    import sqlite3
+    chat, after, yes, no, asked = unanswered
+    try:
+        while (got := typed_reply(chat, after)) is not None:
+            after, reply = got
+            if reply_matches(reply, yes) or reply_matches(reply, no):
+                return asked == _typed_asked  # checked after the read: a question asked during it counts
+    except sqlite3.Error as exc:
+        _log(f"a late answer could not be looked for: {exc}")
     return False
 
 
