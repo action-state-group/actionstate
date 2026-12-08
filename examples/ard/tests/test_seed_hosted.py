@@ -66,6 +66,9 @@ def test_an_interrupted_run_names_the_seed_of_its_own_path(monkeypatch, capsys, 
         def close(self, wait=True):
             pass
     monkeypatch.setattr(demo, "Script", Interrupted)
+    monkeypatch.setattr(demo.finder, "decide", lambda: None)  # the run's DNS lookup finds hosted sellers of the same build
+    monkeypatch.setattr(demo.finder, "no_hosted_sellers", lambda d: None)
+    monkeypatch.setattr(demo.finder, "hosted_build_problem", lambda d: None)
     monkeypatch.setattr(demo.packs, "engine", lambda: None)
     monkeypatch.setattr(demo.packs, "skills_checkout", lambda: None)
     monkeypatch.setattr(demo.pt, "profile_exists", lambda home, name: True)
@@ -136,6 +139,7 @@ def test_demo_seed_and_run_hosted_stop_before_anything_on_a_different_build(monk
     monkeypatch.setattr(demo, "Script", lambda *a, **k: (_ for _ in ()).throw(AssertionError("nothing starts")))
     monkeypatch.setenv("ARD_HOME", str(tmp_path))
     monkeypatch.setenv("ARD_SELLERS", "local")  # both commands set it for --hosted: setenv first so the test restores it
+    monkeypatch.setenv("ARD_TRANSPORT", "mcp")  # the hosted run looks DNS up only when deal files go over MCP
     assert demo.main(["seed", "--hosted"]) == 2
     monkeypatch.setattr(demo.pt, "profile_exists", lambda home, name: True)
     assert demo.main(["run", "--hosted"]) == 2

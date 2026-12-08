@@ -63,7 +63,6 @@ _paths.setup()
 import adjudicator as adj  # noqa: E402
 import ard  # noqa: E402
 import buyer  # noqa: E402
-import dnsaid  # noqa: E402
 import finder  # noqa: E402
 import flow  # noqa: E402
 import hf_search  # noqa: E402
@@ -84,8 +83,9 @@ def rule(title: str) -> None:
 class Script:
     """The whole story in one process: the stage, both sellers' agents, Maya's steps and the adjudicator's."""
 
-    def __init__(self, home: Path, rail: pay.Rail, auto: bool, real: bool, hosted: bool = False):
+    def __init__(self, home: Path, rail: pay.Rail, auto: bool, real: bool, hosted: bool = False, dns=None):
         self.home, self.rail, self.auto, self.real, self.hosted = home, rail, auto, real, hosted
+        self.dns = dns  # the hosted run's DNS decision, taken before the stage started (finder.decide)
         # on the hosted path the sellers run elsewhere (Cloud Run): no seller agent is started on this Mac. The stage stays: it serves the
         # catalog stand-in that discovery checks each listing against, and the demo's adjudicator files.
         self.stage = stage.Stage(home)
@@ -161,9 +161,7 @@ class Script:
         rule("Maya asks her agent")
         print(f"Maya: {ASK}")
         rule("ARD discovery")
-        if dnsaid.sellers() == "hosted":
-            print("looking up the sellers in DNS-AID...")
-        seen = finder.find(self.home, self.maya)
+        seen = finder.find(self.home, self.maya, d=self.dns)
         self.entries = seen.entries
         if seen.lines:
             print("\n".join("  " + line for line in seen.lines))
@@ -298,13 +296,20 @@ def cmd_run(args) -> int:
     if args.hosted and args.rail != "fake":
         print(wording.HOSTED_FAKE_RAIL_ONLY)
         return 2
+    dns = None
     if args.hosted:
         os.environ["ARD_SELLERS"] = "hosted"  # the same internal choice open-windows.py --hosted makes (dnsaid.sellers)
-        if problem := finder.hosted_build_problem():  # before the stage starts: its payment would be refused (#566)
-            print(problem)
-            return 2
+        try:
+            dns = finder.decide()  # the run's one lookup: refused on before the stage starts (#992)
+            # then, before the stage starts too, a build whose payment the sellers would refuse (#566)
+            if problem := finder.no_hosted_sellers(dns) or finder.hosted_build_problem(dns):
+                print(problem)
+                return 2
+        except KeyboardInterrupt:
+            print("\ninterrupted: nothing was started")
+            return 130
     try:
-        s = Script(home, pay.from_env(args.rail), args.auto, real, hosted=args.hosted)
+        s = Script(home, pay.from_env(args.rail), args.auto, real, hosted=args.hosted, dns=dns)
     except (RuntimeError, OSError) as exc:  # a port the stage needs is taken (another demo on this Mac), not a bug to read a traceback for
         print(f"The demo's local stage could not start ({exc}). Another demo may be using its ports on this Mac: close it "
               "(or run `demo.py reset`), then run this again.")

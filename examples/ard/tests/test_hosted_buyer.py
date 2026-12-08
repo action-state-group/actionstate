@@ -214,7 +214,7 @@ def test_demo_run_hosted_ends_at_the_completed_deal_without_a_traceback(monkeypa
     calls = []
 
     class FakeScript:
-        def __init__(self, home, rail, auto, real, hosted=False):
+        def __init__(self, home, rail, auto, real, hosted=False, dns=None):
             calls.append(("script", hosted))
             self.maya = object()
             self.ask = lambda q: True
@@ -226,6 +226,9 @@ def test_demo_run_hosted_ends_at_the_completed_deal_without_a_traceback(monkeypa
         def dispute(self, deal): raise AssertionError("a hosted run does not dispute")
         def close(self, wait=True): calls.append("closed")
     monkeypatch.setattr(demo, "Script", FakeScript)
+    monkeypatch.setattr(demo.finder, "decide", lambda: None)  # the run's DNS lookup finds hosted sellers of the same build
+    monkeypatch.setattr(demo.finder, "no_hosted_sellers", lambda d: None)
+    monkeypatch.setattr(demo.finder, "hosted_build_problem", lambda d: None)
     monkeypatch.setattr(demo.packs, "engine", lambda: None)
     monkeypatch.setattr(demo.packs, "skills_checkout", lambda: None)
     monkeypatch.setattr(demo.pt, "profile_exists", lambda home, name: True)
@@ -299,6 +302,9 @@ def test_the_hosted_stage_starts_no_seller_endpoint_and_a_port_clash_is_a_plain_
     stage.Stage(tmp_path)
     assert started == []  # nothing of a seller starts on the hosted path
     # a taken port ends the run in one sentence, not a traceback
+    monkeypatch.setattr(demo.finder, "decide", lambda: None)  # the run's DNS lookup finds hosted sellers of the same build
+    monkeypatch.setattr(demo.finder, "no_hosted_sellers", lambda d: None)
+    monkeypatch.setattr(demo.finder, "hosted_build_problem", lambda d: None)
     monkeypatch.setattr(demo, "Script", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("alder's MCP endpoint did not start on port 47501")))
     monkeypatch.setattr(demo.packs, "engine", lambda: None)
     monkeypatch.setattr(demo.packs, "skills_checkout", lambda: None)

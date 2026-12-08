@@ -34,14 +34,15 @@ class NoHostedSellers(RuntimeError):
     """The person chose the hosted sellers and DNS found none: the message is the sentence they are told."""
 
 
-def hosted_build_problem() -> str | None:
+def hosted_build_problem(d: dnsaid.Decision | None = None) -> str | None:
     """On the hosted path, before anything starts (``demo.py seed --hosted``, ``demo.py run --hosted``, ``open-windows.py --hosted``):
     the sentence that stops it when a hosted seller was built from another evidencebook commit than this computer's capsulectl-deal,
     whose payment records that seller would refuse (evidencebook-skills#566); None when the builds agree or either is unknown, or
     when DNS names no hosted sellers (discovery then stops the run with its own reason). The payment's own check stays
-    (buyer.hosted_problem): a seller may be redeployed between this check and the payment."""
+    (buyer.hosted_problem): a seller may be redeployed between this check and the payment. ``d`` is the run's own DNS decision
+    when it already has one."""
     import buyer
-    d = dnsaid.discover(stage.MCP_PORTS)
+    d = d or dnsaid.discover(stage.MCP_PORTS)
     if d.path != "dns-aid":
         return None
     for name in sorted(d.hosted):
@@ -67,13 +68,27 @@ def _refuse_unshowable_names(entries: list) -> None:
         e["problem"] = screens.UNSHOWABLE_NAME
 
 
-def find(home: Path, maya, text: str = stage.QUERY) -> Found:
-    """Discover the sellers for ``text`` and set up Maya's link to them."""
-    d = dnsaid.discover(stage.MCP_PORTS) if wire.transport() == "mcp" else dnsaid.Decision(
-        "registry", reasons=["deal files go by the shared folder (ARD_TRANSPORT=wire)"])
-    if d.path == "registry" and dnsaid.sellers() == "hosted":  # the person chose the hosted path: never the local sellers instead
-        raise NoHostedSellers(f"--hosted, but no hosted sellers were found: {'; '.join(d.reasons)}. Nothing was searched on this "
-                           "computer; open the windows without --hosted for the run on your own Mac.")
+def decide() -> dnsaid.Decision:
+    """Which way discovery goes: the DNS-AID decision, or the registry when deal files go by the shared folder."""
+    if wire.transport() != "mcp":
+        return dnsaid.Decision("registry", reasons=["deal files go by the shared folder (ARD_TRANSPORT=wire)"])
+    return dnsaid.discover(stage.MCP_PORTS)
+
+
+def no_hosted_sellers(d: dnsaid.Decision) -> str | None:
+    """The refusal when the person chose the hosted sellers and ``d`` has none; else None."""
+    if d.path != "registry" or dnsaid.sellers() != "hosted":
+        return None
+    return (f"--hosted, but no hosted sellers were found: {'; '.join(d.reasons)}. Nothing was searched on this "
+            "computer; open the windows without --hosted for the run on your own Mac.")
+
+
+def find(home: Path, maya, text: str = stage.QUERY, d: dnsaid.Decision | None = None) -> Found:
+    """Discover the sellers for ``text`` and set up Maya's link to them. ``d`` is the run's own DNS decision when it already
+    has one (``demo.py run --hosted``); without it one is taken here."""
+    d = d or decide()
+    if refusal := no_hosted_sellers(d):  # the person chose the hosted path: never the local sellers instead
+        raise NoHostedSellers(refusal)
     endpoints = d.endpoints if d.path == "dns-aid" else stage.MCP_URLS
     me = getattr(maya, "name", BUYER)
     link.use(home, me, endpoints.get, link.deal_key(maya) if wire.transport() == "mcp" else None)
