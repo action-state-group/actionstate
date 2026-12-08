@@ -193,9 +193,9 @@ describe.skipIf(executablePath === undefined)(
               `[data-section="${section}"] > div > h5`,
             );
             await titles.first().waitFor();
-            expect(await titles.allInnerTexts()).toEqual(
-              [6, 7, 8, 9, 10, 11, 13, 14, 15, 16].map((task) =>
-                expect.stringMatching(new RegExp(`^task ${task}\\b`, "iu")),
+            expect(await titles.allTextContents()).toEqual(
+              [6, 7, 8, 9, 10, 11, 13, 14, 15, 16].map(
+                (task) => `task ${task}, trial 0`,
               ),
             );
           } finally {

@@ -21,8 +21,11 @@ describe("byCaseNumber", () => {
     "tau2:airline:z:task-8:trial-2",
     "tau2:airline:z:task-8:trial-10",
     "tau2:airline:a:task-13:trial-0",
-    "tau2:airline:m",
-    "tau2:airline:n",
+    // Larger than Number holds exactly; the model name would invert them.
+    "tau2:airline:z:task-9007199254740992:trial-0",
+    "tau2:airline:a:task-9007199254740993:trial-0",
+    "tau2:airline:case-2",
+    "tau2:airline:case-10",
   ];
 
   it("orders by task, then trial, as numbers, with unnumbered ids last, from any start", () => {

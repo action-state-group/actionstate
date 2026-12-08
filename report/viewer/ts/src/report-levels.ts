@@ -590,14 +590,15 @@ function caseNumbers(
 export function byCaseNumber(a: string, b: string): number {
   const x = caseNumbers(a.split(":"));
   const y = caseNumbers(b.split(":"));
+  // Digit runs compared as numbers of any size; `Number` would round them.
+  const digits = (m: string, n: string): number =>
+    m.localeCompare(n, "en", { numeric: true });
   if (x === undefined || y === undefined)
-    return (
-      Number(x === undefined) - Number(y === undefined) || a.localeCompare(b)
-    );
+    return Number(x === undefined) - Number(y === undefined) || digits(a, b);
   return (
-    Number(x.task) - Number(y.task) ||
-    Number(x.trial ?? -1) - Number(y.trial ?? -1) ||
-    a.localeCompare(b)
+    digits(x.task, y.task) ||
+    digits(x.trial ?? "", y.trial ?? "") ||
+    digits(a, b)
   );
 }
 
