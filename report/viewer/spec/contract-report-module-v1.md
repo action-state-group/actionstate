@@ -88,8 +88,9 @@ rules bind it:
   the core strip shows is the producer's and counts every claim, so when the Result has an
   informational row the page says, once, that the sealed result counts informational rows and
   its derived lines do not: the EU AI Act and generic groupings say it in L0; for the Outcomes
-  grouping the host says it in the core strip's card, under the figures, and only once that report
-  is drawn and kept, never on the generic Result page it falls back to. In the Outcomes grouping an
+  grouping the host says it in the core strip's card, under the figures, as part of the strip the
+  host holds a module to; never on the generic Result page that report falls back to, and not on a
+  page redrawn after the report is refused. In the Outcomes grouping an
   informational rule's Not met link on the first screen also carries the pack's
   `requirement_tier.informational` word. With a contract, the module also states the must-have totals in L0: the
   Result's sealed `buckets` claim ids (calibration claims left out) counted by the contract's tier,

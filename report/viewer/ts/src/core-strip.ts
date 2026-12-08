@@ -217,17 +217,6 @@ export function fillCoreCounts(
   });
 }
 
-/**
- * Say under the strip's figures that they count informational rules the
- * report's derived lines leave out (#1044). The host calls it only once that
- * report is drawn and kept, so the card never speaks of lines no reader gets.
- */
-export function addSealedNote(strip: HTMLElement, text: string): void {
-  const note = el("p", "agg-note", text);
-  note.dataset.sealedCounts = "informational";
-  strip.append(note);
-}
-
 function el(tag: string, className: string, text?: string): HTMLElement {
   const node = document.createElement(tag);
   if (className !== "") node.className = className;
@@ -653,6 +642,12 @@ export interface CoreStripModel {
    * private copy prints the reader's zone, named; a shared one UTC. Default private.
    */
   readonly copy: "private" | "shared";
+  /**
+   * That the sealed figures count informational rules the report's derived
+   * lines leave out (#1044): the pack's sentence, set by the host only when
+   * the Outcomes report is the one it draws.
+   */
+  readonly sealedNote?: string | undefined;
 }
 
 export async function coreStripModel(
@@ -701,6 +696,11 @@ export function renderCoreStrip(model: CoreStripModel): HTMLElement {
     strip.append(note);
   }
   strip.append(renderAggregate(model.result, model.words));
+  if (model.sealedNote !== undefined) {
+    const note = el("p", "agg-note", model.sealedNote);
+    note.dataset.sealedCounts = "informational";
+    strip.append(note);
+  }
   return strip;
 }
 

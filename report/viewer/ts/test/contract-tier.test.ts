@@ -81,6 +81,31 @@ const verification = (root: HTMLElement) =>
     (dt) => `${dt.textContent}: ${dt.nextElementSibling?.textContent}`,
   );
 
+/** A section registry of one module whose render is `render`. */
+function sectionRegistry(
+  render: () => void | Promise<void>,
+): PresentationRegistry {
+  const sections = new PresentationRegistry();
+  sections.register({
+    manifest: {
+      spec_version: "aac.presentation-manifest/v0",
+      id: "org.example.section/v0",
+      presentation_api: "aac.presentation-api/v0",
+      runtime_min: "0.1.0",
+      trust_class: "trusted-executable",
+      requires: { bundle_kind: "evidence-bundle/v2" },
+      audiences: ["*"],
+      formats: ["html", "fragment", "embedded"],
+      fallback: true,
+      executable: { carrier: "module-slot", script_sha256: "0".repeat(64) },
+    },
+    canRender: () => true,
+    buildModel: () => ({}),
+    render,
+  } as PresentationModule);
+  return sections;
+}
+
 describe("the Outcomes report (lines)", () => {
   const bundle = bundleOf("monthly-outcome.bundle.json");
   const contract = fixtureContract("example-support-outcomes.json");
@@ -282,38 +307,40 @@ describe("the Outcomes report (lines)", () => {
         "resolution.right_change": true,
         "communication.no_invented_terms": false,
       });
-      expect(
-        root.querySelectorAll('[data-sealed-counts="informational"]'),
-      ).toHaveLength(1);
+      const notes = root.querySelectorAll(
+        '[data-sealed-counts="informational"]',
+      );
+      expect(notes).toHaveLength(1);
+      expect(notes[0]!.closest(".cv-strip")).not.toBeNull();
     });
 
-  it("never says it in the card of a page whose later section fails (#1044)", async () => {
+  it("keeps the sentence under the frame check: a section that hides it is refused (#1044)", async () => {
     const root = document.createElement("main");
-    const during: boolean[] = [];
-    const sections = new PresentationRegistry();
-    sections.register({
-      manifest: {
-        spec_version: "aac.presentation-manifest/v0",
-        id: "org.example.section/v0",
-        presentation_api: "aac.presentation-api/v0",
-        runtime_min: "0.1.0",
-        trust_class: "trusted-executable",
-        requires: { bundle_kind: "evidence-bundle/v2" },
-        audiences: ["*"],
-        formats: ["html", "fragment", "embedded"],
-        fallback: true,
-        executable: { carrier: "module-slot", script_sha256: "0".repeat(64) },
-      },
-      canRender: () => true,
-      buildModel: () => ({}),
-      render: async () => {
-        await Promise.resolve();
-        during.push(root.textContent!.includes(SEALED_NOTE));
-        throw new Error("the section failed");
-      },
-    } as PresentationModule);
+    document.body.append(root);
+    try {
+      await renderEvidenceGraph(bundle, root, undefined, {
+        contract,
+        sections: sectionRegistry(() => {
+          const style = document.createElement("style");
+          style.textContent = ".cv-strip > p.agg-note{display:none}";
+          root.querySelector('[data-region="L1"]')!.append(style);
+        }),
+      });
+      expect(
+        root.querySelector('[data-refusal="presentation-failed"]'),
+      ).not.toBeNull();
+    } finally {
+      root.remove();
+    }
+  });
+
+  it("takes it off the card of a page whose later section fails (#1044)", async () => {
+    const root = document.createElement("main");
+    const sections = sectionRegistry(async () => {
+      await Promise.resolve();
+      throw new Error("the section failed");
+    });
     await renderEvidenceGraph(bundle, root, undefined, { contract, sections });
-    expect(during).toEqual([false]);
     expect(
       root.querySelector('[data-refusal="presentation-failed"]'),
     ).not.toBeNull();
