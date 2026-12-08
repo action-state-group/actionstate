@@ -6569,8 +6569,10 @@ async function renderVerifiedContext(
   // A receipt module that took the file and refuses it (#1135): nothing on
   // the page may say the file is unchanged or that all its checks passed.
   const moduleRefused =
-    (selected?.model as { cannot_check?: unknown } | undefined)
-      ?.cannot_check === true;
+    selected !== undefined &&
+    RECEIPT_PAGE_MODULE_IDS.has(selected.module.manifest.id) &&
+    (selected.model as { cannot_check?: unknown } | undefined)?.cannot_check ===
+      true;
   let bannerModel: PageBanner =
     reportFailed.length > 0
       ? {

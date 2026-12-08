@@ -183,7 +183,7 @@ whole page from shaped input (`ts/src/history-view.ts:3012` `historyViewHtml`, `
    page ran; checks only capsulectl reported; a check absent from both; a failed check; a withheld
    input; and a verifier report for another bundle, which the page must refuse
    (`ts/src/verifier-report.ts:4-18`; an x-deal-v1 page whose report names another bundle digest
-   is refused whole, and like other refusals names no re-check command, #1135). A "this page checked it" line over a reported-only check
+   is refused whole, and the refusal names no re-check command of its own, #1135). A "this page checked it" line over a reported-only check
    fails the test.
 2. **It names how to re-check it without us, and that command works.** The re-check line names a
    command from a closed set: `agent-action-capsule verify ...` (the AAC reference verifier) or a

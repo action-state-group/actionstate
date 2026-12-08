@@ -374,6 +374,15 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
       const { state, text } = claims(root);
       expect(state).toBe("failed");
       noPassingClaim(text);
+      expect(root.querySelector("[data-verify]")?.textContent).toBe(
+        VERIFICATION_BANNER_LINES.refused,
+      );
+      expect(
+        root.querySelector("[data-deal-failure-headline]")?.textContent,
+      ).toBe("This record can't be trusted");
+      expect(root.querySelector("[data-deal-failure-next]")?.textContent).toBe(
+        "Ask for the file again and open it here.",
+      );
       expect(root.querySelector("[data-receipt-module]")).toBeNull();
       expect(root.querySelector("[data-deal-failure-cause]")?.textContent).toBe(
         UNBOUND,
@@ -389,13 +398,18 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
   it("no usable report: the can't-check line, and no passing claim (#1135)", async () => {
     const undigested = report();
     delete undigested["bundle_digest"];
-    for (const given of [undefined, undigested, "not json"]) {
+    const empty = report();
+    empty["bundle_digest"] = "";
+    for (const given of [undefined, undigested, empty, "not json"]) {
       const root = await page(given);
       const { state, text } = claims(root);
       expect(
         root.querySelector('[data-cannot-check-reason="report_rule"]'),
       ).not.toBeNull();
       expect(state).toBe("unable");
+      expect(root.querySelector("[data-verify]")?.textContent).toBe(
+        VERIFICATION_BANNER_LINES.unable,
+      );
       noPassingClaim(text);
       expect(text).not.toContain(UNBOUND);
     }

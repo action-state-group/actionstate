@@ -263,6 +263,8 @@ export async function violations(
       add(`1:capsulectl row ${row} from a report for another bundle`);
     if (shown.verify !== "failed")
       add(`2:report-unbound: the page says ${shown.verify}`);
+    if (exported === undefined || !sameJson(exported, c.bundle))
+      add("2:the exported bundle is not the page's own");
     return out;
   }
   if (!shown.region)

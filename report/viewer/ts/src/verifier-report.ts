@@ -291,6 +291,8 @@ export function reportNamesAnotherBundle(
   return (
     r["spec_version"] === VERIFIER_REPORT_VERSION &&
     typeof r["bundle_digest"] === "string" &&
+    // A value that is no SHA-256 digest names no bundle: no usable report.
+    /^[0-9a-f]{64}$/u.test(r["bundle_digest"]) &&
     typeof digest === "string" &&
     r["bundle_digest"] !== digest
   );
