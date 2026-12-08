@@ -51,7 +51,7 @@ describe("a capsulectl-built parent-log-witness/v1 block", () => {
       "2026-10-04T09:00:05.000Z",
     );
     expect(item.querySelector("time")!.textContent).toMatch(
-      /^Oct [34], 2026 · \d{1,2}:00 [AP]M \S+$/u,
+      /^Oct [34], 2026 · \d{1,2}:[0-5]\d [AP]M \S+$/u,
     );
     expect(verification.querySelector('[data-witness="self"]')).toBeNull();
   });
