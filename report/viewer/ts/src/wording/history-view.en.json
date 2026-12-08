@@ -22,10 +22,12 @@
     }
   },
   "entries": {
-    "technical.reported.pass": "{name}. {by} reported: passed.",
-    "technical.reported.fail": "{name}. {by} reported: failed.",
-    "technical.reported.not_run": "{name}. {by} reported: not checked.",
-    "technical.reported.copy": "This copy",
+    "technical.reported.pass": "{name}: passed, reported by {by}.",
+    "technical.reported.fail": "{name}: failed, reported by {by}.",
+    "technical.reported.not_run": "{name}: not checked, as reported by {by}.",
+    "technical.reported.copy": "this copy",
+    "technical.reported.witness": "Witness time stamp",
+    "technical.reported.countersignature": "Countersignature",
     "technical.reported.capsulectl": "capsulectl",
     "technical.record.checkpoint": "checkpoint NOT_CHECKED",
     "technical.inclusion": "each record's place in the log",

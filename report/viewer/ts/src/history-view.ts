@@ -3973,7 +3973,7 @@ function drawCardParts(f: CardFrame): CardParts {
     say1(
       7,
       proof["witnesses"],
-      say("card.badge.witnessed"),
+      say("technical.reported.witness"),
       capsulectl,
       ...(proof["witnesses"] === "pass" && witnessAt !== undefined
         ? [
@@ -3994,7 +3994,7 @@ function drawCardParts(f: CardFrame): CardParts {
         : badgeChecks.countersigned === "fail"
           ? "fail"
           : undefined,
-      say("card.badge.countersigned"),
+      say("technical.reported.countersignature"),
       say("technical.reported.copy"),
     );
     const sealed = obj.sealed ?? [];
