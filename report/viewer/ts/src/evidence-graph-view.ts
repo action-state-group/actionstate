@@ -7556,6 +7556,26 @@ async function renderVerifiedContext(
     const close = root.querySelector(".trust-close");
     if (close !== null) L2?.append(close);
   }
+  // The History card module draws a Technical details panel of its own; the page has one (#693), so the card's own
+  // checks and identifiers move into it, under the ladder, and the module's panel goes.
+  const cardPanel = regions.L2.querySelector<HTMLElement>(
+    'details[data-history="technical"]',
+  );
+  const recordsHeading = regions.core.querySelectorAll(
+    "[data-technical-details] > .td-h",
+  )[1];
+  if (cardPanel !== null && recordsHeading !== undefined) {
+    const kept = element("div");
+    kept.className = "cv-history cvh-card cvh-module";
+    kept.dataset.history = "technical";
+    kept.append(
+      ...[...cardPanel.childNodes].filter(
+        (node) => (node as Element).tagName !== "SUMMARY",
+      ),
+    );
+    recordsHeading.before(kept);
+    cardPanel.closest('[data-depth="L2"]')?.remove();
+  }
   // A report page's scope note sits right under the banner, before the
   // module's content, beside the check result it qualifies (#757).
   if (checked.scope !== undefined) root.insertBefore(checked.scope, regions.L0);
