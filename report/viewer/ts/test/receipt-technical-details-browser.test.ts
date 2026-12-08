@@ -199,8 +199,8 @@ describe.skipIf(executablePath === undefined)(
         expect(await tab.locator("[data-technical-details]").count()).toBe(1);
         // No Terms: nothing is read from a copy the module refused.
         const own = await headings(tab);
-        expect(own).toHaveLength(receipts.length - 1);
-        expect(receipts.filter((h) => own.includes(h))).toEqual(own);
+        expect(receipts).toHaveLength(4);
+        expect(own).toEqual(receipts.filter((_, i) => i !== 2));
         expect(
           await tab.locator("[data-verify]").getAttribute("data-verify"),
         ).toBe("unable");
@@ -225,10 +225,15 @@ describe.skipIf(executablePath === undefined)(
               .getAttribute("data-rung-status"),
           ).toBe("PASS");
         expect(await tab.locator('[data-checks="capsulectl"]').count()).toBe(0);
+        const rows = tab.locator("[data-technical-details] details.td-rec");
+        expect(await rows.count()).toBe(1);
         expect(
           await tab.locator("[data-technical-details] details[open]").count(),
         ).toBe(0);
         expect(await tab.locator("[data-record-page]").count()).toBe(0);
+        await rows.locator(":scope > summary").click();
+        await tab.locator("[data-record-page]").waitFor();
+        expect(await tab.locator("[data-record-page]").count()).toBe(1);
         expect(
           await tab.evaluate(
             () =>

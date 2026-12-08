@@ -7987,6 +7987,8 @@ async function renderVerifiedContext(
   const dealWithNoReport =
     receipt?.dealV1 === true &&
     options.verifierReport === undefined &&
+    // A receipt carried inside a report's panel is that report's, and keeps its card.
+    root.closest(`[${RECEIPT_CARRIER_ATTRIBUTE}="report"]`) === null &&
     (selected?.model as { reason?: unknown } | undefined)?.reason ===
       "report_rule";
   const checked = await renderVerificationPage(

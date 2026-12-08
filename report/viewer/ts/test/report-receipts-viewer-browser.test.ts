@@ -200,6 +200,11 @@ describe.skipIf(executablePath === undefined)(
         await page.click(`${v1} button[data-receipt="open"]`);
         const why = `${v1} [data-receipt-carrier="report"] [data-cannot-check-reason="report_rule"]`;
         await page.waitForSelector(why);
+        // The no-report section is the standalone page's: a carried copy keeps its card (#693).
+        await page.waitForSelector(`${v1} [data-checked]`, {
+          state: "attached",
+        });
+        expect(await page.$(`${v1} [data-technical-details]`)).toBeNull();
         expect(await page.textContent(why)).toContain(
           "This page can't check this receipt",
         );
