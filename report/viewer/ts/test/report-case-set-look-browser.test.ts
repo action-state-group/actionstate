@@ -938,6 +938,24 @@ describe.skipIf(executablePath === undefined)(
               );
             expect(beside.length).toBeGreaterThan(0);
             expect(new Set(beside)).toEqual(new Set([true]));
+            // a rung with two statuses stacks them on a phone, right edges level
+            const second = await page
+              .locator("[data-technical-details] .td-rung .td-pills")
+              .first()
+              .evaluate((pills) => {
+                const added = pills.firstElementChild!.cloneNode(true);
+                pills.append(added);
+                const a = pills.firstElementChild!.getBoundingClientRect();
+                const b = pills.lastElementChild!.getBoundingClientRect();
+                pills.lastElementChild!.remove();
+                return {
+                  below: b.top >= a.bottom,
+                  level: Math.abs(a.right - b.right) < 1,
+                };
+              });
+            if (width <= 520)
+              expect(second).toEqual({ below: true, level: true });
+            else expect(second.below).toBe(false);
             expect(
               await page.evaluate(() => document.documentElement.scrollWidth),
             ).toBe(width);
