@@ -967,7 +967,7 @@ def ard_assess() -> None:
     with _state_lock:
         gen, entries, evidence, before = _generation, list(s.entries), dict(s.evidence), dict(s.assessed)
     if not evidence:
-        raise RuntimeError(screens.REOPENED)
+        raise RuntimeError(screens.NO_CARDS if entries else screens.REOPENED)
     s.pack = s.pack or packs.starting()
     p = s.pack
     limit = limits.sealed(s.maya)  # the limits she confirmed (ard_set_limit), or none
@@ -1876,7 +1876,7 @@ def _open_card_page(seller: str) -> None:
         key = _seller_key(seller)
         ev = s.evidence.get(key)
         if ev is None or ev.read is None:  # never looked at, or refused when last looked at (it may be published since)
-            if not s.entries:  # no search, so ard_show_history cannot fetch it either: the reason and the next step (#1055)
+            if not s.entries:  # no sellers, so ard_show_history cannot fetch it either: the reason and the next step (#1055)
                 print(screens.REOPENED)  # said as is: a refusal's "REFUSED:" is read out with it (#1060's hand run)
                 return
             raise RuntimeError(f"{SELLERS[key]['label']}'s card has not been fetched and checked yet: call ard_show_history first")
@@ -1915,7 +1915,7 @@ def ard_open_card_page(seller: str = "") -> None:  # noqa: F811 -- one tool per 
     Call ard_show_history at most once in one answer. If this tool still says the card has not been fetched and checked,
     make no further call for that card in that answer and say only "That card's page can't be opened right now."
     (Sherlock2's words), naming no tool; the other card they asked for is still opened. Any other refusal of this tool is
-    said as the tool gives it. When ard_show_history refuses because the window has no search to work from, still call
+    said as the tool gives it. When ard_show_history refuses because there are no sellers to work from, still call
     this tool and say its line. The page opens in the browser, so say that and nothing more about it: never copy or link the file, and give its path only when the tool says it
     was written, not opened."""
     _open_card_page(seller)

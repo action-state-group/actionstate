@@ -355,12 +355,16 @@ HOSTED_KEY_LIMIT = ("This demo seller takes 3 deals in 24 hours from one buyer, 
 #: The buyer's own records say the per-key limit may be used up, and the seller, which keeps the exact count, did not answer when asked:
 #: said instead of the limit, so the person is never told of a limit the seller may not hold.
 HOSTED_ALLOWANCE_UNREAD = ("This demo seller did not answer just now, so nothing was sent and nothing was paid. You can try again.")
-#: A step asked for before the steps it follows: this window was opened again (it keeps the hosted sellers it verified, not the search,
-#: the History cards or the assessment), or the person went straight to the order. Plain words; the agent starts from the search again.
-REOPENED = ("This window has no search to work from (it was opened again, or the order came first). Ask me to find the sellers again; "
-            "after that I can show their History cards and assess them, and then you can pick.")  # Sherlock2 (buzz 3e0c7366)
+#: A step that needs sellers, with none to work from: a window opened again (it keeps the hosted sellers it verified, not the
+#: search), a step asked for before any search, a search that found no seller, or one that could not be saved (#1059). One
+#: line, true in each; the agent starts from the search again.
+REOPENED = ("I have no sellers to work from. Ask me to find the sellers again; "
+            "after that I can show their History cards and assess them, and then you can pick.")  # Sherlock2 (buzz a7b2b479)
+#: An assessment asked for after a search found sellers and before their History cards were fetched (#1059).
+NO_CARDS = ("I haven't looked at the sellers' History cards yet. Ask me to show them, then I can assess the "
+            "sellers.")  # Sherlock2 (buzz a7b2b479)
 #: A pick of a seller the latest search found but with no current assessment (never assessed, or its History card was
-#: fetched again, #972): the search did run, so REOPENED's two claims are false (the asg-tester's hand run of PR 938).
+#: fetched again, #972): the search did run, so REOPENED is false there (the asg-tester's hand run of PR 938).
 NOT_ASSESSED = ("I have no current assessment of this seller, so I did not pick anyone. Ask me to assess "
                 "the sellers first. A seller whose History card did not check out can't be assessed, so it can't be picked.")  # Sherlock2 (buzz 670b45c8)
 #: A step that was running when a new search replaced the sellers found, or a later step replaced the card or assessment
