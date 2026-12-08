@@ -403,3 +403,28 @@ it("ignores a mock pin on a calibration claim that sits in a bucket (#1143)", as
     "5 of the evaluations in the sealed totals were judged by a model.",
   );
 });
+
+it("counts a stand-in that is not a mock as neither a mock nor a model (#1143)", async () => {
+  const root = await reportPins((i) => ({
+    model:
+      i === 0
+        ? MOCK
+        : i === 1
+          ? "judge-model-1.2.3 (EchoBackend backend, no model read the evidence)"
+          : LIVE,
+  }));
+  expect(caveat(root, "quality")).toContain(SOME_MOCK);
+});
+
+it("says one mock evaluation in the singular (#1143)", async () => {
+  const root = await reportPins(
+    () => ({ model: MOCK }),
+    (source) => {
+      for (const { claim } of judgedClaims(source).slice(1))
+        claim.tier = "recomputed";
+    },
+  );
+  expect(caveat(root, "quality")).toContain(
+    "1 of the evaluations in the sealed totals is a placeholder verdict from a mock judge, not a model's judgment.",
+  );
+});

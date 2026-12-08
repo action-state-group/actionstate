@@ -43,6 +43,8 @@ import { DEFAULT_WORDS, type Words } from "./contract-report-wording.js";
 // ---------------------------------------------------------------------------
 
 const MOCK_WORD = /\bmock\b/i;
+/** How evidencebook-skills' jev_judge.py stamps the id of any stand-in backend, a mock or not. */
+const NO_MODEL_READ = /\bno model read\b/i;
 
 /** One distinct judge pin across the cited reports. */
 export interface JudgePinCount {
@@ -62,6 +64,8 @@ export interface JudgePinCount {
    * when only some reports with this pin carry them.
    */
   readonly mock?: true;
+  /** Components that recompute to this pin say no model read the case (#1143), read as `mock` is. */
+  readonly noModel?: true;
   /** Why no model is named: the reports carry no components, carry different ones, or theirs do not recompute to the pin. */
   readonly modelNotShown?:
     | "not_stated"
@@ -280,14 +284,20 @@ export async function tallyJudges(
         })
       ).judgePinRecomputes === true;
     let mock = false;
-    for (const parts of entry.parts.values())
-      mock ||= MOCK_WORD.test(parts.modelId) && (await recomputes(parts));
+    let noModel = false;
+    for (const parts of entry.parts.values()) {
+      const isMock = MOCK_WORD.test(parts.modelId);
+      const readNothing = NO_MODEL_READ.test(parts.modelId);
+      if (!(isMock || readNothing) || !(await recomputes(parts))) continue;
+      mock ||= isMock;
+      noModel ||= readNothing;
+    }
     if (entry.parts.size === 0) modelNotShown = "not_stated";
     else if (entry.parts.size > 1) modelNotShown = "differs";
     else if (entry.bare > 0) modelNotShown = "partly_stated";
     else {
       const parts = [...entry.parts.values()][0]!;
-      if (mock || (await recomputes(parts)))
+      if (mock || noModel || (await recomputes(parts)))
         model = quoted(
           parts.modelVersion === undefined
             ? parts.modelId
@@ -299,6 +309,7 @@ export async function tallyJudges(
       digest,
       count: entry.count,
       ...(mock ? { mock: true as const } : {}),
+      ...(noModel ? { noModel: true as const } : {}),
       ...(entry.producerStated === 0
         ? {}
         : { producerStated: entry.producerStated }),

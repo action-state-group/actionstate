@@ -294,7 +294,7 @@ function judgedCounted(result: ResultRoot): ResultClaim[] {
 /**
  * Of the counted judged evaluations, how many name a mock judge and how many a
  * model that is not one, by their own judge pins (#1143). One whose pin names
- * no model is in neither.
+ * no model, or another stand-in no model read, is in neither.
  */
 export async function judgedSplit(
   result: ResultRoot,
@@ -306,7 +306,8 @@ export async function judgedSplit(
   let model = 0;
   for (const pin of pins)
     if (pin.mock === true) mock += pin.count;
-    else if (pin.model !== undefined) model += pin.count;
+    else if (pin.model !== undefined && pin.noModel !== true)
+      model += pin.count;
   return { mock, model };
 }
 
