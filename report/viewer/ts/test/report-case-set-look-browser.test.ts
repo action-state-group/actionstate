@@ -1199,6 +1199,20 @@ describe.skipIf(executablePath === undefined)(
               node.scrollTop = 0;
             });
             expect(await edge()).toBeLessThan(225);
+            // dark: still darker with more below than at the end
+            await page.emulateMedia({ colorScheme: "dark" });
+            const more = await edge();
+            await pre.evaluate((node) => {
+              node.scrollTop = node.scrollHeight;
+            });
+            expect(await edge()).toBeGreaterThan(more + 5);
+            // paper cannot scroll: no shade in print
+            await page.emulateMedia({ media: "print" });
+            expect(
+              await pre.evaluate(
+                (node) => getComputedStyle(node).backgroundImage,
+              ),
+            ).toBe("none");
           } finally {
             await close();
           }
