@@ -1428,16 +1428,22 @@ function renderDealTechnicalDetails(
         ?.textContent ?? m.id,
     ]),
   );
-  // A v0 module's record roles (the seller's offers and legs), in place of the row's kind (#1170).
+  // A v0 module's record roles (a seller copy's offers and legs), in place of the row's kind (#1170). A carried
+  // copy's roles name rows of that copy's list only (#1177).
   for (const role of holder.querySelectorAll<HTMLElement>("[data-td-role]")) {
-    const name = records.node.querySelector(
+    const party = role.closest<HTMLElement>("[data-party]")?.dataset.party;
+    const list =
+      party === undefined
+        ? records.node
+        : core.members.find((m) => m.id === party)?.records;
+    const name = list?.querySelector(
       `li[data-capsule-id="${role.dataset.tdRole}"] > details > summary > :first-child`,
     );
     if (name?.firstChild?.nodeType !== Node.TEXT_NODE) continue;
     name.firstChild.textContent = " · ";
     name.prepend(...role.childNodes);
   }
-  holder.querySelector("[data-td-roles]")?.remove();
+  for (const used of holder.querySelectorAll("[data-td-roles]")) used.remove();
   if (facts === null) {
     const anchors = core.anchors(notes);
     // Section 2 counts the carried copies' records too, so the bundle's own count says theirs beside it.

@@ -163,6 +163,71 @@ describe("renderReceipt on a v0 receipt (#693)", () => {
     expect(host.querySelector("[data-td-roles]")).toBeNull();
   });
 
+  it("names a carried seller copy's records as that copy's own receipt does, and no other row (#1177)", async () => {
+    type Member = { id: string; bundle: Record<string, unknown> };
+    const bundle = receipt("bilateral-keep.bundle.json");
+    const members = (
+      bundle.extensions as Record<string, { members: Member[] }>
+    )["composed/v1"]!.members;
+    const reports = (
+      receipt("bilateral-keep.verify.json").extensions as {
+        kind: string;
+        composed?: { members: { id: string; bundle: unknown }[] };
+      }[]
+    ).find((e) => e.kind === "composed/v1")!.composed!.members;
+    const draw = async (b: Record<string, unknown>, report: unknown) => {
+      const host = document.createElement("div");
+      await renderReceipt(b, host, {
+        verifierReport: report as Record<string, unknown>,
+        depth: "L2",
+      });
+      return host;
+    };
+    // Each record row's name, by its whole capsule id.
+    const rows = (root: Element) =>
+      new Map(
+        [...root.querySelectorAll<HTMLElement>("li[data-capsule-id]")].flatMap(
+          (li) => {
+            const name = li.querySelector(
+              ":scope > details > summary > :first-child",
+            );
+            return name === null
+              ? []
+              : [[li.dataset.capsuleId!, name.textContent!] as const];
+          },
+        ),
+      );
+    const page = await draw(bundle, receipt("bilateral-keep.verify.json"));
+    const seller = members.find(
+      (m) =>
+        page.querySelector(`[data-party="${m.id}"] [data-seller-line]`) !== null,
+    )!;
+    const alone = rows(
+      await draw(
+        seller.bundle,
+        reports.find((r) => r.id === seller.id)!.bundle,
+      ),
+    );
+    const roles =
+      /^(Proposed offer|Proposed commit|Offer|Commit|Acceptance|Evidence|Payment|Handover) · /u;
+    const named = [...alone].filter(([, name]) => roles.test(name));
+    expect(named.length).toBeGreaterThan(0);
+    expect(named.length).toBeLessThan(alone.size);
+    const all = [
+      ...page.querySelectorAll<HTMLElement>("li[data-capsule-id]"),
+    ].map((li) => [
+      li.dataset.capsuleId!,
+      li.querySelector(":scope > details > summary > :first-child")
+        ?.textContent ?? "",
+    ]);
+    // The carried seller copy's rows read as on its own page, named or not.
+    for (const [id, name] of alone)
+      expect(all.filter(([i]) => i === id).map(([, n]) => n)).toContain(name);
+    // No row outside that copy takes a role.
+    expect(all.filter(([, n]) => roles.test(n!))).toHaveLength(named.length);
+    expect(page.querySelector("[data-td-roles]")).toBeNull();
+  });
+
   it("a damaged record draws no receipt and empties the host", async () => {
     const bundle = receipt("keep.bundle.json") as {
       records: { action_id: string }[];

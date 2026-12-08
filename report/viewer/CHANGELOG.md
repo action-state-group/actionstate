@@ -15,6 +15,7 @@ here. The format follows
   and its headings no longer take a report's serif font (#1106).
 - A receipt page that refuses a receipt makes no passing claim (#1135): no "Unchanged since it was sealed" chip and no count of passed checks. A carried check report that names a different file refuses the copy and says so.
 - The unilateral, seller, bilateral and provider v0 receipts end on the same Technical details section as the deal receipt (#693).
+- A bilateral receipt names a carried seller copy's records by role, as the seller receipt does; "Payment" is not among them yet (#1177, #1180).
 
 ## ts 0.32.0 and go 0.32.0 (2026-12-07)
 
