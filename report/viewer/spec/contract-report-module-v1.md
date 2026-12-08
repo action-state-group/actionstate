@@ -91,7 +91,9 @@ rules bind it:
   of the strip the host holds a module to, in every grouping; never on the generic Result page a
   report falls back to, and not on a page redrawn after the report is refused. A module rendered
   with no core strip says it in L0. In every grouping an informational rule's Not met link on the
-  first screen also carries the pack's `requirement_tier.informational` word. With a contract, the module also states the must-have totals in L0: the
+  first screen also carries the pack's `requirement_tier.informational` word: in the EU AI Act and
+  generic groupings, a Not met link whose counted failures are all informational under their own
+  claim's contract; in the Outcomes grouping, the link of a rule drawn as informational. With a contract, the module also states the must-have totals in L0: the
   Result's sealed `buckets` claim ids (calibration claims left out) counted by the contract's tier,
   as Met, Not met, Could not decide and, when the Result has that bucket, Out of scope, of the
   must-have evaluations, with the informational count apart, the contract's id and sha256, the

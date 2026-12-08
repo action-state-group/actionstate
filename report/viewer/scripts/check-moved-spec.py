@@ -593,7 +593,9 @@ CONTRACT_REPORT_MODULE = Move(
             '  of the strip the host holds a module to, in every grouping; never on the generic Result page a\n'
             '  report falls back to, and not on a page redrawn after the report is refused. A module rendered\n'
             "  with no core strip says it in L0. In every grouping an informational rule's Not met link on the\n"
-            "  first screen also carries the pack's `requirement_tier.informational` word.",
+            "  first screen also carries the pack's `requirement_tier.informational` word: in the EU AI Act and\n"
+            '  generic groupings, a Not met link whose counted failures are all informational under their own\n'
+            "  claim's contract; in the Outcomes grouping, the link of a rule drawn as informational.",
             "capsule-viewer#1044, #1163",
         ),
         # Section 2 and 3: the producer's reason for an unavailable claim
