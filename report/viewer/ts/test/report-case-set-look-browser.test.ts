@@ -256,7 +256,7 @@ describe.skipIf(executablePath === undefined)(
     // into the Technical details section; on the airline pages its hashes
     // widened a phone's page from 393 to 565 px.
     for (const report of ["airline week", "airline month", "EU week"])
-      for (const width of [393, 1280])
+      for (const width of [390, 393, 1280])
         it(`${report} at ${width} px: the open Technical details keeps its own headings and list, and every hash stays in its box (#1102)`, async () => {
           const { page, close } =
             report === "airline month"
@@ -313,27 +313,55 @@ describe.skipIf(executablePath === undefined)(
               };
             });
             expect(seen.scrollWidth).toBe(width);
-            // an opened record's own lists keep the report's columns, so a
-            // phone does not squeeze a field's value to one character a line
-            if (report !== "EU week") {
-              await page
-                .locator("[data-technical-details] .td-recs summary")
-                .first()
-                .click();
-              const fields = await page
-                .locator("[data-record-page] .l3-fields")
-                .first()
-                .evaluate((list) =>
-                  getComputedStyle(list)
-                    .gridTemplateColumns.split(" ")
-                    .map(parseFloat),
-                );
-              expect(fields).toHaveLength(width === 393 ? 1 : 2);
-              if (width === 1280) expect(fields[0]).toBe(150);
-              expect(
-                await page.evaluate(() => document.documentElement.scrollWidth),
-              ).toBe(width);
+            // an opened record: its field list is one column on a phone, so a
+            // value is not squeezed to one character a line, and its headings
+            // keep the section's sans font (#1106)
+            await page
+              .locator("[data-technical-details] .td-recs summary")
+              .first()
+              .click();
+            const record = page
+              .locator("[data-technical-details] .cv-record-body")
+              .filter({ has: page.locator("[data-record-page]") })
+              .first();
+            const fields = await record
+              .locator(".l3-fields")
+              .evaluate((list) => ({
+                columns: getComputedStyle(list)
+                  .gridTemplateColumns.split(" ")
+                  .map(parseFloat),
+                width: list.getBoundingClientRect().width,
+                spill: list.scrollWidth - list.clientWidth,
+              }));
+            expect(fields.columns).toHaveLength(width < 400 ? 1 : 2);
+            if (width < 400) {
+              expect(fields.columns[0]).toBeGreaterThan(fields.width - 1);
+              expect(fields.spill).toBeLessThanOrEqual(0);
+            } else if (report !== "EU week")
+              expect(fields.columns[0]).toBe(150);
+            const recordHeadings = await record
+              .locator("h4")
+              .evaluateAll((all) =>
+                all.map((h) => [
+                  h.textContent,
+                  getComputedStyle(h).fontFamily.split(",")[0],
+                ]),
+              );
+            for (const title of [
+              "Provenance",
+              "The producer envelope",
+              "The capsule JSON",
+            ]) {
+              const found = recordHeadings.filter(([text]) =>
+                text?.startsWith(title),
+              );
+              expect(found.length, title).toBeGreaterThan(0);
+              for (const [, family] of found)
+                expect(family, title).toBe("system-ui");
             }
+            expect(
+              await page.evaluate(() => document.documentElement.scrollWidth),
+            ).toBe(width);
             expect(seen.hashes).toBeGreaterThan(0);
             expect(seen.outside).toEqual([]);
             expect(seen.headings.length).toBeGreaterThan(0);
@@ -343,7 +371,7 @@ describe.skipIf(executablePath === undefined)(
             expect(seen.indents).toEqual(["0px", "0px"]);
             expect(seen.termColor).toBe("rgb(142, 142, 147)");
             // one column on a phone; wider, a first column sized to its labels
-            expect(seen.columns).toHaveLength(width === 393 ? 1 : 2);
+            expect(seen.columns).toHaveLength(width < 400 ? 1 : 2);
             if (width === 1280) expect(seen.columns[0]).not.toBe(150);
           } finally {
             await close();

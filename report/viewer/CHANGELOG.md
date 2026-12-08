@@ -11,6 +11,9 @@ here. The format follows
 
 ## Unreleased
 
+- ts: on a narrow screen an opened record's capsule field list is one column,
+  and its headings no longer take a report's serif font (#1106).
+
 ## ts 0.32.0 and go 0.32.0 (2026-12-07)
 
 Both state viewer 0.32.0: `ts/v0.32.0`, then `go/v0.32.0` on the commit that ships its page runtime. Everything merged to main after ts 0.31.0. The pull requests in this release:
