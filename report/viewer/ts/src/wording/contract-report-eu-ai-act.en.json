@@ -4,6 +4,7 @@
   "locale": "en",
   "entries": {
     "groups.eu.applies.in-force": "In force",
+    "groups.pack.findings.label": "Finding texts from this page's wording pack · not evidence",
     "layout.grouping": "groups",
     "groups.pack.no-text": "This page carries no obligation text for {contract}; every result is still shown.",
     "groups.pack.other-contract": "The wording carried with this page is for {declared}, but these results are for {contract}, so its text for the obligations is not shown; every result is still shown.",

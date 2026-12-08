@@ -1405,7 +1405,16 @@ function renderFindings(
   section.dataset.section = "findings";
   section.dataset.producer = "";
   section.append(
-    el("div", "plabel", w.t("front.findings.label")),
+    el(
+      "div",
+      "plabel",
+      // On the pack path the finding texts are the pack's, as the basis line says.
+      w.t(
+        w.contractText === "pack"
+          ? "groups.pack.findings.label"
+          : "front.findings.label",
+      ),
+    ),
     el("h2", "", w.t("front.findings.h")),
   );
   for (const finding of model.findings)

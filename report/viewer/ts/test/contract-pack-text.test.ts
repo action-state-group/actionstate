@@ -239,6 +239,19 @@ describe("the pack path equals the alias path, minus what is dropped", () => {
     expect(root.querySelectorAll('[data-wording="pack"]')).toHaveLength(0);
   });
 
+  it("the findings card says its texts are the pack's, not the producer's block", async () => {
+    const root = await draw(
+      await sealed("compliance-bundle.json", without),
+      pack("eu-v1"),
+    );
+    const label = root.querySelector(
+      '[data-section="findings"] .plabel',
+    )?.textContent;
+    expect(label).toBe(
+      "Finding texts from this page's wording pack · not evidence",
+    );
+  });
+
   it("moved words are marked as the pack's", async () => {
     const root = await draw(
       await sealed("compliance-bundle.json", without),
