@@ -596,9 +596,14 @@ const root = {};
   // claimed: no runtime check, a verifier's report given in env, or any answer
   // but PASS or FAIL leaves the proof "sealed here, not checked".
   var SETTLEMENT_CHECKS = typeof WeakMap === "function" ? new WeakMap() : null;
-  // A leg names Bitcoin by its CAIP-19 asset id (evidencebook
-  // deal_settlement_lightning.go, lightningBTC); the band names it BTC.
-  var ASSET_CODES = { "bip122:000000000019d6689c085ae165831e93/slip44:0": "BTC" };
+  // A leg names its asset by CAIP-19 id; the band names the ids known here, any
+  // other by its id. Bitcoin as evidencebook's lightningBTC writes it
+  // (deal_settlement_lightning.go); USDC on Base as capsule-cli names it
+  // (settlement/build.go, knownAssetNames).
+  var ASSET_CODES = {
+    "bip122:000000000019d6689c085ae165831e93/slip44:0": "BTC",
+    "eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913": "USDC",
+  };
   var BAND_SYMBOLS = { USD: "$", EUR: "€", GBP: "£" };
   var LEG_VALUE = /^(0|[1-9][0-9]*)$/;
 
@@ -7751,7 +7756,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "7f5f01b9e97dd0ce3a0c705b511c6a5d66b43973b217e5768f0b4cec7af35f5e",
+      "script_sha256": "bbe0993b7624319a4fc5b7171dfb36c6c108dc996e65d82fb7d5b7eaee208d00",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7798,7 +7803,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "3139f43aebe14e494638711f207e346d86e22b01663eba96d44e36e4cb943336",
+      "script_sha256": "de00813980e7878b3c16e8385b9fa61e8507b2f89b30af0b0fd9d1356393343c",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7844,7 +7849,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "6cf9325954c63066f7045fda7f3edac8a9263bff0c1ea359df1e20f83eeb5628",
+      "script_sha256": "f813bc09949afa5d94d4ffef2d891e131800cd08c98239d627208f6a102c2015",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7892,7 +7897,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "52826a9f1224b4b5a7d18fc4ff7706cd2446bc18587212a2c9e0d63d61e467f7",
+      "script_sha256": "ff2c19d69d125ce1b6c8dc353a90706849e8348a52fb7046f6031e5dbfb4b113",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7934,7 +7939,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "22c4a14374a95c52b3acd6be28cca1c474da0d294d60fcca5be7f0cf8c64b024",
+      "script_sha256": "7ac735e0a4025fb6ffde1ca04677cf61c02905b6bad1ec5eae4198566d39fb49",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
