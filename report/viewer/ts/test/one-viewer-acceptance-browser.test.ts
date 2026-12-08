@@ -278,15 +278,28 @@ export async function violations(
       // and ladder stand on what AAC ran on the bundle and what capsulectl answered, which the case states
       // (and the checks below hold to the oracle and the report), so those stand for the lists.
       // A contract report draws neither list either: its trust section and Technical details' ladder stand for them (#693).
+      // So does a core page that ends on Technical details (the page with no module, History selection).
       const noLists =
-        (c.entry.startsWith("receipt ") || c.entry === "contract report") &&
-        c.core !== undefined &&
+        (c.entry.startsWith("receipt ") ||
+          c.entry === "contract report" ||
+          c.entry === "core (no module)" ||
+          c.entry === "history selection/v0") &&
         shown.core.page.length === 0 &&
         shown.core.capsulectl.length === 0;
-      const core =
-        noLists && c.core !== undefined
-          ? { ...shown.core, page: c.core.page, capsulectl: c.core.capsulectl }
-          : shown.core;
+      const o = await oracle(c.bundle);
+      // A case that states no lists is held to what AAC runs on its bundle.
+      const core = noLists
+        ? {
+            ...shown.core,
+            // Less what the page itself says it did not check (a browser that cannot run it).
+            page:
+              c.core?.page ??
+              (o.lists.page as readonly string[]).filter(
+                (id) => !shown.core!.notChecked.includes(id),
+              ),
+            capsulectl: c.core?.capsulectl ?? [],
+          }
+        : shown.core;
       if (c.core !== undefined) {
         for (const which of [
           "page",
@@ -303,7 +316,6 @@ export async function violations(
             );
       }
       // A check in the page list is one this runtime can run (AAC in Node, a second check).
-      const o = await oracle(c.bundle);
       const ran = new Set<string>(o.lists.page as readonly string[]);
       for (const id of core.page)
         if (!ran.has(id))
