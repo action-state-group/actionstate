@@ -60,6 +60,7 @@ import {
   evidenceAction,
   ruleWord,
   wordPill,
+  byCaseNumber,
   caseParts,
   judgeNote,
   assuranceRow,
@@ -1147,7 +1148,10 @@ function renderConversationProofs(
   const part = el("div", "rp-s");
   part.dataset.section = "conversation-proofs";
   part.append(el("h3", "", w.t("card.proofs.toggle")));
-  for (const conversation of model.conversations) {
+  const cases = [...model.conversations].sort((a, b) =>
+    byCaseNumber(a.conversationId, b.conversationId),
+  );
+  for (const conversation of cases) {
     const box = el("div", "cp");
     box.dataset.conversationProofs = conversation.conversationId;
     box.append(

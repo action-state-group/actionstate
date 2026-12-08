@@ -53,6 +53,7 @@ import { DEFAULT_WORDS, type Words } from "./contract-report-wording.js";
 import { ROW_TIERS, type RowTier, type TierOf } from "./evidence-contract.js";
 import {
   caseHref,
+  byCaseNumber,
   caseParts,
   judgedOf,
   judgeNote,
@@ -2012,7 +2013,10 @@ function renderSessionProofs(
   // The assurance values' label, once: it stays on screen with the rows.
   if (model.sessions.some((s) => s.tests.some((t) => t.claim !== undefined)))
     part.append(el("p", "asl", w.t("card.pf.assurance")));
-  for (const session of model.sessions) {
+  const cases = [...model.sessions].sort((a, b) =>
+    byCaseNumber(a.conversationId, b.conversationId),
+  );
+  for (const session of cases) {
     const box = el("div", "sp");
     box.dataset.sessionProofs = session.conversationId;
     box.append(
