@@ -334,18 +334,17 @@ describe.skipIf(executablePath === undefined)(
                 spill: list.scrollWidth - list.clientWidth,
               }));
             expect(fields.columns).toHaveLength(width < 400 ? 1 : 2);
-            // an unbroken member name, wider than a phone, wraps inside the list
-            if (width < 400)
-              expect(
-                await record.locator(".l3-fields").evaluate((list) => {
-                  const term = list.querySelector("dt")!;
-                  const said = term.textContent;
-                  term.textContent = "x".repeat(200);
-                  const spill = list.scrollWidth - list.clientWidth;
-                  term.textContent = said;
-                  return spill;
-                }),
-              ).toBeLessThanOrEqual(0);
+            // an unbroken member name, wider than its column, wraps inside the list
+            expect(
+              await record.locator(".l3-fields").evaluate((list) => {
+                const term = list.querySelector("dt")!;
+                const said = term.textContent;
+                term.textContent = "x".repeat(200);
+                const spill = list.scrollWidth - list.clientWidth;
+                term.textContent = said;
+                return spill;
+              }),
+            ).toBeLessThanOrEqual(0);
             if (width < 400) {
               // the whole width inside the block's 10 px padding (#1141)
               expect(fields.columns[0]).toBeGreaterThan(fields.width - 21);
