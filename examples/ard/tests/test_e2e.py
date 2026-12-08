@@ -552,18 +552,24 @@ def test_a_declined_or_unanswered_payment_leaves_the_sellers_card_as_it_was(worl
     seller = w["agents"]["alder"].party
 
     def card():
-        # A stamp the witness has taken: the card then counts everything sealed before it. A stamp alone is not enough,
-        # since a standard_history/3 card leaves out a deal the witness has not timed yet (evidencebook
-        # deal_standard_history3.go), so an earlier test's deal would join the count between the two reads (#378).
+        # A stamp the witness has taken: the card then counts everything sealed before it that was agreed by its time.
+        # A stamp alone is not enough, since a standard_history/3 card leaves out a deal the witness has not timed yet
+        # (evidencebook deal_standard_history3.go), so an earlier test's deal would join the count between reads (#378).
         seller.wait_checkpoint(adj.LATER_S)
         c, _, _ = flow.read_card(seller.card_bundle(shared=True))
         return c["outcomes"], c["disputes"]["received"]["of"]
-    # the seller's deal list (no checkpoint lag) and its card once a checkpoint covers the earlier tests' deals
-    deals, before, offers = len(seller.deals()), card(), wire.pending(w["home"], "alder", "offer")
+
+    def card_of_every_deal():
+        got = card()
+        return got if got[0]["of"] == deals else None
+    # the seller's deal list has every deal at once. Its card is dated to the minute and counts a deal agreed within
+    # that minute only from the next one (#1023), so the first read waits until it counts every earlier test's deal
+    deals, offers = len(seller.deals()), wire.pending(w["home"], "alder", "offer")
+    before = stamp_wait(card_of_every_deal, f"Alder's card counting its {deals} deals", adj.LATER_S, step=5)
     a = _assess(w, w["maya"])["alder"][1]
-    for how in ("declined", "no answer in time"):
+    for how, answer in (("declined", "no"), ("no answer in time", None)):
         made = buyer.open_and_pay(w["home"], w["maya"], "alder", w["keys"]["alder"], a, w["adj"].named(), pay.FakeRail(),
-                                  f"Pay (test, {how})", lambda summary: False, lambda *_: None, simulated=True)
+                                  f"Pay (test, {how})", lambda summary: answer, lambda *_: None, simulated=True)
         assert made is None
     assert len(seller.deals()) == deals and wire.pending(w["home"], "alder", "offer") == offers
     assert card() == before
