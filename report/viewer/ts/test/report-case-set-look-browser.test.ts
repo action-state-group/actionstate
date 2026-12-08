@@ -873,8 +873,25 @@ describe.skipIf(executablePath === undefined)(
                 return {
                   list: [box.display, box.backgroundColor].join(" "),
                   term: getComputedStyle(list.querySelector("dt")!).color,
-                  seal: getComputedStyle(list.querySelector("[data-seal]")!)
-                    .color,
+                  // both states, in Provenance and the summary row; the
+                  // week's records are all checkpointed, so the other is set
+                  seals: [
+                    list.querySelector("[data-seal]")!,
+                    record.parentElement!.querySelector(
+                      "[data-record-status]",
+                    )!,
+                  ].map((node) => {
+                    const colour = () => getComputedStyle(node).color;
+                    const was = node.className;
+                    const shown = `${was} ${colour()}`;
+                    node.className = "seal-uncheckpointed";
+                    const other = colour();
+                    node.className = was;
+                    return `${shown} ${other}`;
+                  }),
+                  actionTime: [...list.querySelectorAll("dt")]
+                    .filter((dt) => dt.textContent === "action time")
+                    .map((dt) => dt.nextElementSibling!.textContent),
                   blocks: [
                     record.querySelector(".l3-fields")!,
                     record.querySelector("pre:not([class])")!,
@@ -979,9 +996,13 @@ describe.skipIf(executablePath === undefined)(
             expect(seen.term).toBe(
               width < 640 ? "rgb(142, 142, 147)" : "rgb(29, 29, 31)",
             );
-            // the airline report colours the seal status; the list keeps that
-            if (report === "airline week")
-              expect(seen.seal).not.toBe("rgb(29, 29, 31)");
+            // one seal status colour rule on both reports (#1216)
+            expect(seen.seals).toEqual(
+              Array(2).fill(
+                "seal-checkpointed rgb(46, 125, 91) rgb(181, 70, 47)",
+              ),
+            );
+            expect(seen.actionTime).toEqual(["not stated"]);
             expect(seen.indents.length).toBeGreaterThan(0);
             expect(new Set(seen.indents)).toEqual(new Set(["0px"]));
           } finally {

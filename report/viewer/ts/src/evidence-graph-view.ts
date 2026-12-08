@@ -3567,7 +3567,7 @@ function renderProvenance(
       details,
       "action time",
       times.actionTime,
-      "action time not stated",
+      "not stated",
     );
     appendTime(details, "seal time", times.sealTime, "seal time not stated");
   }
