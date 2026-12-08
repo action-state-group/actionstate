@@ -649,3 +649,14 @@ it("still says Some when only an uncounted calibration verdict is a stand-in's (
     "5 of the evaluations in the sealed totals were judged by a model.",
   );
 });
+
+it("says only Some when mock is only in a pin's version, as the totals still credit a model (#1150)", async () => {
+  const root = await reportPins(() => ({
+    model: LIVE,
+    version: "mock-compatible",
+  }));
+  expect(notice(root)).toBe(
+    "Some verdicts are from a mock judge and are placeholders.",
+  );
+  expect(caveat(root, "quality")).toContain(BY_MODEL);
+});

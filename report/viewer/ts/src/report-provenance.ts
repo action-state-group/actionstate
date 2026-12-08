@@ -434,8 +434,9 @@ export async function placeholderNotice(
   const elsewhere = placeholderKind(tally);
   if (elsewhere !== undefined)
     return judged.length === 0 ? elsewhere : `${elsewhere}.some`;
-  // "mock" only in a pin's version: the notice fails closed, as before (D4).
-  return judgedByMock(tally) ? "mock" : undefined;
+  // "mock" only in a pin's version still weakens the page (D4), without
+  // calling every verdict a placeholder: the totals count it as a model's.
+  return judgedByMock(tally) ? "mock.some" : undefined;
 }
 
 /** "Judged by", from the tally alone. */
