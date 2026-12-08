@@ -615,7 +615,7 @@ none; `./eu-week/run.json` counts them under `adjudication_rows`
 
 Every term a page prints (pack, version, criteria and their wording) is read
 from the sealed claims and reports; what they do not state, the page says is
-not stated (for example "action time not stated" on each record in the
+not stated (for example "not stated" as the action time of each record in the
 proofs). The pack's
 `presentation.json` block (wording of the questions and criteria) is the
 producer's text, carried outside the signed records; the sealed Result pins
