@@ -299,6 +299,8 @@ go to Sherlock2 for copy review.
   pack words the whole title, so a pack that sets `lines.title` also sets
   `lines.title.month`. A section 3 `report.title` override is drawn
   as given, with no month.
+  An Outcomes case-set page whose presentation header has a title draws
+  neither: the header title is its heading (#868).
 - Goldens for both pages change.
 - In the shell, not the module: the core's verification section opens at
   depth L2, as [pc] §9.1 requires.
