@@ -6446,16 +6446,17 @@ export function buildHistoryView(
     el(
       "p",
       { "data-reported": id, "data-reported-status": status },
-      say(
-        `technical.reported.${id === "deal_report" ? "deal_report." : ""}${status}`,
-        {
-          ...(id === "deal_report" ? {} : { name: say(`check.${id}`) }),
-          by:
-            by === undefined
-              ? inputText("/checked/by", checkedBy)
-              : inputText(`/checks/${at}/by`, by),
-        },
-      ),
+      say(`technical.reported.${status}`, {
+        name: say(
+          id === "deal_report"
+            ? "technical.reported.deal_report"
+            : `check.${id}`,
+        ),
+        by:
+          by === undefined
+            ? inputText("/checked/by", checkedBy)
+            : inputText(`/checks/${at}/by`, by),
+      }),
     );
   // Who ran the check and when, from the input's own `by`/`at` (#692): the words name that program, never a fixed one.
   const ranWords = (
