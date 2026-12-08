@@ -640,10 +640,12 @@ def test_every_step_with_no_sellers_says_so_and_what_to_ask(s, monkeypatch, sear
         s.entries, s.ask, s.picked, s.assessed, s.evidence = [], "", {}, {}, {}
     monkeypatch.setattr(ds, "ROLE", "maya")
     for out in (ds.ard_show_history(), ds.ard_assess(), ds.ard_pick("kestrel"), ds.ard_open_card_page("kestrel")):
-        assert screens.REOPENED in out and "opened again" not in out, out
+        assert ("I have no sellers to work from. Ask me to find the sellers again; after that I can show their History cards "
+                "and assess them, and then you can pick.") in out, out
 
 
 def test_an_assessment_before_the_cards_asks_for_the_cards_not_another_search(s):
     ds.ard_find_sellers("200 flyers")
     out = ds.ard_assess()
-    assert screens.NO_CARDS in out and screens.REOPENED not in out and s.assessed == {}, out
+    assert "I haven't looked at the sellers' History cards yet. Ask me to show them, then I can assess the sellers." in out, out
+    assert s.assessed == {}
