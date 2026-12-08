@@ -55,9 +55,16 @@ function suffix(root: Element): void {
 export function addRecordScope(root: Render): void {
   if (root.querySelector(ANCHORS) === null) return;
   const doc = root.ownerDocument;
+  // Another render's: any outside this one, and any of a render inside it that
+  // finished first.
+  const another = (anchor: Element): boolean => {
+    const scope = scopeOf(anchor);
+    if (scope === null || scope === root) return false;
+    return !root.contains(anchor) || root.contains(scope);
+  };
   const used = new Set(
     [...doc.querySelectorAll(ANCHORS)]
-      .filter((a) => !root.contains(a) && scopeOf(a) !== null)
+      .filter(another)
       .map((a) => a.id.slice(addressOf(a).length)),
   );
   let end = root[SUFFIX];
