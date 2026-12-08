@@ -876,7 +876,7 @@ describe("an Outcomes rule whose claims read different tiers", () => {
   const contract = fixtureContract("example-support-outcomes.json");
   const RULE = "resolution.right_change";
   const MIXED_NOTE =
-    "These rules have no single stated tier: the contract given for this page states none for them, or their claims read different tiers. Claims that contract marks informational do not affect the answer.";
+    "For each rule here, the contract given for this page states a tier for only some of its claims, or for none of them. Claims that contract marks informational do not affect the answer.";
   type Claim = Record<string, string>;
   type Source = {
     root: string;
@@ -902,18 +902,18 @@ describe("an Outcomes rule whose claims read different tiers", () => {
     change((n) => claims.find((c) => c.id === claimId(n))!, source);
     return (await sealEvidenceBundle(source)).bundle;
   };
-  /** Cases 3 and 4 both miss the rule; `other` cites another contract. */
-  const split = (other: 3 | 4) =>
+  /** Cases 1 (the rule's first claim) and 3 both miss it; `other` cites another contract. */
+  const split = (other: 1 | 3) =>
     sealed((claim, source) => {
-      claim(4).verdict = "not_met";
+      claim(1).verdict = "not_met";
       claim(other).contract_ref = "example-other/v1@1";
       const { buckets } =
         source.disclosures[source.root]!.agent_input.aggregate;
-      buckets.met = buckets.met!.filter((id) => id !== claimId(4));
-      buckets.not_met!.push(claimId(4));
+      buckets.met = buckets.met!.filter((id) => id !== claimId(1));
+      buckets.not_met!.push(claimId(1));
     });
 
-  for (const other of [3, 4] as const)
+  for (const other of [1, 3] as const)
     it(`reads not stated when case ${other}'s claim cites the other contract`, async () => {
       const root = await render(await split(other), contract);
       const row = root.querySelector<HTMLElement>(
@@ -933,7 +933,7 @@ describe("an Outcomes rule whose claims read different tiers", () => {
       expect(link!.textContent).not.toContain("Informational");
       // Per claim: only the other contract's miss moves its conversation.
       const status = statuses(root);
-      const kept = other === 3 ? 4 : 3;
+      const kept = other === 1 ? 3 : 1;
       expect(status[`example:support:case-${other}:trial-0`]).toBe("missed");
       expect(status[`example:support:case-${kept}:trial-0`]).toBe("resolved");
     });
