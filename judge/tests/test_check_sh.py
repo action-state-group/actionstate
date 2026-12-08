@@ -472,7 +472,7 @@ class Light(Stubbed):
 
     FILES = ["scripts/rollup.py", "tests/test_rollup.py", "tests/test_check_sh.py", "demo/ard/pages.py",
              "demo/ard/goose/open-windows.py", "demo/ard/tests/test_testbed.py", "demo/ard/tests/test_e2e.py",
-             "demo/tau2-live/run.py", "demo/ard/hosted/server.py", "tests/tau2_book.sh", "requirements.txt",
+             "demo/tau2-live/run.py", "demo/ard/hosted/server.py", "demo/backfill/strip_labels.py", "tests/tau2_book.sh", "requirements.txt",
              "README.md", "demo/ard/RUNBOOK.md", "demo/ard/tests/test_runbook.py", "docs/ROLLUP.md"]
 
     def setUp(self):
@@ -537,6 +537,12 @@ class Light(Stubbed):
     def test_the_small_demo_suites_run_whole(self):
         self.assertEqual(self.runs("demo/tau2-live/run.py", "demo/ard/hosted/server.py"),
                          self.ALWAYS + ["hosted-unit: runs", "tau2-live-unit: runs"])
+
+    def test_a_backfill_change_takes_only_its_own_tests(self):
+        # Not unit-touched with no module named, which would be the whole of tests/.
+        self.assertEqual(self.runs("demo/backfill/strip_labels.py"), self.ALWAYS + ["backfill-unit: runs"])
+        self.assertEqual(self.runs("demo/backfill/strip_labels.py", "scripts/rollup.py"),
+                         self.ALWAYS + ["unit-touched: runs (test_rollup)", "backfill-unit: runs"])
 
     def test_shared_inputs_take_the_jobs_that_read_them(self):
         self.assertEqual(self.runs("tests/tau2_book.sh"),
