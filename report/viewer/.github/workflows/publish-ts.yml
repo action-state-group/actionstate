@@ -99,6 +99,13 @@ jobs:
           fi
           grep -q E404 "$RUNNER_TEMP/view-error.txt" || { cat "$RUNNER_TEMP/view-error.txt" >&2; exit 1; }
       - run: npm ci
+      # The tag's committed go/pageruntime runtime lags ts/ until its refresh
+      # merges (#623), so the tests that read it get one built from this
+      # checkout, as in ci.yml (#1263). It writes only under go/, which npm
+      # does not pack.
+      - run: ../scripts/pageruntime.sh --stage
+      # The browser tests skip without a Chrome; its absence is a failure here.
+      - run: test -x /usr/bin/google-chrome
       - run: npm run check
       - name: Choose the dist-tag
         # npm refuses a prerelease without an explicit dist-tag, and `latest`
