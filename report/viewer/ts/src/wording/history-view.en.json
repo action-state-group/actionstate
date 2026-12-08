@@ -27,7 +27,6 @@
     "technical.reported.not_run": "{name}: not checked, as reported by {by}.",
     "technical.reported.copy": "this copy",
     "technical.reported.witness": "Witness time stamp",
-    "technical.reported.countersignature": "Countersignature",
     "technical.reported.capsulectl": "capsulectl",
     "technical.record.checkpoint": "checkpoint NOT_CHECKED",
     "technical.inclusion": "each record's place in the log",

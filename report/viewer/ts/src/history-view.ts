@@ -3994,7 +3994,7 @@ function drawCardParts(f: CardFrame): CardParts {
         : badgeChecks.countersigned === "fail"
           ? "fail"
           : undefined,
-      say("technical.reported.countersignature"),
+      say("check.second_signature"),
       say("technical.reported.copy"),
     );
     const sealed = obj.sealed ?? [];
