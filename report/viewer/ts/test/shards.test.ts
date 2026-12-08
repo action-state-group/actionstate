@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { TestSpecification, Vitest } from "vitest/node";
 import { pack } from "../scripts/refresh-shards.mjs";
+import config from "../vitest.config.js";
 import ShardSequencer from "./setup/shard-sequencer.js";
 import lists from "./shards.json" with { type: "json" };
 
@@ -23,7 +24,9 @@ describe("CI shards (test/shards.json)", () => {
   it("puts every test file, listed or not, in exactly one shard", async () => {
     const listed = Object.values(lists).flat();
     expect(new Set(listed).size).toBe(listed.length);
-    const files = globSync("test/**/*.test.ts", { cwd: root });
+    // What a run is configured to discover and to shard with.
+    expect(config.test!.sequence!.sequencer).toBe(ShardSequencer);
+    const files = globSync(config.test!.include!, { cwd: root });
     const specs = [...files, "test/not-listed-yet.test.ts"].map((file) => ({
       moduleId: join(root, file),
     })) as TestSpecification[];
