@@ -43,8 +43,12 @@ describe("rung wording", () => {
   for (const pack of [GENERIC, OUTCOMES, EU]) {
     const entries: Record<string, string> = pack.entries;
     it(`${pack.id}: no issue numbers, and rung 9 asks`, () => {
-      expect(entries["record.rung.6.check"]).toBe("not yet available");
-      expect(entries["record.rung.8.check"]).toBe("not yet available");
+      expect(entries["record.rung.6.check"]).toBe(
+        "Not available in the tools yet.",
+      );
+      expect(entries["record.rung.8.check"]).toBe(
+        "Not available in the tools yet.",
+      );
       expect(entries["record.rung.9.check"]).toBe(
         "Ask for the cited record and its proof material.",
       );
