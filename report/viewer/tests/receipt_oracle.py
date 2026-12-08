@@ -360,10 +360,17 @@ def _strip_producers(node: object) -> None:
             _strip_producers(value)
 
 
+# Fixtures for lines the frozen twin never reads: a carried seller copy's settled leg (capsule-viewer#1180,
+# js-tests/receipt_settlement.test.js, ts/test/receipt-bilateral-settled.test.ts).
+VIEWER_ONLY = ("bilateral-settled-keep",)
+
+
 def main() -> int:
     cases = []
     for path in sorted(RECEIPTS.glob("*.bundle.json")):
         name = path.name.removesuffix(".bundle.json")
+        if name in VIEWER_ONLY:
+            continue
         bundle, output = load(name)
         for audience in AUDIENCES:
             cases.append(case(name, bundle, output, audience))
