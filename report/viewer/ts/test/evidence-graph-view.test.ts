@@ -279,7 +279,7 @@ it("accepts a withheld disclosure as verified", async () => {
 });
 
 const CHECK_WITHOUT_PAGE =
-  "To check this file without this page, open the checks above: where a tool can run one, it gives the command.";
+  "To check this file without this page, open the checks above. A check that shows a command can be run with it; one that shows none has no command here yet.";
 
 it("renders the verification page as the last page with the page ladder and a command to check it", async () => {
   const bundle = await fixture("week-bundle.json");

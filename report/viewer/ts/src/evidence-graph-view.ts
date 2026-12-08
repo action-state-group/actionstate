@@ -1588,7 +1588,7 @@ function pageTailExtras(
 }
 
 const CHECK_WITHOUT_PAGE_LINE =
-  "To check this file without this page, open the checks above: where a tool can run one, it gives the command.";
+  "To check this file without this page, open the checks above. A check that shows a command can be run with it; one that shows none has no command here yet.";
 
 function ledeLine(text: string): HTMLElement {
   const line = element("p", text);
