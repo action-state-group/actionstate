@@ -83,6 +83,11 @@ const RAN_AT = /The checks ran on \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\./gu;
 export const unclocked = (text: string): string =>
   text.replace(RAN_AT, "The checks ran on <time>.");
 
+// A record fold group is numbered per draw on its document (#1187), so two
+// renders of one bundle differ in the number alone.
+const unnumbered = (html: string): string =>
+  html.replace(/-records-\d+"/gu, '-records"');
+
 /**
  * The page with its view switcher (capsule-viewer#801) in one form: a page
  * that runs script draws each choice as a radio group whose other panes are
@@ -118,7 +123,7 @@ export function snapshot(page: Element): Snapshot {
       ...new Set(root.innerHTML.match(/[0-9a-f]{64}/gu) ?? []),
     ].sort(),
     text: unclocked((root.textContent ?? "").replace(/\s+/gu, " ").trim()),
-    html: unclocked(parsed(root.innerHTML)),
+    html: unnumbered(unclocked(parsed(root.innerHTML))),
   };
 }
 
