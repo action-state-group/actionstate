@@ -395,6 +395,13 @@ export interface CaseSetDays {
    * sealed" of a week that may hold one, so it is not drawn.
    */
   readonly raters?: ReadonlyMap<string, readonly string[]>;
+  /**
+   * The Result states re-grades that no summary carries yet (its
+   * `x-human-regrades` state `rated_awaiting_summary`): a week with no rater
+   * may hold one of them, so its Week cell is left empty, and a calendar
+   * with no rater in any drawn week has no Week column.
+   */
+  readonly awaiting?: boolean;
 }
 
 /**
@@ -415,15 +422,11 @@ export interface CaseSetDays {
  * bundle does not carry or withholds), a calibration claim gave no reading
  * at all (the reader skips a claim whose summary is not disclosed), a
  * summary's `computed_at` is not an RFC 3339 time with an offset on a real
- * calendar date (`utcDateOf`), or `awaiting`:
- * the Result states re-grades that no summary carries yet (its
- * `x-human-regrades` state `rated_awaiting_summary`).
+ * calendar date (`utcDateOf`).
  */
 export function blindChecksOf(
   result: ResultRoot,
-  awaiting = false,
 ): ReadonlyMap<string, readonly string[]> | undefined {
-  if (awaiting) return undefined;
   const claims = result.claims.filter((c) => c.type === "calibration").length;
   return blindChecksFrom(calibrationOf(result), claims);
 }
@@ -463,25 +466,36 @@ export function blindChecksFrom(
  * row's week, or "none sealed", drawn plainly (Sherlock2: a week with none
  * is not a failure, and the rater is whoever the user chose, never "a
  * person"). The whole week counts, so a window that covers only part of it
- * still shows the check stamped on its Sunday.
+ * still shows the check stamped on its Sunday. While re-grades await their
+ * summary, a week with no rater says nothing (`CaseSetDays.awaiting`).
  */
 function weekCell(
   days: readonly string[],
   raters: ReadonlyMap<string, readonly string[]>,
+  awaiting: boolean,
   w: Words,
 ): HTMLElement {
   const cell = el("td", "cv-wk");
-  const names = [
-    ...new Set(
-      [...new Set(days.map(mondayOf))].flatMap((m) => raters.get(m) ?? []),
-    ),
-  ];
+  const names = ratersOf(days, raters);
+  if (names.length === 0 && awaiting) return cell;
   cell.dataset.blindChecks = String(names.length);
   cell.append(el("div", "cv-wk-k", w.t("calendar.blind")));
   if (names.length === 0)
     cell.append(el("div", "cv-wk-none", w.t("calendar.blind.none")));
   else for (const name of names) cell.append(el("div", "cv-wk-r", name));
   return cell;
+}
+
+/** Each sealed `rater_ref` of the weeks that hold the days, once. */
+function ratersOf(
+  days: readonly string[],
+  raters: ReadonlyMap<string, readonly string[]>,
+): string[] {
+  return [
+    ...new Set(
+      [...new Set(days.map(mondayOf))].flatMap((m) => raters.get(m) ?? []),
+    ),
+  ];
 }
 
 /** Every row a view counts or reads as a run, each with the field it is dated by. */
@@ -748,6 +762,11 @@ export function renderCalendar(
     const month = isoOf(ms).slice(0, 7);
     if (months[months.length - 1] !== month) months.push(month);
   }
+  const awaiting = cases?.awaiting === true;
+  const raters =
+    awaiting && ratersOf([...inWindow], cases.raters ?? new Map()).length === 0
+      ? undefined
+      : cases?.raters;
   const scroll = el("div", "cv-view-table");
   for (const month of months) {
     const table = el("table", "cv-cal");
@@ -759,7 +778,6 @@ export function renderCalendar(
       th.setAttribute("scope", "col");
       head.append(th);
     }
-    const raters = cases?.raters;
     if (raters !== undefined) {
       // The long word, and the short one a phone shows (the stylesheet picks).
       const th = el("th", "cv-wk");
@@ -816,7 +834,7 @@ export function renderCalendar(
             const days = [...row.querySelectorAll<HTMLElement>("td[data-day]")]
               .map((c) => c.dataset.day!)
               .filter((d) => inWindow.has(d));
-            row.append(weekCell(days, raters, w));
+            row.append(weekCell(days, raters, awaiting, w));
           }
           tbody.append(row);
         }
