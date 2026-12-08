@@ -381,13 +381,19 @@ def hosted_demo_note(seller: str) -> str:
             f"{HOSTED_GUEST_DEAL_LIMIT} guest deals it is replaced by a new demo seller with fresh records, so a deal made here may no longer be on its card.")
 
 
+#: What a guest can do when it is the hosted sellers that are behind (evidencebook-skills#1037). It promises no update and gives no
+#: time: the redeploy is manual (hosted/DEPLOY.md section 6).
+HOSTED_SELLER_BEHIND = ("Only Action State Group can update them, and there is no set time. Report it at "
+                        "https://github.com/action-state-group/evidencebook-skills/issues/new and try again once you are told it is done.")
+
+
 def hosted_build_mismatch(mine: str, theirs: str) -> str:
     """Before anything starts on the hosted path: this computer's deal software is another build than the hosted sellers' (a set-up
     with --main, or a release the sellers are not on yet), so they would refuse its payment (evidencebook-skills#566)."""
     return (f"The hosted demo sellers run the deal software built from evidencebook {theirs[:7]}, and this computer's is built from "
             f"{mine[:7]}, so they would refuse your payment. Nothing was started. The hosted path needs the release set-up: run the "
-            "set-up without --main, then this command again. If you already have the latest release, the demo sellers are on "
-            "another build: try again later.")
+            "set-up without --main, then this command again. If you already have the latest release, it is the demo sellers "
+            f"that need updating, and nothing you do here changes that. {HOSTED_SELLER_BEHIND}")
 
 
 #: After a guest's deal with a hosted seller: where it stands, and what this demo cannot show (:mod:`wording`).

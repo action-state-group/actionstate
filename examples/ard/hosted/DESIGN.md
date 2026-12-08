@@ -172,7 +172,7 @@ release ships; main is for internal runs (#525). No compatibility statement is m
 published capsulectl release (capsule-cli and evidencebook, the version `setup.sh` installs for a guest) and this repository at
 its newest release tag. This repository has no release today (`gh release list` is empty), so until one exists the image pins one
 full commit SHA, which the guest README names as the checkout to use; the coordinator cuts a release when the whole flow passes
-(standing rule 3). A nightly `hosted/check_skew.py` (read-only, no secrets) compares the latest published release with the
+(standing rule 3). A scheduled `hosted/check_skew.py` (`.github/workflows/hosted-skew.yml`, read-only, no secrets) compares the latest published release with the
 image's recorded versions (`/etc/ard-hosted-build`, `/build.json`); a difference is a `ci-red` issue, so an image never stays
 behind a release a guest installs.
 

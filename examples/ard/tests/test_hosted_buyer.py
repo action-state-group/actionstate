@@ -449,7 +449,9 @@ def test_a_buyer_on_another_capsulectl_than_the_hosted_seller_is_told_before_any
     text = buyer.hosted_problem(tmp_path, maya, "kestrel")
     assert "not the same build" in text and "Nothing was sent and nothing was paid" in text and "Either side may need updating" in text and "install the release" in text
     # #701 review (u276): the line promises no update nothing checks
-    assert "the demo seller needs updating, and nothing you do here changes that." in text and "try again later" not in text
+    assert "the demo sellers need updating, and nothing you do here changes that." in text and "try again later" not in text
+    # #1037: how long it lasts and whom to tell
+    assert "there is no set time" in text and "https://github.com/action-state-group/evidencebook-skills/issues/new" in text
     assert "capsulectl" not in text and "af2a845" not in text and "af2a845" in logged[0] and "3d22026" in logged[0]  # no tool name or ids in a person's line
     monkeypatch.setattr(buyer, "seller_build_commit", lambda origin: mine)  # the same build: no problem
     assert buyer.hosted_problem(tmp_path, maya, "kestrel") is None
@@ -736,3 +738,11 @@ def test_runbook_dns_guides_the_guest_by_what_run_4_says():
     assert (f'Run 5. If Kestrel reads GO, do Run 5 as written. If Kestrel does not read GO and Alder does, type "Pick {alder["label"]}" '
             f'instead. **Expect:** "Going with {alder["label"]} at {screens.msat(alder["price_msat"])}. The payment question comes next." '
             "If neither reads GO, nothing can be bought: stop here") in text
+
+
+def test_the_refusal_before_anything_starts_says_whom_to_tell_and_that_there_is_no_set_time():
+    import screens
+    text = screens.hosted_build_mismatch("a" * 40, "b" * 40)
+    assert "set-up without --main" in text and "nothing you do here changes that" in text  # their own step stays first
+    assert text.endswith(screens.HOSTED_SELLER_BEHIND) and "try again later" not in text
+    assert "there is no set time" in text and "https://github.com/action-state-group/evidencebook-skills/issues/new" in text
