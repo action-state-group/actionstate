@@ -304,6 +304,7 @@ def test_no_tool_of_the_agent_answers_a_dialog(role):
 
 import json as _json
 import threading
+import time
 import sqlite3 as _sqlite3
 
 
@@ -507,6 +508,74 @@ def test_a_payment_by_typed_reply_is_one_question_asked_by_the_step_and_a_no_is_
     assert "confirm with her first" not in done and "Want me to order again" not in done
     again = call_typed_tool(monkeypatch, lambda: ds.ard_pay("alder"))  # no refusal first: the dialog is asked again
     assert f"type exactly: {yes}" in again and "opens no dialog" not in again, again
+
+
+def _held_pay_that_times_out(monkeypatch):
+    """ard_pay through the real open_and_pay, held by the rules and asked by typed reply, with a time that has already
+    run out; returns what was sent, paid or approved."""
+    import buyer
+    import limits
+    import screens
+    real = buyer.open_and_pay
+    _typed_pay_setup(monkeypatch, True)
+    monkeypatch.setattr(buyer, "open_and_pay", real)
+    done = []
+    s = ds.session()
+    s.maya = types.SimpleNamespace(name="maya", approve=lambda *a: done.append("approve"),
+                                   sending=lambda *a: done.append("sending"))
+    s.rail = types.SimpleNamespace(SEALED="simulated", pay_invoice=lambda inv: done.append("pay"),
+                                   checked_invoice=lambda msat: types.SimpleNamespace(payment_hash="h"))
+    held = limits.Held(reasons=["the payment is not refundable"], limits={})
+    monkeypatch.setattr(buyer, "hosted_problem", lambda *a: None)
+    monkeypatch.setattr(limits, "sealed", lambda maya: limits.Limits())
+    monkeypatch.setattr(limits, "unpin", lambda maya: None)
+    monkeypatch.setattr(limits, "read", lambda check, limit: held)
+    monkeypatch.setattr(buyer, "draft_deal", lambda *a, **k: types.SimpleNamespace(deal_id="d"))
+    monkeypatch.setattr(buyer.feeds, "payment", lambda *a: None)
+    monkeypatch.setattr(buyer, "check_payment", lambda *a: {"proceed": False, "check_id": "c"})
+    monkeypatch.setattr(buyer, "question", lambda *a: buyer.Question(screens.HELD_TITLE, "Held.", "Buy anyway",
+                                                                     "Don't buy", held))
+    monkeypatch.setattr(buyer, "cancel_draft", lambda *a: None)
+    monkeypatch.setattr(buyer, "send_deal", lambda *a: done.append("send"))
+    monkeypatch.setattr(ds, "DIALOG_GIVE_UP_S", 0.2)
+    no_form(monkeypatch)
+    assert "type exactly: Buy anyway" in call_typed_tool(monkeypatch, lambda: ds.ard_pay("alder"))
+    assert ds._waiting[0].done.wait(5)
+    return done
+
+
+@pytest.mark.parametrize("replies,late", [
+    ([], False),
+    ([("Buy anyway", 60)], True),
+    ([("Don't buy", 60)], True),
+    ([("hello?", 60), ("buy anyway.", 61)], True),
+    ([("yes please", 60)], False),
+    ([("Buy anyway", -60)], False),  # recorded within the time, never read before it ran out
+])
+def test_a_held_order_answered_after_its_time_says_so_and_nothing_is_paid(monkeypatch, record, replies, late):
+    done = _held_pay_that_times_out(monkeypatch)
+    for text, offset in replies:
+        record.typed("chat-1", text, at=time.time() + offset)
+    out = ds.ard_confirm()
+    assert (ds.HELD_LATE in out) == late, out
+    assert ("You didn't answer in time" in out) == (not late), out
+    assert "The payment is not refundable" in out and "Say if you want to order from Alder Print Co. again" in out
+    assert done == []
+    assert "no step is waiting" in ds.ard_confirm()  # told once
+
+
+@pytest.mark.parametrize("newer", ["question", "chat"])
+def test_a_reply_for_a_newer_question_or_in_another_chat_is_not_late(monkeypatch, record, newer):
+    done = _held_pay_that_times_out(monkeypatch)
+    if newer == "question":
+        monkeypatch.setattr(ds, "_typed_asked", ds._typed_asked + 1)
+    record.typed("chat-1" if newer == "question" else "chat-2", "Buy anyway", at=time.time() + 60)
+    out = ds.ard_confirm()
+    assert "You didn't answer in time" in out and ds.HELD_LATE not in out and done == [], out
+
+
+def test_the_late_answer_words_are_the_ruled_ones():
+    assert ds.HELD_LATE == "Your answer came after the 10 minutes, so it was not used. Nothing was paid."
 
 
 @pytest.mark.parametrize("reply,expected", [

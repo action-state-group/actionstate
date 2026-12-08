@@ -377,6 +377,8 @@ def reply_matches(reply: str, yes: str) -> bool:
 _typed_one = threading.Lock()
 #: Set to end every wait for a typed reply at once (tests; a window closing).
 _shutdown = threading.Event()
+#: How many typed questions this window has asked: a reply after a newer one is never read as late for an older one.
+_typed_asked = 0
 
 
 def _typed_answer(title: str, text: str, yes: str, no: str) -> str:
@@ -391,11 +393,13 @@ def _typed_answer(title: str, text: str, yes: str, no: str) -> str:
     if not _typed_one.acquire(blocking=False):
         _log(f"dialog {title!r}: another question already waits for a typed reply")
         return NOT_SHOWN
+    global _typed_asked
     try:
+        _typed_asked += 1  # under _typed_one
         after = last_record_id()  # before the question goes out: an earlier message never answers it
         job.pause(title, text, yes, no)
         chat = None  # Goose records the call's own request only once the call has returned the question
-        end = time.monotonic() + DIALOG_GIVE_UP_S
+        end, until = time.monotonic() + DIALOG_GIVE_UP_S, time.time() + DIALOG_GIVE_UP_S  # until: the record's clock
         while time.monotonic() < end and not _shutdown.is_set():
             chat = chat or chat_of(meta)
             got = typed_reply(chat, after) if chat else None
@@ -409,15 +413,33 @@ def _typed_answer(title: str, text: str, yes: str, no: str) -> str:
                 # read instead of guessing at it.
                 _log(f"dialog {title!r}: a typed reply that was not the exact answer: {reply!r}")
                 job.pause(title, text, yes, no, read=reply)  # ard_confirm collects it
+                until = time.time() + DIALOG_GIVE_UP_S
                 end = time.monotonic() + DIALOG_GIVE_UP_S  # the question says ten minutes from now, so it gets them
                 continue
             _shutdown.wait(REPLY_POLL_S)
         if chat is None:
             _log(f"dialog {title!r}: its chat was not found in Goose's record ({goose_db()})")
+        else:
+            job.unanswered = (chat, after, yes, no, until, _typed_asked)
         return NO_ANSWER
     finally:
         _typed_one.release()
         job.dialog_ended()
+
+
+def answered_late(unanswered: tuple) -> bool:
+    """Whether the person typed one of the two answers after that question's time ran out (``_Job.unanswered``), and no
+    newer question was asked since. A reply recorded within the time but not read before it ran out is not called late."""
+    chat, after, yes, no, until, asked = unanswered
+    if asked != _typed_asked:
+        return False
+    while (got := typed_reply(chat, after)) is not None:
+        after, reply = got
+        if reply_matches(reply, yes) or reply_matches(reply, no):
+            at = _read_db("SELECT created_timestamp FROM messages WHERE id = ?", (after,))
+            if at and at[0][0] > until:
+                return True
+    return False
 
 
 def not_yes(how: str, table: dict) -> str:
@@ -627,6 +649,8 @@ class _Job:
         self.form: tuple[str, dict] | None = None
         self.replied = threading.Event()
         self.reply = None  # the form round's answer, from the client's retry of the call
+        self.unanswered: tuple | None = None  # a typed question whose time ran out (answered_late)
+        self.late: tuple[str, str] | None = None  # the output before the outcome, and the outcome if answered late
 
     def _published(self) -> None:  # the caller holds the lock
         self.pub += 1
@@ -1148,6 +1172,9 @@ def ard_pick(seller: str, said: str = "") -> None:
 #: How a held order's question ended other than Buy anyway, in Maya's terms (evidencebook-skills#412).
 HELD_NOT_YES = {NO: "You chose Don't buy", NO_ANSWER: "You didn't answer in time",
                 NOT_SHOWN: "The question could not be shown"}
+#: What a held order's outcome says instead when an answer was typed, but after the question's time (Sherlock2 on
+#: evidencebook-skills#1058).
+HELD_LATE = f"Your answer came after the {DIALOG_GIVE_UP_S // 60} minutes, so it was not used. Nothing was paid."
 
 
 def usable_other(s, key: str) -> bool:
@@ -1193,8 +1220,9 @@ _PAY = ("Step 6: pay the picked seller on the {rail}. A dialog appears in this w
         "the other seller.\" instead (a seller that was not GO cannot be picked), no question; if she asks for the same "
         "seller again, call ard_pay again: its dialog asks her; if she chooses the other seller, call ard_pick for it first. "
         "If it ends instead with the held order's answer (the hold's sentence, then that she chose Don't buy or did not answer in "
-        "time) or in an error saying the order was not placed or was held, nothing was paid: do not retry on your "
-        "own. Tell Maya, with no question, first every reason it lists, each on its own line, then its closing "
+        "time) or that her answer came after the 10 minutes, or in an error saying the order was not placed or was held, "
+        "nothing was paid: do not retry on your "
+        "own. When it says her answer came too late, say that sentence to her word for word first. Tell Maya, with no question, first every reason it lists, each on its own line, then its closing "
         "sentence or statement word for word; if she asks for the same seller again, call ard_pay again: its dialog asks "
         "her; if she chooses the other seller, call ard_pick for it first. Never "
         "offer to change her spending limit: change it only when she asks for that in her own words. When the error says "
@@ -1240,6 +1268,9 @@ def ard_pay(seller: str) -> None:
             how = answer.get("how", NOT_SHOWN)
             if held is not None:  # the hold's own sentence first for Maya to read (#412); the reasons follow once, in declined_next (#1081)
                 cls = Declined if how in (NO, NO_ANSWER) else Said  # her answer, or none: no status word; not shown: a failure
+                job = getattr(_call, "job", None)
+                if how == NO_ANSWER and job is not None and job.unanswered:  # ard_confirm says this if she answered late
+                    job.late = (job.buf.getvalue(), f"{HELD_LATE} {declined_next(name, held.reasons, usable_other(s, key))}")
                 raise cls(screens.HELD_NOT_APPROVED + f" {not_yes(how, HELD_NOT_YES)}, so nothing was sent to {screens.stop(name)} "
                            + declined_next(name, held.reasons, usable_other(s, key)))
             raise Said(f"{not_yes(how, NOT_YES)}, so the order was not placed: nothing was sent to the seller and nothing "
@@ -1395,11 +1426,16 @@ def ard_confirm() -> None:
         if not _waiting:
             raise RuntimeError("no step is waiting for a typed reply")
         job = _waiting[0]
+        shown = job.shown
         if not job.wait_event(CONFIRM_WAIT_S):
             print("No reply from the person yet. Show them the question exactly as the step gave it, then end your "
                   "turn.")
             return
-        print(_until_paused_or_done(job))
+        out = _until_paused_or_done(job)
+        if job.done.is_set() and job.late and answered_late(job.unanswered):
+            before, outcome = job.late
+            out = f"{before[shown:]}\n{outcome}".strip()
+        print(out)
     finally:
         _collect.release()
 
