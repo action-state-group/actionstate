@@ -2,7 +2,8 @@
 page capsule-viewer draws from it, and `terms verify` on that page (the snapshot only).
 
 The input tests need no viewer. The page tests need a capsule-viewer build with the Studio page
-(capsule-viewer PR 304, `npm run build` in ts/) named by $CAPSULE_VIEWER, and skip without one.
+(capsule-viewer PR 304, `npm run build` in ts/) named by $CAPSULE_VIEWER, and skip without one; CI
+(.github/workflows/fast.yml terms-studio-v1) and scripts/check.sh build capsule-viewer's main and fail on a skip.
 
     CAPSULE_VIEWER=~/Github/capsule-viewer/ts python3 -m unittest tests.test_terms_studio_page
 """

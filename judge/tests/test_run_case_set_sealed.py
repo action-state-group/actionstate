@@ -402,24 +402,57 @@ class InformationalPackSealed(_InformationalPack):
         self.assertNotIn("Courteous tone", texts["0.2.0"])
 
 
-# Step B (capsule-viewer#1044, the viewer's build step) changes how the page reads case C, a conversation where
-# only an informational rule applied, and adds the calendar legend's sentence. These assertions hold only once
-# step B's page runtime reaches capsulectl; the step B lane sets INFORMATIONAL_PAGE_STEP_B=1, scopes the
-# informational-only wording to case C's own row once its page draws one (as cited_by scopes case A above), checks
-# them, and adds this class to the run_no_skip lists in .github/workflows/fast.yml and scripts/check.sh.
-@unittest.skipUnless(_book_capsulectl() and _has_jevals() and os.environ.get("INFORMATIONAL_PAGE_STEP_B") == "1",
-                     "step B of capsule-viewer#1044: set INFORMATIONAL_PAGE_STEP_B=1 with a capsulectl whose page "
-                     "runtime has it, besides CAPSULECTL and CAPSULECTL_PLUGIN_ROOTS")
+def _text(html):
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
+
+
+# Step B (capsule-viewer#1044, the viewer's build step, capsule-viewer#1058): how the page reads case C, a conversation
+# where only an informational rule applied. The words are capsule-viewer's `*.none-counted` and
+# `calendar.legend.informational` (ts/src/wording/contract-report-outcomes.en.json), drawn by the page runtime in the
+# capsulectl this runs with (evidencebook-skills#957).
+@unittest.skipUnless(_book_capsulectl() and _has_jevals(),
+                     "set CAPSULECTL and CAPSULECTL_PLUGIN_ROOTS (a capsulectl-book plugin), with jevals installed")
 class InformationalPageStepB(_InformationalPack):
+    def case_card(self, dom, case):
+        """`case`'s own conversation card, with the folds nested in it."""
+        start = re.search(rf'<details[^>]*\sdata-case-card=""[^>]*\sdata-conversation="{re.escape(case)}"[^>]*>', dom)
+        self.assertIsNotNone(start, f"no conversation card for {case}")
+        depth = 0
+        for tag in re.compile(r"<(/?)details\b[^>]*>").finditer(dom, start.start()):
+            depth += -1 if tag.group(1) else 1
+            if not depth:
+                return dom[start.start():tag.end()]
+        self.fail(f"the card of {case} never closes")
+
+    def line(self, card, mark):
+        """The words of the card's own element carrying `mark`."""
+        found = re.search(rf'<(span|p)[^>]*\s{mark}[^>]*>(.*?)</\1>', card, re.S)
+        self.assertIsNotNone(found, f"no {mark} in the card")
+        return _text(found.group(2)).strip()
+
     def test_a_case_with_only_informational_results_reads_as_such(self):
-        texts = {}
+        doms = {}
         for version in ("0.1.0", "0.2.0"):
             _, _, page = self.report(version)
-            texts[version] = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", self.page_text(page)))
-        self.assertIn("Only informational rules applied", texts["0.1.0"])
-        self.assertIn("Not evaluable also covers cases where only informational rules applied.", texts["0.1.0"])
-        self.assertIn("1 Nothing applied", texts["0.2.0"])
-        self.assertNotIn("Nothing applied", texts["0.1.0"])
+            doms[version] = self.page_text(f"{page}#case-{CASE_C}")  # the address that opens case C, so its body is drawn
+        card, text = self.case_card(doms["0.1.0"], CASE_C), _text(doms["0.1.0"])
+        self.assertIn('data-status="none-counted"', card)
+        self.assertEqual(self.line(card, 'data-pill="none-counted"'), "only informational rules applied")
+        self.assertEqual(self.line(card, 'class="cwhy"'), "only informational rules applied; they never decide the result")
+        self.assertEqual(self.line(card, 'data-why="none-counted"'),
+                         "Only informational rules applied to this conversation, so it counts as neither resolved nor missed.")
+        for words in ("1 Informational only · of 3 conversations", "1 had only informational rules that applied.",
+                      "A case where only informational rules applied is drawn as could not decide."):
+            self.assertIn(words, text)
+        self.assertNotIn("Nothing applied", text)
+        card, text = self.case_card(doms["0.2.0"], CASE_C), _text(doms["0.2.0"])
+        self.assertIn('data-status="nothing-applied"', card)
+        self.assertEqual(self.line(card, 'data-pill="nothing-applied"'), "no rule applied")
+        self.assertEqual(self.line(card, 'data-why="nothing-applied"'),
+                         "No rule applied to this conversation, so nothing was checked. It is neither resolved nor missed.")
+        self.assertIn("1 Nothing applied · of 3 conversations", text)
+        self.assertNotIn("nly informational rules", text)
+        self.assertNotIn("Informational only", text)
 
 
 if __name__ == "__main__":
