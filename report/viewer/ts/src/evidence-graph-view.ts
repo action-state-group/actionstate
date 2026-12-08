@@ -803,10 +803,7 @@ function rungCounts(section: HTMLElement): ReturnType<typeof checkCounts> {
   )) {
     const states = (rung.dataset.rungStatus ?? "").split(" ");
     if (states.includes("FAIL")) counts.failed++;
-    else if (
-      states.includes("NOT_CHECKED") ||
-      states.includes("INCONCLUSIVE")
-    )
+    else if (states.includes("NOT_CHECKED") || states.includes("INCONCLUSIVE"))
       counts.notChecked++;
     else if (states.includes("PASS")) counts.passed++;
   }
@@ -2941,6 +2938,8 @@ async function renderVerificationPage(
             model.checkLists,
             model.receipts.length > 0 || model.parentWitness !== undefined,
             stamps,
+            // A page with the ladder under it does not count the checks as ten.
+            pageCounts !== undefined ? "scope.checks.ladder" : "scope.checks",
           ),
         }
       : {}),
@@ -2958,6 +2957,7 @@ function reportScope(
   lists: VerificationCheckLists,
   carriesWitness: boolean,
   stamps: readonly CountersignatureStamp[],
+  checksKey: "scope.checks" | "scope.checks.ladder",
 ): HTMLElement {
   const W = REPORT_PAGE_WORDS;
   const ran = (id: string): boolean =>
@@ -2969,9 +2969,9 @@ function reportScope(
   const scope = element("section");
   scope.className = "cv-report-scope";
   scope.dataset.reportScope = "";
-  for (const key of ["scope.checks", "scope.passed"]) {
+  for (const key of [checksKey, "scope.passed"] as const) {
     const line = element("p", W.t(key));
-    line.dataset.scope = key.slice("scope.".length);
+    line.dataset.scope = key === "scope.passed" ? "passed" : "checks";
     scope.append(line);
   }
   const missing: string[] = [];
