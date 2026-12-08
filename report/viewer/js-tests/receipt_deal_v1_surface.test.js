@@ -987,6 +987,8 @@ describe("#461: who and what, and capsulectl said once", () => {
 //   UPDATE_GOLDENS=1 npx vitest run js-tests/receipt_deal_v1_surface.test.js
 const GOLDENS = join(ROOT, "tests", "goldens");
 const UPDATE = process.env.UPDATE_GOLDENS === "1";
+// An update without Chromium would rewrite the pages and leave the PNGs beside them stale, so it stops before any write.
+if (UPDATE && !chromePath) throw new Error("UPDATE_GOLDENS=1 needs Google Chrome or Chromium (set CHROME_PATH) to redraw the PNGs");
 const witnessed = { book_witnessed: { status: "verified", witness: "Action State's witness", at: "2026-11-25T14:31:31Z" } };
 const GOLDEN_PAGES = [
   { name: "own", bundle: () => bundleOf(SELLER, asKeep), assurance: witnessed },
@@ -1058,11 +1060,6 @@ async function goldenPage(page) {
 }
 
 describe("the golden pages are checked in as the receipt draws them now (#509)", () => {
-  // The pages are compared without a browser, but their PNGs are drawn only in one: an update without
-  // Chromium would rewrite the pages and leave the PNGs beside them stale.
-  it.runIf(UPDATE)("UPDATE_GOLDENS=1 has a Chromium to redraw the PNGs with", () => {
-    expect(chromePath, "UPDATE_GOLDENS=1 needs Google Chrome or Chromium (set CHROME_PATH) to redraw the PNGs").toBeTruthy();
-  });
   for (const page of GOLDEN_PAGES) {
     it(`receipt-deal-v1-${page.name}.html`, async () => {
       const html = await goldenPage(page);
