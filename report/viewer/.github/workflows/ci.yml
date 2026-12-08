@@ -90,12 +90,13 @@ jobs:
 
   # The npm package @action-state-group/capsule-viewer: the whole `npm run
   # check` on Node 22 and 24, as publish-ts.yml checks it before uploading.
-  # Its tests are CPU-bound jsdom work, about 18 minutes of CPU per Node
-  # version, so each version runs in two vitest shards on runners of their own
-  # (one shard took the whole job to 9 of the 10 minutes a pull request may
-  # take, capsule-viewer#466). The shards together run `npm run check`'s steps:
-  # format:check and typecheck in shard 1, build and check:package in shard 2,
-  # and each runs its half of the tests. Keep them in step with ts/package.json.
+  # Its tests are CPU-bound jsdom work, about 72 file-minutes per Node version,
+  # so each version runs in five vitest shards on runners of their own to keep
+  # every job under 10 minutes (capsule-viewer#466, #1137; vitest splits files
+  # by a hash of their path, so shards are uneven). The shards together run
+  # `npm run check`'s steps: format:check and typecheck in shard 1, build and
+  # check:package in shard 2, and each runs its share of the test files. Keep
+  # them in step with ts/package.json.
   ts:
     runs-on: ubuntu-latest
     # A stalled run fails here, not at the runner's 360-minute default. Green
@@ -105,8 +106,8 @@ jobs:
       fail-fast: false
       matrix:
         node: ["22", "24"]
-        shard: [1, 2]
-    name: ts (${{ matrix.node }}, shard ${{ matrix.shard }}/2)
+        shard: [1, 2, 3, 4, 5]
+    name: ts (${{ matrix.node }}, shard ${{ matrix.shard }}/5)
     defaults:
       run:
         working-directory: ts
@@ -128,7 +129,7 @@ jobs:
       - run: test -x /usr/bin/google-chrome
       - if: matrix.shard == 1
         run: npm run format:check && npm run typecheck
-      - run: npx vitest run --shard=${{ matrix.shard }}/2
+      - run: npx vitest run --shard=${{ matrix.shard }}/5
       - if: matrix.shard == 2
         run: npm run build && npm run check:package
 
