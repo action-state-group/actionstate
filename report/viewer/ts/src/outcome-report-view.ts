@@ -2546,12 +2546,27 @@ function renderRules(
   // section 2), read by the contract_ref of the rule's claims: rules are
   // drawn in tier sections, must-have first, then informational, then
   // those whose tier is not stated. Without one, one section, as before.
+  // A rule takes a tier only when every claim its row counts reads that
+  // one: claims citing different contracts can read different tiers, and
+  // then the rule's tier is not stated.
+  const mixed = new Set<string>();
   const ruleTier = (ref: string): RowTier | undefined => {
     if (tierOf === undefined) return undefined;
-    const claim = model.conversations
-      .flatMap((c) => c.criteria)
-      .find((c) => `${c.checkId}.${c.criterionId}` === ref && c.claim)?.claim;
-    return tierOf(claim?.contractRef, ref);
+    const read = new Set(
+      model.conversations
+        .flatMap((c) => c.criteria)
+        .flatMap((c) =>
+          `${c.checkId}.${c.criterionId}` === ref && c.claim
+            ? [tierOf(c.claim.contractRef, ref)]
+            : [],
+        ),
+    );
+    if (read.size > 1) {
+      mixed.add(ref);
+      return "unstated";
+    }
+    const [only] = read;
+    return only ?? tierOf(undefined, ref);
   };
   // A rule whose every claim is not yet in force has no in-force row: it is
   // drawn only in the not-yet-in-force section (module spec section 2).
@@ -2585,7 +2600,15 @@ function renderRules(
       cell.setAttribute("colspan", columns);
       cell.append(
         el("b", "", w.t(`lines.rtier.${tier}.title`, { n: fmtCount(inTier) })),
-        el("small", "", w.t(`lines.rtier.${tier}.note`)),
+        el(
+          "small",
+          "",
+          // Only the unstated section can hold a rule with differing claims,
+          // and the contract may state a tier for some of those.
+          tier === "unstated" && mixed.size > 0
+            ? w.t("lines.rtier.unstated.note.mixed")
+            : w.t(`lines.rtier.${tier}.note`),
+        ),
       );
       heading.append(cell);
       tbody.append(heading);

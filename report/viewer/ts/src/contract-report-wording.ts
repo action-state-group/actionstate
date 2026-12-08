@@ -682,6 +682,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "card.mark.withheld",
   "card.mark.withheld.cited",
   "lines.rtier.unstated.note",
+  "lines.rtier.unstated.note.mixed",
   "groups.rtier.unstated.note",
   "lines.rtier.sealed-note",
   "groups.rtier.sealed-note",
@@ -1634,7 +1635,7 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "01f430cdc1a3aa2c526c6a7110ee5777473106a51f7f75751fe5f4f7f9ace4e2",
+  lines: "72d644e42b009a6618ad61c617b51785b0f2db63fac37f66e35c8b7a63b364e8",
   groups: "f4d6bc858ce4ee6e8c15a4d303b0fc8d0ea22395400fd2cbc7011635c911440b",
   generic: "53eca6ac3eff2499f3481742857229153eb6a7a52c773bc5f094c4b822acaf7b",
 });
