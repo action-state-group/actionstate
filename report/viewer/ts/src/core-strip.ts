@@ -699,6 +699,8 @@ export function renderCoreStrip(model: CoreStripModel): HTMLElement {
  * counts and the identity line, with the card every block shares. Part of CORE_STRIP_CSS, so it is in the page before
  * the frame check takes its first look: every rule that can touch what the check measures lives here, none in a
  * module stylesheet. Every colour is a --rpt-* token (REPORT_TOKENS_CSS), every rule is under the case-set scope.
+ * No length the check measures is in viewport units: it compares computed values, so one would change when the
+ * window's height does mid-render and refuse the report (actionstate-site#235). The bands bleed by a fixed 9999px.
  */
 function caseSetCoreCss(): string {
   const B = REPORT_SCOPE;
@@ -753,10 +755,10 @@ ${S} details.cv-checked{border-radius: var(--rpt-radius-card); box-shadow: var(-
 ${S} .cv-shell-bar .cv-pill[data-verify="verified"]{color: var(--rpt-ok);}
 ${S} :is(.oi, .cc, .cv-charts, .cv-strip){--slate: var(--rpt-muted); --ink: var(--rpt-ink);}
 ${S} :is(.cv-strip, .cv-shell-bar, .cv-witness-notice)::before{color: var(--rpt-muted);}
-${S} > header[data-presentation="header"]{position: static; margin: 0 0 0; padding: var(--rpt-gap) 0; color: var(--rpt-band-ink); background: var(--rpt-brand); box-shadow: 0 0 0 100vmax var(--rpt-brand); clip-path: inset(0 -100vmax);}
+${S} > header[data-presentation="header"]{position: static; margin: 0 0 0; padding: var(--rpt-gap) 0; color: var(--rpt-band-ink); background: var(--rpt-brand); box-shadow: 0 0 0 9999px var(--rpt-brand); clip-path: inset(0 -9999px);}
 ${S} > header[data-presentation="header"] .cv-band-label{display: block; margin: 0 0 6px; font-family: var(--rpt-font); font-size: var(--rpt-fs-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--rpt-band-ink);}
 ${S} > header[data-presentation="header"] strong{font-family: var(--rpt-font-head); font-size: var(--rpt-fs-title); line-height: 1.2; font-weight: 700; color: var(--rpt-band-title);}
-${S} > [data-region="L0"]{padding: var(--rpt-gap) 0 22px; background: var(--rpt-cream); box-shadow: 0 0 0 100vmax var(--rpt-cream); clip-path: inset(0 -100vmax); margin-bottom: var(--rpt-gap);}
+${S} > [data-region="L0"]{padding: var(--rpt-gap) 0 22px; background: var(--rpt-cream); box-shadow: 0 0 0 9999px var(--rpt-cream); clip-path: inset(0 -9999px); margin-bottom: var(--rpt-gap);}
 ${S} :is(h1, h2, h3):not(:where([data-technical-details] .td-h)){font-family: var(--rpt-font-head);}
 ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
 @media (max-width: 640px){${S} > header[data-presentation="header"]{padding: 26px 0 22px;}
