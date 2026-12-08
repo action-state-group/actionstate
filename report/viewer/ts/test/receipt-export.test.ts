@@ -120,11 +120,12 @@ describe("the receipt export (#383)", () => {
       HTMLElement,
       HTMLElement,
     ];
-    // L1 holds only the re-check block (#531): the provider's command on its proof file.
-    expect(l1.textContent).toMatch(
+    // The re-check block (#531), the provider's command on its proof file, sits in Technical details (#693).
+    expect(l1.textContent).toBe("");
+    expect(l2.querySelector('[data-surface="check"]')?.textContent).toMatch(
       /^Check it yourselfOn the downloaded proof file:capsulectl verify --bundle [0-9a-f]{64}\.bundle\.jsonDownload proof file$/u,
     );
-    expect(l2.textContent).toBe("");
+    expect(l2.querySelector("[data-technical-details]")).not.toBeNull();
     const text = l0.textContent ?? "";
     for (const words of [
       "Your receipt for an exchange you served",
@@ -207,8 +208,12 @@ describe("the receipt export (#383)", () => {
         "This is this node's own record of its half of the exchange. It is not a joint record: the other party keeps its own.",
       );
       // The trust section (#832) says the file carries none, the fact line Sherlock2 ruled ("No countersignature",
-      // u332-1); nothing else on the page speaks of a countersignature.
-      expect(text.match(/countersign[a-z]*/gi)).toEqual(["countersignature"]);
+      // u332-1); nothing else above Technical details, whose rung 11 names the check (#693), speaks of one.
+      expect(
+        shared
+          .querySelector('[data-region="L0"]')
+          ?.textContent?.match(/countersign[a-z]*/gi),
+      ).toEqual(["countersignature"]);
       expect(
         shared.querySelector('[data-trust-fact="countersigned"]')?.textContent,
       ).toBe("No countersignature");

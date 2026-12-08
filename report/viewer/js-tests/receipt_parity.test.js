@@ -287,7 +287,7 @@ describe("receipt scripts vs the Python modules (the oracle)", () => {
       const host = renderInto(lib, module, model, "L2");
       const [l0, l1, l2] = levelNodes(host);
       expect(withoutViewerLines([l1])[0].childNodes.length, c.name).toBe(0);
-      expect(l2.childNodes.length, c.name).toBe(0);
+      expect(withoutViewerLines([l2])[0].childNodes.length, c.name).toBe(0);
       // The trust section (#832) is the viewer's own: held apart from the twin's page and asserted here directly. Under the
       // twin's inputs the page's strict check gave no claims, so its signature rows say "not checked here", never passed.
       const trust = l0.querySelector(TRUST_SECTION);

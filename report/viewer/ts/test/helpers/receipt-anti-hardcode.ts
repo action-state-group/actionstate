@@ -374,7 +374,6 @@ export function check<I = Inputs>(
   };
   // The module's nodes that the core moved into its slot (#693): every outermost marked one is checked as it was.
   const moved = (): void => {
-    if (adapter !== undefined) return;
     const marked = "[data-core-slot] :is([data-td-module], [data-src])";
     for (const node of region.querySelectorAll(marked))
       if (!node.parentElement?.closest(marked)) visit(node);

@@ -4415,7 +4415,8 @@
 
   P.l2 = function (model) {
     var d = this.d, kit = this.kit, self = this;
-    var out = this.core ? [] : [kit.verificationDetails(model.verification)];
+    // `data-td-*` marks what a host's Technical details sections say instead (#693).
+    var out = this.core ? [] : [d.el("div", { "data-td-verification": "" }, [kit.verificationDetails(model.verification)])];
     if (model.bundle_digest) {
       out.push(d.el("p", {}, [w("l2.bundle_digest"), " ", d.el("span", { class: "cv-mono", "data-bundle-digest": "true" }, [VS(model.bundle_digest, model.sources.bundle_digest)])]));
     }
@@ -4424,9 +4425,9 @@
       var position = s.n !== null ? VS(String(s.n), S.n) : (s.section === "report" ? w("records.report") : "");
       return [position, s.record_type ? VS(s.record_type, S.record_type) : w("records.unknown"), kit.disclosureBadge(s.disclosure, disclosureSrc(s.capsule_id)), self.logText(s.log, S.log), self.shortId(s.capsule_id, S.capsule_id)];
     });
-    out.push(kit.section(w("section.records"), [
+    out.push(d.el("div", { "data-td-records": "" }, [kit.section(w("section.records"), [
       kit.dataTable([w("records.step"), w("records.kind"), w("records.disclosure"), w("records.log"), w("records.id")], rows),
-    ], 3));
+    ], 3)]));
     var producerSrc = model.sources.producers;
     var producers = VLW(model.producers.map(function (p) { return p !== null ? VS(p, producerSrc) : w("provenance.unrecorded"); }), w("provenance.then"));
     var prov = [this.note(w("provenance.by", { producers: producers }), { "data-provenance": "true" })];
@@ -4681,9 +4682,12 @@
     return [
       d.el("div", { "data-level": "L0" }, l0),
       d.el("div", { "data-level": "L1" }, [this.kit.drilldown(l1Summary, l1, l1Open)].concat(after ? [].concat(after).filter(function (x) { return x !== null; }) : [])),
-      d.el("div", { "data-level": "L2" }, [this.kit.drilldown(l2Summary || w("depth.l2"), l2, l2Open)]),
+      d.el("div", { "data-level": "L2" }, [this.kit.drilldown(l2Summary || w("depth.l2"), l2.concat([tdTitle(d)]), l2Open)]),
     ];
   };
+  // The title a host that draws the Technical details section puts on this disclosure (#693); hidden, so a host that
+  // does not shows the page as before.
+  function tdTitle(d) { return d.el("span", { "data-td-title": "", hidden: "" }, [w("layer.technical")]); }
 
   function drawUnilateral(doc, depth, model) {
     var dr = new Drawer(doc, depth, false);
@@ -6819,7 +6823,7 @@
     l0.push(dr.sides(model.case, halves, keep));
     if (!one) l0.push(d.el("p", { class: "cv-muted" }, [w("parts.own")]));
     var l1 = model.parties.map(function (p, i) { return d.el("div", { "data-party": p.member }, [kit.section(heading(p), drawn[i].l1, 3)]); });
-    var l2 = dr.core ? [] : [kit.verificationDetails(model.verification)];
+    var l2 = dr.core ? [] : [d.el("div", { "data-td-verification": "" }, [kit.verificationDetails(model.verification)])];
     if (model.bundle_digest) {
       l2.push(d.el("p", {}, [w("l2.bundle_digest"), " ", d.el("span", { class: "cv-mono", "data-bundle-digest": "true" }, [VS(model.bundle_digest, model.sources && model.sources.bundle_digest)])]));
     }
@@ -7270,7 +7274,7 @@
     ]);
     // The re-check block (#531) sits where the deal receipts put theirs, the end of L1.
     var check = new Drawer(doc, "L0", false).recheck(model, model.exchange_id, "provider", model.sources && model.sources.exchange_id);
-    return [l0, d.el("div", { "data-level": "L1" }, [check]), d.el("div", { "data-level": "L2" }, [])];
+    return [l0, d.el("div", { "data-level": "L1" }, [check]), d.el("div", { "data-level": "L2" }, [tdTitle(d)])];
   }
 
   // ---- the modules (presentation contract: canRender, buildModel, render) ----

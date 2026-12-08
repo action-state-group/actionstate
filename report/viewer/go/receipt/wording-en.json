@@ -1068,6 +1068,7 @@
     "record.rung.11.proves.own": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term.",
     "record.rung.11.proves.shared": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term.",
     "receipt_page.check.reported": "{check}: {status}, as the verifier reported it. This page did not run this check.",
+    "receipt_page.ladder.outer_only": "These checks cover this file's own records only, not the records inside the copies it carries, which are listed under Every sealed record.",
     "receipt_page.check.reported.withheld": "{check}: not checked here: the verifier did not run this test on this copy.",
     "receipt_page.check.reported.also.withheld": "{check}: the verifier did not run this test on this copy. This page ran this check itself, in the list above.",
     "receipt_page.check.reported.also": "{check}: {status}, as the verifier reported it. This page also ran this check itself, in the list above.",

@@ -234,22 +234,16 @@ describe("the provider receipt's banner carries no second count and no token (#1
     expect(root.querySelector("[data-trust-summary]")?.textContent).toBe(
       "✓ 3 passed · 2 reported by this node · 2 not checked here",
     );
-    // "How this page was checked" says no count while closed; the count opens with it, as its first line.
-    const checked = root.querySelector<HTMLDetailsElement>(
-      "details[data-checked]",
+    // The page's checks sit in Technical details (#693), as on the deal receipt: no count of the numbered checks
+    // there either (u672 item 1, u332 item 2).
+    const checked = root.querySelector<HTMLElement>(
+      '[data-level="L2"] [data-page="verification"]',
     )!;
-    expect(checked.open).toBe(false);
-    expect(checked.querySelector(":scope > summary")?.textContent).toBe(
-      "How this page was checked",
-    );
-    // Opened, it says no count of the numbered checks either (u672 item 1, u332 item 2): its numbers would count other
-    // things than the Checks section's rows.
-    expect(checked.querySelector("[data-checked-line]")?.textContent).toBe(
-      "3 top-level records",
-    );
-    expect(checked.textContent).not.toMatch(/\d+ of \d+ checks/u);
-    // The verifier's own sentence, its token included, stays where checkers read the page's checks.
-    expect(checked.querySelector("[data-checked-detail]")?.textContent).toBe(
+    expect(checked.querySelector("[data-checked-line]")).toBeNull();
+    // The reader gets words; the verifier's own sentence, its token included, stays on the attribute for checkers.
+    const said = checked.querySelector<HTMLElement>("[data-checked-detail]")!;
+    expect(said.textContent).toBe("This page did not check interval coverage.");
+    expect(said.dataset.checkedDetail).toBe(
       "This page did not check interval coverage (selection_not_checkable).",
     );
     root.remove();

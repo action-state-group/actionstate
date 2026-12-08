@@ -532,17 +532,17 @@ describe("every receipt kind this viewer ships takes the core's receipt page", (
     ).not.toBeNull();
     expect(headings(root)).not.toContain("The ten checks");
     expect(root.querySelector("[data-page-ladder]")).not.toBeNull();
-    // This receipt leaves no slot for the rows (#693), so its ladder shows every rung open, as the table always did.
+    // Its ladder is section 1 of the shared Technical details (#693): every rung a closed row.
     const rows = [
       ...root.querySelectorAll<HTMLDetailsElement>(
         "[data-page-ladder] details.td-rung",
       ),
     ];
     expect(rows.length).toBe(11);
-    expect(rows.filter((d) => !d.open)).toEqual([]);
-    expect(root.querySelector("#cv-checked")?.classList).toContain(
-      "cv-checked--card",
-    );
+    expect(rows.filter((d) => d.open)).toEqual([]);
+    expect(
+      root.querySelector('[data-level="L2"] [data-technical-details]'),
+    ).not.toBeNull();
     expect(root.textContent).not.toContain("record of the month");
   });
 });

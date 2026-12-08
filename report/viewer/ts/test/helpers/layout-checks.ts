@@ -576,6 +576,9 @@ export function measureWidth(): { sw: number; iw: number; wide: string[] } {
  * both are 0.
  */
 export function openAll(): { closed: number; pending: number } {
+  // Record rows share a name so a reader sees one at a time (#693); the check opens all of them.
+  for (const d of document.querySelectorAll("details[name]"))
+    d.removeAttribute("name");
   const closed = Array.from(document.querySelectorAll("details:not([open])"));
   for (const d of closed) (d as HTMLDetailsElement).open = true;
   window.dispatchEvent(new Event("beforeprint"));
