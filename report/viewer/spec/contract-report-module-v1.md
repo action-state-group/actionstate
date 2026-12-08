@@ -155,6 +155,7 @@ rules bind it:
     empty calibration section. The calendar's weekly blind-check column is drawn only when every
     calibration claim can be read and placed in a week: a week with a sealed rater still names it, a
     week without one is left empty, and a calendar with no rater in any drawn week has no column.
+    Only a drawn column with an empty week adds one line, once under that grid, that re-grades await a summary.
     Neither the section nor the column contradicts the statement.
   - `x-judge-pin` (claim): the judge provenance. Its `pin_digest` must be a string; a `pin` object
     is read as the pin's components. It is used only for a claim whose tier is not `recomputed` and

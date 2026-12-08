@@ -25,6 +25,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { emitEvidenceGraphHtml } from "../src/emitter.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
 import { calibrationBundle, SUMMARY } from "./helpers/calibration-bundle.js";
+import { awaitingTwoWeeks } from "./helpers/awaiting-two-weeks.js";
 
 function browserPath(): string | undefined {
   return [
@@ -574,6 +575,53 @@ describe.skipIf(executablePath === undefined)(
           expect(cells.length).toBeGreaterThan(0);
           for (const text of cells)
             expect(text).toBe("Blind check none sealed");
+        } finally {
+          await close();
+        }
+      }, 120_000);
+
+    for (const width of [393, 1280])
+      it(`at ${width} px a blank Week cell beside a named one says why once under the calendar (#1225)`, async () => {
+        const { bundle: two, options: opts } = await awaitingTwoWeeks();
+        const { page, violations, close } = await open(
+          true,
+          width,
+          false,
+          two,
+          opts,
+        );
+        try {
+          await showView(page, "day");
+          await page.waitForSelector("[data-week-awaiting]");
+          const seen = await page.evaluate(() => {
+            const notes = [
+              ...document.querySelectorAll<HTMLElement>("[data-week-awaiting]"),
+            ];
+            const note = notes[0]!.getBoundingClientRect();
+            const grid = notes[0]!
+              .closest("figure")!
+              .querySelector("table.cv-cal")!
+              .getBoundingClientRect();
+            return {
+              count: notes.length,
+              text: notes[0]!.innerText,
+              below: note.top >= grid.bottom,
+              right: note.right,
+              scrollWidth: document.documentElement.scrollWidth,
+              cells: [...document.querySelectorAll("td.cv-wk")].map(
+                (c) => c.querySelectorAll(".cv-wk-r").length,
+              ),
+            };
+          });
+          expect(violations).toEqual([]);
+          expect(seen.cells).toEqual([1, 0]);
+          expect(seen.count).toBe(1);
+          expect(seen.text).toBe(
+            "Calibration (judged rows): re-grades are in the window this Result searched, but no calibration summary carries them yet.",
+          );
+          expect(seen.below).toBe(true);
+          expect(seen.right).toBeLessThanOrEqual(width);
+          expect(seen.scrollWidth).toBe(width);
         } finally {
           await close();
         }

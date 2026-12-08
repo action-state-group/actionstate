@@ -196,6 +196,9 @@ it("the two default packs are aac.wording-pack/v0, one per grouping, and share e
     "viewset.obligation.pick",
     // The legend names each grouping's own unit (Sherlock2, #1044 PR review).
     "calendar.legend.informational",
+    // The groups page says it in its calibration section's own line,
+    // `groups.eu.cal.awaiting` (Sherlock2, #1225).
+    "calendar.awaiting",
   ]);
   for (const [k, v] of Object.entries(DEFAULT_PACKS.lines.entries))
     if (

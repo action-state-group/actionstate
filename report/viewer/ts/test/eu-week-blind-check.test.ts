@@ -12,12 +12,12 @@
 // what it counts, the zero says why, the Week cell names the rater in the
 // week the summary covers, and each date says what it is.
 
-import { jsonDigest } from "@action-state-group/agent-action-capsule";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderEvidenceGraph } from "../src/browser.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { awaitingTwoWeeks } from "./helpers/awaiting-two-weeks.js";
 
 type Obj = Record<string, unknown>;
 
@@ -54,39 +54,8 @@ async function draw(bundle: unknown, options: Obj): Promise<HTMLElement> {
   return root;
 }
 
-/**
- * Widens the week page by one week none of whose days ran: the sealed plan's
- * window (and the digests that name the plan and dataset), then each lane.
- */
-async function twoWeeks(source: Obj, options: Obj): Promise<void> {
-  const to = "2025-11-16";
-  const documents = Object.values(source.disclosures as Obj).map(
-    (d) =>
-      (((d as Obj).agent_input as Obj | undefined)?.statement ?? {}) as Obj,
-  );
-  const result = documents.find((d) => d.dataset_ref !== undefined)!;
-  const plan = documents.find((d) => d.nodes !== undefined)!;
-  const dataset = documents.find((d) => d.dataset_version !== undefined)!;
-  for (const node of plan.nodes as Obj[])
-    if (node.operator === "traditional.window") (node.params as Obj).to = to;
-  const ref = async (value: Obj): Promise<Obj> => ({
-    digest_alg: "SHA-256",
-    digest: await jsonDigest(value),
-  });
-  result.plan_ref = dataset.plan_ref = await ref(plan);
-  result.dataset_ref = await ref(dataset);
-  for (const view of options.charts as Obj[])
-    for (const { chart } of view.lanes as { chart: Obj }[]) {
-      const { capsule } = chart.usermeta as { capsule: Obj };
-      (capsule.window as Obj).to = to;
-      const [filter] = chart.transform as { filter: { range: Obj[] } }[];
-      filter!.filter.range[1]!.date = 16;
-      const values = capsule.values as Obj[];
-      for (const idle of values.filter((v) => v.not_run === true))
-        for (let day = 10; day <= 16; day++)
-          values.push({ ...idle, x: `2025-11-${String(day)}` });
-    }
-}
+const AWAITING =
+  "Calibration (judged rows): re-grades are in the window this Result searched, but no calibration summary carries them yet.";
 
 /** Drawn at L2, so the report proofs' "What ran" is open. */
 const rated = (): Promise<HTMLElement> =>
@@ -157,17 +126,8 @@ describe("round 3's EU week page: 12 sealed re-grades, 0 comparable pairs", () =
   });
 
   it("awaiting a summary: the sealed rater's week names it, another week stays empty (#1200)", async () => {
-    const source = testdata("eu-case-set-week-rated.bundle.json");
-    const result = (source.disclosures as Obj)[source.root as string] as Obj;
-    ((result.agent_input as Obj).statement as Obj)["x-human-regrades"] = {
-      state: "rated_awaiting_summary",
-      pairs: [],
-      summaries: [],
-      unpaired_ratings: 0,
-    };
-    const options = testdata("eu-case-set-week-rated.options.json");
-    await twoWeeks(source, options);
-    const root = await draw((await sealEvidenceBundle(source)).bundle, options);
+    const { bundle, options } = await awaitingTwoWeeks();
+    const root = await draw(bundle, options);
     const cells = [...root.querySelectorAll("td.cv-wk")];
     expect(cells).toHaveLength(2);
     expect(text(cells[0]!.querySelector(".cv-wk-r"))).toBe(
@@ -175,6 +135,16 @@ describe("round 3's EU week page: 12 sealed re-grades, 0 comparable pairs", () =
     );
     expect(cells[1]!.textContent).toBe("");
     expect(text(root)).not.toContain("none sealed");
+    // The blank cell says why, once under the calendar (#1225).
+    const notes = root.querySelectorAll("[data-week-awaiting]");
+    expect(notes).toHaveLength(1);
+    expect(text(notes[0])).toBe(AWAITING);
+    expect(notes[0]!.closest('figure[data-view="calendar"]')).not.toBeNull();
+  });
+
+  it("no summary awaited: no line under the calendar (#1225)", async () => {
+    const root = await rated();
+    expect(root.querySelector("[data-week-awaiting]")).toBeNull();
   });
 
   it("each date says what it is (#834)", async () => {

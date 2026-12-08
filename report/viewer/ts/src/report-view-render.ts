@@ -768,6 +768,7 @@ export function renderCalendar(
       ? undefined
       : cases?.raters;
   const scroll = el("div", "cv-view-table");
+  let blankWeek = false;
   for (const month of months) {
     const table = el("table", "cv-cal");
     table.dataset.month = month;
@@ -834,7 +835,9 @@ export function renderCalendar(
             const days = [...row.querySelectorAll<HTMLElement>("td[data-day]")]
               .map((c) => c.dataset.day!)
               .filter((d) => inWindow.has(d));
-            row.append(weekCell(days, raters, awaiting, w));
+            const cell = weekCell(days, raters, awaiting, w);
+            blankWeek ||= !cell.hasChildNodes();
+            row.append(cell);
           }
           tbody.append(row);
         }
@@ -848,6 +851,22 @@ export function renderCalendar(
     scroll.append(table);
   }
   figure.append(scroll);
+  // A blank Week cell beside a named one can read as missing data
+  // (capsule-viewer#1225): the line says why, on a `groups` page in the
+  // calibration section's own words.
+  if (blankWeek) {
+    const note = el(
+      "p",
+      "cv-k",
+      w.t(
+        w.grouping === "groups"
+          ? "groups.eu.cal.awaiting"
+          : "calendar.awaiting",
+      ),
+    );
+    note.dataset.weekAwaiting = "";
+    figure.append(note);
+  }
   // Said once under the grid, never on each tile (#942, Sherlock2): how the
   // days are dated, and the cases the window leaves out, of how many.
   if (cases?.note !== undefined) {
