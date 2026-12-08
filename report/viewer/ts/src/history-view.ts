@@ -1932,9 +1932,10 @@ function buildCardPage(
     ["where", "by"],
     ["where", "by"],
   );
+  let checkedBy: string | undefined;
   if (ck) {
     r.oneOf(ck["where"], "input.checked.where", ["builder"] as const);
-    r.string(ck["by"], "input.checked.by", 200);
+    checkedBy = r.string(ck["by"], "input.checked.by", 200);
   }
   if (!Array.isArray(o["rows"]) || o["rows"].length > 0)
     r.refuse(
@@ -2230,6 +2231,7 @@ function buildCardPage(
       witnessBy,
       witnessAt,
       built,
+      checkedBy: checkedBy ?? "",
     },
   });
   const owner = reader === "owner";
@@ -2306,6 +2308,8 @@ interface MachineFrame {
   readonly witnessBy: string | undefined;
   readonly witnessAt: Instant | undefined;
   readonly built: Instant;
+  /** `checked.by`: who ran the checks, as the input names it. */
+  readonly checkedBy: string;
 }
 
 /** What the module's page shows beside the card: the checks this page ran on it (history-view-module.ts). */
@@ -3942,7 +3946,12 @@ function drawCardParts(f: CardFrame): CardParts {
               el(
                 "span",
                 { class: "cvh-trust-sub" },
-                say(`card.checkrow.state.${st}`),
+                // A card someone was sent names who reported the witness check, as the input names it (#1235).
+                k === "witnessed" && st === "reported" && !owner
+                  ? say("card.checkrow.state.reported_by", {
+                      by: inputText("/checked/by", m.checkedBy),
+                    })
+                  : say(`card.checkrow.state.${st}`),
               ),
             ),
           };
