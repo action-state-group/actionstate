@@ -1588,7 +1588,7 @@ function pageTailExtras(
 }
 
 const CHECK_WITHOUT_PAGE_LINE =
-  "To check this file without this page, open any check above: each one gives the command to run it yourself.";
+  "To check this file without this page, open the checks above: where a tool can run one, it gives the command.";
 
 function ledeLine(text: string): HTMLElement {
   const line = element("p", text);
@@ -2987,7 +2987,7 @@ async function renderVerificationPage(
                     ),
                   checkpointLines(model.checkLists, pageChecks),
                   // A host's hint is that route when it passes one.
-                  !noticeNamesCommand && (verifierHint ?? "") === "",
+                  !noticeNamesCommand && (verifierHint ?? "").trim() === "",
                 )
               : {}),
             ...(tail === "page" || grouping === "generic"

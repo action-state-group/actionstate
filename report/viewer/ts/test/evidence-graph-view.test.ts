@@ -279,7 +279,7 @@ it("accepts a withheld disclosure as verified", async () => {
 });
 
 const CHECK_WITHOUT_PAGE =
-  "To check this file without this page, open any check above: each one gives the command to run it yourself.";
+  "To check this file without this page, open the checks above: where a tool can run one, it gives the command.";
 
 it("renders the verification page as the last page with the page ladder and a command to check it", async () => {
   const bundle = await fixture("week-bundle.json");
@@ -304,6 +304,10 @@ it("renders the verification page as the last page with the page ladder and a co
     "example-verifier",
   );
   expect(hinted.textContent).not.toContain(CHECK_WITHOUT_PAGE);
+  // A blank hint names no route.
+  const blank = document.createElement("main");
+  await renderEvidenceGraph(bundle, blank, undefined, { verifierHint: " " });
+  expect(blank.textContent).toContain(CHECK_WITHOUT_PAGE);
   expect(page!.querySelectorAll("li[data-rung]")).toHaveLength(11);
   expect(page!.querySelector('[data-stamp-kind="hollow"]')?.textContent).toBe(
     "Countersigned: none",

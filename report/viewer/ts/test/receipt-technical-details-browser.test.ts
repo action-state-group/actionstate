@@ -228,7 +228,7 @@ describe.skipIf(executablePath === undefined)(
           "capsulectl deal verify --bundle",
         );
         expect(await section.textContent()).not.toContain(
-          "open any check above",
+          "open the checks above",
         );
         await tab.goto(none);
         await tab
@@ -269,7 +269,7 @@ describe.skipIf(executablePath === undefined)(
         // Its notice names the command, so the section needs no line pointing into the checks.
         expect(
           await tab.locator("[data-technical-details]").textContent(),
-        ).not.toContain("open any check above");
+        ).not.toContain("open the checks above");
         // Beside its label, a value's first line starts level with it (#1210).
         if (width === 1280) {
           const lines = await aboutLines(tab);
