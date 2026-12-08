@@ -4711,7 +4711,8 @@ const root = {};
   // the title below is. A proposed offer or commit and the act itself are two records, named apart.
   P.sellerRoles = function (model) {
     var d = this.d;
-    var settled = model.receipt.settlement && model.receipt.settlement.src;
+    // A line with no settled leg still has a source (the action naming a rail): only settledLine's has legs.
+    var settled = settledLine(model.receipt.settlement) && model.receipt.settlement.src;
     var made = [];
     model.receipt.steps.forEach(function (s) {
       var action = s.record_type === "action-record/v0" ? s.facts.find(function (f) { return f.name === "action"; }) : undefined;
@@ -4722,6 +4723,9 @@ const root = {};
         model.evidence.map(function (e) { return [e.step, "seller.record.evidence"]; }),
         (settled ? settled.from : []).map(function (at) { return [at.record, "seller.leg.payment"]; }),
         model.handover.step !== null ? [[model.handover.step, "seller.leg.handover"]] : []);
+    // One name per record: the first, which is what the record itself is.
+    var seen = {};
+    roles = roles.filter(function (r) { var first = !own(seen, r[0]); seen[r[0]] = true; return first; });
     return d.el("ul", { "data-td-roles": "", hidden: "" }, roles.map(function (r) { return d.el("li", { "data-td-role": r[0] }, [w(r[1])]); }));
   };
   function drawSeller(doc, depth, model) {
@@ -7691,7 +7695,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "d0a021cc060c7b9f0f68b99a7825404ec37babc5cfab9f96791f8842146a321a",
+      "script_sha256": "b6b02a87abc732aba9e4c3f2abfe1b20105dba7053a89a5c5768111c7a406e3d",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7738,7 +7742,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "d91fc2d36272e7057f724de1fc8ec9b7836ffe01fbd6568630a19f8b6d485094",
+      "script_sha256": "1d1a92e9c3e91f4d98269a235092123a86f63cc3be68a4868fa8ae881d30d6c8",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7784,7 +7788,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "9e1298beb6a0d9fa1ad9069f6d3265d80e759706877548926b6d7e6705811e90",
+      "script_sha256": "ffb76ffa7a8ae810e8b9fc2790a7827dfea304b000456b75d4fa635a8398375f",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7832,7 +7836,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "e539bb3e186a3c5e60f019111a20ed1a053d31fc5e6c60ea58f9a0a08ad15172",
+      "script_sha256": "fb056a85dfd5183d3ea898126d2eabc16a920c0c1d00a29f8f1b5bf78658063c",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7874,7 +7878,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "0d139fc2bd99917a05869020d00fbfebb977fd363fc84a104938cff5b297a50f",
+      "script_sha256": "a6bd7be476297980cd11d9d1219eacfe33e2b45abb2e79655660142df4abcc39",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

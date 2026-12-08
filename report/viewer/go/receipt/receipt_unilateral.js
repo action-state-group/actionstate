@@ -4707,7 +4707,8 @@
   // the title below is. A proposed offer or commit and the act itself are two records, named apart.
   P.sellerRoles = function (model) {
     var d = this.d;
-    var settled = model.receipt.settlement && model.receipt.settlement.src;
+    // A line with no settled leg still has a source (the action naming a rail): only settledLine's has legs.
+    var settled = settledLine(model.receipt.settlement) && model.receipt.settlement.src;
     var made = [];
     model.receipt.steps.forEach(function (s) {
       var action = s.record_type === "action-record/v0" ? s.facts.find(function (f) { return f.name === "action"; }) : undefined;
@@ -4718,6 +4719,9 @@
         model.evidence.map(function (e) { return [e.step, "seller.record.evidence"]; }),
         (settled ? settled.from : []).map(function (at) { return [at.record, "seller.leg.payment"]; }),
         model.handover.step !== null ? [[model.handover.step, "seller.leg.handover"]] : []);
+    // One name per record: the first, which is what the record itself is.
+    var seen = {};
+    roles = roles.filter(function (r) { var first = !own(seen, r[0]); seen[r[0]] = true; return first; });
     return d.el("ul", { "data-td-roles": "", hidden: "" }, roles.map(function (r) { return d.el("li", { "data-td-role": r[0] }, [w(r[1])]); }));
   };
   function drawSeller(doc, depth, model) {
