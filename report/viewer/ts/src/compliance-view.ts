@@ -1166,22 +1166,33 @@ function renderSummary(
         const testName = rowName(w, "b", "", test);
         head.append(testName, tierBadge(test.tier, w));
         const rowTier = tier ?? (later ? tierOfRow(test) : undefined);
-        if (test.notMetCount > 0)
+        if (test.notMetCount > 0) {
+          const failed = (test.sessionsByVerdict.get("not_met") ?? []).flatMap(
+            (id) => {
+              const claim = claimOf(model, id, test.criterionId);
+              return claim === undefined ? [] : [{ claim, caseId: id }];
+            },
+          );
+          // The counts' link says an informational rule is one (#1163): only
+          // when each failure it counts is, by its own claim's contract.
+          const informational =
+            rowTier === "informational" &&
+            failed.every(
+              ({ claim }) =>
+                tierOf?.(claim.contractRef, test.criterionId) === rowTier,
+            );
           markNotMetRow(
             tr,
-            // The counts' link says an informational rule is one (#1163).
             [
               testName.textContent ?? test.criterionId,
-              ...(rowTier === "informational"
+              ...(informational
                 ? [stripMarks(w.t(`requirement_tier.${rowTier}`))]
                 : []),
             ].join(" · "),
-            (test.sessionsByVerdict.get("not_met") ?? []).flatMap((id) => {
-              const claim = claimOf(model, id, test.criterionId);
-              // The claim is in its session's card, which has the one address.
-              return claim === undefined ? [] : [{ id: claim.id, caseId: id }];
-            }),
+            // The claim is in its session's card, which has the one address.
+            failed.map(({ claim, caseId }) => ({ id: claim.id, caseId })),
           );
+        }
         if (rowTier !== undefined) {
           tr.dataset.requirementTier = rowTier;
           const chip = el("span", "rtier", w.t(`requirement_tier.${rowTier}`));

@@ -61,14 +61,13 @@ async function optedIn(source: Source): Promise<unknown> {
   return (await sealEvidenceBundle(source)).bundle;
 }
 
-// Each EU and generic fixture has one Not met rule, the informational one. A
+// The generic fixture's one Not met rule is the informational one. A
 // must-have rule's claim is made Not met beside it (its sealed bucket moved
-// with it), so a label on the wrong row shows.
-function withNotMet(source: Source, ref: string): Source {
+// with it), so a label on the wrong row shows. The fixture is unsigned.
+function generic(): Source {
+  const source = json("result-root-bundle.json");
   const { claims, aggregate } = source.disclosures[source.root]!.agent_input;
-  const claim = claims.find(
-    (c) => c.requirement_ref === ref && c.verdict === "met",
-  )!;
+  const claim = claims.find((c) => c.requirement_ref === "req-1")!;
   claim.verdict = "not_met";
   aggregate.buckets.met = aggregate.buckets.met!.filter(
     (id) => id !== claim.id,
@@ -77,17 +76,17 @@ function withNotMet(source: Source, ref: string): Source {
   return source;
 }
 
+// Unsigned, with two Not met requirements: one made informational, one not.
 const compliance = async (): Promise<unknown> =>
-  (
-    await sealEvidenceBundle(
-      withNotMet(
-        json("show-evidence", "monthly-compliance.bundle.json"),
-        "art5.no_manipulation_or_deception",
-      ),
-    )
-  ).bundle;
-const generic = (): Source =>
-  withNotMet(json("result-root-bundle.json"), "req-1");
+  (await sealEvidenceBundle(json("compliance-bundle.json"))).bundle;
+const complianceContract = JSON.stringify({
+  id: "eu-ai-act-obligations",
+  version: "0.1.0",
+  requirements: [
+    { id: "art5.no_manipulation_or_deception", tier: "must_have" },
+    { id: "art50.disclosure_clear_or_obvious", tier: "informational" },
+  ],
+});
 
 const contractFile = (name: string): string => testdata("contracts", name);
 const genericContract = JSON.stringify({
@@ -111,16 +110,16 @@ const PAGES = [
   {
     name: "EU AI Act",
     bundle: compliance,
-    contract: contractFile("example-ai-act-obligations.json"),
+    contract: complianceContract,
     note: DEFAULT_PACKS.groups.entries["groups.rtier.sealed-note"],
-    informational: ["art50.disclosure_before_first_turn"],
+    informational: ["art50.disclosure_clear_or_obvious"],
   },
   {
     name: "EU AI Act, contract-report/v1",
     bundle: async () => optedIn((await compliance()) as Source),
-    contract: contractFile("example-ai-act-obligations.json"),
+    contract: complianceContract,
     note: DEFAULT_PACKS.groups.entries["groups.rtier.sealed-note"],
-    informational: ["art50.disclosure_before_first_turn"],
+    informational: ["art50.disclosure_clear_or_obvious"],
   },
   {
     name: "generic",
