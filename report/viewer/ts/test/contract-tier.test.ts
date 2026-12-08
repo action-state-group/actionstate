@@ -868,3 +868,96 @@ describe("mustHaveTotals", () => {
     expect(mustHaveTotals(result(["d"]), undefined)).toBeUndefined();
   });
 });
+
+// A rule's tier on the Outcomes card, when its claims cite different
+// contracts (#1183): only the legacy outcome module draws such a Result.
+describe("an Outcomes rule whose claims read different tiers", () => {
+  const bundle = bundleOf("monthly-outcome.bundle.json");
+  const contract = fixtureContract("example-support-outcomes.json");
+  const RULE = "resolution.right_change";
+  const MIXED_NOTE =
+    "These rules have no single stated tier: the contract given for this page states none for them, or their claims read different tiers. Claims that contract marks informational do not affect the answer.";
+  type Claim = Record<string, string>;
+  type Source = {
+    root: string;
+    disclosures: Record<
+      string,
+      {
+        agent_input: {
+          claims: Claim[];
+          aggregate: {
+            buckets: Record<string, string[]>;
+            coverage: Record<string, number>;
+          };
+        };
+      }
+    >;
+  };
+  const claimId = (n: number) => `example:support:case-${n}:trial-0::${RULE}`;
+  const sealed = async (
+    change: (claim: (n: number) => Claim, source: Source) => void,
+  ): Promise<unknown> => {
+    const source = JSON.parse(JSON.stringify(bundle)) as Source;
+    const { claims } = source.disclosures[source.root]!.agent_input;
+    change((n) => claims.find((c) => c.id === claimId(n))!, source);
+    return (await sealEvidenceBundle(source)).bundle;
+  };
+  /** Cases 3 and 4 both miss the rule; `other` cites another contract. */
+  const split = (other: 3 | 4) =>
+    sealed((claim, source) => {
+      claim(4).verdict = "not_met";
+      claim(other).contract_ref = "example-other/v1@1";
+      const { buckets } =
+        source.disclosures[source.root]!.agent_input.aggregate;
+      buckets.met = buckets.met!.filter((id) => id !== claimId(4));
+      buckets.not_met!.push(claimId(4));
+    });
+
+  for (const other of [3, 4] as const)
+    it(`reads not stated when case ${other}'s claim cites the other contract`, async () => {
+      const root = await render(await split(other), contract);
+      const row = root.querySelector<HTMLElement>(
+        `table.rules tr.rule[data-rule="${RULE}"]`,
+      )!;
+      expect(row.dataset.requirementTier).toBe("unstated");
+      expect(
+        row.querySelector(".rtier[data-requirement-tier]")?.textContent,
+      ).toBe("Tier not stated");
+      expect(sectionOrder(root).at(-1)).toBe(
+        `unstated: Rules with no stated tier · 2${MIXED_NOTE}`,
+      );
+      const link = [...root.querySelectorAll(".counts-failed a")].find(
+        (a) => a.getAttribute("href") === `#${row.id}`,
+      );
+      expect(link?.textContent).toBeDefined();
+      expect(link!.textContent).not.toContain("Informational");
+      // Per claim: only the other contract's miss moves its conversation.
+      const status = statuses(root);
+      const kept = other === 3 ? 4 : 3;
+      expect(status[`example:support:case-${other}:trial-0`]).toBe("missed");
+      expect(status[`example:support:case-${kept}:trial-0`]).toBe("resolved");
+    });
+
+  it("a claim not yet in force does not change the rule's tier", async () => {
+    const mustHave = "resolution.done_in_full";
+    const id = `example:support:case-1:trial-0::${mustHave}`;
+    const source = JSON.parse(JSON.stringify(bundle)) as Source;
+    const { claims, aggregate } = source.disclosures[source.root]!.agent_input;
+    const claim = claims.find((c) => c.id === id)!;
+    claim.contract_ref = "example-other/v1@1";
+    claim.applies_from = "2099-01-01";
+    aggregate.buckets.met = aggregate.buckets.met!.filter((x) => x !== id);
+    aggregate.coverage.evaluated_population! -= 1;
+    aggregate.coverage.not_yet_in_force = 1;
+    const root = await render(
+      (await sealEvidenceBundle(source)).bundle,
+      contract,
+    );
+    expect(
+      root.querySelector('[data-section="not-yet-in-force"]'),
+    ).not.toBeNull();
+    expect(tiersOf(root, "table.rules tr.rule[data-rule]")[mustHave]).toBe(
+      "must_have",
+    );
+  });
+});
