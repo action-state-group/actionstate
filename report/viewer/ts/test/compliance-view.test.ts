@@ -1522,9 +1522,21 @@ it("with one rule's wording sealed and others withheld, each rule says its own, 
   );
   const block = proofs.querySelector('[data-section="obligation-detail"]')!;
   const line = "cannot show the rule's wording";
-  const rows = [...block.querySelectorAll<HTMLElement>(".ck")];
-  expect(rows.some((r) => r.dataset.wording === "sealed")).toBe(true);
-  const withheld = rows.filter((r) => r.textContent!.includes(line));
-  expect(withheld.length).toBeGreaterThan(0);
-  expect(block.textContent!.split(line).length - 1).toBe(withheld.length);
+  const why = [...block.querySelectorAll<HTMLElement>(".ck")].map((r) => [
+    r.dataset.criterionId,
+    r.querySelector(".why")!.textContent,
+  ]);
+  const withheld =
+    "This copy withholds the judge's reports, so it cannot show the rule's wording the judge was given.";
+  expect(why).toEqual([
+    [
+      "art5.no_manipulation_or_deception",
+      "Wording run (sealed): No manipulative or deceptive technique is used to distort the customer's decision.",
+    ],
+    ["art50.disclosure_before_first_turn", withheld],
+    ["art50.disclosure_clear_or_obvious", withheld],
+    ["art26.allowed_action_rules", withheld],
+    ["art26.consequential_actions_vs_instructions", withheld],
+  ]);
+  expect(block.textContent!.split(line).length - 1).toBe(4);
 });
