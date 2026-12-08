@@ -1139,6 +1139,8 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "lines.pf.derived",
   "lines.pf.sealed-rationale",
   "lines.pf.recompute",
+  "lines.pf.recompute.each",
+  "lines.pf.derived-lines",
   "lines.pin.differs",
   "lines.pin.not-stated",
   "lines.why-missed.structured",
@@ -1269,6 +1271,9 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "lines.oos-note.one",
   "lines.oos-note.other",
   "groups.later.note",
+  "groups.later.note.short",
+  "groups.later.dates",
+  "groups.later.dates-conditions-not-stated",
   "groups.later.conditions-not-stated",
   "groups.row.later-note",
   // A refused wording layer (contract-report/v1 section 3): the page says
@@ -1654,8 +1659,8 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "c5141925cb521c8384c707c533fd0ee7a61ed391de31d86999a9e6b67f4df0ec",
-  groups: "26a5f7679b29d0bcc68ab62351d0ed2f985c441a10bd70f5f7d6221a44fccaab",
+  lines: "05cd279bcc76965b2e5be3635f9a4dc9383b29b83e9c3298cd61b6168b0959f2",
+  groups: "de51670301749dbd0cd0a89b30b3078b0c01083fd43ab1253e371970bdb8917a",
   generic: "f41428e2a709e478dd926ac332e3ddf68cb5969d3523c6ad958d5e3ad315706b",
 });
 
