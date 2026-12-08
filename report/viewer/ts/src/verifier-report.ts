@@ -15,7 +15,8 @@
  * its `spec_version` is capsulectl's result format, its `bundle_digest` is
  * this bundle's, and its record identities name exactly this bundle's
  * records. A report for another bundle, or none, gives no answer, so the
- * receipt draws the can't-check line (#407).
+ * receipt draws the can't-check line (#407); the full page refuses a copy
+ * whose carried report names another bundle digest (#1135).
  */
 
 import {
@@ -238,14 +239,7 @@ export async function verifierReportReading(
   context: VerifiedBundleContext,
   given: unknown,
 ): Promise<VerifierReading | null> {
-  // The report as capsulectl prints it (JSON text) or already parsed.
-  let report = given;
-  if (typeof given === "string")
-    try {
-      report = JSON.parse(given);
-    } catch {
-      return null;
-    }
+  const report = parsedReport(given);
   const extensionsOf = obj(obj(context.bundle)["extensions"]);
   const v1 = DEAL_V1 in extensionsOf;
   // An x-deal-v1 copy is read only with its standalone report; an x-deal-v0
@@ -279,6 +273,37 @@ export async function verifierReportReading(
     ...(typeof r["verdict"] === "string" ? { verdict: r["verdict"] } : {}),
   };
   return withVerdict(r, pass);
+}
+
+/**
+ * Whether a carried report in capsulectl's result format names another
+ * bundle digest than this x-deal-v1 file's (#1135): the page's own finding,
+ * never capsulectl's verdict on this file.
+ */
+export function reportNamesAnotherBundle(
+  context: VerifiedBundleContext,
+  given: unknown,
+): boolean {
+  const extensions = obj(obj(context.bundle)["extensions"]);
+  if (!(DEAL_V1 in extensions && STANDALONE in extensions)) return false;
+  const r = obj(parsedReport(given));
+  const digest = context.verification.bundleDigest;
+  return (
+    r["spec_version"] === VERIFIER_REPORT_VERSION &&
+    typeof r["bundle_digest"] === "string" &&
+    typeof digest === "string" &&
+    r["bundle_digest"] !== digest
+  );
+}
+
+/** The report as capsulectl prints it (JSON text) or already parsed; null for text that is not JSON. */
+function parsedReport(given: unknown): unknown {
+  if (typeof given !== "string") return given;
+  try {
+    return JSON.parse(given);
+  } catch {
+    return null;
+  }
 }
 
 /**
