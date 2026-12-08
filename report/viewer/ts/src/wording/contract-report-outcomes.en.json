@@ -188,7 +188,7 @@
     "lines.fn.resolved.tiered": "² Resolved means every rule that applied was met, and at least one applied. A rule the contract marks informational never changes the answer.",
     "lines.fn.resolved": "² Resolved means every rule that applied was met, and at least one applied.",
     "lines.fn.readonly": "³ This page is read-only: it records nothing the reader does. A disagreement leaves the page as an evidence request or a dispute.",
-    "lines.na-note.one": "{n} rule check did not apply to the conversation and count as met beside a met rule.",
+    "lines.na-note.one": "{n} rule check did not apply to the conversation and counts as met beside a met rule.",
     "lines.na-note.other": "{n} rule checks did not apply to the conversation and count as met beside a met rule.",
     "lines.rules.h": "Results rule by rule",
     "lines.rules.lede": "How many conversations met each rule. Open a rule to read the conversations where it was not met, could not be verified or could not be decided.",
