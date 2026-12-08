@@ -1489,7 +1489,8 @@ function renderDealTechnicalDetails(
   const failures = element("div");
   core.failures(failures);
   const recheck = [...failures.childNodes, ...content("recheck")];
-  // A v0 receipt says where to verify independently in its re-check box (#1170).
+  // A v0 receipt says where to verify independently in its re-check box (#1170). The section itself ends on no
+  // such line (v15, #1210).
   const independent = element("p", core.independent);
   const box =
     facts === null
@@ -1498,8 +1499,7 @@ function renderDealTechnicalDetails(
             node instanceof HTMLElement && node.dataset.surface === "check",
         )
       : undefined;
-  if (box === undefined) closing.append(independent);
-  else {
+  if (box !== undefined) {
     // What the downloaded file's fingerprint should read; no verdict, since the page has none for that command.
     const download = box.querySelector("a[data-proof-download]");
     if (download !== null && core.fingerprint !== undefined) {
@@ -1558,16 +1558,15 @@ function renderDealTechnicalDetails(
 
 /**
  * What a page that is neither a receipt nor a report keeps inside its Technical details (#693), placed as the
- * receipt places them: the countersignature stamps under rung 11, what failed or was not checked beside the
- * re-check line, and the line on checking the file without this page.
+ * receipt places them: the countersignature stamps under rung 11, and what failed or was not checked beside the
+ * re-check line.
  */
 function pageTailExtras(
   stamps: readonly CountersignatureStamp[],
   shared: boolean,
-  independent: string,
   failures: (host: HTMLElement) => void,
   checkpoint: readonly HTMLElement[],
-): Pick<TechnicalDetailsSections, "rungExtra" | "recheckNodes" | "closing"> {
+): Pick<TechnicalDetailsSections, "rungExtra" | "recheckNodes"> {
   const countersigned = element("div");
   countersigned.dataset.countersignatures = "";
   renderStamps(countersigned, stamps, undefined, shared);
@@ -1581,14 +1580,7 @@ function pageTailExtras(
     ...(listed.childNodes.length === 0
       ? {}
       : { recheckNodes: [...listed.childNodes] }),
-    closing: ledeLine(independent),
   };
-}
-
-function ledeLine(text: string): HTMLElement {
-  const line = element("p", text);
-  line.className = "td-lede";
-  return line;
 }
 
 /** Section 2 opens one record at a time (v15): the rows share a name, unique per drawn section. */
@@ -2966,7 +2958,6 @@ async function renderVerificationPage(
               ? pageTailExtras(
                   stamps,
                   shared,
-                  model.verifyIndependentlyLine,
                   (host) =>
                     renderCheckLists(
                       host,

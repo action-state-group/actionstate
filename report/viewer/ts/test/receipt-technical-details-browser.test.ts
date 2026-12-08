@@ -181,6 +181,33 @@ describe.skipIf(executablePath === undefined)(
         .locator("[data-technical-details] > .td-h")
         .evaluateAll((all) => all.map((h) => h.textContent));
 
+    // Each About row's label and the top of its first line of text, and of its value's.
+    const aboutLines = (tab: Page) =>
+      tab
+        .locator("[data-technical-details] dl.td-foot > dt")
+        .evaluateAll((terms) =>
+          terms.map((dt) => {
+            const top = (node: Node): number => {
+              const walk = document.createTreeWalker(
+                node,
+                NodeFilter.SHOW_TEXT,
+              );
+              for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+                if (t.textContent!.trim() === "") continue;
+                const range = document.createRange();
+                range.selectNodeContents(t);
+                return range.getClientRects()[0]!.top;
+              }
+              return NaN;
+            };
+            return [
+              dt.textContent!,
+              top(dt),
+              top(dt.nextElementSibling!),
+            ] as const;
+          }),
+        );
+
     it.each([393, 1280])(
       "at %i px: one closed section, the receipt's headings, and nothing lost",
       async (width) => {
@@ -192,6 +219,14 @@ describe.skipIf(executablePath === undefined)(
           .locator("[data-technical-details]")
           .waitFor({ state: "attached" });
         const receipts = await headings(tab);
+        // v15 ends on no verify-independently line (#1210); the receipt keeps its own re-check command.
+        const section = tab.locator("[data-technical-details]");
+        expect(await section.textContent()).not.toContain(
+          "verify independently",
+        );
+        expect(await section.textContent()).toContain(
+          "capsulectl deal verify --bundle",
+        );
         await tab.goto(none);
         await tab
           .locator("[data-technical-details]")
@@ -225,6 +260,16 @@ describe.skipIf(executablePath === undefined)(
               .getAttribute("data-rung-status"),
           ).toBe("PASS");
         expect(await tab.locator('[data-checks="capsulectl"]').count()).toBe(0);
+        expect(
+          await tab.locator("[data-technical-details]").textContent(),
+        ).not.toContain("verify independently");
+        // Beside its label, a value's first line starts level with it (#1210).
+        if (width === 1280) {
+          const lines = await aboutLines(tab);
+          expect(lines.map(([label]) => label)).toContain("Witness");
+          for (const [label, dt, dd] of lines)
+            expect(Math.abs(dt - dd), label).toBeLessThanOrEqual(2);
+        }
         const rows = tab.locator("[data-technical-details] details.td-rec");
         expect(await rows.count()).toBe(1);
         expect(

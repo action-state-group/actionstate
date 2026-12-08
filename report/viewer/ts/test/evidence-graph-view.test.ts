@@ -278,7 +278,7 @@ it("accepts a withheld disclosure as verified", async () => {
   ).not.toBeNull();
 });
 
-it("renders the verification page as the last page with the page ladder and the verify-independently line", async () => {
+it("renders the verification page as the last page with the page ladder and a command to check it", async () => {
   const bundle = await fixture("week-bundle.json");
   const root = document.createElement("main");
   await renderEvidenceGraph(bundle, root);
@@ -287,9 +287,9 @@ it("renders the verification page as the last page with the page ladder and the 
   expect(page).not.toBeNull();
   expectVerificationLast(root, page!);
   expect(page!.textContent?.toLowerCase()).not.toContain("certificate");
-  expect(page!.textContent).toContain(
-    "verify independently at verify.agentactioncapsule.org or with a full verifier",
-  );
+  // v15 ends on no verify-independently line (#1210); the ladder's own commands say how to check outside the page.
+  expect(page!.textContent).not.toContain("verify independently");
+  expect(page!.textContent).toContain("capsulectl verify --bundle bundle.json");
   expect(page!.querySelectorAll("li[data-rung]")).toHaveLength(11);
   expect(page!.querySelector('[data-stamp-kind="hollow"]')?.textContent).toBe(
     "Countersigned: none",
