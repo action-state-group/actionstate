@@ -7,17 +7,31 @@
 // render drawn for a page that runs no script is never registered: it is its
 // own page, whatever else the building document holds.
 
-const suffixes = new WeakMap<Element, string>();
-const lastNumber = new WeakMap<Document, number>();
-// The renders that drew records, kept off the DOM so no saved page carries it.
-const holders = new WeakSet<Element>();
+interface Renders {
+  readonly suffixes: WeakMap<Element, string>;
+  /** The renders that drew records, kept off the DOM so no saved page carries it. */
+  readonly holders: WeakSet<Element>;
+  last: number;
+}
+
+// Kept on the document, not in this module: each embedded snippet inlines its
+// own copy of the runtime, and the copies share one page's addresses.
+const KEY = Symbol.for("capsule-viewer.record-renders");
+const rendersOf = (doc: Document): Renders =>
+  ((doc as Document & { [KEY]?: Renders })[KEY] ??= {
+    suffixes: new WeakMap(),
+    holders: new WeakSet(),
+    last: 1,
+  });
+const suffixOf = (root: Element): string | undefined =>
+  rendersOf(root.ownerDocument).suffixes.get(root);
 
 const ANCHORS = ".cv-record-anchor";
 const LINKS = 'a[href^="#record-"], a[data-record-link]';
 
 const scopeOf = (node: Element): Element | null => {
   for (let at: Element | null = node; at !== null; at = at.parentElement)
-    if (suffixes.has(at)) return at;
+    if (suffixOf(at) !== undefined) return at;
   return null;
 };
 
@@ -28,7 +42,7 @@ export const addressOf = (anchor: Element): string =>
 // Puts `root`'s own suffix on its anchors and links; a render inside it has
 // its own.
 function suffix(root: Element): void {
-  const end = suffixes.get(root)!;
+  const end = suffixOf(root)!;
   for (const node of root.querySelectorAll<HTMLElement>(
     `${ANCHORS}, ${LINKS}`,
   )) {
@@ -54,6 +68,8 @@ function suffix(root: Element): void {
  */
 export function addRecordScope(root: Element): void {
   const doc = root.ownerDocument;
+  const renders = rendersOf(doc);
+  const { suffixes, holders } = renders;
   let end = suffixes.get(root);
   if (root.querySelector(ANCHORS) === null) {
     holders.delete(root);
@@ -69,9 +85,7 @@ export function addRecordScope(root: Element): void {
       (other) => holders.has(other) && !root.contains(other),
     );
     if (taken) {
-      const n = (lastNumber.get(doc) ?? 1) + 1;
-      lastNumber.set(doc, n);
-      end = `~${n}`;
+      end = `~${++renders.last}`;
     }
     suffixes.set(root, end);
     // A record's body, and its links, are built when it is opened.
@@ -90,7 +104,5 @@ export function addRecordScope(root: Element): void {
 export function recordTarget(from: Node, address: string): Element | null {
   const doc = from.nodeType === 9 ? (from as Document) : from.ownerDocument!;
   const scope = from.nodeType === 1 ? scopeOf(from as Element) : null;
-  return doc.getElementById(
-    address + (scope === null ? "" : suffixes.get(scope)!),
-  );
+  return doc.getElementById(address + (scope === null ? "" : suffixOf(scope)!));
 }

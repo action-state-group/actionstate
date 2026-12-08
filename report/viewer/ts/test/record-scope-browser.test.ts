@@ -381,6 +381,38 @@ describe.skipIf(executablePath === undefined)(
       await failed.close();
     });
 
+    // Each embedded snippet inlines the runtime, so two on one page are two
+    // copies of this code (emitter.ts `emitEmbeddedHtml`).
+    it("keeps the addresses apart between two copies of the runtime", async () => {
+      const page = await draw(0);
+      await page.evaluate(async (text) => {
+        type Runtime = {
+          renderEvidenceGraph(b: unknown, h: HTMLElement): Promise<void>;
+        };
+        const w = globalThis as unknown as { Receipt: Runtime };
+        const first = w.Receipt;
+        await new Promise((done) => {
+          const again = document.createElement("script");
+          again.src = "receipt.js";
+          again.onload = done;
+          document.body.append(again);
+        });
+        if (w.Receipt === first) throw new Error("one copy");
+        for (const [i, runtime] of [first, w.Receipt].entries()) {
+          const host = document.createElement("section");
+          host.id = `host-${i}`;
+          document.body.append(host);
+          await runtime.renderEvidenceGraph(JSON.parse(text), host);
+        }
+      }, cited);
+      expect(await follow(page, 1)).toMatch(copy);
+      expect(await landed(page)).toMatchObject({
+        opened: ["host-1"],
+        duplicates: 0,
+      });
+      await page.close();
+    });
+
     it("keeps a redrawn second report's Cited by lines", async () => {
       const page = await draw(0);
       const counts = await page.evaluate(async (text) => {
