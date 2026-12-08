@@ -29815,7 +29815,7 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("4bb983ffab55045a16e154ca470c7491630ca2af");
+    return commitPrefix("35577d5f31b2b6802e23a36e82fc68573acd4214");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -30378,6 +30378,11 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "card.wording.refused.shape": "it is not an aac.wording-pack/v0 object",
       "card.wording.refused.fit": "it does not fit this card's words",
       "front.mock": "Verdicts are from a mock judge and are placeholders.",
+      "front.mock.some": "Some verdicts are from a mock judge and are placeholders.",
+      "front.standin": "Verdicts are from a stand-in judge that read no conversation and are placeholders.",
+      "front.standin.some": "Some verdicts are from a stand-in judge that read no conversation and are placeholders.",
+      "front.both": "Verdicts are from a mock judge or a stand-in judge that read no conversation, and are placeholders.",
+      "front.both.some": "Some verdicts are from a mock judge or a stand-in judge that read no conversation, and are placeholders.",
       "front.agg.evaluated": "{evaluations} of {requirements}",
       "front.agg.imported": "Imported: the records behind this result were all backfilled after the fact; none was recorded at the time.",
       "front.agg.evaluations.one": "{n} evaluation",
@@ -30780,6 +30785,21 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "groups.rtier.quality.mixed": `{judged} of the evaluations in the sealed totals were judged, some by a mock judge whose verdicts are placeholders, not a model's judgment. The producer's note on its quality sampling: "{note}". This page cannot check that a sampling ran; the protocol is under "Quality of judged results" below.`,
       "groups.rtier.quality.mixed.nonote": `{judged} of the evaluations in the sealed totals were judged, some by a mock judge whose verdicts are placeholders, not a model's judgment. Whether any were quality-sampled is stated only under "Quality of judged results" below, in the producer's words; this page cannot check that a sampling ran.`,
       "groups.rtier.quality.mixed.none": "{judged} of the evaluations in the sealed totals were judged, some by a mock judge whose verdicts are placeholders, not a model's judgment. This report declares no quality sampling of them.",
+      "groups.rtier.quality.standin.one": `{judged} of the evaluations in the sealed totals is a placeholder verdict from a stand-in judge that read no conversation, not a model's judgment. The producer's note on its quality sampling: "{note}". This page cannot check that a sampling ran; the protocol is under "Quality of judged results" below.`,
+      "groups.rtier.quality.standin.nonote.one": `{judged} of the evaluations in the sealed totals is a placeholder verdict from a stand-in judge that read no conversation, not a model's judgment. Whether any were quality-sampled is stated only under "Quality of judged results" below, in the producer's words; this page cannot check that a sampling ran.`,
+      "groups.rtier.quality.standin.none.one": "{judged} of the evaluations in the sealed totals is a placeholder verdict from a stand-in judge that read no conversation, not a model's judgment. This report declares no quality sampling of them.",
+      "groups.rtier.quality.standin.other": `{judged} of the evaluations in the sealed totals are placeholder verdicts from a stand-in judge that read no conversation, not a model's judgment. The producer's note on its quality sampling: "{note}". This page cannot check that a sampling ran; the protocol is under "Quality of judged results" below.`,
+      "groups.rtier.quality.standin.nonote.other": `{judged} of the evaluations in the sealed totals are placeholder verdicts from a stand-in judge that read no conversation, not a model's judgment. Whether any were quality-sampled is stated only under "Quality of judged results" below, in the producer's words; this page cannot check that a sampling ran.`,
+      "groups.rtier.quality.standin.none.other": "{judged} of the evaluations in the sealed totals are placeholder verdicts from a stand-in judge that read no conversation, not a model's judgment. This report declares no quality sampling of them.",
+      "groups.rtier.quality.standin-mixed": `{judged} of the evaluations in the sealed totals were judged, some by a stand-in judge whose verdicts are placeholders, not a model's judgment. The producer's note on its quality sampling: "{note}". This page cannot check that a sampling ran; the protocol is under "Quality of judged results" below.`,
+      "groups.rtier.quality.standin-mixed.nonote": `{judged} of the evaluations in the sealed totals were judged, some by a stand-in judge whose verdicts are placeholders, not a model's judgment. Whether any were quality-sampled is stated only under "Quality of judged results" below, in the producer's words; this page cannot check that a sampling ran.`,
+      "groups.rtier.quality.standin-mixed.none": "{judged} of the evaluations in the sealed totals were judged, some by a stand-in judge whose verdicts are placeholders, not a model's judgment. This report declares no quality sampling of them.",
+      "groups.rtier.quality.both": `{judged} of the evaluations in the sealed totals are placeholder verdicts from a mock judge or a stand-in judge, not a model's judgment. The producer's note on its quality sampling: "{note}". This page cannot check that a sampling ran; the protocol is under "Quality of judged results" below.`,
+      "groups.rtier.quality.both.nonote": `{judged} of the evaluations in the sealed totals are placeholder verdicts from a mock judge or a stand-in judge, not a model's judgment. Whether any were quality-sampled is stated only under "Quality of judged results" below, in the producer's words; this page cannot check that a sampling ran.`,
+      "groups.rtier.quality.both.none": "{judged} of the evaluations in the sealed totals are placeholder verdicts from a mock judge or a stand-in judge, not a model's judgment. This report declares no quality sampling of them.",
+      "groups.rtier.quality.both-mixed": `{judged} of the evaluations in the sealed totals were judged, some by a mock judge or a stand-in judge, whose verdicts are placeholders, not a model's judgment. The producer's note on its quality sampling: "{note}". This page cannot check that a sampling ran; the protocol is under "Quality of judged results" below.`,
+      "groups.rtier.quality.both-mixed.nonote": `{judged} of the evaluations in the sealed totals were judged, some by a mock judge or a stand-in judge, whose verdicts are placeholders, not a model's judgment. Whether any were quality-sampled is stated only under "Quality of judged results" below, in the producer's words; this page cannot check that a sampling ran.`,
+      "groups.rtier.quality.both-mixed.none": "{judged} of the evaluations in the sealed totals were judged, some by a mock judge or a stand-in judge, whose verdicts are placeholders, not a model's judgment. This report declares no quality sampling of them.",
       "groups.producer.title": "The producer's mapping, not a sealed record",
       "groups.count.obligation.one": "{n} obligation",
       "groups.count.obligation.other": "{n} obligations",
@@ -31090,6 +31110,11 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "card.wording.refused.shape": "it is not an aac.wording-pack/v0 object",
       "card.wording.refused.fit": "it does not fit this card's words",
       "front.mock": "Verdicts are from a mock judge and are placeholders.",
+      "front.mock.some": "Some verdicts are from a mock judge and are placeholders.",
+      "front.standin": "Verdicts are from a stand-in judge that read no conversation and are placeholders.",
+      "front.standin.some": "Some verdicts are from a stand-in judge that read no conversation and are placeholders.",
+      "front.both": "Verdicts are from a mock judge or a stand-in judge that read no conversation, and are placeholders.",
+      "front.both.some": "Some verdicts are from a mock judge or a stand-in judge that read no conversation, and are placeholders.",
       "front.agg.evaluated": "{evaluations} of {requirements}",
       "front.agg.imported": "Imported: the records behind this result were all backfilled after the fact; none was recorded at the time.",
       "front.agg.evaluations.one": "{n} evaluation",
@@ -31698,6 +31723,11 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "card.wording.refused.shape": "it is not an aac.wording-pack/v0 object",
       "card.wording.refused.fit": "it does not fit this card's words",
       "front.mock": "Verdicts are from a mock judge and are placeholders.",
+      "front.mock.some": "Some verdicts are from a mock judge and are placeholders.",
+      "front.standin": "Verdicts are from a stand-in judge that read no conversation and are placeholders.",
+      "front.standin.some": "Some verdicts are from a stand-in judge that read no conversation and are placeholders.",
+      "front.both": "Verdicts are from a mock judge or a stand-in judge that read no conversation, and are placeholders.",
+      "front.both.some": "Some verdicts are from a mock judge or a stand-in judge that read no conversation, and are placeholders.",
       "front.agg.evaluated": "{evaluations} of {requirements}",
       "front.agg.imported": "Imported: the records behind this result were all backfilled after the fact; none was recorded at the time.",
       "front.agg.evaluations.one": "{n} evaluation",
@@ -32563,6 +32593,21 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
     "groups.rtier.quality.mixed",
     "groups.rtier.quality.mixed.nonote",
     "groups.rtier.quality.mixed.none",
+    "groups.rtier.quality.standin.one",
+    "groups.rtier.quality.standin.nonote.one",
+    "groups.rtier.quality.standin.none.one",
+    "groups.rtier.quality.standin.other",
+    "groups.rtier.quality.standin.nonote.other",
+    "groups.rtier.quality.standin.none.other",
+    "groups.rtier.quality.standin-mixed",
+    "groups.rtier.quality.standin-mixed.nonote",
+    "groups.rtier.quality.standin-mixed.none",
+    "groups.rtier.quality.both",
+    "groups.rtier.quality.both.nonote",
+    "groups.rtier.quality.both.none",
+    "groups.rtier.quality.both-mixed",
+    "groups.rtier.quality.both-mixed.nonote",
+    "groups.rtier.quality.both-mixed.none",
     "groups.rtier.totals",
     "groups.rtier.totals.out-of-scope",
     "groups.rtier.totals.unstated",
@@ -32605,6 +32650,11 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
     // aggregate's unknown count is, what the page and the bundle carry, and
     // the producer's findings label.
     "front.mock",
+    "front.mock.some",
+    "front.standin",
+    "front.standin.some",
+    "front.both",
+    "front.both.some",
     "front.agg.imported",
     "front.agg.unknown.one",
     "front.agg.unknown.other",
@@ -33292,9 +33342,9 @@ ${key}`);
     return problems.map((p) => `${pack.id}: ${p}`);
   }
   var DEFAULT_PACK_SHA256 = Object.freeze({
-    lines: "b1117d1b856f34f86579e85b69966bd8a94d48e65b259d75b4ca79b6254f7e94",
-    groups: "d5119fc09fa1580ea3382c9a014cc0b5c3174cd707c0fc17d6420005dbc6748c",
-    generic: "eab7de7064761cdca37d673c45cd7435ed602f126adfbfe57a081f505bdbde2a"
+    lines: "bebdf574a65833f90c7c2b67e695315949d7f20ae4f7c4a4bcfa07045574bde3",
+    groups: "dcd165a1eb9d3574f3344936b49cd385f2ee1f38c31c4065c4c2e332f607c1ec",
+    generic: "261104dc78540b0ccf61ce85841c1f4754201ea051e1e03c4f6afe87d7bb43dc"
   });
   function fill(key, text3, vars) {
     return text3.replace(PLACEHOLDER, (whole, name) => {
@@ -33579,6 +33629,36 @@ ${key}`);
     return tally3.pins.some(
       (pin2) => pin2.model !== void 0 && MOCK_WORD.test(pin2.model)
     );
+  }
+  function countedClaims2(result2) {
+    const byId = new Map(result2.claims.map((claim) => [claim.id, claim]));
+    return (ids) => (ids ?? []).flatMap((id) => {
+      const claim = byId.get(id);
+      return claim === void 0 || claim.type === "calibration" || claim.later ? [] : [claim];
+    });
+  }
+  function judgedCounted(result2) {
+    const { met, notMet, notEvaluable, outOfScope } = result2.buckets;
+    return [met, notMet, notEvaluable, outOfScope].flatMap(countedClaims2(result2)).filter((c) => c.tier === "judged");
+  }
+  function placeholderKind(tally3) {
+    const mock = tally3.pins.some((pin2) => pin2.mock);
+    const standIn = tally3.pins.some((pin2) => pin2.noModel && !pin2.mock);
+    if (mock && standIn) return "both";
+    return mock ? "mock" : standIn ? "standin" : void 0;
+  }
+  async function placeholderNotice(result2, tally3) {
+    const judged = judgedCounted(result2);
+    const counted2 = await tallyJudges(result2.records, judged);
+    const kind = placeholderKind(counted2);
+    if (kind !== void 0) {
+      const flagged = counted2.pins.filter((pin2) => pin2.mock || pin2.noModel).reduce((n, pin2) => n + pin2.count, 0);
+      return flagged === judged.length ? kind : `${kind}.some`;
+    }
+    const elsewhere = placeholderKind(tally3);
+    if (elsewhere !== void 0)
+      return judged.length === 0 ? elsewhere : `${elsewhere}.some`;
+    return judgedByMock(tally3) ? "mock.some" : void 0;
   }
   function judgeLine(tally3, w = DEFAULT_WORDS.lines, claims, population2 = "all") {
     const label = w.t("prov.judge.label");
@@ -34511,7 +34591,7 @@ header[data-presentation="header"] .cv-band-label{display:none}
       result: result2,
       imported: backfillOnly(document2),
       words,
-      mock: judgedByMock(tally3),
+      notice: await placeholderNotice(result2, tally3),
       pins: tally3.pins.map((pin2) => pin2.digest),
       copy
     };
@@ -34523,8 +34603,8 @@ header[data-presentation="header"] .cv-band-label{display:none}
     const style = document.createElement("style");
     style.textContent = CORE_STRIP_CSS;
     strip.append(style);
-    if (model.mock) {
-      const mark2 = el11("p", "mockmark", model.words.t("front.mock"));
+    if (model.notice !== void 0) {
+      const mark2 = el11("p", "mockmark", model.words.t(`front.${model.notice}`));
       mark2.dataset.section = "mock-judge";
       strip.append(mark2);
     }
@@ -34592,10 +34672,10 @@ ${S} details.cv-checked{border-radius: var(--rpt-radius-card); box-shadow: var(-
 ${S} .cv-shell-bar .cv-pill[data-verify="verified"]{color: var(--rpt-ok);}
 ${S} :is(.oi, .cc, .cv-charts, .cv-strip){--slate: var(--rpt-muted); --ink: var(--rpt-ink);}
 ${S} :is(.cv-strip, .cv-shell-bar, .cv-witness-notice)::before{color: var(--rpt-muted);}
-${S} > header[data-presentation="header"]{position: static; margin: 0 0 0; padding: var(--rpt-gap) 0; color: var(--rpt-band-ink); background: var(--rpt-brand); box-shadow: 0 0 0 100vmax var(--rpt-brand); clip-path: inset(0 -100vmax);}
+${S} > header[data-presentation="header"]{position: static; margin: 0 0 0; padding: var(--rpt-gap) 0; color: var(--rpt-band-ink); background: var(--rpt-brand); box-shadow: 0 0 0 9999px var(--rpt-brand); clip-path: inset(0 -9999px);}
 ${S} > header[data-presentation="header"] .cv-band-label{display: block; margin: 0 0 6px; font-family: var(--rpt-font); font-size: var(--rpt-fs-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--rpt-band-ink);}
 ${S} > header[data-presentation="header"] strong{font-family: var(--rpt-font-head); font-size: var(--rpt-fs-title); line-height: 1.2; font-weight: 700; color: var(--rpt-band-title);}
-${S} > [data-region="L0"]{padding: var(--rpt-gap) 0 22px; background: var(--rpt-cream); box-shadow: 0 0 0 100vmax var(--rpt-cream); clip-path: inset(0 -100vmax); margin-bottom: var(--rpt-gap);}
+${S} > [data-region="L0"]{padding: var(--rpt-gap) 0 22px; background: var(--rpt-cream); box-shadow: 0 0 0 9999px var(--rpt-cream); clip-path: inset(0 -9999px); margin-bottom: var(--rpt-gap);}
 ${S} :is(h1, h2, h3):not(:where([data-technical-details] .td-h)){font-family: var(--rpt-font-head);}
 ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
 @media (max-width: 640px){${S} > header[data-presentation="header"]{padding: 26px 0 22px;}
@@ -40201,27 +40281,17 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
       failed: ofTier("must_have").filter((e) => e.claim.failed).length
     };
   }
-  function countedClaims2(result2) {
-    const byId = new Map(result2.claims.map((claim) => [claim.id, claim]));
-    return (ids) => (ids ?? []).flatMap((id) => {
-      const claim = byId.get(id);
-      return claim === void 0 || claim.type === "calibration" || claim.later ? [] : [claim];
-    });
-  }
-  function judgedCounted(result2) {
-    const { met, notMet, notEvaluable, outOfScope } = result2.buckets;
-    return [met, notMet, notEvaluable, outOfScope].flatMap(countedClaims2(result2)).filter((c) => c.tier === "judged");
-  }
   async function judgedSplit(result2, resultDoc) {
     registerStatedJudgePins(result2, resultDoc);
     const { pins } = await tallyJudges(result2.records, judgedCounted(result2));
     let mock = 0;
+    let standIn = 0;
     let model = 0;
     for (const pin2 of pins)
       if (pin2.mock === true) mock += pin2.count;
-      else if (pin2.model !== void 0 && pin2.noModel !== true)
-        model += pin2.count;
-    return { mock, model };
+      else if (pin2.noModel === true) standIn += pin2.count;
+      else if (pin2.model !== void 0) model += pin2.count;
+    return { mock, standIn, model };
   }
   function totalsCaveats(result2, presentation) {
     const { met, notMet, notEvaluable, outOfScope } = result2.buckets;
@@ -40372,7 +40442,9 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
         );
       if (caveats.judged > 0) {
         const split2 = await judgedSplit(result2, resultDoc);
-        const key = split2.mock === 0 ? "groups.rtier.quality" : split2.mock === caveats.judged ? "groups.rtier.quality.mock" : split2.mock + split2.model === caveats.judged ? "groups.rtier.quality.split" : "groups.rtier.quality.mixed";
+        const flagged = split2.mock + split2.standIn;
+        const every = flagged === caveats.judged;
+        const key = flagged === 0 ? "groups.rtier.quality" : split2.standIn === 0 ? every ? "groups.rtier.quality.mock" : split2.mock + split2.model === caveats.judged ? "groups.rtier.quality.split" : "groups.rtier.quality.mixed" : split2.mock === 0 ? every ? "groups.rtier.quality.standin" : "groups.rtier.quality.standin-mixed" : every ? "groups.rtier.quality.both" : "groups.rtier.quality.both-mixed";
         const sentence = protocol === void 0 ? `${key}.none` : protocol.note === void 0 ? `${key}.nonote` : key;
         const vars = {
           judged: c("judged", caveats.judged),
@@ -40384,7 +40456,7 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
         };
         say2(
           "quality",
-          key === "groups.rtier.quality.mock" ? w.p(sentence, caveats.judged, vars) : w.t(sentence, vars)
+          key === "groups.rtier.quality.mock" || key === "groups.rtier.quality.standin" ? w.p(sentence, caveats.judged, vars) : w.t(sentence, vars)
         );
       }
     }
@@ -41686,7 +41758,7 @@ ${pad.repeat(depth)}`;
   }
   var TECHNICAL_DETAILS_CSS = `
 .td{margin:16px 0}
-.td h3.td-h{font:600 12px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--l3-muted,#6e6e73);margin:22px 0 6px}
+.td h3.td-h{font:700 12px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#8e8e93;margin:22px 0 6px}
 .td-n{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#1d1d1f;color:#fff;font-size:11px;margin-right:6px;vertical-align:1px}
 .td-lede{font-size:13px;margin:0 0 6px}
 .td .cv-td-ladder{margin:0}
@@ -41724,7 +41796,17 @@ details[open]>summary .td-chev{transform:rotate(45deg)}
 .td-foot dd{margin:0;overflow-wrap:break-word}.td-foot code,.td-foot dd.td-hex{overflow-wrap:anywhere}
 /* The report chrome sets word-break:break-all on its own dd and code rules; prose here breaks between words, hex anywhere. */
 html [data-technical-details] .td-foot dd,html [data-technical-details] .td-mono{word-break:normal;overflow-wrap:break-word}html [data-technical-details] .td-foot dd.td-hex,html [data-technical-details] .td-foot code{word-break:break-all;overflow-wrap:anywhere}
-@media (max-width:520px){.td-rb{padding-left:0}.td-rung>summary{grid-template-columns:28px minmax(0,1fr) 18px}.td-rung>summary .td-pills{grid-column:2;grid-row:2;justify-content:flex-start;padding-top:4px}.td-rung>summary .td-chev{grid-column:3;grid-row:1}.td-foot{grid-template-columns:minmax(0,1fr)}.td-foot dd{margin-bottom:6px}.td-rec>summary{grid-template-columns:minmax(0,1fr) 18px}.td-rec>summary>:nth-child(2){display:none}}
+/* An opened record's labels are v15's .anat .k on every page, over the report's own heading and list styles (#1141). */
+html [data-technical-details] .cv-record-body :is(h4,h5){font-size:11px;font-weight:400;color:#8e8e93;text-transform:uppercase;letter-spacing:.05em;margin:10px 0 2px;border:0;padding:0}
+html [data-technical-details] .cv-record-body dd{margin-inline-start:0}
+/* Its Provenance list, capsule JSON fields and disclosed body are v15's .mono blocks on every page; a list is one column on a phone and text wraps, so nothing scrolls sideways. */
+html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields){display:grid;grid-template-columns:fit-content(40%) minmax(0,1fr);gap:0 14px}
+html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields,pre:not([class])){margin:0;padding:8px 10px;border-radius:10px;font:12px/1.5 ui-monospace,"SF Mono",Menlo,monospace;background:#f5f5f7;background:light-dark(#f5f5f7,#2c353e);color:#1d1d1f;color:light-dark(#1d1d1f,#dee3e7)}
+html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields) :is(dt,dd){margin:0;font:inherit;word-break:normal;overflow-wrap:anywhere}
+/* The seal status keeps the colour its report gives it. */
+html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields) :is(dt,dd:not([data-seal])){color:#1d1d1f;color:light-dark(#1d1d1f,#dee3e7)}
+@media (max-width:40rem){html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields){grid-template-columns:minmax(0,1fr)}html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields)>dt:not([data-seal]){color:#8e8e93;color:light-dark(#8e8e93,#c2cad1)}}
+@media (max-width:520px){.td-rb{padding-left:0}.td-pills{flex-direction:column;align-items:flex-end}.td-foot{grid-template-columns:minmax(0,1fr)}.td-foot dd{margin-bottom:6px}.td-rec>summary{grid-template-columns:minmax(0,1fr) 18px}.td-rec>summary>:nth-child(2){display:none}}
 `;
 
   // src/wording/report-page.en.json
