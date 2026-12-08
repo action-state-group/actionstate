@@ -1,6 +1,7 @@
 // Without this file vitest would load the repository root's vitest.config.js,
 // which belongs to the viewer's js-tests.
 import { defineConfig } from "vitest/config";
+import ShardSequencer from "./test/setup/shard-sequencer.js";
 
 // Many tests here are CPU-bound jsdom work: sealing and verifying real
 // bundles, rendering month-scale reports and opening every toggle, building
@@ -29,6 +30,10 @@ const VISUAL = process.env["CV_VISUAL_INSIDE"] === "1";
 // two reporters there (test/setup/progress-reporter.ts, capsule-viewer#1069).
 const CI_PROGRESS = process.env["GITHUB_ACTIONS"] === "true";
 
+const SHUFFLE = process.argv.some((arg) =>
+  arg.startsWith("--sequence.shuffle"),
+);
+
 export default defineConfig({
   test: {
     include: VISUAL ? ["test/visual/**/*.visual.ts"] : ["test/**/*.test.ts"],
@@ -37,6 +42,9 @@ export default defineConfig({
     setupFiles: ["test/setup/dom-reset.ts"],
     // One browser, one page at a time: a screenshot never shares the CPU with another file's.
     ...(VISUAL ? { fileParallelism: false } : {}),
+    // --shard splits by recorded time (test/shards.json). A configured
+    // sequencer replaces vitest's random one, so a shuffled run keeps its own.
+    ...(SHUFFLE ? {} : { sequence: { sequencer: ShardSequencer } }),
     testTimeout: HANG_CEILING_MS,
     hookTimeout: HANG_CEILING_MS,
     execArgv: ["--max-old-space-size=8192"],
