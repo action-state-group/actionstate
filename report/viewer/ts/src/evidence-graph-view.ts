@@ -7074,7 +7074,7 @@ async function renderVerifiedContext(
     if (result !== undefined && caseSet)
       bandLabel = words!.t("page.band.label");
     if (result !== undefined) awaiting = regradesAwaiting(context, result);
-    if (result !== undefined && drawsOutcomeLines(selected))
+    if (result !== undefined && drawnGrouping(selected) === "lines")
       coreTitle =
         (readPresentationBlock(bundle)?.title?.trim() ?? "") !== "" &&
         isCaseSetWith(result, readCaseDays(options.caseDays));
