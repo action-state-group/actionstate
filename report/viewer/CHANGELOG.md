@@ -13,7 +13,7 @@ here. The format follows
 
 ## ts 0.33.1 and go 0.33.1 (2026-12-08)
 
-Both state viewer 0.33.1: `ts/v0.33.1`, then `go/v0.33.1` on the commit that ships its page runtime. `ts/v0.33.0` never reached npm, so npm consumers get its changes, listed under 0.33.0 below, in this release too. The pull requests merged after ts 0.33.0:
+Both state viewer 0.33.1: `ts/v0.33.1`, then `go/v0.33.1` on the commit that ships its page runtime. Everything merged to main after ts 0.33.0. The pull requests in this release:
 
 - #1162 fix(report): "Disclosed body", one form of header rows and a scroll cue in an opened record
 - #1185 fix(receipt): a bilateral receipt reads a carried seller copy's settled leg
