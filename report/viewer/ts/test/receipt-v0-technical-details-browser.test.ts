@@ -1,0 +1,188 @@
+// SPDX-License-Identifier: Apache-2.0
+// The v0 receipts (unilateral, seller, bilateral, provider) end on the same Technical details section as the deal
+// receipt (capsule-viewer#693), in a real browser: headings, one record open at a time, bodies built on open, height.
+
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { chromium, type Browser, type Page } from "playwright-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { launchChromium } from "./helpers/hang-ceiling.js";
+import { allPages, modulePage, receipt } from "./helpers/one-viewer-pages.js";
+
+const executablePath = [
+  process.env.CHROME_PATH,
+  process.env.AAC_CHROMIUM_PATH,
+  chromium.executablePath(),
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+].find((c) => c !== undefined && c !== "" && existsSync(c));
+
+const V0 = /^receipt (unilateral|seller|bilateral|provider)\/v0 /u;
+
+describe.skipIf(executablePath === undefined)(
+  "the v0 receipts' Technical details in a browser (#693)",
+  () => {
+    let browser: Browser;
+    let dir: string;
+    const urls: [string, string][] = [];
+    beforeAll(async () => {
+      browser = await launchChromium({
+        executablePath: executablePath!,
+        args: ["--use-mock-keychain", "--password-store=basic"],
+      });
+      dir = mkdtempSync(join(tmpdir(), "cv-693-v0-"));
+      for (const page of await allPages()) {
+        if (!V0.test(page.name)) continue;
+        const file = join(dir, `${urls.length}.html`);
+        writeFileSync(file, await page.html());
+        urls.push([page.name, pathToFileURL(file).href]);
+      }
+    });
+    afterAll(async () => {
+      await browser?.close();
+      if (dir) rmSync(dir, { recursive: true, force: true });
+    });
+
+    async function open(url: string, width: number): Promise<Page> {
+      const tab = await browser.newPage({ viewport: { width, height: 900 } });
+      await tab.goto(url);
+      await tab
+        .locator("[data-technical-details]")
+        .waitFor({ state: "attached" });
+      await tab
+        .locator('[data-level="L2"] > details')
+        .evaluate((d) => ((d as HTMLDetailsElement).open = true));
+      return tab;
+    }
+
+    it("each page has one section: 1, 2 and 4, under 4,000 px at 1280, one record open at a time", async () => {
+      expect(urls.length).toBe(13);
+      for (const [name, url] of urls) {
+        for (const width of [393, 1280]) {
+          const tab = await open(url, width);
+          const section = tab.locator("[data-technical-details]");
+          expect(await section.count(), name).toBe(1);
+          expect(
+            await tab
+              .locator('[data-level="L2"] > details > summary')
+              .innerText(),
+            name,
+          ).toBe("Technical details");
+          const text = await section.innerText();
+          expect(text, name).toMatch(
+            /HOW IT WAS CHECKED[\s\S]*EVERY SEALED RECORD[\s\S]*Checkpoint coverage[\s\S]*ABOUT THIS FILE/iu,
+          );
+          // No Terms section: these receipts carry no deal terms.
+          expect(await section.locator(".td-term[data-td-term]").count()).toBe(
+            0,
+          );
+          // The re-check block is said once, inside the section's disclosure.
+          expect(
+            await tab.locator('[data-surface="check"]').count(),
+            name,
+          ).toBe(1);
+          expect(
+            await tab
+              .locator('[data-level="L2"] [data-surface="check"]')
+              .count(),
+            name,
+          ).toBe(1);
+          if (width === 1280)
+            expect((await section.boundingBox())!.height, name).toBeLessThan(
+              4000,
+            );
+          const rows = section.locator("details.td-rec");
+          expect(await section.locator("[data-l3-record]").count()).toBe(0);
+          const before = await rows.nth(0).evaluate((d) => d.childElementCount);
+          await rows.nth(0).locator(":scope > summary").click();
+          await expect
+            .poll(() => rows.nth(0).evaluate((d) => d.childElementCount), {
+              message: name,
+            })
+            .toBeGreaterThan(before);
+          await rows.nth(1).locator(":scope > summary").click();
+          expect(await section.locator("details.td-rec[open]").count()).toBe(1);
+          await tab.close();
+        }
+      }
+    });
+
+    it("a copy for the other side shows no member record time in any opened row", async () => {
+      const [, url] = urls.find(
+        ([name]) => name === "receipt bilateral/v0 / bilateral-counterparty",
+      )!;
+      const tab = await open(url, 1280);
+      const rows = tab.locator(
+        "[data-technical-details] h4 ~ * details.td-rec",
+      );
+      const count = await rows.count();
+      expect(count).toBeGreaterThan(1);
+      for (let i = 0; i < count; i++) {
+        const row = rows.nth(i);
+        await row.locator(":scope > summary").click();
+        await expect.poll(() => row.textContent()).toContain("capsule ID");
+        expect(await row.textContent()).not.toMatch(
+          /(seal time|action time|timestamp|committed_at"|observed_at")[:\s"]*\d{4}-/u,
+        );
+      }
+      await tab.close();
+    });
+
+    it("the provider's check rows open their rungs; its reported facts link nowhere", async () => {
+      const [, url] = urls.find(([name]) => name.includes("provider"))!;
+      const tab = await open(url, 1280);
+      const links = tab.locator("[data-trust-row] [data-opens-rung]");
+      expect(await links.count()).toBeGreaterThan(0);
+      for (const fact of ["exchange", "payments"])
+        expect(
+          await tab
+            .locator(`[data-trust-row="${fact}"] [data-opens-rung]`)
+            .count(),
+        ).toBe(0);
+      await tab.close();
+    });
+  },
+);
+
+describe("a damaged v0 receipt (#693)", () => {
+  it("the full page refuses it: no section and no record body", async () => {
+    const bundle = receipt("keep.bundle.json") as {
+      records: { action_id: string }[];
+    };
+    bundle.records[0]!.action_id += "-changed";
+    const html = await modulePage(
+      "receipt unilateral/v0",
+      "damaged",
+      bundle,
+      "unilateral",
+      {
+        verifierReport: receipt("keep.verify.json"),
+      },
+    ).html();
+    const browser = await launchChromium({
+      executablePath: executablePath!,
+      args: ["--use-mock-keychain", "--password-store=basic"],
+    });
+    const dir = mkdtempSync(join(tmpdir(), "cv-693-v0-bad-"));
+    try {
+      const file = join(dir, "bad.html");
+      writeFileSync(file, html);
+      const tab = await browser.newPage();
+      await tab.goto(pathToFileURL(file).href);
+      await tab
+        .locator('[data-page="verification"]')
+        .waitFor({ state: "attached" });
+      expect(await tab.locator("[data-technical-details]").count()).toBe(0);
+      expect(
+        await tab.locator("details.td-rec, [data-l3-record]").count(),
+      ).toBe(0);
+      expect(await tab.locator("body").innerText()).toContain("capsule");
+    } finally {
+      await browser.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 120000);
+});

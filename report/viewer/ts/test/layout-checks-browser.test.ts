@@ -1651,7 +1651,10 @@ describe.skipIf(executablePath === undefined)(
             return {
               scheme: of(":root", "color-scheme"),
               receipt: of("[data-receipt-module]", "color"),
-              panel: of(".cv-l3 .l3-card", "background-color"),
+              panel: of(
+                ".cv-l3 .l3-card:not(.l3-ladder):not(.l3-foot)",
+                "background-color",
+              ),
             };
           }),
         ).toEqual({

@@ -1238,6 +1238,12 @@ function renderDealTechnicalDetails(
     readonly independent: string;
     readonly shared: boolean;
     readonly failures: (host: HTMLElement) => void;
+    /** A v0 receipt's own: the fingerprint and anchor rows its module draws no facts for. */
+    readonly anchors: (
+      notes: HTMLElement | null,
+    ) => (readonly [string, string | Node])[];
+    /** A bilateral receipt's carried copies, each listed under section 2. */
+    readonly members: readonly MemberRecords[];
   },
 ): HTMLElement {
   const part = (name: string): HTMLElement | null =>
@@ -1278,6 +1284,32 @@ function renderDealTechnicalDetails(
   const books = holder.querySelector('[data-surface="books"]');
   const facts = holder.querySelector('[data-inventory="facts"]');
   const notes = holder.querySelector<HTMLElement>("[data-td-notes]");
+  // A v0 module's own records table and verification block: sections 1 and 2 say them. A carried copy's table goes
+  // only when section 2 lists that copy.
+  for (const node of holder.querySelectorAll<HTMLElement>(
+    "[data-td-records], [data-td-verification]",
+  )) {
+    const party = node.closest<HTMLElement>("[data-party]")?.dataset.party;
+    const member = core.members.find((m) => m.id === party);
+    const list = party === undefined ? records.node : member?.records;
+    // A table that names a record the file does not carry stays: section 2 has no row for it.
+    if (list !== undefined && listsAll(list, node)) node.remove();
+  }
+  // A v0 module's titled sections stand closed under their own titles, so the section stays short (#693).
+  if (facts === null)
+    for (const node of notes?.querySelectorAll<HTMLElement>(
+      "section.cv-section",
+    ) ?? []) {
+      const title = node.querySelector(":scope > .cv-section__title");
+      if (title === null || node.parentElement?.closest("section.cv-section"))
+        continue;
+      const fold = document.createElement("details");
+      fold.className = "td-term";
+      const head = element("summary");
+      head.append(title);
+      fold.append(head, ...node.childNodes);
+      node.append(fold);
+    }
   // Fingerprint and what it was checked against first, under the names every page gives them; the deal's own rows
   // (its log, producer and wording pack) follow the shared ones.
   const own: (readonly [string | Node, string | Node])[] = [];
@@ -1289,6 +1321,7 @@ function renderDealTechnicalDetails(
       own.push([field.querySelector("dt")!.firstChild ?? "", value]);
     else about.push([w.t(`technical.about.${shared}`), value]);
   }
+  if (facts === null) about.push(...core.anchors(notes));
   about.push(
     [
       w.t("technical.about.completeness"),
@@ -1319,14 +1352,26 @@ function renderDealTechnicalDetails(
   const failures = element("div");
   core.failures(failures);
   const recheck = [...failures.childNodes, ...content("recheck")];
+  const total = core.members.reduce((n, m) => n + m.count, records.count);
   return renderTechnicalDetails(input, w, ladderWords, {
     ladderHeading: w.t("technical.ladder.h"),
     ladderLede: w.t("technical.ladder.lede"),
     recordsHeading: w.t("technical.records.h"),
-    recordsLede: w.p("technical.records.lede", records.count, {
-      n: records.count,
-    }),
+    recordsLede: w.p("technical.records.lede", total, { n: total }),
     records: records.node,
+    ...(core.members.length === 0
+      ? {}
+      : {
+          // Each copy under the name its module gives it ("buyer copy (party-a)").
+          recordsExtra: core.members.flatMap((m) => {
+            const head = element("h4");
+            const title = holder.querySelector(
+              `[data-party="${m.id}"] .cv-section__title`,
+            );
+            head.append(title?.textContent ?? m.id);
+            return [head, m.records];
+          }),
+        }),
     ...(terms.length === 0
       ? {}
       : {
@@ -1406,6 +1451,9 @@ function dealRecordRows(
     fold.setAttribute("name", group);
   // The module's own header names the record column; the other two columns are the row's place and its coverage.
   const header = part?.querySelector<HTMLElement>(".td-head") ?? element("p");
+  // A list with no module part names its own record column.
+  if (header.childElementCount === 0)
+    header.append(element("span", RECEIPT_CORE.WORDS["deal.col.record"]!));
   header.className = "td-head";
   header.append(
     element("span"),
@@ -1414,6 +1462,101 @@ function dealRecordRows(
   );
   records.prepend(header);
   return { node: records, count: ordered.length };
+}
+
+/** Whether `list` has a row for every record a module's records table names (each row's full capsule id). */
+function listsAll(list: HTMLElement, table: HTMLElement): boolean {
+  const idsIn = (root: HTMLElement): string[] =>
+    [...root.querySelectorAll<HTMLElement>("[data-capsule-id]")].map(
+      (node) => node.dataset.capsuleId!,
+    );
+  const listed = new Set(idsIn(list));
+  return idsIn(table).every((id) => listed.has(id));
+}
+
+/** One carried copy's records, as section 2 lists them. */
+interface MemberRecords {
+  readonly id: string;
+  readonly records: HTMLElement;
+  readonly count: number;
+}
+
+/**
+ * The carried copies of a composed (bilateral) bundle, each verified on its own and listed with its own disclosure
+ * and coverage; the page's own checks are never read onto them. A copy that does not verify is not listed.
+ */
+async function memberRecords(
+  context: VerifiedBundleContext,
+  words: Words,
+  voice: RecordVoice,
+  shared: boolean,
+  group: string,
+): Promise<MemberRecords[]> {
+  const composed = object(
+    object(object(context.bundle).extensions)["composed/v1"],
+  );
+  const out: MemberRecords[] = [];
+  for (const raw of Array.isArray(composed.members) ? composed.members : []) {
+    const { id, bundle } = object(raw);
+    if (typeof id !== "string" || bundle === undefined) continue;
+    const member = await buildVerifiedBundleContext(bundle);
+    if (!bundleVerified(member.verification)) continue;
+    // A copy made for someone else shows no record time, as its own page would not (#482).
+    const hidden =
+      shared ||
+      ["counterparty", "adjudicator", "audit"].includes(
+        String(sealedAudience(member)),
+      );
+    const model = buildVerificationPageModel(
+      bundle,
+      member.verification,
+      aacInterpreters(new Set()),
+      { stamps: [], citedSigners: false },
+    );
+    const read = await recordEntries(member, undefined);
+    const rows = renderRecordsList(
+      model.records,
+      {
+        verified: true,
+        read,
+        kind: (capsuleId) =>
+          recordKind(
+            member.records.find((r) => r.capsule_id === capsuleId),
+            read.get(capsuleId),
+          ),
+        build: (capsuleId, record) => {
+          const body = renderRecordEntry(capsuleId, record, hidden, false);
+          if (member.recordIndex.has(capsuleId))
+            body.append(
+              renderRecordPage(
+                {
+                  context: member,
+                  capsuleId,
+                  stamps: [],
+                  result: undefined,
+                  voice,
+                  ...(hidden ? { timesWithheld: true } : {}),
+                },
+                words,
+                { ladder: false },
+              ),
+            );
+          return body;
+        },
+      },
+      "rows",
+    );
+    const listed = dealRecordRows(
+      coveredRecords(
+        rows,
+        coverageLine(model.records, model.uncheckpointedCount, model.coverage),
+      ),
+      null,
+      group,
+    );
+    out.push({ id, records: listed.node, count: listed.count });
+  }
+  return out;
 }
 
 /** What the records list draws each record from (see `recordEntries`). */
@@ -2546,6 +2689,15 @@ async function renderVerificationPage(
     const tdStyle = element("style");
     tdStyle.textContent = TECHNICAL_DETAILS_CSS;
     page.append(tdStyle);
+    // Unique per drawn receipt: two on one document never share a group.
+    const group = `${checkedId}-record-${++dealSections}`;
+    const members = await memberRecords(
+      context,
+      l3.words,
+      l3.voice,
+      receipt.shared,
+      group,
+    );
     page.append(
       renderDealTechnicalDetails(
         receipt,
@@ -2570,8 +2722,20 @@ async function renderVerificationPage(
               model.coverage,
             ),
           ),
-          // Unique per drawn receipt: two on one document never share a group.
-          group: `${checkedId}-record-${++dealSections}`,
+          group,
+          members,
+          anchors: (notes) => {
+            const own = notes?.querySelector(
+              ":scope > p > [data-bundle-digest]",
+            );
+            const line = own?.parentElement;
+            const value = own ?? model.bundleDigest ?? "uncomputable";
+            line?.remove();
+            return [
+              [l3.words.t("technical.about.fingerprint"), value],
+              ...checkAnchorRows(bundle, l3.words),
+            ];
+          },
           stamps,
           completeness: model.completeness,
           extensions,
@@ -6374,6 +6538,56 @@ function linkTrustRows(root: HTMLElement, slot: HTMLElement): void {
 }
 
 /**
+ * A v0 receipt (unilateral, seller, bilateral, provider) draws no slot of its own (#693): the host makes one, and the
+ * parts, in the module's L2 disclosure, titled as the deal receipt's. What the module drew there goes under "About
+ * this file" and its re-check block to the end of the section; the module's nodes are moved, never redrawn. A receipt
+ * that drew only its can't-check line is left as it is.
+ */
+function v0TechnicalSlot(
+  root: ParentNode,
+  open: boolean,
+): { readonly slot: HTMLElement; readonly parts: HTMLElement } | null {
+  const level = root.querySelector<HTMLElement>('[data-level="L2"]');
+  // A module with no title for the section (an older one) is left as it draws itself.
+  const title = level?.querySelector("[data-td-title]");
+  if (level === null || !title) return null;
+  let drill = level.querySelector<HTMLDetailsElement>(":scope > details");
+  if (drill === null) {
+    drill = document.createElement("details");
+    drill.className = "cv-drilldown";
+    drill.dataset.cv = "drilldown";
+    drill.open = open;
+    const body = element("div");
+    body.className = "cv-drilldown__body";
+    drill.append(element("summary"), body);
+    level.append(drill);
+  }
+  title.remove();
+  drill.querySelector(":scope > summary")!.replaceChildren(...title.childNodes);
+  const body = drill.querySelector<HTMLElement>(":scope > div")!;
+  const part = (name: string): HTMLElement => {
+    const node = element("section");
+    node.dataset.tdPart = name;
+    return node;
+  };
+  const notes = element("div");
+  notes.dataset.tdNotes = "";
+  notes.append(...body.childNodes);
+  const about = part("about");
+  about.append(notes);
+  const recheck = part("recheck");
+  const check = root.querySelector('[data-surface="check"]');
+  if (check !== null) recheck.append(check);
+  const slot = element("div");
+  slot.dataset.coreSlot = "";
+  const parts = element("div");
+  parts.dataset.tdParts = "";
+  parts.append(about, recheck);
+  body.append(slot, parts);
+  return { slot, parts };
+}
+
+/**
  * The deal receipt's Technical details for a host that draws the receipt module itself (`renderReceipt`): the same
  * section the full page draws, into the module's slot. `root` holds the receipt; a receipt with no parts (any other
  * receipt module) is left as it is.
@@ -6385,10 +6599,16 @@ export async function renderReceiptTechnicalDetails(
   reading: VerifierReading | null,
   depth: "L0" | "L1" | "L2",
 ): Promise<void> {
-  const slot = root.querySelector<HTMLElement>("[data-core-slot]");
-  const parts = root.querySelector<HTMLElement>("[data-td-parts]");
   const receipt = receiptCoreOf(module, context, reading, root, null);
-  if (slot === null || parts === null || receipt === undefined) return;
+  if (receipt === undefined) return;
+  let slot = root.querySelector<HTMLElement>("[data-core-slot]");
+  let parts = root.querySelector<HTMLElement>("[data-td-parts]");
+  if (slot === null && receipt.dealV1 !== true)
+    ({ slot, parts } = v0TechnicalSlot(root, depth === "L2") ?? {
+      slot,
+      parts,
+    });
+  if (slot === null || parts === null) return;
   const host = document.createElement("div");
   host.dataset.region = "core";
   await renderVerificationPage(
@@ -7338,10 +7558,14 @@ async function renderVerifiedContext(
   // core's check card into it: the card is checker detail, so it sits under that disclosure and opens and closes with
   // it (#549, Sherlock2: Technical details is the last layer and the only outer disclosure). Its id stays; the banner's
   // link and the receipt's links open every disclosure around it before they scroll to it.
+  const v0 =
+    receipt === undefined || receipt.dealV1 === true
+      ? null
+      : v0TechnicalSlot(root, depth === "L2");
   const coreSlot =
     receipt === undefined
       ? null
-      : regions.L2.querySelector<HTMLElement>("[data-core-slot]");
+      : (v0?.slot ?? regions.L2.querySelector<HTMLElement>("[data-core-slot]"));
   // This view's own report pages explain their checks and identifiers
   // (#756-#762); a receipt, a contract report or a host's module is drawn
   // exactly as before.
@@ -7354,7 +7578,7 @@ async function renderVerifiedContext(
   const parts =
     coreSlot === null
       ? null
-      : regions.L2.querySelector<HTMLElement>("[data-td-parts]");
+      : (v0?.parts ?? regions.L2.querySelector<HTMLElement>("[data-td-parts]"));
   const checked = await renderVerificationPage(
     regions.core,
     context,

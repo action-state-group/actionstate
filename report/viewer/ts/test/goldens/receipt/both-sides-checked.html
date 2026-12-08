@@ -686,29 +686,29 @@ body.cv-kit { margin: 0; }
 [data-receipt-module] .cv-rcpt-mark--passed { color: var(--cv-color-positive-fg); }
 [data-receipt-module] .cv-rcpt-mark--failed { color: var(--cv-color-negative-fg); }
 /* A checker's tables and raw records scroll inside their own box, so every toggle open stays within 15 phone screens (V4). */
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-level="L2"] .cv-table-wrap { max-height: 20rem; overflow: auto; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-level="L2"] .cv-table-wrap, [data-receipt-module] [data-technical-details] .cv-table-wrap { max-height: 20rem; overflow: auto; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-checked:not(:has([data-technical-details])) { max-height: 40rem; overflow: auto; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-raw { max-height: 12rem; overflow: auto; margin: 0; }
 /* The v15 section (#693) on the receipt's own tokens, so its muted text, panels and rules follow the page's scheme. */
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-technical-details] { --l3-muted: var(--cv-color-text-muted); --l3-sunken: var(--cv-color-surface-sunken); --l3-line: var(--cv-color-border); }
+[data-receipt-module] [data-technical-details] { --l3-muted: var(--cv-color-text-muted); --l3-sunken: var(--cv-color-surface-sunken); --l3-line: var(--cv-color-border); }
 /* The deal's own parts of the shared v15 section (#693): the three-column records table and the term rows. */
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .td-head, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .td-recs.td-deal .td-rec>summary { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr) minmax(0,.9fr) 18px; gap: 0 8px; align-items: center; }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .td-head { font-size: 12px; color: var(--cv-color-text-muted); margin: 0; }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .td-recs.td-deal [data-records=coverage]>li>details>[data-td-cell=body] { padding: 0 0 10px; }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .td-term { border-top: 1px solid var(--cv-color-border); }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .td-term>summary { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,.7fr) minmax(0,1.2fr) 18px; gap: 0 8px; align-items: center; padding: 9px 0; font-size: 14px; cursor: pointer; list-style: none; }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .td-term>summary::-webkit-details-marker { display: none; }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .td-term>summary::after { content: ""; width: 9px; height: 9px; border-right: 2px solid var(--cv-color-text-muted); border-bottom: 2px solid var(--cv-color-text-muted); transform: rotate(-45deg); justify-self: end; margin-right: 4px; }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .td-term[open]>summary::after { transform: rotate(45deg); }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .td-term .td-rb { padding-left: 0; }
+[data-receipt-module] .td-head, [data-receipt-module] .td-recs.td-deal .td-rec>summary { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr) minmax(0,.9fr) 18px; gap: 0 8px; align-items: center; }
+[data-receipt-module] .td-head { font-size: 12px; color: var(--cv-color-text-muted); margin: 0; }
+[data-receipt-module] .td-recs.td-deal [data-records=coverage]>li>details>[data-td-cell=body] { padding: 0 0 10px; }
+[data-receipt-module] .td-term { border-top: 1px solid var(--cv-color-border); }
+[data-receipt-module] .td-term>summary { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,.7fr) minmax(0,1.2fr) 18px; gap: 0 8px; align-items: center; padding: 9px 0; font-size: 14px; cursor: pointer; list-style: none; }
+[data-receipt-module] .td-term>summary::-webkit-details-marker { display: none; }
+[data-receipt-module] .td-term>summary::after { content: ""; width: 9px; height: 9px; border-right: 2px solid var(--cv-color-text-muted); border-bottom: 2px solid var(--cv-color-text-muted); transform: rotate(-45deg); justify-self: end; margin-right: 4px; }
+[data-receipt-module] .td-term[open]>summary::after { transform: rotate(45deg); }
+[data-receipt-module] .td-term .td-rb { padding-left: 0; }
 @media (max-width: 520px) {
-  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .td-head, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .td-recs.td-deal .td-rec>summary { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) minmax(0,.9fr) 14px; }
-  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .td-recs.td-deal .td-rec>summary>:nth-child(2) { display: block; font-size: 12px; }
+  [data-receipt-module] .td-head, [data-receipt-module] .td-recs.td-deal .td-rec>summary { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) minmax(0,.9fr) 14px; }
+  [data-receipt-module] .td-recs.td-deal .td-rec>summary>:nth-child(2) { display: block; font-size: 12px; }
 }
 /* The notes under Terms and About this file are footnotes, in the section's own small muted type. */
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-technical-details] p[data-coverage], [data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-technical-details] p.cv-muted, [data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-technical-details] [data-td-notes] { font-size: 13px; line-height: 1.45; color: var(--cv-color-text-muted); }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-technical-details] [data-td-notes] * { font-size: inherit; }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-technical-details] [data-td-notes] p { margin: 4px 0; }
+[data-receipt-module] [data-technical-details] p[data-coverage], [data-receipt-module] [data-technical-details] p.cv-muted, [data-receipt-module] [data-technical-details] [data-td-notes] { font-size: 13px; line-height: 1.45; color: var(--cv-color-text-muted); }
+[data-receipt-module] [data-technical-details] [data-td-notes] * { font-size: inherit; }
+[data-receipt-module] [data-technical-details] [data-td-notes] p { margin: 4px 0; }
 [data-receipt-module] .cv-rcpt-closing { margin: 0; font-size: var(--cv-font-size-sm); color: var(--cv-color-text-muted); }
 @media (max-width: 720px) {
   [data-receipt-module] .cv-rcpt-hero, [data-receipt-module] .cv-rcpt-grid { grid-template-columns: minmax(0, 1fr); }

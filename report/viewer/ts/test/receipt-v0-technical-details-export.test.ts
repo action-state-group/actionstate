@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: Apache-2.0
+// @vitest-environment jsdom
+// `renderReceipt` draws the v0 receipts' Technical details as the full page does (capsule-viewer#693).
+
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { renderReceipt } from "../src/receipt.js";
+
+const receipt = (name: string): Record<string, unknown> =>
+  JSON.parse(
+    readFileSync(
+      resolve(process.cwd(), "..", "tests", "testdata", "receipt", name),
+      "utf8",
+    ),
+  ) as Record<string, unknown>;
+
+const CASES = [
+  "keep",
+  "seller-keep",
+  "bilateral-keep",
+  "mesh-provider-selected",
+] as const;
+
+describe("renderReceipt on a v0 receipt (#693)", () => {
+  it.each(CASES)("%s ends on the shared section", async (name) => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const drawn = () =>
+      renderReceipt(receipt(`${name}.bundle.json`), host, {
+        verifierReport: receipt(`${name}.verify.json`),
+        depth: "L2",
+      });
+    expect((await drawn()).kind).toBe("checked");
+    expect(host.querySelectorAll("[data-technical-details]")).toHaveLength(1);
+    expect(host.querySelectorAll('[data-surface="check"]')).toHaveLength(1);
+    expect(host.querySelector("[data-td-records]")).toBeNull();
+    expect(host.querySelector("[data-td-verification]")).toBeNull();
+    // The moved re-check block's download still hands out the proof file under its name.
+    const link = host.querySelector<HTMLAnchorElement>(
+      "a[data-proof-download]",
+    )!;
+    link.addEventListener("click", (e) => e.preventDefault());
+    link.click();
+    expect(link.getAttribute("href")).toMatch(/^(blob|data):/u);
+    expect(link.download).toBe(link.dataset.proofDownload);
+    // Two on one document never share a record group.
+    const other = document.createElement("div");
+    document.body.append(other);
+    await renderReceipt(receipt(`${name}.bundle.json`), other, {
+      verifierReport: receipt(`${name}.verify.json`),
+      depth: "L2",
+    });
+    const group = (root: Element) =>
+      root.querySelector("details.td-rec")!.getAttribute("name");
+    expect(group(other)).not.toBe(group(host));
+    document.body.replaceChildren();
+  });
+
+  it("a copy made for the other side shows no member record time, opened or exported", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    await renderReceipt(receipt("bilateral-counterparty.bundle.json"), host, {
+      verifierReport: receipt("bilateral-counterparty.verify.json"),
+      depth: "L2",
+    });
+    const rows = [
+      ...host.querySelectorAll<HTMLDetailsElement>("h4 ~ * details.td-rec"),
+    ];
+    expect(rows.length).toBeGreaterThan(1);
+    for (const row of rows) {
+      row.open = true;
+      row.dispatchEvent(new Event("toggle"));
+      // The record's own times, as the record page's fields and its raw JSON name them; an offer's "valid_until"
+      // is deal content.
+      expect(row.textContent).not.toMatch(
+        /(seal time|action time|timestamp|committed_at"|observed_at")[:\s"]*\d{4}-/u,
+      );
+    }
+    document.body.replaceChildren();
+  });
+
+  it("says the fingerprint once, and keeps a table that names a record the file lacks", async () => {
+    const host = document.createElement("div");
+    await renderReceipt(receipt("keep.bundle.json"), host, {
+      verifierReport: receipt("keep.verify.json"),
+    });
+    expect(host.querySelectorAll("[data-bundle-digest]")).toHaveLength(1);
+    const payer = document.createElement("div");
+    const result = await renderReceipt(
+      receipt("mesh-payer-selected.bundle.json"),
+      payer,
+      { verifierReport: receipt("mesh-payer-selected.verify.json") },
+    );
+    expect(result.kind).toBe("checked");
+    expect(payer.querySelector("[data-td-records] table")).not.toBeNull();
+  });
+
+  it("a damaged record draws no receipt and empties the host", async () => {
+    const bundle = receipt("keep.bundle.json") as {
+      records: { action_id: string }[];
+    };
+    bundle.records[0]!.action_id += "-changed";
+    const host = document.createElement("div");
+    host.append(document.createElement("p"));
+    const result = await renderReceipt(bundle, host, {
+      verifierReport: receipt("keep.verify.json"),
+    });
+    expect(result.kind).not.toBe("checked");
+    expect(host.childNodes).toHaveLength(0);
+  });
+});
