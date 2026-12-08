@@ -4,7 +4,7 @@
 # order of CORE_RUNTIME_STYLES in ts/src/emitter.ts. ts/test/emitter.test.ts
 # recomputes these from the TypeScript constants and fails on any drift.
 sha256-nj9pJ0WOJu7Vd13GynHOAAGynHoVmGkTWLGIM5uXy5k= OUTCOME_REPORT_CSS
-sha256-6oy4OkrzgBG4bXf8oBxiBuyEBDSQufylfJat0RtVz5E= COMPLIANCE_CSS
+sha256-pZHz2b6v8wt5DfkMVBXP5N9uKS9/WDLeB3G6eX0ciyc= COMPLIANCE_CSS
 sha256-jAezbdVyZY7vB7EOSLa0yZ2g6IZwNwFCCL9hndEQ5+Q= RECORD_CONTENT_CSS
 sha256-gWGfYAEx3ii+OVHYiyDuK04E5fcPtid8ZGoBebBtxMM= RECORD_PAGE_CSS
 sha256-RuO4TmjSxyTX5mOP1pm1P82iXcTuhv9kumWRUpFDekY= COMPOSED_CSS

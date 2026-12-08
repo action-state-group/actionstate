@@ -2233,7 +2233,12 @@ function renderWhatRan(
             : "groups.ran.contract.differs",
         ),
     ],
-    [w.t("groups.ran.judge-pin"), pinText(model, w)],
+    [
+      w.t("groups.ran.judge-pin"),
+      pinText(model, w),
+      // A digest with a sentence after it: break the words at spaces.
+      model.runInfo.judgePinProducerStated ? { pinStated: "" } : {},
+    ],
     [
       w.t("groups.ran.sessions"),
       modelText(w, model, "totalSessions", fmt(model.totalSessions), "number"),

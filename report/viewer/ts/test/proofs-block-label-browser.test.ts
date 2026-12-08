@@ -102,6 +102,12 @@ describe.skipIf(executablePath === undefined)(
           .innerText();
         expect(proofs).not.toContain("no judged sessions cited");
         expect(proofs).toContain("stated by the producer on its claims");
+        // The pin line's words are not cut mid-word.
+        expect(
+          await page
+            .locator("dd[data-pin-stated]")
+            .evaluate((e) => getComputedStyle(e).wordBreak),
+        ).toBe("normal");
         const details = await page
           .locator('[data-section="obligation-detail"]')
           .textContent();
