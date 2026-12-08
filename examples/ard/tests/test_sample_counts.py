@@ -306,8 +306,8 @@ def test_one_sellers_card_refused_does_not_keep_the_others_page_from_opening(mon
     assert ds.ard_open_card_page("alder") == "Alder Print Co.'s History card page opened in the browser."
 
 
-def test_a_window_with_no_search_refuses_a_sellers_card_page_with_the_next_step(monkeypatch):
+def test_a_window_with_no_search_answers_a_card_page_request_with_the_next_step(monkeypatch):
     """#1055: a window opened again has no search, so ard_show_history cannot fetch the card either."""
     monkeypatch.setattr(ds, "ROLE", "maya")
     monkeypatch.setattr(ds, "session", lambda: types.SimpleNamespace(evidence={}, entries=[], deals=[]))
-    assert ds.ard_open_card_page("alder") == f"REFUSED: {screens.REOPENED}"
+    assert ds.ard_open_card_page("alder") == screens.REOPENED  # no "REFUSED:" for Maya to read out

@@ -1877,7 +1877,8 @@ def _open_card_page(seller: str) -> None:
         ev = s.evidence.get(key)
         if ev is None or ev.read is None:  # never looked at, or refused when last looked at (it may be published since)
             if not s.entries:  # no search, so ard_show_history cannot fetch it either: the reason and the next step (#1055)
-                raise RuntimeError(screens.REOPENED)
+                print(screens.REOPENED)  # said as is: a refusal's "REFUSED:" is read out with it (#1060's hand run)
+                return
             raise RuntimeError(f"{SELLERS[key]['label']}'s card has not been fetched and checked yet: call ard_show_history first")
         got, hosted = _samples(key), _hosted_samples(key)  # seeded here, or one of the demo's hosted sellers
         path = pages.received_card_page(s.maya, ev.read, key, buyer.agreed_deals(s.maya, s.deals),
@@ -1914,7 +1915,7 @@ def ard_open_card_page(seller: str = "") -> None:  # noqa: F811 -- one tool per 
     Call ard_show_history at most once in one answer. If this tool still says the card has not been fetched and checked,
     make no further call for that card in that answer and say only "That card's page can't be opened right now."
     (Sherlock2's words), naming no tool; the other card they asked for is still opened. Any other refusal of this tool is
-    said as the tool gives it: when ard_show_history refuses because the window has no search to work from, still call
+    said as the tool gives it. When ard_show_history refuses because the window has no search to work from, still call
     this tool and say its line. The page opens in the browser, so say that and nothing more about it: never copy or link the file, and give its path only when the tool says it
     was written, not opened."""
     _open_card_page(seller)
