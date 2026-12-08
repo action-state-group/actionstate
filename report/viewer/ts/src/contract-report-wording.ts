@@ -825,6 +825,12 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.eu.not-stated",
   "groups.eu.reports.absent",
   "groups.eu.reports.lede",
+  // The producer's own x- statements no sealed record checks (module spec
+  // §2, capsule-viewer#1193): a pack cannot make one read as a fact.
+  "groups.eu.pin.suite",
+  "groups.eu.pin.suite.name",
+  "groups.eu.pin.judge.stated",
+  "groups.eu.reports.uncompared",
   "groups.eu.both-tiers",
   "groups.eu.cal.tail",
   "groups.eu.cal.unstated",
@@ -1636,7 +1642,7 @@ export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
   lines: "72d644e42b009a6618ad61c617b51785b0f2db63fac37f66e35c8b7a63b364e8",
-  groups: "f4d6bc858ce4ee6e8c15a4d303b0fc8d0ea22395400fd2cbc7011635c911440b",
+  groups: "242f416577429e2b679c1f14e3b8188ef767850c4fdc74f110f29eb1571c1797",
   generic: "53eca6ac3eff2499f3481742857229153eb6a7a52c773bc5f094c4b822acaf7b",
 });
 

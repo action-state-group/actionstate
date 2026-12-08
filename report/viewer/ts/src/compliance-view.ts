@@ -2258,8 +2258,13 @@ function renderPins(host: HTMLElement, model: ComplianceModel, w: Words): void {
       "evaluation",
       suite === undefined
         ? undefined
-        : suite.revision === undefined
-          ? modelText(w, suite, "name", suite.name)
+        : // The suite is the producer's `x-evaluation-suite` statement, which
+          // no sealed record checks: it reads as the producer's, never as a
+          // fact (module spec §2, capsule-viewer#1193).
+          suite.revision === undefined
+          ? w.t("groups.eu.pin.suite.name", {
+              name: modelText(w, suite, "name", suite.name),
+            })
           : w.t("groups.eu.pin.suite", {
               name: modelText(w, suite, "name", suite.name),
               revision: modelText(
@@ -2280,7 +2285,11 @@ function renderPins(host: HTMLElement, model: ComplianceModel, w: Words): void {
       "judge",
       st.judgeModel === undefined
         ? undefined
-        : modelText(w, st, "judgeModel", st.judgeModel),
+        : st.judgeModelStated === true
+          ? w.t("groups.eu.pin.judge.stated", {
+              model: modelText(w, st, "judgeModel", st.judgeModel),
+            })
+          : modelText(w, st, "judgeModel", st.judgeModel),
     ),
     pin(
       w,
@@ -3265,12 +3274,18 @@ export async function complianceGiven(
     result.records,
     result.claims.filter((c) => c.type !== "calibration"),
   );
-  const judgeModel = tally.pins.length === 1 ? tally.pins[0]!.model : undefined;
+  const one = tally.pins.length === 1 ? tally.pins[0]! : undefined;
+  const judgeModel = one?.model;
+  // A model that rests, even in part, on the producer's own `x-judge-pin`
+  // reads as the producer's statement (module spec §2, #1193).
+  const judgeModelStated =
+    judgeModel !== undefined && (one?.producerStated ?? 0) > 0;
   const records = (bundle as { records?: unknown } | null)?.records;
   return {
     document: resultDoc,
     ...(Array.isArray(records) ? { bundleRecords: records.length } : {}),
     ...(judgeModel === undefined ? {} : { judgeModel }),
+    ...(judgeModelStated ? { judgeModelStated: true as const } : {}),
   };
 }
 

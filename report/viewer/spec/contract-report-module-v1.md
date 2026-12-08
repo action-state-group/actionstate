@@ -113,7 +113,42 @@ rules bind it:
 - **Typed claims** follow ER §4.1's rendering rules: a `reconcile` claim's `A_ONLY` and `B_ONLY`
   never read as `CONFLICTING`, and a claim of an unrecognized `type` is shown as unrecognized, never
   dropped.
-- **`x-` members** (ER §8a) are never read.
+- **`x-` members** (ER §8a). A contract-report page reads exactly the four `x-` members below and
+  no other (capsule-viewer#1193). Each is display-only: none changes a claim's verdict, tier, grade
+  or support, the aggregate or its buckets, a row's tally or a count of evaluations, or a check.
+  Each value drawn from one is either checked against the sealed records or worded as the
+  producer's statement, never as a fact. A member absent, or in a shape other than the one named,
+  is not read, and what it would feed reads "not stated" or is not drawn. Reading any other `x-`
+  member is a change to this list.
+  - `x-evaluation-suite` (document): the EU header's evaluation pin, drawn only when `suites` holds
+    exactly one suite with a `name` and a whole-number `cases`, and `cases_not_stating` is 0; its
+    optional `revision` is drawn beside the name. No sealed record checks it: it is worded as the
+    producer's statement.
+  - `x-case-set-comparison` (document): the EU sentence on this report beside its companion
+    report (`companion_pack`): the same or differing members, with the counts `members.here`,
+    `members.there` and `members.in_both` and the lengths of `only_here`, `only_there` and
+    `conversation_differs`. No sealed record checks it, and it is never read as a shared seal: it is
+    worded as the producer's comparison. With no `result`, `same_members` or counts, only the
+    producer's `note` is drawn, worded as the producer's statement.
+  - `x-human-regrades` (document): the EU judge-by-person comparison and its agreement count (k of
+    n, never a percentage). A `pairs` entry is drawn only when it checks against the sealed records:
+    its `claim` is a judged claim the card counts and cites its `report`, its `calibration_claim` is
+    a calibration claim of this Result citing its `rating`, the rating is in no other pair, and a
+    disclosed rating rated that `report`. On a case set, where the claim cites a case bundle the page
+    does not open, the link to the report is worded as the producer's statement. A pair that fails
+    is not drawn and is counted as refused; a withheld rating is drawn with no person's verdict.
+    `state` picks an obligation card's calibration line when none of its pairs compares (none in the
+    window, awaiting a summary, no pair), worded as what this Result states, with no number; the
+    producer's `note` for a state other than `rated` is drawn marked as the producer's. The host
+    also reads `state`: `rated_awaiting_summary` keeps it from drawing an empty calibration section.
+  - `x-judge-pin` (claim): the judge provenance, only for a judged claim whose cited record names no
+    pin the page can read (a report withheld or not carried, a cited record that is not a report,
+    or a disclosed report with no `judge_pin_digest`), and never for a recomputed claim or a
+    `recomputed_determination` report. Its `pin_digest` is counted with the pins the reports state,
+    and the count of pins the producer states is drawn with it; a model is named only when the
+    pin's components recompute to it, and the mock and stand-in judge lines read the components the
+    same way. A pin, or the EU header's judge model, that rests on it is worded as the producer's
+    statement.
 - **Reasons** (ER §4.4). A claim's `reason` is the producer's token for why the claim is unavailable
   or why its grade stopped short of `countersigned`. A module that draws a claim's row (the generic
   grouping) shows it beside the claim's verdict, and on a decided claim beside its grade, labelled as

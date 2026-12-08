@@ -162,7 +162,12 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
   it("header pins: the suite, rubric and adjudication as stated; deployer and agent not stated", async () => {
     const root = await week();
     const p = pins(root);
-    expect(p.evaluation).toBe("tau2-bench · revision c30d59aa…");
+    // The suite and, on a case set whose reports the page does not open, the
+    // judge are the producer's x- statements, worded as such (#1193).
+    expect(p.evaluation).toBe(
+      "tau2-bench · revision c30d59aa…, as the producer states",
+    );
+    expect(p.judge).toMatch(/, as the producer states$/u);
     expect(p.agent).toBe("not stated");
     expect(p.rubric).toBe("v0.2, one for the whole pack");
     expect(p.adjudication).toBe("blind-v2, weekly");
