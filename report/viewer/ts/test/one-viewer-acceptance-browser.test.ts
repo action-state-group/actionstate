@@ -252,6 +252,19 @@ export async function violations(
   // ---- 3: offline, nothing leaves the page.
   for (const r of offline.requests) add(`3:request ${r}`);
   for (const v of offline.csp) add(`3:csp ${v}`);
+  // A refused page (#1135): no receipt, the page's own finding, no passing claim.
+  // Like every refusal it names no re-check command, and it reads failed though
+  // AAC, which runs no report check, passes the bundle.
+  if (c.target === "report-unbound") {
+    if (shown.region) add("0:a refused page drew the receipt");
+    if (shown.core?.failed.join() !== "deal-report-unbound")
+      add("1:report-unbound: the page's finding is not listed");
+    for (const row of shown.core?.capsulectl ?? [])
+      add(`1:capsulectl row ${row} from a report for another bundle`);
+    if (shown.verify !== "failed")
+      add(`2:report-unbound: the page says ${shown.verify}`);
+    return out;
+  }
   if (!shown.region)
     add(`0:the entry point's region (${c.region}) is not drawn`);
 
@@ -882,7 +895,8 @@ describe.skipIf(executablePath === undefined)(
       const unexpected: string[] = [];
       for (const c of pages) {
         const { shown, exported, offline } = await open(c);
-        expect(shown.refusal, `${c.name} refused`).toBeNull();
+        if (c.target !== "report-unbound")
+          expect(shown.refusal, `${c.name} refused`).toBeNull();
         for (const v of await violations(c, shown, exported, offline)) {
           const known = KNOWN.find(
             (k) => k.pages.includes(c.name) && v === k.violation,
