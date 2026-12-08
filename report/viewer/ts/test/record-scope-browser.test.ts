@@ -317,6 +317,46 @@ describe.skipIf(executablePath === undefined)(
       await page.close();
     });
 
+    it("keeps the addresses apart when a receipt is put first, or drawn while another redraws", async () => {
+      const page = await draw(1);
+      const first = await page.evaluate(
+        () => document.querySelector("#host-0 .cv-record-anchor")!.id,
+      );
+      await closeRows(page);
+      await page.evaluate((to) => (location.hash = to), first);
+      await closeRows(page);
+      await page.evaluate(
+        async ({ text, report }) => {
+          const w = globalThis as unknown as {
+            Receipt: {
+              renderReceipt(
+                b: unknown,
+                h: HTMLElement,
+                o: object,
+              ): Promise<unknown>;
+            };
+          };
+          const options = { verifierReport: JSON.parse(report) };
+          const host = document.createElement("section");
+          host.id = "host-1";
+          document.body.prepend(host);
+          const one = w.Receipt.renderReceipt(text, host, options);
+          const again = w.Receipt.renderReceipt(
+            text,
+            document.getElementById("host-0")!,
+            options,
+          );
+          await Promise.all([one, again]);
+        },
+        { text: bundle, report },
+      );
+      expect(await landed(page)).toMatchObject({
+        opened: ["host-0"],
+        duplicates: 0,
+      });
+      await page.close();
+    });
+
     it("keeps a redrawn second report's Cited by lines", async () => {
       const page = await draw(0);
       const counts = await page.evaluate(async (text) => {

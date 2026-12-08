@@ -9,6 +9,8 @@
 
 const suffixes = new WeakMap<Element, string>();
 const lastNumber = new WeakMap<Document, number>();
+// The renders that drew records, kept off the DOM so no saved page carries it.
+const holders = new WeakSet<Element>();
 
 const ANCHORS = ".cv-record-anchor";
 const LINKS = 'a[href^="#record-"], a[data-record-link]';
@@ -52,8 +54,10 @@ export function addRecordScope(root: Element): void {
   let end = suffixes.get(root);
   if (end === undefined) {
     end = "";
-    const taken = [...doc.querySelectorAll(ANCHORS)].some(
-      (anchor) => !root.contains(anchor) && scopeOf(anchor) !== null,
+    // By holder, not by its anchors: a render being redrawn has none for
+    // the moment and still holds its address.
+    const taken = [...doc.querySelectorAll("*")].some(
+      (other) => holders.has(other) && !root.contains(other),
     );
     if (taken) {
       const n = (lastNumber.get(doc) ?? 1) + 1;
@@ -70,6 +74,12 @@ export function addRecordScope(root: Element): void {
       });
   }
   if (end !== "") suffix(root);
+  if (root.querySelector(ANCHORS) !== null) holders.add(root);
+}
+
+/** `root` was emptied for good: it holds no records now. */
+export function dropRecords(root: Element): void {
+  holders.delete(root);
 }
 
 /** The element a record link at `from` lands on: its own render's. */

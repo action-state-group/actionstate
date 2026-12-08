@@ -6433,7 +6433,6 @@ export async function renderReceiptTechnicalDetails(
   );
   slot.append(host);
   linkTrustRows(root, slot);
-  revealRecordsByHash(root.ownerDocument);
 }
 
 async function renderVerifiedContext(
