@@ -16,7 +16,7 @@
  * The PNGs are drawn in Chrome or Chromium and only their width is checked
  * (fonts differ between machines); each page is also held to no horizontal
  * scroll. Regenerate with
- *   UPDATE_GOLDENS=1 npx vitest run test/report-page-goldens.test.ts
+ *   npm run goldens:pages    (in ts/)
  */
 import {
   existsSync,
@@ -102,20 +102,18 @@ function chromePath(): string | undefined {
     chromium.executablePath(),
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
     "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
     "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
   ].find((c) => c !== undefined && c !== "" && existsSync(c));
 }
 const executablePath = chromePath();
 
-it.runIf(UPDATE)(
-  "UPDATE_GOLDENS=1 has a Chromium to redraw the PNGs with",
-  () => {
-    expect(
-      executablePath,
-      "UPDATE_GOLDENS=1 needs Google Chrome or Chromium (set CHROME_PATH) to redraw the PNGs",
-    ).toBeDefined();
-  },
-);
+// An update without Chromium would leave the PNGs stale (and rewrite any HTML golden beside them), so it stops before any write.
+if (UPDATE && executablePath === undefined)
+  throw new Error(
+    "UPDATE_GOLDENS=1 needs Google Chrome or Chromium (set CHROME_PATH) to redraw the PNGs",
+  );
 
 describe.skipIf(executablePath === undefined)(
   "the report page's three states, in headless Chromium",
@@ -195,7 +193,7 @@ describe.skipIf(executablePath === undefined)(
             if (UPDATE) writeFileSync(path, shot);
             expect(
               existsSync(path),
-              `golden ${path} is not committed; run with UPDATE_GOLDENS=1`,
+              `golden ${path} is not committed; run 'npm run goldens:pages' in ts/`,
             ).toBe(true);
             expect(readFileSync(path).readUInt32BE(16)).toBe(width);
           } finally {
