@@ -339,6 +339,9 @@ body.cv-kit { margin: 0; }
 /* The v15 section (#693) on the receipt's own tokens, so its muted text, panels and rules follow the page's scheme. */
 [data-receipt-module] [data-technical-details] { --l3-muted: var(--cv-color-text-muted); --l3-sunken: var(--cv-color-surface-sunken); --l3-line: var(--cv-color-border); }
 /* The deal's own parts of the shared v15 section (#693): the three-column records table and the term rows. */
+/* The provider's file name is its record's 64-character id: its command scrolls rather than splitting the name (#1170). */
+[data-receipt-module="capsuleviewer.receipt.provider/v0"] [data-technical-details] .cv-rcpt-check { grid-template-columns: minmax(0,1fr); }
+[data-receipt-module="capsuleviewer.receipt.provider/v0"] [data-technical-details] .cv-rcpt-command, [data-receipt-module="capsuleviewer.receipt.provider/v0"] [data-technical-details] .cv-rcpt-command code { justify-self: stretch; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
 [data-receipt-module] .td-head, [data-receipt-module] .td-recs.td-deal .td-rec>summary { display: grid; grid-template-columns: minmax(0,1.6fr) minmax(0,1fr) minmax(0,.9fr) 18px; gap: 0 8px; align-items: center; }
 [data-receipt-module] .td-head { font-size: 12px; color: var(--cv-color-text-muted); margin: 0; }
 [data-receipt-module] .td-recs.td-deal [data-records=coverage]>li>details>[data-td-cell=body] { padding: 0 0 10px; }

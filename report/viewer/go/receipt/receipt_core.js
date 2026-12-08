@@ -4705,12 +4705,19 @@
   }
 
   // Each record this copy gives a role, by capsule id, for a host's list of records to name it by (#1170); hidden, as
-  // the title below is.
+  // the title below is. A proposed offer or commit and the act itself are two records, named apart.
   P.sellerRoles = function (model) {
     var d = this.d;
-    var roles = model.offers.map(function (o) { return [o.step, o.action === "commit" ? "seller.action.commit" : "seller.action.offer"]; })
-      .concat(model.acceptances.map(function (a) { return [a.step, "seller.record.accepted"]; }),
-        model.evidence.map(function (e) { return [e.step, "seller.leg.payment"]; }),
+    var settled = model.receipt.settlement && model.receipt.settlement.src;
+    var made = [];
+    model.receipt.steps.forEach(function (s) {
+      var action = s.record_type === "action-record/v0" ? s.facts.find(function (f) { return f.name === "action"; }) : undefined;
+      if (action && (action.value === "offer" || action.value === "commit")) made.push([s.capsule_id, "seller.action." + action.value]);
+    });
+    var roles = model.offers.map(function (o) { return [o.step, o.action === "commit" ? "seller.record.proposed.commit" : "seller.record.proposed.offer"]; })
+      .concat(made, model.acceptances.map(function (a) { return [a.step, "seller.record.accepted"]; }),
+        model.evidence.map(function (e) { return [e.step, "seller.record.evidence"]; }),
+        (settled ? settled.from : []).map(function (at) { return [at.record, "seller.leg.payment"]; }),
         model.handover.step !== null ? [[model.handover.step, "seller.leg.handover"]] : []);
     return d.el("ul", { "data-td-roles": "", hidden: "" }, roles.map(function (r) { return d.el("li", { "data-td-role": r[0] }, [w(r[1])]); }));
   };

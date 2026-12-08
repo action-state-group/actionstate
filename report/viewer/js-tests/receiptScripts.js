@@ -254,7 +254,7 @@ export function withoutSources(model) {
 /** The script's level elements with the viewer's own lines (VIEWER_LINES) removed, so every other byte is still compared. */
 export function withoutViewerLines(nodes) {
   // The #693 wrappers around the records table and the verification block are the viewer's own: unwrapped.
-  for (const node of nodes) for (const title of node.querySelectorAll("[data-td-title]")) title.remove();
+  for (const node of nodes) for (const title of node.querySelectorAll("[data-td-title], [data-td-roles]")) title.remove();
   for (const node of nodes) for (const wrap of node.querySelectorAll("[data-td-records], [data-td-verification]")) wrap.replaceWith(...wrap.childNodes);
   for (const node of nodes) for (const line of node.querySelectorAll(VIEWER_LINES + ", " + RECHECK_LINE)) line.remove();
   return nodes;

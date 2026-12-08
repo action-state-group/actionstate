@@ -127,7 +127,9 @@ describe("renderReceipt on a v0 receipt (#693)", () => {
       });
       const box = host.querySelector('[data-surface="check"]')!;
       const expected = box.querySelector<HTMLElement>("[data-expect]")!;
-      expect(expected.dataset.expect).toMatch(/^[0-9a-f]{64}$/u);
+      expect(expected.dataset.expect).toBe(
+        receipt(`${name}.verify.json`).bundle_digest,
+      );
       expect(expected.textContent).toMatch(
         /^Expect: proof fingerprint [0-9a-f]{8}.*\.$/u,
       );
@@ -149,7 +151,14 @@ describe("renderReceipt on a v0 receipt (#693)", () => {
     const names = [
       ...host.querySelectorAll("details.td-rec > summary > :first-child"),
     ].map((n) => n.textContent!);
-    for (const role of ["Offer", "Acceptance", "Payment", "Handover"])
+    for (const role of [
+      "Proposed offer",
+      "Offer",
+      "Commit",
+      "Acceptance",
+      "Evidence",
+      "Handover",
+    ])
       expect(names.some((n) => n.startsWith(`${role} · `))).toBe(true);
     expect(host.querySelector("[data-td-roles]")).toBeNull();
   });
