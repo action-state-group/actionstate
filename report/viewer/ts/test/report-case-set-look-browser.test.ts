@@ -347,10 +347,10 @@ describe.skipIf(executablePath === undefined)(
                 }),
               ).toBeLessThanOrEqual(0);
             if (width < 400) {
-              expect(fields.columns[0]).toBeGreaterThan(fields.width - 1);
+              // the whole width inside the block's 10 px padding (#1141)
+              expect(fields.columns[0]).toBeGreaterThan(fields.width - 21);
               expect(fields.spill).toBeLessThanOrEqual(0);
-            } else if (report !== "EU week")
-              expect(fields.columns[0]).toBe(150);
+            }
             const recordHeadings = await record
               .locator("h4")
               .evaluateAll((all) =>
@@ -378,7 +378,7 @@ describe.skipIf(executablePath === undefined)(
             expect(seen.outside).toEqual([]);
             expect(seen.headings.length).toBeGreaterThan(0);
             expect(new Set(seen.headings)).toEqual(
-              new Set(["system-ui 12px rgb(110, 110, 115) 0.72px"]),
+              new Set(["system-ui 12px rgb(142, 142, 147) 0.72px"]),
             );
             expect(seen.indents).toEqual(["0px", "0px"]);
             expect(seen.termColor).toBe("rgb(142, 142, 147)");
@@ -874,8 +874,21 @@ describe.skipIf(executablePath === undefined)(
                   term: getComputedStyle(list.querySelector("dt")!).color,
                   seal: getComputedStyle(list.querySelector("[data-seal]")!)
                     .color,
-                  fields: getComputedStyle(record.querySelector(".l3-fields")!)
-                    .backgroundColor,
+                  blocks: [
+                    record.querySelector(".l3-fields")!,
+                    record.querySelector("pre:not([class])")!,
+                  ].map((block) => {
+                    const s = getComputedStyle(block);
+                    return `${s.backgroundColor} ${s.fontSize} ${s.fontFamily.split(",")[0]}`;
+                  }),
+                  section: (() => {
+                    const s = getComputedStyle(
+                      record
+                        .closest("[data-technical-details]")!
+                        .querySelector("h3.td-h")!,
+                    );
+                    return `${s.fontWeight} ${s.color}`;
+                  })(),
                   columns: box.gridTemplateColumns.split(" ").length,
                   text: [
                     ...new Set(
@@ -919,7 +932,10 @@ describe.skipIf(executablePath === undefined)(
             );
             // the list is v15's .mono block, the same on both reports
             expect(seen.list).toBe("grid rgb(245, 245, 247)");
-            expect(seen.fields).toBe("rgba(0, 0, 0, 0)");
+            expect(seen.blocks).toEqual(
+              Array(2).fill("rgb(245, 245, 247) 12px ui-monospace"),
+            );
+            expect(seen.section).toBe("700 rgb(142, 142, 147)");
             expect(seen.columns).toBe(width < 640 ? 1 : 2);
             expect(seen.text).toEqual(["12px ui-monospace"]);
             expect(seen.spill).toBe(0);
