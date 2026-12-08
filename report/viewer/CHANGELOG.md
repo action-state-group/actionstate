@@ -36,6 +36,8 @@ Both state viewer 0.33.0: `ts/v0.33.0`, then `go/v0.33.0` on the commit that shi
 - #1160 feat(receipt): the v0 receipts end on the shared Technical details section (#693)
 - #1164 fix(outcomes): say on the first screen which Not met rules are informational (#1044)
 - #1169 fix(receipt): two receipts in one document keep their own record anchors
+- #1181 fix(report): a case-set page takes its title from the presentation header
+- #1182 fix(report): say on the EU and generic first screens which Not met rules are informational (#1163)
 
 - ts: on a narrow screen an opened record's capsule field list is one column,
   and its headings no longer take a report's serif font (#1106).
