@@ -80,6 +80,10 @@ def rule(title: str) -> None:
     print(f"\n── {title} " + "─" * max(4, 70 - len(title)))
 
 
+class Stopped(Exception):
+    """A refused payment ends the terminal run: its sentence is already printed (#1050)."""
+
+
 class Script:
     """The whole story in one process: the stage, both sellers' agents, Maya's steps and the adjudicator's."""
 
@@ -205,9 +209,13 @@ class Script:
             print(screens.limit_outcome(a))
             return None
         words = "over Lightning, which moves real money" if self.real else "on the simulated rail: no money moves"
-        made = buyer.open_and_pay(self.home, self.maya, key, self.keys[key], a, self.adjudicator.named(), self.rail,
-                                  f"Pay {name} {screens.msat(a.price_msat)} {words}.", self.answer, print,
-                                  simulated=not self.real, rail_words=words, picked=said)
+        try:
+            made = buyer.open_and_pay(self.home, self.maya, key, self.keys[key], a, self.adjudicator.named(), self.rail,
+                                      f"Pay {name} {screens.msat(a.price_msat)} {words}.", self.answer, print,
+                                      simulated=not self.real, rail_words=words, picked=said)
+        except pt.Refused as exc:
+            print(f"REFUSED: {exc}")
+            raise Stopped from None
         if made is None:
             print("not approved: nothing was sent to the seller and nothing was paid")
             return None
@@ -347,6 +355,9 @@ def cmd_run(args) -> int:
     except finder.NoHostedSellers as exc:  # nothing was searched or bought (#980)
         print(exc)
         wait = False  # take no earlier deal's ruling now: one that is refused would end in a traceback
+        return 2
+    except Stopped:
+        wait = False  # as above: no ruling wait after a refusal
         return 2
     except KeyboardInterrupt:
         wait = False
