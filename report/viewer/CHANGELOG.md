@@ -40,10 +40,12 @@ Both state viewer 0.33.0: `ts/v0.33.0`, then `go/v0.33.0` on the commit that shi
 - #1181 fix(report): a case-set page takes its title from the presentation header
 - #1182 fix(report): say on the EU and generic first screens which Not met rules are informational (#1163)
 - #1184 fix(receipt): two embedded receipts keep their own record fold groups
+- #1189 fix(report): an Outcomes rule takes a tier only when all its claims read it
 - #1186 fix(page): wording and format nits in the shared Technical details section (#1171)
 - #1190 fix(page): two embedded core pages keep their own record fold groups
 - #1178 fix(receipt): v0 Technical details: record roles, expected fingerprint and layout nits
 - #1192 fix(report): restore the build after #1181 on top of #1182 (#868)
+- #1202 fix(receipt): two receipts in one document keep their own tip and half-page ids
 
 - ts: on a narrow screen an opened record's capsule field list is one column,
   and its headings no longer take a report's serif font (#1106).
