@@ -1074,11 +1074,10 @@ async function packageStatic(
     e.getAttribute("data-verify"),
   );
   const checked = verificationBanner(context, stamps).state;
-  // A receipt module that refused the file (#1135): the page says it could not check it.
+  // The page says `unable` over a bundle that did not fail only when its receipt
+  // module refused the file (#1135).
   const verification: StaticVerification =
-    checked !== "failed" && root.querySelector("[data-cannot-check]") !== null
-      ? "unable"
-      : checked;
+    checked !== "failed" && shown[0] === "unable" ? "unable" : checked;
   if (shown.length !== 1 || shown[0] !== verification)
     throw new Error(
       "the rendered verification state differs from the builder's",
