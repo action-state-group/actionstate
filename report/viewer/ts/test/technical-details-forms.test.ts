@@ -4,23 +4,23 @@ import { describe, expect, it } from "vitest";
 import GENERIC from "../src/wording/contract-report-generic.en.json" with { type: "json" };
 import OUTCOMES from "../src/wording/contract-report-outcomes.en.json" with { type: "json" };
 import EU from "../src/wording/contract-report-eu-ai-act.en.json" with { type: "json" };
-import { sectionTime } from "../src/report-trust.js";
+import { copyTime } from "../src/report-trust.js";
 import { sealedInstant } from "../src/evidence-graph-view.js";
 
-describe("sectionTime", () => {
+describe("Technical details' times (R6)", () => {
   const at = new Date("2026-12-01T22:45:16Z");
 
-  it("writes v15's form in UTC on a shared copy, without seconds", () => {
-    expect(sectionTime(at, "shared")).toBe("Dec 1, 2026 · 10:45 PM UTC");
+  it("says a shared copy's time on a 24-hour clock in UTC, without seconds", () => {
+    expect(copyTime(at, "shared")).toBe("Dec 1, 2026, 22:45 UTC");
   });
 
   it("writes a private copy in the reader's own zone, named", () => {
     const zone = process.env["TZ"];
     try {
       process.env["TZ"] = "America/Los_Angeles";
-      expect(sectionTime(at, "private")).toBe("Dec 1, 2026 · 2:45 PM PST");
+      expect(copyTime(at, "private")).toBe("Dec 1, 2026, 2:45 PM PST");
       process.env["TZ"] = "America/Chicago";
-      expect(sectionTime(at, "private")).toBe("Dec 1, 2026 · 4:45 PM CST");
+      expect(copyTime(at, "private")).toBe("Dec 1, 2026, 4:45 PM CST");
     } finally {
       if (zone === undefined) delete process.env["TZ"];
       else process.env["TZ"] = zone;

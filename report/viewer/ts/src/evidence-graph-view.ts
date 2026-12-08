@@ -112,7 +112,7 @@ import {
   type ContractReportInput,
   type PageViews,
 } from "./contract-report.js";
-import { sectionTime, type TrustOptions } from "./report-trust.js";
+import { copyTime, type TrustOptions } from "./report-trust.js";
 import {
   FOR_CHECKERS_HEADING,
   forCheckersToolLine,
@@ -398,7 +398,7 @@ function sectionTimeNode(
   sealed: string,
   copy: "shared" | "private",
 ): HTMLElement {
-  const time = element("time", sectionTime(at, copy));
+  const time = element("time", copyTime(at, copy));
   time.setAttribute("datetime", sealed);
   time.dataset.tz = "stated";
   return time;
@@ -417,7 +417,7 @@ export function sealedInstant(written: string): Date | undefined {
 }
 
 // Technical details' own forms (capsule-viewer#1171), over what the shared
-// renderers drew: a time that states its zone reads as v15 writes it, with
+// renderers drew: a time that states its zone reads in R6's forms (`copyTime`), with
 // the sealed value in `datetime`, and a Provenance string drops its JSON
 // quotes. A date, or a time with no zone, stays as written.
 function inSectionForm<T extends Node>(root: T, shared: boolean): T {

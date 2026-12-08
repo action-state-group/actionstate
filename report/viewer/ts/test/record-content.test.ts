@@ -497,10 +497,10 @@ it("a record no claim cites shows its own seal status and exact log position", a
     expect(values.get("log ID"), id).toBe(String(coordinates.log_id));
     expect(values.get("sequence"), id).toBe(String(coordinates.seq));
     expect(values.get("leaf"), id).toBe(String(coordinates.leaf_index));
-    // v15's time form, the sealed value kept on the element (#1171).
+    // R6's time forms, the sealed value kept on the element (#1171).
     for (const time of entry.querySelectorAll(".cv-record-body dd time")) {
       expect(time.textContent, id).toMatch(
-        /^[A-Z][a-z]{2} \d{1,2}, \d{4} · \d{1,2}:\d{2} [AP]M \S+$/u,
+        /^[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2} [AP]M \S+$/u,
       );
       expect(time.getAttribute("datetime"), id).toMatch(/^\d{4}-\d{2}-\d{2}T/u);
       timed += 1;

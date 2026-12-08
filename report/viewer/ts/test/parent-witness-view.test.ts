@@ -79,7 +79,7 @@ describe("verification page: checkpoint witnessed through a parent log", () => {
     expect(line.dataset.whole).toBe("true");
     const receipt = line.nextElementSibling!.querySelector("li")!.textContent!;
     expect(receipt).toMatch(
-      /^https:\/\/cll-witness\.example · recorded [A-Z][a-z]{2} \d{1,2}, \d{4} · \d{1,2}:\d{2} [AP]M \S+$/u,
+      /^https:\/\/cll-witness\.example · recorded [A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2} [AP]M \S+$/u,
     );
     expect(verification.querySelector('[data-witness="self"]')).toBeNull();
   });

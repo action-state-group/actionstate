@@ -205,28 +205,6 @@ export function copyTime(at: Date, copy: "private" | "shared"): string {
 }
 
 /**
- * A time as Technical details writes it (v15, capsule-viewer#1171): "Dec 1,
- * 2026 · 2:45 PM PST", in the reader's own zone, or in named UTC on a shared
- * copy (R6); never seconds.
- */
-export function sectionTime(at: Date, copy: "private" | "shared"): string {
-  const zone = copy === "shared" ? { timeZone: "UTC" } : {};
-  const day = new Intl.DateTimeFormat("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    ...zone,
-  }).format(at);
-  const clock = new Intl.DateTimeFormat("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
-    ...zone,
-  }).format(at);
-  return `${day} · ${clock}`;
-}
-
-/**
  * The closing line: what the report proves and what it does not. It follows
  * the records row's state, never the host's say-so alone (Sherlock2): a line
  * that says the results are unchanged and signed is printed only when this
