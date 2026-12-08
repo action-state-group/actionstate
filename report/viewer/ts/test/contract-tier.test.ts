@@ -975,7 +975,10 @@ describe("a requirement row whose claims read different tiers (groups)", () => {
   );
   // One Not met claim of `id` per session, nothing else; `other` cites
   // another contract.
-  const mixed = async (other: string | undefined, later = false) => {
+  const mixed = async (
+    other: string | undefined,
+    later: false | "other" | "all" = false,
+  ) => {
     const source = JSON.parse(
       readFileSync(testdata("compliance-bundle.json"), "utf8"),
     ) as Record<string, any>;
@@ -989,6 +992,7 @@ describe("a requirement row whose claims read different tiers (groups)", () => {
         claim.contract_ref = "eu-other@1";
         if (later) claim.applies_from = "2027-08-02";
       }
+      if (later === "all") claim.applies_from = "2027-08-02";
       if (claim.applies_from === undefined) inForce.push(claim.id);
     }
     result.aggregate = {
@@ -1046,7 +1050,19 @@ describe("a requirement row whose claims read different tiers (groups)", () => {
   });
 
   it("does not read a claim not yet in force into an in-force row's tier", async () => {
-    const root = await mixed(sessions[1], true);
+    const root = await mixed(sessions[1], "other");
     expect(row(root).dataset.requirementTier).toBe("informational");
+  });
+
+  it("says not stated for a row wholly not yet in force whose claims differ", async () => {
+    const root = await mixed(sessions[1], "all");
+    expect(row(root).closest("table")).not.toBeNull();
+    expect(
+      root.querySelector('[data-section="not-yet-in-force"]'),
+    ).not.toBeNull();
+    expect(row(root).dataset.requirementTier).toBe("unstated");
+    expect(row(root).querySelector(".rtier")?.textContent).toBe(
+      "Tier not stated",
+    );
   });
 });

@@ -1656,7 +1656,7 @@ export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
   lines: "c5141925cb521c8384c707c533fd0ee7a61ed391de31d86999a9e6b67f4df0ec",
-  groups: "26a5f7679b29d0bcc68ab62351d0ed2f985c441a10bd70f5f7d6221a44fccaab",
+  groups: "9b0262d4eb91b41849e8dbebe51af2eea464b7775b5747a7e3380a2d603ff771",
   generic: "f41428e2a709e478dd926ac332e3ddf68cb5969d3523c6ad958d5e3ad315706b",
 });
 
