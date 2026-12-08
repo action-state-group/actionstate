@@ -358,8 +358,8 @@
 .cv-content pre{margin:4px 0;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,monospace;font-size:12px;max-height:420px;overflow:auto}
 /* A disclosed member's key, under its "Disclosed body" heading (#1156). */
 .cv-member-key{display:block;text-transform:none;letter-spacing:normal;font-family:ui-monospace,Menlo,monospace}
-/* A phone hides the scrollbar, so the JSON block shades its bottom edge while there is more below: the shade stays put, and a cover in the block's colour scrolls with the text and hides it at the end, or when nothing overflows (#1156). */
-@media (max-width:40rem){.cv-content[data-content-module="as-recorded"]>pre{--cvc-more-bg:var(--cvc-sunken);background-color:var(--cvc-more-bg);background-image:linear-gradient(var(--cvc-more-bg),var(--cvc-more-bg)),linear-gradient(transparent,rgba(0,0,0,.28));background-repeat:no-repeat;background-position:0 100%;background-size:100% 18px;background-attachment:local,scroll}}
+/* A phone, and macOS at any width, hides the scrollbar, so the JSON block shades its bottom edge while there is more below: the shade stays put, and a cover in the block's colour scrolls with the text and hides it at the end, or when nothing overflows (#1156, #1215). */
+.cv-content[data-content-module="as-recorded"]>pre{--cvc-more-bg:var(--cvc-sunken);background-color:var(--cvc-more-bg);background-image:linear-gradient(var(--cvc-more-bg),var(--cvc-more-bg)),linear-gradient(transparent,rgba(0,0,0,.28));background-repeat:no-repeat;background-position:0 100%;background-size:100% 18px;background-attachment:local,scroll}
 .cv-content .chat .chat-k{font-size:12.5px;margin:4px 0 6px}
 .cv-content .chat ol.turns{list-style:none;margin:0;padding:10px;display:grid;gap:6px;max-height:620px;overflow:auto;border:1px solid var(--cvc-line);border-radius:10px;background:var(--cvc-sunken)}
 .cv-content .chat li.turn{border-radius:10px;padding:6px 10px;max-width:86%;background:var(--cvc-surface);border:1px solid var(--cvc-line);font-size:13.5px}
