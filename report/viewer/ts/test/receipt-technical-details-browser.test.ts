@@ -209,10 +209,36 @@ describe.skipIf(executablePath === undefined)(
         expect(await notice.innerText()).toContain(
           "capsulectl deal verify --bundle <file>",
         );
+        // The plugin name never breaks at its hyphen (#1227).
+        const name = notice.locator(".cv-rcpt-nowrap");
+        expect(await name.textContent()).toBe("capsulectl-deal");
+        expect(
+          await name.evaluate((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return [
+              getComputedStyle(el).whiteSpace,
+              range.getClientRects().length,
+            ];
+          }),
+        ).toEqual(["nowrap", 1]);
         const checked = tab.locator("[data-checked]");
         expect(
           await checked.evaluate((d) => (d as HTMLDetailsElement).open),
         ).toBe(false);
+        // The banner's link does not sit above a same-titled disclosure
+        // (#1227), and still opens it.
+        const link = tab.getByRole("link", {
+          name: "How this page was checked",
+        });
+        expect(
+          await checked.locator(":scope > summary > strong").innerText(),
+        ).not.toBe(await link.innerText());
+        await link.click();
+        expect(
+          await checked.evaluate((d) => (d as HTMLDetailsElement).open),
+        ).toBe(true);
+        await checked.locator(":scope > summary").click();
         const title = await checked.locator(":scope > summary").innerText();
         expect(title).toContain("Technical details");
         expect(title).not.toMatch(/passed/);
