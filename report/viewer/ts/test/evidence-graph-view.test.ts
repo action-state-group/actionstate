@@ -278,6 +278,9 @@ it("accepts a withheld disclosure as verified", async () => {
   ).not.toBeNull();
 });
 
+const CHECK_WITHOUT_PAGE =
+  "To check this file without this page, open any check above: each one gives the command to run it yourself.";
+
 it("renders the verification page as the last page with the page ladder and a command to check it", async () => {
   const bundle = await fixture("week-bundle.json");
   const root = document.createElement("main");
@@ -287,9 +290,20 @@ it("renders the verification page as the last page with the page ladder and a co
   expect(page).not.toBeNull();
   expectVerificationLast(root, page!);
   expect(page!.textContent?.toLowerCase()).not.toContain("certificate");
-  // v15 ends on no verify-independently line (#1210); the ladder's own commands say how to check outside the page.
+  // v15 ends on no verify-independently line (#1210). With no host hint the section ends, outside every fold, on a
+  // line that points into the checks and names no command (#532).
   expect(page!.textContent).not.toContain("verify independently");
+  const end = page!.querySelector("[data-technical-details]")!.lastElementChild;
+  expect(end?.textContent).toBe(CHECK_WITHOUT_PAGE);
   expect(page!.textContent).toContain("capsulectl verify --bundle bundle.json");
+  const hinted = document.createElement("main");
+  await renderEvidenceGraph(bundle, hinted, undefined, {
+    verifierHint: "example-verifier",
+  });
+  expect(hinted.querySelector("[data-verifier-hint]")?.textContent).toBe(
+    "example-verifier",
+  );
+  expect(hinted.textContent).not.toContain(CHECK_WITHOUT_PAGE);
   expect(page!.querySelectorAll("li[data-rung]")).toHaveLength(11);
   expect(page!.querySelector('[data-stamp-kind="hollow"]')?.textContent).toBe(
     "Countersigned: none",

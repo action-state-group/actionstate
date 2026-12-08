@@ -1559,14 +1559,17 @@ function renderDealTechnicalDetails(
 /**
  * What a page that is neither a receipt nor a report keeps inside its Technical details (#693), placed as the
  * receipt places them: the countersignature stamps under rung 11, and what failed or was not checked beside the
- * re-check line.
+ * re-check line. `pointIntoChecks`: nothing else outside the folded rows says how to check the file without this
+ * page, so the section ends on a line that points at them (#1210). It names no command: the neutral core names
+ * none (#532).
  */
 function pageTailExtras(
   stamps: readonly CountersignatureStamp[],
   shared: boolean,
   failures: (host: HTMLElement) => void,
   checkpoint: readonly HTMLElement[],
-): Pick<TechnicalDetailsSections, "rungExtra" | "recheckNodes"> {
+  pointIntoChecks: boolean,
+): Pick<TechnicalDetailsSections, "rungExtra" | "recheckNodes" | "closing"> {
   const countersigned = element("div");
   countersigned.dataset.countersignatures = "";
   renderStamps(countersigned, stamps, undefined, shared);
@@ -1580,7 +1583,17 @@ function pageTailExtras(
     ...(listed.childNodes.length === 0
       ? {}
       : { recheckNodes: [...listed.childNodes] }),
+    ...(pointIntoChecks ? { closing: ledeLine(CHECK_WITHOUT_PAGE_LINE) } : {}),
   };
+}
+
+const CHECK_WITHOUT_PAGE_LINE =
+  "To check this file without this page, open any check above: each one gives the command to run it yourself.";
+
+function ledeLine(text: string): HTMLElement {
+  const line = element("p", text);
+  line.className = "td-lede";
+  return line;
 }
 
 /** Section 2 opens one record at a time (v15): the rows share a name, unique per drawn section. */
@@ -2552,6 +2565,8 @@ async function renderVerificationPage(
   reportGrouping: ContractReportInput["grouping"] = contractReportGroupingOf(
     context.bundle,
   ),
+  /** The page's own notice, outside the section, names the command that checks the file. */
+  noticeNamesCommand = false,
 ): Promise<{
   /** The banner's summary line. */
   readonly line: string;
@@ -2971,6 +2986,8 @@ async function renderVerificationPage(
                       true,
                     ),
                   checkpointLines(model.checkLists, pageChecks),
+                  // A host's hint is that route when it passes one.
+                  !noticeNamesCommand && (verifierHint ?? "") === "",
                 )
               : {}),
             ...(tail === "page" || grouping === "generic"
@@ -8092,6 +8109,7 @@ async function renderVerifiedContext(
     moduleRefused,
     options.noScript === true,
     groupingOf(bundle),
+    dealWithNoReport,
   );
   if (coreSlot !== null) {
     coreSlot.append(regions.core);
