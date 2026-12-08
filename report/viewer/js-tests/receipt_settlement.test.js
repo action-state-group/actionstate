@@ -340,8 +340,9 @@ describe("the settlement line (#383)", () => {
           // The commit step's record: its id is the one the member's own records give.
           const record = stubbed.pick(member);
           const copy = stub(member, stubbed.legs ? { legs: { [record]: stubbed.legs }, preimages: { [record]: stubbed.preimage } } : {});
-          originals.set(copy, member);
-          return copy;
+          const given = stubbed.unsealed ? { ...copy, bundle: { ...copy.bundle, extensions: { ...copy.bundle.extensions, "x-deal-v0": {} } } } : copy;
+          originals.set(given, member);
+          return given;
         },
       });
       const model = await module.buildModel(context);
@@ -378,6 +379,13 @@ describe("the settlement line (#383)", () => {
       const got = await bilateral({ pick, legs: leg({ ref: { type: "ln.payment_hash", value: OTHER_HASH } }), preimage: PREIMAGE });
       expect(got.settlement.state).toBe("failed");
       expect(got.headline).toBe("Payment: Recorded as settled on Lightning, but its proof did not match its invoice when this page checked it");
+    });
+
+    it("checks no proof of a copy the seller receipt refuses", async () => {
+      let asked = 0;
+      const check = async () => { asked += 1; return "PASS"; };
+      await expect(bilateral({ pick, legs: sale, preimage: PREIMAGE, unsealed: true }, { check })).rejects.toThrow();
+      expect(asked).toBe(0);
     });
 
     it("keeps \"not recorded\" for an unsettled leg and for no leg, and checks nothing", async () => {

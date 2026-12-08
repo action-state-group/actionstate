@@ -294,8 +294,10 @@ function derive(
         : null;
     }
     // The settlement line's size (settlementOf): the legs' own amounts, banded.
-    case "legs":
-      return api.entryReaders.sizeLabel(api.entryReaders.legBand(got));
+    case "legs": {
+      const band = api.entryReaders.legBand(got);
+      return band === null ? null : api.entryReaders.sizeLabel(band);
+    }
     case "journey_line":
       return isObj(got[0])
         ? api.entryReaders.journeyLine(got[0], carrier)

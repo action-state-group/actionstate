@@ -203,7 +203,13 @@ compose() { # name, part a, part b, join...
   echo "$name: $(jq -r .verdict "$out/$name.verify.json")"
 }
 if [ -n "$settled" ]; then
+  kept="$out"
+  out="$work/out"
+  mkdir -p "$out"
   compose bilateral-settled-keep buyer/keep seller/counterparty agree
+  # Only a copy that verifies replaces the committed fixture.
+  [ "$(jq -r .verdict "$out/bilateral-settled-keep.verify.json")" = VALID ]
+  cp "$out"/bilateral-settled-keep.*.json "$kept/"
   echo "capsule-cli $commit"
   exit 0
 fi
