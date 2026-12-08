@@ -352,9 +352,16 @@ it("every producer-supplied field is set in italics as the producer's, and no se
     '[data-obligation-detail="art5"]',
   )!;
   expect(detail.querySelector('h5 i[data-source="producer"]')).not.toBeNull();
-  expect(detail.querySelector(".na")!.textContent).toBe(
+  // said once, above the first obligation's italics (#1092)
+  const section = detail.closest('[data-section="obligation-detail"]')!;
+  const note = section.querySelector(":scope > .na")!;
+  expect(note.textContent).toBe(
     "Title, article, summary, method, requirement names and the note on sessions that could not be decided: the producer's mapping, in italics, not a sealed record.",
   );
+  expect(note.nextElementSibling!.matches(".obd")).toBe(true);
+  expect(
+    section.textContent!.split("in italics, not a sealed record").length,
+  ).toBe(2);
   // sealed values and the page's own words are never set as the producer's
   for (const sealed of root.querySelectorAll(
     '.st, td.n, [data-rationale="sealed"], [data-wording="sealed"] .why, [data-section="methodology"]',
