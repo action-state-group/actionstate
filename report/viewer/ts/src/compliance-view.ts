@@ -1518,6 +1518,30 @@ function sessionRow(
 }
 
 /**
+ * A claim not yet in force as Proofs lists it: the date and that it is not
+ * counted, with the pack's conditions where it states them. Where it states
+ * none, the session's caveat says so for every row (`noneStated`), else the
+ * row does: the date is never drawn without one of them (decision D3).
+ */
+function laterRow(
+  test: SessionTest,
+  w: Words,
+  noneStated: boolean,
+): HTMLElement {
+  const note = el(
+    "span",
+    "applic",
+    w.t("groups.later.note.short", { date: test.claim?.appliesFrom ?? "" }),
+  );
+  const conditions = w.row(test.criterionId, "detail");
+  if (conditions !== undefined)
+    note.append(" ", packWord("span", "", conditions));
+  else if (!noneStated)
+    note.append(" ", w.t("groups.later.conditions-not-stated"));
+  return note;
+}
+
+/**
  * A claim not yet in force, in words: its date as the producer copied it
  * from the contract, never checked here, and never counted; beside it, the
  * conditions that narrow when or to whom the obligation binds, in the
@@ -1853,7 +1877,28 @@ function sessionProofs(
   dl.dataset.checkIt = session.conversationId;
   box.append(dl);
   box.append(el("h5", "", w.t("groups.pf.h.each-report")));
-  for (const test of session.tests) {
+  // Claims not yet in force are listed last, under the caveat on their
+  // producer-copied dates, said once (#1092): it covers no row but theirs.
+  // Each row keeps its own date.
+  const later = session.tests.filter((t) => t.verdict === "not_yet_in_force");
+  const current = session.tests.filter((t) => t.verdict !== "not_yet_in_force");
+  const noneStated = later.every(
+    (t) => w.row(t.criterionId, "detail") === undefined,
+  );
+  for (const test of [...current, ...later]) {
+    if (test === later[0]) {
+      const caveat = el(
+        "p",
+        "applic",
+        w.t(
+          noneStated
+            ? "groups.later.dates-conditions-not-stated"
+            : "groups.later.dates",
+        ),
+      );
+      caveat.dataset.laterCaveat = "";
+      box.append(caveat);
+    }
     const ev = el("div", "ev");
     ev.dataset.proofCrit = test.criterionId;
     const label = names(test.criterionId, "b", "");
@@ -1862,7 +1907,7 @@ function sessionProofs(
     if (test.verdict === "not_applicable") {
       ev.append(element("span", w.t("groups.pf.no-claim")));
     } else if (test.verdict === "not_yet_in_force") {
-      ev.append(laterNote(test, w, "span"));
+      ev.append(laterRow(test, w, noneStated));
     } else {
       if (test.reportDigest !== undefined)
         ev.append(
@@ -1897,7 +1942,11 @@ function sessionProofs(
     }
     // contract-report/v1 section 2: assurance stays on the claim.
     if (test.claim !== undefined) {
-      ev.append(proofList([assuranceRow(test.claim, w)]));
+      // The label is said once, above every session (`renderSessionProofs`).
+      const [, value, data] = assuranceRow(test.claim, w);
+      const assurance = el("div", "asv", value);
+      Object.assign(assurance.dataset, data);
+      ev.append(assurance);
       const mark = withheldMark(test.claim, w);
       if (mark !== undefined) ev.append(mark);
     }
@@ -1960,6 +2009,9 @@ function renderSessionProofs(
   const part = el("div", "rp-s");
   part.dataset.section = "session-proofs";
   part.append(el("h3", "", w.t("card.proofs.toggle")));
+  // The assurance values' label, once: it stays on screen with the rows.
+  if (model.sessions.some((s) => s.tests.some((t) => t.claim !== undefined)))
+    part.append(el("p", "asl", w.t("card.pf.assurance")));
   for (const session of model.sessions) {
     const box = el("div", "sp");
     box.dataset.sessionProofs = session.conversationId;
@@ -1998,6 +2050,19 @@ function renderObligationDetails(
   const part = el("div", "rp-s");
   part.dataset.section = "obligation-detail";
   part.append(el("h3", "", w.t("groups.od.h")));
+  // Said once, above the first of the producer's italics (#1092).
+  if (model.obligations.some((o) => o.mapped))
+    part.append(
+      el(
+        "p",
+        "na",
+        w.t(
+          packTitlesOnPage(model, w)
+            ? "groups.od.mapped.pack-titles"
+            : "groups.od.mapped",
+        ),
+      ),
+    );
   for (const obligation of model.obligations) {
     const box = el("div", "obd");
     box.dataset.obligationDetail = obligation.key;
@@ -2014,19 +2079,8 @@ function renderObligationDetails(
       ),
     );
     box.append(heading);
-    box.append(
-      el(
-        "p",
-        "na",
-        w.t(
-          obligation.mapped
-            ? packTitlesOnPage(model, w)
-              ? "groups.od.mapped.pack-titles"
-              : "groups.od.mapped"
-            : "groups.od.unmapped",
-        ),
-      ),
-    );
+    if (!obligation.mapped)
+      box.append(el("p", "na", w.t("groups.od.unmapped")));
     if (obligation.judgedTerms.length > 0) {
       const terms = el("p", "applic", w.t("groups.od.judged-terms"));
       terms.append(
