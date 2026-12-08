@@ -452,6 +452,44 @@ describe.skipIf(executablePath === undefined)(
       await page.close();
     });
 
+    it("keeps the addresses apart when the page and a frame in it both draw into the frame", async () => {
+      const page = await draw(0);
+      const addresses = await page.evaluate(async (text) => {
+        type Runtime = {
+          renderEvidenceGraph(b: unknown, h: HTMLElement): Promise<void>;
+        };
+        const frame = document.createElement("iframe");
+        document.body.append(frame);
+        const other = frame.contentDocument!;
+        await new Promise((done) => {
+          const script = other.createElement("script");
+          script.src = new URL("receipt.js", location.href).href;
+          script.onload = done;
+          other.body.append(script);
+        });
+        const runtimes = [
+          (globalThis as unknown as { Receipt: Runtime }).Receipt,
+          (frame.contentWindow as unknown as { Receipt: Runtime }).Receipt,
+        ];
+        const found: string[] = [];
+        // Each runtime is handed a bundle parsed in its own window.
+        const parsers = [
+          JSON,
+          (frame.contentWindow as unknown as Window & typeof globalThis).JSON,
+        ];
+        for (const [i, runtime] of runtimes.entries()) {
+          const host = other.createElement("section");
+          other.body.append(host);
+          await runtime.renderEvidenceGraph(parsers[i]!.parse(text), host);
+          found.push(host.querySelector(".cv-record-anchor")!.id);
+        }
+        return found;
+      }, cited);
+      expect(`#${addresses[0]}`).toMatch(published);
+      expect(`#${addresses[1]}`).toMatch(copy);
+      await page.close();
+    });
+
     it("keeps a redrawn second report's Cited by lines", async () => {
       const page = await draw(0);
       const counts = await page.evaluate(async (text) => {
