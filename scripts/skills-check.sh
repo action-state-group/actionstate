@@ -435,8 +435,8 @@ job_unit() {
   (($#)) || set -- discover -s tests -p 'test_*.py'
   # tests/ on the path, as discover has it: modules import each other by bare name (--light names them so too).
   AAC_CHECKOUT=$aac PYTHONPATH=tests PATH="$py/bin:$PATH" python -m unittest "$@"
-  # The full run also takes the backfill demo's tests, as fast.yml's unit job does.
-  ((!all)) || PATH="$py/bin:$PATH" job_backfill_unit
+  # The full run also takes the backfill demo's tests, as fast.yml's unit job does; --light has backfill-unit for them.
+  ((!all || light)) || PATH="$py/bin:$PATH" job_backfill_unit
 }
 
 # The backfill demo's tests: standard library only, outside tests/, so discover does not reach them.

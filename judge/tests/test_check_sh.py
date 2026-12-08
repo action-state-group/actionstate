@@ -544,6 +544,11 @@ class Light(Stubbed):
         self.assertEqual(self.runs("demo/backfill/strip_labels.py", "scripts/rollup.py"),
                          self.ALWAYS + ["unit-touched: runs (test_rollup)", "backfill-unit: runs"])
 
+    def test_the_backfill_tests_run_once(self):
+        # requirements.txt makes unit-touched run every module through job_unit, which must leave them to backfill-unit.
+        body = CHECK.read_text().split("\njob_unit() {", 1)[1].split("\n}\n", 1)[0]
+        self.assertIn("((!all || light)) ||", body)
+
     def test_shared_inputs_take_the_jobs_that_read_them(self):
         self.assertEqual(self.runs("tests/tau2_book.sh"),
                          self.ALWAYS + ["report-grades: runs", "obligations-report: runs"])
@@ -588,6 +593,11 @@ class PullRequestCoverage(unittest.TestCase):
         for name in ("the witness this job starts (local leg)", "both deals end to end (the local witness)",
                      "a scripted case, end to end", "the range report on the ended-window fixture"):
             self.assertIn("github.event_name != 'pull_request'", steps[name], name)
+        # tau2-live builds nothing a pull request then skips (#1072): only its own checkout and uv are unconditional.
+        tau2 = yaml.safe_load(workflow)["jobs"]["tau2-live"]["steps"]
+        self.assertEqual([s.get("uses", s.get("name")) for s in tau2 if "if" not in s],
+                         ["actions/checkout@v4", "astral-sh/setup-uv@v6", "unit tests"])
+        self.assertEqual({s["if"] for s in tau2 if "if" in s}, {"github.event_name != 'pull_request'"})
 
 
 class CIStillRunsIt(unittest.TestCase):
