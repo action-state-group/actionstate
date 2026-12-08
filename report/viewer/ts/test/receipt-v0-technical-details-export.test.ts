@@ -200,7 +200,8 @@ describe("renderReceipt on a v0 receipt (#693)", () => {
     const page = await draw(bundle, receipt("bilateral-keep.verify.json"));
     const seller = members.find(
       (m) =>
-        page.querySelector(`[data-party="${m.id}"] [data-seller-line]`) !== null,
+        page.querySelector(`[data-party="${m.id}"] [data-seller-line]`) !==
+        null,
     )!;
     const alone = rows(
       await draw(
@@ -216,10 +217,7 @@ describe("renderReceipt on a v0 receipt (#693)", () => {
     // Section 2 holds one list per copy, under its name: only the seller copy's takes roles, row for row as alone.
     const lists = [
       ...page.querySelectorAll("[data-technical-details] li[data-capsule-id]"),
-    ].reduce(
-      (all, li) => all.add(li.parentElement!),
-      new Set<HTMLElement>(),
-    );
+    ].reduce((all, li) => all.add(li.parentElement!), new Set<HTMLElement>());
     const sellers = [...lists].filter((list) =>
       [...rows(list).keys()].every((id) => alone.has(id)),
     );
@@ -228,8 +226,7 @@ describe("renderReceipt on a v0 receipt (#693)", () => {
     expect(lists.size).toBeGreaterThan(1);
     for (const list of lists)
       if (list !== sellers[0])
-        for (const name of rows(list).values())
-          expect(name).not.toMatch(roles);
+        for (const name of rows(list).values()) expect(name).not.toMatch(roles);
     expect(page.querySelector("[data-td-roles]")).toBeNull();
   });
 
