@@ -5144,6 +5144,7 @@ var EvidenceGraph = (() => {
     historyViewModelJson: () => historyViewModelJson,
     historyViewModule: () => historyViewModule,
     historyViewStyles: () => historyViewStyles,
+    judgedSplit: () => judgedSplit,
     markWords: () => markWords,
     mmrLeafCount: () => mmrLeafCount,
     mountPresentation: () => mountPresentation,
@@ -14283,13 +14284,7 @@ ${body}
     return out;
   }
   async function verifierReportReading(context, given) {
-    let report = given;
-    if (typeof given === "string")
-      try {
-        report = JSON.parse(given);
-      } catch {
-        return null;
-      }
+    const report = parsedReport(given);
     const extensionsOf = obj4(obj4(context.bundle)["extensions"]);
     const v1 = DEAL_V12 in extensionsOf;
     if (v1 ? !(STANDALONE2 in extensionsOf) : !(DEAL_V02 in extensionsOf))
@@ -14315,6 +14310,22 @@ ${body}
       ...typeof r["verdict"] === "string" ? { verdict: r["verdict"] } : {}
     };
     return withVerdict(r, pass2);
+  }
+  function reportNamesAnotherBundle(context, given) {
+    const extensions2 = obj4(obj4(context.bundle)["extensions"]);
+    if (!(DEAL_V12 in extensions2 && STANDALONE2 in extensions2)) return false;
+    const r = obj4(parsedReport(given));
+    const digest2 = context.verification.bundleDigest;
+    return r["spec_version"] === VERIFIER_REPORT_VERSION && typeof r["bundle_digest"] === "string" && // A value that is no SHA-256 digest names no bundle: no usable report.
+    /^[0-9a-f]{64}$/u.test(r["bundle_digest"]) && typeof digest2 === "string" && r["bundle_digest"] !== digest2;
+  }
+  function parsedReport(given) {
+    if (typeof given !== "string") return given;
+    try {
+      return JSON.parse(given);
+    } catch {
+      return null;
+    }
   }
   function boundToBundle(context, r) {
     if (r["spec_version"] !== VERIFIER_REPORT_VERSION) return false;
@@ -29804,7 +29815,7 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
   }
   function builtCommit() {
     if (false) return void 0;
-    return commitPrefix("7eabcb57c8cf8a0473f035ea5a6c96816b69d025");
+    return commitPrefix("4bb983ffab55045a16e154ca470c7491630ca2af");
   }
   var commit = builtCommit();
   var unreleased = true;
@@ -30109,7 +30120,7 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "lines.fn.resolved.tiered": "\xB2 Resolved means every rule that applied was met, and at least one applied. A rule the contract marks informational never changes the answer.",
       "lines.fn.resolved": "\xB2 Resolved means every rule that applied was met, and at least one applied.",
       "lines.fn.readonly": "\xB3 This page is read-only: it records nothing the reader does. A disagreement leaves the page as an evidence request or a dispute.",
-      "lines.na-note.one": "{n} rule check did not apply to the conversation and count as met beside a met rule.",
+      "lines.na-note.one": "{n} rule check did not apply to the conversation and counts as met beside a met rule.",
       "lines.na-note.other": "{n} rule checks did not apply to the conversation and count as met beside a met rule.",
       "lines.rules.h": "Results rule by rule",
       "lines.rules.lede": "How many conversations met each rule. Open a rule to read the conversations where it was not met, could not be verified or could not be decided.",
@@ -30757,6 +30768,18 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
       "groups.rtier.quality": `{judged} of the evaluations in the sealed totals were judged by a model. The producer's note on its quality sampling: "{note}". This page cannot check that a sampling ran; the protocol is under "Quality of judged results" below.`,
       "groups.rtier.quality.nonote": `{judged} of the evaluations in the sealed totals were judged by a model. Whether any were quality-sampled is stated only under "Quality of judged results" below, in the producer's words; this page cannot check that a sampling ran.`,
       "groups.rtier.quality.none": "{judged} of the evaluations in the sealed totals were judged by a model. This report declares no quality sampling of them.",
+      "groups.rtier.quality.mock.one": `{judged} of the evaluations in the sealed totals is a placeholder verdict from a mock judge, not a model's judgment. The producer's note on its quality sampling: "{note}". This page cannot check that a sampling ran; the protocol is under "Quality of judged results" below.`,
+      "groups.rtier.quality.mock.nonote.one": `{judged} of the evaluations in the sealed totals is a placeholder verdict from a mock judge, not a model's judgment. Whether any were quality-sampled is stated only under "Quality of judged results" below, in the producer's words; this page cannot check that a sampling ran.`,
+      "groups.rtier.quality.mock.none.one": "{judged} of the evaluations in the sealed totals is a placeholder verdict from a mock judge, not a model's judgment. This report declares no quality sampling of them.",
+      "groups.rtier.quality.mock.other": `{judged} of the evaluations in the sealed totals are placeholder verdicts from a mock judge, not a model's judgment. The producer's note on its quality sampling: "{note}". This page cannot check that a sampling ran; the protocol is under "Quality of judged results" below.`,
+      "groups.rtier.quality.mock.nonote.other": `{judged} of the evaluations in the sealed totals are placeholder verdicts from a mock judge, not a model's judgment. Whether any were quality-sampled is stated only under "Quality of judged results" below, in the producer's words; this page cannot check that a sampling ran.`,
+      "groups.rtier.quality.mock.none.other": "{judged} of the evaluations in the sealed totals are placeholder verdicts from a mock judge, not a model's judgment. This report declares no quality sampling of them.",
+      "groups.rtier.quality.split": `{judged} of the evaluations in the sealed totals were judged: {model} by a model and {mock} by a mock judge, whose verdicts are placeholders, not a model's judgment. The producer's note on its quality sampling: "{note}". This page cannot check that a sampling ran; the protocol is under "Quality of judged results" below.`,
+      "groups.rtier.quality.split.nonote": `{judged} of the evaluations in the sealed totals were judged: {model} by a model and {mock} by a mock judge, whose verdicts are placeholders, not a model's judgment. Whether any were quality-sampled is stated only under "Quality of judged results" below, in the producer's words; this page cannot check that a sampling ran.`,
+      "groups.rtier.quality.split.none": "{judged} of the evaluations in the sealed totals were judged: {model} by a model and {mock} by a mock judge, whose verdicts are placeholders, not a model's judgment. This report declares no quality sampling of them.",
+      "groups.rtier.quality.mixed": `{judged} of the evaluations in the sealed totals were judged, some by a mock judge whose verdicts are placeholders, not a model's judgment. The producer's note on its quality sampling: "{note}". This page cannot check that a sampling ran; the protocol is under "Quality of judged results" below.`,
+      "groups.rtier.quality.mixed.nonote": `{judged} of the evaluations in the sealed totals were judged, some by a mock judge whose verdicts are placeholders, not a model's judgment. Whether any were quality-sampled is stated only under "Quality of judged results" below, in the producer's words; this page cannot check that a sampling ran.`,
+      "groups.rtier.quality.mixed.none": "{judged} of the evaluations in the sealed totals were judged, some by a mock judge whose verdicts are placeholders, not a model's judgment. This report declares no quality sampling of them.",
       "groups.producer.title": "The producer's mapping, not a sealed record",
       "groups.count.obligation.one": "{n} obligation",
       "groups.count.obligation.other": "{n} obligations",
@@ -32528,6 +32551,18 @@ ${S} .oi table.rules tr.grp td{font-family: var(--rpt-font-head);}
     "groups.rtier.quality",
     "groups.rtier.quality.nonote",
     "groups.rtier.quality.none",
+    "groups.rtier.quality.mock.one",
+    "groups.rtier.quality.mock.nonote.one",
+    "groups.rtier.quality.mock.none.one",
+    "groups.rtier.quality.mock.other",
+    "groups.rtier.quality.mock.nonote.other",
+    "groups.rtier.quality.mock.none.other",
+    "groups.rtier.quality.split",
+    "groups.rtier.quality.split.nonote",
+    "groups.rtier.quality.split.none",
+    "groups.rtier.quality.mixed",
+    "groups.rtier.quality.mixed.nonote",
+    "groups.rtier.quality.mixed.none",
     "groups.rtier.totals",
     "groups.rtier.totals.out-of-scope",
     "groups.rtier.totals.unstated",
@@ -33257,8 +33292,8 @@ ${key}`);
     return problems.map((p) => `${pack.id}: ${p}`);
   }
   var DEFAULT_PACK_SHA256 = Object.freeze({
-    lines: "3275faab1bcca553f1111d90dd1d480f817743e6cb363f54ee43e5ae0546e59e",
-    groups: "a6c156cf0b4e32f2fa6d997f5e20958961a57eb5ecb72fad171e99eba878d79b",
+    lines: "b1117d1b856f34f86579e85b69966bd8a94d48e65b259d75b4ca79b6254f7e94",
+    groups: "d5119fc09fa1580ea3382c9a014cc0b5c3174cd707c0fc17d6420005dbc6748c",
     generic: "eab7de7064761cdca37d673c45cd7435ed602f126adfbfe57a081f505bdbde2a"
   });
   function fill(key, text3, vars) {
@@ -33381,6 +33416,8 @@ ${key}`);
   }
 
   // src/report-provenance.ts
+  var MOCK_WORD = /\bmock\b/i;
+  var NO_MODEL_READ = /\bno model read\b/i;
   function reportPayload3(records, claim) {
     const digest2 = claim.evidence[0]?.digest;
     if (digest2 === void 0) return void 0;
@@ -33487,17 +33524,26 @@ ${key}`);
     for (const [digest2, entry] of pins) {
       let model;
       let modelNotShown;
+      const recomputes = async (parts2) => (await verifyJudgePin({
+        pinned: true,
+        judgePinDigest: digest2,
+        judgePin: parts2
+      })).judgePinRecomputes === true;
+      let mock = false;
+      let noModel = false;
+      for (const parts2 of entry.parts.values()) {
+        const isMock = MOCK_WORD.test(parts2.modelId);
+        const readNothing = NO_MODEL_READ.test(parts2.modelId);
+        if (!(isMock || readNothing) || !await recomputes(parts2)) continue;
+        mock ||= isMock;
+        noModel ||= readNothing;
+      }
       if (entry.parts.size === 0) modelNotShown = "not_stated";
       else if (entry.parts.size > 1) modelNotShown = "differs";
       else if (entry.bare > 0) modelNotShown = "partly_stated";
       else {
         const parts2 = [...entry.parts.values()][0];
-        const checked2 = await verifyJudgePin({
-          pinned: true,
-          judgePinDigest: digest2,
-          judgePin: parts2
-        });
-        if (checked2.judgePinRecomputes === true)
+        if (mock || noModel || await recomputes(parts2))
           model = quoted(
             parts2.modelVersion === void 0 ? parts2.modelId : `${parts2.modelId} ${parts2.modelVersion}`
           );
@@ -33506,6 +33552,8 @@ ${key}`);
       counted2.push({
         digest: digest2,
         count: entry.count,
+        ...mock ? { mock: true } : {},
+        ...noModel ? { noModel: true } : {},
         ...entry.producerStated === 0 ? {} : { producerStated: entry.producerStated },
         ...model === void 0 ? {} : { model },
         ...modelNotShown === void 0 ? {} : { modelNotShown }
@@ -33529,7 +33577,7 @@ ${key}`);
   var short = (digest2) => HEX_DIGEST2.test(digest2) ? digest2.length > 12 ? `${digest2.slice(0, 12)}\u2026` : digest2 : quoted(digest2);
   function judgedByMock(tally3) {
     return tally3.pins.some(
-      (pin2) => pin2.model !== void 0 && /\bmock\b/i.test(pin2.model)
+      (pin2) => pin2.model !== void 0 && MOCK_WORD.test(pin2.model)
     );
   }
   function judgeLine(tally3, w = DEFAULT_WORDS.lines, claims, population2 = "all") {
@@ -34499,7 +34547,7 @@ ${B2}{background: var(--rpt-page); font-family: var(--rpt-font); color: var(--rp
 ${S}{font-family: var(--rpt-font); font-size: var(--rpt-fs-base); line-height: var(--rpt-lh); padding-bottom: 48px;}
 ${S}:has(~ .aac-banner[data-case-set]){padding-bottom: 0;}
 ${S} ~ .aac-banner[data-case-set]{margin-bottom: 48px;}
-${S} :is(h1, h2, h3, h4):not(:where([data-technical-details] .td-h)){font-family: var(--rpt-font-head); letter-spacing: -0.01em;}
+${S} :is(h1, h2, h3, h4):not(:where([data-technical-details] :is(.td-h, .cv-record-body h4))){font-family: var(--rpt-font-head); letter-spacing: -0.01em;}
 ${S} a{color: var(--rpt-link); text-decoration-color: var(--rpt-link-line); text-underline-offset: 2px;}
 ${S} a:hover{text-decoration-color: currentColor;}
 ${B2} > .aac-banner[data-case-set]{box-sizing: border-box; max-width: calc(1080px - 56px); margin: var(--rpt-gap) auto var(--rpt-gap); padding: 16px 20px; border: 1px solid var(--rpt-line); border-left: 4px solid var(--rpt-ok); border-radius: var(--rpt-radius-card); background: var(--rpt-surface); box-shadow: var(--rpt-shadow); color: var(--rpt-ink-2); font: var(--rpt-fs-sm)/1.6 var(--rpt-font);}
@@ -36245,22 +36293,24 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
     }
     table3.append(tbody);
     section.append(table3);
-    const na = el13(
-      "p",
-      "na-note",
-      w.p("lines.na-note", model.notApplicableCount, {
-        n: modelText(
-          w,
-          model,
-          "notApplicableCount",
-          fmtCount(model.notApplicableCount),
-          "number"
-        )
-      })
-    );
-    na.dataset.line = "not-applicable";
-    na.dataset.count = String(model.notApplicableCount);
-    notes.append(na);
+    if (model.notApplicableCount > 0) {
+      const na = el13(
+        "p",
+        "na-note",
+        w.p("lines.na-note", model.notApplicableCount, {
+          n: modelText(
+            w,
+            model,
+            "notApplicableCount",
+            fmtCount(model.notApplicableCount),
+            "number"
+          )
+        })
+      );
+      na.dataset.line = "not-applicable";
+      na.dataset.count = String(model.notApplicableCount);
+      notes.append(na);
+    }
     if (model.outOfScopeCount > 0) {
       const oos = el13(
         "p",
@@ -40151,13 +40201,31 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
       failed: ofTier("must_have").filter((e) => e.claim.failed).length
     };
   }
-  function totalsCaveats(result2, presentation) {
-    const { met, notMet, notEvaluable, outOfScope } = result2.buckets;
+  function countedClaims2(result2) {
     const byId = new Map(result2.claims.map((claim) => [claim.id, claim]));
-    const counted2 = (ids) => (ids ?? []).flatMap((id) => {
+    return (ids) => (ids ?? []).flatMap((id) => {
       const claim = byId.get(id);
       return claim === void 0 || claim.type === "calibration" || claim.later ? [] : [claim];
     });
+  }
+  function judgedCounted(result2) {
+    const { met, notMet, notEvaluable, outOfScope } = result2.buckets;
+    return [met, notMet, notEvaluable, outOfScope].flatMap(countedClaims2(result2)).filter((c) => c.tier === "judged");
+  }
+  async function judgedSplit(result2, resultDoc) {
+    registerStatedJudgePins(result2, resultDoc);
+    const { pins } = await tallyJudges(result2.records, judgedCounted(result2));
+    let mock = 0;
+    let model = 0;
+    for (const pin2 of pins)
+      if (pin2.mock === true) mock += pin2.count;
+      else if (pin2.model !== void 0 && pin2.noModel !== true)
+        model += pin2.count;
+    return { mock, model };
+  }
+  function totalsCaveats(result2, presentation) {
+    const { met, notMet, notEvaluable, outOfScope } = result2.buckets;
+    const counted2 = countedClaims2(result2);
     const future = new Set(
       presentation.obligations.filter((o) => o.applicability.status === "future").flatMap((o) => o.rows.map((r) => r.criterionId))
     );
@@ -40176,7 +40244,7 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
       },
       met: metClaims.length,
       recomputedMet: metClaims.filter((c) => c.tier === "recomputed").length,
-      judged: all.filter((c) => c.tier === "judged").length
+      judged: judgedCounted(result2).length
     };
   }
   function pairedCalibration(result2) {
@@ -40302,17 +40370,23 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
             met: c("met", caveats.met)
           })
         );
-      if (caveats.judged > 0)
+      if (caveats.judged > 0) {
+        const split2 = await judgedSplit(result2, resultDoc);
+        const key = split2.mock === 0 ? "groups.rtier.quality" : split2.mock === caveats.judged ? "groups.rtier.quality.mock" : split2.mock + split2.model === caveats.judged ? "groups.rtier.quality.split" : "groups.rtier.quality.mixed";
+        const sentence = protocol === void 0 ? `${key}.none` : protocol.note === void 0 ? `${key}.nonote` : key;
+        const vars = {
+          judged: c("judged", caveats.judged),
+          ...key === "groups.rtier.quality.split" ? {
+            model: c("judgedBy.model", split2.model),
+            mock: c("judgedBy.mock", split2.mock)
+          } : {},
+          note: protocol?.note === void 0 ? "" : protocol.at === void 0 ? protocol.note : sourced(w, `bundle:${protocol.at}/note`, protocol.note)
+        };
         say2(
           "quality",
-          w.t(
-            protocol === void 0 ? "groups.rtier.quality.none" : protocol.note === void 0 ? "groups.rtier.quality.nonote" : "groups.rtier.quality",
-            {
-              judged: c("judged", caveats.judged),
-              note: protocol?.note === void 0 ? "" : protocol.at === void 0 ? protocol.note : sourced(w, `bundle:${protocol.at}/note`, protocol.note)
-            }
-          )
+          key === "groups.rtier.quality.mock" ? w.p(sentence, caveats.judged, vars) : w.t(sentence, vars)
         );
+      }
     }
     if (tierOf !== void 0 && result2.claims.some(
       (claim) => tierOf(claim.contractRef, claim.requirementRef) === "informational"
@@ -41310,7 +41384,7 @@ ${S} .cv-strip .agg-bucket .agg-cap{display: inline; min-width: 0;}}
 .cv-l3 .l3-s-FAIL{background:var(--l3-bad-bg);color:var(--l3-bad)}
 .cv-l3 .l3-foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:16px;font-size:12.5px}
 .cv-l3 .l3-foot p{margin:0}
-@media (max-width:40rem){.cv-l3 .l3-table,.cv-l3 .l3-table tbody,.cv-l3 .l3-table tr,.cv-l3 .l3-table td{display:block}.cv-l3 .l3-table thead{display:none}.cv-l3 .l3-table tr{border-bottom:1px solid var(--l3-line);padding:6px 0}.cv-l3 .l3-table td{border:0;padding:3px 6px}.cv-l3 .l3-n,.cv-l3 .l3-proof{width:auto}}
+@media (max-width:40rem){.cv-l3 .l3-table,.cv-l3 .l3-table tbody,.cv-l3 .l3-table tr,.cv-l3 .l3-table td{display:block}.cv-l3 .l3-table thead{display:none}.cv-l3 .l3-table tr{border-bottom:1px solid var(--l3-line);padding:6px 0}.cv-l3 .l3-table td{border:0;padding:3px 6px}.cv-l3 .l3-n,.cv-l3 .l3-proof{width:auto}.cv-l3 .l3-fields{grid-template-columns:minmax(0,1fr)}.cv-l3 .l3-fields dt{overflow-wrap:anywhere}}
 /* A receipt page's checked section, as a card (capsule-viewer#489). */
 details.cv-checked--card{border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:10px;padding:12px 16px;margin:16px 0}
 details.cv-checked--card>summary{cursor:pointer}
@@ -42259,6 +42333,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     changed: "A step was changed after it was sealed.",
     missing: "A step is missing from the log.",
     unclear: "The steps don't line up: one may be missing or changed.",
+    unbound: "The check report this page carries does not match this file.",
     next: "Ask for the file again and open it here."
   });
   var obj5 = (v) => typeof v === "object" && v !== null && !Array.isArray(v) ? v : {};
@@ -42284,6 +42359,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     else if (failed3.has("range")) out.push(DEAL_FAILURE_WORDS.missing);
     else if (failed3.has("closure") || failed3.has("membership") || failed3.has("disclosures"))
       out.push(DEAL_FAILURE_WORDS.unclear);
+    if (input.unbound) out.push(DEAL_FAILURE_WORDS.unbound);
     if (input.halfFailed) {
       const side = input.role === "buyer" ? "The seller's" : input.role === "seller" ? "The buyer's" : "The other side's";
       out.push(`${side} signed agreement didn't verify.`);
@@ -43293,7 +43369,9 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
     second: "Didn't verify: this deal's log has more than one report record, so the page can't tell which report counts.",
     signer: "Didn't verify: the deal report carried outside the log was not signed by the deal's last step.",
     capsule: "Didn't verify: the deal report carried outside the log does not match its Capsule.",
-    checkpoint: "Didn't verify: the deal report carried outside the log was not made at this deal's checkpoint."
+    checkpoint: "Didn't verify: the deal report carried outside the log was not made at this deal's checkpoint.",
+    // A carried check report naming another file (#1135).
+    unbound: "Didn't verify: the check report this page carries does not match this file."
   };
   var STANDALONE_REPORT_CHECK = "deal-report-";
   var standaloneReportLine = (failure, verdict2) => (
@@ -43404,7 +43482,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       for (const ref of signedEvidence(claim)) cited2.add(ref.digest);
     return records.every((r) => cited2.has(r.capsuleId));
   }
-  async function renderVerificationPage(root2, context, styled, applied, refused, citedSigners, verifierHint, depth, stamps, charts, contract, l3, checkedId, reportFailed = [], verdict2, receipt, shared = false, explain = false, checkedAt, technical = false) {
+  async function renderVerificationPage(root2, context, styled, applied, refused, citedSigners, verifierHint, depth, stamps, charts, contract, l3, checkedId, reportFailed = [], verdict2, receipt, shared = false, explain = false, checkedAt, technical = false, moduleRefused = false) {
     const { bundle, verification: verified } = context;
     const passed = bundleVerified(verified) && reportFailed.length === 0;
     const section = element7("section");
@@ -43798,6 +43876,7 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           { n: String(model.records.length) }
         )
       } : {},
+      ...moduleRefused ? { omitCounts: true } : {},
       checks: pageChecks,
       checkLists: {
         ...model.checkLists,
@@ -46125,7 +46204,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       ...reading?.kind === "fail" ? [
         reading.why === "report" ? reading.counterpartyHalf === "failed" ? "half" : "verifier" : reading.why === "verdict" ? "verdict" : reading.why
       ] : [],
-      ...await dealStandaloneReportFailures(bundle) ?? []
+      ...await dealStandaloneReportFailures(bundle) ?? [],
+      ...options.verifierReport !== void 0 && reportNamesAnotherBundle(context, options.verifierReport) ? ["unbound"] : []
     ] : [];
     const verified = bundleVerified(verification) && reportFailed.length === 0;
     const registry = options.registry ?? defaultRegistry;
@@ -46181,7 +46261,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
           model: await sectionResolution.module.buildModel(context)
         };
     }
-    const bannerModel = reportFailed.length > 0 ? {
+    const moduleRefused = selected !== void 0 && RECEIPT_PAGE_MODULE_IDS.has(selected.module.manifest.id) && selected.model?.cannot_check === true;
+    let bannerModel = reportFailed.length > 0 ? {
       ...verificationBanner(context, stamps),
       // AAC's own banner for a bundle that did not verify.
       state: "failed",
@@ -46190,6 +46271,13 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       detail: "",
       refusal: UNVERIFIED_BUNDLE_REFUSAL
     } : verificationBanner(context, stamps);
+    if (moduleRefused && bannerModel.state !== "failed")
+      bannerModel = {
+        ...bannerModel,
+        state: "unable",
+        line: VERIFICATION_BANNER_LINES.unable,
+        detail: ""
+      };
     const records = object14(bundle).records;
     const coverage = {
       uncheckpointed: bannerModel.uncheckpointed,
@@ -46630,7 +46718,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       const causes = dealFailureCauses({
         failed: checks.failed,
         halfFailed: reading?.kind === "fail" && reading.why === "report" && reading.counterpartyHalf === "failed",
-        reportFailedOther: reportFailed.length > 0,
+        reportFailedOther: reportFailed.some((f) => f !== "unbound"),
+        unbound: reportFailed.includes("unbound"),
         role: dealHolderRole(bundle),
         words: (id) => verificationCheckWords(
           id,
@@ -46707,7 +46796,8 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
       explain,
       options.trust?.checkedAt instanceof Date ? options.trust.checkedAt : void 0,
       // An Outcomes or EU report (the contract report template) sets its chrome class.
-      chrome !== void 0
+      chrome !== void 0,
+      moduleRefused
     );
     if (coreSlot !== null) {
       coreSlot.append(regions.core);
