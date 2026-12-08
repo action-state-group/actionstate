@@ -38,8 +38,11 @@ export default defineConfig({
     setupFiles: ["test/setup/dom-reset.ts"],
     // One browser, one page at a time: a screenshot never shares the CPU with another file's.
     ...(VISUAL ? { fileParallelism: false } : {}),
-    // --shard splits by recorded time (test/shards.json).
-    sequence: { sequencer: ShardSequencer },
+    // --shard splits by recorded time (test/shards.json). Only then: a
+    // configured sequencer replaces vitest's random one under --sequence.shuffle.
+    ...(process.argv.some((arg) => arg.startsWith("--shard"))
+      ? { sequence: { sequencer: ShardSequencer } }
+      : {}),
     testTimeout: HANG_CEILING_MS,
     hookTimeout: HANG_CEILING_MS,
     execArgv: ["--max-old-space-size=8192"],

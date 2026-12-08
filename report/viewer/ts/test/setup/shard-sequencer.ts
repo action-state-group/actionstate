@@ -11,7 +11,7 @@ import lists from "../shards.json" with { type: "json" };
 const SHARDS: Record<string, string[]> = lists;
 
 /** The 1-based shard of a test file named relative to ts/. */
-export function shardOf(file: string): number {
+function shardOf(file: string): number {
   for (const [shard, files] of Object.entries(SHARDS)) {
     if (files.includes(file)) return Number(shard);
   }

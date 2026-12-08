@@ -23,7 +23,7 @@ const median = (values) => {
 export function pack(files, logs) {
   const samples = new Map(files.map((file) => [file, []]));
   for (const log of logs) {
-    const lines = log.matchAll(/\] done (test\/\S+) (\d+)s /g);
+    const lines = log.matchAll(/\] done (test\/.+?) (\d+)s worker-heap=/g);
     // A file since deleted or renamed is not packed.
     for (const [, file, seconds] of lines) {
       samples.get(file)?.push(Number(seconds));
