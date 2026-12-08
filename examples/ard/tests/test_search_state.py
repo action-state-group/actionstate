@@ -647,5 +647,5 @@ def test_every_step_with_no_sellers_says_so_and_what_to_ask(s, monkeypatch, sear
 def test_an_assessment_before_the_cards_asks_for_the_cards_not_another_search(s):
     ds.ard_find_sellers("200 flyers")
     out = ds.ard_assess()
-    assert "I haven't looked at the sellers' History cards yet. Ask me to show them, then I can assess the sellers." in out, out
+    assert "I haven't looked at the sellers' History cards yet. Ask me to show them; then I can assess each seller whose card checks out." in out, out
     assert s.assessed == {}
