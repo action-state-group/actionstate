@@ -42,6 +42,7 @@ describe.skipIf(executablePath === undefined)(
     let browser: Browser;
     let dir: string;
     let url: string;
+    let oneUrl: string;
     beforeAll(async () => {
       browser = await launchChromium({
         executablePath: executablePath!,
@@ -64,6 +65,10 @@ describe.skipIf(executablePath === undefined)(
         `<!doctype html><meta charset="utf-8"><body>${html}${html}</body>`,
       );
       url = pathToFileURL(file).href;
+      // One receipt, so the one clicked took the document's first number.
+      const one = join(dir, "one.html");
+      writeFileSync(one, `<!doctype html><meta charset="utf-8"><body>${html}`);
+      oneUrl = pathToFileURL(one).href;
     });
     afterAll(async () => {
       await browser?.close();
@@ -113,7 +118,7 @@ describe.skipIf(executablePath === undefined)(
 
     it("leaves a record open in a receipt drawn by an earlier runtime", async () => {
       const tab = await browser.newPage();
-      await tab.goto(url);
+      await tab.goto(oneUrl);
       const host = tab.locator("[data-aac-embedded]").first();
       await host
         .locator("[data-technical-details]")
