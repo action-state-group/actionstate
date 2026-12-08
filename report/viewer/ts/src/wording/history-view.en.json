@@ -281,7 +281,7 @@
     "card.signed.note": "The signature shows who wrote this card and that it is unchanged since. It does not show that the deals happened.",
     "card.proof.heading": "Is this record intact?",
     "card.proof.lede.passed": "Yes, reported by the verifier when this card was made. This page did not re-check it.",
-    "card.proof.lede.partial": "Yes for every test that ran, reported by the verifier when this card was made; a test marked ○ was not checked here. This page did not re-check it.",
+    "card.proof.lede.partial": "The verifier passed every test it ran when this page was made; a test marked ○ was not checked here. The page shows its answer; it did not re-check by itself.",
     "card.proof.lede.failed": "No. The verifier reported a test that failed.",
     "card.proof.status.pass": "passed",
     "card.proof.status.reported": "reported by the verifier, not checked here",
