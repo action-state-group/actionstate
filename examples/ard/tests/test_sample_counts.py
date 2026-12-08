@@ -261,7 +261,7 @@ def test_a_card_refused_when_last_fetched_can_be_opened_once_a_later_fetch_check
     monkeypatch.setenv("ARD_HOME", str(tmp_path))
     monkeypatch.setattr(ds, "ROLE", "maya")
     monkeypatch.setattr(ds, "session", lambda: s)
-    monkeypatch.setattr(pages, "received_card_page", lambda *a: tmp_path / "p.html")
+    monkeypatch.setattr(pages, "received_card_page", lambda *a, **k: tmp_path / "p.html")
     monkeypatch.setattr(pages, "open_page", lambda path: True)
     out = ds.ard_open_card_page("kestrel")
     assert out.startswith("REFUSED") and "call ard_show_history first" in out
@@ -278,7 +278,7 @@ def test_a_fetched_card_opens_with_the_page_line_alone(monkeypatch, tmp_path):
     monkeypatch.setenv("ARD_HOME", str(tmp_path))
     monkeypatch.setattr(ds, "ROLE", "maya")
     monkeypatch.setattr(ds, "session", lambda: s)
-    monkeypatch.setattr(pages, "received_card_page", lambda *a: tmp_path / "p.html")
+    monkeypatch.setattr(pages, "received_card_page", lambda *a, **k: tmp_path / "p.html")
     monkeypatch.setattr(pages, "open_page", lambda path: True)
     assert ds.ard_open_card_page("kestrel") == "Kestrel Print's History card page opened in the browser."
 

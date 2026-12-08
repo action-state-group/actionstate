@@ -153,7 +153,7 @@ def test_the_count_is_sent_alone_where_the_card_cannot_hold_every_sample_as_held
 
 
 @pytest.mark.parametrize("why, kw", [
-    ("a hosted seller: no count known", {"sample_deals": None}),
+    ("no count known", {"sample_deals": None}),
     ("a count of 0", {"sample_deals": (0, SAMPLE_KEY, HELD_BEFORE)}),
     ("another key signed this file", {"sample_deals": (10, "cd" * 32, HELD_BEFORE)}),
     ("capsulectl did not find the card VALID", {"verdict": "INVALID"}),
@@ -197,6 +197,100 @@ def test_the_card_page_sends_no_count_without_a_finished_seed(monkeypatch, tmp_p
     monkeypatch.setattr(pages, "write", lambda *a: pathlib.Path("unused"))
     pages.received_card_page(maya, types.SimpleNamespace(file=CARD, signer=SAMPLE_KEY), "kestrel", [], 10)
     assert "sample" not in seen["view"] and "sample_outcomes" not in seen["view"]
+
+
+# -- #1047: a hosted seller's card has no seed record here, so its own window says whether it counts the samples ----
+
+def hosted_input(*, card=None, as_of=None) -> dict:
+    """The page model of the real card as a hosted seller's; ``card`` and ``as_of`` change those members of it."""
+    doc = json.loads(CARD.read_text())
+    doc["disclosures"][doc["records"][0]["capsule_id"]]["agent_input"].update(card or {})
+    doc["extensions"]["x-standard-history/v0"]["as_of"].update(as_of or {})
+    return doc
+
+
+def hosted_view(tmp_path, **kw) -> dict:
+    n = kw.pop("n", 10)
+    doc = hosted_input(**kw)
+    f = tmp_path / "card.json"
+    f.write_text(json.dumps(doc))
+    return pages.received_card_input(f, verified(doc), seller="kestrel", deals=[], built_at="2026-12-03T02:00:00Z",
+                                     sample_deals=(n, SAMPLE_KEY, None))
+
+
+def times(first: str, anchor: str, since: str | None = None, months: int = 3) -> dict:
+    return {"as_of": {"first_checkpoint_time": first, "anchor_time": anchor},
+            "card": {"since": since or first[:7], "window": {"months": months}}}
+
+
+@pytest.mark.parametrize("kw", [
+    {},
+    {"card": {"window": {"all": True}}},
+    times("2026-12-03T06:52:00Z", "2027-03-03T06:52:00Z"),  # the window starts at the first checkpoint itself
+    times("2027-02-28T12:00:00Z", "2027-05-31T12:00:00Z"),  # May 31 back 3 months is February's last day
+], ids=["the real card", "a window of everything", "the window's first instant", "a shorter month's last day"])
+def test_a_hosted_card_that_still_counts_the_samples_gets_the_count_and_never_a_split(tmp_path, kw):
+    got = hosted_view(tmp_path, **kw)
+    assert got["sample"] == 10 and "sample_outcomes" not in got
+
+
+@pytest.mark.parametrize("kw", [
+    times("2026-12-03T06:52:00Z", "2027-03-03T06:52:01Z"),
+    times("2027-02-28T11:59:59Z", "2027-05-31T12:00:00Z"),
+    times("2026-12-31T00:00:00Z", "2027-03-15T00:00:00Z", since="2026-11"),
+    {"n": 12},
+    {"card": {"window": {}}},
+    {"card": {"window": {"months": "3"}}},
+    {"card": {"outcomes": None}},
+    {"card": {"since": None}},
+    {"as_of": {"first_checkpoint_time": None}},
+    {"as_of": {"anchor_time": "not a time"}},
+    times("2026-12-03", "2026-12-04T00:00:00Z"),
+    times("2026-12-03T06:52:00Z", "2026-12-03T06:00:00Z"),
+    times("0001-01-01T00:00:00Z", "9999-12-31T23:59:59Z"),
+    {"as_of": {"anchor_time": "2027-1-3T6:52:0Z"}},
+    {"as_of": {"anchor_time": "2027-02-30T00:00:00Z"}},
+], ids=["a second past the window", "just before a shorter month's last day", "a first checkpoint outside the signed month",
+        "fewer deals than samples", "no window", "a window that is not a number", "no outcomes", "no since",
+        "no first checkpoint", "no anchor time", "a date alone", "a first checkpoint after the anchor",
+        "the farthest times there are", "no leading zeros", "a day that does not exist"])
+def test_a_hosted_card_the_demo_cannot_vouch_for_gets_no_count(tmp_path, kw):
+    got = hosted_view(tmp_path, **kw)
+    assert "sample" not in got and "sample_outcomes" not in got
+
+
+def test_a_hosted_sellers_opened_page_says_it_includes_sample_deals_and_shows_no_totals(monkeypatch, tmp_path):
+    """From Maya's tool to the drawn page, on a home with no sample-held-from (the hosted path makes none)."""
+    import desktop_server as ds
+    import dnsaid
+    import link
+    from test_history_page import _drawn_dom
+    doc = json.loads(CARD.read_text())
+    page = tmp_path / "page.html"
+    monkeypatch.setenv("ARD_HOME", str(tmp_path))
+    monkeypatch.setenv(dnsaid.ENV_SELLERS, "hosted")
+    monkeypatch.delenv(dnsaid.ENV_DOMAIN, raising=False)
+    monkeypatch.delenv("ARD_VIEWER_MAIN", raising=False)
+    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path / "none"))
+    monkeypatch.setattr(link, "hosted", lambda me, seller: True)
+    maya = types.SimpleNamespace(name="maya", verify=lambda f, report_on_fail: verified(doc))
+    read = types.SimpleNamespace(file=CARD, signer=SAMPLE_KEY)
+    s = types.SimpleNamespace(home=tmp_path, maya=maya, evidence={"kestrel": types.SimpleNamespace(read=read, listing=None)},
+                              deals=[])
+    monkeypatch.setattr(ds, "ROLE", "maya")
+    monkeypatch.setattr(ds, "session", lambda: s)
+    monkeypatch.setattr("buyer.agreed_deals", lambda maya, deals: [])
+    monkeypatch.setattr(pages, "write", lambda name, kind, text: (page.write_text(text, encoding="utf-8"), page)[1])
+    monkeypatch.setattr(pages, "open_page", lambda path: True)
+    assert ds.ard_open_card_page("kestrel").endswith("opened in the browser.")
+    view = json.loads(re.search(r'id="history-input">(.*?)</script>', page.read_text(), re.S).group(1))
+    assert view["sample"] == 10 and "sample_outcomes" not in view
+    dom = _drawn_dom(page, tmp_path)
+    text = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", re.search(r"<body>(.*)</body>", dom, re.S).group(1)
+                                         .split("<script", 1)[0])).split())
+    assert "Outcome counts not shown: this history includes sample deals." in text, text
+    assert re.search(r"10 sample deals", text) and "not counted above" not in text
+    assert "Deals counted" not in text and "11 deals" not in text and "Disputes received" not in text
 
 
 # -- #813: before any deal, the name from the seller's ARD listing -----------------------------------------

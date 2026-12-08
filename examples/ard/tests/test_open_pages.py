@@ -137,10 +137,11 @@ def test_in_marys_window_a_seller_named_opens_that_sellers_fetched_card_as_a_pag
     (tmp_path / HELD_FROM).write_text("0")  # a seed that finished
     monkeypatch.setattr(ds, "ROLE", "maya")
     monkeypatch.setattr(ds, "session", lambda: s)
-    monkeypatch.setattr(pages, "received_card_page", lambda *a: made.append(a) or page)
+    monkeypatch.setattr(pages, "received_card_page", lambda *a, **k: made.append((a, k)) or page)
     out = ds.ard_open_card_page("Alder")
     # the card she fetched and checked, her own deals for the name, and the seed's sample count of a seller seeded here
-    assert made == [(s.maya, read, "alder", [deal], 15, ("Alder Print Co.", "ab" * 32))]  # and the listing she fetched it by (#813)
+    # and the listing she fetched it by (#813); not a hosted seller, so its held-from record still splits the counts
+    assert made == [((s.maya, read, "alder", [deal], 15, ("Alder Print Co.", "ab" * 32)), {"hosted": False})]
     assert out.startswith("Alder Print Co.'s History card page") and out.endswith(f": {page}")
 
 
@@ -152,23 +153,33 @@ def test_a_card_page_on_a_home_whose_seed_did_not_finish_is_given_no_sample_coun
     monkeypatch.setenv("ARD_HOME", str(tmp_path))  # no sample-held-from: the seed stopped before every sample was made
     monkeypatch.setattr(ds, "ROLE", "maya")
     monkeypatch.setattr(ds, "session", lambda: s)
-    monkeypatch.setattr(pages, "received_card_page", lambda *a: made.append(a) or tmp_path / "p.html")
+    monkeypatch.setattr(pages, "received_card_page", lambda *a, **k: made.append((a, k)) or tmp_path / "p.html")
     ds.ard_open_card_page("alder")
-    assert made == [(s.maya, read, "alder", [], None, None)]
+    assert made == [((s.maya, read, "alder", [], None, None), {"hosted": False})]
 
 
-def test_a_hosted_sellers_card_page_is_given_no_sample_count(monkeypatch, tmp_path):
+@pytest.mark.parametrize("zone, hosted_link, want", [(None, True, 15), ("YZhang.io.", True, 15), ("example.org", True, None),
+                                                     (None, False, None)],
+                         ids=["the demo's own zone", "the same zone written another way", "another zone", "not a hosted link"])
+def test_only_the_demos_own_hosted_sellers_card_page_is_given_their_sample_count(monkeypatch, tmp_path, zone, hosted_link, want):
     import desktop_server as ds
     import dnsaid
+    import link
     read = types.SimpleNamespace(signer="ab" * 32, file=tmp_path / "c.json")
-    s = types.SimpleNamespace(home=tmp_path, maya=object(), evidence={"alder": types.SimpleNamespace(read=read, listing=None)}, deals=[])
+    maya = types.SimpleNamespace(name="maya")
+    s = types.SimpleNamespace(home=tmp_path, maya=maya, evidence={"alder": types.SimpleNamespace(read=read, listing=None)}, deals=[])
     made = []
+    monkeypatch.setenv("ARD_HOME", str(tmp_path))
     monkeypatch.setenv(dnsaid.ENV_SELLERS, "hosted")
+    monkeypatch.delenv(dnsaid.ENV_DOMAIN, raising=False)
+    if zone:
+        monkeypatch.setenv(dnsaid.ENV_DOMAIN, zone)
+    monkeypatch.setattr(link, "hosted", lambda me, seller: hosted_link and (me, seller) == ("maya", "alder"))
     monkeypatch.setattr(ds, "ROLE", "maya")
     monkeypatch.setattr(ds, "session", lambda: s)
-    monkeypatch.setattr(pages, "received_card_page", lambda *a: made.append(a) or tmp_path / "p.html")
+    monkeypatch.setattr(pages, "received_card_page", lambda *a, **k: made.append((a, k)) or tmp_path / "p.html")
     ds.ard_open_card_page("alder")
-    assert made == [(s.maya, read, "alder", [], None, None)]  # a hosted seller's sample history is its own: the demo knows no count
+    assert made == [((maya, read, "alder", [], want, None), {"hosted": want is not None})]
 
 
 def test_a_seller_not_yet_fetched_or_not_known_is_refused_with_the_next_step(monkeypatch):
@@ -215,6 +226,6 @@ def test_a_reopened_window_does_not_count_an_offer_withdrawn_unanswered(monkeypa
     monkeypatch.setenv("ARD_HOME", str(tmp_path))
     monkeypatch.setattr(ds, "ROLE", "maya")
     monkeypatch.setattr(ds, "session", lambda: s)
-    monkeypatch.setattr(pages, "received_card_page", lambda *a: made.append(a) or tmp_path / "p.html")
+    monkeypatch.setattr(pages, "received_card_page", lambda *a, **k: made.append(a) or tmp_path / "p.html")
     ds.ard_open_card_page("alder")
     assert made[0][3] == []

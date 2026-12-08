@@ -1880,8 +1880,9 @@ def _samples(key: str) -> tuple[int, float] | None:
     """``(n, held_from)`` for a seller this demo seeded: its count of sample deals (cast.SAMPLE_DEALS) and the seed's
     sample-held-from time (pages._sample_boundary), or None. Known only for the local sellers, not the hosted ones, and
     only once the seed finished: it writes HELD_FROM after every seller's samples are made, and a seed that stopped
-    partway leaves a card with fewer of them (seed.py). The received card page, Maya's card lines and a seller's own card
-    line all take the count from here, so none counts a card another way (#816)."""
+    partway leaves a card with fewer of them (seed.py). For a seller seeded here, the received card page, Maya's card lines
+    and a seller's own card line all take the count from here, so none counts a card another way (#816); a hosted seller's
+    card page takes :func:`_hosted_samples`."""
     import pages
 
     n = SAMPLE_DEALS.get(key)
@@ -1903,6 +1904,14 @@ def _card_samples(key: str, card: dict, anchor_time) -> tuple[int, dict | None] 
     return (got[0], pages.real_counts(card, anchor_time, *got)) if got else None
 
 
+def _hosted_samples(key: str) -> int | None:
+    """The sample count of one of this demo's own hosted sellers, for its received card page only (the chat's card lines
+    count none, :func:`_samples`), or None. Their zone is :data:`dnsaid.DOMAIN`; a zone ``ARD_DNSAID_DOMAIN`` names is
+    another deployment, whose history this demo did not make. Whether the card still counts them is the page's check."""
+    own = dnsaid.sellers() == "hosted" and dnsaid.domain().lower().rstrip(".") == dnsaid.DOMAIN and link.hosted(BUYER, key)
+    return SAMPLE_DEALS.get(key) if own else None
+
+
 def _open_card_page(seller: str) -> None:
     import pages
 
@@ -1912,8 +1921,9 @@ def _open_card_page(seller: str) -> None:
         ev = s.evidence.get(key)
         if ev is None or ev.read is None:  # never looked at, or refused when last looked at (it may be published since)
             raise RuntimeError(f"{SELLERS[key]['label']}'s card has not been fetched and checked yet: call ard_show_history first")
-        got = _samples(key)  # the seeded sellers' count only (:func:`_samples`)
-        path = pages.received_card_page(s.maya, ev.read, key, buyer.agreed_deals(s.maya, s.deals), got[0] if got else None, ev.listing)
+        got, hosted = _samples(key), _hosted_samples(key)  # seeded here, or one of the demo's hosted sellers
+        path = pages.received_card_page(s.maya, ev.read, key, buyer.agreed_deals(s.maya, s.deals),
+                                        got[0] if got else hosted, ev.listing, hosted=hosted is not None)
         opened = pages.open_page(path)
         print(f"{SELLERS[key]['label']}'s History card page " + ("opened in the browser." if opened else f"written (not opened): {path}"))
         return

@@ -27,6 +27,7 @@ made for capsule-viewer main (``setup.sh --main``) also carries the owner page's
 named, timed check. The demo sends them only for a main viewer, so a release set-up keeps drawing as before."""
 from __future__ import annotations
 
+import calendar
 import hashlib
 import html
 import json
@@ -663,7 +664,7 @@ def _epoch(stamp) -> float | None:
 
 
 def received_card_input(bundle: Path, verify_out: dict, *, seller: str, deals: list, built_at: str,
-                        sample_deals: tuple[int, str, float] | None = None, listing: tuple | None = None) -> dict:
+                        sample_deals: tuple[int, str, float | None] | None = None, listing: tuple | None = None) -> dict:
     """The ``history-view/v0`` card page model of a card someone sent (``reader: recipient``, counts only, no deal rows): the
     signed bundle as capsulectl wrote it and capsulectl's own ``verify`` answer for it, bound by the bundle's digest, which the
     viewer checks. The page runs and counts its own checks on the card; the demo adds none. The heading's name is
@@ -682,8 +683,11 @@ def received_card_input(bundle: Path, verify_out: dict, *, seller: str, deals: l
     not-met one included, rather than showing no outcome counts. When the card is older, or counts fewer held deals than
     there are samples (on a home older than the card's window they can age out), only the count is sent, and the viewer
     shows no outcome counts rather than refusing the page. Sent only for a card capsulectl found VALID with its producer
-    signature passing and signed by that key alone; otherwise nothing is sent. None for a hosted seller, whose sample
-    history is its own.
+    signature passing and signed by that key alone; otherwise nothing is sent.
+
+    ``held_from`` None is a hosted seller of this demo: it has no local seed record, so only ``sample`` is sent, never
+    ``sample_outcomes``, and only while the card's window still holds the samples (:func:`_samples_in_window`); the viewer
+    then says the history includes sample deals and shows no outcome or dispute totals (Sherlock2, capsule-viewer#1167).
     """
     doc = json.loads(bundle.read_text())
     text = _canonical(doc)
@@ -718,9 +722,47 @@ def received_card_input(bundle: Path, verify_out: dict, *, seller: str, deals: l
         sh = doc.get("extensions", {}).get("x-standard-history/v0", {})
         rec = doc["records"][0]  # the one record (``ok``); the card is its disclosed agent_input (flow.read_card)
         card = ((doc.get("disclosures") or {}).get(rec.get("capsule_id")) or {}).get("agent_input") or {}
-        if real_counts(card, (sh.get("as_of") or {}).get("anchor_time"), n, held_from) is not None:
+        as_of = sh.get("as_of") or {}
+        if held_from is None:
+            if not _samples_in_window(card, as_of, n):
+                del out["sample"]
+        elif real_counts(card, as_of.get("anchor_time"), n, held_from) is not None:
             out["sample_outcomes"] = {"held": n, "did_not_hold": 0, "undecided": 0}
     return out
+
+
+def _samples_in_window(card, as_of: dict, n: int) -> bool:
+    """Whether a hosted seller's card still counts its ``n`` sample deals. They are made as the seller's history begins
+    (hosted/server.py ``seed_one``), so they are in the card's window while that window starts no later than the history's
+    first checkpoint, and they leave it together. The window starts ``months`` calendar months before the anchor's time,
+    on that month's last day when it is shorter (standard-history-v0 5.1). The two times are the bundle's own, not signed,
+    so the first checkpoint must fall in the month the signed card gives as ``since``. Anything unreadable is False.
+
+    A card counting fewer than ``n`` deals is False too. The samples share one checkpoint, so a window that still holds
+    them counts all ``n``; should one ever not, hiding the totals would be the safer page (Sherlock2 on PR 1053)."""
+    card = card if isinstance(card, dict) else {}
+    outcomes, window = card.get("outcomes"), card.get("window")
+    of = outcomes.get("of") if isinstance(outcomes, dict) else None
+    if not isinstance(of, int) or of < n or not isinstance(window, dict):
+        return False
+    if window.get("all") is True:
+        return True
+    months, first = window.get("months"), as_of.get("first_checkpoint_time")
+    stamps = (first, as_of.get("anchor_time"))
+    # whole zero-padded UTC times only, as capsulectl writes them (strptime alone also takes "2027-3-3T6:52:0Z")
+    if not all(isinstance(t, str) and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", t, re.ASCII) for t in stamps):
+        return False
+    try:
+        began, end = (datetime.strptime(t, "%Y-%m-%dT%H:%M:%SZ") for t in stamps)
+    except ValueError:  # a day or an hour that does not exist
+        return False
+    if not isinstance(months, int) or months <= 0 or began > end or card.get("since") != first[:7]:
+        return False
+    year, month = divmod(end.year * 12 + end.month - 1 - months, 12)
+    if year < 1:
+        return True
+    start = end.replace(year=year, month=month + 1, day=min(end.day, calendar.monthrange(year, month + 1)[1]))
+    return start <= began
 
 
 def real_counts(card: dict, anchor_time, n: int, held_from: float) -> dict | None:
@@ -743,18 +785,19 @@ def real_counts(card: dict, anchor_time, n: int, held_from: float) -> dict | Non
 
 
 def received_card_page(maya: pt.Party, read, seller: str, deals: list, sample_deals: int | None = None,
-                       listing: tuple | None = None) -> Path:
+                       listing: tuple | None = None, hosted: bool = False) -> Path:
     """Write a seller's published card, as Maya already fetched it (``flow.fetch_card``), as a History page: the file is
     verified again here and the page is drawn from, and named by, that same verified file."""
     out = maya.verify(read.file, report_on_fail=True)
     held_from = None
-    if sample_deals:
+    if sample_deals and not hosted:  # a hosted seller has no seed record here: received_card_input reads its card
         try:
             held_from = _sample_boundary(seller)
         except pt.Refused:  # no finished seed (or an unreadable record): the count is not sent
             pass
     view = received_card_input(read.file, out, seller=seller, deals=deals,
-                               sample_deals=(sample_deals, read.signer, held_from) if held_from is not None else None,
+                               sample_deals=((sample_deals, read.signer, held_from)
+                                             if sample_deals and (hosted or held_from is not None) else None),
                                built_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), listing=listing)
     named, listed = view["holder"].get("name"), view["holder"].get("listed_name")
     # the browser's title says what the heading says, and no more
