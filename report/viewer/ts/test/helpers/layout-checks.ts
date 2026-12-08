@@ -378,9 +378,21 @@ export function measureGeometry([anchors, contrast, scope = null]: readonly [
     let image = false;
     const out = list.map((el) => {
       const s = getComputedStyle(el);
-      if (s.backgroundImage !== "none") image = true;
+      // The JSON block's scroll cue (record-content.ts, #1156) is two
+      // gradients of known colours, so it is measured at its worst: on a
+      // light block under the darkest shade (black at .28), on a dark block
+      // without it. Any other image stays unmeasured.
+      const cue =
+        el.matches('[data-content-module="as-recorded"] > pre') &&
+        s.backgroundAttachment === "local, scroll" &&
+        /^linear-gradient\([^()]*(?:\([^()]*\)[^()]*)*\), linear-gradient\(rgba\(0, 0, 0, 0\), rgba\(0, 0, 0, 0\.28\)\)$/u.test(
+          s.backgroundImage,
+        );
+      if (s.backgroundImage !== "none" && !cue) image = true;
       const before = behind;
       behind = over(parse(s.backgroundColor), behind);
+      if (cue && behind[0] + behind[1] + behind[2] > 382)
+        behind = over(parse("rgba(0, 0, 0, 0.28)"), behind);
       return { before, after: behind, opacity: Number(s.opacity) };
     });
     return { out, image };

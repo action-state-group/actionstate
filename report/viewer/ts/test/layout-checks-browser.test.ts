@@ -1785,6 +1785,35 @@ describe.skipIf(executablePath === undefined)(
           found.join("\n"),
         ).toBe(true);
       });
+      it("V11: the JSON block's scroll cue is measured at its worst, and any other image on that block is not (#1156)", async () => {
+        const tab = await browser.newPage();
+        try {
+          const measure = async (image: string, bg: string, color: string) => {
+            await tab.setContent(
+              `<body style="background:${bg}"><div data-content-module="as-recorded"><pre style="color:${color};background-color:${bg};background-image:${image};background-attachment:local,scroll">{}</pre></div></body>`,
+            );
+            return geometryViolations(
+              await tab.evaluate(measureGeometry, [null, true] as const),
+            ).map(key);
+          };
+          const cue = (bg: string): string =>
+            `linear-gradient(${bg},${bg}),linear-gradient(transparent,rgba(0,0,0,.28))`;
+          const dark = "rgb(44, 53, 62)";
+          const light = "rgb(245, 245, 247)";
+          expect(await measure(cue(light), light, "#1d1d1f")).toEqual([]);
+          // dim on the dark block itself, though not on the shade
+          expect(await measure(cue(dark), dark, "#91959a")).toEqual([
+            "V11-contrast:rgb(145, 149, 154) on rgb(44, 53, 62)",
+          ]);
+          // dim on the shade, though not on the light block itself
+          expect(await measure(cue(light), light, "#6e6e73")).toHaveLength(1);
+          expect(
+            await measure("linear-gradient(red,red)", dark, "#fff"),
+          ).toEqual([expect.stringContaining("V10-V11-unmeasured:V11 text:")]);
+        } finally {
+          await tab.close();
+        }
+      });
       it("V11: dim text on the dark page", async () => {
         expect(
           await injected(
