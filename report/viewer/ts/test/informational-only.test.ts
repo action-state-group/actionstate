@@ -20,6 +20,10 @@ import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 import { renderEvidenceGraph } from "../src/browser.js";
 import { tierReader } from "../src/contract-report.js";
+import {
+  contractReportWords,
+  DEFAULT_WORDS,
+} from "../src/contract-report-wording.js";
 import type { CheckedContract } from "../src/evidence-contract.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 
@@ -338,6 +342,75 @@ describe("a rule with no claim", () => {
     ).toBe("unstated");
     expect(tierReader(result(claim("d@1")), given)!(undefined, "info")).toBe(
       "unstated",
+    );
+  });
+});
+
+// capsule-viewer#1201: the totals line's two counts each take a singular, and
+// the banner's parts read apart in the page's text.
+describe("the totals line and the banner's text", () => {
+  it.each(["lines", "groups", "generic"] as const)(
+    "%s: each count is singular at 1 only",
+    (grouping) => {
+      const say = (kind: string, n: number): string =>
+        DEFAULT_WORDS[grouping].p(`${grouping}.rtier.totals.${kind}`, n);
+      expect(say("must-have", 1)).toBe("1 must-have evaluation");
+      expect(say("informational", 1)).toBe(
+        "1 informational evaluation is reported apart.",
+      );
+      for (const n of [0, 2]) {
+        expect(say("must-have", n)).toBe(`${n} must-have evaluations`);
+        expect(say("informational", n)).toBe(
+          `${n} informational evaluations are reported apart.`,
+        );
+      }
+    },
+  );
+
+  it("draws one informational evaluation in the singular", async () => {
+    let kept = false;
+    const root = await render(
+      await variant((claims) =>
+        claims.filter((c) => {
+          if (c.requirement_ref !== "resolution.right_change") return true;
+          const first = !kept;
+          kept = true;
+          return first;
+        }),
+      ),
+      example,
+    );
+    expect(
+      root.querySelector("[data-must-have-totals]")?.textContent,
+    ).toContain(" 1 informational evaluation is reported apart.");
+  });
+
+  it("puts a space between the banner's parts", async () => {
+    const root = await render(await variant((claims) => claims), example);
+    const bar = root.querySelector(".cv-shell-bar")!;
+    expect(bar.children.length).toBeGreaterThanOrEqual(3);
+    expect(bar.textContent).toBe(
+      [...bar.children].map((part) => part.textContent).join(" "),
+    );
+  });
+
+  it("keeps a supplied pack that copied the replaced totals entry", async () => {
+    const pack = JSON.stringify({
+      id: "copied-totals",
+      locale: "en",
+      wording_pack_version: "aac.wording-pack/v0",
+      entries: {
+        "lines.rtier.totals": "{n} {informational}",
+        "lines.rtier.informational.title": "For information · {n}",
+      },
+    });
+    const words = await contractReportWords("lines", {
+      pack,
+      sha256: createHash("sha256").update(pack).digest("hex"),
+    });
+    expect(words.source.refused).toBeUndefined();
+    expect(words.t("lines.rtier.informational.title", { n: 1 })).toBe(
+      "For information · 1",
     );
   });
 });
