@@ -388,6 +388,8 @@ export function citesOneContract(
 export interface PageViews {
   readonly noScript: boolean;
   readonly statedCopy?: "private" | "shared";
+  /** The core's strip already says the sealed totals count informational rules (#1044). */
+  readonly coreSealedNote?: boolean;
 }
 
 export async function renderContractReport(
@@ -598,6 +600,7 @@ export async function renderContractReport(
     }
   }
   if (
+    views.coreSealedNote !== true &&
     tierOf !== undefined &&
     result.claims.some(
       (claim) =>

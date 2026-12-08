@@ -233,6 +233,54 @@ describe("the Outcomes report (lines)", () => {
     ).toBeNull();
   });
 
+  const SEALED_NOTE =
+    "The sealed result counts informational rules too; the lines this report derives leave them out.";
+
+  it("says in the top card, once, that the sealed figures count informational rules, and changes none of them (#1044)", async () => {
+    const without = await render(bundle);
+    const root = await render(bundle, contract);
+    const notes = root.querySelectorAll('[data-sealed-counts="informational"]');
+    expect(notes).toHaveLength(1);
+    expect(notes[0]!.closest(".cv-strip")).not.toBeNull();
+    expect(notes[0]!.textContent).toBe(SEALED_NOTE);
+    expect(root.textContent!.split(SEALED_NOTE)).toHaveLength(2);
+    const figures = (at: HTMLElement) =>
+      [...at.querySelectorAll<HTMLElement>(".cv-strip [data-bucket]")].map(
+        (box) => `${box.dataset.bucket} ${box.dataset.count}`,
+      );
+    expect(figures(root)).toEqual(figures(without));
+  });
+
+  it("labels only an informational rule's Not met link (#1044)", async () => {
+    const links = [
+      ...(await render(bundle, contract)).querySelectorAll(".counts-failed a"),
+    ].map((link) => link.textContent!);
+    expect(links.filter((t) => t.includes("Informational"))).toEqual([
+      expect.stringMatching(/ · Informational · 1 Not met$/u),
+    ]);
+    expect(links.length).toBeGreaterThan(1);
+  });
+
+  it("says nothing of derived lines on the generic page a Result that does not fit the card falls back to (#1044)", async () => {
+    const source = JSON.parse(JSON.stringify(bundle)) as {
+      extensions: Record<string, unknown>;
+      root: string;
+      disclosures: Record<
+        string,
+        { agent_input: { claims: { requirement_ref: string }[] } }
+      >;
+    };
+    source.extensions["contract-report/v1"] = {};
+    source.disclosures[source.root]!.agent_input.claims.find(
+      (c) => c.requirement_ref === "communication.no_invented_terms",
+    )!.requirement_ref = "extra";
+    const { bundle: unfit } = await sealEvidenceBundle(source);
+    const root = await render(unfit, contract);
+    expect(root.querySelector('[data-notice="card-unfit"]')).not.toBeNull();
+    expect(root.querySelector(".cv-strip")).not.toBeNull();
+    expect(root.textContent).not.toContain(SEALED_NOTE);
+  });
+
   it("with a contract the Result does not cite, every row's tier is not stated and nothing is left out", async () => {
     const other = contractOf(
       '{"id":"example-support-outcomes/v1","version":"2","requirements":[{"id":"resolution.right_change","tier":"informational"}]}',
