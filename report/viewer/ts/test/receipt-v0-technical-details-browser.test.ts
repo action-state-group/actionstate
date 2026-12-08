@@ -131,6 +131,42 @@ describe.skipIf(executablePath === undefined)(
       await tab.close();
     });
 
+    it("the provider's file name is not split, its coverage line is in section 1, nothing scrolls the page (#1170)", async () => {
+      const [, url] = urls.find(
+        ([name]) => name === "receipt provider/v0 / mesh-provider-selected",
+      )!;
+      for (const width of [393, 1280]) {
+        const tab = await open(url, width);
+        const command = tab.locator(
+          '[data-technical-details] [data-verify-command="download"]',
+        );
+        // One line: the command is never wrapped, so the name is whole.
+        expect(
+          await command.evaluate(
+            (c) => new Set([...c.getClientRects()].map((r) => r.y)).size,
+          ),
+        ).toBe(1);
+        expect(await command.textContent()).toContain(
+          (await tab
+            .locator("[data-technical-details] a[data-proof-download]")
+            .getAttribute("download"))!,
+        );
+        expect(
+          await tab.evaluate(
+            () => document.documentElement.scrollWidth <= window.innerWidth,
+          ),
+        ).toBe(true);
+        const line = tab.locator("[data-checked-detail]");
+        expect(
+          await line.evaluate(
+            (p) => p.previousElementSibling?.matches(".td-h") === true,
+          ),
+        ).toBe(true);
+        expect(await line.getAttribute("data-checked-detail")).not.toBe("");
+        await tab.close();
+      }
+    });
+
     it("the provider's check rows open their rungs; its reported facts link nowhere", async () => {
       const [, url] = urls.find(([name]) => name.includes("provider"))!;
       const tab = await open(url, 1280);

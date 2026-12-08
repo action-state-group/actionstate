@@ -116,6 +116,53 @@ describe("renderReceipt on a v0 receipt (#693)", () => {
     document.body.replaceChildren();
   });
 
+  it.each(CASES)(
+    "%s: the re-check box expects this file's fingerprint, states no verdict, and holds the independent line (#1170)",
+    async (name) => {
+      const host = document.createElement("div");
+      const bundle = receipt(`${name}.bundle.json`);
+      await renderReceipt(bundle, host, {
+        verifierReport: receipt(`${name}.verify.json`),
+        depth: "L2",
+      });
+      const box = host.querySelector('[data-surface="check"]')!;
+      const expected = box.querySelector<HTMLElement>("[data-expect]")!;
+      expect(expected.dataset.expect).toBe(
+        receipt(`${name}.verify.json`).bundle_digest,
+      );
+      expect(expected.textContent).toMatch(
+        /^Expect: proof fingerprint [0-9a-f]{8}.*\.$/u,
+      );
+      expect(expected.textContent).not.toMatch(/VALID|INCOMPLETE/u);
+      expect(box.textContent).toContain("verify.agentactioncapsule.org");
+      // The full page alone says what the verifier left out.
+      expect(host.textContent).not.toContain(
+        "This page did not check interval coverage.",
+      );
+    },
+  );
+
+  it("names each of the seller's records by its role where it has one (#1170)", async () => {
+    const host = document.createElement("div");
+    await renderReceipt(receipt("seller-keep.bundle.json"), host, {
+      verifierReport: receipt("seller-keep.verify.json"),
+      depth: "L2",
+    });
+    const names = [
+      ...host.querySelectorAll("details.td-rec > summary > :first-child"),
+    ].map((n) => n.textContent!);
+    for (const role of [
+      "Proposed offer",
+      "Offer",
+      "Commit",
+      "Acceptance",
+      "Evidence",
+      "Handover",
+    ])
+      expect(names.some((n) => n.startsWith(`${role} · `))).toBe(true);
+    expect(host.querySelector("[data-td-roles]")).toBeNull();
+  });
+
   it("a damaged record draws no receipt and empties the host", async () => {
     const bundle = receipt("keep.bundle.json") as {
       records: { action_id: string }[];

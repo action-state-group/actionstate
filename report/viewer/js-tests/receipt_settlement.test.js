@@ -215,6 +215,8 @@ describe("the settlement line (#383)", () => {
         headline: host.L0.querySelector('[data-seller-line="payment"]').textContent,
         note: host.L1.querySelector('[data-seller="payment"]').textContent,
         legRow: legRow && legRow.lastElementChild.textContent,
+        // Each record's name for a host's list of records (#1170), by the id's first eight characters.
+        roles: [...host.L2.querySelectorAll("[data-td-role]")].map((li) => [li.dataset.tdRole.slice(0, 8), li.textContent]),
       };
     };
 
@@ -226,6 +228,8 @@ describe("the settlement line (#383)", () => {
       expect(proof.note).toBe("This copy carries a payment record: the payment line at the top says how it settled and what this page checked. Evidence the seller's agent recorded is listed with its source; this page does not check what it says.");
       expect(proof.legRow).toBe("recorded");
       for (const text of [proof.headline, proof.note, proof.legRow]) expect(text).not.toMatch(/not recorded|no payment record/i);
+      // A leg on a record that is already an offer keeps one name, its own.
+      expect(proof.roles.filter(([id]) => id === "8690c43a")).toEqual([["8690c43a", "Offer"]]);
     });
 
     it("follows each state of the line in its headline", async () => {
@@ -262,6 +266,7 @@ describe("the settlement line (#383)", () => {
       const { src, ...line } = missing.model.receipt.settlement;
       expect(line).toEqual({ state: "missing", rail: "card", band: null });
       // The rail is read from that action's own body (the view-model note's section 2).
+      expect(missing.roles.map(([, name]) => name)).not.toContain("Payment");
       expect(src).toEqual({ derived: "rail", from: [{ record: expect.stringMatching(/^f4eb6f65/), path: "/agent_input/body/rail" }] });
       expect(missing.line.textContent).toBe("Payment: a card payment; the card processor's report is not in this file.");
       expect(missing.headline).toBe("Payment: Not recorded in this copy");

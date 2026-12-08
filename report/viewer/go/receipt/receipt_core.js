@@ -4704,6 +4704,27 @@
     return dr.page(l0, w("depth.l1"), levels.l1, levels.l1_open, levels.l2, levels.l2_open, [keep ? dr.actions("none") : null, dr.recheck(model, model.deal_id, "deal", model.sources && model.sources.deal_id)]);
   }
 
+  // Each record this copy gives a role, by capsule id, for a host's list of records to name it by (#1170); hidden, as
+  // the title below is. A proposed offer or commit and the act itself are two records, named apart.
+  P.sellerRoles = function (model) {
+    var d = this.d;
+    // A line with no settled leg still has a source (the action naming a rail): only settledLine's has legs.
+    var settled = settledLine(model.receipt.settlement) && model.receipt.settlement.src;
+    var made = [];
+    model.receipt.steps.forEach(function (s) {
+      var action = s.record_type === "action-record/v0" ? s.facts.find(function (f) { return f.name === "action"; }) : undefined;
+      if (action && (action.value === "offer" || action.value === "commit")) made.push([s.capsule_id, "seller.action." + action.value]);
+    });
+    var roles = model.offers.map(function (o) { return [o.step, o.action === "commit" ? "seller.record.proposed.commit" : "seller.record.proposed.offer"]; })
+      .concat(made, model.acceptances.map(function (a) { return [a.step, "seller.record.accepted"]; }),
+        model.evidence.map(function (e) { return [e.step, "seller.record.evidence"]; }),
+        (settled ? settled.from : []).map(function (at) { return [at.record, "seller.leg.payment"]; }),
+        model.handover.step !== null ? [[model.handover.step, "seller.leg.handover"]] : []);
+    // One name per record: the first, which is what the record itself is.
+    var seen = {};
+    roles = roles.filter(function (r) { var first = !own(seen, r[0]); seen[r[0]] = true; return first; });
+    return d.el("ul", { "data-td-roles": "", hidden: "" }, roles.map(function (r) { return d.el("li", { "data-td-role": r[0] }, [w(r[1])]); }));
+  };
   function drawSeller(doc, depth, model) {
     var dr = new Drawer(doc, depth, true);
     var levels = dr.sellerLevels(model);
@@ -4715,7 +4736,7 @@
     if (keep) l0.push(dr.privateBanner());
     l0 = l0.concat([levels.headline], levels.notes);
     if (keep) l0.push(dr.sides("none", [dr.missingHalf(null, true)], true, false));
-    return dr.page(l0, w("seller.depth.l1"), levels.l1, levels.l1_open, levels.l2, levels.l2_open, [keep ? dr.actions("none") : null, dr.recheck(model.receipt, model.receipt.deal_id, "deal", model.receipt.sources && model.receipt.sources.deal_id)]);
+    return dr.page(l0, w("seller.depth.l1"), levels.l1, levels.l1_open, levels.l2.concat([dr.sellerRoles(model)]), levels.l2_open, [keep ? dr.actions("none") : null, dr.recheck(model.receipt, model.receipt.deal_id, "deal", model.receipt.sources && model.receipt.sources.deal_id)]);
   }
 
   // ---- drawing: the v1 deal receipt -----------------------------------------
