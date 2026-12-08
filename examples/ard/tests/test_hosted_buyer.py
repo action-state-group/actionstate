@@ -529,6 +529,8 @@ def test_a_dispute_against_a_hosted_seller_is_refused_before_any_dialog(monkeypa
 
 def test_the_reopened_window_says_what_to_do_in_plain_words():
     assert "ard_" not in screens.REOPENED and "find the sellers again" in screens.REOPENED
+    # #1060's hand run: finding the sellers runs the search alone, so the line promises nothing more of it
+    assert "find the sellers again; after that I can show their History cards" in screens.REOPENED and "DNS-AID" not in screens.REOPENED
 
 
 def test_the_hosted_first_screen_says_there_is_no_adjudicator_in_plain_words():
