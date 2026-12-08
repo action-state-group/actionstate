@@ -170,6 +170,7 @@ import {
   renderLadderRows,
   renderTechnicalDetails,
   TECHNICAL_DETAILS_CSS,
+  type TechnicalDetailsSections,
 } from "./technical-details.js";
 import { checkAnchorRows } from "./report-front.js";
 import {
@@ -1347,6 +1348,31 @@ function renderDealTechnicalDetails(
 }
 
 /**
+ * What a page that is neither a receipt nor a report keeps inside its Technical details (#693), placed as the
+ * receipt places them: the countersignature stamps under rung 11, what failed or was not checked beside the
+ * re-check line, and the line on checking the file without this page.
+ */
+function pageTailExtras(
+  stamps: readonly CountersignatureStamp[],
+  shared: boolean,
+  independent: string,
+  failures: (host: HTMLElement) => void,
+): Pick<TechnicalDetailsSections, "rungExtra" | "recheckNodes" | "closing"> {
+  const countersigned = element("div");
+  countersigned.dataset.countersignatures = "";
+  renderStamps(countersigned, stamps, undefined, shared);
+  const listed = element("div");
+  failures(listed);
+  return {
+    rungExtra: new Map([[11, [countersigned]]]),
+    ...(listed.childNodes.length === 0
+      ? {}
+      : { recheckNodes: [...listed.childNodes] }),
+    closing: element("p", independent),
+  };
+}
+
+/**
  * Section 2 of a deal: the core's record rows (their addresses, and the anatomy built only when a row opens), each
  * named and placed as the module says, in the module's order, with a row for each record only another book holds.
  */
@@ -2154,8 +2180,12 @@ async function renderVerificationPage(
   /** This view's own report pages (#756-#762): the explanations around the checks; never a receipt or contract report. */
   explain = false,
   checkedAt?: Date,
-  /** An Outcomes or EU report (the contract report template): its tail is the Technical details section (#693). */
-  technical = false,
+  /**
+   * Where the tail is the Technical details section (#693). "report": an Outcomes or EU report (the contract report
+   * template), whatever its checks said. "page": any other page that is not a receipt, once its bundle verified and it
+   * has a record to draw the ladder over; otherwise it keeps the check lists, so what failed stays said.
+   */
+  tail?: "report" | "page",
   /** The receipt module refused the file (#1135): no count of checks that passed. */
   moduleRefused = false,
 ): Promise<{
@@ -2170,6 +2200,15 @@ async function renderVerificationPage(
   // The bundle's own checks passed but its standalone report did not: the
   // page refuses it (#412), and says so wherever it says the bundle verified.
   const passed = bundleVerified(verified) && reportFailed.length === 0;
+  const technical =
+    tail === "report" ||
+    (tail === "page" &&
+      passed &&
+      l3 !== undefined &&
+      (Array.isArray(object(bundle).records)
+        ? (object(bundle).records as unknown[])
+        : []
+      ).some((r) => context.recordIndex.has(object(r).capsule_id as string)));
   const section = element("section");
   section.dataset.page = "verification";
   let page = section;
@@ -2508,7 +2547,26 @@ async function renderVerificationPage(
             about,
             // The locked line on what the checkpoint is, and (EU) what a tampered bundle draws (kept from the
             // proofs' "Verification details", #693).
-            ...(grouping === "generic"
+            ...(tail === "page"
+              ? pageTailExtras(
+                  stamps,
+                  shared,
+                  model.verifyIndependentlyLine,
+                  (host) =>
+                    renderCheckLists(
+                      host,
+                      model.checkLists,
+                      verifierHint,
+                      reportFailed,
+                      verdict,
+                      [],
+                      false,
+                      explain ? unanchoredListIds(pageChecks) : new Set(),
+                      true,
+                    ),
+                )
+              : {}),
+            ...(tail === "page" || grouping === "generic"
               ? {}
               : {
                   closing: element(
@@ -2518,7 +2576,9 @@ async function renderVerificationPage(
                     ),
                   ),
                 }),
-            ...(verifierHint === undefined || verifierHint.trim() === ""
+            ...(tail === "page" ||
+            verifierHint === undefined ||
+            verifierHint.trim() === ""
               ? {}
               : {
                   recheck: {
@@ -7433,15 +7493,23 @@ async function renderVerifiedContext(
       ? options.trust.checkedAt
       : undefined,
     // An Outcomes or EU report (the contract report template) sets its chrome class.
-    chrome !== undefined,
+    chrome !== undefined
+      ? "report"
+      : receipt === undefined
+        ? "page"
+        : undefined,
     moduleRefused,
   );
   if (coreSlot !== null) {
     coreSlot.append(regions.core);
     linkTrustRows(root, coreSlot);
   }
-  // A contract report ends with Technical details (#693): the report's own proofs come first.
-  else if (chrome !== undefined && verified) {
+  // A page that ends with Technical details has it last (#693): the module's own detail comes first.
+  else if (
+    verified &&
+    (chrome !== undefined ||
+      regions.core.querySelector("[data-technical-details]") !== null)
+  ) {
     const L2 = regions.core.parentElement;
     L2?.append(regions.core);
     // The one-line closing of the trust section stays the page's last text (#593).
