@@ -59,7 +59,14 @@ describe("who reported a sent card's witness check", () => {
       );
     });
 
-  for (const blank of ["   ", "\u200b", "\u202eAcme", "Acme\u2069"])
+  for (const blank of [
+    "   ",
+    "\u200b",
+    "\u202eAcme",
+    "Acme\u2069",
+    "\u034f",
+    "\ufe0f",
+  ])
     it(`names nobody for a blank name or one with a direction control (${JSON.stringify(blank)})`, () => {
       const p = page(input("card-theirs", by(blank)));
       expect(row(p, "witnessed").textContent).toBe(

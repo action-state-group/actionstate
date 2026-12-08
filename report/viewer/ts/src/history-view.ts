@@ -3952,7 +3952,9 @@ function drawCardParts(f: CardFrame): CardParts {
                 k === "witnessed" &&
                   st === "reported" &&
                   !owner &&
-                  /[^\s\p{Cf}]/u.test(m.checkedBy) &&
+                  /[^\s\p{Cf}\p{Default_Ignorable_Code_Point}]/u.test(
+                    m.checkedBy,
+                  ) &&
                   !/\p{Bidi_Control}/u.test(m.checkedBy)
                   ? say("card.checkrow.state.reported_by", {
                       by: inputText("/checked/by", m.checkedBy),
