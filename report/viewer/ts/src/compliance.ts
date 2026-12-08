@@ -311,7 +311,11 @@ export interface RegradePair {
 }
 
 export type RegradeReason =
-  "withheld" | "unreadable" | "unverified" | "out_of_scope" | "undecided";
+  | "withheld"
+  | "unreadable"
+  | "unverified"
+  | "out_of_scope"
+  | "undecided";
 
 /** The order the reasons are tried in and said in. */
 export const REGRADE_REASONS: readonly RegradeReason[] = [
