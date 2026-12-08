@@ -503,6 +503,51 @@ describe("the EU AI Act Results (groups)", () => {
     ).toBe(root.querySelectorAll("[id]").length);
   });
 
+  /** The bundle, opted into contract-report/v1 and changed by `change`. */
+  async function opted(
+    change?: (claims: { requirement_ref: string }[]) => void,
+  ): Promise<unknown> {
+    const source = JSON.parse(JSON.stringify(bundle)) as {
+      extensions: Record<string, unknown>;
+      root: string;
+      disclosures: Record<
+        string,
+        { agent_input: { claims: { requirement_ref: string }[] } }
+      >;
+    };
+    source.extensions["contract-report/v1"] = {};
+    change?.(source.disclosures[source.root]!.agent_input.claims);
+    return (await sealEvidenceBundle(source)).bundle;
+  }
+
+  it("says nothing of derived lines on the generic page a Result that does not fit the card falls back to (#1163)", async () => {
+    const unfit = await opted((claims) => {
+      claims.find(
+        (c) => c.requirement_ref === "art26.allowed_action_rules",
+      )!.requirement_ref = "extra";
+    });
+    const root = await render(unfit, contract);
+    expect(root.querySelector('[data-notice="card-unfit"]')).not.toBeNull();
+    expect(root.querySelector(".cv-strip")).not.toBeNull();
+    expect(root.querySelector("[data-sealed-counts]")).toBeNull();
+  });
+
+  it("takes the sentence off the card of a page whose later section fails (#1163)", async () => {
+    const root = document.createElement("main");
+    const sections = sectionRegistry(async () => {
+      await Promise.resolve();
+      throw new Error("the section failed");
+    });
+    await renderEvidenceGraph(await opted(), root, undefined, {
+      contract,
+      sections,
+    });
+    expect(
+      root.querySelector('[data-refusal="presentation-failed"]'),
+    ).not.toBeNull();
+    expect(root.querySelector("[data-sealed-counts]")).toBeNull();
+  });
+
   it("reads a test's tier by its own claims' contract_ref when the Result cites two contracts", async () => {
     const source = JSON.parse(
       readFileSync(testdata("compliance-bundle.json"), "utf8"),

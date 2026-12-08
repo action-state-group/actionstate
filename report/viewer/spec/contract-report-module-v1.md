@@ -87,12 +87,11 @@ rules bind it:
   chips, sections and the split totals. The EU AI Act grouping always draws them. The sealed aggregate
   the core strip shows is the producer's and counts every claim, so when the Result has an
   informational row the page says, once, that the sealed result counts informational rows and
-  its derived lines do not: the EU AI Act and generic groupings say it in L0; for the Outcomes
-  grouping the host says it in the core strip's card, under the figures, as part of the strip the
-  host holds a module to; never on the generic Result page that report falls back to, and not on a
-  page redrawn after the report is refused. In the Outcomes grouping an
-  informational rule's Not met link on the first screen also carries the pack's
-  `requirement_tier.informational` word. With a contract, the module also states the must-have totals in L0: the
+  its derived lines do not. A host page says it in the core strip's card, under the figures, as part
+  of the strip the host holds a module to, in every grouping; never on the generic Result page a
+  report falls back to, and not on a page redrawn after the report is refused. A module rendered
+  with no core strip says it in L0. In every grouping an informational rule's Not met link on the
+  first screen also carries the pack's `requirement_tier.informational` word. With a contract, the module also states the must-have totals in L0: the
   Result's sealed `buckets` claim ids (calibration claims left out) counted by the contract's tier,
   as Met, Not met, Could not decide and, when the Result has that bucket, Out of scope, of the
   must-have evaluations, with the informational count apart, the contract's id and sha256, the

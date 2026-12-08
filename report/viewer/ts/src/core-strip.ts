@@ -644,8 +644,8 @@ export interface CoreStripModel {
   readonly copy: "private" | "shared";
   /**
    * That the sealed figures count informational rules the report's derived
-   * lines leave out (#1044): the pack's sentence, set by the host only when
-   * the Outcomes report is the one it draws.
+   * figures leave out (#1044, #1163): the pack's sentence for the grouping,
+   * set by the host only when a report is the one it draws.
    */
   readonly sealedNote?: string | undefined;
 }

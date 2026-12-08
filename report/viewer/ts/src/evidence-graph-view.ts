@@ -5499,17 +5499,15 @@ function caseDatingNote(
   return datingStatement(model.dating, model.totalCount, words);
 }
 
-/** Whether the page module chosen draws the Outcomes (`lines`) report. */
-function drawsOutcomeLines(
+/** The report grouping the chosen page module draws; none for any other page. */
+function drawnGrouping(
   selected: { module: PresentationModule; model: unknown } | undefined,
-): boolean {
-  if (selected === undefined) return false;
-  if (selected.module === resultOutcomeReportModule) return true;
-  return (
-    selected.module === contractReportModule &&
-    (selected.model as { input?: ContractReportInput }).input?.grouping ===
-      "lines"
-  );
+): ContractReportInput["grouping"] | undefined {
+  if (selected === undefined) return undefined;
+  if (selected.module === resultOutcomeReportModule) return "lines";
+  if (selected.module === resultComplianceModule) return "groups";
+  if (selected.module !== contractReportModule) return undefined;
+  return (selected.model as ContractReportModel).input?.grouping;
 }
 
 /** The Result cites a rule the page's contract marks informational. */
@@ -7067,15 +7065,19 @@ async function renderVerifiedContext(
         resultDocument(context, result),
         copyOf(options),
       );
-    // The strip's sealed figures count informational rules; the Outcomes
-    // report's lines leave them out, so the card says so itself (#1044).
-    // Only when that report is the one drawn, never its generic fallback.
+    // The strip's sealed figures count informational rules; a report's
+    // derived figures leave them out, so the card says so itself (#1044,
+    // #1163). Only when a report is drawn, never the generic Result page.
+    const drawn = drawnGrouping(selected);
     if (
       strip !== undefined &&
-      drawsOutcomeLines(selected) &&
+      drawn !== undefined &&
       informationalClaims(result, contract.checked)
     )
-      strip = { ...strip, sealedNote: words!.t("lines.rtier.sealed-note") };
+      strip = {
+        ...strip,
+        sealedNote: words!.t(`${drawn}.rtier.sealed-note`),
+      };
     // With no Result there is no dataset: each chart shows its notice
     // (chart-no-dataset), never nothing.
     if (charted)

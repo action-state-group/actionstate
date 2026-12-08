@@ -1165,17 +1165,23 @@ function renderSummary(
         const head = el("div", "tnh");
         const testName = rowName(w, "b", "", test);
         head.append(testName, tierBadge(test.tier, w));
+        const rowTier = tier ?? (later ? tierOfRow(test) : undefined);
         if (test.notMetCount > 0)
           markNotMetRow(
             tr,
-            testName.textContent ?? test.criterionId,
+            // The counts' link says an informational rule is one (#1163).
+            [
+              testName.textContent ?? test.criterionId,
+              ...(rowTier === "informational"
+                ? [stripMarks(w.t(`requirement_tier.${rowTier}`))]
+                : []),
+            ].join(" · "),
             (test.sessionsByVerdict.get("not_met") ?? []).flatMap((id) => {
               const claim = claimOf(model, id, test.criterionId);
               // The claim is in its session's card, which has the one address.
               return claim === undefined ? [] : [{ id: claim.id, caseId: id }];
             }),
           );
-        const rowTier = tier ?? (later ? tierOfRow(test) : undefined);
         if (rowTier !== undefined) {
           tr.dataset.requirementTier = rowTier;
           const chip = el("span", "rtier", w.t(`requirement_tier.${rowTier}`));
