@@ -1372,7 +1372,11 @@ function renderDealTechnicalDetails(
   const total = core.members.reduce((n, m) => n + m.count, records.count);
   return renderTechnicalDetails(input, w, ladderWords, {
     ladderHeading: w.t("technical.ladder.h"),
-    ladderLede: w.t("technical.ladder.lede"),
+    // The ladder reads this file; a copy it carries is verified apart, and its records are only listed (#693).
+    ladderLede:
+      core.members.length === 0
+        ? w.t("technical.ladder.lede")
+        : `${w.t("technical.ladder.lede")} ${w.t("technical.ladder.outer")}`,
     recordsHeading: w.t("technical.records.h"),
     recordsLede: w.p("technical.records.lede", total, { n: total }),
     records: records.node,
@@ -2906,8 +2910,9 @@ async function renderVerificationPage(
       ? receipt.bannerDetail
       : undefined;
   if (verifierDetail !== undefined) {
-    const said = element("p", verifierDetail);
-    said.dataset.checkedDetail = "";
+    // The reader gets words; the verifier's own line, tokens included, stays on the attribute for checkers.
+    const said = element("p", plainBannerDetail(verifierDetail));
+    said.dataset.checkedDetail = verifierDetail;
     section.prepend(said);
   }
   if ((technical && l3 !== undefined) || (dealSection && inline)) {

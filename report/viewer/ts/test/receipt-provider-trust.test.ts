@@ -240,8 +240,10 @@ describe("the provider receipt's banner carries no second count and no token (#1
       '[data-level="L2"] [data-page="verification"]',
     )!;
     expect(checked.querySelector("[data-checked-line]")).toBeNull();
-    // The verifier's own sentence, its token included, stays where checkers read the page's checks.
-    expect(checked.querySelector("[data-checked-detail]")?.textContent).toBe(
+    // The reader gets words; the verifier's own sentence, its token included, stays on the attribute for checkers.
+    const said = checked.querySelector<HTMLElement>("[data-checked-detail]")!;
+    expect(said.textContent).toBe("This page did not check interval coverage.");
+    expect(said.dataset.checkedDetail).toBe(
       "This page did not check interval coverage (selection_not_checkable).",
     );
     root.remove();

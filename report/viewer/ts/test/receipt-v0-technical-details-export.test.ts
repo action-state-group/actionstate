@@ -108,6 +108,9 @@ describe("renderReceipt on a v0 receipt (#693)", () => {
       .map((h) => h.textContent!)
       .filter((name) => name.includes("copy ("));
     expect(names).toHaveLength(2);
+    expect(section.textContent).toContain(
+      "These checks cover this file's own records only",
+    );
     const count = section.querySelector('[data-anchor="records"]')!;
     for (const name of names) expect(count.textContent).toContain(`${name}: `);
     document.body.replaceChildren();
