@@ -83,6 +83,19 @@ const RAN_AT = /The checks ran on \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\./gu;
 export const unclocked = (text: string): string =>
   text.replace(RAN_AT, "The checks ran on <time>.");
 
+// A record fold group is numbered per draw on its document (#1187), so two
+// renders of one bundle differ in the number alone. Groups are renumbered in
+// order of appearance, which keeps which records share one.
+function renumberRecordGroups(root: Element): void {
+  const seen = new Map<string, string>();
+  for (const fold of root.querySelectorAll("details.td-rec[name]")) {
+    const name = fold.getAttribute("name")!;
+    if (!seen.has(name))
+      seen.set(name, name.replace(/\d+$/u, String(seen.size + 1)));
+    fold.setAttribute("name", seen.get(name)!);
+  }
+}
+
 /**
  * The page with its view switcher (capsule-viewer#801) in one form: a page
  * that runs script draws each choice as a radio group whose other panes are
@@ -111,6 +124,7 @@ function oneSwitcher(root: Element): Element {
 
 export function snapshot(page: Element): Snapshot {
   const root = oneSwitcher(page);
+  renumberRecordGroups(root);
   const values = (name: string): (string | null)[] =>
     [...root.querySelectorAll(`[${name}]`)].map((e) => e.getAttribute(name));
   return {

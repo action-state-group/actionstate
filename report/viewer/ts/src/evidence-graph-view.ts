@@ -940,8 +940,8 @@ export const CHECKED_SECTION_TITLE = "How this page was checked";
 /** The folded verification section's id, the banner link's target. */
 const CHECKED_SECTION_ID = "cv-checked";
 /**
- * Numbers a drawn receipt's record fold group. The count is held on the host's
- * document, which every embedded copy of the runtime shares (#1173).
+ * Numbers a drawn page's or receipt's record fold group. The count is held on
+ * the host's document, which every embedded copy of the runtime shares (#1173).
  */
 const RECORD_GROUPS = Symbol.for("capsuleviewer.recordGroups");
 function nextRecordGroup(doc: Document & { [RECORD_GROUPS]?: number }): number {
@@ -2917,7 +2917,7 @@ async function renderVerificationPage(
                 ? coveredRecords(
                     oneAtATime(
                       renderRecordsList(model.records, listEntries, "rows"),
-                      `${checkedId}-record`,
+                      `${checkedId}-records-${nextRecordGroup(root.ownerDocument)}`,
                     ),
                     coverageLine(
                       model.records,
