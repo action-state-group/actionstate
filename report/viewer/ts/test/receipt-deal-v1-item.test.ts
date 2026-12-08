@@ -55,7 +55,9 @@ async function page(
   const registry = createPresentationRegistry();
   for (const module of receiptModules()) registry.register(module);
   const root = document.createElement("main");
-  document.body.append(root);
+  // One page at a time: a second render in the document takes record
+  // addresses of its own (#1152).
+  document.body.replaceChildren(root);
   await renderEvidenceGraph(bundle, root, undefined, {
     depth: "L0",
     registry,

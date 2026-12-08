@@ -299,7 +299,8 @@ interface CalendarReading {
   readonly dayOf: ReadonlyMap<string, string>;
 }
 
-function readCalendar(
+/** Exported for its tests. */
+export function readCalendar(
   figure: Element,
   caseOfRecord: ReadonlyMap<string, string>,
 ): CalendarReading {
@@ -332,12 +333,15 @@ function readCalendar(
     for (const link of section.querySelectorAll<HTMLElement>("a[data-case]"))
       place(link.dataset.case, day);
     for (const link of section.querySelectorAll<HTMLElement>(
-      'a[href^="#record-"]',
+      'a[href^="#record-"], a[data-record-link]',
     )) {
       let record: string;
       try {
         record = decodeURIComponent(
-          link.getAttribute("href")!.slice("#record-".length),
+          // A copy's href names its own render (#1152); the record is this.
+          (
+            link.dataset.recordLink ?? link.getAttribute("href")!.slice(1)
+          ).slice("record-".length),
         );
       } catch {
         continue;

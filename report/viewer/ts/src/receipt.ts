@@ -11,6 +11,8 @@
  * verify. The words are the receipt modules' own (the example English
  * pack), so a consumer carries no receipt words of its own.
  */
+import { addRecordScope } from "./record-scope.js";
+import { revealRecordsByHash } from "./report-levels.js";
 import {
   buildVerifiedBundleContext,
   bundleVerified,
@@ -334,6 +336,7 @@ export async function renderReceipt(
   const done = result(found);
   if (done.kind !== "checked" || "result" in found) {
     host.replaceChildren();
+    addRecordScope(host);
     return done;
   }
   const doc = host.ownerDocument;
@@ -362,6 +365,10 @@ export async function renderReceipt(
   // A receipt drawn on its own is its own page: the witness's name is decided
   // over it once, in L0, L1, L2 order (#607).
   core.nameWitnesses(host);
+  // Another receipt in this document may hold the same records (#1152).
+  // The page may be open at an address this receipt has only now.
+  addRecordScope(host);
+  revealRecordsByHash(host.ownerDocument);
   return done;
 }
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { recordTarget } from "./record-scope.js";
 import {
   claimRef,
   claimText,
@@ -1043,8 +1044,7 @@ export function conversationFold(
  * on a page that runs no script.
  */
 export function revealRecord(from: Node, recordId: string): void {
-  const doc = from.nodeType === 9 ? (from as Document) : from.ownerDocument!;
-  const target = doc.getElementById(recordAddress(recordId));
+  const target = recordTarget(from, recordAddress(recordId));
   if (target === null) return;
   for (
     let at: Element | null = target.parentElement?.closest("details") ?? null;

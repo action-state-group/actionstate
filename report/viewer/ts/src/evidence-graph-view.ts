@@ -166,6 +166,7 @@ import {
   type FailedRowLink,
 } from "./core-strip.js";
 import { RECORD_CONTENT_CSS, renderContent } from "./record-content.js";
+import { addRecordScope, addressOf } from "./record-scope.js";
 import {
   renderLadderRows,
   renderTechnicalDetails,
@@ -3282,7 +3283,7 @@ function renderReportRow(row: ReportRow, host: HTMLElement): void {
       const link = element("a", citation.capsuleId);
       link.setAttribute("href", `#${recordAddress(citation.capsuleId)}`);
       link.addEventListener("click", () =>
-        revealRecord(host.ownerDocument, citation.capsuleId),
+        revealRecord(link, citation.capsuleId),
       );
       judged.append(link);
     });
@@ -5450,6 +5451,7 @@ export async function renderEvidenceGraph(
         ? {}
         : { verifyCommand: options.verifyCommand },
     );
+    addRecordScope(root);
     return;
   }
   if (isVerifiedBundleContext(input))
@@ -6432,7 +6434,6 @@ export async function renderReceiptTechnicalDetails(
   );
   slot.append(host);
   linkTrustRows(root, slot);
-  revealRecordsByHash(root.ownerDocument);
 }
 
 async function renderVerifiedContext(
@@ -7494,6 +7495,8 @@ async function renderVerifiedContext(
         });
   }
   linkCitedBy(root);
+  // A page that runs no script is its own document (#1152).
+  if (options.noScript !== true) addRecordScope(root);
   // A page opened at a record's address shows that record.
   revealRecordsByHash(root.ownerDocument);
 }
@@ -7508,7 +7511,7 @@ async function renderVerifiedContext(
 function linkCitedBy(root: ParentNode): void {
   const anchors = new Map<string, HTMLElement>();
   for (const anchor of root.querySelectorAll<HTMLElement>(".cv-record-anchor"))
-    anchors.set(anchor.id, anchor);
+    anchors.set(addressOf(anchor), anchor);
   const citing = new Map<HTMLElement, HTMLElement[]>();
   for (const action of root.querySelectorAll<HTMLElement>(
     "details.cv-ev[data-cites]",
