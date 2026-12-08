@@ -366,9 +366,8 @@ export async function renderReceipt(
   core.nameWitnesses(host);
   // Another receipt in this document may hold the same records (#1152).
   // The page may be open at an address this receipt has only now.
-  const reveal = (): void => revealRecordsByHash(host.ownerDocument);
-  addRecordScope(host, reveal);
-  reveal();
+  addRecordScope(host);
+  revealRecordsByHash(host.ownerDocument);
   return done;
 }
 

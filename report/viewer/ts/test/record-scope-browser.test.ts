@@ -110,7 +110,7 @@ describe.skipIf(executablePath === undefined)(
     async function draw(
       count: number,
       how: "receipt" | "report" = "receipt",
-      layout: "attached" | "later" | "nested" = "attached",
+      layout: "attached" | "nested" = "attached",
       hash = "",
     ): Promise<Page> {
       const page = await browser.newPage();
@@ -133,7 +133,7 @@ describe.skipIf(executablePath === undefined)(
             host.id = `host-${i}`;
             // Nested: a later render sits inside the first, above its records.
             if (layout === "nested" && i > 0) hosts[0]!.prepend(host);
-            else if (layout !== "later") document.body.append(host);
+            else document.body.append(host);
             if (how === "report")
               await w.Receipt.renderEvidenceGraph(JSON.parse(text), host);
             else {
@@ -145,7 +145,6 @@ describe.skipIf(executablePath === undefined)(
             }
             hosts.push(host);
           }
-          if (layout === "later") document.body.append(...hosts);
         },
         { text: how === "report" ? cited : bundle, report, count, how, layout },
       );
@@ -209,29 +208,24 @@ describe.skipIf(executablePath === undefined)(
     const published = /^#record-[0-9a-f]{64}$/u;
     const copy = /^#record-[0-9a-f]{64}~2$/u;
 
-    it.each(["attached", "later"] as const)(
-      "opens each render's own row from its Cites link (%s)",
-      async (layout) => {
-        const page = await draw(2, "report", layout);
-        const href = await follow(page, 1);
-        expect(href).toMatch(copy);
-        expect(await landed(page)).toMatchObject({
-          opened: ["host-1"],
-          records: [href.slice("#record-".length, -2)],
-          duplicates: 0,
-        });
-        await closeRows(page);
-        const first = await follow(page, 0);
-        expect(first).toMatch(published);
-        expect(await landed(page)).toMatchObject({ opened: ["host-0"] });
-        // The first render gone, the one left takes the published address.
-        await page.evaluate(() => document.getElementById("host-0")!.remove());
-        // Its links still name it, so one copied stays its own.
-        expect(await follow(page, 1)).toMatch(copy);
-        expect(await landed(page)).toMatchObject({ opened: ["host-1"] });
-        await page.close();
-      },
-    );
+    it("opens each render's own row from its Cites link", async () => {
+      const page = await draw(2, "report");
+      const href = await follow(page, 1);
+      expect(href).toMatch(copy);
+      expect(await landed(page)).toMatchObject({
+        opened: ["host-1"],
+        records: [href.slice("#record-".length, -2)],
+        duplicates: 0,
+      });
+      await closeRows(page);
+      expect(await follow(page, 0)).toMatch(published);
+      expect(await landed(page)).toMatchObject({ opened: ["host-0"] });
+      // A render's address never moves: the first gone, this one keeps its own.
+      await page.evaluate(() => document.getElementById("host-0")!.remove());
+      expect(await follow(page, 1)).toBe(href);
+      expect(await landed(page)).toMatchObject({ opened: ["host-1"] });
+      await page.close();
+    });
 
     it("leaves the outer page the published address when a render is opened inside it", async () => {
       const page = await draw(2, "report", "nested");
@@ -248,18 +242,15 @@ describe.skipIf(executablePath === undefined)(
       });
       // A record the outer page no longer lists is not looked for inside.
       await closeRows(page);
-      const href = await page.evaluate(() => {
+      await page.evaluate(() => {
         const link = document.getElementById("follow-0")!;
-        const to = link.getAttribute("href")!.slice(1);
-        [...document.querySelectorAll(`[data-record-address="${to}"], #${to}`)]
-          .map((a) => a.closest("details.cv-record")!)
-          .find((row) => row.closest("section[id^='host-']")!.id === "host-0")!
+        document
+          .getElementById(link.getAttribute("href")!.slice(1))!
+          .closest("details.cv-record")!
           .remove();
-        return new Promise<string | null>((done) =>
-          setTimeout(() => done(link.getAttribute("href")), 20),
-        );
+        link.click();
       });
-      expect(href).toBeNull();
+      expect(await landed(page)).toMatchObject({ opened: [] });
       await page.close();
     });
 
@@ -291,11 +282,39 @@ describe.skipIf(executablePath === undefined)(
         duplicates: 0,
       });
       await page.close();
-      for (const layout of ["attached", "later"] as const) {
-        const early = await draw(2, "receipt", layout, second);
-        expect(await landed(early)).toMatchObject({ opened: ["host-1"] });
-        await early.close();
-      }
+      const early = await draw(2, "receipt", "attached", second);
+      expect(await landed(early)).toMatchObject({ opened: ["host-1"] });
+      await early.close();
+    });
+
+    it("gives the plain address to a receipt drawn after the only other one is gone", async () => {
+      const page = await draw(1);
+      await page.evaluate(
+        async ({ text, report }) => {
+          const w = globalThis as unknown as {
+            Receipt: {
+              renderReceipt(
+                b: unknown,
+                h: HTMLElement,
+                o: object,
+              ): Promise<unknown>;
+            };
+          };
+          document.getElementById("host-0")!.remove();
+          const host = document.createElement("section");
+          host.id = "host-1";
+          document.body.append(host);
+          await w.Receipt.renderReceipt(text, host, {
+            verifierReport: JSON.parse(report),
+          });
+        },
+        { text: bundle, report },
+      );
+      const address = await page.evaluate(
+        () => document.querySelector("#host-1 .cv-record-anchor")!.id,
+      );
+      expect(`#${address}`).toMatch(published);
+      await page.close();
     });
 
     it("keeps a redrawn second report's Cited by lines", async () => {
