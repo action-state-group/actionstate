@@ -1,1 +1,11 @@
+# The light check (AGENTS.md, Before you push). What it leaves out runs on every
+# pull request in .github/workflows/ci.yml, which is the merge gate:
+#   python tests, schema and agent-action-capsule checks, release and leak lint
+#     tests: job `python`
+#   root js tests: job `js`
+#   go test and go test -race: job `go`
+#   ts/ tests, build and check:package: job `ts` (Node 22 and 24)
+#   pixel goldens: job `visual`; page runtime and its script tests: `pageruntime`
+# Local only: scripts/downstream-wording-check.sh, which no job runs.
+# The whole suite locally: scripts/ci-local.sh --full
 scripts/ci-local.sh
