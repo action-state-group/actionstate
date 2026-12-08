@@ -37,7 +37,7 @@ import { outcomeModelOf } from "../src/outcome-report-view.js";
 import { registerCaseDays } from "../src/case-day.js";
 import { markCaseTextWithheld } from "../src/case-text-withheld.js";
 import { conversationsOf, makeCaseSet } from "./helpers/case-set.js";
-import { totalsCaveats } from "../src/contract-report.js";
+import { judgedSplit, totalsCaveats } from "../src/contract-report.js";
 import { readCompliancePresentation } from "../src/compliance-presentation.js";
 import { check } from "./helpers/receipt-anti-hardcode.js";
 import {
@@ -237,7 +237,10 @@ async function drawn(c: Case): Promise<Drawn> {
                   ),
                 ),
               ),
-              caveats: totalsCaveats(result, presentation),
+              caveats: {
+                ...totalsCaveats(result, presentation),
+                judgedBy: await judgedSplit(result, undefined),
+              },
             }
           : {}),
         ...(c.page === "outcome-report" && outcomeOptions !== undefined

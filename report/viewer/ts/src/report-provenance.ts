@@ -270,33 +270,30 @@ export async function tallyJudges(
   for (const [digest, entry] of pins) {
     let model: string | undefined;
     let modelNotShown: JudgePinCount["modelNotShown"];
+    // Each distinct set of components is checked against the pin once.
+    const recomputes = async (parts: JudgePinComponents): Promise<boolean> =>
+      (
+        await verifyJudgePin({
+          pinned: true,
+          judgePinDigest: digest,
+          judgePin: parts,
+        })
+      ).judgePinRecomputes === true;
+    let mock = false;
+    for (const parts of entry.parts.values())
+      mock ||= MOCK_WORD.test(parts.modelId) && (await recomputes(parts));
     if (entry.parts.size === 0) modelNotShown = "not_stated";
     else if (entry.parts.size > 1) modelNotShown = "differs";
     else if (entry.bare > 0) modelNotShown = "partly_stated";
     else {
       const parts = [...entry.parts.values()][0]!;
-      const checked = await verifyJudgePin({
-        pinned: true,
-        judgePinDigest: digest,
-        judgePin: parts,
-      });
-      if (checked.judgePinRecomputes === true)
+      if (mock || (await recomputes(parts)))
         model = quoted(
           parts.modelVersion === undefined
             ? parts.modelId
             : `${parts.modelId} ${parts.modelVersion}`,
         );
       else modelNotShown = "does_not_recompute";
-    }
-    let mock = false;
-    for (const parts of entry.parts.values()) {
-      if (mock || !MOCK_WORD.test(parts.modelId)) continue;
-      const checked = await verifyJudgePin({
-        pinned: true,
-        judgePinDigest: digest,
-        judgePin: parts,
-      });
-      mock = checked.judgePinRecomputes === true;
     }
     counted.push({
       digest,

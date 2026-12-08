@@ -179,7 +179,9 @@ const LIVE = "judge-model-1.2.3";
 const ALL_MOCK =
   "6 of the evaluations in the sealed totals are placeholder verdicts from a mock judge, not a model's judgment.";
 const SOME_MOCK =
-  "6 of the evaluations in the sealed totals are in the judged tier, and some of them are placeholder verdicts from a mock judge.";
+  "6 of the evaluations in the sealed totals were judged, some by a mock judge whose verdicts are placeholders, not a model's judgment.";
+const SPLIT =
+  "6 of the evaluations in the sealed totals were judged: 5 by a model and 1 by a mock judge, whose verdicts are placeholders, not a model's judgment.";
 const BY_MODEL =
   "6 of the evaluations in the sealed totals were judged by a model.";
 
@@ -264,9 +266,30 @@ it("says a mock judge's evaluations are placeholders, in each quality sampling b
   );
 });
 
-it("says only that some are placeholders when a mock is mixed with a live or unnamed judge (#1143)", async () => {
-  const live = await reportPins((i) => ({ model: i === 0 ? MOCK : LIVE }));
-  expect(caveat(live, "quality")).toContain(SOME_MOCK);
+it("gives the split when every counted pin names its judge, in each quality sampling branch (#1143)", async () => {
+  const mixed = (i: number) => ({ model: i === 0 ? MOCK : LIVE });
+  expect(caveat(await reportPins(mixed), "quality")).toContain(
+    `${SPLIT} The producer's note`,
+  );
+  const nonote = await reportPins(mixed, (source) => {
+    delete (
+      ((source.extensions as Obj)["eu-ai-act-compliance/v1"] as Obj)
+        .quality_protocol as Obj
+    ).note;
+  });
+  expect(caveat(nonote, "quality")).toContain(
+    `${SPLIT} Whether any were quality-sampled`,
+  );
+  const none = await reportPins(mixed, (source) => {
+    delete ((source.extensions as Obj)["eu-ai-act-compliance/v1"] as Obj)
+      .quality_protocol;
+  });
+  expect(caveat(none, "quality")).toBe(
+    `${SPLIT} This report declares no quality sampling of them.`,
+  );
+});
+
+it("gives no figures when some counted pin names no model (#1143)", async () => {
   // The other pins' reports carry no components: nothing is said of them.
   const unnamed = await reportPins((i) =>
     i === 0 ? { model: MOCK } : { model: LIVE, bare: true },
@@ -367,4 +390,16 @@ it("the real eu-week case set, judged by the mock, never says a model judged it 
     "80 of the evaluations in the sealed totals are placeholder verdicts from a mock judge, not a model's judgment.",
   );
   expect(root.textContent).not.toContain("judged by a model");
+});
+
+it("ignores a mock pin on a calibration claim that sits in a bucket (#1143)", async () => {
+  const root = await reportPins(
+    (i) => ({ model: i === 0 ? MOCK : LIVE }),
+    (source) => {
+      judgedClaims(source)[0]!.claim.type = "calibration";
+    },
+  );
+  expect(caveat(root, "quality")).toContain(
+    "5 of the evaluations in the sealed totals were judged by a model.",
+  );
 });
