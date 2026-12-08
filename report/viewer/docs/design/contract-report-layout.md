@@ -129,7 +129,7 @@ stand-in no model read (capsule-viewer#1150): "Verdicts are from a mock judge
 and are placeholders.", its stand-in form, or one naming both; each starts
 "Some verdicts" unless every counted judged evaluation is a placeholder. Since
 capsule-viewer#81 it is the first line of the core's strip, before any
-figure (it was a mark in the report's header from 2026-10-23), and the
+figure (it was a mark in the report's header from 2026-10-23), and for a mock the
 folded assurance line in L1 then leaves the judge out, so the page says it
 once.
 

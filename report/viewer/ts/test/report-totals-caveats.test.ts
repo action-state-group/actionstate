@@ -636,3 +636,16 @@ it.each(["outcome-report-bundle.json", "outcome-report-bundle.json#generic"])(
     expect(mark.previousElementSibling!.tagName).toBe("STYLE");
   },
 );
+
+it("still says Some when only an uncounted calibration verdict is a stand-in's (#1150)", async () => {
+  const root = await reportPins(
+    (i) => ({ model: i === 0 ? ECHO : LIVE }),
+    (source) => {
+      judgedClaims(source)[0]!.claim.type = "calibration";
+    },
+  );
+  expect(notice(root)).toBe(`Some v${STAND_IN_NOTICE}`);
+  expect(caveat(root, "quality")).toContain(
+    "5 of the evaluations in the sealed totals were judged by a model.",
+  );
+});
