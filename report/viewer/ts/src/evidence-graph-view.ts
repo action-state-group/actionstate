@@ -2414,6 +2414,8 @@ async function renderVerificationPage(
   if (receipt === undefined && !technical) page.append(summary);
   const fileIdentifiers = summary.cloneNode(true) as HTMLElement;
   fileIdentifiers.dataset.fileIdentifiers = "";
+  // On a page that ends with Technical details it reads as the section's label and value box.
+  if (technical) fileIdentifiers.className = "td-foot";
   // A receipt page says a file with no receipt once, in "What this copy
   // carries" (Sherlock2's ruling on #518); a receipt it discloses is listed.
   if (
@@ -2608,7 +2610,15 @@ async function renderVerificationPage(
               [w.t("technical.about.witness"), "no receipts disclosed"],
             ] as const)
           : []),
-        [w.t("technical.about.verifier"), verifierNode(verifierLine(bundle))],
+        // A core page says who ran the checks once, under the title.
+        ...(tail === "page"
+          ? []
+          : [
+              [
+                w.t("technical.about.verifier"),
+                verifierNode(verifierLine(bundle)),
+              ] as [string, Node],
+            ]),
       ];
       page.append(
         renderTechnicalDetails(
