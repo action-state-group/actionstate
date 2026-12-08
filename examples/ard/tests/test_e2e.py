@@ -118,25 +118,63 @@ def _assess(w, buyer_party):
     return out
 
 
+class _Ahead:
+    """``time`` as one module sees it, its ``monotonic`` moved ``by`` seconds ahead."""
+
+    def __init__(self, by: list):
+        self.by = by
+
+    def __getattr__(self, name):
+        return getattr(time, name)
+
+    def monotonic(self) -> float:
+        return time.monotonic() + self.by[0]
+
+
 def _buy(w, key, a, who=None, answer_after: float = 0, picked: str = ""):
     """Ask, open the deal and pay (buyer.open_and_pay). ``answer_after`` is how long the person takes to answer the
-    payment dialog: nothing reaches the seller meanwhile."""
+    payment dialog: the clock of the buyer's waits (``buyer``, ``link``) moves that far ahead, so a wait begun before the
+    answer is over; nothing is sent to the seller before the yes."""
     import buyer
+    import link
     import pay
     import wire
 
     who = who or w["maya"]
     rail = pay.FakeRail()
+    ahead, sent = [0.0], []  # sent: (kind, whether the person had said yes) of each file sent to the seller
+    answered = False
+
+    def spy(real):
+        def send(home, me, seller, deal_id, kind, *rest):
+            sent.append((kind, answered))
+            return real(home, me, seller, deal_id, kind, *rest)
+        return send
+
+    real_batch = link.send_batch
+
+    def send_batch(home, me, seller, deal_id, files):
+        sent.extend((kind, answered) for kind, _ in files)
+        return real_batch(home, me, seller, deal_id, files)
 
     def ask(summary) -> bool:
         w["last_question"] = summary  # the dialog as shown, capsulectl's card included (buyer.question)
         before = wire.pending(w["home"], key, "offer")
-        time.sleep(answer_after)
+        nonlocal answered
+        ahead[0] += answer_after
         assert wire.pending(w["home"], key, "offer") == before  # the seller hears nothing before the yes
+        answered = True
         return True
-    deal, _ = buyer.open_and_pay(w["home"], who, key, w["keys"][key], a, w["adj"].named(), rail, "Pay (test)", ask,
-                                 lambda *_: None, simulated=True, picked=picked)
-    return deal, buyer.shipped(buyer.await_delivery(w["home"], who, deal))
+    with pytest.MonkeyPatch.context() as mp:
+        for mod in (buyer, link):
+            mp.setattr(mod, "time", _Ahead(ahead))
+        for name in ("send", "send_json"):
+            mp.setattr(link, name, spy(getattr(link, name)))
+        mp.setattr(link, "send_batch", send_batch)
+        deal, _ = buyer.open_and_pay(w["home"], who, key, w["keys"][key], a, w["adj"].named(), rail, "Pay (test)", ask,
+                                     lambda *_: None, simulated=True, picked=picked)
+        assert ("offer", True) in sent and all(yes for _, yes in sent), sent
+        return deal, buyer.shipped(buyer.await_delivery(w["home"], who, deal))
 
 
 def _chrome() -> str:
@@ -392,8 +430,9 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
         "across all counted deals: 1 (1 ruled against them).")
 
     # Alder is paid, delivers all 200, and Maya says she received it. The person answers the payment dialog late, after
-    # 185 s: within its 10-minute wait (desktop_server.DIALOG_GIVE_UP_S) but longer than any wait for the other side
-    # (flow.WAIT_S): nothing reaches the seller before the yes (evidencebook-skills#289), so the deal still goes through.
+    # 185 s on the buyer's waits' clock (_buy): within its 10-minute wait (desktop_server.DIALOG_GIVE_UP_S) but longer than
+    # any wait for the other side (flow.WAIT_S): nothing reaches the seller before the yes (evidencebook-skills#289), so the
+    # deal still goes through.
     assert 185 > flow.WAIT_S
     # evidencebook#1114: capsulectl's card says "first time dealing with this seller" beside a rules escalation or a
     # broken limit (deal_card.go, card.why.first_dealing). Maya never dealt with Alder, after her deal with Kestrel, so
