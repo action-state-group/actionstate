@@ -14,24 +14,20 @@ interface Renders {
   last: number;
 }
 
-// Kept on the document, not in this module: each embedded snippet inlines its
-// own copy of the runtime, and the copies share one page's addresses.
+// Kept on the global object, not in this module: each embedded snippet inlines
+// its own copy of the runtime, and the copies share one page's addresses. Keyed
+// by element, so a render moved to another document keeps its suffix.
 const KEY = Symbol.for("capsule-viewer.record-renders");
-const rendersOf = (doc: Document): Renders =>
-  ((doc as Document & { [KEY]?: Renders })[KEY] ??= {
-    suffixes: new WeakMap(),
-    holders: new WeakSet(),
-    last: 1,
-  });
-const suffixOf = (root: Element): string | undefined =>
-  rendersOf(root.ownerDocument).suffixes.get(root);
+const renders = ((globalThis as typeof globalThis & { [KEY]?: Renders })[
+  KEY
+] ??= { suffixes: new WeakMap(), holders: new WeakSet(), last: 1 });
 
 const ANCHORS = ".cv-record-anchor";
 const LINKS = 'a[href^="#record-"], a[data-record-link]';
 
 const scopeOf = (node: Element): Element | null => {
   for (let at: Element | null = node; at !== null; at = at.parentElement)
-    if (suffixOf(at) !== undefined) return at;
+    if (renders.suffixes.has(at)) return at;
   return null;
 };
 
@@ -42,7 +38,7 @@ export const addressOf = (anchor: Element): string =>
 // Puts `root`'s own suffix on its anchors and links; a render inside it has
 // its own.
 function suffix(root: Element): void {
-  const end = suffixOf(root)!;
+  const end = renders.suffixes.get(root)!;
   for (const node of root.querySelectorAll<HTMLElement>(
     `${ANCHORS}, ${LINKS}`,
   )) {
@@ -68,7 +64,6 @@ function suffix(root: Element): void {
  */
 export function addRecordScope(root: Element): void {
   const doc = root.ownerDocument;
-  const renders = rendersOf(doc);
   const { suffixes, holders } = renders;
   let end = suffixes.get(root);
   if (root.querySelector(ANCHORS) === null) {
@@ -104,5 +99,7 @@ export function addRecordScope(root: Element): void {
 export function recordTarget(from: Node, address: string): Element | null {
   const doc = from.nodeType === 9 ? (from as Document) : from.ownerDocument!;
   const scope = from.nodeType === 1 ? scopeOf(from as Element) : null;
-  return doc.getElementById(address + (scope === null ? "" : suffixOf(scope)!));
+  return doc.getElementById(
+    address + (scope === null ? "" : renders.suffixes.get(scope)!),
+  );
 }

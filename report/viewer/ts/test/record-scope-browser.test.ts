@@ -413,6 +413,45 @@ describe.skipIf(executablePath === undefined)(
       await page.close();
     });
 
+    it("keeps a render's address when it is moved to another document", async () => {
+      const page = await draw(2, "report");
+      const records = await page.evaluate(async () => {
+        const frame = document.createElement("iframe");
+        document.body.append(frame);
+        const other = frame.contentDocument!;
+        const [first, second] = [0, 1].map(
+          (i) => document.getElementById(`host-${i}`)!,
+        );
+        other.body.append(first!, second!);
+        for (const row of second!.querySelectorAll<HTMLDetailsElement>(
+          "details.cv-record",
+        )) {
+          row.querySelector("summary")!.click();
+          await new Promise((r) => setTimeout(r, 20));
+          const link = row.querySelector<HTMLAnchorElement>(
+            ".cv-record-body a[href^='#record-']",
+          );
+          if (link === null) continue;
+          const href = link.getAttribute("href")!;
+          other
+            .querySelectorAll<HTMLDetailsElement>("details.cv-record")
+            .forEach((r) => (r.open = false));
+          link.click();
+          await new Promise((r) => setTimeout(r, 50));
+          return {
+            href,
+            opened: [...other.querySelectorAll("details.cv-record[open]")].map(
+              (r) => r.closest("section[id^='host-']")!.id,
+            ),
+          };
+        }
+        throw new Error("no Cites link");
+      });
+      expect(records.href).toMatch(copy);
+      expect(records.opened).toEqual(["host-1"]);
+      await page.close();
+    });
+
     it("keeps a redrawn second report's Cited by lines", async () => {
       const page = await draw(0);
       const counts = await page.evaluate(async (text) => {
