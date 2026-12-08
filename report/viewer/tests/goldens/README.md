@@ -6,8 +6,10 @@ The PNGs here are review images of the viewer's pages at a phone width (390px) a
 ```sh
 UPDATE_GOLDENS=1 npx vitest run js-tests/goldens.test.js js-tests/adjudications_card.test.js \
   js-tests/standard_history_card.test.js js-tests/receipt_deal_v1_surface.test.js
-(cd ts && UPDATE_GOLDENS=1 npx vitest run test/deal-failure-goldens.test.ts)
+(cd ts && npm run goldens:pages)
 ```
+
+The last command redraws the files of `ts/test/deal-failure-goldens.test.ts`, `ts/test/report-page-goldens.test.ts` and `ts/test/receipt-both-sides-goldens.test.ts`; it fails without a Chrome or Chromium.
 
 `js-tests/goldens.test.js` draws the Rules page, the unilateral and bilateral receipts and the provider's own receipt (`rules-*`, `receipt-keep-*`, `receipt-counterparty-*`, `receipt-bilateral-*`, `receipt-provider-*`); `js-tests/adjudications_card.test.js` and `js-tests/standard_history_card.test.js` draw the `adjudications-page-*` and `standard-history-*` images. `standard-history-deal-store-v5-own-{390,1280}.png` is the `standard_history/5` card a real capsulectl deal store builds (`tests/testdata/standard-history/README.md`, capsule-viewer#372), with a shop purchase counted.
 

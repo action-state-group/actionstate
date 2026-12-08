@@ -40,6 +40,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
+    "goldens:pages": "UPDATE_GOLDENS=1 vitest run test/report-page-goldens.test.ts test/deal-failure-goldens.test.ts test/receipt-both-sides-goldens.test.ts",
     "typecheck": "tsc --noEmit",
     "check:package": "node scripts/check-package.mjs",
     "emitter:iife": "node scripts/build-iife.mjs"

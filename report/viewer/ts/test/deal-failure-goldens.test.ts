@@ -15,7 +15,7 @@
  * The HTML is compared without a browser; the PNGs are drawn in Chrome or
  * Chromium and only their width is checked (fonts differ between machines).
  * Regenerate with
- *   UPDATE_GOLDENS=1 npx vitest run test/deal-failure-goldens.test.ts
+ *   npm run goldens:pages    (in ts/)
  */
 import {
   existsSync,
@@ -219,12 +219,12 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
         if (UPDATE) writeFileSync(path, html);
         expect(
           existsSync(path),
-          `golden ${path} is not committed; run with UPDATE_GOLDENS=1`,
+          `golden ${path} is not committed; run 'npm run goldens:pages' in ts/`,
         ).toBe(true);
         // A plain equality: on a stale page the message is the command, not a diff of two long pages.
         expect(
           readFileSync(path, "utf8") === html,
-          `golden ${path} differs from what the page draws now; run with UPDATE_GOLDENS=1`,
+          `golden ${path} differs from what the page draws now; run 'npm run goldens:pages' in ts/`,
         ).toBe(true);
         expect(html).not.toMatch(/<script|<link|<img|<iframe|\burl\(|@import/i);
       });
@@ -246,16 +246,11 @@ function chromePath(): string | undefined {
 }
 const executablePath = chromePath();
 
-// An update without Chromium would rewrite the HTML pages and leave the PNGs beside them stale.
-it.runIf(UPDATE)(
-  "UPDATE_GOLDENS=1 has a Chromium to redraw the PNGs with",
-  () => {
-    expect(
-      executablePath,
-      "UPDATE_GOLDENS=1 needs Google Chrome or Chromium (set CHROME_PATH) to redraw the PNGs",
-    ).toBeDefined();
-  },
-);
+// An update without Chromium would leave the PNGs stale (and rewrite any HTML golden beside them), so it stops before any write.
+if (UPDATE && executablePath === undefined)
+  throw new Error(
+    "UPDATE_GOLDENS=1 needs Google Chrome or Chromium (set CHROME_PATH) to redraw the PNGs",
+  );
 
 describe.skipIf(executablePath === undefined)(
   "the screenshots of the goldens, in headless Chromium",
@@ -310,7 +305,7 @@ describe.skipIf(executablePath === undefined)(
             if (UPDATE) writeFileSync(path, shot);
             expect(
               existsSync(path),
-              `golden ${path} is not committed; run with UPDATE_GOLDENS=1`,
+              `golden ${path} is not committed; run 'npm run goldens:pages' in ts/`,
             ).toBe(true);
             expect(readFileSync(path).readUInt32BE(16)).toBe(width);
           } finally {
