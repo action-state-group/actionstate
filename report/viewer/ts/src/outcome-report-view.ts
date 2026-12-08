@@ -2679,7 +2679,14 @@ function renderRules(
         if (notMet.length > 0)
           markNotMetRow(
             tr,
-            criterionLabel(model, check.id, criterion.id, w).label,
+            // The counts' link says an informational rule is one (#1044):
+            // its Not met decides nothing.
+            [
+              criterionLabel(model, check.id, criterion.id, w).label,
+              ...(tier === "informational"
+                ? [stripMarks(w.t(`requirement_tier.${tier}`))]
+                : []),
+            ].join(" · "),
             notMet.flatMap((c) =>
               c.criteria.flatMap((cr) =>
                 cr.checkId === check.id &&

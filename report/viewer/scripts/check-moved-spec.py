@@ -584,6 +584,19 @@ CONTRACT_REPORT_MODULE = Move(
             "  chips, sections and the split totals. The EU AI Act grouping always draws them. The sealed aggregate\n",
             "capsule-viewer#1044",
         ),
+        # The Outcomes card says the sealed figures count informational rows (capsule-viewer#1044).
+        (
+            '  informational row the module says, in L0, that the sealed result counts informational rows and\n'
+            '  its derived lines do not.',
+            '  informational row the page says, once, that the sealed result counts informational rows and\n'
+            '  its derived lines do not: the EU AI Act and generic groupings say it in L0; for the Outcomes\n'
+            "  grouping the host says it in the core strip's card, under the figures, as part of the strip the\n"
+            '  host holds a module to; never on the generic Result page that report falls back to, and not on a\n'
+            '  page redrawn after the report is refused. In the Outcomes grouping an\n'
+            "  informational rule's Not met link on the first screen also carries the pack's\n"
+            '  `requirement_tier.informational` word.',
+            "capsule-viewer#1044",
+        ),
         # Section 2 and 3: the producer's reason for an unavailable claim
         # (capsule-viewer#344, from agent-action-capsule#658 / ER §4.4).
         (

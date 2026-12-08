@@ -17,6 +17,10 @@ import { resolve } from "node:path";
 import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 import { renderEvidenceGraph } from "../src/browser.js";
+import {
+  PresentationRegistry,
+  type PresentationModule,
+} from "../src/presentation-registry.js";
 import { mustHaveTotals } from "../src/contract-report.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import {
@@ -76,6 +80,31 @@ const verification = (root: HTMLElement) =>
   [...root.querySelectorAll('[data-page="verification"] dt')].map(
     (dt) => `${dt.textContent}: ${dt.nextElementSibling?.textContent}`,
   );
+
+/** A section registry of one module whose render is `render`. */
+function sectionRegistry(
+  render: () => void | Promise<void>,
+): PresentationRegistry {
+  const sections = new PresentationRegistry();
+  sections.register({
+    manifest: {
+      spec_version: "aac.presentation-manifest/v0",
+      id: "org.example.section/v0",
+      presentation_api: "aac.presentation-api/v0",
+      runtime_min: "0.1.0",
+      trust_class: "trusted-executable",
+      requires: { bundle_kind: "evidence-bundle/v2" },
+      audiences: ["*"],
+      formats: ["html", "fragment", "embedded"],
+      fallback: true,
+      executable: { carrier: "module-slot", script_sha256: "0".repeat(64) },
+    },
+    canRender: () => true,
+    buildModel: () => ({}),
+    render,
+  } as PresentationModule);
+  return sections;
+}
 
 describe("the Outcomes report (lines)", () => {
   const bundle = bundleOf("monthly-outcome.bundle.json");
@@ -231,6 +260,111 @@ describe("the Outcomes report (lines)", () => {
     expect(
       without.querySelector("tr[data-crit][data-requirement-tier]"),
     ).toBeNull();
+  });
+
+  const SEALED_NOTE =
+    "The sealed result counts informational rules too; the lines this report derives leave them out.";
+
+  it("says in the top card, once, that the sealed figures count informational rules, and changes none of them (#1044)", async () => {
+    const without = await render(bundle);
+    const root = await render(bundle, contract);
+    const notes = root.querySelectorAll('[data-sealed-counts="informational"]');
+    expect(notes).toHaveLength(1);
+    expect(notes[0]!.closest(".cv-strip")).not.toBeNull();
+    expect(notes[0]!.textContent).toBe(SEALED_NOTE);
+    expect(root.textContent!.split(SEALED_NOTE)).toHaveLength(2);
+    const figures = (at: HTMLElement) =>
+      [...at.querySelectorAll<HTMLElement>(".cv-strip [data-bucket]")].map(
+        (box) => `${box.dataset.bucket} ${box.dataset.count}`,
+      );
+    expect(figures(root)).toEqual(figures(without));
+  });
+
+  for (const opted of [false, true])
+    it(`labels only the informational rule's Not met link${opted ? ", on the contract-report module too" : ""} (#1044)`, async () => {
+      let drawn: unknown = bundle;
+      if (opted) {
+        const source = JSON.parse(JSON.stringify(bundle)) as {
+          extensions: Record<string, unknown>;
+        };
+        source.extensions["contract-report/v1"] = {};
+        drawn = (await sealEvidenceBundle(source)).bundle;
+      }
+      const root = await render(drawn, contract);
+      const labelled = Object.fromEntries(
+        [...root.querySelectorAll(".counts-failed a")].map((link) => {
+          const id = link.getAttribute("href")!.slice(1);
+          const row = root.querySelector<HTMLElement>(`[id="${id}"]`)!;
+          return [
+            row.dataset.rule,
+            link.textContent!.includes("Informational"),
+          ];
+        }),
+      );
+      expect(labelled).toEqual({
+        "resolution.done_in_full": false,
+        "policy.confirmed_before_acting": false,
+        "resolution.right_change": true,
+        "communication.no_invented_terms": false,
+      });
+      const notes = root.querySelectorAll(
+        '[data-sealed-counts="informational"]',
+      );
+      expect(notes).toHaveLength(1);
+      expect(notes[0]!.closest(".cv-strip")).not.toBeNull();
+    });
+
+  it("keeps the sentence under the frame check: a section that hides it is refused (#1044)", async () => {
+    const root = document.createElement("main");
+    document.body.append(root);
+    try {
+      await renderEvidenceGraph(bundle, root, undefined, {
+        contract,
+        sections: sectionRegistry(() => {
+          const style = document.createElement("style");
+          style.textContent = ".cv-strip > p.agg-note{display:none}";
+          root.querySelector('[data-region="L1"]')!.append(style);
+        }),
+      });
+      expect(
+        root.querySelector('[data-refusal="presentation-failed"]'),
+      ).not.toBeNull();
+    } finally {
+      root.remove();
+    }
+  });
+
+  it("takes it off the card of a page whose later section fails (#1044)", async () => {
+    const root = document.createElement("main");
+    const sections = sectionRegistry(async () => {
+      await Promise.resolve();
+      throw new Error("the section failed");
+    });
+    await renderEvidenceGraph(bundle, root, undefined, { contract, sections });
+    expect(
+      root.querySelector('[data-refusal="presentation-failed"]'),
+    ).not.toBeNull();
+    expect(root.textContent).not.toContain(SEALED_NOTE);
+  });
+
+  it("says nothing of derived lines on the generic page a Result that does not fit the card falls back to (#1044)", async () => {
+    const source = JSON.parse(JSON.stringify(bundle)) as {
+      extensions: Record<string, unknown>;
+      root: string;
+      disclosures: Record<
+        string,
+        { agent_input: { claims: { requirement_ref: string }[] } }
+      >;
+    };
+    source.extensions["contract-report/v1"] = {};
+    source.disclosures[source.root]!.agent_input.claims.find(
+      (c) => c.requirement_ref === "communication.no_invented_terms",
+    )!.requirement_ref = "extra";
+    const { bundle: unfit } = await sealEvidenceBundle(source);
+    const root = await render(unfit, contract);
+    expect(root.querySelector('[data-notice="card-unfit"]')).not.toBeNull();
+    expect(root.querySelector(".cv-strip")).not.toBeNull();
+    expect(root.textContent).not.toContain(SEALED_NOTE);
   });
 
   it("with a contract the Result does not cite, every row's tier is not stated and nothing is left out", async () => {

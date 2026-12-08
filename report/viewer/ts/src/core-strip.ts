@@ -642,6 +642,12 @@ export interface CoreStripModel {
    * private copy prints the reader's zone, named; a shared one UTC. Default private.
    */
   readonly copy: "private" | "shared";
+  /**
+   * That the sealed figures count informational rules the report's derived
+   * lines leave out (#1044): the pack's sentence, set by the host only when
+   * the Outcomes report is the one it draws.
+   */
+  readonly sealedNote?: string | undefined;
 }
 
 export async function coreStripModel(
@@ -690,6 +696,11 @@ export function renderCoreStrip(model: CoreStripModel): HTMLElement {
     strip.append(note);
   }
   strip.append(renderAggregate(model.result, model.words));
+  if (model.sealedNote !== undefined) {
+    const note = el("p", "agg-note", model.sealedNote);
+    note.dataset.sealedCounts = "informational";
+    strip.append(note);
+  }
   return strip;
 }
 

@@ -5136,6 +5136,19 @@ function caseDatingNote(
   return datingStatement(model.dating, model.totalCount, words);
 }
 
+/** Whether the page module chosen draws the Outcomes (`lines`) report. */
+function drawsOutcomeLines(
+  selected: { module: PresentationModule; model: unknown } | undefined,
+): boolean {
+  if (selected === undefined) return false;
+  if (selected.module === resultOutcomeReportModule) return true;
+  return (
+    selected.module === contractReportModule &&
+    (selected.model as { input?: ContractReportInput }).input?.grouping ===
+      "lines"
+  );
+}
+
 /** The Result cites a rule the page's contract marks informational. */
 function informationalClaims(
   result: ResultRoot | undefined,
@@ -6635,6 +6648,15 @@ async function renderVerifiedContext(
         resultDocument(context, result),
         copyOf(options),
       );
+    // The strip's sealed figures count informational rules; the Outcomes
+    // report's lines leave them out, so the card says so itself (#1044).
+    // Only when that report is the one drawn, never its generic fallback.
+    if (
+      strip !== undefined &&
+      drawsOutcomeLines(selected) &&
+      informationalClaims(result, contract.checked)
+    )
+      strip = { ...strip, sealedNote: words!.t("lines.rtier.sealed-note") };
     // With no Result there is no dataset: each chart shows its notice
     // (chart-no-dataset), never nothing.
     if (charted)
@@ -6727,7 +6749,15 @@ async function renderVerifiedContext(
     // section 9.1, I1): no module renders, and a notice goes before L2.
     if (verified) {
       regions = { L0: region("L0"), L1: region("L1"), L2: L2module, core };
-      stripNode = strip === undefined ? undefined : renderCoreStrip(strip);
+      // A refused report draws no lines, so the card says nothing of them.
+      stripNode =
+        strip === undefined
+          ? undefined
+          : renderCoreStrip(
+              refusal === undefined
+                ? strip
+                : { ...strip, sealedNote: undefined },
+            );
       countsNode = undefined;
       identityNode = undefined;
       restNode = undefined;
@@ -7161,6 +7191,7 @@ async function renderVerifiedContext(
         : { coreDating: coreDatingOf(chartsNode)! }),
       views: {
         noScript: options.noScript === true,
+        ...(strip?.sealedNote === undefined ? {} : { coreSealedNote: true }),
         // The copy as the caller stated it, not `copyOf`'s default: the
         // contact view groups a holder-only handle only on a page stated
         // to be the holder's own (docs/design/report-views.md, Contacts).
@@ -7202,9 +7233,9 @@ async function renderVerifiedContext(
       chrome = undefined;
       receiptQuiet = false;
       receiptCountFree = false;
+      refusal = "presentation-failed";
       drawFrame();
       frame = frameOf();
-      refusal = "presentation-failed";
     }
   }
   if (refusal === undefined && resolution.kind === "no-presentation") {
@@ -7238,8 +7269,8 @@ async function renderVerifiedContext(
       chrome = undefined;
       receiptQuiet = false;
       receiptCountFree = false;
-      drawFrame();
       refusal = "presentation-failed";
+      drawFrame();
     }
   }
   // A module may still draw once its render has returned, from a timer or
@@ -7263,8 +7294,8 @@ async function renderVerifiedContext(
       chrome = undefined;
       receiptQuiet = false;
       receiptCountFree = false;
-      drawFrame();
       refusal = "presentation-failed";
+      drawFrame();
     }
   }
   // The modules have drawn their cards (or none, on a refusal): a calendar
