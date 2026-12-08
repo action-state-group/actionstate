@@ -165,7 +165,8 @@ def gather(home: Path, maya: pt.Party, entry: dict, deals: Sequence = ()) -> Evi
     ev.ok("History card", f"signed by {screens.card_signer(name, not ev.dealt)}, and it checks out, as of "
                           f"{screens.local_time(r.anchor_time, date=True)}")
     if r.witness_status == "pass":
-        ev.ok("witness", f"time-stamped by {pt.WITNESS_NAME}: its receipt verifies under the witness's key")
+        ev.ok("witness", f"time-stamped by {pt.WITNESS_NAME}: capsulectl checked that its receipt verifies under the "
+                         "witness's key")
     elif r.witness_status == "withheld":  # verify could not check it: no directory row, or the card's checkpoint
         ev.stated("witness", STAMP_WITHHELD)
     elif r.witness_status == "":  # no receipt carried: no witness took the card's checkpoint (or ARD_WITNESS=off)
