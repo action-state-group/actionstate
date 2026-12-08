@@ -48,7 +48,9 @@ describe("a shaped History's reported checks (#693)", () => {
         section.querySelector('[data-rung="7"] [data-reported]')?.textContent,
       ).toContain(`Result: ${word}. Reported by the host.`);
       const other = section.querySelector('[data-reported="readable"]')!;
-      expect(other.textContent).toContain(`Result: ${word}. Reported by the host.`);
+      expect(other.textContent).toContain(
+        `Result: ${word}. Reported by the host.`,
+      );
       expect(other.closest("li[data-rung]")).toBeNull();
       expect(
         [...section.querySelectorAll("li[data-rung]")].map((li) =>
