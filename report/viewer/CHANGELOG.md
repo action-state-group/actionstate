@@ -11,6 +11,24 @@ here. The format follows
 
 ## Unreleased
 
+## ts 0.33.1 and go 0.33.1 (2026-12-08)
+
+Both state viewer 0.33.1: `ts/v0.33.1`, then `go/v0.33.1` on the commit that ships its page runtime. `ts/v0.33.0` never reached npm, so npm consumers get its changes, listed under 0.33.0 below, in this release too. The pull requests merged after ts 0.33.0:
+
+- #1162 fix(report): "Disclosed body", one form of header rows and a scroll cue in an opened record
+- #1185 fix(receipt): a bilateral receipt reads a carried seller copy's settled leg
+- #1195 fix(receipt): name a carried seller copy's records by role
+- #1203 fix(receipt): a deal receipt with no verifier report ends on Technical details
+- #1204 docs(design): contract-report layouts, one mechanism for the built-ins and a user's own
+- #1205 fix(report): name the four x- members a contract-report page reads, each display-only
+- #1224 fix(report): keep sealed blind checks in the calendar while re-grades await a summary
+- #1226 fix(receipt): scope the deal can't-check notice to the deal
+- #1230 docs(changelog): list #1189 and #1202 in ts 0.33.0
+- #1241 build(pageruntime): ship the runtime built at ts/v0.33.0
+- #1254 fix(report): 'not stated' action time and one seal status colour
+- #1256 fix(report): say why a Week cell is blank while re-grades await a summary
+- #1265 ci(publish-ts): stage the page runtime before npm run check
+
 ## ts 0.33.0 and go 0.33.0 (2026-12-08)
 
 Both state viewer 0.33.0: `ts/v0.33.0`, then `go/v0.33.0` on the commit that ships its page runtime. Everything merged to main after ts 0.32.0. The pull requests in this release:
