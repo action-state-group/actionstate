@@ -886,8 +886,13 @@ describe.skipIf(executablePath === undefined)(
                     const shown = `${was} ${colour()}`;
                     node.className = "seal-uncheckpointed";
                     const other = colour();
+                    // a host that declares a dark scheme
+                    (node as HTMLElement).style.colorScheme = "dark";
+                    const darkOther = colour();
                     node.className = was;
-                    return `${shown} ${other}`;
+                    const darkShown = colour();
+                    (node as HTMLElement).style.colorScheme = "";
+                    return `${shown} ${other} dark ${darkShown} ${darkOther}`;
                   }),
                   actionTime: [...list.querySelectorAll("dt")]
                     .filter((dt) => dt.textContent === "action time")
@@ -999,7 +1004,7 @@ describe.skipIf(executablePath === undefined)(
             // one seal status colour rule on both reports (#1216)
             expect(seen.seals).toEqual(
               Array(2).fill(
-                "seal-checkpointed rgb(46, 125, 91) rgb(181, 70, 47)",
+                "seal-checkpointed rgb(46, 125, 91) rgb(181, 70, 47) dark rgb(127, 216, 162) rgb(255, 154, 146)",
               ),
             );
             expect(seen.actionTime).toEqual(["not stated"]);
