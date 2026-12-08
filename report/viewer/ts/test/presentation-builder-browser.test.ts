@@ -199,6 +199,9 @@ describe.skipIf(executablePath === undefined)(
         }
         for (const pane of holder.querySelectorAll(".vs-pane[hidden]"))
           pane.removeAttribute("hidden");
+        // Technical details' time words differ by zone (R6, #1171).
+        for (const time of holder.querySelectorAll("time[datetime][data-tz]"))
+          time.textContent = "";
         const probe = document.getElementById("probe");
         return {
           probeColor: probe === null ? null : getComputedStyle(probe).color,

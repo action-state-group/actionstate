@@ -102,6 +102,10 @@ function oneSwitcher(root: Element): Element {
   }
   for (const pane of copy.querySelectorAll(".vs-pane[hidden]"))
     pane.removeAttribute("hidden");
+  // A static page says Technical details' times in UTC, a page with script in
+  // the reader's zone (R6, #1171): those words go, `datetime` stays compared.
+  for (const time of copy.querySelectorAll("time[datetime][data-tz]"))
+    time.textContent = "";
   return copy;
 }
 

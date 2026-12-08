@@ -45,8 +45,13 @@ describe("a capsulectl-built parent-log-witness/v1 block", () => {
       "witnessed through a parent log: all 6 entries",
     );
     expect(line.dataset.whole).toBe("true");
-    expect(line.nextElementSibling!.querySelector("li")!.textContent).toBe(
-      `${ENDPOINT} · recorded 2026-10-04 09:00:05 UTC`,
+    const item = line.nextElementSibling!.querySelector("li")!;
+    expect(item.textContent).toContain(`${ENDPOINT} · recorded `);
+    expect(item.querySelector("time")!.getAttribute("datetime")).toBe(
+      "2026-10-04T09:00:05.000Z",
+    );
+    expect(item.querySelector("time")!.textContent).toMatch(
+      /^Oct [34], 2026, \d{1,2}:[0-5]\d [AP]M \S+$/u,
     );
     expect(verification.querySelector('[data-witness="self"]')).toBeNull();
   });

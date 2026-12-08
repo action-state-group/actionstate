@@ -112,7 +112,7 @@ import {
   type ContractReportInput,
   type PageViews,
 } from "./contract-report.js";
-import type { TrustOptions } from "./report-trust.js";
+import { copyTime, type TrustOptions } from "./report-trust.js";
 import {
   FOR_CHECKERS_HEADING,
   forCheckersToolLine,
@@ -392,6 +392,54 @@ function renderTime(value: string): HTMLElement {
     time.append(marker);
   }
   return time;
+}
+
+function sectionTimeNode(
+  at: Date,
+  sealed: string,
+  copy: "shared" | "private",
+): HTMLElement {
+  const time = element("time", copyTime(at, copy));
+  time.setAttribute("datetime", sealed);
+  time.dataset.tz = "stated";
+  return time;
+}
+
+// A zoned time as a Date, or undefined where `Date` would move it to another
+// instant (a 31st of February, an hour 24).
+export function sealedInstant(written: string): Date | undefined {
+  const day = written.slice(0, 10);
+  const at = new Date(written);
+  return Number.isNaN(at.getTime()) ||
+    written.slice(11, 13) > "23" ||
+    new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) !== day
+    ? undefined
+    : at;
+}
+
+// Technical details' own forms (capsule-viewer#1171), over what the shared
+// renderers drew: a time that states its zone reads in R6's forms (`copyTime`), with
+// the sealed value in `datetime`, and a Provenance string drops its JSON
+// quotes. A date, or a time with no zone, stays as written.
+function inSectionForm<T extends Node>(root: T, shared: boolean): T {
+  const host = root as Node as Element;
+  // A record's Provenance list leads its entry; its plain cells hold JSON.
+  for (const cell of host.querySelectorAll<HTMLElement>(
+    ":scope > section:first-child > dl > dd",
+  ))
+    if (cell.childElementCount === 0 && cell.textContent!.startsWith('"'))
+      cell.textContent = JSON.parse(cell.textContent!) as string;
+  for (const span of host.querySelectorAll<HTMLElement>(
+    'span[data-tz="stated"]',
+  )) {
+    const written = span.textContent ?? "";
+    const at = sealedInstant(written);
+    if (at === undefined) continue;
+    span.replaceWith(
+      sectionTimeNode(at, written, shared ? "shared" : "private"),
+    );
+  }
+  return root;
 }
 
 function appendTime(
@@ -1136,20 +1184,24 @@ export function parentWitnessTime(seconds: number | null): string {
 function renderParentWitness(
   host: HTMLElement,
   parent: ParentWitnessEntry,
+  /** Set inside Technical details: its time form, in UTC or the reader's zone. */
+  section?: "shared" | "private",
 ): void {
   const line = element("p", parentWitnessLine(parent));
   line.dataset.witness = "parent";
   line.dataset.whole = String(parent.whole);
   host.append(line);
   const list = element("ul");
-  parent.receipts.forEach((receipt) =>
-    list.append(
-      element(
-        "li",
-        `${receipt.witness} \u00b7 ${parentWitnessTime(receipt.registrationTime)}`,
-      ),
-    ),
-  );
+  parent.receipts.forEach((receipt) => {
+    const seconds = receipt.registrationTime;
+    const at = new Date((seconds ?? NaN) * 1000);
+    const item = element("li", `${receipt.witness} \u00b7 `);
+    if (section === undefined || Number.isNaN(at.getTime()))
+      item.append(parentWitnessTime(seconds));
+    else
+      item.append("recorded ", sectionTimeNode(at, at.toISOString(), section));
+    list.append(item);
+  });
   host.append(list);
 }
 
@@ -1681,6 +1733,8 @@ interface RecordEntries {
   /** Each record's kind, as the record (or its disclosed book header) names it. */
   readonly kind: (capsuleId: string) => string | undefined;
   readonly build: (capsuleId: string, record: CitedRecord) => Node;
+  /** A shared copy: Technical details writes its times in UTC. */
+  readonly shared?: boolean;
 }
 
 // Records in this bundle: one entry per capsule id, each with its own address
@@ -1815,7 +1869,12 @@ function renderRecordsList(
       .map((id) => address(id, record.capsuleId))
       .filter((a): a is HTMLElement => a !== undefined);
     fold.append(...anchors);
-    deferBody(fold, () => entries.build(record.capsuleId, read));
+    deferBody(fold, () => {
+      const body = entries.build(record.capsuleId, read);
+      return layout === "rows"
+        ? inSectionForm(body, entries.shared === true)
+        : body;
+    });
     // Where script runs, the body is built after the browser scrolled to
     // the address; bring it back into view once the body is in place.
     fold.addEventListener("toggle", () => {
@@ -2044,6 +2103,7 @@ function witnessRows(
   w: Words,
   model: ReturnType<typeof buildVerificationPageModel>,
   book: { status: string } | undefined,
+  shared: boolean,
 ): (readonly [string, HTMLElement])[] {
   const box = element("div");
   if (model.receipts.length > 0) {
@@ -2059,7 +2119,11 @@ function witnessRows(
     box.append(list);
   }
   if (model.parentWitness !== undefined)
-    renderParentWitness(box, model.parentWitness);
+    renderParentWitness(
+      box,
+      model.parentWitness,
+      shared ? "shared" : "private",
+    );
   if (model.selfWitnessed && book?.status !== "verified") {
     const witness = element(
       "p",
@@ -2070,7 +2134,7 @@ function witnessRows(
   }
   return box.childElementCount === 0
     ? []
-    : [[w.t("technical.about.witness"), box]];
+    : [[w.t("technical.about.witness"), inSectionForm(box, shared)]];
 }
 
 function extensionsValue(
@@ -2418,6 +2482,7 @@ async function renderVerificationPage(
   tail?: "report" | "page",
   /** The receipt module refused the file (#1135): no count of checks that passed. */
   moduleRefused = false,
+  noScript = false,
 ): Promise<{
   /** The banner's summary line. */
   readonly line: string;
@@ -2639,10 +2704,14 @@ async function renderVerificationPage(
       rawRecords.set(object(raw).capsule_id as string, raw);
   // A receipt page says its checks once, in the check lists below (#489).
   const pageChecks = withUnanchoredChecks(model.checks, verified);
+  // Technical details says UTC on a copy made for others, and on a page that
+  // runs no script, which cannot know the reader's zone (R6).
+  const utc = shared || receipt?.shared === true || noScript;
   const listEntries: RecordEntries = {
     verified: passed,
     read,
     kind: (id) => recordKind(rawRecords.get(id), read.get(id)),
+    shared: utc,
     build: (id, record) => {
       const body = renderRecordEntry(
         id,
@@ -2755,7 +2824,7 @@ async function renderVerificationPage(
                 : `${chart.sha256} (not drawn: ${chart.refused})`,
             ] as const,
         ),
-        ...witnessRows(w, model, receipt?.bookWitness),
+        ...witnessRows(w, model, receipt?.bookWitness, utc),
         // A missing receipt is said, not left to a blank rung (Sherlock2 on #693): the witness row says it for a
         // self-witnessed checkpoint, and this line wherever it draws none.
         ...(tail === "page" &&
@@ -2927,7 +2996,7 @@ async function renderVerificationPage(
           completeness: model.completeness,
           extensions,
           notices: presentationRefusalNotices(refused),
-          witness: witnessRows(l3.words, model, receipt.bookWitness),
+          witness: witnessRows(l3.words, model, receipt.bookWitness, utc),
           verifier: verifierNode(verifierLine(bundle)),
           independent: model.verifyIndependentlyLine,
           shared,
@@ -7886,6 +7955,7 @@ async function renderVerifiedContext(
         ? "page"
         : undefined,
     moduleRefused,
+    options.noScript === true,
   );
   if (coreSlot !== null) {
     coreSlot.append(regions.core);

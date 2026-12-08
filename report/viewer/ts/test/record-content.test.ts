@@ -473,6 +473,7 @@ it("the core, not the content module, states once beside each content block that
 });
 
 it("a record no claim cites shows its own seal status and exact log position", async () => {
+  let timed = 0;
   const { bundle } = await withConversation();
   const root = await render(bundle);
   const memberships = (bundle.completeness_certificate as Obj)
@@ -493,10 +494,19 @@ it("a record no claim cites shows its own seal status and exact log position", a
       ]),
     );
     expect(values.get("seal status"), id).toBe("checkpointed");
-    expect(values.get("log ID"), id).toBe(JSON.stringify(coordinates.log_id));
+    expect(values.get("log ID"), id).toBe(String(coordinates.log_id));
     expect(values.get("sequence"), id).toBe(String(coordinates.seq));
     expect(values.get("leaf"), id).toBe(String(coordinates.leaf_index));
+    // R6's time forms, the sealed value kept on the element (#1171).
+    for (const time of entry.querySelectorAll(".cv-record-body dd time")) {
+      expect(time.textContent, id).toMatch(
+        /^[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2} [AP]M \S+$/u,
+      );
+      expect(time.getAttribute("datetime"), id).toMatch(/^\d{4}-\d{2}-\d{2}T/u);
+      timed += 1;
+    }
   }
+  expect(timed).toBeGreaterThan(0);
 });
 
 it("a fragment that does not decode names no record: neither the first render nor a later address change fails", async () => {
@@ -543,4 +553,29 @@ it("a record's own id outranks a carried capsule's: a book record listed before 
   expect(book.querySelectorAll(".cv-record-anchor")).toHaveLength(1);
   const all = [...root.querySelectorAll("[id]")].map((e) => e.id);
   expect(new Set(all).size).toBe(all.length);
+});
+
+it("keeps a time Date would move, and says UTC on a page with no script (#1171)", async () => {
+  const { bundle } = await withConversation();
+  const opened = async (noScript: boolean): Promise<string[]> => {
+    const root = document.createElement("main");
+    await renderEvidenceGraph(bundle, root, undefined, { noScript });
+    return [...root.querySelectorAll<HTMLDetailsElement>("details.td-rec")]
+      .flatMap((entry) => {
+        openToggle(entry);
+        return [...entry.querySelectorAll(".cv-record-body dd time")];
+      })
+      .map((time) => time.textContent!);
+  };
+  const zone = process.env["TZ"];
+  try {
+    process.env["TZ"] = "America/Chicago";
+    expect((await opened(false))[0]).toMatch(/ C[SD]T$/u);
+    const unscripted = await opened(true);
+    expect(unscripted.length).toBeGreaterThan(0);
+    for (const time of unscripted) expect(time).toMatch(/ UTC$/u);
+  } finally {
+    if (zone === undefined) delete process.env["TZ"];
+    else process.env["TZ"] = zone;
+  }
 });
