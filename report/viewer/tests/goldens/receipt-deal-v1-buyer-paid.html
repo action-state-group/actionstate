@@ -355,6 +355,8 @@ body.cv-kit { margin: 0; }
 @media (max-width: 520px) {
   [data-receipt-module] .td-head, [data-receipt-module] .td-recs.td-deal .td-rec>summary { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) minmax(0,.9fr) 14px; }
   [data-receipt-module] .td-recs.td-deal .td-rec>summary>:nth-child(2) { display: block; font-size: 12px; }
+  /* A bilateral record name stands whole beside its "·" ("Proposed commit ·"), so only the short id moves down (#1229). */
+  [data-receipt-module="capsuleviewer.receipt.bilateral/v0"] .td-recs.td-deal .td-head, [data-receipt-module="capsuleviewer.receipt.bilateral/v0"] .td-recs.td-deal .td-rec>summary { grid-template-columns: minmax(0,1.5fr) minmax(0,1fr) minmax(0,.9fr) 14px; }
 }
 /* The notes under Terms and About this file are footnotes, in the section's own small muted type. */
 [data-receipt-module] [data-technical-details] p[data-coverage], [data-receipt-module] [data-technical-details] p.cv-muted, [data-receipt-module] [data-technical-details] [data-td-notes] { font-size: 13px; line-height: 1.45; color: var(--cv-color-text-muted); }
