@@ -6851,7 +6851,8 @@
     // The composition section is the page verifier's composed/v1 result in words: every text in it follows from that result.
     if (marking) markTexts(composition, "composition", [{ checked: "composition", path: "" }]);
     l2.push(d.el("div", { "data-composition": "true" }, [kit.section(w("l2.composition"), [composition], 3)]));
-    model.parties.forEach(function (p, i) { l2.push(d.el("div", { "data-party": p.member }, [kit.section(heading(p), drawn[i].l2, 3)])); });
+    // A carried seller copy names its records as its own page does (#1177): the list sits in that copy's block.
+    model.parties.forEach(function (p, i) { l2.push(d.el("div", { "data-party": p.member }, [kit.section(heading(p), drawn[i].l2, 3), p.seller !== null ? dr.sellerRoles(p.seller) : null])); });
     return dr.page(l0, w("depth.l1"), l1, depth === "L1" || depth === "L2", l2, depth === "L2", [keep ? dr.actions(model.case) : null, dr.recheck(model, model.deal, "deal", model.sources && model.sources.deal)]);
   }
 

@@ -6855,7 +6855,8 @@ const root = {};
     // The composition section is the page verifier's composed/v1 result in words: every text in it follows from that result.
     if (marking) markTexts(composition, "composition", [{ checked: "composition", path: "" }]);
     l2.push(d.el("div", { "data-composition": "true" }, [kit.section(w("l2.composition"), [composition], 3)]));
-    model.parties.forEach(function (p, i) { l2.push(d.el("div", { "data-party": p.member }, [kit.section(heading(p), drawn[i].l2, 3)])); });
+    // A carried seller copy names its records as its own page does (#1177): the list sits in that copy's block.
+    model.parties.forEach(function (p, i) { l2.push(d.el("div", { "data-party": p.member }, [kit.section(heading(p), drawn[i].l2, 3), p.seller !== null ? dr.sellerRoles(p.seller) : null])); });
     return dr.page(l0, w("depth.l1"), l1, depth === "L1" || depth === "L2", l2, depth === "L2", [keep ? dr.actions(model.case) : null, dr.recheck(model, model.deal, "deal", model.sources && model.sources.deal)]);
   }
 
@@ -7733,7 +7734,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "2bd4400e232c7809343341f8acf6fc84adab87342dfa75f4f71d82fe68d58f0c",
+      "script_sha256": "b3e84e3a569a5953a1a194c4dae79579096b9183198606aafde9065c6314519a",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7780,7 +7781,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "b78a612a6b27d6c0d8cc667553e45cb72d920544b1b7bc42f5bb2018bcbd0f60",
+      "script_sha256": "a4fa8cfbfb003308e7bd7f83eae933775243ca8b51da8818601d120715f07fd6",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7826,7 +7827,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a07473b910ecc68d113b4aa7e15a3717611338a0da90eabd661aa09cb32d3f4a",
+      "script_sha256": "22377bd1ee5de679fa7d53f6679b5327f44c51b10c28250a9d7ef9a417e7c597",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7874,7 +7875,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a00c6dffb6748d03e617cdd7b7c162ea8ad4a10b02c3a42577dfa318ca3aa2a1",
+      "script_sha256": "59f9a216c87aa32b7d3c4f3316e473ed59893152f41c3b54381d7214c5c0bb6b",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7916,7 +7917,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "ad89bef7b6def0fd49457a7799dbdbbc59c5b6733dfd31e8a2a99c33c911fb3e",
+      "script_sha256": "d3963cd6db03a00da53ad232a8daae7e8bf7cdb8d6c207952c21573edd21dd26",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
