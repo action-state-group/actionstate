@@ -654,6 +654,10 @@ function renderVerificationBanner(
  * witness to cover. Which notice, from AAC's strict witness status, is
  * `witnessNotice`'s, the decision the "Witnessed by" line draws from too.
  */
+/** AAC's banner sentence for a log with no witness receipt (verification-page `witnessSentence`); a test holds it to AAC's own words. */
+export const AAC_NO_WITNESS_SENTENCE =
+  "No witness receipt covers this log's checkpoint, so only its producer vouches for it.";
+
 function bannerWitnessNotice(
   model: VerificationBanner,
   bundle: unknown,
@@ -7485,19 +7489,32 @@ async function renderVerifiedContext(
     root.replaceChildren();
     root.classList.remove("cv-shell-chrome");
     renderPresentationHeader(root, bundle, bandLabel, coreTitle);
+    const witnessSaid = bannerWitnessNotice(
+      bannerModel,
+      bundle,
+      withStrict(context),
+      bannerBook !== undefined,
+    );
+    // The notice below the banner says no witness covers the log, so AAC's
+    // own sentence for it is not said again (capsule-viewer#1346).
+    const said =
+      witnessSaid === "not-witnessed"
+        ? {
+            ...bannerModel,
+            detail: bannerModel.detail.replace(
+              ` ${AAC_NO_WITNESS_SENTENCE}`,
+              "",
+            ),
+          }
+        : bannerModel;
     bar = renderVerificationBanner(
       root,
       // An Evidence Result page and a count-free receipt draw a trust section: their banner carries no token.
       strip === undefined && !receiptCountFree
-        ? bannerModel
-        : { ...bannerModel, detail: plainBannerDetail(bannerModel.detail) },
+        ? said
+        : { ...said, detail: plainBannerDetail(said.detail) },
       coverage,
-      bannerWitnessNotice(
-        bannerModel,
-        bundle,
-        withStrict(context),
-        bannerBook !== undefined,
-      ),
+      witnessSaid,
       bannerBook,
       copyOf(options) === "shared",
       receiptQuiet,
