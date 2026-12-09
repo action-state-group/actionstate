@@ -41,13 +41,20 @@ gap is never filled from another stratum. A report that states k of n also state
 
 **Grader: the rater the user designates.** Who grades the sample, and what qualifies them,
 is the user's responsibility, not this tool's: the tool records the ratings that rater submits.
-The grader rates blind to the judge's verdict, and no rating is filled in from a timeout. Each
-report states in its text the grader's role and what the user says qualifies them for that pack
-(for example, "airline support lead" or "EU AI Act counsel"). A `human-rating/v1` names the
-rater only by an opaque `rater_ref`, never a name, and its epistemic type is always
-`human_report`, which AAC defines as asserted by a human: when the designated rater is not a
-person, the report says who or what rated. No sealed record carries the role or the
-qualification yet (see [Not yet run](#not-yet-run)).
+The grader rates blind to the judge's verdict, and no rating is filled in from a timeout. A
+`human-rating/v1` names the rater only by an opaque `rater_ref`, never a name, and carries
+`rater {role, qualification, stated_by}`: the grader's role and what qualifies them for that pack
+(for example, "airline support lead" or "EU AI Act counsel"), as stated and never verified, and
+who stated them, `rater` or `designator`. Neither is a name, email, licence or registration number,
+and no grader id is sealed. Its epistemic type is always `human_report`, which AAC defines as
+asserted by a human: when the designated rater is not a person, `stated_by` is `designator` and
+the report says who or what rated. `scripts/run_weekly.py` refuses a new rating without the three.
+
+A report states the role and qualification from the sealed ratings it cites and from nowhere else:
+`graders` in the log of `scripts/run_case_set.py` (for the weekly run alone, `raters` in the log of
+`scripts/run_weekly.py`). It says "as stated by the rater" or "as stated by the person who
+designated this rater", never that either was verified. A rating with `rater: null` there was sealed
+without a statement, and the report says there is no sealed statement for it.
 
 The grader receives the packets directory and nothing else. A packet carries the case and
 the evidence the judge had (the rule text, the disclosed facts, the criteria), never the
@@ -112,7 +119,7 @@ reports are drawn and counted like any other verdict:
 
 Agreement as **k of n** per judge pin (n is the rated cases for that pin), the drawn n,
 the shortfall and its reasons, the manifest's capsule id, and the grader's role and
-qualification (in its text until a record carries them; see [Not yet run](#not-yet-run)).
+qualification as [Who grades](#who-grades) says.
 Never a score, a rate presented as accuracy, or a rating of the agent.
 
 ## Not yet run
@@ -130,15 +137,6 @@ Never a score, a rate presented as accuracy, or a rating of the agent.
 - The 20 is meant to be `met` and `not_met` only. Today `not_evaluable` reports are drawn,
   shown and counted as [Withheld cases](#withheld-cases) says, so a report states k of n
   with them in it until the runner leaves them out.
-- No sealed record holds the grader's role or qualification yet. AAC's
-  `human-rating/v1` names the rater only by an opaque `rater_ref` and admits no other
-  rater field (the spec's older example with `rater.role` and `rater.id` is superseded).
-  No record shape has a field for the role or the qualification, and
-  `calibration-summary/v1` carries neither. Until they do, a report states the role and
-  qualification in its text, and no sealed record backs them.
-  A rater's controller can be cited: `run_weekly.py --controller-bindings` makes the week's
-  summaries cite each rater's Controller Binding record by digest, which names the controller
-  and not the role or qualification.
 - A pack whose `disclosure.suppress` names anything (it withholds `agent_input` or
   `agent_output` from disclosures) has no blind packets: `run_weekly.py` refuses it before the
   sample is sealed, since a blind check needs the whole case and the rule. Such a pack's weeks

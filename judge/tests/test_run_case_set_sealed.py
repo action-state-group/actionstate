@@ -33,6 +33,7 @@ from human_rating import human_rating_record  # noqa: E402
 EU = ROOT / "packs" / "eu-ai-act-obligations" / "compiled" / "compiled.json"
 RESULTS = ROOT / "airline-data" / "claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json"
 REPORT_ACTION = "urn:evidencebook-skills:evaluation-report:"
+RATER = {"role": "tester", "qualification": "a stand-in for this test", "stated_by": "designator"}
 WEEK = "week:2025-W45"  # 3 to 9 November 2025, the days the two conversations are replayed onto
 
 
@@ -149,16 +150,18 @@ class RegradesSealed(_Shelf):
         label = "met" if verdict == "not_met" else "not_met"  # the rater reads it the other way
         # A model session may be the designated rater (the quickstart's demo-model-session), so the note must not say a person.
         rating = human_rating_record(report["case_id"], WEEK, report_id, label, "demo-model-session",
-                                     "2025-11-09T23:59:59Z")
+                                     "2025-11-09T23:59:59Z", RATER)
         rating_id = self.publish_own(rating)
         other_id = self.publish_own(human_rating_record("tau2:airline:task-9:trial-0", WEEK, "f" * 64, "met",
-                                                        "rater-1", "2025-11-09T23:59:59Z"))
+                                                        "rater-1", "2025-11-09T23:59:59Z", RATER))
         for summary in calibration_summaries([(report_id, report)], [{"report_id": report_id, "rating": label}],
                                              json.loads(EU.read_text())["contract"], WEEK, "2025-11-09T23:59:59Z"):
             summary_id = self.publish_own(summary)
 
         second = self.run_eu("second")
         self.assertEqual(second["human_regrades"], "rated")
+        # Only the cited rating speaks for the grader, not the other one in the book (#36).
+        self.assertEqual(second["graders"], [{"rater_ref": "demo-model-session", "rater": RATER, "ratings": 1}])
         bundle = json.loads((self.tmp / "second" / "work" / "bundle-wired.json").read_text())
         result = next(d["agent_input"]["statement"] for d in bundle["disclosures"].values()
                       if d["agent_input"].get("record_type") == "evidence_result")
@@ -210,7 +213,7 @@ class RegradesSealed(_Shelf):
                    (judged[1], judged[1][1]["verdict"], "2025-11-20T10:00:00Z"),        # concurs, a day with no run
                    (judged[2], judged[2][1]["verdict"], "2025-12-02T10:00:00Z"),        # after the window
                    (judged[3], "not_evaluable", "2025-11-04T16:00:00Z")]                # neither
-        ids = [self.publish_own(human_rating_record(body["case_id"], WEEK, rid, label, "rater-1", at))
+        ids = [self.publish_own(human_rating_record(body["case_id"], WEEK, rid, label, "rater-1", at, RATER))
                for (rid, body), label, at in ratings]
         contract = json.loads(EU.read_text())["contract"]
         for summary in calibration_summaries([r for r, _, _ in ratings],

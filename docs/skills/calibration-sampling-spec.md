@@ -5,7 +5,7 @@
 > feed are superseded: `calibration-summary/v1` reports agreement as k of n per judge pin,
 > with the drawn sample and any shortfall, and never a score (see
 > `skills/weekly-blind-expert/SKILL.md`). The sampling design, the blinding rules and the
-> `sample-manifest/v1` shape still stands, and a human rating is `human-rating/v1` as AAC's schema defines it (`schemas/judge/human-rating-v1.json`; the example record below is the older capsule-chain form, superseded: the weekly run seals `record_version`, `rater_ref`, a `case` citation of the audited report with `citation_purpose: rated_case`, and `label`); the weekly skill uses the
+> `sample-manifest/v1` shape still stands, and a human rating is `human-rating/v1` as AAC's schema defines it (`schemas/judge/human-rating-v1.json`; the example record below is the older capsule-chain form, superseded: the weekly run seals `record_version`, `rater_ref`, a `case` citation of the audited report with `citation_purpose: rated_case`, `label`, and `rater {role, qualification, stated_by}`, as stated and never verified, with no rater id); the weekly skill uses the
 > deterministic sampling rule defined here.
 
 ## Problem
@@ -158,7 +158,7 @@ not caller-set):
     "rated_quantity": "full_resolution",
     "verdict": "met",             // met | not_met | not_evaluable | out_of_scope (out_of_scope only when the contract allows it)
     "blind": true,
-    "rater": { "role": "...", "id": "..." },
+    "rater": { "role": "...", "qualification": "...", "stated_by": "rater" },  // stated_by: rater | designator; no id
     "sampling": {
       "frame_window": "2026-09-01T00:00Z/2026-09-08T00:00Z",
       "stratum": "judge_pass",    // judge_pass | judge_fail

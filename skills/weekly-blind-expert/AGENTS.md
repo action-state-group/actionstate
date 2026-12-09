@@ -13,7 +13,7 @@ compiler specialises, not something a customer edits by hand. Runs weekly, and
 **pauses for the rater the user designates** — it is the one point in the whole cron contract
 that waits on a rater, and that rater's ratings are the approval. Who rates is the user's
 responsibility, not this skill's; the word "expert" in the skill's name is historical, and the
-rater's qualification is the user's to state. This skill never fills a rating in on the rater's behalf, never infers a rating from a timeout, and never proceeds past the sample
+rater's role and qualification are the user's or the rater's to state, never this skill's to fill in. This skill never fills a rating in on the rater's behalf, never infers a rating from a timeout, and never proceeds past the sample
 with fewer ratings than were drawn without reporting the shortfall.
 
 Runnable with `capsulectl` built from `capsule-cli` main and its `capsulectl-book` plugin, over the
@@ -115,7 +115,7 @@ and the week's Close. `tests/fresh_env.sh` runs it end to end on case books;
   human: when the user's designated rater is not a person, the record still says `human_report`, and
   the report that cites it states who or what rated; `blind: true`), whose `case` cites the
   `clause-report/v1` Capsule it audits (`citation_purpose: rated_case`, the report's
-  digest), via `publish`. The ratings file is `[{packet_id, rating, rated_at, rater_ref?}]`, one
+  digest), via `publish`. The ratings file is `[{packet_id, rating, rated_at, rater_ref?, rater?}]`, one
   entry per packet; a `packet_id` outside this sample is refused. `rated_at` is when the rater
   rated the packet, as an RFC 3339 timestamp with a UTC offset (such as
   `2026-11-03T14:05:00-06:00`, to the microsecond at most), and the rating is sealed with that
@@ -126,7 +126,14 @@ and the week's Close. `tests/fresh_env.sh` runs it end to end on case books;
   sealed time), a different rating or time is refused, and once the week's calibration summaries
   are sealed no further rating is added. Each rating carries the rater as an opaque principal reference
   (`rater_ref` in the ratings file, or `--rater-ref`), never a name; the run refuses a rating
-  with neither. A case counts toward agreement only when the rating and the judge's verdict are both `met` or
+  with neither. Each new rating also seals `rater {role, qualification, stated_by}`: the rater's role and
+  qualification as stated, never verified, and who stated them (`rater`, or `designator` for the person who
+  designated the rater, always when the rater is not a person). Give it in the entry's own `rater`, or for
+  `--rater-ref`'s ratings with `--rater-role`, `--rater-qualification` and `--stated-by`. Neither text names or
+  numbers the rater (no name, email, licence or registration number), and there is no rater id. A new rating
+  without all three is refused; a rating sealed earlier without one stands. The report takes the role and qualification from the log's `raters` (or `graders` in
+  `run_case_set.py`'s log), says who stated them, never calls them verified, and says there is no sealed
+  statement where `rater` is null. A case counts toward agreement only when the rating and the judge's verdict are both `met` or
   `not_met`: `not_evaluable` and `out_of_scope`, on either side, are in neither k nor n.
   Optionally `--controller-bindings FILE` ({rater_ref: Controller Binding record file}) makes the
   week's `calibration-summary/v1` capsules cite the week's `sample-manifest/v1` (period, sampling policy) and the

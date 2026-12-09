@@ -67,15 +67,18 @@ def script_runs(script=None):
 
 
 def weekly_runs(text):
-    """Each `scripts/run_weekly.py` command of TEXT (guide or script) as (profile, spec, date, out, ratings, rater-ref), in
+    """Each `scripts/run_weekly.py` command of TEXT (guide or script) as (profile, spec, date, out, ratings, rater-ref,
+    role, qualification,
+    stated-by), in
     order. The spec is the compiled pack's path, written out (the guide) or as "$EU" (the script)."""
     runs = []
     for command in re.findall(r"scripts/run_weekly\.py\"?((?:\\\n|[^\n])*)", text):
         command = re.sub(r"\\\n\s*", " ", command)
-        flag = lambda name: (re.search(rf"--{name} (\S+)", command) or [None, None])[1]  # noqa: E731
+        flag = lambda name: (re.search(rf'--{name} ("[^"]*"|\S+)', command) or [None, None])[1]  # noqa: E731
         spec = flag("spec")
         spec = {'"$EU"': "packs/eu-ai-act-obligations/compiled/compiled.json"}.get(spec, spec)
-        runs.append((flag("profile"), spec, flag("date"), flag("out"), flag("ratings"), flag("rater-ref")))
+        runs.append((flag("profile"), spec, flag("date"), flag("out"), flag("ratings"), flag("rater-ref"),
+                     flag("rater-role"), flag("rater-qualification"), flag("stated-by")))
     return runs
 
 
@@ -97,8 +100,9 @@ class GuideAndScript(unittest.TestCase):
     def test_the_weekly_blind_check_is_the_same_in_both(self):
         """#857: the sample (paused for the person), then the same command given their ratings; EU pack, one week."""
         eu = "packs/eu-ai-act-obligations/compiled/compiled.json"
-        want = [("tau2", eu, "2025-11-03", "./eu-weekly", None, None),
-                ("tau2", eu, "2025-11-03", "./eu-weekly", "./eu-ratings.json", "demo-model-session")]
+        want = [("tau2", eu, "2025-11-03", "./eu-weekly", None, None, None, None, None),
+                ("tau2", eu, "2025-11-03", "./eu-weekly", "./eu-ratings.json", "demo-model-session",
+                 '"demo rater (a model session)"', '"none: a model session given the blind packets alone"', "designator")]
         self.assertEqual(weekly_runs(GUIDE), want)
         # The script also runs the sample a second time, to check what the guide says of a repeat.
         self.assertEqual(weekly_runs(SCRIPT), want[:1] + want)
@@ -127,7 +131,7 @@ class GuideAndScript(unittest.TestCase):
 
     def test_the_guide_says_who_rates_and_where_the_qualification_is_stated(self):
         for words in ("**Who rates.**", "who the rater is, and why they are qualified, stays your responsibility", "In the quickstart demo the rater is a dedicated model session given the packets folder alone", "although a model session made them, and each sealed rating's `rater_ref` says `demo-model-session`", "**What they are given.**", "./eu-weekly/week-2025-W45-blind-packets",
-                      "**Where the rater's qualification is stated.**", "evidencebook-skills#36",
+                      "**Where the rater's qualification is stated.**", "as stated and never verified",
                       '"state": "rated"', "is a finding that the agent complies, or does not comply, with the EU AI Act",
                       "not a finding that any agent complies, or does not comply, with the EU AI Act",
                       "an example pack, not a supported one",

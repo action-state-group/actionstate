@@ -399,7 +399,9 @@ jq -e --slurpfile a "$work/weekly-sample.json" '.sample_manifest == $a[0].sample
 python3 "$REPO/tests/stub_rater.py" "$PACKETS" >./eu-ratings.json
 [[ "$(jq length ./eu-ratings.json)" -eq "$drawn" ]] || fail "the ratings file rates $(jq length ./eu-ratings.json) packets, not $drawn"
 python3 "$REPO/scripts/run_weekly.py" --profile tau2 --spec "$EU" --capsulectl "$CTL" \
-  --date 2025-11-03 --out ./eu-weekly --ratings ./eu-ratings.json --rater-ref demo-model-session >"$work/weekly-rated.json" \
+  --date 2025-11-03 --out ./eu-weekly --ratings ./eu-ratings.json --rater-ref demo-model-session \
+  --rater-role "demo rater (a model session)" \
+  --rater-qualification "none: a model session given the blind packets alone" --stated-by designator >"$work/weekly-rated.json" \
   || { cat "$work/weekly-rated.json"; fail "the weekly run given the ratings did not seal them"; }
 rated=$(jq '.rated' "$work/weekly-rated.json")
 [[ "$rated" -eq "$drawn" ]] || fail "the weekly run sealed $rated ratings of $drawn drawn"

@@ -99,8 +99,10 @@ python3 scripts/run_weekly.py --profile NAME --spec COMPILED.json --date YYYY-MM
 runs on with one book and no window, `capsulectl book window init --profile NAME --period none` and then
 `capsulectl store init --profile NAME`: a store made by `store init` alone is split by month, and `capsulectl`
 refuses its week Close for a week across two months. Run it once per pack, each with its own `--out`; the
-ratings file is `[{packet_id, rating, rated_at, rater_ref?}]`, one entry per blind packet, where `rated_at` is
-when the rater rated it (RFC 3339 with a UTC offset, such as `2026-11-03T14:05:00-06:00`).
+ratings file is `[{packet_id, rating, rated_at, rater_ref?, rater?}]`, one entry per blind packet, where `rated_at` is
+when the rater rated it (RFC 3339 with a UTC offset, such as `2026-11-03T14:05:00-06:00`). Each new rating also needs the rater's role and qualification, as stated and never
+verified, and who stated them: `rater {role, qualification, stated_by}` in the entry, or `--rater-ref` with
+`--rater-role`, `--rater-qualification` and `--stated-by rater|designator`.
 `everyday-rules` does not run through these skills: it compiles to `packs/everyday-rules/compiled/`
 and is judged with `scripts/judge_bundle.py`.
 

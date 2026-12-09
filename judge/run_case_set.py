@@ -1094,6 +1094,8 @@ def main(argv):
         log["evaluation_suite"] = document["x-evaluation-suite"]["suites"]
         log["companion"] = {k: comparison[k] for k in ("result", "same_members") if k in comparison} if comparison else None
         log["human_regrades"] = document["x-human-regrades"]["state"]
+        # Who graded, from the ratings this Result cites and nowhere else (#36); not part of the sealed Result.
+        log["graders"] = human_rating.statements([body for _, _, body in regrades])
         result_path, presentation, card = wire(args, args.spec, document, work)
         log.update(publish_report(args.capsulectl, args, result_path, presentation, card or "outcome", work,
                                   args.out / "report.html", plan, window_before_seal=before_seal,

@@ -552,24 +552,31 @@ ratings are sealed, the week takes no further rating, so a packet left out
 stays a shortfall for good. If a rating is missing, ask the rater for it and
 run this check again; the sample stays paused until you do.
 
-**Where the rater's qualification is stated.** No sealed record and no page
-states yet who rated or why that rater is qualified for this pack
-(`docs/blind-sample-method.md`, "Not yet run"; evidencebook-skills#36 adds it to
-the sealed rating). Each rating carries an opaque reference, its own `rater_ref` or
-the one you pass as `--rater-ref`, never a name. When you share the week's report, state the
-rater's role and qualification in the text you share it with. In the quickstart demo
+**Where the rater's qualification is stated.** Each newly sealed rating carries an opaque
+reference (its own `rater_ref` or the one you pass as `--rater-ref`, never a name)
+and the rater's role and qualification, as stated and never verified, with who
+stated them: `rater`, or `designator`, the person who designated the rater. Never
+put a name, email, licence or registration number in either. The run refuses a new
+rating without them. When you share the week's report, take the role and
+qualification from the `raters` (or, for step "The week", `graders`) lines the
+run prints from the sealed ratings, and say who stated them; where a line reads
+`"rater": null` (a rating sealed before statements were), say there is no sealed
+statement for it. In the quickstart demo
 these ratings are sealed as human ratings (`human-rating/v1`, and the Result's
 `x-human-regrades`) although a model session made them, and each sealed rating's
 `rater_ref` says `demo-model-session`: say so whenever you show the week's report.
 
 Then seal the ratings, the week's calibration summary and the week's Close.
 `demo-model-session` is the rater reference this demo seals, since its rater is a
-model session; with a rater of your own, pass an opaque reference of your choosing:
+model session, and `designator` says you, who chose it, state its role; with a
+rater of your own, pass an opaque reference, role and qualification of your own:
 
 ```console
 $ python3 scripts/run_weekly.py --profile tau2 \
     --spec packs/eu-ai-act-obligations/compiled/compiled.json \
-    --date 2025-11-03 --out ./eu-weekly --ratings ./eu-ratings.json --rater-ref demo-model-session
+    --date 2025-11-03 --out ./eu-weekly --ratings ./eu-ratings.json --rater-ref demo-model-session \
+    --rater-role "demo rater (a model session)" \
+    --rater-qualification "none: a model session given the blind packets alone" --stated-by designator
 ```
 
 It exits with code 0. In its JSON, `"rated"` counts the ratings sealed,

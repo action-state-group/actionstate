@@ -33,7 +33,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 # packs/<pack>/compiled/compiled.json, not demo/<name>/compiled.json (#709).
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 from calibration_summary import URN as CALIBRATION_URN, calibration_summaries, disagreement_with_verb  # noqa: E402
-from human_rating import counted_cases, human_rating_record  # noqa: E402
+from human_rating import (STATED_BY, checked_statement, counted_cases, human_rating_record,  # noqa: E402
+                          statements)
 from capsulectl_calls import (EvidenceUnavailable, list_capsules, payload, publish,  # noqa: E402
                               run, seal_request, sha256_file, verify)
 from clause_report import is_clause_report  # noqa: E402
@@ -346,9 +347,10 @@ def checked_ratings(ratings, sampled_packets, allow_out_of_scope=False, never_ou
     would be sealed and count against the judge. A `rated_at`, when given, must
     be an RFC 3339 timestamp with a UTC offset, to the microsecond at most;
     whether one is needed, and when it may fall, depends on whether the rating
-    is already sealed (main)."""
+    is already sealed (main). An entry's own `rater` statement, when given, is
+    checked here; whether a rating needs one depends on the same (main)."""
     if not isinstance(ratings, list) or not all(isinstance(r, dict) for r in ratings):
-        raise ValueError("the ratings file must be a JSON array of {packet_id, rating, rated_at, rater_ref?}")
+        raise ValueError("the ratings file must be a JSON array of {packet_id, rating, rated_at, rater_ref?, rater?}")
     base = {"met", "not_met", "not_evaluable"}
     seen = set()
     for r in ratings:
@@ -370,6 +372,8 @@ def checked_ratings(ratings, sampled_packets, allow_out_of_scope=False, never_ou
                              f"spaces): give each rating one, or pass --rater-ref")
         if "rated_at" in r:
             rated_instant(r["rated_at"], f"rated_at of the rating for packet {key!r}")
+        if "rater" in r:
+            checked_statement(r["rater"], f"rater of the rating for packet {key!r}")
         seen.add(key)
     return [{**r, "rater_ref": r.get("rater_ref", rater_ref)} for r in ratings]
 
@@ -492,11 +496,11 @@ def sealed_manifest(records, spec, week_key, load, pack):
 
 
 def sealed_ratings(records, report_ids, week_key):
-    """report id -> (capsule id, label, rater_ref, rated_at) of the human-rating/v1 record already sealed
+    """report id -> (capsule id, label, rater_ref, rated_at, rater) of the human-rating/v1 record already sealed
     this week for each sampled report in `report_ids`, under either record id form (`...:<case>:<week>`
     before #841, `...:<case>:<week>:<report>` since): a resume never seals a second rating for a report.
-    `rated_at` is the sealed instant (a datetime). Two different ratings of one report (label, rater or
-    instant) are refused (EvidenceUnavailable), never one chosen."""
+    `rated_at` is the sealed instant (a datetime), `rater` the sealed statement or None. Two different
+    ratings of one report (label, rater, statement or instant) are refused (EvidenceUnavailable), never one chosen."""
     sealed = {}
     for capsule_id, _, body, _ in records:
         if body.get("record_version") != "human-rating/v1":
@@ -508,7 +512,7 @@ def sealed_ratings(records, report_ids, week_key):
             at = rated_instant(body.get("rated_at"), f"the rated_at of sealed rating {capsule_id}")
         except ValueError as e:
             raise EvidenceUnavailable(str(e)) from e
-        rating = (capsule_id, body.get("label"), body.get("rater_ref"), at)
+        rating = (capsule_id, body.get("label"), body.get("rater_ref"), at, body.get("rater"))
         if rid in sealed and sealed[rid][1:] != rating[1:]:
             raise EvidenceUnavailable(f"report {rid} has two different sealed ratings this week ({sealed[rid][0]}, "
                                       f"{capsule_id}): the run cannot tell which one stands")
@@ -567,16 +571,32 @@ def main(argv):
     ap.add_argument("--date", required=True, help="any day in the week, YYYY-MM-DD (UTC; weeks start Monday)")
     ap.add_argument("--out", required=True, type=pathlib.Path)
     ap.add_argument("--ratings", type=pathlib.Path, help="the designated rater's blind ratings: [{packet_id, rating, rated_at, "
-                    "rater_ref?}], one per blind packet. A new rating's rated_at is when the packet was rated, RFC "
+                    "rater_ref?, rater?: {role, qualification, stated_by}}], one per blind packet. A new rating's rated_at is when the packet was rated, RFC "
                     "3339 with a UTC offset to the microsecond at most, not before the packets were first written "
                     "nor in the future; a rating sealed in an earlier run may leave it out or give its sealed time")
     ap.add_argument("--rater-ref", help="an opaque principal reference for the rater (never a name), for each rating "
                     "that carries no rater_ref of its own; the run refuses a rating with neither")
+    ap.add_argument("--rater-role", help="--rater-ref's role, as stated and never verified (never a name or number "
+                    "that identifies them). A new rating needs role, qualification and stated-by, from these flags or "
+                    "its own `rater`")
+    ap.add_argument("--rater-qualification", help="what qualifies --rater-ref, as stated and never verified")
+    ap.add_argument("--stated-by", choices=STATED_BY, help="who states the role and qualification: the rater, or "
+                    "the person who designated the rater (always designator when the rater is not a person)")
     ap.add_argument("--controller-bindings", type=pathlib.Path, help="JSON {rater_ref: Controller Binding record file}: "
                     "the week's summaries cite each file by the SHA-256 of its octets, so a page can read the rater's "
                     "controller from the binding; a rater with no entry is cited for nothing")
     ap.add_argument("--capsulectl", default="capsulectl")
     args = ap.parse_args(argv)
+    given = (args.rater_role, args.rater_qualification, args.stated_by)
+    if any(v is not None for v in given) and (args.rater_ref is None or any(v is None for v in given)):
+        ap.error("--rater-role, --rater-qualification and --stated-by go together, with --rater-ref")
+    statement = None
+    if args.stated_by is not None:
+        try:
+            statement = checked_statement({"role": args.rater_role, "qualification": args.rater_qualification,
+                                           "stated_by": args.stated_by}, "--rater-role/--rater-qualification")
+        except ValueError as e:
+            ap.error(str(e))
 
     spec = json.loads(args.spec.read_text())
     day = datetime.date.fromisoformat(args.date)
@@ -762,7 +782,12 @@ def main(argv):
                 rid = by_packet[r["packet_id"]][0]
                 at = rated_instant(r["rated_at"], "rated_at") if "rated_at" in r else None
                 if rid in earlier:
-                    capsule_id, label, ref, sealed_at = earlier[rid]
+                    capsule_id, label, ref, sealed_at, sealed_rater = earlier[rid]
+                    # Only a statement the entry itself makes is compared: the flags are for new ratings, so a
+                    # rating sealed with none (before #36) still runs again beside one that states it.
+                    if "rater" in r and r["rater"] != sealed_rater:
+                        raise ValueError(f"packet {r['packet_id']!r} was sealed with rater {json.dumps(sealed_rater)} "
+                                         f"(capsule {capsule_id}); a sealed rating is not replaced")
                     if (label, ref) != (r["rating"], r["rater_ref"]) or at not in (None, sealed_at):
                         raise ValueError(f"packet {r['packet_id']!r} was rated {label!r} by {ref!r} at "
                                          f"{sealed_at.isoformat()} in an earlier run (capsule {capsule_id}); your file "
@@ -780,6 +805,13 @@ def main(argv):
                 if at < first_export:
                     raise ValueError(f"rated_at {r['rated_at']!r} of the rating for packet {r['packet_id']!r} by "
                                      f"{r['rater_ref']!r} is before its packets were written ({first_export.isoformat()})")
+                # The flags speak for --rater-ref alone, never for another rater.
+                if "rater" not in r and statement is not None and r["rater_ref"] == args.rater_ref:
+                    r["rater"] = statement
+                if "rater" not in r:
+                    raise ValueError(f"rating for packet {r['packet_id']!r} by {r['rater_ref']!r} states no role and "
+                                     f"qualification: give its `rater` {{role, qualification, stated_by}}, or for "
+                                     f"--rater-ref's ratings pass --rater-role, --rater-qualification and --stated-by")
                 new.append(r["packet_id"])
             summarized = sealed_summaries(records, spec["contract"], week_key,
                                           {b["judge_pin_digest"] for _, b in by_packet.values()})
@@ -787,7 +819,7 @@ def main(argv):
                 raise ValueError(f"{week_key} is already summarized ({', '.join(summarized)}): packet(s) "
                                  f"{', '.join(new)} rated after that are not added")
             bindings = checked_bindings(args.controller_bindings,
-                                        {r["rater_ref"] for r in ratings} | {ref for _, _, ref, _ in earlier.values()})
+                                        {r["rater_ref"] for r in ratings} | {v[2] for v in earlier.values()})
         except ValueError as e:
             raise EvidenceUnavailable(f"ratings refused: {e}") from e
         rated, rater_of = [], {}
@@ -795,19 +827,25 @@ def main(argv):
             rid, body = by_packet[r["packet_id"]]
             if rid not in earlier:
                 # Sealed at the time the rater rated, as given (its offset kept), not the week's end.
-                record = human_rating_record(body["case_id"], week_key, rid, r["rating"], r["rater_ref"], r["rated_at"])
+                record = human_rating_record(body["case_id"], week_key, rid, r["rating"], r["rater_ref"], r["rated_at"],
+                                             r["rater"])
                 publish(ctl, profile, seal_request(
                     record["record_id"], operator,
                     "evidencebook-skills/weekly-blind-expert", r["rated_at"], record), work, f"rating-{rid[:16]}")
             rated.append({"report_id": rid, "rating": r["rating"]})
             rater_of[rid] = r["rater_ref"]
         # A report rated in an earlier run and left out of this file still counts: it is sealed.
-        for rid, (_, label, ref, _) in sorted(earlier.items()):
+        for rid, (_, label, ref, _, _) in sorted(earlier.items()):
             if rid not in rater_of:
                 rated.append({"report_id": rid, "rating": label})
                 rater_of[rid] = ref
         log["rated"] = len(rated)
         log["shortfall"] = len(selected) - len(rated)
+        # What the sealed ratings say about their raters (the one just sealed, or the earlier one that stands).
+        log["raters"] = statements(
+            [{"rater_ref": v[2], "rater": v[4]} for v in earlier.values()]
+            + [{"rater_ref": r["rater_ref"], "rater": r["rater"]} for r in ratings
+               if by_packet[r["packet_id"]][0] not in earlier])
 
         # 5. Agreement as k of n over the drawn sample; nothing else.
         # A report counts only when the rating and the judge's verdict are both met

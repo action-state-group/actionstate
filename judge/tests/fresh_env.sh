@@ -209,7 +209,7 @@ shelf_state >"$work/state-before"
 python3 tests/stub_rater.py "$packets" | jq '. + [.[0]]' >"$work/ratings-duplicated.json"
 set +e
 python3 scripts/run_weekly.py --profile tau2 --spec "$SPEC" --capsulectl "$CTL" --date "$day" --out "$work/runs" \
-  --ratings "$work/ratings-duplicated.json" --rater-ref "rater:stub-expert" >"$work/weekly-duplicated.json"
+  --ratings "$work/ratings-duplicated.json" --rater-ref "rater:stub-expert" --rater-role "test rater" --rater-qualification "a stand-in for this test" --stated-by designator >"$work/weekly-duplicated.json"
 refused=$?
 set -e
 [[ "$refused" -eq 2 ]] && jq -e '.evidence_unavailable | contains("more than one rating")' "$work/weekly-duplicated.json" >/dev/null \
@@ -222,7 +222,7 @@ step "the designated rater's ratings (stand-in), then resume: calibration per pi
 python3 tests/stub_rater.py "$packets" >"$work/ratings.json"
 set +e
 python3 scripts/run_weekly.py --profile tau2 --spec "$SPEC" --capsulectl "$CTL" --date "$day" --out "$work/runs" \
-  --ratings "$work/ratings.json" --rater-ref "rater:stub-expert" | tee "$work/weekly.json"
+  --ratings "$work/ratings.json" --rater-ref "rater:stub-expert" --rater-role "test rater" --rater-qualification "a stand-in for this test" --stated-by designator | tee "$work/weekly.json"
 resumed=${PIPESTATUS[0]}
 set -e
 jq -e '.shortfall == 0 and (.agreement | length) == 1 and (.calibration_summaries | length) == 1' "$work/weekly.json" >/dev/null \
