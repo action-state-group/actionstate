@@ -2514,7 +2514,8 @@ function renderEuTiles(
     w.t("groups.eu.tile.evaluations"),
   );
   const r = model.statements.regrades;
-  tile("agreement", agreementValue(r, w), w.t("groups.eu.tile.agreement"));
+  const agreement = agreementTile(r, w);
+  tile("agreement", agreement.value, agreement.label);
   const n = model.statements.bundleRecords;
   tile(
     "records",
@@ -2527,7 +2528,7 @@ function renderEuTiles(
 }
 
 /**
- * The agreement tile's value: k of n only over pairs read met or not met on
+ * The agreement tile's value and label: k of n only over pairs read met or not met on
  * both sides; otherwise the state in its own words. Re-grades awaiting their
  * summary are "not counted yet", never "none"; a rated week whose re-grades
  * were all read and none compares is final, "no comparable pair" (#1005);
@@ -2535,25 +2536,38 @@ function renderEuTiles(
  * calibration claim whose re-grades the page cannot count, or a state this
  * page does not know, is "not stated", never a final zero.
  */
-function agreementValue(r: ComplianceRegrades | undefined, w: Words): string {
-  if (r === undefined) return w.t("groups.eu.not-stated");
-  if (r.compared > 0)
+function agreementTile(
+  r: ComplianceRegrades | undefined,
+  w: Words,
+): { value: string; label: string } {
+  const label = w.t("groups.eu.tile.agreement");
+  // The producer's own statement: the tile's label says so, so its value stays
+  // short (#1267).
+  const stated = (value: string): { value: string; label: string } => ({
+    value,
+    label: w.t("groups.eu.tile.agreement.stated", { label }),
+  });
+  const plain = (value: string): { value: string; label: string } => ({
+    value,
+    label,
+  });
+  if (r === undefined) return plain(w.t("groups.eu.not-stated"));
+  if (r.compared > 0) {
+    const vars = {
+      k: modelText(w, r, "agreed", fmt(r.agreed), "number"),
+      n: modelText(w, r, "compared", fmt(r.compared), "number"),
+    };
     // A compared pair whose link to its report is the producer's (a case
     // set: `checked: false`) makes the count the producer's statement too
     // (module spec §2, capsule-viewer#1193).
-    return w.t(
-      r.pairs.some((p) => p.uncompared === undefined && !p.checked)
-        ? "groups.eu.tile.agreement.value.stated"
-        : "groups.eu.tile.agreement.value",
-      {
-        k: modelText(w, r, "agreed", fmt(r.agreed), "number"),
-        n: modelText(w, r, "compared", fmt(r.compared), "number"),
-      },
-    );
+    return r.pairs.some((p) => p.uncompared === undefined && !p.checked)
+      ? stated(w.t("groups.eu.tile.agreement.value.stated", vars))
+      : plain(w.t("groups.eu.tile.agreement.value", vars));
+  }
   if (r.state === "none" || r.state === "sampled_none_rated")
-    return w.t("groups.eu.tile.agreement.none");
+    return stated(w.t("groups.eu.tile.agreement.none"));
   if (r.state === "rated_awaiting_summary")
-    return w.t("groups.eu.tile.agreement.uncounted");
+    return stated(w.t("groups.eu.tile.agreement.uncounted"));
   if (
     r.state === "rated" &&
     r.refused === 0 &&
@@ -2563,8 +2577,8 @@ function agreementValue(r: ComplianceRegrades | undefined, w: Words): string {
       (p) => p.uncompared !== "withheld" && p.uncompared !== "unreadable",
     )
   )
-    return w.t("groups.eu.tile.agreement.uncompared");
-  return w.t("groups.eu.not-stated");
+    return plain(w.t("groups.eu.tile.agreement.uncompared"));
+  return plain(w.t("groups.eu.not-stated"));
 }
 
 /** The id of an obligation's first heading in the tests table, where its card's drill lands. */

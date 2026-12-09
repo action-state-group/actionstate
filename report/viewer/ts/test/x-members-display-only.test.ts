@@ -370,14 +370,17 @@ describe("what an admitted member feeds reads as the producer's statement (#1193
   });
 
   it("the agreement tile: checked pairs as counted, a pair linked only by the producer as the producer's, a state as the producer's", async () => {
-    const tile = async (src: Obj): Promise<string> => {
+    const tileOf = async (src: Obj): Promise<{ v: string; k: string }> => {
       const root = await draw(src);
-      const t = text(root.querySelector('[data-tile="agreement"] .v'));
+      const v = text(root.querySelector('[data-tile="agreement"] .v'));
+      const k = text(root.querySelector('[data-tile="agreement"] .k'));
       document.body.replaceChildren();
-      return t;
+      return { v, k };
     };
+    const CHECKED = "Blind-check agreement (judged rows)";
+    const STATED = `${CHECKED}, as the producer states`;
     // Every pair checks against the claim's own report.
-    expect(await tile(await source())).toBe("2 of 3");
+    expect(await tileOf(await source())).toEqual({ v: "2 of 3", k: CHECKED });
     // On a case set the claims cite case bundles: the link is the producer's.
     const caseSetSource = testdata("compliance-bundle.json");
     makeCaseSet(caseSetSource);
@@ -385,14 +388,17 @@ describe("what an admitted member feeds reads as the producer's statement (#1193
       { alias: "r1", claim: ART5_S1, report: "s1.art5", label: "met" },
       { alias: "r3", claim: ART50_S1, report: "s1.art50j", label: "met" },
     ]);
-    expect(await tile(caseSet)).toMatch(
-      /^\d+ of \d+, as the producer states$/u,
-    );
+    const stated = await tileOf(caseSet);
+    expect(stated.v).toMatch(/^\d+ of \d+$/u);
+    expect(stated.k).toBe(STATED);
     // No pair, only the producer's state.
     const none = await source();
     const regrades = resultDoc(none)["x-human-regrades"] as Obj;
     regrades.state = "none";
     regrades.pairs = [];
-    expect(await tile(none)).toBe("no re-grades yet, as the producer states");
+    expect(await tileOf(none)).toEqual({ v: "no re-grades yet", k: STATED });
+    // Re-grades awaiting their summary: the producer's state too.
+    regrades.state = "rated_awaiting_summary";
+    expect(await tileOf(none)).toEqual({ v: "not counted yet", k: STATED });
   });
 });
