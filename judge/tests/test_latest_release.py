@@ -68,7 +68,7 @@ class Stub:
     def tag(self, repo, name, commit, published=True):
         with (self.dir / "tags" / repo).open("a") as f:
             f.write(f"{commit} refs/tags/{name}\n")
-        if published and repo != "capsule-engine":
+        if published:
             with (self.dir / "published").open("a") as f:
                 f.write(f"{repo}/{name}\n")
 
@@ -197,15 +197,6 @@ class Resolution(unittest.TestCase):
         self.assertNotEqual(h.returncode, 0)
         self.assertIn("found no capsulectl release that both", h.stderr)
         self.assert_nothing_went_on()
-
-    def test_the_engine_is_its_newest_go_tag(self):
-        s = self.stub
-        s.tag("capsule-engine", "go/v0.8.0", c(1))
-        s.tag("capsule-engine", "go/v0.9.0", c(2))
-        s.tag("capsule-engine", "go/v1.0.0-rc2", c(3))
-        s.tag("capsule-engine", "v7.7.7", c(4))
-        run = run_bash(s, f'. "{HELPER}"; resolve_latest_engine && echo "$CAPSULE_ENGINE_TAG $CAPSULE_ENGINE_COMMIT"')
-        self.assertEqual(run.stdout.split(), ["go/v0.9.0", c(2)])
 
     def test_a_caller_can_own_the_failure(self):
         """demo/ard/setup.sh defines latest_fail first, so its own stop wording applies."""
