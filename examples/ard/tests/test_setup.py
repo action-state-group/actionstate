@@ -500,6 +500,20 @@ def test_a_release_set_up_gets_the_engine_from_the_release_and_never_clones_or_b
     assert run.returncode == 0 and _downloads(mac) == [] and f"already installed (capsule-engine-{CORE_V}-darwin-arm64)" in run.stdout
 
 
+def test_a_new_mac_is_told_the_engine_was_installed_not_that_it_was_already_there(mac):
+    """capsulectl's update installs the engine with the rest, so the engine step of that same run says it installed the release's
+    asset, and only a later run says already installed."""
+    shutil.rmtree(mac.home / ".local")
+    (mac.demo / "bin" / "capsule-engine").unlink()
+    asset = f"capsule-engine-{CORE_V}-darwin-arm64"
+    run = mac.run()
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert f"  Installed {asset} from the capsulectl {CORE_V} release." in run.stdout
+    assert f"already installed ({asset})" not in run.stdout
+    run = mac.run()
+    assert run.returncode == 0 and f"already installed ({asset})" in run.stdout and f"Installed {asset}" not in run.stdout
+
+
 def test_a_release_set_up_repairs_an_engine_that_is_not_the_releases_file(mac):
     engine = mac.demo / "bin" / "capsule-engine"
     engine.write_text(engine.read_text() + "# edited\n")  # same version, other bytes

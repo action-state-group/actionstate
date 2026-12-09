@@ -35,6 +35,7 @@ CAPSULECTL_VERSION=""
 # release mode: the engine asset (capsule-engine-<capsulectl version>-<platform>) and its SHA-256 in evidencebook's SHA256SUMS
 ENGINE_ASSET=""
 ENGINE_DIGEST=""
+ENGINE_FRESH=0  # 1: this run's capsulectl update also installed the engine, so the engine step says installed, not already installed
 EVIDENCEBOOK_COMMIT=""
 CAPSULE_CLI_COMMIT=""
 CAPSULE_ENGINE_COMMIT=""
@@ -248,6 +249,7 @@ capsulectl_step() {
   say "capsulectl and its book and deal plugins ..."
   if capsulectl_at_pin; then already "already installed ($CORE_V)"; return 0; fi
   say "  Downloading the $CORE_V release ..."
+  engine_at_pin || ENGINE_FRESH=1  # the update downloads and installs the engine with the rest
   mkdir -p "$LOCAL_BIN" "$PLUGINS"
   DOING="downloading the capsulectl $CORE_V release"; run download_release
   DOING="installing capsulectl and its book and deal plugins"; run install_release
@@ -339,7 +341,8 @@ PY
 }
 engine_and_venv_step() {
   say "capsule-engine ..."
-  if engine_at_pin; then
+  if [ "$ENGINE_FRESH" = 1 ] && engine_at_pin; then say "  Installed $ENGINE_ASSET from the capsulectl $CORE_V release."
+  elif engine_at_pin; then
     if [ "$MAIN_MODE" = 1 ]; then already "already built (${CAPSULE_ENGINE_COMMIT:0:7})"; else already "already installed ($ENGINE_ASSET)"; fi
   elif [ "$MAIN_MODE" = 0 ]; then
     say "  Downloading $ENGINE_ASSET ..."
