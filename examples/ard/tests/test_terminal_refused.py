@@ -11,7 +11,7 @@ RULES = "refused by your rules, not put to you: over your limit; nothing was sen
 OLD_SOFTWARE = ("Your copy of the deal software is too old for this demo, or did not answer. Run the set-up again, then ask "
                 "again. Nothing was sent and nothing was paid.")
 AFTER_PAYMENT = "Alder Print Co. did not take the paid: no such file"
-NO_AGREEMENT = "no agreement from Alder Print Co. arrived in 180 s: the offer is withdrawn, nothing was paid"
+NO_AGREEMENT = "No agreement from Alder Print Co. arrived in 180 s: the offer is withdrawn, nothing was paid"
 
 
 @pytest.mark.parametrize("sentence, refused_deal", [(RULES, 1), (OLD_SOFTWARE, 1), (AFTER_PAYMENT, 1), (RULES, 2),

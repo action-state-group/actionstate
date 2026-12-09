@@ -402,9 +402,9 @@ def send_deal(home: Path, maya: pt.Party, deal: Deal, chosen: Assessment, say: C
             maya.note(DEAL_WITHDRAWN, {"deal_id": deal.deal_id}, subject_ref=deal.deal_id)
             # no cause is named: a seller that refused the offer sends the buyer nothing (#1064), so this side cannot tell it
             # from a closed window; it knows only that no agreement arrived
-            raise NoAgreement(f"no agreement from {label(seller)} arrived in {flow.WAIT_S} s: the offer is withdrawn, "
+            raise NoAgreement(f"No agreement from {label(seller)} arrived in {flow.WAIT_S} s: the offer is withdrawn, "
                              "nothing was paid") from None
-        gone = f"no agreement from {label(seller)} arrived in {flow.WAIT_S} s"
+        gone = f"No agreement from {label(seller)} arrived in {flow.WAIT_S} s"
         if outcome == "already_accepted":  # the seller had claimed the offer (wire.claim), before deciding it: it may still refuse it
             raise NoAgreement(f"{gone}, and the offer could not be withdrawn because {label(seller)} had already picked it up: "
                              "it may still be agreed. Nothing was paid") from None

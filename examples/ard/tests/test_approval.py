@@ -892,7 +892,7 @@ def test_a_job_shows_no_bookkeeping_of_the_agents_since_the_last_request(monkeyp
 def test_an_offer_no_agreement_came_back_for_prints_without_the_refused_status(capsys):
     # #1064: the buyer saw no agreement, not the seller refusing, so the line Maya's agent reads has no "REFUSED:" before it
     import party
-    line = "no agreement from Kestrel Print arrived in 180 s: the offer is withdrawn, nothing was paid"
+    line = "No agreement from Kestrel Print arrived in 180 s: the offer is withdrawn, nothing was paid"
 
     def timed_out():
         raise ds.buyer.NoAgreement(line)
