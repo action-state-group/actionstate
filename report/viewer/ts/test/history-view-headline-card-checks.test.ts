@@ -257,6 +257,8 @@ describe("card goldens (#631): a badge and its check row read the same state", (
         expect(words, `${k} row words`).toMatch(rowWords[mark] ?? /^$/u);
       }
     });
+  }
+  for (const n of cards) {
     it(`${n}: no check row or mark says "not in this copy", "not run on this copy" or draws –`, () => {
       const d = golden(n);
       const t = text(d);
