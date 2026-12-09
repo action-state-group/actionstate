@@ -18,6 +18,7 @@ a pick and a payment on the assessment they cite; replacing evidence drops its a
 ard_pay reads the pick and holds its snapshot; it is checked against the search before it sends or pays anything."""
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 import threading
@@ -644,7 +645,10 @@ def test_a_search_that_finds_no_seller_says_no_seller_answered(s):
 def test_a_search_leaves_out_a_seller_whose_window_is_closed(s, monkeypatch):
     """#1094: the stage still serves a closed window's listing; it is neither "found" nor a seller Maya can pick."""
     monkeypatch.setattr(ds, "_window_running", lambda e: e["id"] != "alder")
+    recorded = []
+    monkeypatch.setattr(buyer, "record_search", lambda maya, registry, text, found: recorded.append([e["id"] for e in found]))
     out = _search(s, "alder", "kestrel")
+    assert recorded == [["alder", "kestrel"]]  # the checks of the listing the stage served are kept before it is filtered
     assert "found: Kestrel" in out and "Alder" not in out and "only Kestrel answered" in out, out
     assert [e["id"] for e in s.entries] == ["kestrel"]
     monkeypatch.setattr(ds, "_window_running", lambda e: False)
@@ -660,6 +664,7 @@ def _held(path):
     return p
 
 
+@pytest.mark.skipif(not shutil.which("lsof"), reason="the window probe is lsof's")
 def test_a_window_runs_while_another_process_holds_its_lock_file(tmp_path, monkeypatch):
     """The real lsof probe: no lock file or no holder is a closed window, a holder is a running one; hosted sellers and
     names that are not a local seller are never judged by a window."""
@@ -676,3 +681,11 @@ def test_a_window_runs_while_another_process_holds_its_lock_file(tmp_path, monke
         holder.wait()
     assert not ds._window_running({"id": "alder"})
     assert ds._window_running({"id": "alder", "hosted": True}) and ds._window_running({"id": "north"})
+
+
+def test_a_seller_stays_when_lsof_cannot_say_whether_its_window_runs(tmp_path, monkeypatch):
+    """Not knowing keeps the search as it was before #1094 (a wrong "not running" would hide a seller that answers)."""
+    monkeypatch.setattr(ds, "_home", lambda: tmp_path)
+    (tmp_path / ".desktop-alder.lock").write_text("")
+    monkeypatch.setattr(ds.shutil if hasattr(ds, "shutil") else shutil, "which", lambda name: None)
+    assert ds._window_running({"id": "alder"})
