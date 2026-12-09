@@ -8392,7 +8392,10 @@ async function renderVerifiedContext(
     refused.length === 0 &&
     !moduleRefused &&
     root.closest(`[${RECEIPT_CARRIER_ATTRIBUTE}]`) === null &&
-    options.noScript !== true
+    options.noScript !== true &&
+    // A receipt with nothing at level 1 draws Summary and Review alike, so it
+    // gets no control (capsule-viewer#1346).
+    !(receipt !== undefined && regions.L1.textContent?.trim() === "")
   ) {
     const view = root.ownerDocument.defaultView;
     const owns =
@@ -8401,6 +8404,7 @@ async function renderVerifiedContext(
       claimDepthAddress(view, root);
     installDepthControl({
       L1: regions.L1,
+      ...(receipt !== undefined ? { receipt: true } : {}),
       L2: l2Wrap,
       after: identityNode ?? null,
       ...(restNode !== undefined && identityNode !== undefined
