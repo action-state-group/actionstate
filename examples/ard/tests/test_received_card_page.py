@@ -547,3 +547,14 @@ def test_the_page_hands_over_the_card_it_drew_only_when_it_checks_out(monkeypatc
         got = []
         pages.received_card_page(maya, read, "alder", [], on_drawn=got.append)
         assert got == want
+
+
+@pytest.mark.parametrize("order", [1, -1], ids=["unreadable first", "unreadable last"])
+def test_one_deal_with_no_readable_time_does_not_hide_another(order):
+    assert pages.card_predates(REAL, [(SIGNER, None), (SIGNER, "2026-12-03T01:46:00Z")][::order])
+
+
+def test_a_card_with_two_signing_keys_is_never_called_older():
+    doc = json.loads(json.dumps(REAL))
+    doc["records"].append({"key_id": "cd" * 32})
+    assert not pages.card_predates(doc, [(SIGNER, "2026-12-03T01:46:00Z")])

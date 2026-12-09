@@ -256,4 +256,4 @@ def test_the_tool_says_when_the_card_was_signed_before_her_deal_with_that_seller
     monkeypatch.setattr(pages, "received_card_page", lambda *a, on_drawn, **k: on_drawn(doc) or tmp_path / "p.html")
     ds._open_card_page("alder")
     out = capsys.readouterr().out
-    assert ("It was signed before your latest deal with Alder Print Co." in out) is says
+    assert ("records from before your newer deal with them" in out) is says

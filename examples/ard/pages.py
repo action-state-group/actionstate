@@ -680,21 +680,25 @@ def _readable_records(doc) -> bool:
 
 
 def card_predates(doc: dict, deals: Iterable[tuple[str, str]]) -> bool:
-    """Whether the card ``doc`` was signed before one of ``deals``, each ``(seller_key, opened_at)`` of the reader's own book,
-    under the card's own signing key. Two signed times tell: the card record's own ``timestamp``, and the anchor checkpoint's
+    """Whether the card ``doc`` is older than one of ``deals``, each ``(seller_key, opened_at)`` of the reader's own book, under
+    the card's one signing key. Two signed times tell: the card record's own ``timestamp``, and the anchor checkpoint's
     ``issued_at``, used only when the checkpoint is the one the signed card names (``anchor`` is its SHA-256). That time is
     cut to the minute, so a deal must open a full minute after it. The bundle's ``anchor_time`` is not signed and not read.
-    Anything unreadable says False: the page stands, and nothing is claimed about it."""
+    ``opened_at`` is the offer's time, seconds before the agreement, so a card cut between the two says nothing. Anything
+    unreadable says False for the card, and skips that deal for a deal: nothing is claimed that cannot be read."""
     try:
+        if len({r.get("key_id") for r in doc["records"]}) != 1:  # the page names no seller for it either
+            return False
         rec = doc["records"][0]
-        times = [_when(rec["timestamp"])]
+        times = [_epoch(rec["timestamp"])]
         card = doc["disclosures"][rec["capsule_id"]]["agent_input"]
         raw = bytes.fromhex(doc["extensions"]["x-standard-history/v0"]["as_of"]["checkpoint"])
         issued = re.search(rb"issued_at.{1,2}?(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z)", raw, re.DOTALL)
         if issued and hashlib.sha256(raw).hexdigest() == card["anchor"]:
-            times.append(_when(issued[1].decode()) + timedelta(minutes=1))
-        signed_before = min(times)
-        return any(key == rec["key_id"] and _when(opened) > signed_before for key, opened in deals)
+            at = _epoch(issued[1].decode())
+            times.append(None if at is None else at + 60)
+        older_than = min(t for t in times if t is not None)
+        return any(key == rec["key_id"] and (at := _epoch(opened)) is not None and at > older_than for key, opened in deals)
     except (KeyError, IndexError, TypeError, ValueError, AttributeError):
         return False
 

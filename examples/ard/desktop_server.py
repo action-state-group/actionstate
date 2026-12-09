@@ -2002,7 +2002,7 @@ def _card_samples(key: str, card: dict, anchor_time) -> tuple[int, dict | None] 
 
 
 def _predates_a_deal(maya, card: dict, mine: list) -> bool:
-    """Whether the card page just drawn was signed before one of ``mine``, the deals this seller agreed (#1092)."""
+    """Whether the card page just drawn is older than one of ``mine``, the deals this seller agreed (#1092)."""
     import pages
 
     if not mine:
@@ -2033,7 +2033,7 @@ def _open_card_page(seller: str) -> None:
         opened = pages.open_page(path)
         print(f"{SELLERS[key]['label']}'s History card page " + ("opened in the browser." if opened else f"written (not opened): {path}"))
         if drawn and _predates_a_deal(s.maya, drawn[0], [d for d in agreed if d.seller == key]):
-            print(f"It was signed before your latest deal with {SELLERS[key]['label']}, so that deal is not on it.")
+            print(f"It shows {SELLERS[key]['label']}'s records from before your newer deal with them, so that deal is not on it.")
         return
     p, name = _own()
     path = pages.card_page(p, name, rail=_rail_name(), seller=ROLE in SELLERS)
@@ -2055,7 +2055,7 @@ def ard_open_card_page(seller: str = "") -> None:  # noqa: F811 -- one tool per 
     "kestrel"), that seller's published card, the one ard_show_history last fetched and checked, headed with the
     seller's name when Maya's own deal with that seller, agreed by it, names the same key, and before that with the name from its ARD
     listing, said to be not checked, when the card is signed by the key that listing's commitment names. When the tool also says
-    the card was signed before her latest deal with that seller, say that line too. Call it for every
+    the card is from before a newer deal of hers with that seller, say that line too. Call it for every
     request to see a History card, in any words, whether or not they say "page" or "browser": once for each card they
     ask for (both sellers' cards: once with "alder", once with "kestrel"). Answer with this tool's line only (and its second line, when it prints one): assess
     only when the person's message asks for it, and repeat no assessment. Showing a card again opens the one already
