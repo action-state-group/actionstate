@@ -248,7 +248,13 @@ it("the rung words come from the wording pack, and every rung has them in both v
   for (const grouping of ["lines", "groups"] as const) {
     const w = await contractReportWords(grouping);
     for (let n = 1; n <= 11; n++) {
-      for (const key of ["title", "proves.own", "proves.shared", "check"])
+      // A command is optional: a row neither the host's pack nor the neutral CLI covers has none (#1218).
+      for (const key of [
+        "title",
+        "proves.own",
+        "proves.shared",
+        ...([5, 10, 11].includes(n) ? [] : ["check"]),
+      ])
         expect(
           w.t(`record.rung.${n}.${key}`),
           `${grouping} ${n} ${key}`,

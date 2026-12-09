@@ -84,21 +84,32 @@ export function rungRow<N>(
   );
 }
 
-/** What the rung proves, in the page's voice, and the command to check it yourself: every rung body ends so. */
+/** A rung's command to check it yourself and what it leaves the reader, when the pack in use has them: the core names no host's command (#532). */
+export interface RungCheck {
+  readonly command?: string;
+  readonly note?: string;
+}
+
+/** What the rung proves, in the page's voice, and any command to check it yourself: every rung body ends so. */
 export function rungEnd<N>(
   h: TreeFactory<N>,
   t: (key: string) => string,
   number: number,
   voice: string,
+  check: RungCheck,
 ): N[] {
-  return [
+  const end = [
     h("p", { class: "td-proves" }, t(`record.rung.${number}.proves.${voice}`)),
-    h(
-      "div",
-      { class: "td-mono", "data-rung-check": "" },
-      t(`record.rung.${number}.check`),
-    ),
   ];
+  if (check.command !== undefined)
+    end.push(
+      h("div", { class: "td-mono", "data-rung-check": "" }, check.command),
+    );
+  if (check.note !== undefined)
+    end.push(
+      h("p", { class: "td-note", "data-rung-check-note": "" }, check.note),
+    );
+  return end;
 }
 
 /** The number of rungs of the ladder (`record.rung.<n>.*`). */
@@ -108,6 +119,8 @@ const RUNGS = 11;
 export interface ReportedDetails<N> {
   /** A word of the record pages' pack (`record.*`, `technical.*`). */
   readonly t: (key: string) => string;
+  /** A rung's command and note, if the pack in use has them. */
+  readonly check: (number: number) => RungCheck;
   readonly voice: "own" | "shared";
   /** The line under rung 5's name. */
   readonly inclusionSub: string;
@@ -165,7 +178,7 @@ export function reportedTechnicalDetails<N>(
             { id: d.rungId(n), "data-rung-reported": "" },
             ...(d.reported.get(n) ?? []),
           ),
-          ...rungEnd(h, d.t, n, d.voice),
+          ...rungEnd(h, d.t, n, d.voice, d.check(n)),
         ],
       }),
     );

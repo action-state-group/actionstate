@@ -7,7 +7,7 @@ import {
   type ResultRoot,
   type VerifiedBundleContext,
 } from "@action-state-group/agent-action-capsule";
-import type { Words } from "./contract-report-wording.js";
+import { DEFAULT_PACKS, type Words } from "./contract-report-wording.js";
 import type { CountersignedCopyStamp } from "./countersigned-copy.js";
 
 /**
@@ -771,12 +771,44 @@ function ladderCard(input: RecordPageInput, w: Words): HTMLElement {
     chip.dataset.status = rung.status;
     status.append(chip);
     if (rung.note !== undefined) status.append(" ", rung.note);
-    tr.append(status, el("td", "l3-cmd", w.t(`record.rung.${rung.n}.check`)));
+    tr.append(status, checkCell(w, rung.n));
     body.append(tr);
   }
   table.append(body);
   card.append(table);
   return card;
+}
+
+/**
+ * A rung's command, if the pack in use has one: the core names no host's
+ * command (#532). The note says what the default command leaves to the
+ * reader, so it never sits beside a host's own command.
+ */
+export function rungCheck(
+  w: Words,
+  n: number,
+): { readonly command?: string; readonly note?: string } {
+  const key = `record.rung.${n}.check`;
+  const command = w.section3(key);
+  if (command === undefined) return {};
+  const note =
+    command === DEFAULT_PACKS[w.grouping].entries[key]
+      ? w.section3(`${key}.note`)
+      : undefined;
+  return { command, ...(note === undefined ? {} : { note }) };
+}
+
+function checkCell(w: Words, n: number): HTMLElement {
+  const { command, note } = rungCheck(w, n);
+  const cell = el("td", "l3-cmd");
+  // A line break for each of the command's own (a `\` continuation must stay
+  // one when copied): elements, so the page's styles and their hashes stay.
+  (command ?? "").split("\n").forEach((line, i) => {
+    if (i > 0) cell.append(el("br"));
+    cell.append(line);
+  });
+  if (note !== undefined) cell.append(el("div", "l3-note", note));
+  return cell;
 }
 
 /** The three-column footer: why the order, what a status means, what the SDK gives. */

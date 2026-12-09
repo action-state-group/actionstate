@@ -834,6 +834,8 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
     `record.rung.${n}.proves.own`,
     `record.rung.${n}.proves.shared`,
   ]),
+  // What row 3's own command does not check (#1218): not a pack's to soften.
+  "record.rung.3.check.note",
   "record.rung.3.unchecked",
   "record.rung.6.gap",
   "record.rung.8.gap",
@@ -1500,6 +1502,9 @@ function categoryCollisions(
   return problems;
 }
 
+/** The rung commands no default pack carries (#532): a host's pack may supply them. */
+const OPTIONAL_COMMAND_KEY = /^record\.rung\.(5|10|11)\.check$/u;
+
 /**
  * Every problem with `pack` as a replacement for `defaults`: a locked line
  * (LOCKED_ENTRIES) reworded, an entry whose placeholders differ from the
@@ -1536,7 +1541,12 @@ export function wordingProblems(
       problems.push(
         `${key} carries a bidi or other invisible format character, never only stripped for a check: refused outright`,
       );
-    if (!Object.hasOwn(defaults.entries, key)) continue;
+    if (!Object.hasOwn(defaults.entries, key)) {
+      // A rung command the core gives none for is still drawn as it stands.
+      if (OPTIONAL_COMMAND_KEY.test(key) && placeholders(text).length > 0)
+        problems.push(`${key} is a command: it takes no placeholder`);
+      continue;
+    }
     const base = defaults.entries[key]!;
     if (LOCKED_ENTRIES.has(key)) {
       if (text !== base)
@@ -1682,9 +1692,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "937d055e59b608e30c58ead79f305d81044f376943430f2f72fc7a5649fce078",
-  groups: "57b556cbc8d96da1781957fbb0abec8e516a5f6d04d94c59fcc7189050e791b9",
-  generic: "bf6919e76329ae5504ee22d5cf06f8350b6afb1e9ae27ca53e980de722a0f109",
+  lines: "07bff2a8d2cdc19b60038d2b6219b7e899e3772ba389b06e551354b46edacadb",
+  groups: "99bf45629ee99973ebe7da16d4d61a291f4c5d86a8d82133a1cadabd9e95306c",
+  generic: "abffe4c8e2af652c86048b45bb5c42cb9d82db5e8395b30077c738d0c5c58c2d",
 });
 
 export interface Words {
