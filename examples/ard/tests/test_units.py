@@ -703,15 +703,17 @@ def test_an_offer_the_seller_did_not_answer_is_withdrawn(monkeypatch, tmp_path):
     assert wire.pending(tmp_path, "alder", "offer") == [] and wire.pending(tmp_path, "alder", "from") == []
 
 
-@pytest.mark.parametrize("outcome, why", [("already_accepted", "it had already taken the offer"),
-                                          ("uncertain", "the withdrawal of the offer could not be confirmed")])
-def test_an_offer_that_may_stand_names_no_cause_either(monkeypatch, tmp_path, outcome, why):
+@pytest.mark.parametrize("outcome, tail", [
+    ("already_accepted", ", but {seller} says it had already taken the offer: the offer stands and its agreement may still "
+                         "arrive. Nothing was paid"),
+    ("uncertain", ", and the withdrawal of the offer could not be confirmed: the offer may stand. Nothing was paid")])
+def test_an_offer_that_may_stand_names_no_cause_either(monkeypatch, tmp_path, outcome, tail):
     monkeypatch.setattr(flow, "WAIT_S", 0)
     monkeypatch.setattr(buyer.link, "withdraw", lambda *a, **k: outcome)
     with pytest.raises(buyer.pt.Refused) as exc:
         buyer.open_deal(tmp_path, _MayaOffering(tmp_path), "alder", "k", assessment("GO"), {}, lambda *_: None, me="maya")
-    assert str(exc.value) == (f"no agreement from {buyer.label('alder')} arrived in 0 s, and {why}: the offer may stand. "
-                              "Nothing was paid")
+    seller = buyer.label("alder")
+    assert str(exc.value) == f"no agreement from {seller} arrived in 0 s" + tail.format(seller=seller)
 
 
 # -- stamps on demand (#297) -------------------------------------------------------------------------------------------
