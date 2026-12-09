@@ -83,7 +83,6 @@ export const KNOWN: Record<string, string> = {
   // #556 step 3 (R2 receipt)
   "R2 payer|393|V1-missing:amount": "#556 step 3 (R2 receipt)",
   // Still no outcome on the provider's first screen; since #832 the word "settled" is found, in a trust row below it.
-  "R2 provider|393|V1-offscreen:outcome": "#556 step 3 (R2 receipt)",
   // #556 step 4 (H History)
   "H card-yours|393|V8-private-not-local-named:f Nov 27, 2026, 03:12 UTC":
     "#556 D1: a script-free private copy prints UTC (the as-of bar of the step 4 template; first #556 comment)",
@@ -181,7 +180,6 @@ export const KNOWN: Record<string, string> = {
     "#556 step 4 (H History)",
   "H muse-owner|1440|V8-private-not-local-named:of Nov 3, 2026, 18:09 UTC":
     "#556 step 4 (H History)",
-  "H muse-empty|393|V1-missing:outcome": "#556 step 4 (H History)",
   "H muse-empty|393|V1-missing:count": "#556 step 4 (H History)",
   "H muse-empty|393|V8-private-not-local-named:of Nov 3, 2026, 18:09 UTC":
     "#556 step 4 (H History)",

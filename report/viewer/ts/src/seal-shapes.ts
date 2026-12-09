@@ -13,6 +13,7 @@ export const SEAL_SHAPES: {
   readonly head: readonly SealShape[];
   readonly whiskers: readonly SealShape[];
   readonly moods: Readonly<Record<string, { readonly behind: readonly SealShape[]; readonly front: readonly SealShape[] }>>;
+  readonly ball: Readonly<Record<string, readonly SealShape[]>>;
 } = {
   "back": [
     [
@@ -416,6 +417,180 @@ export const SEAL_SHAPES: {
         ]
       ]
     }
+  },
+  "ball": {
+    "sealed": [
+      [
+        "path",
+        {
+          "d": "M50 8 A42 42 0 0 0 50 92 Z",
+          "fill": "#6fd3b8",
+          "stroke": "#2b3a3f",
+          "stroke-width": "4"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M50 8 A42 42 0 0 1 50 92 Z",
+          "fill": "#22867a",
+          "stroke": "#2b3a3f",
+          "stroke-width": "4"
+        }
+      ],
+      [
+        "ellipse",
+        {
+          "cx": "31",
+          "cy": "29",
+          "rx": "8.4",
+          "ry": "4.6",
+          "fill": "#fff",
+          "opacity": ".7",
+          "transform": "rotate(-35 31 29)"
+        }
+      ],
+      [
+        "circle",
+        {
+          "cx": "50",
+          "cy": "53",
+          "r": "18",
+          "fill": "#e8664f",
+          "stroke": "#b34a35",
+          "stroke-width": "2.5"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M42 54 L48 60 L58 46",
+          "fill": "none",
+          "stroke": "#fff",
+          "stroke-width": "3.5",
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round"
+        }
+      ]
+    ],
+    "incomplete": [
+      [
+        "path",
+        {
+          "d": "M50 8 A42 42 0 0 0 50 92 Z",
+          "fill": "#6fd3b8",
+          "stroke": "#2b3a3f",
+          "stroke-width": "4"
+        }
+      ],
+      [
+        "ellipse",
+        {
+          "cx": "31",
+          "cy": "29",
+          "rx": "8.4",
+          "ry": "4.6",
+          "fill": "#fff",
+          "opacity": ".7",
+          "transform": "rotate(-35 31 29)"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M22 52 L32 62 L46 41",
+          "fill": "none",
+          "stroke": "#2b3a3f",
+          "stroke-width": "4",
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M50 8 A42 42 0 0 1 50 92",
+          "fill": "none",
+          "stroke": "#8fa09c",
+          "stroke-width": "3.5",
+          "stroke-dasharray": "7 8"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M64 40 Q64 33 71 33 Q78 33 78 40 Q78 45 71 49 L71 55",
+          "fill": "none",
+          "stroke": "#6b7b77",
+          "stroke-width": "3.5",
+          "stroke-linecap": "round"
+        }
+      ],
+      [
+        "circle",
+        {
+          "cx": "71",
+          "cy": "63",
+          "r": "2.8",
+          "fill": "#6b7b77"
+        }
+      ]
+    ],
+    "conflicting": [
+      [
+        "path",
+        {
+          "d": "M50 8 A42 42 0 0 0 50 92 Z",
+          "fill": "#6fd3b8",
+          "stroke": "#2b3a3f",
+          "stroke-width": "4"
+        }
+      ],
+      [
+        "ellipse",
+        {
+          "cx": "31",
+          "cy": "29",
+          "rx": "8.4",
+          "ry": "4.6",
+          "fill": "#fff",
+          "opacity": ".7",
+          "transform": "rotate(-35 31 29)"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M22 52 L32 62 L46 41",
+          "fill": "none",
+          "stroke": "#2b3a3f",
+          "stroke-width": "4",
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M50 8 A42 42 0 0 1 50 92 Z",
+          "fill": "#22867a",
+          "stroke": "#2b3a3f",
+          "stroke-width": "4",
+          "transform": "translate(12.6 -10.9) rotate(16 50 50)"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M62.6 41.6 L76.9 58.4 M76.9 41.6 L62.6 58.4",
+          "fill": "none",
+          "stroke": "#fff",
+          "stroke-width": "3.5",
+          "stroke-linecap": "round",
+          "transform": "translate(12.6 -10.9) rotate(16 50 50)"
+        }
+      ]
+    ]
   }
 };
 
@@ -431,4 +606,12 @@ export function sealShapes(mood: string, size = 0): readonly SealShape[] {
     if (flipper >= 0) front = [...front.slice(0, flipper), ...SEAL_SHAPES.whiskers, ...front.slice(flipper)];
   }
   return [...SEAL_SHAPES.back, ...m.behind, ...SEAL_SHAPES.head, ...front];
+}
+
+/**
+ * The ball alone (the Action State mark without the character), in one of its three trust states: `sealed`, `incomplete`
+ * or `conflicting`, drawn in a 100 by 100 box. An unknown state draws nothing.
+ */
+export function ballShapes(state: string): readonly SealShape[] {
+  return SEAL_SHAPES.ball[state] ?? [];
 }

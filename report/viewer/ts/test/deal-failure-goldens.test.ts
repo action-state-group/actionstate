@@ -131,7 +131,18 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
       expect(text(root)).toContain("did not verify: do not rely on it");
       // No settled word, no Yes, no Done seal, no verified stamp anywhere on the page.
       expect(text(root)).not.toMatch(/Settled|\bYes\b|\bDone\b|Verified/);
-      expect(root.querySelector("[data-seal],[data-mood]")).toBeNull();
+      // The only seal is the trust glyph's Uh-oh character (#1285), and the ball says conflicting.
+      expect(root.querySelector('[data-seal="done"],[data-mood]')).toBeNull();
+      expect(
+        [...root.querySelectorAll("[data-seal]")].map((n) =>
+          n.getAttribute("data-seal"),
+        ),
+      ).toEqual(["not_as_agreed"]);
+      expect(
+        root
+          .querySelector("[data-trust-glyph]")
+          ?.getAttribute("data-trust-glyph"),
+      ).toBe("conflicting");
       expect(
         root.querySelector(
           '[data-stamp-state="filled"],[data-trust-state="met"]',

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { trustBall, type TrustGlyphState } from "./trust-glyph.js";
 import { recordTarget } from "./record-scope.js";
 import {
   claimRef,
@@ -123,6 +124,7 @@ export function deferBody(
     pendingToggles.delete(details);
     details.dataset.body = "built";
     into.append(expandMarksIn(build()));
+    paintCaseGlyphs(into);
     anchorCases(into);
     openBuiltToDepth(into);
     openSoleCard(into);
@@ -357,6 +359,11 @@ export function foldCase(
   const summary = document.createElement("summary");
   summary.className = head.className;
   summary.append(toggleGlyph(), ...head.childNodes);
+  // The report's trust glyph, the same ball as its trust line's (#1285), beside the card's title. A card is built before
+  // it is attached, and a list can build its cards long after the page was drawn, so the report that holds the card
+  // (the nearest `data-trust-state`) is read once the card has been placed: at the end of the page's draw
+  // (`paintCaseGlyphs`) for the cards already there, and in a microtask for one built later.
+  queueMicrotask(() => paintCaseGlyph(card));
   const slot = el("div", "conv-slot");
   slot.dataset.caseSlot = "";
   card.append(summary, slot);
@@ -391,6 +398,28 @@ function shownOpen(node: Element): boolean {
 }
 
 const printWatched = new WeakSet<Document>();
+
+/** The trust glyph on one case card's head, taken from the report that holds the card; none twice, none outside a report. */
+function paintCaseGlyph(card: HTMLElement): void {
+  const summary = card.querySelector(":scope > summary");
+  const trust = card.closest<HTMLElement>("[data-trust-state]")?.dataset
+    .trustState as TrustGlyphState | undefined;
+  if (
+    summary === null ||
+    trust === undefined ||
+    summary.querySelector("[data-trust-glyph]") !== null
+  )
+    return;
+  summary.firstElementChild?.after(trustBall(card.ownerDocument, trust, 20));
+}
+
+/** The glyph on every case card already on the page (#1285); a card a list builds later paints itself. */
+export function paintCaseGlyphs(root: ParentNode): void {
+  for (const card of root.querySelectorAll<HTMLElement>(
+    "details[data-case-card]",
+  ))
+    paintCaseGlyph(card);
+}
 
 /**
  * One `beforeprint` listener per document: every case's card inside a list
@@ -1193,6 +1222,7 @@ export function deferPanel(
     pendingPanels.delete(panel);
     panel.dataset.panel = "built";
     panel.append(expandMarksIn(build()));
+    paintCaseGlyphs(panel);
     anchorCases(panel);
     openBuiltToDepth(panel);
     afterBuild(panel);

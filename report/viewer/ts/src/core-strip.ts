@@ -769,6 +769,7 @@ ${S} .cv-counts .counts-failed{display: flex; flex-wrap: wrap; gap: 8px; padding
 ${S} .cv-counts .counts-failed li{margin: 0;}
 ${S} .cv-counts .counts-failed a{display: inline-block; padding: 4px 12px; border: 1px solid var(--rpt-bad-line); border-radius: var(--rpt-radius-chip); background: var(--rpt-bad-bg); color: var(--rpt-bad-ink); font-size: var(--rpt-fs-xs); font-weight: 600; text-decoration: none;}
 ${S} .cv-counts .counts-failed a:hover{border-color: var(--rpt-bad);}
+${S} .cv-trust-glyph,${S} .cv-trust-seal{flex:none;vertical-align:middle}
 ${S} .cv-shell-bar{margin: 0 0 var(--rpt-gap-sm); border-radius: var(--rpt-radius-card); box-shadow: var(--rpt-shadow);}
 ${S} .cv-banner-detail{margin: 0 0 var(--rpt-gap-sm); padding: 0 4px 0 22px; font-size: var(--rpt-fs-xs);}
 ${S} .cv-core-id{margin: 0 0 var(--rpt-gap); padding: 0 4px;}

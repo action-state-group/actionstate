@@ -705,7 +705,9 @@ describe("the two perspectives", () => {
     );
     // Ethan's order of 2026-12-01: a card someone was sent wears the hero seal its counts give, and no other.
     expect(
-      [...p.querySelectorAll("svg")].map((s) => s.getAttribute("data-seal")),
+      [...p.querySelectorAll("svg[data-seal]")].map((s) =>
+        s.getAttribute("data-seal"),
+      ),
     ).toEqual(["done"]);
     expect(p.textContent).not.toMatch(/did not hold/u);
   });
