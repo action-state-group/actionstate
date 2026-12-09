@@ -41,13 +41,15 @@ the same sale members (evidencebook capsulectl/internal/deal, deal_v1_list.go an
     offered_price   the offer's terms.price_minor (extensions.x-deal-v1.book.offer)
     accepted_price  the amount the seller's own payee-observed settlement record says it
                     received (records[].settlement, leg payee_observed, status settled, in
-                    minor units: assetScale 2, the offer's currency; a leg a later one
+                    minor units of the offer's currency, stated at that currency's own
+                    assetScale: 11 for BTC (msat, the ARD demo's), else 2; a leg a later one
                     supersedes and a refund leg are not the payment). On a v1 deal the seller's commit is the
                     agreed price, so a payment that differs from the offer is only visible
                     here: price_as_offered reads "the seller was paid the price offered"
     paid_at         that settlement record's observed_at
-    delivered_at    the `at` of the perform record with act "deliver"
-                    (extensions.evidencebook/payloads, x-deal-v1.record_type perform)
+    delivered_at    the `at` of the perform record with act "deliver", or "delivered" as the
+                    ARD demo's sellers record it (extensions.evidencebook/payloads,
+                    x-deal-v1.record_type perform)
 
 Each is absent unless exactly one such record exists. A v1 deal carries no provenance_mode.
 """
@@ -64,6 +66,12 @@ import tempfile
 # source x402_settle_response (x402) or lightning_wallet (Lightning)
 # (evidencebook-deal internal/deal/deal_settlement.go).
 PAYMENT_SOURCES = ("x402_settle_response", "lightning_wallet")
+
+# The assetScale of an amount in minor units of a currency (evidencebook dealprofile.AssetScale): BTC is counted in
+# msat, scale 11. Any other currency is read at scale 2 only, as before: a currency whose minor units differ (JPY) is
+# not read, so its amount stays absent rather than wrong.
+BTC_MSAT_SCALE = 11
+DELIVER_ACTS = ("deliver", "delivered")
 
 
 class StoreError(Exception):
@@ -214,13 +222,14 @@ def sale_from_bundle(deal_id, bundle):
         value = got.get("value")
         # the offer's price is in minor units of the offer's own currency: another asset's amount is no price
         same = isinstance(terms, dict) and got.get("assetCode") == terms.get("currency")
-        if same and got.get("assetScale") == 2 and isinstance(value, str) and value.isdigit():
+        scale = BTC_MSAT_SCALE if got.get("assetCode") == "BTC" else 2
+        if same and got.get("assetScale") == scale and isinstance(value, str) and value.isdigit():
             sale["accepted_price"] = int(value)
         if isinstance(leg.get("observed_at"), str):
             sale["paid_at"] = leg["observed_at"]
     delivered = [p for p in by_digest.values() if isinstance(p, dict)
                  and (p.get("x-deal-v1") or {}).get("record_type") == "perform"
-                 and (p.get("body") or {}).get("act") == "deliver"]
+                 and (p.get("body") or {}).get("act") in DELIVER_ACTS]
     d = _one(delivered)
     if d and isinstance((d["x-deal-v1"]).get("at"), str):
         sale["delivered_at"] = d["x-deal-v1"]["at"]

@@ -1080,7 +1080,7 @@ class CoverageReport(unittest.TestCase):
         self.assertEqual(call("verify", res["page"])[0], 0)
 
 
-def v1_bundle(offer=150, received="175", scale=2, status="settled", legs=1, delivers=1, code="USD", extra=()):
+def v1_bundle(offer=150, received="175", scale=2, status="settled", legs=1, delivers=1, code="USD", extra=(), offer_code="USD", act="deliver"):
     """The members of a `deal report --bundle` an x-deal-v1 sale is read from (evidence-bundle/v2), as capsulectl
     8bd92267 writes them: a capsule's `settlement` member, its disclosure's payload_commitments naming its payload, and
     a settle payload's body.supersedes / body.reverses naming an earlier record's payload digest. `extra` is
@@ -1103,9 +1103,9 @@ def v1_bundle(offer=150, received="175", scale=2, status="settled", legs=1, deli
     for name, fields, body in extra:
         add(name, "settle", dict({"leg": "payee", "statements": []}, **body), "2026-12-06T19:30:23Z", leg(**fields))
     for i in range(delivers):
-        add(f"deliver{i}", "perform", {"act": "deliver"}, "2026-12-06T19:30:22Z")
+        add(f"deliver{i}", "perform", {"act": act}, "2026-12-06T19:30:22Z")
     return {"records": records, "disclosures": disclosures,
-            "extensions": {"x-deal-v1": {"book": {"offer": {"agent_input": {"body": {"terms": {"price_minor": offer, "currency": "USD"}}}}}},
+            "extensions": {"x-deal-v1": {"book": {"offer": {"agent_input": {"body": {"terms": {"price_minor": offer, "currency": offer_code}}}}}},
                            "evidencebook/payloads": payloads}}
 
 
@@ -1131,6 +1131,41 @@ class V1StoreRead(unittest.TestCase):
             for key in absent:
                 self.assertNotIn(key, sale, name)
             self.assertEqual(sale["offered_price"], 150, name)
+
+    def test_a_msat_deal_reads_at_the_scale_of_its_own_currency(self):
+        # the ARD demo prices in BTC msat: capsulectl states that leg as assetCode BTC, assetScale 11
+        # (evidencebook dealprofile.AssetScale), and the demo's seller records its delivery as the act `delivered`
+        import deal_store
+        sale = deal_store.sale_from_bundle("d", v1_bundle(offer=2500, received="2500", scale=11, code="BTC",
+                                                           offer_code="BTC", act="delivered"))
+        self.assertEqual(sale, {"deal_id": "d", "offered_price": 2500, "accepted_price": 2500,
+                                "paid_at": "2026-12-06T19:30:21Z", "delivered_at": "2026-12-06T19:30:22Z"})
+        self.assertEqual(transaction.price_as_offered(sale, None), "met")
+
+    def test_an_amount_at_another_scale_than_its_currencys_is_no_price(self):
+        import deal_store
+        for name, bundle in (("msat stated at scale 2", v1_bundle(received="2500", scale=2, code="BTC", offer_code="BTC", offer=2500)),
+                             ("dollars stated at scale 11", v1_bundle(received="150", scale=11)),
+                             ("msat stated at satoshi scale", v1_bundle(received="2", scale=8, code="BTC", offer_code="BTC", offer=2500))):
+            self.assertNotIn("accepted_price", deal_store.sale_from_bundle("d", bundle), name)
+
+    def test_a_bundle_whose_offer_states_no_terms_keeps_its_times_and_no_price(self):
+        import deal_store
+        for terms in (None, "x"):
+            bundle = v1_bundle()
+            bundle["extensions"]["x-deal-v1"]["book"]["offer"]["agent_input"]["body"]["terms"] = terms
+            sale = deal_store.sale_from_bundle("d", bundle)
+            self.assertEqual(sale, {"deal_id": "d", "paid_at": "2026-12-06T19:30:21Z", "delivered_at": "2026-12-06T19:30:22Z"})
+
+    def test_two_deliveries_in_either_act_word_stay_absent(self):
+        import deal_store
+        bundle = v1_bundle(delivers=1, act="deliver")
+        extra = v1_bundle(delivers=1, act="delivered")
+        for digest, raw in extra["extensions"]["evidencebook/payloads"].items():
+            if digest.startswith("payload-deliver"):
+                bundle["extensions"]["evidencebook/payloads"]["payload-deliver9"] = raw
+        self.assertNotIn("delivered_at", deal_store.sale_from_bundle("d", bundle))
+        self.assertNotIn("delivered_at", deal_store.sale_from_bundle("d", v1_bundle(act="redeliver")))
 
     def test_a_settlement_in_another_asset_stays_not_evaluable(self):
         import deal_store
