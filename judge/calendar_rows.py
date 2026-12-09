@@ -26,7 +26,6 @@ import pathlib
 import re
 import subprocess
 import sys
-import tempfile
 
 import capsulectl_calls
 import chart_views
@@ -141,11 +140,11 @@ def append_rows(capsulectl, profile, rows, pack):
         else:
             row.update(case_id=statement["case"], verdict=statement["verdict"])
         lines.append(json.dumps(row))
-    with tempfile.NamedTemporaryFile("w", suffix=".jsonl") as source:
-        source.write("\n".join(lines) + "\n")
-        source.flush()
-        proc = subprocess.run([capsulectl, "book", "record", "append", "rows", "--file", source.name,
-                               "--profile", profile], capture_output=True, text=True)
+    try:
+        proc = subprocess.run([capsulectl, "book", "record", "append", "rows", "--file", "-", "--profile", profile],
+                              input="\n".join(lines) + "\n", capture_output=True, text=True)
+    except OSError as e:
+        raise capsulectl_calls.EvidenceUnavailable(f"capsulectl book record append rows could not run: {e}") from e
     try:
         out = json.loads(proc.stdout)
     except ValueError:
@@ -157,8 +156,12 @@ def append_rows(capsulectl, profile, rows, pack):
                     for r in receipts)):
         return receipts
     if isinstance(failed, dict):
-        why = (f"line {failed.get('line')}: {failed.get('error')}; {len(receipts or [])} of {len(rows)} row(s) "
-               "were written, and a rerun writes the rest")
+        # line 0: the failure is not about one row (the book would not open, or the checkpoint failed).
+        where = f"line {failed['line']}: " if failed.get("line") else ""
+        receipts = receipts if isinstance(receipts, list) else []
+        held = sum(1 for r in receipts if isinstance(r, dict) and r.get("already_recorded"))
+        why = (f"{where}{failed.get('error')}; of {len(rows)} row(s), {len(receipts) - held} written by this call "
+               f"and {held} held already; a rerun writes any left")
     else:
         why = out.get("error") or f"no receipt for each of the {len(rows)} row(s)"
     raise capsulectl_calls.EvidenceUnavailable(

@@ -114,15 +114,17 @@ if argv[:4] == ["book", "record", "append", "rows"]:
         print("Usage:\n  capsulectl book record append [command]" if st.get("no_rows_verb")
               else "Flags:\n      --file string   The rows, JSON Lines")
         sys.exit(0)
-    lines = [json.loads(l) for l in open(opts["--file"]).read().splitlines()]
-    receipts = []
+    lines = [json.loads(l) for l in sys.stdin.read().splitlines()]
+    # Every line is checked before the first row is written, so a refused one writes nothing.
     for number, line in enumerate(lines, 1):
-        roll_on("append")
         if line.get("rating_capsule_id") in st.get("refuse_adjudication", []):
-            save()
-            print(json.dumps({"rows": receipts, "failed": {"line": number, "error": "the rating's body is withheld"}}))
-            sys.stderr.write("the rating's body is withheld\n")
+            why = f"line {number}: the rating's body is withheld; nothing was written"
+            print(json.dumps({"error": why}))
+            sys.stderr.write(why + "\n")
             sys.exit(2)
+    receipts = []
+    for line in lines:
+        roll_on("append")
         row = {"kind": line["type"], "at": line["at"], "case": line.get("case_id"), "verdict": line.get("verdict"),
                "report": line.get("report_digest"), "rating": line.get("rating_capsule_id"), "pack": line["pack"]}
         held = row in [{k: v for k, v in r.items() if k != "book"} for r in st["rows"]]
@@ -1325,7 +1327,8 @@ class RegradeRows(ShelfFixture):
         code, log = self.run_case_set("out")
         self.assertEqual(code, 2, log)
         self.assertIn("withheld", log["evidence_unavailable"])
-        self.assertRegex(log["evidence_unavailable"], r"line \d+: ", "the failed line is named")
+        self.assertRegex(log["evidence_unavailable"], r"line \d+: ", "the refused line is named")
+        self.assertEqual(self.regrade_rows(), [], "a refused line writes nothing")
         self.assertIsNone(log["page_of_this_run"])
         self.assertEqual((self.dir / "out" / "report.html").read_bytes(), page, "the earlier page stays as it was")
         self.assertEqual(len(self.load()["results"]), results, "no Result is built")
@@ -1335,7 +1338,7 @@ class RegradeRows(ShelfFixture):
         code, log = self.run_case_set("out")
         self.assertEqual(code, 0, log)
         self.assertEqual(sorted(r["rating"] for r in self.regrade_rows()), sorted([first, second]), "no row twice")
-        self.assertEqual((log["adjudication_rows"]["appended"], log["adjudication_rows"]["already_recorded"]), (1, 1))
+        self.assertEqual((log["adjudication_rows"]["appended"], log["adjudication_rows"]["already_recorded"]), (2, 0))
         self.assertEqual(self.load()["rows_calls"], 1, "one batch call writes the whole calendar")
 
     def test_a_run_after_the_window_rolled_seals_its_rows_afresh_and_draws_the_calendar(self):

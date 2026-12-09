@@ -222,8 +222,8 @@ class RegradesSealed(_Shelf):
 
     def test_the_calendar_counts_the_regrades_of_its_window(self):
         """#862: a re-grade on a day with a run is `◆ 1` in that day's cell, one on a day with none is counted as
-        unplaced, one outside the window and one whose label is neither met nor not_met get no row, the EU
-        timeline still builds, and a capsulectl without the kind still builds the case calendar."""
+        unplaced, one outside the window and one whose label is neither met nor not_met get no row, and the EU
+        timeline still builds."""
         period = ("2025-11-01", "2025-11-30")  # whole months: the viewer draws month windows
         self.run_eu("first", period)
         judged = self.judged_reports(period)

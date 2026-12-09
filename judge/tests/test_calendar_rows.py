@@ -103,7 +103,7 @@ def rows_answer(book, receipts=None, returncode=0, stdout=None, stderr=""):
     """subprocess.run for `book record append rows`: reads the JSON Lines file the call names into `book`
     (a repeat adds nothing) and answers as capsulectl does, or with what is given."""
     def run(argv, **_):
-        lines = [json.loads(l) for l in pathlib.Path(argv[argv.index("--file") + 1]).read_text().splitlines()]
+        lines = [json.loads(l) for l in _["input"].splitlines()]
         run.calls.append((argv, lines))
         out = []
         for line in lines:
@@ -217,10 +217,13 @@ class AppendRows(unittest.TestCase):
         self.assertEqual(answer.calls, [])
 
     def test_anything_but_a_whole_set_of_receipts_stops_the_run(self):
+        unrelated = json.dumps({"rows": [{"book_id": "b", "seq": 1, "already_recorded": True}],
+                                "failed": {"line": 0, "error": "the checkpoint failed"}})
         partial = json.dumps({"rows": [{"book_id": "b", "seq": 1}], "failed": {"line": 2, "error": "locked"}})
         whole = [{"book_id": "b", "seq": 1}, {"book_id": "b", "seq": 2}]
         for answer, said in (
                 (rows_answer([], stdout=partial, returncode=1, stderr="locked"), "line 2: locked"),
+                (rows_answer([], stdout=unrelated, returncode=1), "rows exited 1: the checkpoint failed; of 2 row(s), 0 written by this call and 1 held already"),
                 (rows_answer([], returncode=1, stderr="the checkpoint failed"), "the checkpoint failed"),
                 (rows_answer([], stdout=json.dumps({"error": "line 1: bad; nothing was written"}), returncode=2),
                  "nothing was written"),
@@ -353,8 +356,8 @@ class CalendarOrStop(unittest.TestCase):
         `appended` overrides a row's receipt by its 1-based place. Returns (exit, the lines of each call)."""
         calls = []
 
-        def run(argv, **_):
-            lines = [json.loads(l) for l in pathlib.Path(argv[argv.index("--file") + 1]).read_text().splitlines()]
+        def run(argv, **kwargs):
+            lines = [json.loads(l) for l in kwargs["input"].splitlines()]
             calls.append(lines)
             rows = [(appended or {}).get(n, {"book_id": books[1], "seq": n}) for n in range(1, len(lines) + 1)]
             return subprocess.CompletedProcess(argv, 0, json.dumps({"rows": rows}), "")

@@ -98,7 +98,7 @@ elif argv[:4] == ["book", "record", "append", "rows"]:
         print("Usage:\n  capsulectl book record append [command]" if os.environ.get("STUB_NO_ROWS_VERB")
               else "Flags:\n      --file string   The rows, JSON Lines")
     else:
-        lines = [json.loads(l) for l in open(opt("--file")).read().splitlines()]
+        lines = [json.loads(l) for l in sys.stdin.read().splitlines()]
         written = 1 if os.environ.get("STUB_APPEND_FAILS") else len(lines)
         with open(cap + "/appends.log", "a") as f:
             f.write("".join(json.dumps(l) + "\n" for l in lines[:written]))
