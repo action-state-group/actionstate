@@ -6,7 +6,7 @@
 // section that sits above it. The states come from one checks list, a check
 // is shown passed only when this page's verifier ran it, the closing line
 // follows the copy (private: the reader's zone, named; shared: UTC; a page
-// that ran no script claims no check), and the core strip stays first.
+// that ran no script claims no check), and the core strip stays first in its region.
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -272,10 +272,13 @@ describe.each([
   ["outcome", "outcome-report-bundle.json"],
   ["eu", "compliance-bundle.json"],
 ])("the %s report", (_name, file) => {
-  it("draws the heading, pills and rows from one list, and the core strip stays first", async () => {
+  it("draws the heading, pills and rows from one list, and the core strip stays first in its region", async () => {
     const root = await page(file);
     const strip = root.querySelector<HTMLElement>("[data-core-strip]")!;
-    expect(root.querySelector('[data-region="L0"]')!.firstChild).toBe(strip);
+    // The strip opens its own region, after the banner (#1282).
+    expect(root.querySelector('[data-region="L0-strip"]')!.firstChild).toBe(
+      strip,
+    );
     const section = root.querySelector('[data-section="trust"]')!;
     expect(section.querySelector("h2")!.textContent).toBe(
       "How you can trust this report",

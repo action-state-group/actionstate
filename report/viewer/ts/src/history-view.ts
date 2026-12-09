@@ -16,6 +16,8 @@
  * text: it never goes in an attribute and is never parsed as HTML.
  */
 import PACK from "./wording/history-view.en.json" with { type: "json" };
+// The blocks every page draws, in order (capsule-viewer#1282): the deal receipt reads the same file.
+import SKELETON from "./page-skeleton.json" with { type: "json" };
 // The rung and section words are the record pages' own, so History says them as every page does (#693).
 import RECORD_PACK from "./wording/contract-report-generic.en.json" with { type: "json" };
 import {
@@ -427,6 +429,21 @@ function el(
         typeof c === "string" && hasMarks(c) ? expandMarked(c) : [c],
       ),
   };
+}
+
+/**
+ * One block of the shared page skeleton (page-skeleton.json, #1282): a wrapper
+ * that takes the marker the description names and adds no box of its own (the
+ * stylesheet gives it `display: contents`). A block the description does not
+ * list is an error, not a new block.
+ */
+function block(
+  id: string,
+  ...children: readonly (HistoryElement | string | null | false)[]
+): HistoryElement {
+  if (!SKELETON.blocks.some((b) => b.id === id))
+    throw new Error(`history-view: the page skeleton has no block ${id}`);
+  return el("div", { [SKELETON.attribute]: id }, ...children);
 }
 
 /**
@@ -5371,7 +5388,6 @@ export function buildHistoryView(
       ...(sharing?.witnesses ?? []),
     ].map(witnessKey),
   );
-  const witnessSaid = new Set<string>();
   const WITNESS_MARK = "\u0000";
   const witnessMention = (
     raw: string,
@@ -5381,20 +5397,17 @@ export function buildHistoryView(
     domainPtr?: string,
   ): HistoryElement => {
     const key = witnessKey(raw);
-    const full = !witnessSaid.has(key) || witnessNames.size > 1;
-    witnessSaid.add(key);
     return el(
       "span",
       {
         "data-witness-mention": "",
         "data-witness-name": key,
         "data-witness-own": own ? "true" : "false",
-        "data-witness-done": full ? "full" : "short",
+        "data-witness-done": "full",
       },
-      full
-        ? own
-          ? // The key says it is ours, so the page says so in its own words, whatever name the node gave (#638).
-            say("witness.own") +
+      own
+        ? // The key says it is ours, so the page says so in its own words, whatever name the node gave (#638).
+          say("witness.own") +
             (domain === undefined
               ? ""
               : say("witness.domain", {
@@ -5403,16 +5416,15 @@ export function buildHistoryView(
                       ? domain
                       : inputText(domainPtr, domain),
                 }))
-          : // No key marks it, so the name is the node's own words: quoted, unless the whole string is a URL or a
-            // bare hostname, which read as the node's string without help (#659, Sherlock2).
-            !isUrlOrHost(raw)
-            ? say("witness.quoted", {
-                name: ptr === undefined ? raw : inputText(ptr, raw),
-              })
-            : ptr === undefined
-              ? raw
-              : inputText(ptr, raw)
-        : say("witness.short"),
+        : // No key marks it, so the name is the node's own words: quoted, unless the whole string is a URL or a
+          // bare hostname, which read as the node's string without help (#659, Sherlock2).
+          !isUrlOrHost(raw)
+          ? say("witness.quoted", {
+              name: ptr === undefined ? raw : inputText(ptr, raw),
+            })
+          : ptr === undefined
+            ? raw
+            : inputText(ptr, raw),
     );
   };
   // A pack line with each WITNESS_MARK replaced, in order, by a mention.
@@ -7387,23 +7399,24 @@ export function buildHistoryView(
       "data-surface": surface,
       "data-verdict": failed ? "failed" : claimsPass ? "pass" : "unchecked",
     },
-    header,
-    dealsMode ? null : asOfBar,
+    // The shared skeleton (#1282): header, answer, trust, body, then the closing line, then the proofs.
+    block("header", header, dealsMode ? null : asOfBar),
     el(
       "div",
       { class: "cvh-main cvh-wide" },
-      ...(dealsLayout ?? [
-        hero,
-        tiles,
-        callout,
-        badges,
-        badgeLegend,
-        rowList,
-        periodBlock,
-        shares,
-      ]),
-      trust,
-      dealsNext,
+      block(
+        "answer",
+        ...(dealsLayout !== undefined
+          ? dealsLayout.slice(0, 2)
+          : [hero, tiles, callout, badges, badgeLegend]),
+      ),
+      block("trust", trust),
+      block(
+        "body",
+        ...(dealsLayout !== undefined
+          ? [...dealsLayout.slice(2), dealsNext]
+          : [rowList, periodBlock, shares]),
+      ),
       // On the owner's page the closing sits inside the Checks card (v3); a page with no Checks card keeps it outside.
       dealsMode && trust !== null ? null : closing,
       dealsMode
@@ -7413,10 +7426,53 @@ export function buildHistoryView(
             say("card.asof.newer"),
           )
         : null,
-      technical,
+      block("proofs", technical),
     ),
   );
-  return { ok: true, tree };
+  return {
+    ok: true,
+    tree:
+      witnessNames.size > 1
+        ? tree
+        : shortenLaterWitnessMentions(
+            tree,
+            // Built through `el`, which turns the pack's marked words into their elements.
+            () => el("span", null, say("witness.short")).children,
+          ),
+  };
+}
+
+/**
+ * The witness's full name goes at its first mention in reading order (#607), whatever order the code built the
+ * mentions in (#1282: the trust block comes before the settings list). Every mention is built from its own
+ * source in full; the later ones are shortened here. With two different witnesses every one stays in full,
+ * since "the witness" would not say which.
+ */
+function shortenLaterWitnessMentions(
+  root: HistoryElement,
+  short: () => HistoryElement["children"],
+): HistoryElement {
+  const attr = (e: HistoryElement, name: string): string | undefined =>
+    e.attrs.find(([k]) => k === name)?.[1];
+  const seen = new Set<string>();
+  const rebuild = (n: HistoryElement | string): HistoryElement | string => {
+    if (typeof n === "string") return n;
+    if (attr(n, "data-witness-mention") === undefined)
+      return { ...n, children: n.children.map(rebuild) };
+    const key = attr(n, "data-witness-name") ?? "";
+    if (!seen.has(key)) {
+      seen.add(key);
+      return n;
+    }
+    return {
+      ...n,
+      attrs: n.attrs.map(
+        ([k, v]) => [k, k === "data-witness-done" ? "short" : v] as const,
+      ),
+      children: short(),
+    };
+  };
+  return rebuild(root) as HistoryElement;
 }
 
 /** The History view as HTML text; throws HistoryViewRefused on a refused input. */
@@ -7617,7 +7673,7 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TEC
 .cvh-callout{background:var(--cvh-cream)}.cvh-callout p,.cvh-seal p{margin:0 0 6px}.cvh-shares ul,.cvh-periods ul{margin:0;padding-left:18px}
 .cvh-seal-title{font-weight:700}.cvh-checked summary{cursor:pointer;font-weight:700;color:var(--cvh-navy)}
 .cvh-check[data-status=fail]{color:var(--cvh-bad)}.cvh-check[data-status=pass]{color:var(--cvh-ok)}
-.cvh-main,.cvh-side{display:grid;gap:16px;align-content:start}.cvh-refused{border:1px solid var(--cvh-bad);color:var(--cvh-bad);padding:8px 12px;border-radius:8px}
+.cvh-main,.cvh-side{display:grid;gap:16px;align-content:start}.cv-history [data-block]{display:contents}.cvh-refused{border:1px solid var(--cvh-bad);color:var(--cvh-bad);padding:8px 12px;border-radius:8px}
 
 .cvh-card .cvh-header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}.cvh-tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}
 .cvh-tag{border-radius:999px;padding:2px 10px;font-size:13px;background:var(--cv-color-neutral-bg);color:var(--cv-color-neutral-fg)}.cvh-tag[data-audience=private]{background:var(--cv-color-caution-bg);color:var(--cv-color-caution-fg)}

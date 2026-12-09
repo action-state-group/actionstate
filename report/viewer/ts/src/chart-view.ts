@@ -415,7 +415,9 @@ export function valueEvidence(
   details.dataset.evidenceFor = key;
   details.dataset.evidenceName = name;
   details.dataset.cites = ids.join(" ");
-  details.append(el("summary", undefined, w.t("evidence.show")));
+  const summary = el("summary", undefined, w.p("evidence.show", ids.length));
+  summary.setAttribute("aria-label", `${summary.textContent}: ${name}`);
+  details.append(summary);
   const body = el("div", "cv-ev-body");
   body.append(el("p", "cv-ev-k", w.t("chart.evidence.records")));
   const list = el("ul", "cv-ev-list");

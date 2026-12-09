@@ -275,7 +275,10 @@ it("draws no verified stamp of its own and keeps the verify-first tamper note, n
   expect(root.querySelector('[data-verify="incomplete"]')).not.toBeNull();
   const note = root.querySelector<HTMLElement>("[data-tamper-note]")!;
   expect(note.dataset.tamperNote).toBe("verify-first");
-  expect(root.querySelectorAll("button")).toHaveLength(0);
+  // The depth control (capsule-viewer#1283) is the core's only buttons here, and it holds no tamper control.
+  expect(
+    root.querySelectorAll("button:not([data-depth-control] button)"),
+  ).toHaveLength(0);
 });
 
 // ---------------------------------------------------------------------------
@@ -1161,8 +1164,10 @@ it("drill-down: says plainly the transcript is absent, and gives the record ids 
   expect(proofsNotes(conv).textContent).toContain(
     "cites no turn of the conversation",
   );
-  // still a static page: no button, no script
-  expect(root.querySelectorAll("button, script")).toHaveLength(0);
+  // still a static page: no button of its own (the depth control aside), no script
+  expect(
+    root.querySelectorAll("button:not([data-depth-control] button), script"),
+  ).toHaveLength(0);
 });
 
 for (const cited of [false, true])

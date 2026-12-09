@@ -710,29 +710,30 @@ header chrome and the banner follows L0's opening (below):
 
 | Level | Name | What it holds | Who fills it |
 |---|---|---|---|
-| L0 | what matters | On a verified bundle whose root is an Evidence Result, the core strip (the Result's aggregate with any notice that qualifies it) and the core's check counts with links to the Result's claims whose `verdict` is `not_met` first, then one line from the module that states the Result; when the banner state is verified or incomplete, these come before the banner (below). Then the module's headline over verified content. One screen, no scrolling at a phone's width, every figure on it traceable to L1. | The core (the strip and the counts), then the module. |
+| L0 | what matters | On a verified bundle whose root is an Evidence Result, one line from the module that states the Result, in the Result's own unit (for example, conversations), first, then the core strip (the Result's aggregate with any notice that qualifies it) and the core's check counts with links to the Result's claims whose `verdict` is `not_met`; when the banner state is verified or incomplete, the line comes before the banner and the strip and the counts follow it (below). Then the module's headline over verified content. One screen, no scrolling at a phone's width, every figure on it traceable to L1. | The module (the line), the core (the strip and the counts), then the module. |
 | L1 | why | The reasons: rows, claims, joins and their cited evidence, each item a `details` disclosure. | The module. |
 | L2 | verify | The core's verification section (the three bundle claims, every record's identity and membership, disclosure states, countersignatures, every extension with its integrity and interpretation status, every refused module as section 3.2 words it), then any module-specific detail. | The core, then the module. |
 
-On a verified bundle whose root is an Evidence Result, L0 opens with the **core strip**, drawn by
-the core and never by a module: the mock-judge mark when a cited report names a mock judge, then
+On a verified bundle whose root is an Evidence Result, the page carries the **core strip**, drawn by
+the core and never by a module, in a region of its own after the module's one line (below): the mock-judge mark when a cited report names a mock judge, then
 the Result's sealed `aggregate` as it is, coverage first and then each bucket's count beside its
 denominator, the evaluated population (agent-action-capsule's `spec/evidence-result-v0.md`
 section 3). The strip shows no percentage and no single figure, and it is the same in every
 format, with scripts off and in print. Nothing a module, a section or a composed layout supplies
-goes above it: a module that puts any node before the strip or between the header chrome and L0, or that
-changes, moves or hides the strip, is discarded for the refusal like one whose `render` throws
+goes above it in its region: a module that puts any node before the strip, between the banner and the
+strip's region, or between the header chrome and L0, or that changes, moves, hides or reorders the strip, is discarded for the refusal like one whose `render` throws
 (section 4.3). A bundle whose root is no Result draws no strip, and a module that draws the
 core's marks of a Result's counts on such a page (the strip, a bucket tally or list, or a
-count-mismatch marker) is discarded the same way. A module's own figures in L0 follow the strip
-and stay traceable to L1.
+count-mismatch marker) is discarded the same way. A module's own figures in L0 stay traceable to
+L1.
 
 On a page whose root is an Evidence Result and whose banner state is verified or incomplete, the
 page's order is the header chrome, L0's opening, the verification banner with its details line and
-witness notice, the rest of L0, L1, then L2. L0's opening holds the Result's aggregate with any
-notice that qualifies it (the core strip, its mock-judge mark included), the page's check counts
-with links to the Result's claims whose `verdict` is `not_met`, and one line from the module that
-states the Result, which is the module's first node in L0; nothing else comes before the banner. A
+witness notice, the core strip with the core's check counts, the rest of L0, L1, then L2. L0's
+opening is one line from the module that states the Result, which is the module's first node in L0;
+nothing else comes before the banner. The core strip (the Result's aggregate with any notice that
+qualifies it, its mock-judge mark included) and the page's check counts with links to the Result's
+claims whose `verdict` is `not_met` follow the banner, in a region of their own. A
 link to a module's row for one requirement counts as a link to the Result's claims on that
 requirement whose `verdict` is `not_met` when it gives the row's label and the number of those
 claims, never one verdict for the row (agent-action-capsule's `spec/evidence-result-v0.md` section

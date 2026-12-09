@@ -2,8 +2,9 @@
 // The four views in a browser (capsule-viewer#801, docs/design/report-views.md
 // section 6, Tests "Browser"): each page opened from file:// with the network
 // off, every view shown by a click, Day / Week and the requirement pick
-// operated; at 1280 px the first screen holds the aggregate, the module's
-// line and the check counts; at 393 px no view scrolls sideways; a printed
+// operated; at 1280 px the first screen holds the module's line (the answer)
+// and the verification banner, and the aggregate and the check counts follow
+// the banner (#1282, presentation contract 9.1); at 393 px no view scrolls sideways; a printed
 // page shows the view on screen and no switcher.
 
 import {
@@ -145,30 +146,129 @@ describe.skipIf(executablePath === undefined)(
         }
       }, 180_000);
 
+    // #1282: machinery lives in the proofs drawer. As a reader first sees the
+    // page (every drawer closed) there is no toggle-glyph legend, no source
+    // chips, no record hash and no "adjudications 0" line; after the proofs
+    // drawer opens the legend and the source chips are there.
+    for (const id of ["report-airline-week", "report-eu-week", "report-eu"])
+      for (const width of [1180, 393])
+        it(`${id} at ${width} px: the legend, source chips, hashes and empty adjudication lines wait in the proofs drawer`, async () => {
+          const tab = await open(PAGES.find((p) => p.id === id)!, width);
+          try {
+            const seen = (): Promise<{
+              legend: number;
+              chips: number;
+              hashes: string[];
+              empty: boolean;
+              text: string;
+            }> =>
+              tab.evaluate(() => {
+                const shown = (el: Element): boolean =>
+                  (el as HTMLElement).checkVisibility();
+                const text = document.body.innerText;
+                return {
+                  legend: [
+                    ...document.querySelectorAll(
+                      '[data-legend="words-and-toggles"]',
+                    ),
+                  ].filter(shown).length,
+                  chips: [...document.querySelectorAll(".cv-src")].filter(shown)
+                    .length,
+                  hashes: text.match(/\b[0-9a-f]{16,}\b/gu) ?? [],
+                  empty:
+                    /\b0 adjudications?\b/u.test(text) ||
+                    [
+                      ...document.querySelectorAll('[data-adjudications="0"]'),
+                    ].some(shown),
+                  text,
+                };
+              });
+            const first = await seen();
+            expect(first.legend, "toggle legend").toBe(0);
+            expect(first.chips, "source chips").toBe(0);
+            expect(first.hashes, "record hashes").toEqual([]);
+            expect(first.empty, "adjudications 0").toBe(false);
+            const proofs = tab
+              .locator('[data-section="report-proofs"] > details > summary')
+              .first();
+            await proofs.click();
+            await tab.waitForFunction(
+              () =>
+                document.querySelector('[data-legend="words-and-toggles"]') !==
+                null,
+            );
+            const opened = await seen();
+            expect(opened.legend, "legend in the drawer").toBe(1);
+            expect(opened.chips, "chips in the drawer").toBeGreaterThan(0);
+            // Where they sit: the legend is the drawer's first block, and every visible chip is inside the drawer.
+            const placed = await tab.evaluate(() => {
+              const drawer = document.querySelector(
+                '[data-section="report-proofs"]',
+              )!;
+              const legend = drawer.querySelector(
+                '[data-legend="words-and-toggles"]',
+              );
+              const details = drawer.querySelector("details")!;
+              const box = [...details.children].find(
+                (c) => c.tagName !== "SUMMARY",
+              )!;
+              return {
+                legendInDrawer: legend !== null,
+                legendFirst:
+                  legend !== null &&
+                  (box.firstElementChild === legend ||
+                    box.firstElementChild?.contains(legend) === true),
+                chipsOutside: [...document.querySelectorAll(".cv-src")].filter(
+                  (e) => !drawer.contains(e),
+                ).length,
+              };
+            });
+            expect(placed.legendInDrawer, "legend inside the drawer").toBe(
+              true,
+            );
+            expect(placed.legendFirst, "legend first in the drawer").toBe(true);
+            expect(placed.chipsOutside, "chips outside the drawer").toBe(0);
+          } finally {
+            await tab.context().close();
+          }
+        }, 180_000);
+
     for (const page of PAGES)
-      it(`${page.id} at 1280 px: the first screen holds the aggregate, the module's line and the check counts`, async () => {
+      it(`${page.id} at 1280 px: the first screen holds the module's line and the banner; the aggregate and the check counts follow the banner`, async () => {
         const tab = await open(page, 1280);
         try {
           const seen = await tab.evaluate(() => {
-            const bottom = (selector: string): number | null => {
+            const box = (selector: string) => {
               const el = document.querySelector<HTMLElement>(selector);
               if (el === null || !el.checkVisibility()) return null;
-              return el.getBoundingClientRect().bottom + window.scrollY;
+              const r = el.getBoundingClientRect();
+              return {
+                top: r.top + window.scrollY,
+                bottom: r.bottom + window.scrollY,
+              };
             };
             return {
-              aggregate: bottom('[data-section="aggregate"]'),
-              line: bottom("[data-opening]"),
-              counts: bottom('[data-section="check-counts"]'),
+              aggregate: box('[data-section="aggregate"]'),
+              line: box("[data-opening]"),
+              counts: box('[data-section="check-counts"]'),
+              banner: box(".cv-shell-bar"),
               height: window.innerHeight,
             };
           });
           expect(seen.aggregate, "aggregate").not.toBeNull();
           expect(seen.counts, "check counts").not.toBeNull();
-          for (const [name, at] of Object.entries(seen))
-            if (name !== "height" && at !== null)
-              expect(at, `${page.id}: ${name}`).toBeLessThanOrEqual(
-                seen.height,
-              );
+          expect(seen.line, "line").not.toBeNull();
+          expect(seen.banner, "banner").not.toBeNull();
+          expect(seen.line!.bottom, `${page.id}: line`).toBeLessThanOrEqual(
+            seen.height,
+          );
+          expect(seen.banner!.bottom, `${page.id}: banner`).toBeLessThanOrEqual(
+            seen.height,
+          );
+          // The answer, then the banner, then the sealed aggregate and counts.
+          expect(seen.line!.bottom).toBeLessThanOrEqual(seen.banner!.top);
+          expect(seen.banner!.bottom).toBeLessThanOrEqual(seen.aggregate!.top);
+          expect(seen.aggregate!.bottom).toBeLessThanOrEqual(seen.counts!.top);
         } finally {
           await tab.context().close();
         }

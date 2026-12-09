@@ -135,7 +135,7 @@ describe("the Outcomes report (lines)", () => {
       row.querySelector(".rtier:not([data-requirement-tier])")?.textContent,
     ).toBe("Judged");
     const cells = [...row.querySelectorAll<HTMLElement>("td.n")].map((cell) =>
-      cell.textContent?.replace(/Show evidence.*$/s, "").trim(),
+      cell.textContent?.replace(/Show \d+ records?.*$/s, "").trim(),
     );
     expect(cells.every((c) => / of 8$/.test(c ?? ""))).toBe(true);
   });

@@ -202,6 +202,13 @@ describe.skipIf(executablePath === undefined)(
         // Technical details' time words differ by zone (R6, #1171).
         for (const time of holder.querySelectorAll("time[datetime][data-tz]"))
           time.textContent = "";
+        // The depth control needs script: a static page draws none (capsule-viewer#1283).
+        for (const control of holder.querySelectorAll("[data-depth-control]"))
+          control.remove();
+        for (const section of holder.querySelectorAll("#producer-findings"))
+          section.removeAttribute("id");
+        for (const sheet of holder.querySelectorAll('[data-region="L0-sheet"]'))
+          sheet.replaceWith(...sheet.childNodes);
         const probe = document.getElementById("probe");
         return {
           probeColor: probe === null ? null : getComputedStyle(probe).color,

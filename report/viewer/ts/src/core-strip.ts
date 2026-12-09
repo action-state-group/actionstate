@@ -783,7 +783,7 @@ ${S} :is(.cv-strip, .cv-shell-bar, .cv-witness-notice)::before{color: var(--rpt-
 ${S} > header[data-presentation="header"]{position: static; margin: 0 0 0; padding: var(--rpt-gap) 0; color: var(--rpt-band-ink); background: var(--rpt-band); box-shadow: 0 0 0 9999px var(--rpt-band); clip-path: inset(0 -9999px);}
 ${S} > header[data-presentation="header"] .cv-band-label{display: block; margin: 0 0 6px; font-family: var(--rpt-font); font-size: var(--rpt-fs-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--rpt-band-ink);}
 ${S} > header[data-presentation="header"] [data-presentation-field="title"]{font-family: var(--rpt-font-head); font-size: var(--rpt-fs-title); line-height: 1.2; font-weight: 700; color: var(--rpt-band-title);}
-${S} > [data-region="L0"]{padding: var(--rpt-gap) 0 22px; background: var(--rpt-cream); box-shadow: 0 0 0 9999px var(--rpt-cream); clip-path: inset(0 -9999px); margin-bottom: var(--rpt-gap);}
+${S} > :is([data-region="L0"], [data-region="L0-strip"]){padding: var(--rpt-gap) 0 22px; background: var(--rpt-cream); box-shadow: 0 0 0 9999px var(--rpt-cream); clip-path: inset(0 -9999px); margin-bottom: var(--rpt-gap);}
 ${S} :is(h1, h2, h3):not(:where([data-technical-details] .td-h)){font-family: var(--rpt-font-head);}
 ${S} :is(.oi, .cc, .cv-view, .cv-strip, .cv-shell-bar){box-shadow: none;}
 @media (max-width: 640px){${S} > header[data-presentation="header"]{padding: 26px 0 22px;}

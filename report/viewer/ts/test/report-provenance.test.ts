@@ -156,10 +156,11 @@ for (const { card, file, page } of CARDS) {
     expect(mark.textContent).toBe(
       "Verdicts are from a mock judge and are placeholders.",
     );
-    // First in the core strip, the first thing in L0, so a reader meets it
-    // before any figure (D5 (b)).
+    // First in the core strip, the first thing in the strip's region (after
+    // the banner since #1282), so a reader meets it before any figure
+    // (D5 (b)).
     const strip = mark.closest<HTMLElement>("[data-core-strip]")!;
-    expect(strip.parentElement!.dataset.region).toBe("L0");
+    expect(strip.parentElement!.dataset.region).toBe("L0-strip");
     expect(strip.parentElement!.firstElementChild).toBe(strip);
     expect(mark.previousElementSibling!.tagName).toBe("STYLE");
     // The row's state never says "mock"; the opened line still does.

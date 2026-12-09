@@ -35,6 +35,7 @@ import {
 import type { Conversation } from "@action-state-group/agent-action-capsule";
 import type { TierOf } from "../../src/evidence-contract.js";
 import { VIEWER_BUILD } from "../../src/viewer-build.js";
+import { signedEvidence } from "../../src/case-nested.js";
 import { pointer, type Adapter } from "./receipt-anti-hardcode.js";
 
 /**
@@ -740,6 +741,14 @@ export function deriveReport(
     case "count":
       // A row's claims, all of them.
       return wholeRow() ? listed.length.toLocaleString() : null;
+    case "evidence-records": {
+      // report-levels.ts evidenceAction: the records a Show-evidence toggle lists, each cited digest once.
+      const read = ids.map(library);
+      if (read.some((c) => c === undefined)) return null;
+      return new Set(
+        read.flatMap((c) => signedEvidence(c!).map((r) => r.digest)),
+      ).size.toLocaleString();
+    }
     case "counted":
       return sameSet(counted()) ? counted().length.toLocaleString() : null;
     case "rows": {

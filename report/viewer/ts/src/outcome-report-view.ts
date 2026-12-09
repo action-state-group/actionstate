@@ -73,7 +73,11 @@ import {
 import type { ResultRoot } from "@action-state-group/agent-action-capsule";
 import { renderLegend, tagSource } from "./report-legend.js";
 import { idText } from "./case-nested.js";
-import { provenanceLines, statedJudgePin } from "./report-provenance.js";
+import {
+  headlinePlaceholder,
+  provenanceLines,
+  statedJudgePin,
+} from "./report-provenance.js";
 import { expandableRow } from "./report-front.js";
 import { markNotMetRow } from "./core-strip.js";
 import {
@@ -2211,6 +2215,8 @@ function renderLines(
    * keep a count.
    */
   tiled = false,
+  /** Every counted judged verdict is a mock or stand-in judge's (evidencebook-skills#965). */
+  placeholder?: Awaited<ReturnType<typeof headlinePlaceholder>>,
 ): void {
   const section = el("section", "");
   section.dataset.section = "lines";
@@ -2318,6 +2324,9 @@ function renderLines(
       }),
     );
   // No conversation, no sentence: "0 of 0 resolved" says nothing true.
+  // A mock or stand-in judge's counts say so in the sentence itself (evidencebook-skills#965).
+  if (placeholder !== undefined)
+    headlineParts.unshift(w.t(`front.headline.${placeholder}`));
   headline.textContent = model.totalCount === 0 ? "" : headlineParts.join(" ");
   headline.hidden = model.totalCount === 0;
   const lines: Line[] = [
@@ -3280,6 +3289,8 @@ function renderReportProofs(
     w.t("lines.rp.toggle"),
     () => {
       const box = el("div", "pf-b");
+      // The legends are machinery: they wait in the drawer (#1282).
+      box.append(renderLegend(w));
       renderConversationProofs(box, model, runInfo, w);
       const ids = proofList([
         [
@@ -3626,10 +3637,7 @@ export async function drawLines(
   // sealed aggregate, core-strip.ts): the header, then the per-conversation
   // lines, each opening its list.
   const caseSet = isCaseSet(result);
-  // A report.sh page opens with its legend; the sample has none, so a
-  // case-set page draws it last, before the closing line (Sherlock2,
-  // capsule-viewer#887).
-  if (!caseSet) levels.L0.append(renderLegend(w));
+  // The toggle legend and the source strip are in the proofs drawer (#1282).
   const sheet = el("div", "sheet");
   const pad = el("div", "pad");
   // Notes that explain a figure sit under the sheet, in small type, never
@@ -3656,7 +3664,16 @@ export async function drawLines(
     coreDating !== undefined &&
       coreDating === stripMarks(datingNote(model, w) ?? ""),
   );
-  renderLines(pad, model, runInfo, w, notes, levels.L0open, caseSet);
+  renderLines(
+    pad,
+    model,
+    runInfo,
+    w,
+    notes,
+    levels.L0open,
+    caseSet,
+    await headlinePlaceholder(result),
+  );
   renderCanvasNotes(notes, model, bundle, w);
   if (notes.childElementCount > 0) pad.append(notes);
   // Days are the By day / week view's, from the producer's checked
@@ -3701,7 +3718,6 @@ export async function drawLines(
   // L2, module detail after the core's verification section.
   renderProducerNote(levels.L2, model, w);
   renderReportProofs(levels.L2, model, runInfo, bundle, verified, w);
-  if (caseSet) levels.L2.append(renderLegend(w));
   // The page's last text (#593): after the core's section and the detail.
   levels.L2.append(renderClosingLine(checks, w, trust));
   return linesViewSource(model, runInfo, w, slice, recorded, subject, caseSet);

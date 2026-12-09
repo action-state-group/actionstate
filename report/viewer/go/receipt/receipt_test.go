@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -375,4 +376,46 @@ func TestShippedModulesCarryNoLicenceHeaderOrCompanyName(t *testing.T) {
 			assert.NotContains(t, string(b), "Action State", "%s part %d", kind, i)
 		}
 	}
+}
+
+// The deal receipt draws the blocks of the shared page skeleton
+// (ts/src/page-skeleton.json, capsule-viewer#1282), in its order, and marks
+// each one only through block(), which reads the generated SKELETON: a
+// template that writes the marker by hand, leaves a block out or reorders
+// them fails here. The browser test over the drawn page is
+// ts/test/page-structure-checks-browser.test.ts.
+func TestDealReceiptDrawsThePageSkeleton(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "ts", "src", "page-skeleton.json"))
+	require.NoError(t, err)
+	var skeleton struct {
+		Attribute string `json:"attribute"`
+		Blocks    []struct {
+			ID string `json:"id"`
+		} `json:"blocks"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &skeleton))
+	require.NotEmpty(t, skeleton.Blocks)
+	want := make([]string, 0, len(skeleton.Blocks))
+	for _, b := range skeleton.Blocks {
+		want = append(want, b.ID)
+	}
+
+	src, err := os.ReadFile("receipt_core.js")
+	require.NoError(t, err)
+	core := string(src)
+	start := strings.Index(core, "function drawDealTagged(")
+	require.GreaterOrEqual(t, start, 0)
+	end := strings.Index(core[start:], "// ---- drawing")
+	require.Greater(t, end, 0)
+	page := core[start : start+end]
+	var got []string
+	for _, m := range regexp.MustCompile(`block(?:Attrs\(|\(d, )"([a-z]+)"`).FindAllStringSubmatch(page, -1) {
+		got = append(got, m[1])
+	}
+	assert.Equal(t, want, got, "the deal page's blocks, in the order of the shared page skeleton")
+	assert.NotContains(t, core, `"`+skeleton.Attribute+`"`, "a template marks a block only through block()")
+
+	deal, err := Module(Deal)
+	require.NoError(t, err)
+	assert.Contains(t, string(deal.Code), `"attribute": "`+skeleton.Attribute+`"`, "the deal script carries the skeleton it was generated from")
 }

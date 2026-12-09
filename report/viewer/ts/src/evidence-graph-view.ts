@@ -187,7 +187,12 @@ import {
   TECHNICAL_DETAILS_REPORT_CSS,
   type TechnicalDetailsSections,
 } from "./technical-details.js";
-import { checkAnchorRows } from "./report-front.js";
+import {
+  checkAnchorRows,
+  claimDepthAddress,
+  installDepthControl,
+  readDepthView,
+} from "./report-front.js";
 import {
   registerStatedJudgePins,
   verifierLine,
@@ -205,6 +210,7 @@ import {
   openCasesIn,
   revealCase,
   recordAddress,
+  revealDepth,
   revealRecord,
   revealRecordsByHash,
 } from "./report-levels.js";
@@ -967,6 +973,7 @@ const SIGNATURE_CHECKS: ReadonlyMap<string, string> = new Map([
  * Technical details (#549).
  */
 function openWithAncestors(target: Element | null): void {
+  revealDepth(target);
   for (let at = target; at !== null; at = at.parentElement) {
     if (at.tagName === "DETAILS") (at as HTMLDetailsElement).open = true;
   }
@@ -7418,8 +7425,14 @@ async function renderVerifiedContext(
     core: root,
   };
   let bar!: HTMLElement;
+  // The level-2 wrapper of the drawn frame, which the depth control closes on screen.
+  let l2Wrap!: HTMLElement;
   let stripNode: HTMLElement | undefined;
-  // After the banner on a Result page: the core's identity line first, then
+  // On a Result page the strip and the counts sit in their own region after
+  // the banner (presentation contract 9.1, #1282): the page opens with the
+  // module's one line, the banner follows, then the sealed aggregate.
+  let stripRegion: HTMLElement | undefined;
+  // After the strip on a Result page: the core's identity line first, then
   // the rest of L0 (verification-display 6.2, #769).
   let restNode: HTMLElement | undefined;
   let identityNode: HTMLElement | undefined;
@@ -7480,6 +7493,7 @@ async function renderVerifiedContext(
     if (receipt !== undefined) core.dataset.checkedId = CHECKED_SECTION_ID;
     const L2module = region("L2-module");
     L2.append(core, L2module);
+    l2Wrap = L2;
     // On a failed bundle L0 and L1 are not created (presentation contract
     // section 9.1, I1): no module renders, and a notice goes before L2.
     if (verified) {
@@ -7496,24 +7510,25 @@ async function renderVerifiedContext(
       countsNode = undefined;
       identityNode = undefined;
       restNode = undefined;
+      stripRegion = undefined;
       if (stripNode !== undefined) {
         countsNode = renderCoreCounts(strip!.words);
-        regions.L0.append(stripNode, countsNode);
+        stripRegion = region("L0-strip");
+        stripRegion.append(stripNode, countsNode);
         identityNode = renderCoreIdentity(strip!);
         restNode = region("L0-rest");
         restNode.append(identityNode);
       }
       // The charts open L1, in the order the build gave them (chart-view.ts).
       if (chartsNode !== undefined) regions.L1.append(chartsNode);
-      // A Result page opens with its result: L0 (the strip, the counts, then
-      // the module's headline) comes before the banner, so a phone's first
-      // screen holds the result and not the checks (#605, presentation
-      // contract section 9.1). Every other page keeps the banner first: while
-      // the checks run (checking), a refused, failed or unable-to-verify
-      // bundle, and any page with no Result strip.
+      // A Result page opens with its answer: L0 (the module's one line)
+      // comes before the banner, then the banner, then the strip and the
+      // counts (presentation contract section 9.1, #1282). Every other page
+      // keeps the banner first: while the checks run (checking), a refused,
+      // failed or unable-to-verify bundle, and any page with no Result strip.
       if (stripNode !== undefined) {
         root.insertBefore(regions.L0, bar);
-        root.append(restNode!, regions.L1, L2);
+        root.append(stripRegion!, restNode!, regions.L1, L2);
       } else root.append(regions.L0, regions.L1, L2);
     } else {
       regions = { L0: root, L1: root, L2: L2module, core };
@@ -7571,6 +7586,7 @@ async function renderVerifiedContext(
       ...ancestors,
       root,
       ...(stripNode === undefined ? [] : [regions.L0]),
+      ...(stripRegion === undefined ? [] : [stripRegion]),
       ...(restNode === undefined ? [] : [restNode]),
       ...parts.flatMap((part) => [part, ...part.querySelectorAll("*")]),
     ];
@@ -7645,16 +7661,46 @@ async function renderVerifiedContext(
     // Every word of the banner and the strip: a module's content laid over
     // the strip is caught as one laid over the banner is.
     const words = readable(parts, root);
-    // The strip stays at the top of L0, where the core puts it: nothing a
-    // module draws, laid out ahead of it (a flex or grid `order`, a float),
-    // pushes it down. (The banner follows L0 on a Result page, #605, so the
-    // strip is measured against its region, not against the bar.)
+    // The strip stays at the top of its region, where the core puts it:
+    // nothing a module draws, laid out ahead of it (a flex or grid `order`,
+    // a float), pushes it down. (The banner precedes the strip's region on a
+    // Result page, #1282, so the strip is measured against its region, not
+    // against the bar.)
     const strip = parts.find((part) => part === stripNode);
+    // The gap from the banner's last part to the strip's region, and from the
+    // region to the rest of L0, are the core's own margins and stay the same
+    // whatever a module draws; a module that orders the rest of L0 (or the
+    // answer's region) across the strip makes one of them jump, and is caught
+    // here with the strip's own offset in its region.
+    // The banner's own last part (its witness notice, details line or bar),
+    // not the identity line that ends the held parts.
+    const lastBannerPart =
+      [...parts]
+        .reverse()
+        .find(
+          (part) =>
+            part === bar ||
+            part.hasAttribute("data-banner-detail") ||
+            part.hasAttribute("data-witness-notice"),
+        ) ?? bar;
     const below =
-      jsdom || strip === undefined
+      jsdom ||
+      strip === undefined ||
+      stripRegion === undefined ||
+      restNode === undefined
         ? 0
-        : strip.getBoundingClientRect().top -
-          regions.L0.getBoundingClientRect().top;
+        : Math.abs(
+            strip.getBoundingClientRect().top -
+              stripRegion.getBoundingClientRect().top,
+          ) +
+          Math.abs(
+            stripRegion.getBoundingClientRect().top -
+              lastBannerPart.getBoundingClientRect().bottom,
+          ) +
+          Math.abs(
+            restNode.getBoundingClientRect().top -
+              stripRegion.getBoundingClientRect().bottom,
+          );
     // The visible size of every box that clips the banner, from <html> down
     // to the banner's own elements: a module that shrinks one (a scrolling
     // host's height set to 0) clips the banner wherever the reader has
@@ -7720,8 +7766,8 @@ async function renderVerifiedContext(
     return { look: seen, offsets, place, below, readable: words, clips };
   };
   // The core strip (core-strip.ts) is held to the same rules as the
-  // banner: its words, structure and look are the core's, and it stays the
-  // first thing in L0, right after the banner.
+  // banner: its words, structure and look are the core's, and it opens its
+  // own region, right after the banner (#1282).
   // The frame is the bar, then its details line and its witness notice
   // when it has them, in that order.
   const frameOf = () => {
@@ -7754,8 +7800,8 @@ async function renderVerifiedContext(
   // Measured only when a module will render: it lays out the page.
   let frame =
     selected !== undefined || section !== undefined ? frameOf() : undefined;
-  // The strip is L0's first node and L0 follows the header chrome directly,
-  // before the banner (#605); no
+  // The strip opens its region, which follows the banner (#1282); L0 (the
+  // module's one line) follows the header chrome directly, before the banner; no
   // other node on the page carries the strip's marker. On a page with no
   // Result, nothing on it may carry the marks of the Result's counts
   // (RESULT_COUNT_MARKS): a module or layout there draws no claim counts,
@@ -7769,11 +7815,7 @@ async function renderVerifiedContext(
     (node.nodeType === 3 && (node.textContent ?? "").trim() === "");
   const openingNodes = (): ChildNode[] => {
     const nodes: ChildNode[] = [];
-    for (
-      let at = countsNode?.nextSibling ?? null;
-      at !== null;
-      at = at.nextSibling
-    )
+    for (let at = regions.L0.firstChild; at !== null; at = at.nextSibling)
       if (!drawsNothing(at)) nodes.push(at);
     return nodes;
   };
@@ -7836,13 +7878,17 @@ async function renderVerifiedContext(
     return (
       regions.L0.parentNode === root &&
       regions.L0.previousSibling === header &&
-      regions.L0.firstChild === stripNode &&
-      stripNode.nextSibling === countsNode &&
-      !stripNode.hidden &&
       openingNodes().length <= 1 &&
       openingNodes().every(openingIntact) &&
+      stripRegion !== undefined &&
+      stripRegion.parentNode === root &&
+      stripRegion.firstChild === stripNode &&
+      stripNode.nextSibling === countsNode &&
+      countsNode?.nextSibling === null &&
+      !stripNode.hidden &&
       restNode !== undefined &&
       restNode.parentNode === root &&
+      restNode.previousSibling === stripRegion &&
       restNode.firstChild === identityNode &&
       root.querySelectorAll(`[${CORE_STRIP_ATTRIBUTE}], .cv-strip`).length ===
         1 &&
@@ -7870,8 +7916,10 @@ async function renderVerifiedContext(
         (stripNode === undefined ? at.header : regions.L0) ||
       (at.header !== null && at.header.parentNode !== root) ||
       below.some((part, i) => part.previousElementSibling !== at.parts[i]) ||
-      (restNode !== undefined &&
-        restNode.previousElementSibling !== at.parts[at.parts.length - 1]) ||
+      // Nodes, not elements: a bare text node between the banner and the
+      // strip's region is words too.
+      (stripRegion !== undefined &&
+        stripRegion.previousSibling !== at.parts[at.parts.length - 1]) ||
       top.parentNode !== root ||
       top.hidden ||
       !stripIntact(at.header) ||
@@ -8280,6 +8328,37 @@ async function renderVerifiedContext(
   if (options.noScript !== true) {
     addRecordScope(root);
     keepIdsOwn(root);
+  }
+  // The visible depth control (capsule-viewer#1283): on a page that verified
+  // and runs script, where levels 1 and 2 exist to close. A copy embedded in a
+  // host page keeps its view to itself and leaves the host's address alone.
+  // Nor on a refused page (a module this runtime refused, a receipt that
+  // cannot check its file), nor on a receipt a report draws inside itself.
+  if (
+    verified &&
+    refusal === undefined &&
+    refused.length === 0 &&
+    !moduleRefused &&
+    root.closest(`[${RECEIPT_CARRIER_ATTRIBUTE}]`) === null &&
+    options.noScript !== true
+  ) {
+    const view = root.ownerDocument.defaultView;
+    const owns =
+      view !== null &&
+      options.format !== "embedded" &&
+      claimDepthAddress(view, root);
+    installDepthControl({
+      L1: regions.L1,
+      L2: l2Wrap,
+      after: identityNode ?? null,
+      ...(restNode !== undefined && identityNode !== undefined
+        ? { body: restNode }
+        : {}),
+      into: regions.L0,
+      initial:
+        (owns ? readDepthView(view.location.search) : undefined) ?? "audit",
+      ...(owns ? { address: view, page: root } : {}),
+    });
   }
   // A page opened at a record's address shows that record.
   revealRecordsByHash(root.ownerDocument);

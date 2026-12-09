@@ -130,7 +130,7 @@ interface Seen {
   readonly euTiles: Readonly<Record<string, string>>;
   readonly headline: string | null;
   readonly strip: string | null;
-  readonly legendLast: boolean;
+  readonly legendDrawn: boolean;
   readonly fold: {
     readonly text: string | null;
     readonly items: readonly string[];
@@ -206,7 +206,7 @@ describe.skipIf(executablePath === undefined)(
       await page.waitForFunction(
         () =>
           document.querySelector("[data-refusal]") !== null ||
-          document.querySelector('[data-legend="words-and-toggles"]') !== null,
+          document.querySelector('[data-section="report-proofs"]') !== null,
       );
       const seen = await page.evaluate(() => {
         const at = (selector: string): Element | null =>
@@ -227,18 +227,8 @@ describe.skipIf(executablePath === undefined)(
         const tiles = at('[data-surface="case-tiles"]') as HTMLElement | null;
         const legend = at('[data-legend="words-and-toggles"]');
         // No section of the page follows the legend but Technical details (#693) and the closing line.
-        const legendLast =
-          legend !== null &&
-          ![
-            ...document.querySelectorAll("[data-section], section, table"),
-          ].some(
-            (node) =>
-              (legend.compareDocumentPosition(node) &
-                Node.DOCUMENT_POSITION_FOLLOWING) !==
-                0 &&
-              !legend.contains(node) &&
-              node.closest("details.cv-checked") === null,
-          );
+        // The legend waits in the proofs drawer until it is opened (#1282).
+        const legendDrawn = legend !== null;
         const rows = [
           ...document.querySelectorAll<HTMLElement>(
             '[data-rows="summary"] tr.test',
@@ -250,7 +240,8 @@ describe.skipIf(executablePath === undefined)(
             document.documentElement.scrollWidth >
             document.documentElement.clientWidth,
           order: {
-            "strip<headline": before("[data-core-strip]", "p.headline"),
+            "headline<strip": before("p.headline", "[data-core-strip]"),
+            "banner<strip": before("[data-verify]", "[data-core-strip]"),
             "headline<banner": before("p.headline", "[data-verify]"),
             "banner<tiles": before(
               "[data-verify]",
@@ -291,7 +282,7 @@ describe.skipIf(executablePath === undefined)(
           },
           headline: text("p.headline"),
           strip: text("[data-core-strip]"),
-          legendLast,
+          legendDrawn,
           fold: {
             text: text('[data-folded="out-of-scope"] p'),
             items: [
@@ -366,17 +357,18 @@ describe.skipIf(executablePath === undefined)(
     }
 
     for (const width of [393, 1280]) {
-      it(`airline case-set page at ${width} px: conversation tiles after the opening line, then the title; legend last`, async () => {
+      it(`airline case-set page at ${width} px: conversation tiles after the opening line, then the title; the legend waits in the proofs drawer`, async () => {
         const { bundle, options } = await airline();
         const seen = await open(bundle, options, width);
         expect(seen.refusal).toBeNull();
         expect(seen.violations).toEqual([]);
         expect(seen.overflow).toBe(false);
-        // The core strip stays first (presentation contract 9.1); the tiles
-        // open the module's part, before the title (capsule-viewer#903 is
-        // the move above the strip).
+        // The opening line comes first, then the banner, then the core strip
+        // (presentation contract 9.1, #1282); the tiles open the module's
+        // part, before the title.
         expect(seen.order).toEqual({
-          "strip<headline": true,
+          "headline<strip": true,
+          "banner<strip": true,
           "headline<banner": true,
           "banner<tiles": true,
           "tiles<title": true,
@@ -407,7 +399,7 @@ describe.skipIf(executablePath === undefined)(
         expect(seen.tiles.items.reduce((n, t) => n + Number(t.count), 0)).toBe(
           50,
         );
-        expect(seen.legendLast).toBe(true);
+        expect(seen.legendDrawn).toBe(false);
         // The strip's words (#891).
         expect(seen.strip).toContain(
           "left out before judging (not applicable)",
@@ -422,17 +414,17 @@ describe.skipIf(executablePath === undefined)(
         expect(seen.violations).toEqual([]);
         expect(seen.overflow).toBe(false);
         // The EU page's tiles (#943) follow its header card: sessions,
-        // requirement evaluations, human agreement (not stated: this Result
+        // human agreement (the evaluations sit in By obligation, #1282), (not stated: this Result
         // carries no `x-human-regrades`) and the bundle's sealed records.
         expect(seen.order).toMatchObject({
-          "strip<headline": true,
+          "headline<strip": true,
+          "banner<strip": true,
           "headline<banner": true,
           "title<eu-tiles": true,
         });
         expect(seen.tiles.items).toEqual([]);
         expect(seen.euTiles).toEqual({
           sessions: "2",
-          evaluations: String(requirementClaims(bundle)),
           agreement: "not stated",
           records: String((bundle as { records: unknown[] }).records.length),
         });
@@ -440,7 +432,7 @@ describe.skipIf(executablePath === undefined)(
           "0 of 2 sessions met every requirement",
         );
         expect(seen.headline).toContain("2 did not meet at least one.");
-        expect(seen.legendLast).toBe(true);
+        expect(seen.legendDrawn).toBe(false);
         // Out of scope (#891): its own words, still counted in the sealed
         // evaluations, and the contract line without "switch".
         expect(seen.strip).toContain("Out of scope (did not arise)");
@@ -514,7 +506,7 @@ describe.skipIf(executablePath === undefined)(
       ]);
     }, 90000);
 
-    it("report.sh pages keep their layout: no tiles, the legend first in L0, no fold", async () => {
+    it("report.sh pages keep their layout: no tiles, no legend before the drawer opens, no fold", async () => {
       for (const name of [
         "outcome-report-bundle.json",
         "compliance-bundle.json",
@@ -533,7 +525,7 @@ describe.skipIf(executablePath === undefined)(
           const seen = await open(bundle, options, 1280);
           expect(seen.refusal).toBeNull();
           expect(seen.tiles.items).toEqual([]);
-          expect(seen.legendLast).toBe(false);
+          expect(seen.legendDrawn).toBe(false);
           expect(seen.fold.items).toEqual([]);
           if (name === "compliance-bundle.json")
             expect(seen.rows).toContain("art50.disclosure_before_first_turn");
@@ -542,17 +534,3 @@ describe.skipIf(executablePath === undefined)(
     }, 180000);
   },
 );
-
-/** The root Result's requirement claims, as the bundle discloses them (the member, or a book header's statement). */
-function requirementClaims(bundle: unknown): number {
-  const b = bundle as {
-    root: string;
-    disclosures: Record<string, { agent_input: Record<string, unknown> }>;
-  };
-  const input = b.disclosures[b.root]!.agent_input;
-  const doc = ("book_id" in input ? input.statement : input) as {
-    claims: { type?: string }[];
-  };
-  return doc.claims.filter((c) => (c.type ?? "requirement") === "requirement")
-    .length;
-}

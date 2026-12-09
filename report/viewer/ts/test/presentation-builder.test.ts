@@ -121,6 +121,53 @@ async function pack(entries: Obj, locale: string): Promise<WordingPackInput> {
   return { pack: text, sha256: hex(text) };
 }
 
+// #1282: the tab names the report. Each contract-report wording pack carries
+// its own `page.title`; a title the host passes still wins (contract 7.4, 9.2).
+describe("a contract-report pack titles its page", () => {
+  const CASES: ReadonlyArray<[string, string, string]> = [
+    [
+      "contract-report-outcomes.en.json",
+      "outcome-report-bundle.json",
+      "Outcome report",
+    ],
+    [
+      "contract-report-eu-ai-act.en.json",
+      "compliance-bundle.json",
+      "EU AI Act report",
+    ],
+    [
+      "contract-report-generic.en.json",
+      "result-root-bundle.json",
+      "Evidence report",
+    ],
+  ];
+  for (const [file, bundleFile, title] of CASES) {
+    it(`${file} gives <title>${title}</title>; a host title wins`, async () => {
+      const text = readFileSync(
+        resolve(process.cwd(), "src", "wording", file),
+        "utf8",
+      );
+      const { bundle } = await sealEvidenceBundle(fixture(bundleFile));
+      const base = {
+        presentation: "auto" as const,
+        audience: "*",
+        format: "html" as const,
+        runtime: { code: "/*IIFE_MARKER*/" },
+        wording: { pack: text, sha256: hex(text) },
+      };
+      const built = await buildPresentation(bundle, base);
+      if (built.format !== "html") throw new Error("html expected");
+      expect(built.html).toContain(`<title>${title}</title>`);
+      const hosted = await buildPresentation(bundle, {
+        ...base,
+        title: "Evidence Graph",
+      });
+      if (hosted.format !== "html") throw new Error("html expected");
+      expect(hosted.html).toContain("<title>Evidence Graph</title>");
+    });
+  }
+});
+
 describe("theme, wording, locale and depth", () => {
   it("leave every evidence identifier and the verified content unchanged", async () => {
     const { bundle } = await sealEvidenceBundle(
