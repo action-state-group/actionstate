@@ -467,7 +467,7 @@ CONTRACT = Move(
         # follow the banner (capsule-viewer#1282, ruled on capsule-viewer#1298).
         (
             "the core strip (the Result's aggregate with any notice that qualifies it) and the core's check counts with links to the Result's claims whose `verdict` is `not_met` first, then one line from the module that states the Result; when the banner state is verified or incomplete, these come before the banner (below). Then the module's headline over verified content. One screen, no scrolling at a phone's width, every figure on it traceable to L1. | The core (the strip and the counts), then the module. |",
-            "one line from the module that states the Result first, then the core strip (the Result's aggregate with any notice that qualifies it) and the core's check counts with links to the Result's claims whose `verdict` is `not_met`; when the banner state is verified or incomplete, the line comes before the banner and the strip and the counts follow it (below). Then the module's headline over verified content. One screen, no scrolling at a phone's width, every figure on it traceable to L1. | The module (the line), the core (the strip and the counts), then the module. |",
+            "one line from the module that states the Result, in the Result's own unit (for example, conversations), first, then the core strip (the Result's aggregate with any notice that qualifies it) and the core's check counts with links to the Result's claims whose `verdict` is `not_met`; when the banner state is verified or incomplete, the line comes before the banner and the strip and the counts follow it (below). Then the module's headline over verified content. One screen, no scrolling at a phone's width, every figure on it traceable to L1. | The module (the line), the core (the strip and the counts), then the module. |",
             "capsule-viewer#1282: the answer opens a Result page and the strip follows the banner (Sherlock2's ruling, capsule-viewer#1298)",
         ),
         (
@@ -481,7 +481,7 @@ CONTRACT = Move(
             "goes above it: a module that puts any node before the strip or between the header chrome and L0, or that\n"
             "changes, moves or hides the strip,",
             "goes above it in its region: a module that puts any node before the strip, between the banner and the\n"
-            "strip's region, or between the header chrome and L0, or that changes, moves or hides the strip,",
+            "strip's region, or between the header chrome and L0, or that changes, moves, hides or reorders the strip,",
             "capsule-viewer#1282: the answer opens a Result page and the strip follows the banner (Sherlock2's ruling, capsule-viewer#1298)",
         ),
         (
