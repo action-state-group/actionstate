@@ -1708,7 +1708,7 @@ export const DEFAULT_PACK_SHA256: Readonly<
 > = Object.freeze({
   lines: "f91a8d989117f0a11aa484e48a034732e92e6dde79cab49027c1e2b12b383db3",
   groups: "1fe80defd7b38f4446a9c7b676a69d295f99cbdc173908d9128f4786983a499b",
-  generic: "b6544cd29f2f4e794cde57ed4484e7d4b4498878c582da4605799ced760c95ee",
+  generic: "4620ea8c4f53fb198293dff6a1c6e5f905bfb89767f9323944bb4c3e12acff09",
 });
 
 export interface Words {
