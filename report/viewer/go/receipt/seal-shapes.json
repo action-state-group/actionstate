@@ -62,5 +62,29 @@
         ["circle", {"cx": "96", "cy": "84.5", "r": "1.7", "fill": "#fff"}]
       ]
     }
+  },
+  "ball": {
+    "sealed": [
+      ["path", {"d": "M50 8 A42 42 0 0 0 50 92 Z", "fill": "#6fd3b8", "stroke": "#2b3a3f", "stroke-width": "4"}],
+      ["path", {"d": "M50 8 A42 42 0 0 1 50 92 Z", "fill": "#22867a", "stroke": "#2b3a3f", "stroke-width": "4"}],
+      ["ellipse", {"cx": "31", "cy": "29", "rx": "8.4", "ry": "4.6", "fill": "#fff", "opacity": ".7", "transform": "rotate(-35 31 29)"}],
+      ["circle", {"cx": "50", "cy": "53", "r": "18", "fill": "#e8664f", "stroke": "#b34a35", "stroke-width": "2.5"}],
+      ["path", {"d": "M42 54 L48 60 L58 46", "fill": "none", "stroke": "#fff", "stroke-width": "3.5", "stroke-linecap": "round", "stroke-linejoin": "round"}]
+    ],
+    "incomplete": [
+      ["path", {"d": "M50 8 A42 42 0 0 0 50 92 Z", "fill": "#6fd3b8", "stroke": "#2b3a3f", "stroke-width": "4"}],
+      ["ellipse", {"cx": "31", "cy": "29", "rx": "8.4", "ry": "4.6", "fill": "#fff", "opacity": ".7", "transform": "rotate(-35 31 29)"}],
+      ["path", {"d": "M22 52 L32 62 L46 41", "fill": "none", "stroke": "#2b3a3f", "stroke-width": "4", "stroke-linecap": "round", "stroke-linejoin": "round"}],
+      ["path", {"d": "M50 8 A42 42 0 0 1 50 92", "fill": "none", "stroke": "#8fa09c", "stroke-width": "3.5", "stroke-dasharray": "7 8"}],
+      ["path", {"d": "M64 40 Q64 33 71 33 Q78 33 78 40 Q78 45 71 49 L71 55", "fill": "none", "stroke": "#6b7b77", "stroke-width": "3.5", "stroke-linecap": "round"}],
+      ["circle", {"cx": "71", "cy": "63", "r": "2.8", "fill": "#6b7b77"}]
+    ],
+    "conflicting": [
+      ["path", {"d": "M50 8 A42 42 0 0 0 50 92 Z", "fill": "#6fd3b8", "stroke": "#2b3a3f", "stroke-width": "4"}],
+      ["ellipse", {"cx": "31", "cy": "29", "rx": "8.4", "ry": "4.6", "fill": "#fff", "opacity": ".7", "transform": "rotate(-35 31 29)"}],
+      ["path", {"d": "M22 52 L32 62 L46 41", "fill": "none", "stroke": "#2b3a3f", "stroke-width": "4", "stroke-linecap": "round", "stroke-linejoin": "round"}],
+      ["path", {"d": "M50 8 A42 42 0 0 1 50 92 Z", "fill": "#22867a", "stroke": "#2b3a3f", "stroke-width": "4", "transform": "translate(12.6 -10.9) rotate(16 50 50)"}],
+      ["path", {"d": "M62.6 41.6 L76.9 58.4 M76.9 41.6 L62.6 58.4", "fill": "none", "stroke": "#fff", "stroke-width": "3.5", "stroke-linecap": "round", "transform": "translate(12.6 -10.9) rotate(16 50 50)"}]
+    ]
   }
 }

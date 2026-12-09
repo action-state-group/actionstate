@@ -114,6 +114,8 @@ describe("the History view's vectors", () => {
           .replace(provenance, "")
           .replace(/<ul data-checks="page" hidden="">.*?<\/ul>/gu, "")
           .replace(/data-state="(?:passed|reported)"/gu, 'data-state="ran"')
+          // The trust glyph (#1285) is sealed only where the chain's checks ran, so a scripted page and a static one can differ in it.
+          .replace(/<p class="cvh-trust-line".*?<\/p>/gu, "")
           // The Both sides signed stamp is a filled disc where this page ran its check and a "reported" ring where the
           // builder did (#657).
           .replace(/data-shape="(?:filled|reported)"/gu, 'data-shape="ran"')

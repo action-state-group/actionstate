@@ -171,6 +171,10 @@ describe("the one witness line is the core's", () => {
     );
     // No witness notice above the headline on a receipt (#682): the Witnessed circle's tip and the list's row say it.
     expect(root.querySelector("[data-witness-notice]")).toBeNull();
+    // The ball and its words stand before the trust line, and no trust seal character is drawn beside the receipt's own (#1285).
+    expect(root.querySelectorAll("[data-trust-glyph]")).toHaveLength(1);
+    expect(root.querySelector("[data-trust-word]")).not.toBeNull();
+    expect(root.querySelector("[data-trust-seal]")).toBeNull();
     expect(
       root.querySelector('[data-tip-for="witnesses"]')?.textContent,
     ).toMatch(/Witness time stamp: .+ at /u);

@@ -1,4 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { paintCaseGlyphs } from "./report-levels.js";
+import {
+  TRUST_GLYPH_WORDS,
+  trustBall,
+  trustGlyphState,
+  trustSeal,
+  type TrustGlyphState,
+} from "./trust-glyph.js";
 import {
   dealStandaloneReportFailures,
   type StandaloneReportFailure,
@@ -185,6 +193,7 @@ import {
   WITNESS_NOTICE_LINES,
   witnessNotice,
   type WitnessNotice,
+  witnessStatus,
 } from "./report-provenance.js";
 import REPORT_PAGE_PACK from "./wording/report-page.en.json" with { type: "json" };
 import { REPORT_PAGE_CSS } from "./report-page-styles.js";
@@ -524,6 +533,8 @@ function renderVerificationBanner(
   bookWitness?: BookWitness,
   shared = false,
   receiptPage = false,
+  trust?: TrustGlyphState,
+  drawSeal = true,
 ): HTMLElement {
   const bar = element("div");
   // A failed bundle's bar is a callout on every page, with or without a
@@ -536,6 +547,17 @@ function renderVerificationBanner(
       : model.state === "incomplete"
         ? "cv-shell-bar cv-incomplete"
         : "cv-shell-bar";
+  // The Action State seal and its ball (#1285): the character in the posture that agrees with the ball, which stands
+  // before the trust line. A receipt page draws its own seal, so only the ball there.
+  if (trust !== undefined) {
+    const doc = root.ownerDocument;
+    if (drawSeal) bar.append(trustSeal(doc, trust, 36), " ");
+    bar.append(trustBall(doc, trust, 22, false), " ");
+    const word = element("span", TRUST_GLYPH_WORDS[trust]);
+    word.className = "cv-trust-word";
+    word.dataset.trustWord = trust;
+    bar.append(word, " ");
+  }
   const banner = element("span", model.line);
   banner.className = "cv-pill";
   banner.dataset.verify = model.state;
@@ -679,9 +701,16 @@ export function renderUnableToVerify(
   root.replaceChildren();
   const banner = element("p", UNABLE_TO_VERIFY_LINES.banner);
   banner.dataset.verify = "unable";
+  // Nothing was checked, so the ball is incomplete (#1285); its line follows the banner, so the banner's own text and place are unchanged.
+  const trustLine = element("p");
+  trustLine.append(
+    trustBall(root.ownerDocument, "incomplete", 20, false),
+    " ",
+    TRUST_GLYPH_WORDS.incomplete,
+  );
   const reason = element("p", UNABLE_TO_VERIFY_LINES.reason);
   reason.dataset.refusal = "unable-to-verify";
-  root.append(banner, reason);
+  root.append(banner, trustLine, reason);
   if (options.verifyCommand === undefined) {
     root.append(element("p", UNABLE_TO_VERIFY_LINES.noCommand));
     return;
@@ -7399,7 +7428,14 @@ async function renderVerifiedContext(
   // A count-free receipt's banner (#1027) holds only while its module's Checks section is on the page; a receipt module that
   // failed and was discarded brings back the banner's count and its details line as the verifier gave it.
   let receiptCountFree = receipt?.countFreeBanner === true;
+  // The trust glyph's state, from the facts the banner and the witness line draw from (#1285).
+  const trust = trustGlyphState({
+    bannerState: bannerModel.state,
+    witness: witnessStatus(bundle, withStrict(context)),
+    bookWitnessVerified: bannerBook !== undefined,
+  });
   const drawFrame = (): void => {
+    root.dataset.trustState = trust;
     root.replaceChildren();
     root.classList.remove("cv-shell-chrome");
     renderPresentationHeader(root, bundle, bandLabel, coreTitle);
@@ -7419,6 +7455,9 @@ async function renderVerifiedContext(
       bannerBook,
       copyOf(options) === "shared",
       receiptQuiet,
+      trust,
+      // A receipt page draws its own seal for the business outcome, so the trust character is not added there.
+      receipt === undefined,
     );
     const L2 = region("L2");
     const core = region("L2-core");
@@ -8221,6 +8260,7 @@ async function renderVerifiedContext(
             );
         });
   }
+  paintCaseGlyphs(root);
   linkCitedBy(root);
   // A page that runs no script is its own document (#1152).
   if (options.noScript !== true) {
