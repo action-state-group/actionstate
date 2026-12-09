@@ -679,13 +679,12 @@ def _readable_records(doc) -> bool:
     return True
 
 
-def card_predates(doc: dict, deals: Iterable[tuple[str, str]]) -> bool:
-    """Whether the card ``doc`` is older than one of ``deals``, each ``(seller_key, opened_at)`` of the reader's own book, under
+def card_predates(doc: dict, deals: Iterable[tuple[str, float | None]]) -> bool:
+    """Whether the card ``doc`` is older than one of ``deals``, each ``(seller_key, agreed at in epoch seconds)`` of the reader, under
     the card's one signing key. Two signed times tell: the card record's own ``timestamp``, and the anchor checkpoint's
     ``issued_at``, used only when the checkpoint is the one the signed card names (``anchor`` is its SHA-256). That time is
-    cut to the minute, so a deal must open a full minute after it. The bundle's ``anchor_time`` is not signed and not read.
-    ``opened_at`` is the offer's time, seconds before the agreement, so a card cut between the two says nothing. Anything
-    unreadable says False for the card, and skips that deal for a deal: nothing is claimed that cannot be read."""
+    cut to the minute, so a deal must be agreed a full minute after it. The bundle's ``anchor_time`` is not signed and not read.
+    Anything unreadable says False for the card, and skips that deal for a deal: nothing is claimed that cannot be read."""
     try:
         if len({r.get("key_id") for r in doc["records"]}) != 1:  # the page names no seller for it either
             return False
@@ -698,7 +697,7 @@ def card_predates(doc: dict, deals: Iterable[tuple[str, str]]) -> bool:
             at = _epoch(issued[1].decode())
             times.append(None if at is None else at + 60)
         older_than = min(t for t in times if t is not None)
-        return any(key == rec["key_id"] and (at := _epoch(opened)) is not None and at > older_than for key, opened in deals)
+        return any(key == rec["key_id"] and agreed is not None and agreed > older_than for key, agreed in deals)
     except (KeyError, IndexError, TypeError, ValueError, AttributeError):
         return False
 

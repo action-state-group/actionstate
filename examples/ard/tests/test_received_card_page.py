@@ -515,6 +515,7 @@ def test_a_readable_invalid_card_with_an_odd_key_id_still_gets_its_unnamed_page(
 # a real card: signed 2026-12-03T01:44:50Z, anchored on the checkpoint it names, cut to 01:44:00Z
 REAL = json.loads((pathlib.Path(__file__).parent / "fixtures" / "kestrel-card-11-deals.json").read_text())
 SIGNER = REAL["records"][0]["key_id"]
+LATER = pages._epoch("2026-12-03T01:46:00Z")
 
 
 @pytest.mark.parametrize("opened, key, want", [
@@ -523,17 +524,17 @@ SIGNER = REAL["records"][0]["key_id"]
     ("2026-12-03T01:46:00Z", "cd" * 32, False), (None, SIGNER, False)],
     ids=["later", "after signing", "earlier", "same minute", "another key", "no time"])
 def test_a_card_predates_only_a_deal_opened_after_it_was_signed(opened, key, want):
-    assert pages.card_predates(REAL, [(key, opened)]) is want
+    assert pages.card_predates(REAL, [(key, pages._epoch(opened))]) is want
 
 
 def test_a_deal_a_minute_after_the_anchor_checkpoint_predates_even_if_the_card_was_cut_later():
     doc = json.loads(json.dumps(REAL))
     doc["records"][0]["timestamp"] = "2026-12-03T03:00:00Z"
-    assert pages.card_predates(doc, [(SIGNER, "2026-12-03T01:46:00Z")])
+    assert pages.card_predates(doc, [(SIGNER, LATER)])
     doc["extensions"]["x-standard-history/v0"]["as_of"]["anchor_time"] = "2027-01-01T00:00:00Z"  # unsigned: not read
-    assert pages.card_predates(doc, [(SIGNER, "2026-12-03T01:46:00Z")])
+    assert pages.card_predates(doc, [(SIGNER, LATER)])
     doc["extensions"]["x-standard-history/v0"]["as_of"]["checkpoint"] += "00"  # not the checkpoint the card names
-    assert not pages.card_predates(doc, [(SIGNER, "2026-12-03T01:46:00Z")])
+    assert not pages.card_predates(doc, [(SIGNER, LATER)])
 
 
 def test_the_page_hands_over_the_card_it_drew_only_when_it_checks_out(monkeypatch, tmp_path):
@@ -551,10 +552,10 @@ def test_the_page_hands_over_the_card_it_drew_only_when_it_checks_out(monkeypatc
 
 @pytest.mark.parametrize("order", [1, -1], ids=["unreadable first", "unreadable last"])
 def test_one_deal_with_no_readable_time_does_not_hide_another(order):
-    assert pages.card_predates(REAL, [(SIGNER, None), (SIGNER, "2026-12-03T01:46:00Z")][::order])
+    assert pages.card_predates(REAL, [(SIGNER, None), (SIGNER, LATER)][::order])
 
 
 def test_a_card_with_two_signing_keys_is_never_called_older():
     doc = json.loads(json.dumps(REAL))
     doc["records"].append({"key_id": "cd" * 32})
-    assert not pages.card_predates(doc, [(SIGNER, "2026-12-03T01:46:00Z")])
+    assert not pages.card_predates(doc, [(SIGNER, LATER)])

@@ -2001,17 +2001,20 @@ def _card_samples(key: str, card: dict, anchor_time) -> tuple[int, dict | None] 
     return (got[0], pages.real_counts(card, anchor_time, *got)) if got else None
 
 
-def _predates_a_deal(maya, card: dict, mine: list) -> bool:
-    """Whether the card page just drawn is older than one of ``mine``, the deals this seller agreed (#1092)."""
+def _predates_a_deal(home: Path, card: dict, mine: list) -> bool:
+    """Whether the card page just drawn is older than one of ``mine``, the deals this seller agreed (#1092). Each deal's time
+    is when the seller's agreement reached the buyer: that file's own time on this computer. Her book's listing gives the
+    offer's time instead, minutes earlier when the person was slow to answer the payment question."""
     import pages
+    import wire
 
-    if not mine:
-        return False
-    try:
-        opened = {d["deal_id"]: d.get("opened_at") for d in maya.deals()}
-    except pt.Refused:  # her book cannot be listed: the page is open, and nothing is claimed about it
-        return False
-    return pages.card_predates(card, [(d.seller_key, opened.get(d.deal_id)) for d in mine])
+    def arrived(d) -> float | None:
+        try:
+            return wire.path(home, d.me, d.deal_id, "agree").stat().st_mtime
+        except OSError:  # no such file: nothing is claimed about this deal
+            return None
+
+    return pages.card_predates(card, [(d.seller_key, arrived(d)) for d in mine])
 
 
 def _open_card_page(seller: str) -> None:
@@ -2032,7 +2035,7 @@ def _open_card_page(seller: str) -> None:
                                         hosted=hosted is not None, on_drawn=drawn.append)
         opened = pages.open_page(path)
         print(f"{SELLERS[key]['label']}'s History card page " + ("opened in the browser." if opened else f"written (not opened): {path}"))
-        if drawn and _predates_a_deal(s.maya, drawn[0], [d for d in agreed if d.seller == key]):
+        if drawn and _predates_a_deal(s.home, drawn[0], [d for d in agreed if d.seller == key]):
             print(f"It shows {SELLERS[key]['label']}'s records from before your newer deal with them, so that deal is not on it.")
         return
     p, name = _own()

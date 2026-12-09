@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 import pages
+import wire
 from cast import HELD_FROM
 
 HERE = Path(__file__).resolve().parents[1]
@@ -237,16 +238,19 @@ def test_a_reopened_window_does_not_count_an_offer_withdrawn_unanswered(monkeypa
 @pytest.mark.parametrize("seller_deals, opened, says", [
     ([("alder", "d1")], "2026-12-03T01:46:00Z", True),
     ([("alder", "d1")], "2026-12-03T01:40:00Z", False),
+    ([("alder", "d2")], "2026-12-03T01:46:00Z", False),
     ([("kestrel", "d1")], "2026-12-03T01:46:00Z", False)],
-    ids=["older card", "later card", "a deal with another seller"])
+    ids=["older card", "later card", "no agreement file", "a deal with another seller"])
 def test_the_tool_says_when_the_card_was_signed_before_her_deal_with_that_seller(monkeypatch, tmp_path, capsys,
                                                                                  seller_deals, opened, says):
     import desktop_server as ds
     doc = json.loads((Path(__file__).parent / "fixtures" / "kestrel-card-11-deals.json").read_text())
     key = doc["records"][0]["key_id"]
-    mine = [types.SimpleNamespace(seller=seller, seller_key=key, deal_id=i) for seller, i in seller_deals]
-    maya = types.SimpleNamespace(deals=lambda: [{"deal_id": "d1", "opened_at": opened}])
-    s = types.SimpleNamespace(home=tmp_path, maya=maya, deals=mine,
+    mine = [types.SimpleNamespace(seller=seller, seller_key=key, deal_id=i, me="maya") for seller, i in seller_deals]
+    arrived = wire.path(tmp_path, "maya", "d1", "agree")  # the seller's agreement, at the time it reached her
+    wire.write_atomic(arrived, b"{}")
+    os.utime(arrived, (pages._epoch(opened),) * 2)
+    s = types.SimpleNamespace(home=tmp_path, maya=object(), deals=mine,
                               evidence={"alder": types.SimpleNamespace(read=object(), listing=None)})
     monkeypatch.setattr("buyer.agreed_deals", lambda maya, deals: list(deals))
     monkeypatch.setenv("ARD_HOME", str(tmp_path))
