@@ -187,7 +187,8 @@ def test_deal_2_reads_no_from_her_own_ruling_and_the_card_is_not_a_second_strike
     line = screens.decision_line(assessment("NO", ["adverse-adjudication", "disputes-against"], [ruled]), ev)
     assert line.startswith("NO: you hold a ruling against this seller (deal 01234567, delivery not met, ruled 2026-11-25).")
     assert "Your rules block a seller you hold a ruling against for 180 days." in line
-    assert line.endswith(f"Its card also says: {RECEIVED}1 (1 ruled against them). The card does not say which deal.")  # #829
+    assert line.endswith("for 180 days.")  # #1095: the card's dispute counts are on its page, not in the NO line
+    assert "Its card also says" not in line and RECEIVED not in line and "does not say which deal" not in line
     assert "decided against it, of" not in line
     # no dispute received: nothing of the card's disputes is said beside the ruling
     none = screens.decision_line(assessment("NO", ["adverse-adjudication"], [ruled]), buyer.Evidence("kestrel", card=card(of=13)))
@@ -1692,8 +1693,9 @@ def test_a_received_tally_the_page_refuses_is_not_counted_in_the_chat_829():
     assert screens.card_line(zero) == "No deals yet, and no disputes."
 
 
-def test_the_no_line_names_the_seller_as_the_card_line_does_where_she_dealt_with_it():
+def test_the_limit_line_names_the_seller_as_the_card_line_does_where_she_dealt_with_it_and_the_no_line_has_no_counts():
     ruled = {"deal_id": "deal-0123456789abcdef", "adverse": True, "at": "2026-11-29T09:00:00Z"}
-    a = assessment("NO", ["adverse-adjudication", "disputes-against"], [ruled])
     ev = buyer.Evidence("kestrel", card=card(against=1), dealt=True)
-    assert "(1 ruled against Kestrel Print)" in screens.decision_line(a, ev)
+    assert "(1 ruled against Kestrel Print)" in screens.decision_line(assessment("LIMIT", ["disputes-against"], cap=10), ev)
+    assert "ruled against Kestrel Print" not in screens.decision_line(
+        assessment("NO", ["adverse-adjudication", "disputes-against"], [ruled]), ev)  # #1095: the counts are on the card page

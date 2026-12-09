@@ -105,7 +105,9 @@ PARTIES = {
                   "of numbers, no remark about an earlier turn, no next step or offer of your own and no note about this "
                   "software, its code or its tickets; say a tool's own lines as printed (except when I ask to see a card or a receipt: "
                   "then write nothing before or between the tool calls, and say the page tool's line only, not the lines or counts a "
-                  "card fetch printed or which deal number you used); when a tool's line says I can dispute "
+                  "card fetch printed or which deal number you used; when I also ask you to assess or order again, say the assessment's verdicts "
+                  "and reasons after the page lines, with no card counts; the rule below to say every count as printed never brings "
+                  "a card's counts into the chat); when a tool's line says I can dispute "
                   "the delivery, say that line as printed and ask nothing. " + wording.REPEAT_TOOL_WORDS,
     },
 }

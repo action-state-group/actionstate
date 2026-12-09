@@ -476,17 +476,12 @@ def decision_line(a: Assessment, ev: Evidence, ceiling_msat_for_tier: int | None
         within = f" (allows deals under {msat(ceiling_msat_for_tier)})" if ceiling_msat_for_tier else ""
         return f"GO: {msat(a.price_msat)} is within this pack's limit for it{within}"
     card = ev.card or {}
-    b = card.get("disputes", {}).get("received", {}).get("by_outcome", {})
-    against = b.get("against", 0)
     ruled = own_ruling(a)
     if a.verdict == "NO" and ruled:
         when = local_time(ruled.get("at") or "", date=True).split(" ")[0] if ruled.get("at") else ""
         line = (f"NO: you hold a ruling against this seller (deal {ruled['deal_id'][5:13]}, delivery not met, ruled {when}). "
                 "Your rules block a seller you hold a ruling against for 180 days.")
-        counted = wording.received_disputes(card, _holder(ev)) if against else ""  # the card's words, as its page draws them (#829)
-        if counted:
-            line += f" Its card also says: {counted} The card does not say which deal."
-        return line
+        return line  # the card's dispute counts are on its page, not in this line (#1095)
     if a.verdict == "LIMIT" and "disputes-against" in a.reasons:
         cap = f" At this limit the pack allows deals under {msat(a.cap_msat)} only, so no deal opens at {msat(a.price_msat)}." \
             if a.cap_msat else ""

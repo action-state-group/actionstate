@@ -236,7 +236,7 @@ Then, in Maya's window:
 Order 200 more badges. Show me each seller's History card again, then assess both.
 ```
 
-**Expect:** both History card pages open (Kestrel's shows the dispute ruled against it), then "NO" for Kestrel (you hold a ruling against it) and "GO" for Alder.
+**Expect:** both History card pages open (Kestrel's shows the dispute ruled against it), then "NO" for Kestrel (you hold a ruling against it) and "GO" for Alder. The reply is the pages' lines and the two verdicts with their reasons, with no card counts; a card's text in chat is a defect.
 
 ### Run 14. Maya's window: buy from Alder and say you received it
 

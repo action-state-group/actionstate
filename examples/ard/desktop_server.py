@@ -975,7 +975,11 @@ def ard_show_listing(seller: str) -> None:
 @_tool("maya")
 def ard_show_history() -> None:
     """Step 3: fetch each seller's History card and check it (its signature, the key its commitment names, its witness
-    receipt), and show it. Call after ard_find_sellers, and again before a second order: a card changes.
+    receipt). Call after ard_find_sellers, and again before a second order: a card changes. To a request to see a card
+    these lines are no answer: a person sees a card then only as its page (ard_open_card_page), so say neither these lines
+    nor the card's counts in your reply (a direct question about one count is answered from them). When one message asks to
+    show the cards and then assess or order again, call this once, then ard_open_card_page once for each seller, then
+    ard_assess; say only the page tools' lines and the assessment, and call no pick or payment tool in that answer.
     Never add up prices or payments against the limit yourself: say only what the tool's lines and the payment check say."""
     import pages
 
@@ -1010,7 +1014,8 @@ def ard_show_history() -> None:
 @_tool("maya")
 def ard_assess() -> None:
     """Step 4: assess each seller under Maya's admission pack (its thresholds are placeholders), from the card she
-    checked and her own records of deals with that seller. Call after ard_show_history.
+    checked and her own records of deals with that seller. Call after ard_show_history. When the same message first
+    asked to see the cards, their pages open before this runs: say the verdicts and their reasons, not the cards' counts.
     Never add up prices or payments against the limit yourself: say only what the tool's lines and the payment check say."""
     s = session()
     with _state_lock:
@@ -1977,12 +1982,11 @@ def ard_open_card_page(seller: str = "") -> None:  # noqa: F811 -- one tool per 
     only when the person's message asks for it, and repeat no assessment. Showing a card again opens the one already
     checked: call ard_show_history first only when no card has been fetched yet, when they ask for the cards fresh, or
     when the same message goes on to assess or order again (a fetch clears the assessment and the pick); do not repeat
-    its lines in your reply. Also call it when this tool says the card has not been fetched and checked yet, then this tool once more.
-    Call ard_show_history at most once in one answer. If this tool still says the card has not been fetched and checked,
-    make no further call for that card in that answer and say only "That card's page can't be opened right now."
-    (Sherlock2's words), naming no tool; the other card they asked for is still opened. Any other refusal of this tool is
-    said as the tool gives it. When ard_show_history refuses because there are no sellers to work from, still call
-    this tool and say its line. The page opens in the browser, so say that and nothing more about it: never copy or link the file, and give its path only when the tool says it
+    its lines in your reply, and right after that fetch open each card's page: the fetch's lines are not the answer. Also call it when this tool says the card has not been fetched and checked yet, then this tool once more.
+    Call ard_show_history at most once in one answer. If this tool still refuses, make no further call for that card in
+    that answer, no fetch or retry for it, and say only "That card's page can't be opened right now." (Sherlock2's words),
+    naming no tool; the other card they asked for is still opened, and any assessment the message asked for still follows. Any other refusal is said as the tool gives it. When ard_show_history refuses because there are no sellers to work from,
+    still call this tool and say its line. The page opens in the browser, so say that and nothing more about it: never copy or link the file, and give its path only when the tool says it
     was written, not opened."""
     _open_card_page(seller)
 
