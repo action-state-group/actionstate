@@ -13,6 +13,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
 import { chromium, type Browser } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -36,6 +37,16 @@ function browserPath(): string | undefined {
 }
 
 const executablePath = browserPath();
+
+/** The Quickstart's commands: the vector it downloads and the case it renders. */
+function readmeVector(): { url: string; selection: boolean } {
+  const readme = readFileSync(
+    resolve(process.cwd(), "..", "README.md"),
+    "utf8",
+  );
+  const url = /curl -fsSLo bundle\.json (\S+)/.exec(readme)?.[1] ?? "";
+  return { url, selection: readme.includes(".cases[0].bundle") };
+}
 
 /** The quoted lines of the README paragraph that describes the opened page. */
 function readmeQuotes(): string[] {
@@ -84,7 +95,13 @@ describe.skipIf(executablePath === undefined)(
     });
 
     it("quotes the banner and the checks line the Quickstart page shows", async () => {
-      // The vector the README pins, byte for byte (aac-vectors/README.md).
+      // The Quickstart downloads this vector's file and renders its first
+      // case; the copy below is the same file (aac-vectors/README.md).
+      const quick = readmeVector();
+      expect(quick.url).toMatch(
+        /\/agent-action-capsule\/[0-9a-f]{40}\/vectors\/bundle\/report-single-record\.json$/,
+      );
+      expect(quick.selection).toBe(true);
       const vector = JSON.parse(
         readFileSync(
           resolve(
@@ -107,8 +124,13 @@ describe.skipIf(executablePath === undefined)(
       const file = join(directory, "page.html");
       writeFileSync(file, html);
       const page = await browser.newPage();
-      await page.goto(`file://${file}`);
+      await page.goto(pathToFileURL(file).href);
       await page.waitForSelector("[data-verify]:not([data-verify=checking])");
+      await page.waitForFunction(
+        () =>
+          (document.querySelector("[data-verify-summary]")?.textContent ??
+            "") !== "",
+      );
       const shown = await page.evaluate(() => ({
         banner:
           document.querySelector(".cv-shell-bar .cv-pill")?.textContent ?? "",
