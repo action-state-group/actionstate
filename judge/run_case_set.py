@@ -636,7 +636,7 @@ def human_regrades(ctl, args, spec, document, report_of, pin, days):
                                                 "reports in the searched window.",
                           "rated_awaiting_summary": "Re-grades of this Result's judged reports are in the searched window, "
                                                     "but no calibration summary of their week carries them yet.",
-                          "rated": "Each pair is a judged claim and a person's blind re-grade of the report it rests on."}[state]}
+                          "rated": "Each pair is a judged claim and the designated rater's blind re-grade of the report it rests on."}[state]}
     return statement, [(report, rating, body_of[rating]) for report, rating in sorted({(p["report"], p["rating"]) for p in pairs})]
 
 

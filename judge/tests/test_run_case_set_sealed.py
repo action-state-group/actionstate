@@ -147,7 +147,9 @@ class RegradesSealed(_Shelf):
         report_id, report = judged[0]
         verdict = report["verdict"]
         label = "met" if verdict == "not_met" else "not_met"  # the person reads it the other way
-        rating = human_rating_record(report["case_id"], WEEK, report_id, label, "rater-1", "2025-11-09T23:59:59Z")
+        # A model session may be the designated rater (the quickstart's demo-model-session), so the note must not say a person.
+        rating = human_rating_record(report["case_id"], WEEK, report_id, label, "demo-model-session",
+                                     "2025-11-09T23:59:59Z")
         rating_id = self.publish_own(rating)
         other_id = self.publish_own(human_rating_record("tau2:airline:task-9:trial-0", WEEK, "f" * 64, "met",
                                                         "rater-1", "2025-11-09T23:59:59Z"))
@@ -162,6 +164,8 @@ class RegradesSealed(_Shelf):
                       if d["agent_input"].get("record_type") == "evidence_result")
         regrades = result["x-human-regrades"]
         self.assertEqual(regrades["summaries"], [summary_id])
+        self.assertIn("the designated rater's blind re-grade", regrades["note"])
+        self.assertNotIn("person", regrades["note"])
         self.assertEqual([(p["report"], p["rating"]) for p in regrades["pairs"]], [(report_id, rating_id)])
         claim = next(c for c in result["claims"] if c["id"] == regrades["pairs"][0]["claim"])
         self.assertEqual(claim["verdict"], verdict, "the pair's judged side is the claim's own verdict")
