@@ -214,7 +214,8 @@ class Script:
                                       f"Pay {name} {screens.msat(a.price_msat)} {words}.", self.answer, print,
                                       simulated=not self.real, rail_words=words, picked=said)
         except pt.Refused as exc:
-            print(f"REFUSED: {exc}")
+            # no agreement came back: not the seller's refusal, so no status word (#1064; as the desktop tool does)
+            print(exc if isinstance(exc, buyer.NoAgreement) else f"REFUSED: {exc}")
             raise Stopped from None
         if made is None:
             print("not approved: nothing was sent to the seller and nothing was paid")

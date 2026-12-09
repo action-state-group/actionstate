@@ -747,8 +747,9 @@ def _run_job(job: _Job, fn, args, kwargs, ctx, token) -> None:
             _session.log.clear()
         fn(*args, **kwargs)
     except (SystemExit, Exception) as exc:
-        # a held order the person declined or let time out is her own answer, not a refusal: no status word first (#932)
-        print(f"\n{'' if isinstance(exc, Declined) else 'REFUSED: '}{_refusal(exc)}")
+        # a held order the person declined or let time out is her own answer, not a refusal: no status word first (#932);
+        # nor is an offer no agreement came back for: the seller may not have refused it (#1064)
+        print(f"\n{'' if isinstance(exc, (Declined, buyer.NoAgreement)) else 'REFUSED: '}{_refusal(exc)}")
     finally:
         _call.ctx = _call.job = _call.out = _call.loop = None
         _rounds.pop(job.id, None)  # a form round the client never retried

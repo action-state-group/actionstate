@@ -968,3 +968,19 @@ def test_a_job_shows_no_bookkeeping_of_the_agents_since_the_last_request(monkeyp
 
 def test_the_line_before_a_held_orders_reasons_is_the_ruled_one():
     assert ds.HELD_REASONS == "The Everyday Rules held this order for these reasons:"  # Sherlock2, #1068 and #1100
+
+
+def test_an_offer_no_agreement_came_back_for_prints_without_the_refused_status(capsys):
+    # #1064: the buyer saw no agreement, not the seller refusing, so the line Maya's agent reads has no "REFUSED:" before it
+    import party
+    line = "No agreement from Kestrel Print arrived in 180 s: the offer is withdrawn, nothing was paid"
+
+    def timed_out():
+        raise ds.buyer.NoAgreement(line)
+
+    def refused():
+        raise party.Refused("the seller refused")
+    ds._run_job(ds._Job(), timed_out, (), {}, None, None)
+    assert capsys.readouterr().out == "\n" + line + "\n"
+    ds._run_job(ds._Job(), refused, (), {}, None, None)  # any other refusal keeps its status word
+    assert capsys.readouterr().out == "\nREFUSED: the seller refused\n"
