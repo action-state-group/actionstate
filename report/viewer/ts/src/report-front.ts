@@ -388,8 +388,8 @@ export function viewSwitcher(
 export const VIEWSET_CSS = `
 .vs-pick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:16px 0 12px;padding:0;border:0;min-width:0}
 .vs-pick legend{float:left;margin:0 6px 0 0;padding:0;font-weight:700}
-.vs-pick label{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--rpt-line,#d0d5dd);border-radius:999px;cursor:pointer;background:var(--rpt-surface,#fff)}
-.vs-pick label:has(input:checked){border-color:var(--rpt-brand,#1f3a5f);font-weight:700}
+.vs-pick label{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--rpt-line,var(--aac-lit-line-d0d5dd,#d0d5dd));border-radius:999px;cursor:pointer;background:var(--rpt-surface,var(--aac-lit-surface,#fff))}
+.vs-pick label:has(input:checked){border-color:var(--rpt-brand,var(--aac-lit-navy-1f3a5f,#1f3a5f));font-weight:700}
 .vs-pick input{margin:0}
 .vs-pane[hidden]{display:none}
 details.vs-view{margin:8px 0}
