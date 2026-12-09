@@ -38,7 +38,7 @@ ts_commit="$(git rev-parse --verify --quiet "refs/tags/ts/v$version^{commit}")" 
 runtime_commit="$(sed -n 's/^const Commit = "\([0-9a-f]\{40\}\)"$/\1/p' go/pageruntime/pageruntime.go)"
 [ "$runtime_commit" = "$ts_commit" ] \
   || { echo "go-release-check: go/pageruntime was built at ${runtime_commit:-<none>}, not at ts/v$version ($ts_commit); run scripts/pageruntime.sh --write on ts/v$version" >&2; exit 1; }
-grep -Fq "viewerVersion: \"$version\"," go/pageruntime/evidence-graph.iife.js \
+scripts/runtime-states-version.sh "$version" go/pageruntime/evidence-graph.iife.js \
   || { echo "go-release-check: go/pageruntime/evidence-graph.iife.js does not state viewerVersion $version" >&2; exit 1; }
 # The Go module must be ts/v<version>'s code plus what pageruntime.sh --write
 # changes (the runtime, its .sha256 and pageruntime.go's Commit and TsTree lines), so

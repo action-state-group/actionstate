@@ -46,6 +46,31 @@ describe("browser IIFE emitter", () => {
     expect(iife.length).toBeGreaterThan(1000);
   });
 
+  // The runtime is carried in every report page, so its bytes are every
+  // page's bytes (#1284). Unminified it was 2.6 MB; minified, 1.6 MB.
+  it("is minified, under a ceiling an unminified build breaks", async () => {
+    const iife = await readFile(
+      new URL("../dist/evidence-graph.iife.js", import.meta.url),
+      "utf8",
+    );
+    expect(Buffer.byteLength(iife)).toBeLessThan(2_000_000);
+    // The minifier writes the member with no space; the unminified build
+    // wrote `viewerVersion: "`, which scripts/runtime-states-version.sh also accepts.
+    expect(iife).toMatch(/viewerVersion:"\d/u);
+  });
+
+  it("names the packages it bundles, for go/pageruntime's notices test", async () => {
+    const iife = await readFile(
+      new URL("../dist/evidence-graph.iife.js", import.meta.url),
+      "utf8",
+    );
+    const listed = /^\/\* bundled-packages: ([^*]*) \*\/$/mu.exec(iife);
+    expect(listed).not.toBeNull();
+    const names = listed![1]!.split(", ");
+    expect(names).toContain("cborg");
+    expect(names).toContain("@action-state-group/agent-action-capsule");
+  });
+
   it("names the build's commit in the bundle, or not at all when ts/ is dirty", async () => {
     const iife = await readFile(
       new URL("../dist/evidence-graph.iife.js", import.meta.url),

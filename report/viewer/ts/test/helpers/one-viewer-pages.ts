@@ -52,6 +52,8 @@ export function coreRuntime(): Promise<string> {
     bundle: true,
     format: "iife",
     globalName: "EvidenceGraph",
+    // As scripts/build-iife.mjs ships it (#1284), so these pages run the runtime a page carries.
+    minify: true,
     footer: {
       js: "globalThis.renderEvidenceGraph = EvidenceGraph.renderEvidenceGraph;",
     },

@@ -27,6 +27,7 @@ jobs:
         run: |
           scripts/tests/downstream-wording-check-test.sh
           scripts/tests/ts-touched-test.sh
+          scripts/tests/runtime-states-version-test.sh
       # The presentation contract's schema, examples and checkers, moved from
       # agent-action-capsule (AAC#379), and the moved spec text compared with
       # AAC at the revision the script pins.
