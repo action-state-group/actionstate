@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   existsSync,
@@ -178,36 +179,16 @@ describe.skipIf(executablePath === undefined)(
       });
     });
 
-    // The runtime go/pageruntime ships was built at its own commit, so its
-    // stylesheets can drift from the ones go/emitter/runtime-style-hashes.txt
-    // lists today. The stylesheets it inserts on these pages are each
-    // allowed by the page's CSP.
-    it("go/pageruntime's runtime inserts only stylesheets runtime-style-hashes.txt lists", async () => {
-      const runtime = readFileSync(
-        resolve(
-          process.cwd(),
-          "..",
-          "go",
-          "pageruntime",
-          "evidence-graph.iife.js",
-        ),
-        "utf8",
-      );
-      const listed = readFileSync(
-        resolve(
-          process.cwd(),
-          "..",
-          "go",
-          "emitter",
-          "runtime-style-hashes.txt",
-        ),
-        "utf8",
-      )
-        .split("\n")
-        .filter((line) => line.trim() !== "" && !line.startsWith("#"))
-        .map((line) => line.split(" ")[0]!);
-      const inserted = new Set<string>();
-      const pages: [string, string, string][] = [];
+    // The pages whose stylesheets the shipped runtime inserts: each opens one
+    // of the stylesheets the CSP lists (capsule-viewer#82, #228).
+    interface CorePage {
+      readonly name: string;
+      readonly bundle: Obj;
+      readonly bootstrap?: string;
+      readonly selector: string;
+    }
+    async function corePages(): Promise<CorePage[]> {
+      const pages: CorePage[] = [];
       for (const [name, selector] of [
         ["outcome-report-bundle.json", ".oi"],
         ["compliance-bundle.json", ".cc"],
@@ -222,7 +203,7 @@ describe.skipIf(executablePath === undefined)(
             ).cases.find((c) => c.id === "agree")!.container
           : fixture(name);
         const { bundle } = await sealEvidenceBundle(input);
-        pages.push([name, emitEvidenceGraphHtml(bundle, runtime), selector]);
+        pages.push({ name, bundle: bundle as Obj, selector });
       }
       // The generic contract report's stylesheet: a Result opted into
       // contract-report/v1 with nothing else (capsule-viewer#228).
@@ -231,25 +212,35 @@ describe.skipIf(executablePath === undefined)(
         ...((generic.extensions as Obj | undefined) ?? {}),
         "contract-report/v1": {},
       };
-      pages.push([
-        "generic contract report",
-        emitEvidenceGraphHtml(
-          (await sealEvidenceBundle(generic)).bundle,
-          runtime,
-        ),
-        ".gr",
-      ]);
+      pages.push({
+        name: "generic contract report",
+        bundle: (await sealEvidenceBundle(generic)).bundle as Obj,
+        selector: ".gr",
+      });
       // The charts' stylesheet: the committed chart bundle, drawn with its
       // specs (capsule-viewer#82).
       const charts = join("charts", "book.bundle.json");
-      pages.push([
-        charts,
-        emitEvidenceGraphHtml(fixture(charts), runtime, {
-          bootstrap: `renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, ${JSON.stringify({ audience: "*", charts: fixture(join("charts", "specs.json")), format: "html" })});`,
-        }),
-        "figure.cv-chart",
-      ]);
-      for (const [name, html, selector] of pages) {
+      pages.push({
+        name: charts,
+        bundle: fixture(charts),
+        bootstrap: `renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, ${JSON.stringify({ audience: "*", charts: fixture(join("charts", "specs.json")), format: "html" })});`,
+        selector: "figure.cv-chart",
+      });
+      return pages;
+    }
+
+    const listedIn = (text: string): string[] =>
+      text
+        .split("\n")
+        .filter((line) => line.trim() !== "" && !line.startsWith("#"))
+        .map((line) => line.split(" ")[0]!);
+
+    /** Loads each page, expects no CSP violation, and returns the hashes of the stylesheets it inserted. */
+    async function insertedStyles(
+      pages: readonly (readonly [CorePage, string])[],
+    ): Promise<Set<string>> {
+      const inserted = new Set<string>();
+      for (const [{ name, selector }, html] of pages) {
         const { page: loaded, violations } = await load(html);
         await loaded.waitForSelector(selector);
         expect(violations, name).toEqual([]);
@@ -264,15 +255,124 @@ describe.skipIf(executablePath === undefined)(
             `sha256-${createHash("sha256").update(css, "utf8").digest("base64")}`,
           );
       }
+      return inserted;
+    }
+
+    // The runtime go/pageruntime ships was built at its own commit, so its
+    // stylesheets can drift from the constants in ts/src today; the list
+    // go/emitter embeds is written by that same build and committed with it
+    // (capsule-viewer#946), so the pair stays whole. The stylesheets the
+    // runtime inserts on these pages are each allowed by the page's CSP.
+    it("go/pageruntime's runtime inserts only stylesheets runtime-style-hashes.txt lists", async () => {
+      const runtime = readFileSync(
+        resolve(
+          process.cwd(),
+          "..",
+          "go",
+          "pageruntime",
+          "evidence-graph.iife.js",
+        ),
+        "utf8",
+      );
+      const listed = listedIn(
+        readFileSync(
+          resolve(
+            process.cwd(),
+            "..",
+            "go",
+            "emitter",
+            "runtime-style-hashes.txt",
+          ),
+          "utf8",
+        ),
+      );
+      const inserted = await insertedStyles(
+        (await corePages()).map((p) => [
+          p,
+          emitEvidenceGraphHtml(p.bundle, runtime, {
+            ...(p.bootstrap === undefined ? {} : { bootstrap: p.bootstrap }),
+          }),
+        ]),
+      );
       // Every stylesheet the shipped runtime inserts is one the CSP lists, and
-      // every listed one is inserted by it. A stylesheet added to the CSP
-      // before the runtime is rebuilt (RELEASING.md step 5) is listed here as
-      // unreleased until that rebuild ships it.
+      // every listed one is inserted by it.
       expect([...inserted].filter((h) => !listed.includes(h)).sort()).toEqual(
         [],
       );
       expect(listed.filter((h) => !inserted.has(h)).sort()).toEqual([]);
     });
+
+    // capsule-viewer#946: main's Go emitter lists the stylesheets of the
+    // runtime it is given. This emits the pages with Go (the go/emitter test
+    // TestEmitPagesForBrowser), for the runtime and list as committed at HEAD
+    // (what a consumer resolving main gets, even when ts/ has moved on since
+    // its last refresh) and for the working tree's pair (what CI stages).
+    const goAvailable = spawnSync("go", ["version"]).status === 0;
+    const fromHead = (path: string): string | undefined => {
+      const shown = spawnSync("git", ["show", `HEAD:${path}`], {
+        cwd: resolve(process.cwd(), ".."),
+        encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
+      });
+      return shown.status === 0 ? shown.stdout : undefined;
+    };
+    const workingTree = (path: string): string =>
+      readFileSync(resolve(process.cwd(), "..", path), "utf8");
+    const runtimePath = "go/pageruntime/evidence-graph.iife.js";
+    const hashesPath = "go/emitter/runtime-style-hashes.txt";
+    for (const [label, source] of [
+      ["committed at HEAD", fromHead],
+      ["in the working tree", workingTree],
+    ] as const)
+      it.skipIf(!goAvailable)(
+        `a Go-emitted page keeps every stylesheet of the runtime ${label} under its CSP`,
+        async () => {
+          const runtime = source(runtimePath);
+          const hashes = source(hashesPath);
+          if (runtime === undefined || hashes === undefined) return;
+          const pages = await corePages();
+          const goDir = mkdtempSync(join(directory, "go-pages-"));
+          writeFileSync(join(goDir, "runtime.js"), runtime);
+          writeFileSync(join(goDir, "style-hashes.txt"), hashes);
+          pages.forEach((p, index) =>
+            writeFileSync(
+              join(goDir, `${index}.in.json`),
+              JSON.stringify({
+                bundle: p.bundle,
+                bootstrap: p.bootstrap ?? "",
+              }),
+            ),
+          );
+          const ran = spawnSync(
+            "go",
+            [
+              "test",
+              "./emitter",
+              "-run",
+              "^TestEmitPagesForBrowser$",
+              "-count=1",
+            ],
+            {
+              cwd: resolve(process.cwd(), "..", "go"),
+              encoding: "utf8",
+              env: { ...process.env, CV_GO_PAGES_DIR: goDir },
+            },
+          );
+          expect(ran.status, `${ran.stdout}${ran.stderr}`).toBe(0);
+          const inserted = await insertedStyles(
+            pages.map((p, index) => [
+              p,
+              readFileSync(join(goDir, `${index}.out.html`), "utf8"),
+            ]),
+          );
+          // The CSP is the list; the page opened with no violation above, so
+          // each stylesheet the runtime inserted is one the list names.
+          const listed = listedIn(hashes);
+          expect(
+            [...inserted].filter((h) => !listed.includes(h)).sort(),
+          ).toEqual([]);
+        },
+      );
 
     describe("with the reference core runtime", () => {
       let runtime: string;

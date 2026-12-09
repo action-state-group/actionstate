@@ -11,6 +11,7 @@ here. The format follows
 
 ## Unreleased
 
+- go: the Go emitter's CSP no longer refuses the committed runtime's stylesheets between a style change and the runtime refresh. The runtime build writes `go/emitter/runtime-style-hashes.txt` with the runtime (`ts/src/core-runtime-styles.ts` holds the stylesheet list), `scripts/pageruntime.sh` stages, resets and checks it with the runtime, and only a refresh commits it, so the committed list always belongs to the committed runtime (#946).
 - ts: the page runtime (`dist/evidence-graph.iife.js`, which `go/pageruntime` ships and every report page embeds) is minified: 2,645,776 to 1,633,030 bytes on this tree. Swapping each into the saved 4 Dec airline-week and EU month pages left the same element counts, closed and with every top-level section opened, and no console errors. A trailing `/* bundled-packages: ... */` comment names the bundled npm packages, which `go/pageruntime`'s notices test reads once minifying drops the per-module markers, and `scripts/go-release-check.sh` matches `viewerVersion` in the minified form (#1284).
 - ts: a contract report draws the obligation texts from the host's wording pack (new module section 3 keys), with applicability read from the sealed claims and no earlier block read, when the pack names its contract (`report.contract_ref`) or the bundle has no earlier block (#97). A pack for another contract is not drawn as this one's, and the page says so. Pages with no pack, or with a pack of page words only, are drawn as before.
 

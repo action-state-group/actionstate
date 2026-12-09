@@ -9,6 +9,10 @@ import {
   cspHashSourceFromHex,
   emitEvidenceGraphHtml,
 } from "../src/emitter.js";
+import {
+  CORE_RUNTIME_STYLE_ENTRIES,
+  runtimeStyleHashesText,
+} from "../src/core-runtime-styles.js";
 
 const bundle = JSON.parse(
   readFileSync(
@@ -154,15 +158,23 @@ describe("emitter Content-Security-Policy", () => {
       );
   });
 
-  it("go/emitter/runtime-style-hashes.txt matches the core runtime stylesheets", () => {
-    const listed = readFileSync(
-      resolve(process.cwd(), "..", "go", "emitter", "runtime-style-hashes.txt"),
-      "utf8",
-    )
+  // go/emitter/runtime-style-hashes.txt is the runtime build's output
+  // (scripts/build-iife.mjs writes this text), committed only with the runtime,
+  // so no test compares the committed copy with these constants: that pair
+  // differs between a style change and the runtime refresh by design
+  // (capsule-viewer#946). scripts/pageruntime.sh checks the committed copy
+  // against the build, and the browser test against the committed runtime.
+  it("the runtime build's hash list names every core runtime stylesheet, in order", () => {
+    const lines = runtimeStyleHashesText()
       .split("\n")
-      .filter((line) => line.trim() !== "" && !line.startsWith("#"))
-      .map((line) => `'${line.split(" ")[0]!}'`);
-    expect(listed).toEqual(CORE_RUNTIME_STYLES.map(source));
+      .filter((line) => line.trim() !== "" && !line.startsWith("#"));
+    expect(lines.map((line) => `'${line.split(" ")[0]!}'`)).toEqual(
+      CORE_RUNTIME_STYLES.map(source),
+    );
+    expect(lines.map((line) => line.split(" ")[1])).toEqual(
+      CORE_RUNTIME_STYLE_ENTRIES.map(([name]) => name),
+    );
+    expect(lines).toHaveLength(11);
   });
 });
 

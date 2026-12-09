@@ -36,7 +36,9 @@ var shell string
 
 // runtimeStyleHashes lists the CSP hash sources of the stylesheets the
 // reference core runtime inserts as <style> elements at render time. The
-// TypeScript tests recompute them from the stylesheet constants.
+// runtime's build (ts/scripts/build-iife.mjs) writes the file, and only a
+// refresh of go/pageruntime commits it, with the runtime, so the CSP always
+// matches the committed runtime (capsule-viewer#946).
 //
 //go:embed runtime-style-hashes.txt
 var runtimeStyleHashes string

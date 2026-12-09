@@ -47,6 +47,7 @@ cleanup() {
     cp "$tmp/runtime.js" go/pageruntime/evidence-graph.iife.js
     cp "$tmp/runtime.sha256" go/pageruntime/evidence-graph.iife.js.sha256
     cp "$tmp/pageruntime.go" go/pageruntime/pageruntime.go
+    cp "$tmp/runtime-style-hashes.txt" go/emitter/runtime-style-hashes.txt
   fi
   rm -rf "$tmp"
 }
@@ -202,6 +203,7 @@ phase "ts/ format:check and typecheck"
 cp go/pageruntime/evidence-graph.iife.js "$tmp/runtime.js"
 cp go/pageruntime/evidence-graph.iife.js.sha256 "$tmp/runtime.sha256"
 cp go/pageruntime/pageruntime.go "$tmp/pageruntime.go"
+cp go/emitter/runtime-style-hashes.txt "$tmp/runtime-style-hashes.txt"
 phase "pageruntime.sh --stage"
 scripts/pageruntime.sh --stage
 

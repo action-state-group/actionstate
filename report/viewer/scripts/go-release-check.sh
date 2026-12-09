@@ -41,7 +41,8 @@ runtime_commit="$(sed -n 's/^const Commit = "\([0-9a-f]\{40\}\)"$/\1/p' go/pager
 scripts/runtime-states-version.sh "$version" go/pageruntime/evidence-graph.iife.js \
   || { echo "go-release-check: go/pageruntime/evidence-graph.iife.js does not state viewerVersion $version" >&2; exit 1; }
 # The Go module must be ts/v<version>'s code plus what pageruntime.sh --write
-# changes (the runtime, its .sha256 and pageruntime.go's Commit and TsTree lines), so
+# changes (the runtime, its .sha256, the style hash list it writes for go/emitter and
+# pageruntime.go's Commit and TsTree lines), so
 # nothing merged after the ts release ships under its version. --no-renames
 # lists a moved file under both paths.
 changed="$(git diff --no-renames --name-only "$ts_commit" "$head" -- go/)"
@@ -49,6 +50,7 @@ other="$(printf '%s\n' "$changed" | { grep -Fvx \
   -e go/pageruntime/evidence-graph.iife.js \
   -e go/pageruntime/evidence-graph.iife.js.sha256 \
   -e go/pageruntime/pageruntime.go \
+  -e go/emitter/runtime-style-hashes.txt \
   -e '' || [ $? = 1 ]; })"
 without_commit() { sed -e 's/^const Commit = "[0-9a-f]*"$/const Commit = ""/' -e 's/^const TsTree = "[0-9a-f]*"$/const TsTree = ""/'; }
 if [ "$(git show "$ts_commit:go/pageruntime/pageruntime.go" | without_commit)" \

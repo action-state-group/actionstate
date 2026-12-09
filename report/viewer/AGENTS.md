@@ -39,8 +39,9 @@ skip).
 
 ## The built page runtime
 
-`go/pageruntime/evidence-graph.iife.js`, its `.sha256` and `pageruntime.go`'s
-`Commit` and `TsTree` lines are generated, and a pull request does not commit
+`go/pageruntime/evidence-graph.iife.js`, its `.sha256`, `pageruntime.go`'s
+`Commit` and `TsTree` lines and `go/emitter/runtime-style-hashes.txt` (the CSP
+hashes of the styles the runtime inserts, #946) are generated, and a pull request does not commit
 them (capsule-viewer#623): CI builds a runtime from your tree for the Go and
 `ts/` tests (`scripts/pageruntime.sh --stage`), and after a merge that changed
 `ts/` the refresh is a pull request opened by `scripts/pageruntime-refresh.sh`, run
