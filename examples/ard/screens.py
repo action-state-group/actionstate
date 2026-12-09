@@ -357,8 +357,8 @@ HOSTED_KEY_LIMIT = ("This demo seller takes 3 deals in 24 hours from one buyer, 
 HOSTED_ALLOWANCE_UNREAD = ("This demo seller did not answer just now, so nothing was sent and nothing was paid. You can try again.")
 #: A step asked for before the steps it follows: this window was opened again (it keeps the hosted sellers it verified, not the search,
 #: the History cards or the assessment), or the person went straight to the order. Plain words; the agent starts from the search again.
-REOPENED = ("This window has no search to work from (it was opened again, or the order came first). Ask me to find the sellers again: "
-            "I look them up through DNS-AID, show their History cards, assess them, and then you can pick.")
+REOPENED = ("This window has no search to work from (it was opened again, or the order came first). Ask me to find the sellers again; "
+            "after that I can show their History cards and assess them, and then you can pick.")  # Sherlock2 (buzz 3e0c7366)
 #: A pick of a seller the latest search found but with no current assessment (never assessed, or its History card was
 #: fetched again, #972): the search did run, so REOPENED's two claims are false (the asg-tester's hand run of PR 938).
 NOT_ASSESSED = ("I have no current assessment of this seller, so I did not pick anyone. Ask me to assess "

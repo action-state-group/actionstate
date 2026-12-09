@@ -240,7 +240,7 @@ def test_opening_a_sellers_card_as_a_page_names_the_history_step_and_no_assessme
     assert "ard_show_history" in doc and "ard_assess" not in doc and "assess only when the person's message asks for it" in doc
     assert "Answer with this tool's line only" in doc and "Showing a card again opens the one already checked" in doc
     monkeypatch.setattr(ds, "ROLE", "maya")
-    monkeypatch.setattr(ds, "session", lambda: types.SimpleNamespace(evidence={}, deals=[]))
+    monkeypatch.setattr(ds, "session", lambda: types.SimpleNamespace(evidence={}, entries=[{"id": "kestrel"}], deals=[]))
     out = ds.ard_open_card_page("kestrel")
     assert out.startswith("REFUSED") and "call ard_show_history first" in out and "ard_assess" not in out
 
@@ -249,7 +249,7 @@ def test_a_card_refused_when_last_fetched_can_be_opened_once_a_later_fetch_check
     """Codex round 2: a seller that had published no card when Maya looked leaves ev.read None; once it publishes, a
     later request still reaches its page through one ard_show_history, which the refusal names (once per answer)."""
     ev = types.SimpleNamespace(read=None, listing=None)
-    s = types.SimpleNamespace(home=tmp_path, maya=object(), evidence={"kestrel": ev}, deals=[])
+    s = types.SimpleNamespace(home=tmp_path, maya=object(), evidence={"kestrel": ev}, entries=[{"id": "kestrel"}], deals=[])
     monkeypatch.setenv("ARD_HOME", str(tmp_path))
     monkeypatch.setattr(ds, "ROLE", "maya")
     monkeypatch.setattr(ds, "session", lambda: s)
@@ -262,6 +262,8 @@ def test_a_card_refused_when_last_fetched_can_be_opened_once_a_later_fetch_check
     doc = " ".join(ds.ard_open_card_page.__doc__.split())
     assert "once more" in doc and "at most once in one answer" in doc and "make no further call for that card" in doc and "other card they asked for is still opened" in doc
     assert "say only \"That card's page can't be opened right now.\"" in doc  # Codex round 3, Sherlock2's words
+    assert "If this tool still says the card has not been fetched and checked" in doc
+    assert "still call this tool and say its line" in doc
 
 
 def test_a_fetched_card_opens_with_the_page_line_alone(monkeypatch, tmp_path):
@@ -301,7 +303,7 @@ def test_a_sellers_note_under_a_count_that_names_the_samples_says_only_this_runs
 
 def test_one_sellers_card_refused_does_not_keep_the_others_page_from_opening(monkeypatch):
     import pages
-    s = types.SimpleNamespace(maya=object(), deals=[], evidence={
+    s = types.SimpleNamespace(maya=object(), deals=[], entries=[{"id": "alder"}, {"id": "kestrel"}], evidence={
         "alder": types.SimpleNamespace(read=object(), listing=None), "kestrel": types.SimpleNamespace(read=None, listing=None)})
     monkeypatch.setattr(ds, "ROLE", "maya")
     monkeypatch.setattr(ds, "session", lambda: s)
@@ -311,3 +313,10 @@ def test_one_sellers_card_refused_does_not_keep_the_others_page_from_opening(mon
     monkeypatch.setattr(pages, "open_page", lambda path: True)
     assert ds.ard_open_card_page("kestrel").startswith("REFUSED")
     assert ds.ard_open_card_page("alder") == "Alder Print Co.'s History card page opened in the browser."
+
+
+def test_a_window_with_no_search_answers_a_card_page_request_with_the_next_step(monkeypatch):
+    """#1055: a window opened again has no search, so ard_show_history cannot fetch the card either."""
+    monkeypatch.setattr(ds, "ROLE", "maya")
+    monkeypatch.setattr(ds, "session", lambda: types.SimpleNamespace(evidence={}, entries=[], deals=[]))
+    assert ds.ard_open_card_page("alder") == screens.REOPENED  # no "REFUSED:" for Maya to read out
