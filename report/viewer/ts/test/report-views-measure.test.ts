@@ -71,6 +71,62 @@ function names(text: string): Record<string, number> {
   return out;
 }
 
+/**
+ * capsule-viewer#1281: the share of the opened page that says again what it
+ * already said. The page text is split into its leaf block elements (a
+ * block with no block child, as `visibleText` sees them); a block of 8 or
+ * more words whose whitespace-normalised, lower-cased text appeared in an
+ * earlier block counts all its words as repeated. Share = repeated words /
+ * all words in those blocks.
+ */
+export function repeatedShare(root: HTMLElement): {
+  words: number;
+  repeated: number;
+  share: number;
+} {
+  const blocks: string[] = [];
+  const walk = (node: Element): void => {
+    const tag = node.tagName;
+    if (tag === "STYLE" || tag === "SCRIPT" || tag === "TEMPLATE") return;
+    if ((node as HTMLElement).hidden) return;
+    if (node.getAttribute("aria-hidden") === "true") return;
+    const kids =
+      tag === "DETAILS" && !(node as HTMLDetailsElement).open
+        ? [...node.children].filter((c) => c.tagName === "SUMMARY")
+        : [...node.children];
+    const nested = kids.filter((c) => !INLINE.has(c.tagName));
+    if (nested.length === 0) {
+      blocks.push(visibleText(node));
+      return;
+    }
+    for (const kid of nested) walk(kid);
+  };
+  walk(root);
+  const seen = new Set<string>();
+  const times = new Map<string, number>();
+  let total = 0;
+  let repeated = 0;
+  for (const block of blocks) {
+    const n = words(block);
+    total += n;
+    if (n < 8) continue;
+    const key = block.replace(/\s+/gu, " ").trim().toLowerCase();
+    times.set(key, (times.get(key) ?? 0) + 1);
+    if (seen.has(key)) repeated += n;
+    else seen.add(key);
+  }
+  if (process.env.MEASURE_REPEATS !== undefined)
+    writeFileSync(
+      process.env.MEASURE_REPEATS,
+      [...times]
+        .filter(([, t]) => t > 1)
+        .sort((a, b) => b[1] * words(b[0]) - a[1] * words(a[0]))
+        .map(([k, t]) => `${t}x ${words(k)}w: ${k.slice(0, 140)}`)
+        .join("\n"),
+    );
+  return { words: total, repeated, share: total === 0 ? 0 : repeated / total };
+}
+
 const figures: Record<string, unknown> = {};
 
 /** Open every toggle, again and again, until none is left closed (as contract-report-golden.test.ts does). */
@@ -113,6 +169,21 @@ async function measure(
     });
     if (!show(root, view) && view !== "all") continue;
     await measureShown(view === "all" ? name : `${name}#${view}`, root);
+    // The whole page, trust section included, every drawer opened (#1281).
+    const whole = document.createElement("main");
+    await renderEvidenceGraph(bundle, whole, undefined, {
+      trust: FIXED_TRUST,
+      ...options,
+    });
+    show(whole, view);
+    openAll(whole);
+    const rep = repeatedShare(whole);
+    const key = view === "all" ? name : `${name}#${view}`;
+    (figures[key] as Record<string, unknown>).wholePageRepeatedShare =
+      Math.round(rep.share * 10000) / 10000;
+    (figures[key] as Record<string, unknown>).wholePageWords = rep.words;
+    if (process.env.MEASURE_OUT !== undefined)
+      writeFileSync(process.env.MEASURE_OUT, JSON.stringify(figures, null, 2));
   }
 }
 
@@ -147,6 +218,14 @@ async function measureShown(name: string, root: HTMLElement): Promise<void> {
   ))
     cards.set(card.dataset.case!, (cards.get(card.dataset.case!) ?? 0) + 1);
   expect(Math.max(0, ...cards.values())).toBeLessThanOrEqual(1);
+  // capsule-viewer#1281: and on the whole page, every view built, a case has
+  // one card.
+  const pageCards = new Map<string, number>();
+  for (const card of root.querySelectorAll<HTMLElement>("[data-case-card]"))
+    pageCards.set(
+      card.dataset.case!,
+      (pageCards.get(card.dataset.case!) ?? 0) + 1,
+    );
   if (process.env.MEASURE_SECTIONS !== undefined) {
     const rows: string[] = [];
     for (const sec of root.querySelectorAll<HTMLElement>(
@@ -174,6 +253,7 @@ async function measureShown(name: string, root: HTMLElement): Promise<void> {
     openNamesAboveTrust: Object.values(namedOpen).reduce((a, b) => a + b, 0),
     openMaxNamesOfOne: Math.max(0, ...Object.values(namedOpen)),
     openMaxCardsOfOne: Math.max(0, ...cards.values()),
+    pageMaxCardsOfOne: Math.max(0, ...pageCards.values()),
     perConversationOpen: namedOpen,
     words: words(page),
     wordsAboveTrust: words(above),

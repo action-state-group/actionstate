@@ -800,15 +800,20 @@ describe.skipIf(executablePath === undefined)(
         }
       }, 120_000);
 
-    it("in print, a closed card in the shown view's list shows its body; a card in a view not shown stays hidden", async () => {
+    it("in print, a closed card in All obligations' list shows its body; By day draws no card (#1281)", async () => {
       const { page, close } = await open(true, 1280);
       try {
-        // Build By day / week, then show All obligations again: both views
-        // hold built, closed cards (capsule-viewer#801); only All is shown.
+        // Build By day / week, then show All obligations again: only All
+        // holds cards (capsule-viewer#1281).
         await showView(page, "day");
         await showView(page, "all");
+        expect(
+          await page
+            .locator('[data-view-panel="day"] [data-case-card]')
+            .count(),
+        ).toBe(0);
         const ids = await page.evaluate(() =>
-          ["all", "day"].map((view) => {
+          ["all"].map((view) => {
             const card = document.querySelector<HTMLDetailsElement>(
               `[data-view-panel="${view}"] [data-view-conversations] > details[data-case-card]`,
             )!;
@@ -819,10 +824,10 @@ describe.skipIf(executablePath === undefined)(
             return view;
           }),
         );
-        expect(ids).toEqual(["all", "day"]);
+        expect(ids).toEqual(["all"]);
         await page.emulateMedia({ media: "print" });
         const heights = await page.evaluate(() =>
-          ["all", "day"].map((view) => {
+          ["all"].map((view) => {
             const card = document.querySelector<HTMLDetailsElement>(
               `[data-print-probe="${view}"]`,
             )!;
@@ -837,7 +842,6 @@ describe.skipIf(executablePath === undefined)(
         );
         expect(heights[0]!.open).toBe(false);
         expect(heights[0]!.height).toBeGreaterThan(0);
-        expect(heights[1]!.height).toBe(0);
       } finally {
         await close();
       }

@@ -81,7 +81,7 @@ export interface VisualPage {
    * (capsule-viewer#801): a calendar page's calendar is in By day / week.
    * Without it the page is taken as it opens, on All obligations.
    */
-  readonly view?: "day" | "contact" | "obligation";
+  readonly view?: "day" | "contact" | "obligation" | "all";
   /** It carries evidencebook's case-set notice, which scopes the case-set report look (#963). */
   readonly caseSet?: boolean;
   /**
@@ -208,10 +208,9 @@ const HISTORY_GAPS: Record<string, readonly GapPair[]> = {
  */
 const REPORT_GAPS: readonly GapPair[] = [
   pair(".cv-strip", ".cv-counts"),
-  pair(
-    "details.lv[data-case-card]",
-    'section.trust.front-card[data-section="trust"]',
-  ),
+  // The view switcher holds the case list (the cards are in All obligations'
+  // panel, capsule-viewer#1281); the trust card sits one step under it.
+  pair("[data-viewset]", 'section.trust.front-card[data-section="trust"]'),
 ];
 /** The case cards of the day view are a stack of blocks, one group step apart in the case-set look. */
 const CASE_CARD_STACK: GapPair = {
@@ -233,7 +232,6 @@ const CASE_SET_GAPS: readonly GapPair[] = [
   pair(".cv-legend-toggles", ".cv-legend-note", "group"),
   pair(".cv-legend-note", ".cv-legend-sources", "group"),
   pair(".cv-legend", "details.cv-checked"),
-  CASE_CARD_STACK,
   // Each summary tile's number and caption never touch: side by side on a phone.
   ...(["met", "not_met", "not_evaluable", "out_of_scope"] as const).map(
     (verdict): GapPair => ({
@@ -594,6 +592,24 @@ export function visualPages(): VisualPage[] {
         ...NOTICE_AFTER,
         PAGE_END_GAP,
       ],
+      probe: "none",
+      caseSet: true,
+      html: () => airlineWeek(true),
+    },
+    {
+      // The case cards live once, in All obligations (capsule-viewer#1281):
+      // the same case-set page with that view picked, so the stack of cards
+      // is drawn in pixels and its steps guarded.
+      id: "report-airline-week-all",
+      template: "report",
+      fixture:
+        "ts/test/testdata/airline-case-set-week.{bundle,options}.json with evidencebook's case-set notice",
+      host: "the report-airline-week-case-set page with All obligations picked",
+      region: REPORT_ROOT.outcomes,
+      schemes: ["light"],
+      widths: REPORT_WIDTHS,
+      view: "all",
+      gaps: [CASE_CARD_STACK],
       probe: "none",
       caseSet: true,
       html: () => airlineWeek(true),

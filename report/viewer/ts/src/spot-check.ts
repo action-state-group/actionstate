@@ -129,18 +129,20 @@ function happened(s: SpotCheck, w: Words): HTMLElement {
       link.hidden = true;
       col.append(link);
     }
-    col.append(el("p", "sc-gap", w.t("spot.gap.produced")));
   }
   return col;
 }
 
-function criterion(r: SpotCheckRule, w: Words): HTMLElement {
+function criterion(r: SpotCheckRule, w: Words, first: boolean): HTMLElement {
   const col = cell("criterion", w.t("spot.col.criterion"), r.ref);
   col.append(el("div", "sc-name", r.name));
   const term = el("div", "sc-box");
   term.dataset.wording = r.wording.source;
   if (r.wording.source === "sealed") {
-    term.append(tagSource(el("div", "sc-k", w.t("spot.term")), "pack"));
+    // The label says what every rule's box on the card is, so the card's
+    // first box carries it (#1281).
+    if (first)
+      term.append(tagSource(el("div", "sc-k", w.t("spot.term")), "pack"));
     term.append(
       el("blockquote", "sc-q", modelText(w, r.wording, "text", r.wording.text)),
     );
@@ -216,6 +218,47 @@ function verdictCell(r: SpotCheckRule, w: Words): HTMLElement {
   return col;
 }
 
+/**
+ * Whether a case has nothing for its card to draw: no conversation (not
+ * carried, no case record named, none withheld), no rule's wording stated
+ * (none withheld or mixed) and no judge note, the judge's reports simply not
+ * carried. The card then says so in one line (`spot.empty`), not once under
+ * each of its parts (#1281). Any other absence keeps its own line, which says
+ * why.
+ */
+export function spotCheckEmpty(s: SpotCheck): boolean {
+  return (
+    s.transcript.state === "absent" &&
+    s.caseRecord === undefined &&
+    s.withheldCaseRecord === undefined &&
+    s.rules.every(
+      (r) =>
+        r.wording.source === "unstated" &&
+        r.wordingWithheld !== true &&
+        r.rationale === undefined &&
+        (r.reportState === undefined ||
+          r.reportState === "not_carried" ||
+          r.reportState === "disclosed"),
+    )
+  );
+}
+
+/**
+ * What no card shows, said once above the cards (#1281): who produced each
+ * message, when a rule counts as met, and whether a second, blind judge
+ * checked the verdicts. The bundle never carries them, so no card does.
+ */
+export function spotCheckGaps(w: Words): HTMLElement {
+  const gaps = el("div", "sc-gaps");
+  gaps.dataset.spotGaps = "";
+  gaps.append(
+    el("p", "sc-gap", w.t("spot.gap.produced")),
+    el("p", "sc-gap", w.t("spot.gap.when")),
+    el("p", "sc-gap", w.t("spot.gap.adjudication")),
+  );
+  return gaps;
+}
+
 /** The card: the conversation once, and one row of criterion and verdict per rule. */
 export function spotCheckCard(s: SpotCheck, w: Words): HTMLElement {
   const card = el("article", "sc-card");
@@ -224,19 +267,13 @@ export function spotCheckCard(s: SpotCheck, w: Words): HTMLElement {
   grid.append(happened(s, w));
   s.rules.forEach((rule, index) => {
     const row = index + 1;
-    const c = criterion(rule, w);
+    const c = criterion(rule, w, index === 0);
     const v = verdictCell(rule, w);
     c.style.setProperty("--row", String(row));
     v.style.setProperty("--row", String(row));
     grid.append(c, v);
   });
   card.append(grid);
-  const gaps = el("div", "sc-gaps");
-  gaps.append(
-    el("p", "sc-gap", w.t("spot.gap.when")),
-    el("p", "sc-gap", w.t("spot.gap.adjudication")),
-  );
-  card.append(gaps);
   return card;
 }
 

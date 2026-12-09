@@ -67,6 +67,7 @@ import {
   withheldMark,
   reportSummary,
   caseHref,
+  ruleAddress,
   type Worded,
 } from "./report-levels.js";
 import type { ResultRoot } from "@action-state-group/agent-action-capsule";
@@ -86,7 +87,11 @@ import {
   type TrustOptions,
 } from "./report-trust.js";
 import { installScrollCues } from "./report-view-render.js";
-import { spotCheckToggle } from "./spot-check.js";
+import {
+  spotCheckEmpty,
+  spotCheckToggle,
+  type SpotCheck,
+} from "./spot-check.js";
 import {
   readSubjectHistory,
   renderSubjectHistory,
@@ -868,6 +873,13 @@ function conversationBody(
     (c) => criterionLabel(model, c.checkId, c.criterionId, w).source,
   );
   const anyWording = wordings.some((source) => source === "sealed");
+  // The rules the card's spot check draws, wording and all (#1281): the rule
+  // table below does not say their wording again.
+  const spotRules = new Set(
+    conversation.criteria.flatMap((c) =>
+      c.claim === undefined ? [] : [`${c.checkId}.${c.criterionId}`],
+    ),
+  );
   const table = el("table", "crit");
   table.dataset.criteriaTable = conversation.conversationId;
   const head = element("thead");
@@ -884,6 +896,7 @@ function conversationBody(
     const ref = `${criterion.checkId}.${criterion.criterionId}`;
     const tr = element("tr");
     tr.dataset.crit = ref;
+    tr.id = ruleAddress(conversation.conversationId, ref);
     tr.dataset.critVerdict = criterion.verdict;
     // Where the first screen's counts land on this claim (6.2, #769).
     if (criterion.claim !== undefined) tr.dataset.claimRef = criterion.claim.id;
@@ -906,7 +919,9 @@ function conversationBody(
       tr.dataset.requirementTier = tier;
       nameCell.append(tierChip(tier, w));
     }
-    if (label.source === "sealed") {
+    if (label.source === "sealed" && spotRules.has(ref)) {
+      // The card's spot check says the rule's wording beside its verdict (#1281).
+    } else if (label.source === "sealed") {
       const wording = tagSource(el("small", "", label.text), "producer");
       wording.dataset.wording = label.source;
       nameCell.append(wording);
@@ -949,8 +964,46 @@ function conversationBody(
   const scroll = el("div", "tscroll");
   scroll.append(table);
   body.append(scroll);
+  const spotInput: SpotCheck = {
+    transcript: conversation.transcript,
+    caseRecord: conversation.sourceCapsuleId,
+    withheldCaseRecord: withheldCaseRecord(conversation),
+    recordLink: caseSet,
+    rules: conversation.criteria.flatMap((criterion) => {
+      if (criterion.claim === undefined) return [];
+      const label = criterionLabel(
+        model,
+        criterion.checkId,
+        criterion.criterionId,
+        w,
+      );
+      return [
+        {
+          name: label.label,
+          ref: `${criterion.checkId}.${criterion.criterionId}`,
+          worded: criterionWord(criterion, w),
+          verdict: criterion.verdict,
+          drawnVerdict: criterion.claim.verdict,
+          wording: { text: label.text, source: label.source },
+          rationale: criterion.rationale,
+          rationaleFrom: criterion,
+          noNote: noNoteText(criterion, w),
+          judgePinDigest: criterion.judgePinDigest,
+          reportState: criterion.reportState,
+          wordingWithheld: caseTextWithheld(criterion.claim),
+        },
+      ];
+    }),
+  };
+  // A case with nothing to draw says so once (#1281).
+  const empty =
+    spotCheckEmpty(spotInput) &&
+    !anyWording &&
+    !wordings.includes("mixed") &&
+    !hasNotes;
   const gaps: string[] = [];
-  if (!anyWording)
+  if (empty) gaps.push(w.t("spot.empty"));
+  else if (!anyWording)
     gaps.push(
       w.t(
         wordings.includes("mixed")
@@ -965,7 +1018,7 @@ function conversationBody(
             : "lines.gap.wording.none",
       ),
     );
-  if (!hasNotes)
+  if (!hasNotes && !empty)
     gaps.push(
       notesGap(
         conversation.criteria.flatMap((c) =>
@@ -981,46 +1034,13 @@ function conversationBody(
   }
 
   // The conversation beside each rule's wording and verdict (spot-check.ts)
-  const spot = spotCheckToggle(
-    {
-      transcript: conversation.transcript,
-      caseRecord: conversation.sourceCapsuleId,
-      withheldCaseRecord: withheldCaseRecord(conversation),
-      recordLink: caseSet,
-      rules: conversation.criteria.flatMap((criterion) => {
-        if (criterion.claim === undefined) return [];
-        const label = criterionLabel(
-          model,
-          criterion.checkId,
-          criterion.criterionId,
-          w,
-        );
-        return [
-          {
-            name: label.label,
-            ref: `${criterion.checkId}.${criterion.criterionId}`,
-            worded: criterionWord(criterion, w),
-            verdict: criterion.verdict,
-            drawnVerdict: criterion.claim.verdict,
-            wording: { text: label.text, source: label.source },
-            rationale: criterion.rationale,
-            rationaleFrom: criterion,
-            noNote: noNoteText(criterion, w),
-            judgePinDigest: criterion.judgePinDigest,
-            reportState: criterion.reportState,
-            wordingWithheld: caseTextWithheld(criterion.claim),
-          },
-        ];
-      }),
-    },
-    w,
-  );
+  const spot = empty ? undefined : spotCheckToggle(spotInput, w);
   if (spot !== undefined) body.append(spot);
 
   // The conversation itself: on a case-set page the spot check's first
   // column is its one copy (capsule-viewer#1079); a case with no claimed
   // rule, and any other report, draws it here.
-  if (!(caseSet && spot !== undefined))
+  if (!empty && !(caseSet && spot !== undefined))
     body.append(
       conversationFold(
         conversation.transcript,
@@ -1586,15 +1606,18 @@ function conversationRow(
     modelRef(conversation, "conversationId"),
   );
   const link = el("a", "cid", parts.label);
-  link.setAttribute("href", caseHref(conversation.conversationId));
-  row.append(link);
-  if (parts.model !== undefined) row.append(el("span", "cmodel", parts.model));
   const own =
     rule === undefined
       ? undefined
       : conversation.criteria.find(
           (c) => `${c.checkId}.${c.criterionId}` === rule,
         );
+  link.setAttribute(
+    "href",
+    caseHref(conversation.conversationId, own === undefined ? undefined : rule),
+  );
+  row.append(link);
+  if (parts.model !== undefined) row.append(el("span", "cmodel", parts.model));
   if (own !== undefined) {
     row.dataset.ruleResult = rule!;
     row.append(wordPill(criterionWord(own, w), own.verdict));

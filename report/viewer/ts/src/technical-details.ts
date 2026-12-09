@@ -45,6 +45,8 @@ export interface TechnicalDetailsSections {
   readonly recordsLede: string;
   /** The core's records list, from `renderRecordsList`. */
   readonly records: HTMLElement;
+  /** What a record's envelope and capsule parts are, said once above the records (#1281); their rows then show values only. */
+  readonly recordsNote?: HTMLElement;
   /** Section 3, a deal's terms: its heading and the term rows, as the deal's module drew them. */
   readonly terms?: {
     /** The module's own title node, so its source mark stays. */
@@ -266,6 +268,7 @@ export function renderTechnicalDetails(
 
   root.append(heading(2, sections.recordsHeading));
   root.append(el("p", "td-lede", sections.recordsLede));
+  if (sections.recordsNote !== undefined) root.append(sections.recordsNote);
   root.append(sections.records);
   if (sections.recordsExtra !== undefined)
     root.append(...sections.recordsExtra);

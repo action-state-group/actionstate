@@ -350,6 +350,41 @@ export function choiceGroup(
  * by the caller at draw; each other view is built by its `builds` entry the
  * first time it is shown.
  */
+/** The All obligations panels of the page's view switchers, held weakly: a render that is dropped is not kept alive by the print listeners. */
+const printPanes = new Set<WeakRef<HTMLElement>>();
+let printWatched = false;
+
+/**
+ * Printing from another view shows All obligations' cards (#1281;
+ * docs/design/report-views.md, Print): while the page prints, each switcher's
+ * All panel shows its cards and what no card says, though another view is
+ * shown. One pair of listeners serves every switcher.
+ */
+function watchPrinting(): void {
+  if (printWatched || typeof window === "undefined") return;
+  printWatched = true;
+  window.addEventListener("beforeprint", () => {
+    for (const ref of printPanes) {
+      const pane = ref.deref();
+      if (pane === undefined) printPanes.delete(ref);
+      else if (pane.hidden) {
+        pane.hidden = false;
+        pane.dataset.printCardsOnly = "";
+      }
+    }
+  });
+  window.addEventListener("afterprint", () => {
+    for (const ref of printPanes) {
+      const pane = ref.deref();
+      if (pane === undefined) printPanes.delete(ref);
+      else if ("printCardsOnly" in pane.dataset) {
+        delete pane.dataset.printCardsOnly;
+        pane.hidden = true;
+      }
+    }
+  });
+}
+
 export function viewSwitcher(
   w: Words,
   builds: Readonly<Record<Exclude<ViewName, "all">, () => Node>>,
@@ -368,10 +403,19 @@ export function viewSwitcher(
     "view",
     afterBuild,
   );
+  // Printing a view prints the page's one copy of each case's card, which is
+  // in All obligations (#1281; docs/design/report-views.md, Print): while the
+  // page prints, All's panel shows its cards and what no card says, though
+  // another view is shown.
+  const all = panes.get("all")!;
+  for (const ref of printPanes)
+    if (ref.deref() === undefined) printPanes.delete(ref);
+  printPanes.add(new WeakRef(all));
+  watchPrinting();
   return {
     node,
     panels: {
-      all: panes.get("all")!,
+      all,
       day: panes.get("day")!,
       contact: panes.get("contact")!,
       obligation: panes.get("obligation")!,
@@ -398,5 +442,5 @@ details.vs-view>summary{cursor:pointer;font-weight:700;padding:8px 0}
 .vs-row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
 .vs-group{margin:12px 0}
 .vs-group>h3{margin:0 0 6px;font-size:1em;overflow-wrap:anywhere}
-@media print{.vs-pick{display:none}}
+@media print{.vs-pick{display:none}.vs-view[data-view-choice="all"]:not([open])::details-content{content-visibility:visible;display:block}.vs-view[data-view-choice="all"]:not([open])>summary{display:none}.vs-view[data-view-choice="all"]:not([open]) .vs-pane>:not([data-view-conversations]):not([data-spot-gaps]){display:none}.vs-pane[data-print-cards-only]>:not([data-view-conversations]):not([data-spot-gaps]){display:none}}
 `;

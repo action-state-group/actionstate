@@ -53,3 +53,30 @@ describe("a bilateral receipt with a carried settled leg (#1180)", () => {
     document.body.replaceChildren();
   });
 });
+
+describe("the seller half's steps never show a raw kind name as their line (#1290)", () => {
+  it("says the task and the acceptance in words, and leaves an ordinary sealed line as sealed", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    await renderReceipt(receipt("bilateral-settled-keep.bundle.json"), host, {
+      verifierReport: receipt("bilateral-settled-keep.verify.json"),
+      depth: "L2",
+    });
+    // The page marks sealed text with spans, so the raw name is looked for in each sealed step line's own text.
+    const sealed = [
+      ...host.querySelectorAll('[data-sealed-text="step-line"]'),
+    ].map((e) => e.textContent ?? "");
+    expect(sealed.length).toBeGreaterThan(0);
+    expect(sealed).not.toContain("The receipt's line: task_authority");
+    expect(sealed).not.toContain("The receipt's line: acceptance");
+    expect(sealed).toContain("The receipt's line: About to offer $6.27");
+    const words = [...host.querySelectorAll("[data-step-kind-line]")].map(
+      (e) => e.textContent,
+    );
+    expect(words).toEqual([
+      "The task this agent was given",
+      "The offer was accepted",
+    ]);
+    document.body.replaceChildren();
+  });
+});

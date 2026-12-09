@@ -1892,9 +1892,16 @@ it("wording: each criterion prints the clause_claim its sealed reports carry, no
     "Rule wording as sealed in the judge's reports (the text the judge was given).",
   );
   const row = fareRow(root);
-  const cell = row.querySelector<HTMLElement>("small[data-wording]")!;
-  expect(cell.dataset.wording).toBe("sealed");
-  expect(cell.textContent).toBe(NEW_FARE_WORDING);
+  // The card's spot check says the wording beside the verdict; the rule table
+  // does not say it again (#1281).
+  expect(row.querySelector("small[data-wording]")).toBeNull();
+  const box = row
+    .closest("details")!
+    .querySelector<HTMLElement>(
+      '[data-column=criterion][data-spot-rule="policy_compliance.within_fare_rules"] .sc-box[data-wording]',
+    )!;
+  expect(box.dataset.wording).toBe("sealed");
+  expect(box.querySelector("blockquote")!.textContent).toBe(NEW_FARE_WORDING);
   expect(row.querySelector(".wsrc")).toBeNull();
 });
 
@@ -2612,9 +2619,8 @@ it("each conversation offers a spot check: one three-column card per rule with a
     conv.querySelector<HTMLElement>(`tr[data-crit="${ref}"] .pill`)!
       .textContent,
   );
-  expect(card.textContent).toContain(
-    "does not show whether a second, blind judge",
-  );
+  // What no card shows is said once above the cards, not in each (#1281).
+  expect(card.textContent).not.toContain("blind judge");
 });
 
 it("draws the red withheld mark once, in the assurance cell of the one claim sealed WITHHELD, and on no other claim", async () => {

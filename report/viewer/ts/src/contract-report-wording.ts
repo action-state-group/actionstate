@@ -985,6 +985,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   // The spot-check card (spot-check.ts): what the bundle does not carry.
   "spot.term",
   "spot.term.unstated",
+  "spot.empty",
   "spot.term.withheld",
   "spot.term.mixed",
   "spot.gap.produced",
@@ -1277,6 +1278,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.pf.no-claim",
   "groups.pf.rationale",
   "groups.pf.absent",
+  "groups.pf.assurance-legend",
   "groups.pin.none",
   "groups.pin.not-stated",
   "groups.pin.producer-stated",
@@ -1697,9 +1699,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "6bbb879b048aac743532d895467c35126d91678b5ad96cc58cf706e3150f2220",
-  groups: "8abedca8b0bfe901a1491a98d8bf5bcabfe3407eda259252a50c71e61613067d",
-  generic: "8261f818cee2ecf8b8d9b8262a9324d42299c7e569d55596f92213dfe02515f9",
+  lines: "83fd9ec0ad7fc0a4d3be1fce894b2b361d1a822333eca727b58066f8702f84bc",
+  groups: "1a5ac3eba4d867f6a519157451f0005fd9f1e23779687a8bdf758829e21654ec",
+  generic: "731fcb299fa8bd86364d88af2c9a713ce788e3bbebd4d912013e2224e668499b",
 });
 
 export interface Words {

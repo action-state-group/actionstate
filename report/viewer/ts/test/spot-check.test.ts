@@ -10,6 +10,7 @@ import {
 } from "../src/report-levels.js";
 import {
   spotCheckCard,
+  spotCheckGaps,
   spotCheckToggle,
   type SpotCheck,
   type SpotCheckRule,
@@ -128,11 +129,18 @@ it("what the card does not show is said once, not drawn: who produced each messa
     spot({ rules: [rule(), rule({ ref: "x.y" })] }),
     DEFAULT_WORDS.lines,
   );
-  const gaps = [...card.querySelectorAll(".sc-gap")].map((g) => g.textContent);
+  // A card says none of it (#1281) ...
+  expect(card.querySelectorAll(".sc-gap")).toHaveLength(0);
+  // ... the page says it once, above the cards.
+  const gaps = [
+    ...spotCheckGaps(DEFAULT_WORDS.lines).querySelectorAll(".sc-gap"),
+  ].map((g) => g.textContent);
   expect(gaps).toEqual([
     expect.stringContaining("Who produced each message"),
     expect.stringContaining("not when it counts as met"),
-    expect.stringContaining("does not show whether a second, blind judge"),
+    expect.stringContaining(
+      "These cards do not show whether a second, blind check",
+    ),
   ]);
   expect(card.textContent).not.toMatch(/concur|adjudicator said/i);
 });

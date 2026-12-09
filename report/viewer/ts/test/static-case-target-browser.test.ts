@@ -141,6 +141,28 @@ describe.skipIf(executablePath === undefined)(
           true,
         );
 
+        // Printing from another view still prints All obligations' cards,
+        // the page's one copy of each (#1281).
+        const printed = await browser.newContext({ javaScriptEnabled: false });
+        try {
+          const page = await printed.newPage();
+          await page.goto(pathToFileURL(path).href);
+          await page
+            .locator(
+              '[data-viewset] > details[data-view-choice="obligation"] > summary',
+            )
+            .click();
+          await page.emulateMedia({ media: "print" });
+          expect(
+            await page
+              .locator(`[id="${card.id}"]`)
+              .evaluate((el) => el.checkVisibility()),
+            "static, printed from By obligation",
+          ).toBe(true);
+        } finally {
+          await printed.close();
+        }
+
         // The scripted page: the address shows All obligations again from
         // another view and opens the card.
         const scripted = await buildPresentation(bundle, {
@@ -165,6 +187,18 @@ describe.skipIf(executablePath === undefined)(
             .locator('[data-viewset] > .vs-pick input[value="obligation"]')
             .check();
           expect(await visible(), "scripted, By obligation").toBe(false);
+          await page.evaluate(() =>
+            window.dispatchEvent(new Event("beforeprint")),
+          );
+          await page.emulateMedia({ media: "print" });
+          expect(await visible(), "scripted, printed from By obligation").toBe(
+            true,
+          );
+          await page.evaluate(() =>
+            window.dispatchEvent(new Event("afterprint")),
+          );
+          await page.emulateMedia({ media: "screen" });
+          expect(await visible(), "scripted, after printing").toBe(false);
           await page.evaluate((id) => {
             location.hash = id;
           }, card.id);

@@ -120,6 +120,8 @@
     "step.position": "Step {n} · {at}",
     "step.unnumbered": "A step this receipt cites",
     "step.line": "The receipt's line: {text}",
+    "step.kind.task_authority": "The task this agent was given",
+    "step.kind.acceptance": "The offer was accepted",
     "verify.tested": "Checked by {verifier}: {checks}. This page shows its answer; it did not re-check anything itself.",
     "verify.tested_here": "Checked in this browser by {verifier}: {checks}.",
     "verify.check_one": "{name} ({outcome})",

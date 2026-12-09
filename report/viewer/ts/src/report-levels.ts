@@ -1126,9 +1126,51 @@ export function caseAddress(caseId: string): string {
   return `case-${caseId}`;
 }
 
-/** A link to a case's card: `caseAddress`, percent-encoded as a fragment. */
-export function caseHref(caseId: string): string {
-  return `#case-${encodeURIComponent(caseId)}`;
+/**
+ * The address of one rule of a case's card (#1281): `rule-`, the case id and
+ * the rule's ref, each percent-encoded, joined by `/`. It never equals a
+ * case's address (`case-<id>`), whatever the ids are, and holds no two
+ * (case, rule) pairs the same. It sits on the rule's row of the card's rule
+ * table, which every card draws.
+ */
+export function ruleAddress(caseId: string, rule: string): string {
+  return `rule-${encodeURIComponent(caseId)}/${encodeURIComponent(rule)}`;
+}
+
+/**
+ * A link to a case's card: `caseAddress`, percent-encoded as a fragment. With
+ * a `rule` it is a link to that rule's row on the card, which the card marks
+ * (`markRule`; with no script, `:target`): the fragment is the row's address,
+ * the row's id verbatim: a browser matches a fragment against ids as written first, so two ids that differ only in escapes cannot meet.
+ */
+export function caseHref(caseId: string, rule?: string): string {
+  return rule === undefined
+    ? `#${encodeURIComponent(caseAddress(caseId))}`
+    : `#${ruleAddress(caseId, rule)}`;
+}
+
+/** Unmarks the rule a link to a card's rule marked. */
+function clearRuleMarks(doc: Document): void {
+  for (const old of doc.querySelectorAll("[data-rule-marked]"))
+    old.removeAttribute("data-rule-marked");
+}
+
+/**
+ * Marks the rule a link to a card's rule names, and no other: the rows
+ * `ruleAddress` holds (`data-rule-marked`), scrolled to.
+ */
+export function markRule(doc: Document, caseId: string, rule: string): void {
+  clearRuleMarks(doc);
+  const row = doc.getElementById(ruleAddress(caseId, rule));
+  if (row === null) return;
+  row.setAttribute("data-rule-marked", "");
+  // The spot check's two columns for the rule, in the same card.
+  for (const col of row
+    .closest("[data-case]")
+    ?.querySelectorAll("[data-spot-rule]") ?? [])
+    if (col.getAttribute("data-spot-rule") === rule)
+      col.setAttribute("data-rule-marked", "");
+  row.scrollIntoView?.();
 }
 
 /** The cases each toggle's body lists cards for, keyed weakly by the toggle. */
@@ -1387,11 +1429,16 @@ export function revealRecordsByHash(doc: Document): void {
   if (view === null) return;
   const go = (): void => {
     const hash = view.location.hash;
+    // Only a rule address marks a rule: any other address, none included
+    // (back to the page's own), unmarks.
+    if (!hash.startsWith("#rule-")) clearRuleMarks(doc);
     const prefix = hash.startsWith("#record-")
       ? "#record-"
       : hash.startsWith("#case-")
         ? "#case-"
-        : undefined;
+        : hash.startsWith("#rule-")
+          ? "#rule-"
+          : undefined;
     if (prefix === undefined) {
       // Any other address: a view's own ids and the numbers it cites
       // (capsule-viewer#801) are shown in their view. A target already on
@@ -1408,15 +1455,22 @@ export function revealRecordsByHash(doc: Document): void {
       }
       return;
     }
-    let id: string;
     try {
-      id = decodeURIComponent(hash.slice(prefix.length));
+      const rest = hash.slice(prefix.length);
+      if (prefix === "#record-") revealRecord(doc, decodeURIComponent(rest));
+      else if (prefix === "#rule-") {
+        const at = rest.indexOf("/");
+        if (at < 0) return;
+        const id = decodeURIComponent(rest.slice(0, at));
+        const rule = decodeURIComponent(rest.slice(at + 1));
+        revealCase(doc, id);
+        markRule(doc, id, rule);
+      } else {
+        revealCase(doc, decodeURIComponent(rest));
+      }
     } catch {
       // A fragment that does not decode names no record and no case.
-      return;
     }
-    if (prefix === "#record-") revealRecord(doc, id);
-    else revealCase(doc, id);
   };
   go();
   if (hashWatched.has(doc)) return;
@@ -1663,6 +1717,7 @@ ${s} .sc-criterion{grid-column:2;grid-row:var(--row)}
 ${s} .sc-verdict{grid-column:3;grid-row:var(--row)}
 ${s} .sc-name{font-weight:700;color:var(--navy);margin-bottom:4px}
 @media (max-width:820px){${s} .sc-grid{grid-template-columns:minmax(0,1fr)}${s} .sc-col{grid-column:1;grid-row:auto}}
+${s} :is(.sc-col,tr.crit-row,tr[data-crit],.ck)[data-rule-marked],${s} :is(tr[data-crit],.ck):target{box-shadow:inset 3px 0 0 var(--navy);background:var(--hl,#fff8e1)}
 ${s} .sc-h{margin:0 0 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate)}
 ${s} .sc-box{border:1px solid var(--line);border-radius:8px;background:var(--aac-lit-paper,#FAF8F4);padding:8px 10px;margin-bottom:8px}
 ${s} .sc-v.ok{background:var(--ok-l)}
