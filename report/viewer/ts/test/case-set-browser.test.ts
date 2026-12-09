@@ -235,8 +235,11 @@ describe.skipIf(executablePath === undefined)(
       expect(seen.mock).toBe(
         "Verdicts are from a mock judge and are placeholders.",
       );
-      // The page opens with its plain headline sentence.
-      expect(seen.headline).toMatch(/^\d+ of 50 conversations met every rule/u);
+      // The mock judge's counts say so in the headline itself
+      // (evidencebook-skills#965): they never read as findings.
+      expect(seen.headline).toMatch(
+        /^Mock judge: \d+ of 50 conversations met every rule/u,
+      );
       expect(seen.title).toBe("Outcome report: conversations of June 2025");
       expect(seen.covers).toContain("This report covers the 50 conversations");
       expect(seen.order).toBe(true);
@@ -278,6 +281,10 @@ describe.skipIf(executablePath === undefined)(
         const { bundle, options } = await caseSet(() => kind);
         const seen = await open(bundle, options);
         expect(seen.mock).toBeNull();
+        // A non-mock headline is the plain sentence (evidencebook-skills#965).
+        expect(seen.headline).toMatch(
+          /^\d+ of 50 conversations met every rule/u,
+        );
       }
     });
 
@@ -285,6 +292,11 @@ describe.skipIf(executablePath === undefined)(
       const kinds: StatedPin[] = ["mock", "live", "none"];
       const mixed = await caseSet((i) => kinds[i % 3]!);
       expect((await open(mixed.bundle, mixed.options)).mock).not.toBeNull();
+      // Only some verdicts are a mock's: the core strip says "some"; the
+      // headline is not prefixed.
+      expect((await open(mixed.bundle, mixed.options)).headline).toMatch(
+        /^\d+ of 50 conversations/u,
+      );
       const mismatch = await caseSet(() => "mismatch");
       expect((await open(mismatch.bundle, mismatch.options)).mock).toBeNull();
     });

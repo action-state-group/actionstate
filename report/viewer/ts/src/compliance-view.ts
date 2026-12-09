@@ -84,6 +84,7 @@ import { renderLegend } from "./report-legend.js";
 import { isCaseSet } from "./case-day.js";
 import { stripMarks } from "./history-marks.js";
 import {
+  headlinePlaceholder,
   provenanceLines,
   registerStatedJudgePins,
   tallyJudges,
@@ -543,6 +544,7 @@ function renderHeader(
   w: Words,
   tierOf: TierOf | undefined,
   opening: HTMLElement,
+  placeholder: Awaited<ReturnType<typeof headlinePlaceholder>>,
 ): void {
   const hd = el("div", "hd");
   hd.dataset.section = "header";
@@ -598,7 +600,12 @@ function renderHeader(
           ),
     ),
   );
-  const sentence = headlineSentence(model, w, tierOf);
+  const plain = headlineSentence(model, w, tierOf);
+  // A mock or stand-in judge's counts say so in the sentence itself (evidencebook-skills#965).
+  const sentence =
+    plain !== "" && placeholder !== undefined
+      ? `${w.t(`front.headline.${placeholder}`)} ${plain}`
+      : plain;
   if (sentence !== "") {
     const headline = el("p", "sub headline", sentence);
     headline.dataset.headline = "groups";
@@ -3500,7 +3507,14 @@ export async function drawGroups(
   // drawer (#1282).
   const caseSet = isCaseSet(result);
   const sheet = el("div", "l0-card");
-  renderHeader(sheet, model, w, tierOf, levels.L0open);
+  renderHeader(
+    sheet,
+    model,
+    w,
+    tierOf,
+    levels.L0open,
+    await headlinePlaceholder(result),
+  );
   renderPins(sheet, model, w);
   levels.L0.append(sheet);
   renderReports(levels.L0, model, w);

@@ -72,7 +72,11 @@ import {
 import type { ResultRoot } from "@action-state-group/agent-action-capsule";
 import { renderLegend, tagSource } from "./report-legend.js";
 import { idText } from "./case-nested.js";
-import { provenanceLines, statedJudgePin } from "./report-provenance.js";
+import {
+  headlinePlaceholder,
+  provenanceLines,
+  statedJudgePin,
+} from "./report-provenance.js";
 import { expandableRow } from "./report-front.js";
 import { markNotMetRow } from "./core-strip.js";
 import {
@@ -2192,6 +2196,8 @@ function renderLines(
    * keep a count.
    */
   tiled = false,
+  /** Every counted judged verdict is a mock or stand-in judge's (evidencebook-skills#965). */
+  placeholder?: Awaited<ReturnType<typeof headlinePlaceholder>>,
 ): void {
   const section = el("section", "");
   section.dataset.section = "lines";
@@ -2299,6 +2305,9 @@ function renderLines(
       }),
     );
   // No conversation, no sentence: "0 of 0 resolved" says nothing true.
+  // A mock or stand-in judge's counts say so in the sentence itself (evidencebook-skills#965).
+  if (placeholder !== undefined)
+    headlineParts.unshift(w.t(`front.headline.${placeholder}`));
   headline.textContent = model.totalCount === 0 ? "" : headlineParts.join(" ");
   headline.hidden = model.totalCount === 0;
   const lines: Line[] = [
@@ -3636,7 +3645,16 @@ export async function drawLines(
     coreDating !== undefined &&
       coreDating === stripMarks(datingNote(model, w) ?? ""),
   );
-  renderLines(pad, model, runInfo, w, notes, levels.L0open, caseSet);
+  renderLines(
+    pad,
+    model,
+    runInfo,
+    w,
+    notes,
+    levels.L0open,
+    caseSet,
+    await headlinePlaceholder(result),
+  );
   renderCanvasNotes(notes, model, bundle, w);
   if (notes.childElementCount > 0) pad.append(notes);
   // Days are the By day / week view's, from the producer's checked

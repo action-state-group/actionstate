@@ -115,6 +115,17 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
       testdata("eu-case-set-week.options.json"),
     );
 
+  it("a mock judge's headline says so; a live judge's does not (evidencebook-skills#965)", async () => {
+    const mocked = await week();
+    expect(text(mocked.querySelector('[data-headline="groups"]'))).toMatch(
+      /^Mock judge: \d+ of 10 sessions met every requirement/u,
+    );
+    // The same Result with no mock in its judge pins reads plainly.
+    const plain = await draw(testdata("compliance-bundle.json"), {});
+    const line = text(plain.querySelector('[data-headline="groups"]'));
+    expect(line).not.toMatch(/^Mock judge:/u);
+  });
+
   it("one period: a calendar whose window is not the case set's period is refused; the matching one is drawn (#1282)", async () => {
     const bundle = testdata("eu-case-set-week.bundle.json");
     const options = testdata("eu-case-set-week.options.json");
