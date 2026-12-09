@@ -127,7 +127,7 @@ prerequisites() {
   need npm node npm
   need tmux tmux "tmux (the testbed's screens run in it)"
   [ "$REAL_RAIL" = 0 ] || need cargo rust "Rust (the real rail)"
-  [ "$MAIN_MODE" = 0 ] || command -v gtar >/dev/null 2>&1 || tar --version 2>/dev/null | grep -q 'GNU tar' || need gtar gnu-tar "GNU tar (the plugins' release build needs it)"
+  [ "$MAIN_MODE" = 0 ] || command -v gtar >/dev/null 2>&1 || tar --version 2>/dev/null | grep 'GNU tar' >/dev/null || need gtar gnu-tar "GNU tar (the plugins' release build needs it)"
   command -v lsof >/dev/null 2>&1 || stop "lsof is missing. macOS ships it in /usr/sbin, and the demo's reset needs it."
   PY=""
   local p
@@ -208,9 +208,9 @@ at_commit() {  # at_commit <repository> <commit, or origin/<branch>> [built]: cl
 # ---- Step 3: capsulectl with the book and deal plugins -------------------------------------------------------------
 capsulectl_at_pin() {
   local l
-  "$LOCAL_BIN/capsulectl" --version 2>/dev/null | grep -qF "capsulectl $CORE_V (commit $CAPSULE_CLI_COMMIT" || return 1
+  "$LOCAL_BIN/capsulectl" --version 2>/dev/null | grep -F "capsulectl $CORE_V (commit $CAPSULE_CLI_COMMIT" >/dev/null || return 1
   for l in book deal; do  # each plugin names the evidencebook commit it was built from
-    "$PLUGINS/capsulectl-$l" --version 2>/dev/null | grep -qF "capsulectl-$l $PLUGIN_V (commit $EVIDENCEBOOK_COMMIT" || return 1
+    "$PLUGINS/capsulectl-$l" --version 2>/dev/null | grep -F "capsulectl-$l $PLUGIN_V (commit $EVIDENCEBOOK_COMMIT" >/dev/null || return 1
   done
   "$LOCAL_BIN/capsulectl" plugin ls 2>/dev/null | jq -e '.refused == []' >/dev/null 2>&1 || return 1
   [ -d "$PLUGINS/standard-history-module" ] && [ -d "$PLUGINS/capsulectl-deal.d" ]
@@ -313,7 +313,7 @@ engine_at_pin() {
     return
   fi
   info=$(go version -m "$DEMO/bin/capsule-engine" 2>/dev/null) || return 1
-  printf '%s\n' "$info" | grep -qF "vcs.revision=$CAPSULE_ENGINE_COMMIT" && printf '%s\n' "$info" | grep -qF "vcs.modified=false"
+  printf '%s\n' "$info" | grep -F "vcs.revision=$CAPSULE_ENGINE_COMMIT" >/dev/null && printf '%s\n' "$info" | grep -F "vcs.modified=false" >/dev/null
 }
 build_engine() {
   mkdir -p "$DEMO/bin" && (cd "$DEMO/capsule-engine/go" && go build -o "$DEMO/bin/capsule-engine" ./cmd/capsule-engine)
