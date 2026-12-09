@@ -65,7 +65,8 @@ export function packAddsOnly() {
   const changed = Object.keys(frozen.entries).filter(
     (k) =>
       current.entries[k] !== frozen.entries[k] &&
-      !REWORDED.includes(k) &&
+      // A reworded key may change but must still be there with words.
+      !(REWORDED.includes(k) && typeof current.entries[k] === "string" && current.entries[k] !== "") &&
       !(EMOJI_DROPPED.includes(k) && frozen.entries[k] === EMOJI + current.entries[k]),
   );
   return { changed, frozenId: frozen.id, currentId: current.id };

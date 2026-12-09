@@ -13,6 +13,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   CARRIERS,
+  type Carrier,
   FIXTURES,
   drawPage,
   moduleRegions,
@@ -276,23 +277,30 @@ describe("Technical details carry no 'Where it stands' row (#693 step 5)", () =>
 });
 
 describe("the offer's pack digest is named for what it is (#1276)", () => {
-  it("the label says the pack the offer cites, never a 'terms pack', on every fixture that shows one", async () => {
-    let seen = 0;
+  const WORDS = "The pack the offer cites, by digest:";
+  const labels = async (name: string, carrier: Carrier): Promise<string[]> => {
+    const fixture = FIXTURES.find((f) => f.name === name);
+    expect(fixture, name).toBeDefined();
+    const root = await drawPage(fixture!, carrier);
+    const found = [
+      ...root.querySelectorAll<HTMLElement>('[data-pack="true"]'),
+    ].map((n) => n.textContent ?? "");
+    root.parentElement!.remove();
+    return found;
+  };
+  it.each([
+    ["keep-copy", "a plain x-deal-v1 copy"],
+    ["audit/ard-ruled", "the ARD demo's ruled deal"],
+  ])("%s (%s): the note says the pack the offer cites, once", async (name) => {
+    expect(await labels(name, null)).toEqual([WORDS]);
+  });
+  it("never says 'terms pack' on any fixture or carrier", async () => {
     for (const fixture of FIXTURES) {
       for (const carrier of CARRIERS) {
-        const root = await drawPage(fixture, carrier);
-        for (const note of root.querySelectorAll<HTMLElement>(
-          '[data-pack="true"]',
-        )) {
-          seen += 1;
-          const where = `${fixture.name} / ${carrier}`;
-          expect(note.textContent, where).toBe(
-            "The pack the offer cites, by digest:",
-          );
-          expect(note.textContent, where).not.toMatch(/terms pack/i);
+        for (const text of await labels(fixture.name, carrier)) {
+          expect(text, `${fixture.name} / ${carrier}`).toBe(WORDS);
         }
       }
     }
-    expect(seen).toBeGreaterThan(0);
   });
 });
