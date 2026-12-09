@@ -654,7 +654,7 @@ describe.skipIf(executablePath === undefined)(
                   lines.push("");
                   top = y;
                 }
-                lines[lines.length - 1] += text.data[i];
+                lines[lines.length - 1] += text.data.charAt(i);
               }
               const cell = name.closest("td")!.getBoundingClientRect();
               const box = name.getBoundingClientRect();
