@@ -545,6 +545,18 @@ export const historyAdapter = (): Adapter<HistoryInputs> => {
     resolve: (ref, inputs) => resolveHistory(ref, (seen = inputs)),
     derive: (how, refs, values, el) => deriveHistory(how, values, el, refs),
     punctuation: true,
+    // The shared Technical details section's own words (#693) are the record pages' pack, the same on every page and
+    // held by technical-details.test.ts; what this view puts in the section (reported lines, records, About) is checked.
+    exclude: [
+      ".td-h",
+      ".l3-note",
+      "li[data-rung] > details > summary",
+      ".td-proves",
+      ".td-mono",
+      ".l3-foot",
+      ".td-cov",
+      ".cvh-rung-link",
+    ],
     wrapPh: true,
     when: {
       ...HISTORY_WHEN,

@@ -109,6 +109,8 @@ describe("the History view's vectors", () => {
       // The marks (#533) are annotations only: the comparison is of the page without them.
       const ranHere = (html: string): string =>
         unmarkHtml(html)
+          // Each DOM draw numbers its Technical details ids and record group (#693).
+          .replace(/-i\d+(?=")/gu, "")
           .replace(provenance, "")
           .replace(/<ul data-checks="page" hidden="">.*?<\/ul>/gu, "")
           .replace(/data-state="(?:passed|reported)"/gu, 'data-state="ran"')
@@ -143,10 +145,12 @@ describe("the History view's vectors", () => {
       // A card page's item is the holder's own agreement text (its terms.item),
       // quoted, not the view's words, so the gates read the page without it.
       const text = textOf(
-        historyViewHtml(input, overlayFor(name)).replace(
-          /<p class="cvh-row-item">.*?<\/p>/gu,
-          "",
-        ),
+        historyViewHtml(input, overlayFor(name))
+          .replace(/<p class="cvh-row-item">.*?<\/p>/gu, "")
+          // The shared Technical details rungs and the links to them are the record pages' words (#693), not this
+          // view's: the ladder names the countersignature rung on every page.
+          .replace(/<ol class="td-rungs">.*?<\/ol>/gu, "")
+          .replace(/<a class="cvh-rung-link cvh-link"[^>]*>.*?<\/a>/gu, ""),
       )
         .toLowerCase()
         // The Countersigned badge, tile and stamp are Steven's words on every History page (#556 Words), as on the
@@ -614,6 +618,8 @@ describe("the stand-in's round 1 (PR 249)", () => {
       0,
     );
     expect(recorded(p)).toHaveLength(0);
+    // Once among the checks; the Technical details section says again what was reported about it (#693).
+    p.querySelector("[data-technical-details]")?.remove();
     expect(
       p.textContent?.split("Each deal was read with its own report").length,
     ).toBe(2);
@@ -882,11 +888,12 @@ describe("the stand-in's round 1 (PR 249)", () => {
     expect(state(["none", "none", "none"], false)).toBe("not-checked");
   });
 
-  it("shows the node's full key id in the trust section", () => {
+  it("shows the node's full key id in About this file", () => {
     const m = mesh();
     const node = (m["holder"] as Json)["node"] as string;
     expect(
-      page(m).querySelector('[data-section="trust"] code')?.textContent,
+      page(m).querySelector("[data-technical-details] [data-about] code")
+        ?.textContent,
     ).toBe(node);
   });
 

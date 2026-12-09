@@ -1,0 +1,297 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/**
+ * The parts of the Technical details section (technical-details.ts) that need
+ * no verified bundle: the rung row, the section a page with no record bytes
+ * draws, and the stylesheet. Apart so the History view's own build, which
+ * holds no verifier, can draw the same section.
+ */
+import type { RungStatus } from "./record-page.js";
+
+/** How a status is written in the pill's class: v15's three colours, and red for a failure. */
+const PILL: Readonly<Record<RungStatus, string>> = {
+  PASS: "pass",
+  FAIL: "fail",
+  NOT_PRESENT: "np",
+  NOT_CHECKED: "nc",
+  INCONCLUSIVE: "nc",
+};
+
+/**
+ * One element of the section. The rows are built through a factory, so a page
+ * that runs no script (a History drawn as text) and the DOM pages share them.
+ */
+export type TreeFactory<N> = (
+  tag: string,
+  attrs: Readonly<Record<string, string>>,
+  ...children: (N | string)[]
+) => N;
+
+export const dom: TreeFactory<Node> = (tag, attrs, ...children) => {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attrs))
+    node.setAttribute(name, value);
+  node.append(...children);
+  return node;
+};
+
+/** One rung of section 1: its closed line (number, name, what it counts, pills) and its body. */
+export function rungRow<N>(
+  h: TreeFactory<N>,
+  rung: {
+    readonly number: number;
+    readonly statuses: readonly RungStatus[];
+    readonly open?: boolean;
+    readonly title: string;
+    readonly sub: string;
+    readonly pills: readonly (readonly [RungStatus, string])[];
+    readonly body: readonly (N | string)[];
+  },
+): N {
+  return h(
+    "li",
+    {
+      "data-rung": String(rung.number),
+      "data-rung-status": [...rung.statuses].sort().join(" "),
+    },
+    h(
+      "details",
+      { class: "td-rung", ...(rung.open === true ? { open: "" } : {}) },
+      h(
+        "summary",
+        {},
+        h("span", { class: "td-rn" }, String(rung.number)),
+        h(
+          "span",
+          { class: "td-t" },
+          rung.title,
+          h("small", { class: "" }, rung.sub),
+        ),
+        h(
+          "span",
+          { class: "td-pills" },
+          ...rung.pills.map(([state, text]) =>
+            h(
+              "span",
+              { class: `td-pill ${PILL[state]}`, "data-status": state },
+              text,
+            ),
+          ),
+        ),
+        h("span", { class: "td-chev" }),
+      ),
+      h("div", { class: "td-rb" }, ...rung.body),
+    ),
+  );
+}
+
+/** What the rung proves, in the page's voice, and the command to check it yourself: every rung body ends so. */
+export function rungEnd<N>(
+  h: TreeFactory<N>,
+  t: (key: string) => string,
+  number: number,
+  voice: string,
+): N[] {
+  return [
+    h("p", { class: "td-proves" }, t(`record.rung.${number}.proves.${voice}`)),
+    h(
+      "div",
+      { class: "td-mono", "data-rung-check": "" },
+      t(`record.rung.${number}.check`),
+    ),
+  ];
+}
+
+/** The number of rungs of the ladder (`record.rung.<n>.*`). */
+const RUNGS = 11;
+
+/** A section drawn from what an input reports: the page holds no record bytes and ran none of the rungs. */
+export interface ReportedDetails<N> {
+  /** A word of the record pages' pack (`record.*`, `technical.*`). */
+  readonly t: (key: string) => string;
+  readonly voice: "own" | "shared";
+  /** The line under rung 5's name. */
+  readonly inclusionSub: string;
+  /** What was reported about a rung, and by whom, by rung number. The rung still reads NOT_CHECKED. */
+  readonly reported: ReadonlyMap<number, readonly (N | string)[]>;
+  /** An id for the rung's body, so a check row can link to it. */
+  readonly rungId: (number: number) => string;
+  /** The page's checks that have no rung of their own, under the ladder. */
+  readonly checks: readonly N[];
+  readonly recordsLede: string | N;
+  /** One row per record the input names: its closed label, its checkpoint column and what opens. */
+  readonly records: readonly {
+    readonly label: string | N;
+    readonly checkpoint: string;
+    readonly body: readonly (N | string)[];
+  }[];
+  /** One name for the record rows, so opening one closes the others. */
+  readonly recordGroup: string;
+  readonly about: readonly (readonly [string, N | string])[];
+}
+
+/**
+ * The same section for a page with no record bytes (a History drawn from a
+ * shaped input): the same rows, every rung NOT_CHECKED because this page ran
+ * none, and the records the input names. No Terms: a History has none.
+ */
+export function reportedTechnicalDetails<N>(
+  h: TreeFactory<N>,
+  d: ReportedDetails<N>,
+): N {
+  const head = (n: number, key: string): N =>
+    h(
+      "h3",
+      { class: "td-h" },
+      h("span", { class: "td-n" }, String(n)),
+      d.t(key),
+    );
+  const rungs: N[] = [];
+  for (let n = 1; n <= RUNGS; n++)
+    rungs.push(
+      rungRow(h, {
+        number: n,
+        statuses: ["NOT_CHECKED"],
+        title: d.t(`record.rung.${n}.title`),
+        sub:
+          n === 4
+            ? d.t("record.rung.4.sub.none")
+            : n === 5
+              ? d.inclusionSub
+              : d.t(`record.rung.${n}.sub`),
+        pills: [["NOT_CHECKED", "NOT_CHECKED"]],
+        body: [
+          h(
+            "div",
+            { id: d.rungId(n), "data-rung-reported": "" },
+            ...(d.reported.get(n) ?? []),
+          ),
+          ...rungEnd(h, d.t, n, d.voice),
+        ],
+      }),
+    );
+  const foot = ["order", "status", "sdk"].map((key) =>
+    h(
+      "p",
+      {},
+      h("b", { class: "" }, d.t(`record.foot.${key}.k`)),
+      ` ${d.t(`record.foot.${key}`)}`,
+    ),
+  );
+  return h(
+    "div",
+    { class: "td", "data-technical-details": "" },
+    head(1, "technical.ladder.h"),
+    h(
+      "div",
+      { class: "cv-l3 cv-td-ladder", "data-page-ladder": "" },
+      h(
+        "section",
+        { class: "l3-card l3-ladder", "data-l3": "ladder" },
+        h("p", { class: "l3-note" }, d.t("technical.ladder.lede")),
+        h("ol", { class: "td-rungs" }, ...rungs),
+        h("section", { class: "l3-card l3-foot", "data-l3": "foot" }, ...foot),
+      ),
+    ),
+    ...d.checks,
+    head(2, "technical.records.h"),
+    h("p", { class: "td-lede" }, d.recordsLede),
+    h(
+      "div",
+      { class: "td-recs" },
+      h(
+        "ol",
+        { "data-records": "coverage" },
+        ...d.records.map((record) =>
+          h(
+            "li",
+            {},
+            h(
+              "details",
+              { class: "td-rec", name: d.recordGroup },
+              h(
+                "summary",
+                {},
+                h("span", { class: "" }, record.label),
+                h("span", { class: "td-cov" }, record.checkpoint),
+                h("span", { class: "td-chev" }),
+              ),
+              h("div", { class: "td-rb" }, ...record.body),
+            ),
+          ),
+        ),
+      ),
+    ),
+    head(4, "technical.about.h"),
+    h(
+      "dl",
+      { class: "td-foot", "data-about": "" },
+      ...d.about.flatMap(([label, value]) => [
+        h("dt", {}, label),
+        h("dd", {}, value),
+      ]),
+    ),
+  );
+}
+
+/** The section's stylesheet: v15's, on the tokens the report page already declares. */
+export const TECHNICAL_DETAILS_CSS = `
+.td{margin:16px 0}
+.td h3.td-h{font:700 12px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#8e8e93;margin:22px 0 6px}
+.td-n{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#1d1d1f;color:#fff;font-size:11px;margin-right:6px;vertical-align:1px}
+.td-lede{font-size:13px;margin:0 0 6px}
+.td .cv-td-ladder{margin:0}
+.td .cv-td-ladder .l3-card{border:0;padding:0;background:none}
+.td-rungs{list-style:none;margin:0;padding:0}
+.td-rungs>li{border-top:1px solid var(--l3-line,#e8e8ed)}
+.td-rungs>li:first-child{border-top:0}
+.td-rung>summary,.td-rec>summary{cursor:pointer;list-style:none}
+.td-rung>summary::-webkit-details-marker,.td-rec>summary::-webkit-details-marker{display:none}
+.td-rung>summary{display:grid;grid-template-columns:28px minmax(0,1fr) auto 18px;gap:0 10px;align-items:center;padding:10px 0}
+.td-rn{font:600 12px ui-monospace,Menlo,monospace;text-align:right;color:var(--l3-muted,#8e8e93)}
+.td-t{font-size:15px;font-weight:500;line-height:1.3;overflow-wrap:break-word}
+.td-t small{display:block;font-weight:400;font-size:13px;color:var(--l3-muted,#8e8e93)}
+.td-pills{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.td-pill{font:600 11px/1 ui-monospace,Menlo,monospace;padding:4px 7px;border-radius:99px;white-space:nowrap;background:var(--l3-neutral-bg,#f5f5f7);color:var(--l3-muted,#8e8e93)}
+.td-pill.pass{background:var(--l3-ok-bg,#eef8f0);color:var(--l3-ok,#1e7d3a)}
+.td-pill.fail{background:var(--l3-bad-bg,#fdf1f0);color:var(--l3-bad,#c4271b)}
+.td-pill.nc{background:var(--l3-caution-bg,#fff7e8);color:var(--l3-caution,#a05a00)}
+.td-chev{width:9px;height:9px;border-right:2px solid var(--l3-muted,#8e8e93);border-bottom:2px solid var(--l3-muted,#8e8e93);transform:rotate(-45deg);transition:transform .15s;justify-self:end;margin-right:4px}
+details[open]>summary .td-chev{transform:rotate(45deg)}
+.td-rb{padding:0 0 12px 38px;font-size:14px}
+.td-rb p{margin:4px 0}
+.td-note{color:var(--l3-muted,#8e8e93)}
+.td-mono{font:12px/1.5 ui-monospace,Menlo,monospace;background:var(--l3-sunken,#f5f5f7);border-radius:10px;padding:8px 10px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:break-word}
+.td-leg{font-size:13px;background:var(--l3-sunken,#f5f5f7);border-radius:12px;padding:10px 12px;margin-top:8px}
+.td-leg p{margin:3px 0}
+.td .cv-td-ladder .l3-foot{display:block;margin-top:8px;font-size:13px;color:var(--l3-muted,#6e6e73);background:var(--l3-sunken,#f5f5f7);border-radius:12px;padding:10px 12px}
+.td .l3-foot p{margin:3px 0}
+.td-recs [data-records=coverage]{list-style:none;margin:0;padding:0}
+.td-recs [data-records=coverage]>li{border-top:1px solid var(--l3-line,#e8e8ed)}
+.td-rec>summary{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 18px;gap:0 8px;align-items:center;padding:9px 0;font-size:14px}
+.td-rec .td-cov{font-size:12px}
+.td-rec>summary>:first-child>code,.td-rec .td-dot{white-space:nowrap}
+.td-foot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px;font-size:13px;background:var(--l3-sunken,#f5f5f7);border-radius:12px;padding:12px 14px;margin:0}
+.td-foot dt{color:var(--l3-muted,#8e8e93)}
+.td-foot dd{margin:0;overflow-wrap:break-word}.td-foot code,.td-foot dd.td-hex{overflow-wrap:anywhere}
+/* The report chrome sets word-break:break-all on its own dd and code rules; prose here breaks between words, hex anywhere. */
+html [data-technical-details] .td-foot dd,html [data-technical-details] .td-mono{word-break:normal;overflow-wrap:break-word}html [data-technical-details] .td-foot dd.td-hex,html [data-technical-details] .td-foot code{word-break:break-all;overflow-wrap:anywhere}
+/* An opened record's labels are v15's .anat .k on every page, over the report's own heading and list styles (#1141). */
+html [data-technical-details] .cv-record-body :is(h4,h5){font-size:11px;font-weight:400;color:#8e8e93;text-transform:uppercase;letter-spacing:.05em;margin:10px 0 2px;border:0;padding:0}
+html [data-technical-details] .cv-record-body dd{margin-inline-start:0}
+/* Its Provenance list, capsule JSON fields and disclosed body are v15's .mono blocks on every page; a list is one column on a phone and text wraps, so nothing scrolls sideways. */
+html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields){display:grid;grid-template-columns:fit-content(40%) minmax(0,1fr);gap:0 14px}
+html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields,pre:not([class])){margin:0;padding:8px 10px;border-radius:10px;font:12px/1.5 ui-monospace,"SF Mono",Menlo,monospace;background-color:#f5f5f7;background-color:light-dark(#f5f5f7,#2c353e);color:#1d1d1f;color:light-dark(#1d1d1f,#dee3e7)}
+html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields) :is(dt,dd){margin:0;font:inherit;word-break:normal;overflow-wrap:anywhere}
+/* The JSON block's scroll cue covers with this block's colour (record-content.ts). */
+html [data-technical-details] .cv-record-body .cv-content>pre:not([class]){--cvc-more-bg:#f5f5f7}
+@supports (color: light-dark(#000, #fff)){html [data-technical-details] .cv-record-body .cv-content>pre:not([class]){--cvc-more-bg:light-dark(#f5f5f7,#2c353e)}}
+/* The envelope's protected header rows draw the same on every report: two columns, one on a phone (#1157). */
+html [data-technical-details] .cv-record-body dl.l3-kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 12px;font-size:12px}
+html [data-technical-details] .cv-record-body dl.l3-kv :is(dt,dd){margin:0;color:inherit;font:inherit;word-break:normal;overflow-wrap:anywhere}
+/* One seal status colour on every report, in a record's summary row and its Provenance (#1216). */
+html [data-technical-details][data-technical-details] .seal-checkpointed{color:#2e7d5b;color:light-dark(#2e7d5b,#7fd8a2)}
+html [data-technical-details][data-technical-details] :is(.seal-uncheckpointed,.seal-membership_invalid){color:#b5462f;color:light-dark(#b5462f,#ff9a92)}
+html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields) :is(dt,dd:not([data-seal])){color:#1d1d1f;color:light-dark(#1d1d1f,#dee3e7)}
+@media (max-width:40rem){html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields){grid-template-columns:minmax(0,1fr)}html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields)>dt:not([data-seal]){color:#8e8e93;color:light-dark(#8e8e93,#c2cad1)}html [data-technical-details] .cv-record-body dl.l3-kv{grid-template-columns:minmax(0,1fr)}html [data-technical-details] .cv-record-body dl.l3-kv>dt{color:var(--l3-muted)}}
+@media (max-width:520px){.td-rb{padding-left:0}.td-pills{flex-direction:column;align-items:flex-end}.td-foot{grid-template-columns:minmax(0,1fr)}.td-foot dd{margin-bottom:6px}.td-rec>summary{grid-template-columns:minmax(0,1fr) 18px}.td-rec>summary>:nth-child(2){display:none}}
+`;

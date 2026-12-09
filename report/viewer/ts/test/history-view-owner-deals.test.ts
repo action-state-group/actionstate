@@ -38,6 +38,13 @@ const pageOf = (input: Json): HTMLElement => {
   return div;
 };
 
+/** The page's text without the shared Technical details section, whose words are the record pages' own (#693). */
+const own = (page: Element): string => {
+  const copy = page.cloneNode(true) as Element;
+  copy.querySelector("[data-technical-details]")?.remove();
+  return copy.textContent ?? "";
+};
+
 describe("a row names the other side and the amount (#713 step 8, #706)", () => {
   const rowWith = (): Json => clone(cases["owner-deals-counterparty"] as Json);
   it("the owner's row shows the counterparty's name and its exact amount on its first line, and a sample row no name", () => {
@@ -196,7 +203,7 @@ describe("the owner page in the v5 layout (#681)", () => {
     expect(page.querySelector(".cvh-samples-sub")?.textContent).toBe(
       "Made by the operator earlier · all met · not counted",
     );
-    expect(page.textContent).not.toMatch(/\brun\b/iu);
+    expect(own(page)).not.toMatch(/\brun\b/iu);
     const tiles = [...page.querySelectorAll("[data-tile]")].map((t) =>
       t.getAttribute("data-tile"),
     );
@@ -220,7 +227,7 @@ describe("the owner page in the v5 layout (#681)", () => {
           "sample · not counted",
       ),
     ).toBe(true);
-    expect(page.textContent).not.toMatch(/\brun\b/iu);
+    expect(own(page)).not.toMatch(/\brun\b/iu);
   });
 
   it("says no outcome where a row names no result, and never claims all met", () => {
@@ -540,12 +547,10 @@ describe("the owner page in the v5 layout (#681)", () => {
     expect(page.querySelector('[data-history="legend"]')).not.toBeNull();
     // the closing paragraph sits inside the card
     expect(page.querySelector(".cvh-trust-block .cvh-closing")).not.toBeNull();
-    const records = page.querySelectorAll(".cvh-records");
-    expect(records).toHaveLength(1);
-    expect(records[0]!.querySelector("summary")?.textContent).toContain(
-      "Technical details11 records · fingerprints",
-    );
-    expect(page.textContent).not.toContain("capsulectl");
+    expect(
+      page.querySelectorAll("[data-technical-details] details.td-rec"),
+    ).toHaveLength(11);
+    expect(own(page)).not.toContain("capsulectl");
   });
 
   it("says a part-covered or failed slot row by row, which the badge counts whole", () => {
@@ -700,9 +705,9 @@ describe("sample deals on the owner page (capsule-viewer#871)", () => {
         ?.textContent,
     ).toContain("1 of 1");
     // the records still hold every sealed record, samples included, and the ten samples keep their rows
-    expect(page.querySelector(".cvh-records summary")?.textContent).toContain(
-      "11 records",
-    );
+    expect(
+      page.querySelectorAll("[data-technical-details] details.td-rec"),
+    ).toHaveLength(11);
     expect(page.querySelectorAll("li.cvh-deal[data-sample]")).toHaveLength(10);
   });
 

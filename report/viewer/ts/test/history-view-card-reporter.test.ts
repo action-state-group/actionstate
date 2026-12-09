@@ -91,6 +91,8 @@ describe("who reported a sent card's witness check", () => {
     (verify["checks"] as Json)["producer_signatures"] = "fail";
     const p = page(i);
     expect(p.querySelector("[data-check-row]")).toBeNull();
+    // Technical details still says who reported each answer the verifier gave, the failed one included (#693).
+    p.querySelector('[data-history="technical"]')!.remove();
     expect(p.textContent).not.toContain("reported by checker-x");
   });
 });

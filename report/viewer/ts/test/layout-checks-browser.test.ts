@@ -1832,7 +1832,7 @@ describe.skipIf(executablePath === undefined)(
           await injected(
             "history-card",
             "dark",
-            '[data-history="technical"]:not([open]) > h3.cvh-technical-part',
+            '[data-history="technical"]:not([open]) h3.td-h',
             "color",
             "rgb(61, 73, 84)",
           ),
