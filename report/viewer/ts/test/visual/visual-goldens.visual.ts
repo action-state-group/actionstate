@@ -455,6 +455,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
       ["report-outcomes-witnessed", "393+1280+1440", "light"],
       ["report-airline-week", "393+1280+1440", "light"],
       ["report-airline-week-case-set", "393+1280+1440", "light"],
+      ["report-airline-week-all", "393+1280+1440", "light"],
       ["report-eu-week", "393+1280+1440", "light"],
       ["report-airline-week-notice-first", "393+1280+1440", "light"],
       ["history-card-standalone", "393+1280", "light"],

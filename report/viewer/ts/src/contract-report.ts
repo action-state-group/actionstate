@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { spotCheckGaps } from "./spot-check.js";
 import { registerCaseDays, type CaseDays } from "./case-day.js";
 import { markCaseTextWithheld } from "./case-text-withheld.js";
 import {
@@ -783,7 +784,7 @@ export async function renderContractReport(
     };
   }
   const list = conversationList(source);
-  if (list !== undefined) switcher.panels.all.append(list);
+  if (list !== undefined) switcher.panels.all.append(spotCheckGaps(w), list);
   // At the head of L1, before the trust section: the views are the
   // module's why, and producer text never opens in L0 (presentation
   // contract section 6).

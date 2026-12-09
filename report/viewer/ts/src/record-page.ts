@@ -602,13 +602,20 @@ const ALG_NAMES: ReadonlyMap<number, string> = new Map([
 ]);
 
 /** The envelope card: protected header, unprotected header, payload, signature. */
-function envelopeCard(input: RecordPageInput, w: Words): HTMLElement {
+function envelopeCard(
+  input: RecordPageInput,
+  w: Words,
+  explained: boolean,
+): HTMLElement {
+  // `explained`: the page says once what each part of an envelope is
+  // (`anatomyNote`), so this record shows only its own values (#1281).
+  const k = (key: string): string => (explained ? `${key}.short` : key);
   const { context, capsuleId } = input;
   const voice = input.voice;
   const raw = object(context.recordIndex.get(capsuleId));
   const card = el("section", "l3-card");
   card.dataset.l3 = "envelope";
-  card.append(el("h4", "l3-k", w.t("record.envelope.title")));
+  card.append(el("h4", "l3-k", w.t(k("record.envelope.title"))));
   const hex = typeof raw.signature === "string" ? raw.signature : undefined;
   const view = hex === undefined ? undefined : readEnvelope(hex);
   if (hex === undefined) {
@@ -647,7 +654,7 @@ function envelopeCard(input: RecordPageInput, w: Words): HTMLElement {
     if (view.kid !== undefined)
       row(
         w.t("record.env.kid"),
-        w.t("record.env.kid.value", {
+        w.t(k("record.env.kid.value"), {
           kid: shortHex(view.kid),
           bytes: view.kid.length / 2,
         }),
@@ -667,8 +674,10 @@ function envelopeCard(input: RecordPageInput, w: Words): HTMLElement {
         "p",
         "",
         view.unprotectedEntries === 0
-          ? w.t("record.env.unprotected.empty")
-          : w.t("record.env.unprotected.entries", {
+          ? w.t(k("record.env.unprotected.empty"))
+          : // An envelope with entries says the evidence caution in full
+            // on its own card, where it matters (#1281).
+            w.t("record.env.unprotected.entries", {
               n: view.unprotectedEntries,
             }),
       ),
@@ -687,7 +696,7 @@ function envelopeCard(input: RecordPageInput, w: Words): HTMLElement {
         "p",
         "",
         view.payloadHex !== undefined && view.payloadHex === capsuleId
-          ? w.t("record.env.payload.is-id", {
+          ? w.t(k("record.env.payload.is-id"), {
               bytes: view.payloadHex.length / 2,
             })
           : w.t("record.env.payload.other"),
@@ -696,11 +705,16 @@ function envelopeCard(input: RecordPageInput, w: Words): HTMLElement {
     const sig = el("div", "l3-box l3-sig");
     sig.dataset.l3 = "signature";
     sig.append(
-      el("p", "", w.t("record.env.signature", { bytes: view.signatureBytes })),
+      el(
+        "p",
+        "",
+        w.t(k("record.env.signature"), { bytes: view.signatureBytes }),
+      ),
     );
     card.append(prot, un, pay, sig);
   }
-  card.append(el("p", "l3-note", w.t(`record.envelope.foot.${voice}`)));
+  if (!explained)
+    card.append(el("p", "l3-note", w.t(`record.envelope.foot.${voice}`)));
   return card;
 }
 
@@ -709,14 +723,24 @@ function tagWord(tag: FieldTag, w: Words): string {
 }
 
 /** The capsule JSON card: every member, in clear or by digest. */
-function capsuleCard(input: RecordPageInput, w: Words): HTMLElement {
+function capsuleCard(
+  input: RecordPageInput,
+  w: Words,
+  explained: boolean,
+): HTMLElement {
   const stored = input.context.recordIndex.get(input.capsuleId);
   const raw = object(
     input.timesWithheld === true ? withoutRecordTimes(stored) : stored,
   );
   const card = el("section", "l3-card");
   card.dataset.l3 = "capsule";
-  card.append(el("h4", "l3-k", w.t("record.capsule.title")));
+  card.append(
+    el(
+      "h4",
+      "l3-k",
+      w.t(explained ? "record.capsule.title.short" : "record.capsule.title"),
+    ),
+  );
   const dl = el("dl", "l3-fields");
   for (const row of fieldRows(raw)) {
     const dt = el("dt", "", row.label);
@@ -811,6 +835,28 @@ function checkCell(w: Words, n: number): HTMLElement {
   return cell;
 }
 
+/**
+ * What each part of a record's envelope and capsule is, said once for a page
+ * that lists many records (#1281); each record then shows only its own values
+ * (`renderRecordPage`'s `explained`). The words are the ones a record page
+ * says under its own cards, with the constants of the formats (a SHA-256 id is
+ * 32 bytes, an Ed25519 signature 64).
+ */
+export function anatomyNote(w: Words, voice: RecordVoice): HTMLElement {
+  const card = el("section", "l3-card l3-anatomy");
+  card.dataset.l3 = "anatomy";
+  card.append(el("h4", "l3-k", w.t("record.envelope.title")));
+  for (const text of [
+    w.t(`record.envelope.foot.${voice}`),
+    w.t("record.env.unprotected.empty"),
+    w.t("record.env.payload.is-id", { bytes: 32 }),
+    w.t("record.env.signature", { bytes: 64 }),
+    w.t("record.capsule.title"),
+  ])
+    card.append(el("p", "l3-note", text));
+  return card;
+}
+
 /** The three-column footer: why the order, what a status means, what the SDK gives. */
 export function footer(w: Words): HTMLElement {
   const foot = el("section", "l3-card l3-foot");
@@ -834,14 +880,18 @@ export function footer(w: Words): HTMLElement {
 export function renderRecordPage(
   input: RecordPageInput,
   w: Words,
-  options: { readonly ladder?: boolean } = {},
+  options: { readonly ladder?: boolean; readonly explained?: boolean } = {},
 ): HTMLElement {
   const page = el("div", "cv-l3");
   page.dataset.level = "3";
   page.dataset.recordPage = input.capsuleId;
   page.dataset.voice = input.voice;
   const cols = el("div", "l3-cols");
-  cols.append(envelopeCard(input, w), capsuleCard(input, w));
+  const explained = options.explained === true;
+  cols.append(
+    envelopeCard(input, w, explained),
+    capsuleCard(input, w, explained),
+  );
   page.append(cols);
   if (options.ladder !== false) page.append(ladderCard(input, w), footer(w));
   return page;

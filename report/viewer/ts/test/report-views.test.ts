@@ -193,48 +193,48 @@ describe("every view counts the same claims", () => {
     }, 240_000);
 });
 
-describe("each conversation once per view", () => {
+describe("each conversation once per page (#1281)", () => {
   for (const page of pages.slice(0, 2))
-    it(`${page.name}: each view's list holds every case's card once, with the same detail`, async () => {
+    it(`${page.name}: All obligations holds every case's card once; no other view draws one, and their rows link to it`, async () => {
       const root = await page.root();
       fillPanels(root);
-      const cardsOf = (view: string): Map<string, HTMLElement[]> => {
-        const out = new Map<string, HTMLElement[]>();
-        for (const card of panel(root, view).querySelectorAll<HTMLElement>(
+      const cardsOf = (view: string): HTMLElement[] => [
+        ...panel(root, view).querySelectorAll<HTMLElement>(
           "[data-view-conversations] > [data-case]",
-        ))
-          out.set(card.dataset.case!, [
-            ...(out.get(card.dataset.case!) ?? []),
-            card,
-          ]);
-        return out;
-      };
+        ),
+      ];
       const all = cardsOf("all");
-      expect(all.size).toBeGreaterThan(0);
-      for (const view of VIEWS) {
-        const cards = cardsOf(view);
-        expect([...cards.keys()].sort(), view).toEqual([...all.keys()].sort());
-        for (const [id, list] of cards)
-          expect(list, `${view} ${id}`).toHaveLength(1);
-        // No card in a group: a group lists compact rows.
+      expect(all.length).toBeGreaterThan(0);
+      const ids = all.map((card) => card.dataset.case!);
+      expect(new Set(ids).size, "one card per case in All").toBe(ids.length);
+      for (const view of VIEWS.slice(1)) {
+        expect(cardsOf(view), view).toHaveLength(0);
         expect(
-          panel(root, view).querySelector(
-            ".vs-group [data-case-card], .vs-group details[data-case]",
-          ),
+          panel(root, view).querySelector("[data-case-card]"),
           view,
         ).toBeNull();
       }
-      // The same detail: a card opened in each view says the same.
-      const id = [...all.keys()][0]!;
-      const opened = (view: string): string => {
-        const card = cardsOf(view).get(id)![0] as HTMLDetailsElement;
-        card.open = true;
-        card.dispatchEvent(new Event("toggle"));
-        return (card.textContent ?? "").replace(/\s+/gu, " ");
-      };
-      const text = opened("all");
-      expect(text.length).toBeGreaterThan(0);
-      for (const view of VIEWS.slice(1)) expect(opened(view), view).toBe(text);
+      // The whole page, every view built: a case has one card.
+      const onPage = new Map<string, number>();
+      for (const card of root.querySelectorAll<HTMLElement>("[data-case-card]"))
+        onPage.set(
+          card.dataset.case!,
+          (onPage.get(card.dataset.case!) ?? 0) + 1,
+        );
+      expect(Math.max(...onPage.values())).toBe(1);
+      // A row in another view links to All's card.
+      for (const view of VIEWS.slice(1)) {
+        const links = [
+          ...panel(root, view).querySelectorAll<HTMLAnchorElement>(
+            ".vs-row[data-row-case] > a",
+          ),
+        ];
+        for (const link of links)
+          expect(
+            ids.map((id) => `#${encodeURIComponent(`case-${id}`)}`),
+            `${view} ${link.textContent}`,
+          ).toContain(link.getAttribute("href"));
+      }
       root.remove();
     }, 240_000);
 });
@@ -314,17 +314,14 @@ describe("addresses and words in the views", () => {
     root.remove();
   }, 240_000);
 
-  it("a view's case address is on the card, never on a calendar link; a verdict reads in the page's words", async () => {
+  it("another view holds no card address, and a verdict reads in the page's words", async () => {
     const root = await pages[1]!.root();
     fillPanels(root);
     for (const view of VIEWS.slice(1)) {
-      const held = [
-        ...panel(root, view).querySelectorAll<HTMLElement>(
-          `[id^="cv-${view}-case-"]`,
-        ),
-      ];
-      expect(held.length, view).toBeGreaterThan(0);
-      for (const at of held) expect(at.localName, at.id).not.toBe("a");
+      expect(
+        panel(root, view).querySelectorAll(`[id^="cv-${view}-case-"]`),
+        view,
+      ).toHaveLength(0);
       const words = [
         ...panel(root, view).querySelectorAll(".vs-counts, .vs-verdicts"),
       ].map((e) => e.textContent ?? "");

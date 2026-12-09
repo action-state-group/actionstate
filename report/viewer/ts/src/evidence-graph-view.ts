@@ -157,6 +157,7 @@ import {
 } from "./evidence-contract.js";
 import {
   RECORD_PAGE_CSS,
+  anatomyNote,
   renderRecordPage,
   shortHex,
   withoutRecordTimes,
@@ -2814,6 +2815,13 @@ async function renderVerificationPage(
   // Technical details says UTC on a copy made for others, and on a page that
   // runs no script, which cannot know the reader's zone (R6).
   const utc = shared || receipt?.shared === true || noScript;
+  // Technical details says what an envelope and a capsule are once, above its
+  // records; each record then shows only its own values (#1281).
+  const sayAnatomyOnce =
+    technical &&
+    l3 !== undefined &&
+    passed &&
+    model.records.some((r) => context.recordIndex.has(r.capsuleId));
   const listEntries: RecordEntries = {
     verified: passed,
     read,
@@ -2842,7 +2850,10 @@ async function renderVerificationPage(
               ...(receipt?.shared === true ? { timesWithheld: true } : {}),
             },
             l3.words,
-            { ladder: receipt === undefined && !technical },
+            {
+              ladder: receipt === undefined && !technical,
+              explained: sayAnatomyOnce,
+            },
           ),
         );
       // This view's own pages explain the file's identifiers beside the anatomy, where v15 does not (#756, #693).
@@ -2974,6 +2985,9 @@ async function renderVerificationPage(
                 : w.p("technical.records.lede", ladderIds.length, {
                     n: ladderIds.length,
                   }),
+            ...(sayAnatomyOnce
+              ? { recordsNote: anatomyNote(w, l3.voice) }
+              : {}),
             records:
               tail === "page"
                 ? coveredRecords(

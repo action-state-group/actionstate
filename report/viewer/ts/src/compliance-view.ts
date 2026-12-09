@@ -48,11 +48,16 @@ import {
   wordingRow,
 } from "./outcome-report-view.js";
 import { NOT_STATED } from "@action-state-group/agent-action-capsule";
-import { spotCheckToggle } from "./spot-check.js";
+import {
+  spotCheckEmpty,
+  spotCheckToggle,
+  type SpotCheck,
+} from "./spot-check.js";
 import { DEFAULT_WORDS, type Words } from "./contract-report-wording.js";
 import { ROW_TIERS, type RowTier, type TierOf } from "./evidence-contract.js";
 import {
   caseHref,
+  ruleAddress,
   caseParts,
   judgedOf,
   judgeNote,
@@ -61,6 +66,7 @@ import {
   levelToggle,
   listsCases,
   proofList,
+  markRule,
   revealCase,
   conversationFold,
   evidenceAction,
@@ -313,11 +319,18 @@ function sessionIdRef(model: ComplianceModel, id: string): string | undefined {
  * click on the same fragment changes no hash, so `hashchange` alone would
  * not reopen a requirement the reader closed.
  */
-function sessionLink(id: string, text: string): HTMLAnchorElement {
+function sessionLink(
+  id: string,
+  text: string,
+  rule?: string,
+): HTMLAnchorElement {
   const link = document.createElement("a");
-  link.setAttribute("href", caseHref(id));
+  link.setAttribute("href", caseHref(id, rule));
   link.textContent = text;
-  link.addEventListener("click", () => revealCase(link, id));
+  link.addEventListener("click", () => {
+    revealCase(link, id);
+    if (rule !== undefined) markRule(link.ownerDocument, id, rule);
+  });
   return link;
 }
 
@@ -998,7 +1011,11 @@ function renderSummary(
       (row.sessionsByVerdict.get("not_met") ?? []).forEach((id, i) => {
         if (i > 0) item.append(", ");
         item.append(
-          sessionLink(id, caseParts(id, w, sessionIdRef(model, id)).label),
+          sessionLink(
+            id,
+            caseParts(id, w, sessionIdRef(model, id)).label,
+            row.criterionId,
+          ),
         );
       });
       list.append(item);
@@ -1522,14 +1539,18 @@ function sessionRow(
     w,
     sessionIdRef(model, session.conversationId),
   );
-  const link = sessionLink(session.conversationId, parts.label);
-  link.className = "cid";
-  row.append(link);
-  if (parts.model !== undefined) row.append(el("span", "cmodel", parts.model));
   const own =
     criterionId === undefined
       ? undefined
       : session.tests.find((t) => t.criterionId === criterionId);
+  const link = sessionLink(
+    session.conversationId,
+    parts.label,
+    own === undefined ? undefined : criterionId,
+  );
+  link.className = "cid";
+  row.append(link);
+  if (parts.model !== undefined) row.append(el("span", "cmodel", parts.model));
   if (own !== undefined) {
     row.dataset.ruleResult = own.criterionId;
     row.append(
@@ -1715,6 +1736,7 @@ function sessionBody(
   for (const test of session.tests) {
     const box = el("div", "ck");
     box.dataset.crit = test.criterionId;
+    box.id = ruleAddress(session.conversationId, test.criterionId);
     box.dataset.critVerdict = test.verdict;
     // Where the first screen's counts land on this claim (6.2, #769).
     if (test.claim !== undefined) box.dataset.claimRef = test.claim.id;
@@ -1755,64 +1777,66 @@ function sessionBody(
       );
     body.append(box);
   }
-  if (session.tests.every((t) => t.rationale === undefined)) {
-    const gap = el(
-      "p",
-      "small",
-      notesGap(
-        session.tests.flatMap((t) =>
-          t.claim === undefined ? [] : [t.reportState],
-        ),
-        w,
-      ),
-    );
-    gap.dataset.gaps = "true";
-    body.append(gap);
-  }
   const wordings = new Map(
     model.obligations.flatMap((o) =>
       o.rows.map((r) => [r.criterionId, r.wording] as const),
     ),
   );
-  const spot = spotCheckToggle(
-    {
-      transcript: session.transcript,
-      caseRecord: session.sourceCapsuleId,
-      withheldCaseRecord: session.withheldCaseId,
-      recordLink: caseSet,
-      rules: session.tests.flatMap((test) => {
-        if (test.claim === undefined) return [];
-        return [
-          {
-            name: names(test.criterionId, "span", "").textContent ?? "",
-            ref: test.criterionId,
-            worded: ruleWord(
-              test.verdict,
-              judgedOf(test.reportState, test.judgePinDigest),
-              w,
-            ),
-            verdict: test.verdict,
-            drawnVerdict: test.claim.verdict,
-            wording: wordings.get(test.criterionId) ?? {
-              text: "",
-              source: "unstated" as const,
-            },
-            rationale: test.rationale,
-            rationaleFrom: test,
-            noNote: notesGap([test.reportState], w),
-            judgePinDigest: test.judgePinDigest,
-            reportState: test.reportState,
-            wordingWithheld: caseTextWithheld(test.claim),
+  const spotInput: SpotCheck = {
+    transcript: session.transcript,
+    caseRecord: session.sourceCapsuleId,
+    withheldCaseRecord: session.withheldCaseId,
+    recordLink: caseSet,
+    rules: session.tests.flatMap((test) => {
+      if (test.claim === undefined) return [];
+      return [
+        {
+          name: names(test.criterionId, "span", "").textContent ?? "",
+          ref: test.criterionId,
+          worded: ruleWord(
+            test.verdict,
+            judgedOf(test.reportState, test.judgePinDigest),
+            w,
+          ),
+          verdict: test.verdict,
+          drawnVerdict: test.claim.verdict,
+          wording: wordings.get(test.criterionId) ?? {
+            text: "",
+            source: "unstated" as const,
           },
-        ];
-      }),
-    },
-    w,
-  );
+          rationale: test.rationale,
+          rationaleFrom: test,
+          noNote: notesGap([test.reportState], w),
+          judgePinDigest: test.judgePinDigest,
+          reportState: test.reportState,
+          wordingWithheld: caseTextWithheld(test.claim),
+        },
+      ];
+    }),
+  };
+  // A session with nothing to draw says so once (#1281).
+  const empty = spotCheckEmpty(spotInput);
+  if (session.tests.every((t) => t.rationale === undefined)) {
+    const gap = el(
+      "p",
+      "small",
+      empty
+        ? w.t("spot.empty")
+        : notesGap(
+            session.tests.flatMap((t) =>
+              t.claim === undefined ? [] : [t.reportState],
+            ),
+            w,
+          ),
+    );
+    gap.dataset.gaps = "true";
+    body.append(gap);
+  }
+  const spot = empty ? undefined : spotCheckToggle(spotInput, w);
   if (spot !== undefined) body.append(spot);
   // On a case-set page the spot check's first column is the conversation's
   // one copy (capsule-viewer#1079).
-  if (!(caseSet && spot !== undefined))
+  if (!empty && !(caseSet && spot !== undefined))
     body.append(
       conversationFold(
         session.transcript,

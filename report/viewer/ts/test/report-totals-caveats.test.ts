@@ -119,7 +119,9 @@ it("lists each requirement's exceptions with links to the sessions before the ta
   const items = [...box.querySelectorAll("li")];
   expect(items.length).toBeGreaterThan(0);
   for (const li of items)
-    expect(li.querySelector("a")?.getAttribute("href")).toMatch(/^#case-/u);
+    expect(li.querySelector("a")?.getAttribute("href")).toMatch(
+      /^#(case|rule)-/u,
+    );
   // Before the requirements table.
   expect(
     box.compareDocumentPosition(root.querySelector("table.sum")!) &
@@ -146,11 +148,18 @@ it("draws a session's full card once; a later requirement that lists it gets one
   // ones are lines that link to the card.
   const refs = [...root.querySelectorAll<HTMLElement>("[data-session-ref]")];
   expect(refs.length).toBeGreaterThan(0);
+  // The card, or a rule's row on it (#1281).
   for (const ref of refs)
-    expect(ref.querySelector("a")?.getAttribute("href")).toBe(
-      `#case-${encodeURIComponent(ref.dataset.sessionRef!)}`,
+    expect(caseOf(ref.querySelector("a")!.getAttribute("href")!)).toBe(
+      ref.dataset.sessionRef,
     );
 });
+
+/** The case a link names: a card's address, or a rule row's (#1281). */
+const caseOf = (href: string): string =>
+  href.startsWith("#rule-")
+    ? decodeURIComponent(href.slice(6).split("/")[0]!)
+    : decodeURIComponent(href.slice("#case-".length));
 
 it("a session link reveals its card again after the reader closed the requirement, with no hash change (#541.5)", async () => {
   const root = await page();
@@ -161,7 +170,7 @@ it("a session link reveals its card again after the reader closed the requiremen
   // The session's one card, in All obligations' conversation list
   // (capsule-viewer#801): the link opens it, again after it was closed.
   const card = root.querySelector<HTMLDetailsElement>(
-    `[data-view-conversations] details[data-case="${link.dataset.case ?? decodeURIComponent(link.getAttribute("href")!.slice("#case-".length))}"]`,
+    `[data-view-conversations] details[data-case="${link.dataset.case ?? caseOf(link.getAttribute("href")!)}"]`,
   )!;
   expect(card.open).toBe(false);
   link.click();

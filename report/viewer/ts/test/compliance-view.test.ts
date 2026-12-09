@@ -18,7 +18,12 @@ import { ladderWords } from "./helpers/ladder-pack.js";
 import type { ObligationModel, ObligationRowModel } from "../src/compliance.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import { renderContractReport } from "../src/contract-report.js";
-import { fillPanels, recordAddress } from "../src/report-levels.js";
+import {
+  caseHref,
+  fillPanels,
+  recordAddress,
+  ruleAddress,
+} from "../src/report-levels.js";
 import { readCompliancePresentation } from "../src/compliance-presentation.js";
 import {
   buildResultRoot,
@@ -200,8 +205,12 @@ it("two levels: a test opens (toggle 1) into its sessions, each naming every tes
       `details.rx:has(> summary[aria-controls="${detail.id}"])`,
     )!.dataset.level,
   ).toBe("1");
+  // from a rule's list, the link lands on the card's row for that rule (#1281)
   expect(row.querySelector("a")!.getAttribute("href")).toBe(
-    "#case-tau2%3Aairline%3Atask-0%3Atrial-0",
+    caseHref(
+      "tau2:airline:task-0:trial-0",
+      row.dataset.ruleResult ?? "no rule",
+    ),
   );
   const session = root.querySelector<HTMLElement>(
     '[data-view-conversations] details[data-session="tau2:airline:task-0:trial-0"]',
@@ -1384,7 +1393,7 @@ it("a session in a requirement's list names its own result for that requirement 
       expect(pill.dataset.pill).not.toBe("met");
       const caseId = named.dataset.rowCase!;
       expect(named.querySelector("a")!.getAttribute("href")).toBe(
-        `#case-${encodeURIComponent(caseId)}`,
+        caseHref(caseId, id),
       );
       // the same result the card's own block draws for it
       const card = root.querySelector<HTMLElement>(
@@ -1392,6 +1401,7 @@ it("a session in a requirement's list names its own result for that requirement 
       )!;
       const box = card.querySelector<HTMLElement>(`.ck[data-crit="${id}"]`)!;
       expect(box.dataset.critVerdict).toBe(pill.dataset.pill);
+      expect(box.id).toBe(ruleAddress(caseId, id));
       checked++;
     }
   }

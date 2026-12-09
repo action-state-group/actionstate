@@ -141,11 +141,12 @@ export function tally(
   );
 }
 
-/** The id of a case's card in a view: `case-<id>` in All obligations, `cv-<view>-case-<id>` elsewhere. */
-export function viewCaseAddress(view: ViewName, caseId: string): string {
-  return view === "all"
-    ? caseAddress(caseId)
-    : `cv-${view}-${caseAddress(caseId)}`;
+/**
+ * The id of a case's card: `case-<id>`, in All obligations. Another view draws
+ * no card of its own, so its rows link to this one (#1281).
+ */
+export function viewCaseAddress(_view: ViewName, caseId: string): string {
+  return caseAddress(caseId);
 }
 
 /**
@@ -257,7 +258,7 @@ export function claimGroup(
   return group;
 }
 
-/** A view's conversation list, at its panel's foot: every case's card, once. */
+/** All obligations' conversation list, at its panel's foot: every case's card, once on the page. */
 export function conversationList(source: ViewSource): HTMLElement | undefined {
   if (source.cases.length === 0) return undefined;
   const list = el("div", "vs-convs");
@@ -510,8 +511,6 @@ export function buildDayView(
         ),
       );
   }
-  const list = conversationList(source);
-  if (list !== undefined) body.append(list);
   return body;
 }
 
@@ -654,8 +653,6 @@ export function buildContactView(source: ViewSource, w: Words): HTMLElement {
       w,
     ),
   );
-  const list = conversationList(source);
-  if (list !== undefined) body.append(list);
   return body;
 }
 
@@ -703,7 +700,5 @@ export function buildObligationView(
         afterBuild,
       ).node,
     );
-  const list = conversationList(source);
-  if (list !== undefined) body.append(list);
   return body;
 }
