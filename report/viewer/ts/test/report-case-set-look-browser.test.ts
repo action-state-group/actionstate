@@ -645,11 +645,14 @@ describe.skipIf(executablePath === undefined)(
               const text = name.firstChild as Text;
               const lines: string[] = [];
               let top = Number.NaN;
+              let right = 0;
               const range = document.createRange();
               for (let i = 0; i < text.length; i++) {
                 range.setStart(text, i);
                 range.setEnd(text, i + 1);
-                const y = Math.round(range.getBoundingClientRect().top);
+                const rect = range.getBoundingClientRect();
+                right = Math.max(right, rect.right);
+                const y = Math.round(rect.top);
                 if (y !== top) {
                   lines.push("");
                   top = y;
@@ -661,7 +664,7 @@ describe.skipIf(executablePath === undefined)(
               return {
                 text: text.data,
                 lines,
-                inside: box.left >= cell.left && box.right <= cell.right,
+                inside: box.left >= cell.left && right <= cell.right,
               };
             },
           ),
