@@ -157,3 +157,15 @@ it("the Outcomes golden: each absent conversation's note points to a case record
   // The old words are gone.
   expect(page.textContent).not.toContain("which this report does not disclose");
 });
+
+// The Proofs per-case table's probability head names what the number is
+// (#1247): a bare "P" above "0.90" told a reader nothing, least of all where
+// the row stacks at phone width and the head is the only label beside it.
+it("the Outcomes golden: the Proofs table's probability head says what P is, not a bare P", () => {
+  const page = document.createElement("div");
+  page.innerHTML = readFileSync(resolve(GOLDENS, "outcome.open.html"), "utf8");
+  const heads = [...page.querySelectorAll("table.pft th.n")];
+  expect(heads.length).toBeGreaterThan(0);
+  for (const th of heads)
+    expect(th.textContent).toBe("Judge's probability (P)");
+});
