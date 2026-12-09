@@ -291,6 +291,67 @@ describe.skipIf(executablePath === undefined)(
       }
     }
 
+    // capsule-viewer#1292: the fact line under the Countersigned circle ("No countersignature") keeps its longest word whole on one
+    // line, inside its button, at the narrow widths a tiled window can have.
+    for (const width of [320, 360, 393, 430, 1280]) {
+      for (const kindName of ["keep copy", "ruled dispute"]) {
+        it(`${kindName}: the fact words keep every word whole inside the circle at ${width} px`, async () => {
+          const kind = KINDS.find((k) => k.name === kindName)!;
+          const page = await open(await htmlOf(kind), {
+            name: String(width),
+            width,
+            height: 800,
+          } as unknown as Viewport);
+          try {
+            const result = await page.evaluate(() => {
+              const nodes = Array.from(
+                document.querySelectorAll("button [data-fact-words]"),
+              );
+              const problems: string[] = [];
+              const words: string[] = [];
+              for (const node of nodes) {
+                const button = node.closest("button");
+                const room = button?.getBoundingClientRect();
+                const walker = document.createTreeWalker(
+                  node,
+                  NodeFilter.SHOW_TEXT,
+                );
+                for (
+                  let n = walker.nextNode() as Text | null;
+                  n !== null;
+                  n = walker.nextNode() as Text | null
+                ) {
+                  const text = n.textContent ?? "";
+                  for (const m of text.matchAll(/\p{L}+/gu)) {
+                    const r = document.createRange();
+                    r.setStart(n, m.index);
+                    r.setEnd(n, m.index + m[0].length);
+                    const rects = Array.from(r.getClientRects());
+                    if (rects.length > 0) words.push(m[0]);
+                    const tops = new Set(rects.map((x) => Math.round(x.top)));
+                    if (tops.size > 1) problems.push(`${m[0]}: breaks`);
+                    for (const x of rects) {
+                      if (
+                        room !== undefined &&
+                        (x.left < room.left - 0.5 || x.right > room.right + 0.5)
+                      )
+                        problems.push(`${m[0]}: outside its button`);
+                    }
+                  }
+                }
+              }
+              return { count: nodes.length, problems, words };
+            });
+            expect(result.count).toBeGreaterThan(0);
+            expect(result.words).toContain("countersignature");
+            expect(result.problems).toEqual([]);
+          } finally {
+            await page.context().close();
+          }
+        });
+      }
+    }
+
     const seen = new Set<string>();
     for (const kind of KINDS) {
       for (const v of VIEWPORTS) {
