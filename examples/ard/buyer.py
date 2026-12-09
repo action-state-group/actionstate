@@ -401,7 +401,7 @@ def send_deal(home: Path, maya: pt.Party, deal: Deal, chosen: Assessment, say: C
                              "nothing was paid") from None
         raise pt.Refused(f"no agreement from {label(seller)} arrived in {flow.WAIT_S} s, and "
                          + ("it had already taken the offer" if outcome == "already_accepted"
-                            else "its endpoint could not be asked to take the offer back")
+                            else "the withdrawal of the offer could not be confirmed")
                          + ": the offer may stand. Nothing was paid") from None
     maya.receive(agreed_by_seller)
     maya.admit(deal.deal_id, chosen.decision)

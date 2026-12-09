@@ -704,7 +704,7 @@ def test_an_offer_the_seller_did_not_answer_is_withdrawn(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize("outcome, why", [("already_accepted", "it had already taken the offer"),
-                                          ("uncertain", "its endpoint could not be asked to take the offer back")])
+                                          ("uncertain", "the withdrawal of the offer could not be confirmed")])
 def test_an_offer_that_may_stand_names_no_cause_either(monkeypatch, tmp_path, outcome, why):
     monkeypatch.setattr(flow, "WAIT_S", 0)
     monkeypatch.setattr(buyer.link, "withdraw", lambda *a, **k: outcome)
