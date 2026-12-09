@@ -903,7 +903,7 @@ function rowResult(
       ids.map((id) => claimOf(model, id, row.criterionId)),
       result,
       w,
-      w.t("evidence.show.for", { what: word }),
+      word,
     );
     if (action !== undefined) cell.append(action);
   }

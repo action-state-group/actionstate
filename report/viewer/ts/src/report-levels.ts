@@ -900,7 +900,7 @@ export function evidenceAction(
   counted: readonly (ResultClaim | undefined)[],
   result: ResultRoot,
   w: Words,
-  summary: string = w.t("evidence.show"),
+  what?: string,
 ): HTMLElement | undefined {
   if (counted.length === 0) return undefined;
   const claims = counted.filter((c): c is ResultClaim => c !== undefined);
@@ -936,7 +936,18 @@ export function evidenceAction(
   details.dataset.evidenceFor = key;
   details.dataset.evidenceName = name;
   details.dataset.cites = [...cited].join(" ");
-  details.append(element("summary", summary));
+  // The toggle names what it opens: the records it lists (cited here plus
+  // those the bundle does not carry) and, where the cell holds more than
+  // one number, which one (capsule-viewer#1283).
+  const listed = cited.size + missing.size;
+  const summary = element(
+    "summary",
+    what === undefined
+      ? w.p("evidence.show", listed)
+      : w.p("evidence.show.for", listed, { what }),
+  );
+  summary.setAttribute("aria-label", `${summary.textContent}: ${name}`);
+  details.append(summary);
   const body = el("div", "cv-ev-body");
   body.append(el("p", "cv-ev-k", w.t("evidence.records")));
   const list = el("ul", "cv-ev-list");
