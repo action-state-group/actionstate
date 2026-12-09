@@ -237,7 +237,7 @@ describe.skipIf(executablePath === undefined)(
         expect(own).toEqual(receipts.filter((_, i) => i !== 2));
         expect(
           await tab.locator("[data-verify]").getAttribute("data-verify"),
-        ).toBe("unable");
+        ).toBe("incomplete");
         const notice = tab.locator('[data-cannot-check-reason="report_rule"]');
         expect(await notice.isVisible()).toBe(true);
         expect(await notice.innerText()).toContain(
