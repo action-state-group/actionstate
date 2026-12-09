@@ -54,6 +54,7 @@ import {
   hostPage,
   LIGHT_DARK_HOST,
   RECEIPT_ANCHORS,
+  SHELL_COLUMN_REPORTS,
   SCHEME_ONLY_HOST,
   euInformationalOnlyPage,
   visualPages,
@@ -1094,7 +1095,9 @@ describe.skipIf(executablePath === undefined)(
     // frame, the core's and the module's, boxed or bare, starts at the
     // column's left edge and ends at its right one; a tile is as tall as
     // its own count (the out-of-scope note sits under its tile, not in it).
-    for (const page of visualPages().filter((p) => p.template === "report"))
+    for (const page of visualPages().filter(
+      (p) => p.template === "report" && !SHELL_COLUMN_REPORTS.includes(p.id),
+    ))
       for (const width of page.widths)
         it(`${page.id} at ${width} px: one column, one left edge, tiles sized to their counts (#942)`, async () => {
           const tab = await open(page, width, "light");

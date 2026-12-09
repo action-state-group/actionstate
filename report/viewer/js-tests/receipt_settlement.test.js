@@ -22,6 +22,8 @@ const HASH = createHash("sha256").update(Buffer.from(PREIMAGE, "hex")).digest("h
 const OTHER_HASH = "22".repeat(32);
 const BTC = "bip122:000000000019d6689c085ae165831e93/slip44:0";
 
+const BASE_USDC = "eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
+const SEPOLIA_USDC = "eip155:84532/erc20:0x036cbd53842c5426634e7929541ec2318f3dcf7e";
 const money = (value, assetCode = "USD", assetScale = 2) => ({ value, assetCode, assetScale });
 const leg = ({ ref = { type: "ln.payment_hash", value: HASH }, received = money("2000"), fee = money("0"), status = "settled", kind = "payee_observed" } = {}) => ({
   version: "0", leg: kind, sealer_role: "payee", payment_ref: ref, received, receive_fee: fee, status, observed_at: "2026-10-30T19:50:00Z",
@@ -232,6 +234,12 @@ describe("the settlement line (#383)", () => {
       expect(proof.roles.filter(([id]) => id === "8690c43a")).toEqual([["8690c43a", "Offer"]]);
     });
 
+    it("names USDC on Base in the seller copy's size band", async () => {
+      const sale = { "8690c43a": leg({ ref: { type: "x402.tx", value: "0xabc" }, received: money("6270000", BASE_USDC, 6), fee: money("0", BASE_USDC, 6) }) };
+      const got = await sellerLines({ legs: sale });
+      expect(got.line.textContent).toBe("Payment: recorded as settled on x402; this page does not check the on-chain record. Size: 1 to under 10 USDC.");
+    });
+
     it("follows each state of the line in its headline", async () => {
       const cases = [
         [{ legs: SALE }, "final", "Payment: The payee's wallet reported it final on Lightning; this file carries no proof to check"],
@@ -285,6 +293,12 @@ describe("the settlement line (#383)", () => {
     it("names Bitcoin by its CAIP-19 id as BTC, in its own units", async () => {
       const sats = { "290b1db4": leg({ received: money("995", BTC, 11), fee: money("5", BTC, 11) }) };
       expect(await band(sats)).toBe(" Size: 0.00000001 to under 0.0000001 BTC.");
+    });
+    it("names USDC on Base, and leaves an asset it does not know by its id", async () => {
+      const usdc = (code) => ({ "290b1db4": leg({ received: money("6270000", code, 6), fee: money("0", code, 6) }) });
+      expect(await band(usdc(BASE_USDC))).toBe(" Size: 1 to under 10 USDC.");
+      // A testnet's token is not named: a bare "USDC" would read as real money.
+      expect(await band(usdc(SEPOLIA_USDC))).toBe(` Size: 1 to under 10 ${SEPOLIA_USDC}.`);
     });
     it("draws no band for a zero sum, no amount, mixed currencies or a value that is not a whole number", async () => {
       const cases = [

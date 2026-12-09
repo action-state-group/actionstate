@@ -10,7 +10,7 @@ import { GENERIC_REPORT_CSS } from "./generic-report-styles.js";
 import { OUTCOME_REPORT_CSS } from "./outcome-report-styles.js";
 import { RECORD_CONTENT_CSS } from "./record-content.js";
 import { RECORD_PAGE_CSS } from "./record-page.js";
-import { TECHNICAL_DETAILS_CSS } from "./technical-details.js";
+import { TECHNICAL_DETAILS_REPORT_CSS } from "./technical-details.js";
 
 /**
  * The stylesheets the reference core runtime inserts as `<style>` elements
@@ -35,7 +35,7 @@ export const CORE_RUNTIME_STYLE_ENTRIES: readonly (readonly [
   ["GENERIC_REPORT_CSS", GENERIC_REPORT_CSS],
   ["REPORT_PAGE_CSS", REPORT_PAGE_CSS],
   ["VIEWSET_CSS", VIEWSET_CSS],
-  ["TECHNICAL_DETAILS_CSS", TECHNICAL_DETAILS_CSS],
+  ["TECHNICAL_DETAILS_CSS", TECHNICAL_DETAILS_REPORT_CSS],
   ["DEPTH_CONTROL_CSS", DEPTH_CONTROL_CSS],
 ];
 

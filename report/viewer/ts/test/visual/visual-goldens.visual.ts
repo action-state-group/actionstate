@@ -439,7 +439,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
     return image;
   }
 
-  it("lists the fifteen page kinds, each with its fixture, host, module, widths and schemes", () => {
+  it("lists the eighteen page kinds, each with its fixture, host, module, widths and schemes", () => {
     expect(
       pages.map((p) => [p.id, p.widths.join("+"), p.schemes.join("+")]),
     ).toEqual([
@@ -450,14 +450,17 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
       ["receipt-unilateral", "393+1280", "light+dark"],
       ["history-owner", "393+1280", "light+dark"],
       ["history-card", "393+1280", "light+dark"],
-      ["report-eu", "393+1280+1440", "light"],
-      ["report-outcomes", "393+1280+1440", "light"],
-      ["report-outcomes-witnessed", "393+1280+1440", "light"],
-      ["report-airline-week", "393+1280+1440", "light"],
-      ["report-airline-week-case-set", "393+1280+1440", "light"],
+      ["report-eu", "393+1280+1440", "light+dark"],
+      ["report-generic", "393+1280+1440", "light+dark"],
+      ["report-rows", "393+1280+1440", "light+dark"],
+      ["report-evaluation-summary", "393+1280+1440", "light+dark"],
+      ["report-outcomes", "393+1280+1440", "light+dark"],
+      ["report-outcomes-witnessed", "393+1280+1440", "light+dark"],
+      ["report-airline-week", "393+1280+1440", "light+dark"],
+      ["report-airline-week-case-set", "393+1280+1440", "light+dark"],
       ["report-airline-week-all", "393+1280+1440", "light"],
-      ["report-eu-week", "393+1280+1440", "light"],
-      ["report-airline-week-notice-first", "393+1280+1440", "light"],
+      ["report-eu-week", "393+1280+1440", "light+dark"],
+      ["report-airline-week-notice-first", "393+1280+1440", "light+dark"],
       ["history-card-standalone", "393+1280", "light"],
     ]);
   });

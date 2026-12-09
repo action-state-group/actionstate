@@ -601,9 +601,14 @@
   // claimed: no runtime check, a verifier's report given in env, or any answer
   // but PASS or FAIL leaves the proof "sealed here, not checked".
   var SETTLEMENT_CHECKS = typeof WeakMap === "function" ? new WeakMap() : null;
-  // A leg names Bitcoin by its CAIP-19 asset id (evidencebook
-  // deal_settlement_lightning.go, lightningBTC); the band names it BTC.
-  var ASSET_CODES = { "bip122:000000000019d6689c085ae165831e93/slip44:0": "BTC" };
+  // A leg names its asset by CAIP-19 id; the band names the ids known here, any
+  // other by its id. Bitcoin as evidencebook's lightningBTC writes it
+  // (deal_settlement_lightning.go); USDC on Base as capsule-cli names it
+  // (settlement/build.go, knownAssetNames).
+  var ASSET_CODES = {
+    "bip122:000000000019d6689c085ae165831e93/slip44:0": "BTC",
+    "eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913": "USDC",
+  };
   var BAND_SYMBOLS = { USD: "$", EUR: "€", GBP: "£" };
   var LEG_VALUE = /^(0|[1-9][0-9]*)$/;
 
@@ -7379,6 +7384,18 @@
     }).filter(function (part) { return part !== ""; });
   }
 
+  // The plugin's name never breaks at its hyphen (#1227): its run of a
+  // line's text gets its own span, words unchanged.
+  var PLUGIN_NAME = /(capsulectl-deal)/;
+  function keepPluginName(d, parts) {
+    return parts.reduce(function (out, part) {
+      if (typeof part !== "string") return out.concat(part);
+      return out.concat(part.split(PLUGIN_NAME).map(function (run, i) {
+        return i % 2 ? d.el("span", { class: "cv-rcpt-nowrap" }, [run]) : run;
+      }).filter(function (run) { return run !== ""; }));
+    }, []);
+  }
+
   // The page could not check the receipt here: no receipt, only the line
   // and where to check it, in the pack's words. Without Ed25519 the browser
   // checks nothing (row.cannot_check, row.cannot_check_pointer; Sherlock2,
@@ -7399,7 +7416,7 @@
     var line = reason === "downgraded"
       ? d.el("div", attrs, [d.el("p", {}, [w("row.cannot_check.downgraded")]), d.el("p", {}, withCode(d, w("row.cannot_check.downgraded_verdict")))])
       : d.el("p", attrs, reason === "report_rule"
-        ? withCode(d, w("row.cannot_check.report_rule") + " " + w("row.cannot_check.report_rule_pointer"))
+        ? keepPluginName(d, withCode(d, w("row.cannot_check.report_rule") + " " + w("row.cannot_check.report_rule_pointer")))
         : [w("row.cannot_check") + ". " + w("row.cannot_check_pointer")]);
     return [d.el("div", { "data-level": "L0" }, [line]), d.el("div", { "data-level": "L1" }, []), d.el("div", { "data-level": "L2" }, [])];
   }

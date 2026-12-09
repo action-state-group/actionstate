@@ -30,6 +30,7 @@ import {
 import { packRefs } from "../src/core-strip.js";
 import { readCompliancePresentation } from "../src/compliance-presentation.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { inlinePack } from "./helpers/contract-report-cases.js";
 import { addRegrades, resultDoc, type Regrade } from "./helpers/regrades.js";
 
 type Obj = Record<string, unknown>;
@@ -238,14 +239,31 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     expect(text(line)).not.toMatch(/shared seal|one seal/iu);
   });
 
+  it("a pack's own tile label stays under the locked attribution in a producer-stated state (#1267)", async () => {
+    const bundle = testdata("eu-case-set-week.bundle.json");
+    const options = testdata("eu-case-set-week.options.json");
+    const root = await draw(bundle, {
+      ...options,
+      wording: inlinePack({ "groups.eu.tile.agreement": "Re-check agreement" }),
+    });
+    expect(root.querySelector('[data-wording="refused"]')).toBeNull();
+    expect(text(root.querySelector('[data-tile="agreement"] .k'))).toBe(
+      "Re-check agreement, as the producer states",
+    );
+  });
+
   it("tiles: 10 sessions, no re-grade, the bundle's records; the 360 evaluations sit in the By obligation head, not in a tile (#1282)", async () => {
     const bundle = testdata("eu-case-set-week.bundle.json");
     const root = await draw(bundle, testdata("eu-case-set-week.options.json"));
     expect(tiles(root)).toEqual({
       sessions: "10",
-      agreement: "no re-grades yet, as the producer states",
+      agreement: "no re-grades yet",
       records: String((bundle.records as unknown[]).length),
     });
+    // The producer's attribution is the tile's label, never its value (#1267).
+    expect(text(root.querySelector('[data-tile="agreement"] .k'))).toBe(
+      "Blind-check agreement (judged rows), as the producer states",
+    );
     expect(text(root.querySelector('[data-section="tiles"]'))).not.toContain(
       "%",
     );
@@ -358,6 +376,16 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     expect(page).toMatch(
       /Could not be checked ?Not evaluable against the agent on tau2 data/u,
     );
+  });
+
+  // capsule-viewer#1269: the top line counts only what is in force and says so,
+  // beside the evaluations that are not yet in force.
+  it("the top line says its requirements are in force, beside the evaluations not yet in force", async () => {
+    const top = text(
+      (await week()).querySelector('[data-section="aggregate"] .agg-line'),
+    );
+    expect(top).toContain("190 evaluations of 19 requirements in force");
+    expect(top).toContain("170 evaluations not yet in force");
   });
 
   // capsule-viewer#801: the list sits at the head of By obligation, above
@@ -622,9 +650,7 @@ describe("the judge blind-checked, from the Result's x-human-regrades (#943)", (
       "Re-grades of this Result's judged reports are in the searched window, but no calibration summary of their week carries them yet.";
     const { bundle } = await sealEvidenceBundle(source);
     const root = await draw(bundle);
-    expect(tiles(root).agreement).toBe(
-      "not counted yet, as the producer states",
-    );
+    expect(tiles(root).agreement).toBe("not counted yet");
     expect(text(root.querySelector('[data-section="human-checks"]'))).toContain(
       "no calibration summary of their week carries them yet",
     );
@@ -681,7 +707,7 @@ describe("re-grade pairs are checked before they count (#943 review)", () => {
     const { bundle } = await sealEvidenceBundle(source);
     const root = await draw(bundle);
     // A case set: the claim-to-report link, so the count, is the producer's (#1193).
-    expect(tiles(root).agreement).toBe("1 of 2, as the producer states");
+    expect(tiles(root).agreement).toBe("1 of 2");
     expect(root.querySelector("[data-matrix]")).not.toBeNull();
     // The calibration claim under the pack's own -calibration@1 is not a
     // second pack: the EU page and one pack in the core's line (#943).
@@ -856,7 +882,12 @@ describe("each calibration state's line on a card, and a rated week's unpaired r
     const { bundle } = await sealEvidenceBundle(
       withRegrades([], "sampled_none_rated"),
     );
-    expect(cal(await draw(bundle), "art5")).toEqual(["none", NONE]);
+    const root = await draw(bundle);
+    expect(cal(root, "art5")).toEqual(["none", NONE]);
+    expect(tiles(root).agreement).toBe("no re-grades yet");
+    expect(text(root.querySelector('[data-tile="agreement"] .k'))).toBe(
+      "Blind-check agreement (judged rows), as the producer states",
+    );
   });
 
   it("rated, a pair on this obligation: its pair", async () => {
@@ -1139,7 +1170,7 @@ describe("each uncompared re-grade under one reason, and the counts kept apart (
       ),
     );
     expect(counts).toEqual({ claims: "1", ratings: "4", pairs: "1" });
-    expect(tiles(root).agreement).toBe("1 of 1, as the producer states");
+    expect(tiles(root).agreement).toBe("1 of 1");
     // The producer's rated note calls the rater a person: never printed.
     expect(text(section)).not.toContain("Each pair is");
     expect(text(section)).not.toMatch(/\b(person|people|human)\b/iu);
@@ -1159,6 +1190,10 @@ describe("each uncompared re-grade under one reason, and the counts kept apart (
     const { bundle } = await sealEvidenceBundle(source);
     const root = await draw(bundle);
     expect(tiles(root).agreement).toBe("no comparable pair");
+    // Not the producer's statement: the plain label.
+    expect(text(root.querySelector('[data-tile="agreement"] .k'))).toBe(
+      "Blind-check agreement (judged rows)",
+    );
     expect(reasons(root)).toEqual({ out_of_scope: 1 });
   });
 

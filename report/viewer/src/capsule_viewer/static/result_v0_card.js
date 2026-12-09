@@ -41,6 +41,8 @@
   var VALID_SUFFICIENCY = ["SATISFIED", "GAP", "INSUFFICIENT", "UNKNOWN"];
   var VALID_VERDICTS = ["met", "not_met", "not_evaluable"];
   var BUCKET_KEYS = ["met", "not_met", "not_evaluable"];
+  // What a reader sees for each bucket; the key itself stays on the row as data-bucket.
+  var BUCKET_LABELS = { met: "Met", not_met: "Not met", not_evaluable: "Could not decide" };
   var WITHHELD_LIKE = { WITHHELD: 1, NOT_COMMITTED: 1 };
 
   // Claim types (schema $defs/ClaimType, PROPOSED against the 2026-09-25
@@ -377,7 +379,7 @@
   function statLine(helpers, label, stated, recomputed, ok) {
     var row = helpers.el("div", "rv0-stat");
     row.appendChild(helpers.el("span", "rv0-stat-label", label + ": " + stated + " (recomputed " + recomputed + ")"));
-    row.appendChild(badge(helpers, ok, ok ? "✓ matches claims[]" : "✗ disagrees with claims[]"));
+    row.appendChild(badge(helpers, ok, ok ? "✓ matches the claims" : "✗ disagrees with the claims"));
     return row;
   }
 
@@ -411,9 +413,10 @@
       var recomputed = recomputedBuckets[key];
       var ok = sameIdSet(stated, recomputed);
       var row = helpers.el("div", "rv0-bucket");
-      row.appendChild(helpers.el("span", "rv0-bucket-key", key));
+      row.setAttribute("data-bucket", key);
+      row.appendChild(helpers.el("span", "rv0-bucket-key", BUCKET_LABELS[key]));
       row.appendChild(helpers.el("span", "rv0-bucket-count", String(stated.length)));
-      row.appendChild(badge(helpers, ok, ok ? "✓ matches claims[]" : "✗ disagrees with claims[]"));
+      row.appendChild(badge(helpers, ok, ok ? "✓ matches the claims" : "✗ disagrees with the claims"));
       var idsLine = helpers.el("div", "rv0-mono", stated.length ? stated.join(", ") : "(empty)");
       row.appendChild(idsLine);
       wrap.appendChild(row);

@@ -108,6 +108,15 @@ describe("every word on an x-deal-v0 or provider receipt is the pack's or the co
       expect(NAMES, name).toContain(name);
   });
   const seen = new Set<string>();
+  // Fixtures no v0 module takes: their report is kept for another receipt, so they draw no v0 page in any
+  // carrier. Named, so a fixture that starts drawing one fails here and is moved into the checked set (#1272).
+  const NO_V0_PAGE = [
+    "main-standalone-simulated-keep",
+    "one-sided-refusal-keep",
+  ];
+  it("names the fixtures no v0 module takes", () => {
+    for (const name of NO_V0_PAGE) expect(NAMES, name).toContain(name);
+  });
   for (const name of NAMES) {
     for (const carrier of CARRIERS) {
       it(`${name}, ${carrier ?? "own page"}`, async () => {
@@ -117,6 +126,11 @@ describe("every word on an x-deal-v0 or provider receipt is the pack's or the co
             ? await pagesOf(name, carrier, "keep")
             : []),
         ];
+        if (NO_V0_PAGE.includes(name)) {
+          expect(pages, `${name} draws no v0 page`).toEqual([]);
+          return;
+        }
+        expect(pages.length, `${name} draws a v0 page`).toBeGreaterThan(0);
         for (const page of pages) {
           seen.add(page.kind);
           expect(page.regions, `${name} ${page.kind}`).toHaveLength(3);

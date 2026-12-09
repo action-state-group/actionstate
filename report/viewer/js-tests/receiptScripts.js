@@ -43,6 +43,10 @@ export const CURRENT_PACK_SHA256 = sha(CURRENT_PACK);
 const EMOJI = "\u26a0\ufe0f ";
 export const EMOJI_DROPPED = ["asked.mismatch", "statement.mismatch", "seller.asked.mismatch"];
 const FROZEN_ENTRIES = JSON.parse(FROZEN_PACK.toString("utf8")).entries;
+// The keys whose words the current pack rewrote after the twin froze (capsule-viewer#1276: the offer's pack digest
+// was called "the terms pack"). The oracle's pages are read with the current word in place of the frozen one.
+export const REWORDED = ["deal.pack_digest"];
+const CURRENT_ENTRIES = JSON.parse(CURRENT_PACK.toString("utf8")).entries;
 // The other change (capsule-viewer#1290): a step whose sealed line is only an internal kind name is said in the
 // viewer's own words, so the twin's "The receipt's line: <kind>" is read as the viewer's line for that kind.
 const STEP_KIND_WORDS = JSON.parse(readFileSync(join(RECEIPT_DIR, "wording-en.json"), "utf8"));
@@ -56,14 +60,17 @@ const withKindLines = (html) =>
   );
 export const withCurrentPack = (html) =>
   withKindLines(
+  REWORDED.reduce(
+    (h, k) => h.split(FROZEN_ENTRIES[k]).join(CURRENT_ENTRIES[k]),
     EMOJI_DROPPED.reduce(
       (h, k) => h.split(FROZEN_ENTRIES[k]).join(FROZEN_ENTRIES[k].slice(EMOJI.length)),
       html.split(FROZEN_PACK_SHA256).join(CURRENT_PACK_SHA256),
     ),
+  ),
   );
 /**
  * The keys of the frozen pack the current one changed or dropped (none, while the twin is the oracle, beyond the
- * EMOJI_DROPPED keys, whose only change is the dropped emoji), and both packs' ids.
+ * EMOJI_DROPPED keys, whose only change is the dropped emoji, and the REWORDED keys), and both packs' ids.
  */
 export function packAddsOnly() {
   const frozen = JSON.parse(FROZEN_PACK.toString("utf8"));
@@ -71,6 +78,8 @@ export function packAddsOnly() {
   const changed = Object.keys(frozen.entries).filter(
     (k) =>
       current.entries[k] !== frozen.entries[k] &&
+      // A reworded key may change but must still be there with words.
+      !(REWORDED.includes(k) && typeof current.entries[k] === "string" && current.entries[k] !== "") &&
       !(EMOJI_DROPPED.includes(k) && frozen.entries[k] === EMOJI + current.entries[k]),
   );
   return { changed, frozenId: frozen.id, currentId: current.id };

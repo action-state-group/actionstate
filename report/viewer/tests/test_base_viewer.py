@@ -70,3 +70,9 @@ def test_encode_fragment_round_trips_the_payload():
     assert "+" not in fragment and "/" not in fragment and "=" not in fragment
     decoded = json.loads(base64.urlsafe_b64decode(fragment + "=" * (-len(fragment) % 4)))
     assert decoded == payload
+
+
+def test_base_viewer_subtitle_is_plain_words_not_developer_terms():
+    html = render_base_viewer_html(encode_fragment(build_payload([build_entry({"capsule_id": "abc123"})])))
+    assert "checks each capsule again in your browser" in html
+    assert "rendered by a domain module registered on the seam" not in html

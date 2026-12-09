@@ -901,6 +901,105 @@ describe.skipIf(!chromePath)("on a phone, in headless Chromium: one column, noth
       if (action !== null) expect(action[0]).toBeLessThan(action[1] * 0.75);
     }, 60000);
   }
+
+  // capsule-viewer#1269: at 1280 px the Due and dispute times, said in the reader's zone ("Nov 30, 2026, 11:59 PM CST"),
+  // wrapped "CST" onto a line of its own. The tile's value balances its lines, so its last line holds more than one word.
+  it("a long zoned time in a tile never leaves its last word alone on a line, at 1280 and 390 px", async () => {
+    // The copy with a Due tile beside the dispute tile: each gets half the card's width.
+    const { lib, host } = await draw(JSON.parse(readFileSync(join(DATA, "seller-named", "keep-copy.bundle.json"), "utf8")), { assurance: { deal_offer: JSON.parse(readFileSync(join(DATA, "offer", "offer.json"), "utf8")) } });
+    const styles = [...lib.document.head.querySelectorAll("style")].map((s) => s.outerHTML).join("");
+    const body = host.L0.innerHTML;
+    for (const width of [1280, 390]) {
+      const file = join(dir, `tile-wrap-${width}.html`);
+      writeFileSync(file, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>receipt</title>${styles}</head><body class="cv-kit"><main class="cv-page">${body}</main></body></html>`);
+      await tab.open(pathToFileURL(file).href, { width, media: "screen" });
+      await tab.evaluate("document.fonts.ready.then(() => true)");
+      const lastLines = await tab.evaluate(`(() => [...document.querySelectorAll('[data-surface="tiles"] [data-time]')].map((span) => {
+        span.textContent = 'Nov 30, 2026, 11:59 PM CST';
+        const node = span.firstChild, words = [];
+        const re = /\\S+/g; let m;
+        while ((m = re.exec(node.data))) { const r = document.createRange(); r.setStart(node, m.index); r.setEnd(node, m.index + m[0].length); words.push([m[0], Math.round(r.getBoundingClientRect().top)]); }
+        const last = Math.max(...words.map((w) => w[1]));
+        return words.filter((w) => w[1] === last).map((w) => w[0]);
+      }))()`);
+      expect(lastLines).toHaveLength(2);
+      expect(lastLines.length).toBeGreaterThan(0);
+      for (const words of lastLines) expect(words.length, `${width}px: ${words}`).toBeGreaterThan(1);
+    }
+  }, 60000);
+});
+
+// capsule-viewer#1196 (Ethan, 2026-12-08): no row or button touches the divider under it. The two spots Ethan marked, on a copy
+// that draws both pairs: test money (the About row) and an open window (Raise a problem). Every element must be there.
+describe.skipIf(!chromePath)("space above every divider, in headless Chromium (#1196)", () => {
+  let browser, tab, dir;
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), "cv-deal-gaps-"));
+    browser = await launch(chromePath);
+    tab = await browser.newPage();
+  }, 150000);
+  afterAll(async () => {
+    if (browser) await browser.close();
+    if (dir) rmSync(dir, { recursive: true, force: true });
+  }, CLOSE_TIMEOUT_MS);
+
+  for (const width of [360, 390, 1280]) {
+    it(`at ${width}px, Problems spotted and Save proof keep their space`, async () => {
+      const waiting = (c) => ({ ...asKeep(c), settled: false, rows: c.rows.map((r) => ({ ...r, status: "waiting", value: null })) });
+      const lib = loadScript("deal");
+      const module = lib.api.createModule("deal", envOf());
+      const bundle = bundleOf(SELLER, waiting);
+      const model = await module.buildModel({ bundle, records: bundle.records, resolvedDisclosures: new Map(), root: null, completeness: { memberships: {} } });
+      model.as_of = "2026-11-25T14:00:00Z"; // before the fixture's window ends
+      model.sealed_steps.forEach((s) => { if (s.leg) s.rail = "simulated"; });
+      const host = renderInto(lib, module, model, "L0");
+      const styles = [...lib.document.head.querySelectorAll("style")].map((s) => s.outerHTML).join("");
+      const file = join(dir, `gaps-${width}.html`);
+      writeFileSync(file, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>receipt</title>${styles}</head><body class="cv-kit"><main class="cv-page">${host.L0.innerHTML}</main></body></html>`);
+      await tab.open(pathToFileURL(file).href, { width, media: "screen" });
+      await tab.evaluate("document.fonts.ready.then(() => true)");
+      const gaps = await tab.evaluate(`(() => {
+        const one = (sel) => document.querySelector(sel);
+        const about = one('[data-surface="about"]'), problem = one('[data-surface="problem"]');
+        const label = one('[data-problems-row] .cv-rcpt-proof__label'), action = one('[data-surface="action"]');
+        const button = action && action.querySelector('.cv-rcpt-button');
+        if (!about || !problem || !label || !button) return { missing: [!about, !problem, !label, !button] };
+        const top = (e) => e.getBoundingClientRect().top, bottom = (e) => e.getBoundingClientRect().bottom;
+        const fact = one('[data-surface="trust"] [data-trust-fact]'), legend = one('[data-trust-legend]');
+        const fold = one('[data-trust-fold] > details > summary .cv-rcpt-proof__label');
+        if (!fact || !legend || !fold) return { missing: [!fact, !legend, !fold] };
+        // The fold's words start after its mark and space; they line up with the other rows' words.
+        const walker = document.createTreeWalker(fold, NodeFilter.SHOW_TEXT);
+        let node, seen = '', x = null;
+        while ((node = walker.nextNode()) && x === null) for (let i = 0; i < node.data.length; i++) { if (seen.length >= 2) { const r = document.createRange(); r.setStart(node, i); r.setEnd(node, i + 1); x = r.getBoundingClientRect().left; break; } seen += node.data[i]; }
+        return {
+          fold: Math.abs(x - label.getBoundingClientRect().left),
+          fact: top(fact) - bottom(legend),
+          adjacent: [about.previousElementSibling.contains(label), problem.previousElementSibling === action],
+          problems: top(about) - bottom(label), button: top(problem) - bottom(button), action: top(problem) - bottom(action),
+        };
+      })()`);
+      expect(gaps.adjacent).toEqual([true, true]);
+      for (const key of ["problems", "button", "action", "fact"]) expect(gaps[key], key).toBeGreaterThanOrEqual(8);
+      // Their own steps: 0.5rem over the About row's divider, 0.75rem under Save proof's block.
+      expect(Math.abs(gaps.problems - 8), "problems").toBeLessThanOrEqual(1);
+      expect(Math.abs(gaps.action - 12), "action").toBeLessThanOrEqual(1);
+      // Narrowed until the fold's words wrap: every later line starts under the first line's words, not under the mark.
+      const wrapped = await tab.evaluate(`(() => {
+        const fold = document.querySelector('[data-trust-fold] > details > summary .cv-rcpt-proof__label');
+        fold.style.width = '9rem';
+        const words = document.querySelector('[data-problems-row] .cv-rcpt-proof__label').getBoundingClientRect().left;
+        const range = document.createRange();
+        range.selectNodeContents(fold);
+        const lines = new Map();
+        for (const r of range.getClientRects()) { const y = Math.round(r.top / 8); lines.set(y, Math.min(r.left, lines.get(y) ?? Infinity)); }
+        return [...lines.values()].slice(1).map((left) => Math.abs(left - words));
+      })()`);
+      expect(wrapped.length).toBeGreaterThan(0);
+      for (const off of wrapped) expect(off, "a wrapped line under the mark").toBeLessThanOrEqual(4);
+      expect(gaps.fold, "fold words off the mark column").toBeLessThanOrEqual(4);
+    }, 60000);
+  }
 });
 
 // capsule-viewer#461 (Steven's 11-26 hand run): the receipt names no one the copy does not name, says

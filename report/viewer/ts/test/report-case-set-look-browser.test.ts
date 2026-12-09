@@ -232,7 +232,7 @@ describe.skipIf(executablePath === undefined)(
           expect(seen.verify).not.toBe("checking");
           expect(violations).toEqual([]);
           expect(seen.overflow).toBe(false);
-          expect(seen.token).toBe("#232f42");
+          expect(seen.token).toBe("light-dark(#232f42, #dee3e7)");
           expect(seen.label).toBe("Case-set report");
           // the band: brand navy, white title, band-ink label
           expect(seen.header!.background).toBe("rgb(35, 47, 66)");
@@ -626,6 +626,65 @@ describe.skipIf(executablePath === undefined)(
           await close();
         }
       }, 120_000);
+
+    it("at 393 px a rater name in the Week cell wraps only after a hyphen (#1248)", async () => {
+      const { bundle: two, options: opts } = await awaitingTwoWeeks();
+      const { page, violations, close } = await open(
+        true,
+        393,
+        false,
+        two,
+        opts,
+      );
+      try {
+        await showView(page, "day");
+        await page.waitForSelector("td.cv-wk .cv-wk-r");
+        const seen = await page.evaluate(() =>
+          [...document.querySelectorAll<HTMLElement>("td.cv-wk .cv-wk-r")].map(
+            (name) => {
+              const text = name.firstChild as Text;
+              const lines: string[] = [];
+              let top = Number.NaN;
+              let right = 0;
+              const range = document.createRange();
+              for (let i = 0; i < text.length; i++) {
+                range.setStart(text, i);
+                range.setEnd(text, i + 1);
+                const rect = range.getBoundingClientRect();
+                right = Math.max(right, rect.right);
+                const y = Math.round(rect.top);
+                if (y !== top) {
+                  lines.push("");
+                  top = y;
+                }
+                lines[lines.length - 1] += text.data.charAt(i);
+              }
+              const cell = name.closest("td")!.getBoundingClientRect();
+              const box = name.getBoundingClientRect();
+              return {
+                text: text.data,
+                lines,
+                inside: box.left >= cell.left && right <= cell.right,
+              };
+            },
+          ),
+        );
+        expect(violations).toEqual([]);
+        expect(seen.length).toBeGreaterThan(0);
+        expect(seen.map((n) => n.text)).toContain("demo-model-session");
+        for (const { text, lines, inside } of seen) {
+          expect(inside).toBe(true);
+          expect(lines.join("")).toBe(text);
+          // Every line but the last ends at a hyphen, and none is a lone hyphen.
+          for (const [i, line] of lines.entries()) {
+            if (i < lines.length - 1) expect(line).toMatch(/-$/);
+            expect(line).not.toBe("-");
+          }
+        }
+      } finally {
+        await close();
+      }
+    }, 120_000);
 
     it("with calibration records the section keeps its detail and read-error lines, in the blind-check words (#987)", async () => {
       const read = async (summary: Record<string, unknown> | undefined) => {
@@ -1067,12 +1126,83 @@ describe.skipIf(executablePath === undefined)(
           }
         }, 120_000);
 
+    // capsule-viewer#1259: at phone width a collapsed record's seal status
+    // reads as a small second line under the title (Sherlock2's ruling: a
+    // deliberate deviation from v15, which hides it); "Book · entry" stays
+    // hidden. At 520 px the line is there, at 521 px it is the one-row v15.
+    for (const report of ["airline week", "EU week"])
+      for (const width of [393, 520, 521, 1280])
+        it(`${report} at ${width} px: a collapsed record shows its seal status${width <= 520 ? " under the title" : " beside the title"} (#1259)`, async () => {
+          const { page, close } =
+            report === "EU week"
+              ? await open(true, width, false, euWeekBundle, euWeekOptions)
+              : await open(true, width);
+          try {
+            await page.evaluate(() => {
+              const section = document.querySelector(
+                "[data-technical-details]",
+              )!;
+              for (let a = section.parentElement; a; a = a.parentElement)
+                if (a instanceof HTMLDetailsElement) a.open = true;
+            });
+            const rows = await page
+              .locator("[data-technical-details] .td-recs details.td-rec")
+              .evaluateAll((folds) =>
+                folds.map((fold) => {
+                  const summary = fold.querySelector("summary")!;
+                  const [title, status] = [
+                    summary.firstElementChild!,
+                    summary.querySelector<HTMLElement>("[data-record-status]")!,
+                  ];
+                  const t = title.getBoundingClientRect();
+                  const st = status.getBoundingClientRect();
+                  const row = summary.getBoundingClientRect();
+                  const chev = summary
+                    .querySelector(".td-chev")!
+                    .getBoundingClientRect();
+                  return {
+                    parts: summary.childElementCount,
+                    open: (fold as HTMLDetailsElement).open,
+                    shown: getComputedStyle(status).display !== "none",
+                    text: status.textContent!.trim().length > 0,
+                    below: st.top >= t.bottom - 1,
+                    beside: st.left >= t.right - 1 && st.top < t.bottom,
+                    inside:
+                      st.left >= row.left - 1 && st.right <= row.right + 1,
+                    clear:
+                      st.right <= chev.left + 1 || st.bottom <= chev.top + 1,
+                    size: getComputedStyle(status).fontSize,
+                  };
+                }),
+              );
+            expect(rows.length).toBeGreaterThan(0);
+            for (const row of rows) {
+              expect(row.open).toBe(false);
+              // title, status and chevron: no further column (v15's Book and entry stay out)
+              expect(row.parts).toBe(3);
+              expect(row.shown).toBe(true);
+              expect(row.text).toBe(true);
+              expect(row.inside).toBe(true);
+              expect(row.clear).toBe(true);
+              expect(row.size).toBe("12px");
+              if (width <= 520) expect(row.below).toBe(true);
+              else expect(row.beside).toBe(true);
+            }
+            expect(
+              await page.evaluate(() => document.documentElement.scrollWidth),
+            ).toBe(width);
+          } finally {
+            await close();
+          }
+        }, 120_000);
+
     // capsule-viewer#1156 and #1157: the disclosed member is headed in words,
-    // the envelope's header rows draw the same on both reports, and on a phone
-    // the JSON block shades its bottom edge while there is more below.
+    // the envelope's header rows draw the same on both reports, and the JSON
+    // block shades its bottom edge while there is more below, at every width
+    // (#1215).
     for (const report of ["airline week", "EU week"])
       for (const width of [393, 1280])
-        it(`${report} at ${width} px: "Disclosed body" over its key, one form of header rows, and a scroll cue only on a phone (#1156, #1157)`, async () => {
+        it(`${report} at ${width} px: "Disclosed body" over its key, one form of header rows, and a scroll cue while there is more below (#1156, #1157, #1215)`, async () => {
           const { page, close } =
             report === "EU week"
               ? await open(true, width, false, euWeekBundle, euWeekOptions)
@@ -1140,11 +1270,10 @@ describe.skipIf(executablePath === undefined)(
             // stacked, a label takes the card's muted colour, readable on it
             if (width < 640) expect(seen.label).toBe("rgb(91, 85, 71)");
             if (width < 640) expect(seen.overflows).toBe(true);
-            expect(seen.cue).toBe(width < 640 ? "local, scroll" : "none");
+            expect(seen.cue).toBe("local, scroll");
             expect(
               await page.evaluate(() => document.documentElement.scrollWidth),
             ).toBe(width);
-            if (width > 640) return;
             // the pixels of the block's bottom edge: shaded with more below,
             // the block's own colour at the end and on a short block
             const pre = record
@@ -1174,6 +1303,17 @@ describe.skipIf(executablePath === undefined)(
                 return draw.getImageData(0, 0, 1, 1).data[0]!;
               }, png.toString("base64"));
             };
+            // a fixed JSON taller than the cap, so both widths overflow
+            const tall = await pre.evaluate((node) => {
+              node.textContent = JSON.stringify(
+                { lines: Array.from({ length: 80 }, () => 0) },
+                null,
+                2,
+              );
+              node.scrollTop = 0;
+              return node.scrollHeight > node.clientHeight;
+            });
+            expect(tall).toBe(true);
             // #f5f5f7 is 245 red
             expect(await edge()).toBeLessThan(225);
             await pre.evaluate((node) => {
@@ -1192,6 +1332,20 @@ describe.skipIf(executablePath === undefined)(
               node.scrollTop = 0;
             });
             expect(await edge()).toBeLessThan(225);
+            // dark: still darker with more below than at the end
+            await page.emulateMedia({ colorScheme: "dark" });
+            const more = await edge();
+            await pre.evaluate((node) => {
+              node.scrollTop = node.scrollHeight;
+            });
+            expect(await edge()).toBeGreaterThan(more + 3);
+            // paper cannot scroll: no shade in print
+            await page.emulateMedia({ media: "print" });
+            expect(
+              await pre.evaluate(
+                (node) => getComputedStyle(node).backgroundImage,
+              ),
+            ).toBe("none");
           } finally {
             await close();
           }

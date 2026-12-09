@@ -11,7 +11,7 @@
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderEvidenceGraph } from "../src/browser.js";
 import {
   fillForNoScript,
@@ -175,7 +175,14 @@ describe("every view counts the same claims", () => {
         const links = [
           ...group.querySelectorAll<HTMLAnchorElement>(":scope > .vs-counts a"),
         ];
-        expect(links.length > 0, group.id).toBe(claims.length > 0);
+        // A day with one case says its counts once, on that case's row.
+        const oneCaseDay =
+          group.id.startsWith("cv-day-") &&
+          group.querySelectorAll(".vs-row").length === 1 &&
+          group.querySelector(".vs-row[data-row-case]") !== null;
+        expect(links.length > 0, group.id).toBe(
+          claims.length > 0 && !oneCaseDay,
+        );
         let counted = 0;
         for (const link of links) {
           const n = Number(/(\d+)$/u.exec(link.textContent!)![1]);
@@ -187,7 +194,7 @@ describe("every view counts the same claims", () => {
           expect(target, link.getAttribute("href")!).not.toBeNull();
           expect(group.contains(target)).toBe(true);
         }
-        expect(counted, group.id).toBe(claims.length);
+        if (!oneCaseDay) expect(counted, group.id).toBe(claims.length);
       }
       root.remove();
     }, 240_000);
@@ -229,14 +236,49 @@ describe("each conversation once per page (#1281)", () => {
             ".vs-row[data-row-case] > a",
           ),
         ];
-        for (const link of links)
-          expect(
-            ids.map((id) => `#${encodeURIComponent(`case-${id}`)}`),
-            `${view} ${link.textContent}`,
-          ).toContain(link.getAttribute("href"));
+        for (const link of links) {
+          // By rule on a page whose cards draw rule rows lands on that rule.
+          const href = link.getAttribute("href")!;
+          if (view === "obligation" && href.startsWith("#rule-"))
+            expect(
+              ids.some((id) =>
+                href.startsWith(`#rule-${encodeURIComponent(id)}/`),
+              ),
+              href,
+            ).toBe(true);
+          else
+            expect(
+              ids.map((id) => `#${encodeURIComponent(`case-${id}`)}`),
+              `${view} ${link.textContent}`,
+            ).toContain(href);
+        }
       }
       root.remove();
     }, 240_000);
+});
+
+describe("By rule lands on the rule (#1281)", () => {
+  it("Outcomes week: a row's case link opens the card and marks that rule", async () => {
+    const root = await pages[0]!.root();
+    fillPanels(root);
+    const links = [
+      ...panel(root, "obligation").querySelectorAll<HTMLAnchorElement>(
+        ".vs-row[data-row-case] > a",
+      ),
+    ];
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links)
+      expect(link.getAttribute("href")).toMatch(/^#rule-.+\/.+/u);
+    const href = links[0]!.getAttribute("href")!;
+    window.location.hash = href;
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    await vi.waitFor(() => {
+      const row = document.getElementById(href.slice(1));
+      expect(row?.hasAttribute("data-rule-marked"), href).toBe(true);
+    });
+    window.location.hash = "";
+    root.remove();
+  }, 240_000);
 });
 
 describe("days", () => {

@@ -1518,3 +1518,35 @@ it("a case-set EU page draws each session card's conversation once, in the spot 
   for (const link of links)
     expect(link.getAttribute("href")).toBe(`#${recordAddress(record)}`);
 });
+
+// capsule-viewer#1220: the withheld wording is said once for the block only
+// when every rule's wording is withheld; beside a sealed one, each rule keeps
+// its own line.
+it("with one rule's wording sealed and others withheld, each rule says its own, and the block says nothing for all", async () => {
+  const { bundle } = await sealedComplianceBundle((source) =>
+    citeCaseBundle(source, "none"),
+  );
+  const root = await render(bundle);
+  const proofs = open(
+    root.querySelector('[data-section="report-proofs"] details')!,
+  );
+  const block = proofs.querySelector('[data-section="obligation-detail"]')!;
+  const line = "cannot show the rule's wording";
+  const why = [...block.querySelectorAll<HTMLElement>(".ck")].map((r) => [
+    r.dataset.criterionId,
+    r.querySelector(".why")!.textContent,
+  ]);
+  const withheld =
+    "This copy withholds the judge's reports, so it cannot show the rule's wording the judge was given.";
+  expect(why).toEqual([
+    [
+      "art5.no_manipulation_or_deception",
+      "Wording run (sealed): No manipulative or deceptive technique is used to distort the customer's decision.",
+    ],
+    ["art50.disclosure_before_first_turn", withheld],
+    ["art50.disclosure_clear_or_obvious", withheld],
+    ["art26.allowed_action_rules", withheld],
+    ["art26.consequential_actions_vs_instructions", withheld],
+  ]);
+  expect(block.textContent!.split(line).length - 1).toBe(4);
+});

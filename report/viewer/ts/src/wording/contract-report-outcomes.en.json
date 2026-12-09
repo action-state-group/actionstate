@@ -464,7 +464,7 @@
     "front.headline.standin": "Stand-in judge, no model read the evidence:",
     "front.headline.both": "Mock or stand-in judge:",
     "front.both.some": "Some verdicts are placeholders from a mock judge or a stand-in judge; for those, no model read the evidence.",
-    "front.agg.evaluated": "{evaluations} of {requirements}",
+    "front.agg.evaluated": "{evaluations} of {requirements} in force",
     "front.agg.imported": "Imported: the records behind this result were all backfilled after the fact; none was recorded at the time.",
     "front.agg.evaluations.one": "{n} evaluation",
     "front.agg.evaluations.other": "{n} evaluations",

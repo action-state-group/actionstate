@@ -13,6 +13,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   CARRIERS,
+  type Carrier,
   FIXTURES,
   drawPage,
   moduleRegions,
@@ -272,5 +273,34 @@ describe("Technical details carry no 'Where it stands' row (#693 step 5)", () =>
   ])("%s: the headline says it once", async (_name, edit) => {
     const { stands } = await ruledLines(edit);
     expect(stands).toBeNull();
+  });
+});
+
+describe("the offer's pack digest is named for what it is (#1276)", () => {
+  const WORDS = "The pack the offer cites, by digest:";
+  const labels = async (name: string, carrier: Carrier): Promise<string[]> => {
+    const fixture = FIXTURES.find((f) => f.name === name);
+    expect(fixture, name).toBeDefined();
+    const root = await drawPage(fixture!, carrier);
+    const found = [
+      ...root.querySelectorAll<HTMLElement>('[data-pack="true"]'),
+    ].map((n) => n.textContent ?? "");
+    root.parentElement!.remove();
+    return found;
+  };
+  it.each([
+    ["keep-copy", "a plain x-deal-v1 copy"],
+    ["audit/ard-ruled", "the ARD demo's ruled deal"],
+  ])("%s (%s): the note says the pack the offer cites, once", async (name) => {
+    expect(await labels(name, null)).toEqual([WORDS]);
+  });
+  it("never says 'terms pack' on any fixture or carrier", async () => {
+    for (const fixture of FIXTURES) {
+      for (const carrier of CARRIERS) {
+        for (const text of await labels(fixture.name, carrier)) {
+          expect(text, `${fixture.name} / ${carrier}`).toBe(WORDS);
+        }
+      }
+    }
   });
 });

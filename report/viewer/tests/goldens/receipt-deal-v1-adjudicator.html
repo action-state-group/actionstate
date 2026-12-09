@@ -266,7 +266,7 @@ body.cv-kit { margin: 0; }
 [data-receipt-module] .cv-rcpt-lede { margin: 0.25rem 0 0.5rem; }
 [data-receipt-module] .cv-rcpt-card { background: var(--cv-color-surface-sunken); border-radius: var(--cv-radius); padding: 0.625rem 0.75rem; min-width: 0; }
 [data-receipt-module] .cv-rcpt-card__label, [data-receipt-module] .cv-rcpt-tile__label { font-size: var(--cv-font-size-sm); font-weight: 600; color: var(--cv-color-text-muted); }
-[data-receipt-module] .cv-rcpt-card__value { font-size: var(--cv-font-size-lg); font-weight: 700; overflow-wrap: anywhere; }
+[data-receipt-module] .cv-rcpt-card__value { font-size: var(--cv-font-size-lg); font-weight: 700; overflow-wrap: anywhere; text-wrap: balance; }
 [data-receipt-module] .cv-rcpt-card__note, [data-receipt-module] .cv-rcpt-sub { display: block; font-size: var(--cv-font-size-sm); font-weight: 400; color: var(--cv-color-text-muted); }
 [data-receipt-module] .cv-rcpt-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 0.875rem; align-items: start; }
 [data-receipt-module] .cv-rcpt-main, [data-receipt-module] .cv-rcpt-side { display: grid; gap: 0.875rem; min-width: 0; }
@@ -300,6 +300,8 @@ body.cv-kit { margin: 0; }
 [data-receipt-module] .cv-rcpt-list li { margin: 0.125rem 0; }
 [data-receipt-module] .cv-rcpt-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.5rem; }
 [data-receipt-module] .cv-rcpt-tile { background: var(--cv-color-surface-sunken); border-radius: var(--cv-radius); padding: 0.625rem 0.75rem; }
+/* The plugin name in the can't-check notice stays on one line (#1227). */
+[data-receipt-module] .cv-rcpt-nowrap { white-space: nowrap; }
 /*
  * The R1 template (#556 step 2): as-of bar, party line, tiles (two columns on every width),
  * one amber callout, three badges, the full-width main action in the main column, the trust pills, the closing line.
@@ -488,6 +490,8 @@ body.cv-kit { margin: 0; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle + .cv-rcpt-circle::before { content: ""; position: absolute; top: calc(2rem - 1px); left: calc(-50% - 0.5rem); width: calc(100% + 0.5rem); border-top: 2px dashed var(--cv-color-border); z-index: 0; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle + .cv-rcpt-circle.cv-rcpt-circle--joined::before { border-top-style: solid; border-top-color: var(--cv-color-text-muted); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; clip-path: none; white-space: normal; font-size: 0.6875rem; line-height: 1.2; color: var(--cv-color-text-muted); font-weight: 400; max-width: 100%; }
+/* The fact line under a circle ("No countersignature", #1292): its longest word stays whole, at any width, like the label above it (#689). It may use the button's side padding, and its size follows the window so the word fits a third-width cell at 320 px; it wraps only between words. */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr[data-fact-words] { overflow-wrap: normal; word-break: normal; hyphens: manual; margin-inline: -0.25rem; max-width: calc(100% + 0.5rem); font-size: min(0.6875rem, 2.7vw); }
 
 /* A timeline rail through the who-marks (#713 step 4): the step's icon is its mark (filled for you, outlined for the other
    side, violet for the adjudicator, dashed for a signer the copy cannot place), with no step number; one rail segment per step
@@ -600,6 +604,33 @@ body.cv-kit { margin: 0; }
  * block step apart, --cv-space-3 (capsule-viewer#1078); kit.css left them at 8px.
  */
 [data-receipt-module] .cv-sides { gap: var(--cv-space-3); }
+
+/*
+ * Even space around every divider and control (capsule-viewer#1196). A row under a divider pads itself, so whatever sits above one
+ * leaves the same step: a trust list or Save proof before the next row, the fact lines before the trust list's first divider. A
+ * panel's last row gives its own bottom padding to the panel's.
+ */
+[data-receipt-module] .cv-rcpt-proof + .cv-rcpt-more-row { margin-top: 0.5rem; }
+[data-receipt-module] .cv-rcpt-action + .cv-rcpt-more-row { margin-top: 0.75rem; }
+[data-receipt-module] .cv-rcpt-panel > .cv-rcpt-more-row:last-child { padding-bottom: 0; }
+[data-receipt-module] .cv-rcpt-panel > .cv-rcpt-proof { margin-top: 0.5rem; }
+/* A fold row's mark is the first character of its words: it takes the mark column of the rows around it, so their words line up. */
+[data-receipt-module] .cv-rcpt-proof__fold > details > summary .cv-rcpt-proof__label { padding-inline-start: 1.75rem; text-indent: -1.75rem; }
+[data-receipt-module] .cv-rcpt-proof__fold > details > summary .cv-rcpt-proof__label::first-letter { margin-inline: 0.1875rem 0.4375rem; }
+[data-receipt-module] p + .td-term { margin-top: 0.5rem; }
+[data-receipt-module] .cv-rcpt-panel > :not([data-trust-fact]) + [data-trust-fact] { margin-top: 0.5rem; }
+
+/*
+ * The v0 receipts' stacked lines, tiles and boxes were set with no space between them. Siblings of each stack sit one block step
+ * apart (--cv-space-3, as the #1078 gap guard holds); a tinted banner and a half pad both their top and bottom.
+ */
+:is([data-receipt-module="capsuleviewer.receipt.seller/v0"], [data-receipt-module="capsuleviewer.receipt.provider/v0"], [data-receipt-module="capsuleviewer.receipt.unilateral/v0"], [data-receipt-module="capsuleviewer.receipt.bilateral/v0"]) :is([data-level], [data-headline], .cv-provider-receipt) > * + * { margin-top: var(--cv-space-3); }
+:is([data-receipt-module="capsuleviewer.receipt.seller/v0"], [data-receipt-module="capsuleviewer.receipt.provider/v0"], [data-receipt-module="capsuleviewer.receipt.unilateral/v0"], [data-receipt-module="capsuleviewer.receipt.bilateral/v0"]) [data-banner="private"] { padding-block: var(--cv-space-2); }
+[data-receipt-module="capsuleviewer.receipt.bilateral/v0"] [data-banner="private"] { padding-inline: var(--cv-space-3); }
+[data-receipt-module] .cv-half { padding-block: var(--cv-space-3); }
+/* The next level starts one step under the one above it. */
+:is([data-receipt-module="capsuleviewer.receipt.seller/v0"], [data-receipt-module="capsuleviewer.receipt.provider/v0"], [data-receipt-module="capsuleviewer.receipt.unilateral/v0"], [data-receipt-module="capsuleviewer.receipt.bilateral/v0"]) :is([data-level="L1"], [data-level="L2"]) { margin-top: var(--cv-space-3); }
+
 /*
  * A block of the shared page skeleton (ts/src/page-skeleton.json, capsule-viewer#1282) is a wrapper that adds no box: the card's
  * rules above read through it, and the layout is the one the unwrapped children had.

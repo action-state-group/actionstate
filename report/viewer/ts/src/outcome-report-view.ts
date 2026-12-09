@@ -60,6 +60,7 @@ import {
   evidenceAction,
   ruleWord,
   wordPill,
+  byCaseNumber,
   caseParts,
   judgeNote,
   assuranceRow,
@@ -1171,7 +1172,10 @@ function renderConversationProofs(
   const part = el("div", "rp-s");
   part.dataset.section = "conversation-proofs";
   part.append(el("h3", "", w.t("card.proofs.toggle")));
-  for (const conversation of model.conversations) {
+  const cases = [...model.conversations].sort((a, b) =>
+    byCaseNumber(a.conversationId, b.conversationId),
+  );
+  for (const conversation of cases) {
     const box = el("div", "cp");
     box.dataset.conversationProofs = conversation.conversationId;
     box.append(
@@ -1419,13 +1423,16 @@ function conversationProofs(
   const table = el("table", "crit pft");
   const head = element("thead");
   const headRow = element("tr");
+  const columns = [
+    w.t("lines.pf.col.rule"),
+    w.t("lines.pf.col.verdict"),
+    w.t("lines.pf.col.p"),
+    w.t("lines.pf.col.report"),
+    w.t("lines.pf.col.rationale"),
+    w.t("card.pf.assurance"),
+  ];
   headRow.append(
-    element("th", w.t("lines.pf.col.rule")),
-    element("th", w.t("lines.pf.col.verdict")),
-    el("th", "n", w.t("lines.pf.col.p")),
-    element("th", w.t("lines.pf.col.report")),
-    element("th", w.t("lines.pf.col.rationale")),
-    element("th", w.t("card.pf.assurance")),
+    ...columns.map((column, i) => el("th", i === 2 ? "n" : "", column)),
   );
   head.append(headRow);
   table.append(head);
@@ -1487,6 +1494,18 @@ function conversationProofs(
     tbody.append(tr);
   }
   table.append(tbody);
+  // A phone stacks each row (outcome-report-styles.ts), so each cell carries
+  // its column's head, and the roles keep the table's meaning once the boxes
+  // are blocks (capsule-viewer#1222).
+  table.setAttribute("role", "table");
+  for (const group of [head, tbody]) group.setAttribute("role", "rowgroup");
+  for (const tr of table.querySelectorAll("tr")) tr.setAttribute("role", "row");
+  for (const th of headRow.children) th.setAttribute("role", "columnheader");
+  for (const tr of tbody.children)
+    [...tr.children].forEach((td, i) => {
+      td.setAttribute("role", "cell");
+      (td as HTMLElement).dataset.head = columns[i]!;
+    });
   const scroll = el("div", "tscroll");
   scroll.append(table);
   box.append(scroll);
@@ -3746,6 +3765,7 @@ function linesViewSource(
   return {
     requirements: [...requirements.values()],
     claims,
+    ruleRows: true,
     cases: model.conversations.map((c) => ({
       id: c.conversationId,
       name: stripMarks(caseParts(c.conversationId, w).label),

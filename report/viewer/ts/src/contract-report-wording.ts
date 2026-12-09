@@ -695,6 +695,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "lines.rtier.unstated.note",
   "lines.rtier.unstated.note.mixed",
   "groups.rtier.unstated.note",
+  "groups.rtier.unstated.note.mixed",
   "lines.rtier.sealed-note",
   "groups.rtier.sealed-note",
   // Which evaluations a total counts: a pack cannot make an all-requirements
@@ -862,6 +863,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.eu.reports.same.one",
   "groups.eu.reports.same.other",
   "groups.eu.reports.differ",
+  "groups.eu.tile.agreement.stated",
   "groups.eu.tile.agreement.value.stated",
   "groups.eu.tile.agreement.none",
   "groups.eu.tile.agreement.uncounted",
@@ -1281,6 +1283,8 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.pf.absent",
   "groups.pf.assurance-legend",
   "groups.pin.none",
+  "groups.pin.not-stated",
+  "groups.pin.producer-stated",
   "groups.pin.differs",
   "groups.od.mapped",
   "groups.od.mapped.pack-titles",
@@ -1289,6 +1293,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.od.wording.mixed",
   "groups.od.wording.unstated",
   "groups.od.wording.withheld",
+  "groups.od.wording.withheld-all",
   "groups.q.none",
   "groups.exceptions.h",
   "groups.exceptions.sep",
@@ -1697,9 +1702,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "d73262516932bf44da1163b022b40c70abdc613a9e76fd4b72144f30bf8f5931",
-  groups: "88923e0fe93a3022ed273808d41f5ace6c59c190eba7ade8964ef5c2e46b116a",
-  generic: "233b67b31ceab6998a2d6ba96b507d06d7b8c41c4192e4d1d867446bc35a1189",
+  lines: "b44200e419c7d57e88c55d6a60a70c5bd085e3a8195c09c0564edb643f298e9c",
+  groups: "44b3508062f39500f1111666831092e979665a2ebce9f79d6a90b03225358f5f",
+  generic: "07c39bb4c866b62fe449c223b2f0abfa0e961b3d6ed953575762785b6c4816bc",
 });
 
 export interface Words {

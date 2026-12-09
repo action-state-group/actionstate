@@ -13,7 +13,7 @@
  */
 import type { Words } from "./contract-report-wording.js";
 import { choiceGroup, type ViewName } from "./report-front.js";
-import { caseAddress } from "./report-levels.js";
+import { caseAddress, caseHref } from "./report-levels.js";
 import {
   calendarOf,
   mondayOf,
@@ -80,6 +80,11 @@ export interface ViewSource {
   readonly cases: readonly ViewCase[];
   /** The generic page's row for a claim, which each view draws once; undefined on a page with cases. */
   readonly claimRow?: (claim: ViewClaim) => HTMLElement;
+  /**
+   * The cards draw a rule row per case whose id is `ruleAddress(case,
+   * requirement)`, so a By-rule row's case link lands on that rule (#1281).
+   */
+  readonly ruleRows?: boolean;
   /**
    * Each case's contact (Contacts, below) as its full key, which groups the
    * view and never reaches the page, or undefined: the case records no
@@ -191,9 +196,15 @@ export function compactRows(
     );
     if (names.has(caseId)) {
       const link = el("a", "", names.get(caseId));
+      const rule = own[0]!.requirement;
       link.setAttribute(
         "href",
-        `#${encodeURIComponent(viewCaseAddress(view, caseId))}`,
+        view === "obligation" &&
+          source.ruleRows === true &&
+          rule !== undefined &&
+          own.every((c) => c.requirement === rule)
+          ? caseHref(caseId, rule)
+          : `#${encodeURIComponent(viewCaseAddress(view, caseId))}`,
       );
       item.append(link);
     } else item.append(el("code", "", caseId === "" ? own[0]!.id : caseId));
@@ -253,7 +264,12 @@ export function claimGroup(
       link.dataset.verdict = verdict;
       counts.append(link);
     });
-    group.append(counts, rows);
+    // A day with one case: its row already says the same counts.
+    const repeated =
+      view === "day" &&
+      source.claimRow === undefined &&
+      rows.children.length === 1;
+    group.append(...(repeated ? [rows] : [counts, rows]));
   }
   return group;
 }

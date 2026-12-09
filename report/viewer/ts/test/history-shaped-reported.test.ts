@@ -61,6 +61,25 @@ describe("a shaped History's reported checks (#693)", () => {
       expect(section.querySelectorAll("details.td-rec")).toHaveLength(0);
     });
 
+  it("a page-level second-signature check reports on rung 11 and nowhere else (#1297)", () => {
+    const input = mesh("page", "pass");
+    input["checks"] = [{ id: "second_signature", status: "pass" }];
+    for (const entry of ["static", "dom"] as const) {
+      const section = drawn(input, entry);
+      expect(
+        section.querySelector('[data-rung="11"] [data-reported]')?.textContent,
+      ).toContain("Result: passed. Reported by the host.");
+      expect(section.querySelectorAll("[data-reported]")).toHaveLength(1);
+      expect(
+        [...section.querySelectorAll("li[data-rung]")].map((li) =>
+          li.getAttribute("data-rung-status"),
+        ),
+      ).toEqual(Array(11).fill("NOT_CHECKED"));
+      // Nothing is written onto a record: none is named, and none reads a result.
+      expect(section.querySelectorAll("details.td-rec")).toHaveLength(0);
+    }
+  });
+
   it("a record the input only names keeps its id and reads NOT_CHECKED", () => {
     const input = cases["muse-owner"]!;
     const section = drawn(input, "static");

@@ -6,7 +6,11 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { historyViewHtml, renderHistoryView } from "../src/history-view.js";
+import {
+  historyViewHtml,
+  renderHistoryView,
+  sha256Hex,
+} from "../src/history-view.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const goldens = join(here, "goldens", "history-view");
@@ -15,6 +19,36 @@ const names = readdirSync(goldens)
   .map((f) => f.replace(/\.html$/u, ""));
 const cards = names.filter((n) => n.startsWith("card-"));
 const pages = names.filter((n) => !n.startsWith("card-"));
+// The two cards that draw no badge (a failed signature leaves none), named so a card that gains or loses its badges
+// moves between the lists instead of dropping out of the checks that need one (#1272).
+const NO_BADGE_CARDS = [
+  "card-theirs-failed",
+  "card-theirs-listed-signature-failed",
+];
+const badged = cards.filter((n) => !NO_BADGE_CARDS.includes(n));
+// The cards whose check rows carry a reason the copy's own contents decide, and what each says.
+const REASONS: Record<string, [string, string][]> = {
+  "card-theirs": [
+    [
+      "signed",
+      "not checked here: this copy carries no signature from the other side",
+    ],
+    [
+      "countersigned",
+      "not checked here: this copy carries no countersignature",
+    ],
+  ],
+  "card-theirs-v1-unwitnessed": [
+    ["witnessed", "not checked here: this copy carries no witness time-stamp"],
+  ],
+  // A mixed copy: some deals carry the other side's signature, so its row counts the deals that do not.
+  "card-yours": [
+    [
+      "signed",
+      "not checked here, as 8 of 14 deals in this copy carry no signature from the other side",
+    ],
+  ],
+};
 const golden = (n: string): HTMLElement => {
   const d = document.createElement("div");
   d.innerHTML = readFileSync(join(goldens, `${n}.html`), "utf8");
@@ -27,20 +61,26 @@ describe("H2 goldens: a headline or closing line claims only what its row says (
     expect(pages.length).toBeGreaterThan(10);
     expect(cards.length).toBe(15);
   });
+  it("the cards with and without badges are the ones named", () => {
+    for (const n of NO_BADGE_CARDS)
+      expect(golden(n).querySelector("[data-badge]"), n).toBeNull();
+    for (const n of badged)
+      expect(golden(n).querySelector("[data-badge]"), n).not.toBeNull();
+    expect(badged.length).toBe(13);
+    expect(Object.keys(REASONS).every((n) => cards.includes(n))).toBe(true);
+  });
+  // A static golden ran no check in the page, so none of its lines claims one (#1272: each golden's `data-claims` is
+  // empty, which per-page cases could only pass without asserting). The rule, that a claim needs a passed row, is
+  // checked below on pages drawn in the browser, where the claims are not empty.
+  it("no line of any static golden claims a check", () => {
+    const claimed = pages.flatMap((n) =>
+      [...golden(n).querySelectorAll<HTMLElement>("[data-claims]")]
+        .filter((line) => (line.dataset.claims ?? "").trim() !== "")
+        .map((line) => `${n}: ${line.dataset.history ?? "headline"}`),
+    );
+    expect(claimed).toEqual([]);
+  });
   for (const n of pages) {
-    it(`${n}: each check a line says holds has a passed row`, () => {
-      const d = golden(n);
-      for (const line of d.querySelectorAll<HTMLElement>("[data-claims]"))
-        for (const id of (line.dataset.claims ?? "")
-          .split(/\s+/u)
-          .filter(Boolean))
-          expect(
-            d
-              .querySelector(`[data-trust-row="${id}"]`)
-              ?.getAttribute("data-state"),
-            `${line.dataset.history ?? "headline"} claims ${id}`,
-          ).toBe("passed");
-    });
     it(`${n}: the static page never says a check holds`, () => {
       const t = text(golden(n));
       expect(t).not.toContain("every checkpoint signature checks");
@@ -195,10 +235,11 @@ describe("card goldens (#631): a badge and its check row read the same state", (
   const rowWords: Record<string, RegExp> = {
     "✓": /^passed: $/u,
     "◐": /not checked here: $/u,
-    "○": /^not checked here: /u,
+    // The mixed-copy signed reason reads "not checked here, as ..." (#1228); every other reason keeps the colon clause.
+    "○": /^not checked here(: |, as )/u,
     "✗": /^failed: $/u,
   };
-  for (const n of cards) {
+  for (const n of badged) {
     it(`${n}: each badge and its check row agree on state, mark and words`, () => {
       const d = golden(n);
       const badges = [...d.querySelectorAll<HTMLElement>("[data-badge]")];
@@ -221,30 +262,8 @@ describe("card goldens (#631): a badge and its check row read the same state", (
         expect(words, `${k} row words`).toMatch(rowWords[mark] ?? /^$/u);
       }
     });
-    it(`${n}: a row's reason says only what is true of the copy`, () => {
-      const d = golden(n);
-      const row = (k: string): string =>
-        text(d.querySelector(`.cvh-proof-row[data-trust-row="${k}"]`));
-      // Where no deal carries the other side's signature, or the copy has no countersignature or witness stamp.
-      const none: Record<string, [string, string]> = {
-        "card-theirs": ["signed", "no signature from the other side"],
-        "card-theirs-v1-unwitnessed": ["witnessed", "no witness time-stamp"],
-      };
-      const [k, words] = none[n] ?? ["", ""];
-      if (k !== "")
-        expect(row(k)).toContain(
-          `not checked here: this copy carries ${words}`,
-        );
-      if (n === "card-theirs")
-        expect(row("countersigned")).toContain(
-          "not checked here: this copy carries no countersignature",
-        );
-      // A mixed copy: some deals carry the other side's signature, so its row counts the deals that do not.
-      if (n === "card-yours")
-        expect(row("signed")).toContain(
-          "not checked here: 8 of 14 deals in this copy carry no signature from the other side",
-        );
-    });
+  }
+  for (const n of cards) {
     it(`${n}: no check row or mark says "not in this copy", "not run on this copy" or draws –`, () => {
       const d = golden(n);
       const t = text(d);
@@ -257,6 +276,14 @@ describe("card goldens (#631): a badge and its check row read the same state", (
 });
 
 describe("card goldens (#631)", () => {
+  for (const [n, rows] of Object.entries(REASONS))
+    it(`${n}: a row's reason says only what is true of the copy`, () => {
+      const d = golden(n);
+      for (const [k, words] of rows)
+        expect(
+          text(d.querySelector(`.cvh-proof-row[data-trust-row="${k}"]`)),
+        ).toContain(words);
+    });
   for (const n of cards) {
     it(`${n}: a check the verifier ran and this page did not is drawn reported, never passed`, () => {
       const d = golden(n);
@@ -279,13 +306,14 @@ describe("card goldens (#631)", () => {
           .length,
       ).toBe(0);
     });
+    if (!badged.includes(n)) continue; // no badges, so no Countersigned to read; named in NO_BADGE_CARDS
     it(`${n}: Countersigned reads one way on the badge, its check row and the deal rows`, () => {
       const d = golden(n);
       const badge = d
         .querySelector('[data-badge="countersigned"]')
         ?.getAttribute("data-state");
       const row = d.querySelector('[data-trust-row="countersigned"]');
-      if (badge === undefined) return; // a card with no badges has no Countersigned to read
+      expect(badge, `${n} has a Countersigned badge`).toBeDefined();
       expect(row?.getAttribute("data-state")).toBe(badge);
       const carried = [...d.querySelectorAll(".cvh-stamp")].filter(
         (s) =>
@@ -472,8 +500,29 @@ describe("card rows pick their reason from what the copy holds (#631)", () => {
   });
   it("a mixed copy counts its deals without the other side's signature", () => {
     expect(rowText(input(), "signed")).toMatch(
-      /not checked here: \d+ of 14 deals in this copy carry no signature from the other side/u,
+      /not checked here, as \d+ of 14 deals in this copy carry no signature from the other side/u,
     );
+  });
+  it("a mixed copy with one deal short of the other side's signature gives its reason after a comma, not a second colon (#1228)", () => {
+    const inp = input();
+    const m = inp["machine"] as Record<string, unknown>;
+    const card = JSON.parse(String(m["text"])) as {
+      extensions: Record<string, { deals: { happened: string }[] }>;
+    };
+    for (const ext of Object.values(card.extensions))
+      ext.deals?.forEach((d, i) => {
+        d.happened = i === 1 ? "receipt_only" : "stamped_by_both";
+      });
+    // The card's text is bound to capsulectl's answer by its digest, so a changed text carries its new digest.
+    m["text"] = JSON.stringify(card);
+    (m["verify"] as Record<string, unknown>)["bundle_digest"] = sha256Hex(
+      String(m["text"]),
+    );
+    const t = rowText(inp, "signed");
+    expect(t).toContain(
+      "not checked here, as 1 of 14 deals in this copy carries no signature from the other side",
+    );
+    expect(t).not.toContain("not checked here:");
   });
   it("a carried countersignature that was not checked says so", () => {
     const inp = input();

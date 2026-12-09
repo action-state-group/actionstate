@@ -57,6 +57,7 @@ import { DEFAULT_WORDS, type Words } from "./contract-report-wording.js";
 import { ROW_TIERS, type RowTier, type TierOf } from "./evidence-contract.js";
 import {
   caseHref,
+  byCaseNumber,
   ruleAddress,
   caseParts,
   judgedOf,
@@ -1049,15 +1050,29 @@ function renderSummary(
   // section's tests, so an informational test changes no must-have line.
   // Without a contract, one section, as before.
   // Read by the contract_ref of the claims behind the test, as the
-  // headline reads each session's test (`sessionStatus`).
-  const tierOfRow = (row: ObligationRowModel): RowTier | undefined =>
-    tierOf?.(
-      model.sessions
-        .flatMap((s) => s.tests)
-        .find((t) => t.criterionId === row.criterionId && t.claim)?.claim
-        ?.contractRef,
-      row.criterionId,
+  // headline reads each session's test (`sessionStatus`): the claims the row
+  // counts, or all of them for a test not yet in force. Claims that read
+  // different tiers leave the row's tier not stated (#1175).
+  const tiersOfRow = (row: ObligationRowModel): ReadonlySet<RowTier> => {
+    if (tierOf === undefined) return new Set();
+    const claims = allLater(row)
+      ? model.sessions.map(
+          (s) => s.tests.find((t) => t.criterionId === row.criterionId)?.claim,
+        )
+      : populationClaims(row, model);
+    const tiers = new Set(
+      claims.flatMap((c) =>
+        c === undefined ? [] : [tierOf(c.contractRef, row.criterionId)],
+      ),
     );
+    return tiers.size > 0
+      ? tiers
+      : new Set([tierOf(undefined, row.criterionId)]);
+  };
+  const tierOfRow = (row: ObligationRowModel): RowTier | undefined => {
+    const [first, ...others] = tiersOfRow(row);
+    return others.length > 0 ? "unstated" : first;
+  };
   // Tests whose every claim is not yet in force are drawn in their own
   // section after the in-force tests, never merged with them (Result v0
   // section 4.3, contract-report module spec section 2).
@@ -1089,7 +1104,15 @@ function renderSummary(
             n: fmt(allRows.filter((r) => tierOfRow(r) === tier).length),
           }),
         ),
-        el("small", "", w.t(`groups.rtier.${tier}.note`)),
+        el(
+          "small",
+          "",
+          w.t(
+            tier === "unstated" && allRows.some((r) => tiersOfRow(r).size > 1)
+              ? "groups.rtier.unstated.note.mixed"
+              : `groups.rtier.${tier}.note`,
+          ),
+        ),
       );
       tr.append(cell);
       head.append(tr);
@@ -1925,10 +1948,6 @@ function sessionProofs(
       ],
     ];
   rows.push(...transcriptRows(session.transcript, w));
-  rows.push([
-    w.t("card.pf.result-capsule"),
-    modelText(w, model, "capsuleId", model.capsuleId),
-  ]);
   const dl = proofList(rows);
   dl.dataset.checkIt = session.conversationId;
   box.append(dl);
@@ -2016,15 +2035,22 @@ function sessionProofs(
 // ---------------------------------------------------------------------------
 
 function pinText(model: ComplianceModel, w: Words): string {
-  if (model.runInfo.judgePinDigest !== undefined)
-    return modelText(
+  if (model.runInfo.judgePinDigest !== undefined) {
+    const digest = modelText(
       w,
       model.runInfo,
       "judgePinDigest",
       model.runInfo.judgePinDigest,
     );
+    return model.runInfo.judgePinProducerStated
+      ? w.t("groups.pin.producer-stated", { digest })
+      : digest;
+  }
   if (!model.runInfo.pinned) return w.t("groups.pin.differs");
-  return pinAbsence(model.runInfo, w) ?? w.t("groups.pin.none");
+  return (
+    pinAbsence(model.runInfo, w) ??
+    w.t(model.runInfo.judged ? "groups.pin.not-stated" : "groups.pin.none")
+  );
 }
 
 function renderReportProofs(
@@ -2070,7 +2096,10 @@ function renderSessionProofs(
   // The assurance values' legend, once: it stays on screen with the rows.
   if (model.sessions.some((s) => s.tests.some((t) => t.claim !== undefined)))
     part.append(el("p", "asl", w.t("groups.pf.assurance-legend")));
-  for (const session of model.sessions) {
+  const cases = [...model.sessions].sort((a, b) =>
+    byCaseNumber(a.conversationId, b.conversationId),
+  );
+  for (const session of cases) {
     const box = el("div", "sp");
     box.dataset.sessionProofs = session.conversationId;
     box.append(
@@ -2123,6 +2152,17 @@ function renderObligationDetails(
         ),
       ),
     );
+  // Where every rule's wording is withheld, that is said once here (#1220).
+  const allWithheld = model.obligations.every((o) =>
+    o.rows.every(
+      (r) =>
+        r.wording.source !== "sealed" &&
+        r.wording.source !== "mixed" &&
+        wordingWithheld(model, r.criterionId),
+    ),
+  );
+  if (allWithheld && model.obligations.some((o) => o.rows.length > 0))
+    part.append(el("p", "na", w.t("groups.od.wording.withheld-all")));
   for (const obligation of model.obligations) {
     const box = el("div", "obd");
     box.dataset.obligationDetail = obligation.key;
@@ -2173,26 +2213,27 @@ function renderObligationDetails(
       const h = el("div", "h");
       h.append(rowName(w, "span", "", row), tierBadge(row.tier, w));
       rowBox.append(h);
-      rowBox.append(
-        el(
-          "div",
-          "why",
-          row.wording.source === "sealed"
-            ? w.t("groups.od.wording.sealed", {
-                text: modelText(w, row.wording, "text", row.wording.text),
-              })
-            : w.t(
-                row.wording.source === "mixed"
-                  ? "groups.od.wording.mixed"
-                  : // Every claim of the requirement was judged on text this
-                    // copy withholds: its wording is in the withheld
-                    // reports (#889).
-                    wordingWithheld(model, row.criterionId)
-                    ? "groups.od.wording.withheld"
-                    : "groups.od.wording.unstated",
-              ),
-        ),
-      );
+      if (!allWithheld)
+        rowBox.append(
+          el(
+            "div",
+            "why",
+            row.wording.source === "sealed"
+              ? w.t("groups.od.wording.sealed", {
+                  text: modelText(w, row.wording, "text", row.wording.text),
+                })
+              : w.t(
+                  row.wording.source === "mixed"
+                    ? "groups.od.wording.mixed"
+                    : // Every claim of the requirement was judged on text this
+                      // copy withholds: its wording is in the withheld
+                      // reports (#889).
+                      wordingWithheld(model, row.criterionId)
+                      ? "groups.od.wording.withheld"
+                      : "groups.od.wording.unstated",
+                ),
+          ),
+        );
       const packNote = w.row(row.criterionId, "not_evaluable");
       if (packNote !== undefined)
         rowBox.append(packWord("div", "ev", packNote));
@@ -2274,7 +2315,12 @@ function renderWhatRan(
             : "groups.ran.contract.differs",
         ),
     ],
-    [w.t("groups.ran.judge-pin"), pinText(model, w)],
+    [
+      w.t("groups.ran.judge-pin"),
+      pinText(model, w),
+      // A digest with a sentence after it: break the words at spaces.
+      model.runInfo.judgePinProducerStated ? { pinStated: "" } : {},
+    ],
     [
       w.t("groups.ran.sessions"),
       modelText(w, model, "totalSessions", fmt(model.totalSessions), "number"),
@@ -2542,7 +2588,8 @@ function renderEuTiles(
     w.t("groups.eu.tile.sessions"),
   );
   const r = model.statements.regrades;
-  tile("agreement", agreementValue(r, w), w.t("groups.eu.tile.agreement"));
+  const agreement = agreementTile(r, w);
+  tile("agreement", agreement.value, agreement.label);
   const n = model.statements.bundleRecords;
   tile(
     "records",
@@ -2555,7 +2602,7 @@ function renderEuTiles(
 }
 
 /**
- * The agreement tile's value: k of n only over pairs read met or not met on
+ * The agreement tile's value and label: k of n only over pairs read met or not met on
  * both sides; otherwise the state in its own words. Re-grades awaiting their
  * summary are "not counted yet", never "none"; a rated week whose re-grades
  * were all read and none compares is final, "no comparable pair" (#1005);
@@ -2563,25 +2610,38 @@ function renderEuTiles(
  * calibration claim whose re-grades the page cannot count, or a state this
  * page does not know, is "not stated", never a final zero.
  */
-function agreementValue(r: ComplianceRegrades | undefined, w: Words): string {
-  if (r === undefined) return w.t("groups.eu.not-stated");
-  if (r.compared > 0)
+function agreementTile(
+  r: ComplianceRegrades | undefined,
+  w: Words,
+): { value: string; label: string } {
+  const label = w.t("groups.eu.tile.agreement");
+  // The producer's own statement: the tile's label says so, so its value stays
+  // short (#1267).
+  const stated = (value: string): { value: string; label: string } => ({
+    value,
+    label: w.t("groups.eu.tile.agreement.stated", { label }),
+  });
+  const plain = (value: string): { value: string; label: string } => ({
+    value,
+    label,
+  });
+  if (r === undefined) return plain(w.t("groups.eu.not-stated"));
+  if (r.compared > 0) {
+    const vars = {
+      k: modelText(w, r, "agreed", fmt(r.agreed), "number"),
+      n: modelText(w, r, "compared", fmt(r.compared), "number"),
+    };
     // A compared pair whose link to its report is the producer's (a case
     // set: `checked: false`) makes the count the producer's statement too
     // (module spec §2, capsule-viewer#1193).
-    return w.t(
-      r.pairs.some((p) => p.uncompared === undefined && !p.checked)
-        ? "groups.eu.tile.agreement.value.stated"
-        : "groups.eu.tile.agreement.value",
-      {
-        k: modelText(w, r, "agreed", fmt(r.agreed), "number"),
-        n: modelText(w, r, "compared", fmt(r.compared), "number"),
-      },
-    );
+    return r.pairs.some((p) => p.uncompared === undefined && !p.checked)
+      ? stated(w.t("groups.eu.tile.agreement.value.stated", vars))
+      : plain(w.t("groups.eu.tile.agreement.value", vars));
+  }
   if (r.state === "none" || r.state === "sampled_none_rated")
-    return w.t("groups.eu.tile.agreement.none");
+    return stated(w.t("groups.eu.tile.agreement.none"));
   if (r.state === "rated_awaiting_summary")
-    return w.t("groups.eu.tile.agreement.uncounted");
+    return stated(w.t("groups.eu.tile.agreement.uncounted"));
   if (
     r.state === "rated" &&
     r.refused === 0 &&
@@ -2591,8 +2651,8 @@ function agreementValue(r: ComplianceRegrades | undefined, w: Words): string {
       (p) => p.uncompared !== "withheld" && p.uncompared !== "unreadable",
     )
   )
-    return w.t("groups.eu.tile.agreement.uncompared");
-  return w.t("groups.eu.not-stated");
+    return plain(w.t("groups.eu.tile.agreement.uncompared"));
+  return plain(w.t("groups.eu.not-stated"));
 }
 
 /** The id of an obligation's first heading in the tests table, where its card's drill lands. */

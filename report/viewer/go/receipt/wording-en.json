@@ -539,7 +539,7 @@
     "deal.row.remedy": "Remedy: {remedy}",
     "deal.row.ruling": "Ruling: {value}, against the {side}",
     "deal.row.check": "Payment check: {check}",
-    "deal.pack_digest": "The terms pack the agreement cites, by digest:",
+    "deal.pack_digest": "The pack the offer cites, by digest:",
     "deal.rests.own": "The holder's own log held {size} records.",
     "deal.rests.own.one": "The holder's own log held {size} record.",
     "deal.rests.counterparty": "The other side's log was counted to {counted} records.",

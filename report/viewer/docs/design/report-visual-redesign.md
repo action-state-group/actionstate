@@ -728,8 +728,14 @@ for the coordinator to route:
 
 ## 9. Not changed, and limits
 
-- Light only: the report pages declare no colour scheme today and stay light; the tokens get dark values when the
-  pages declare one.
+- Dark (capsule-viewer#1275): a report page follows the reader's colour scheme on screen. The shell declares
+  `color-scheme: light dark` on `html` for a page that carries the report chrome (`#app.cv-shell-chrome`) or the style element the report/v1 rules page
+  and the evaluation summary carry (`style[data-report-page-css]`), at `:where()`
+  specificity so a scheme the host declares wins; a receipt and the other pages declare none. The `--rpt-*` tokens, the
+  `.cc` and `.oi` frame variables and the literals the report styles paint with read `--aac-rpt-*`, `--aac-pal-*` and
+  `--aac-lit-*` `light-dark()` pairs the shell generates from `tokens/tokens.json` (`report-dark`, `palette-dark`,
+  `literal`); a browser without `light-dark()` keeps the light values. The navy bands stay navy in dark. Print is light
+  whatever the host declares (`html:root:root`). The dark pixel goldens and V11 cover every report page kind.
 - Print: the page white, every day section printed open.
 - The screenshots use Liberation faces (section 1); a hand look on a Mac is step 2's.
 - Steven's EU design is not side by side here: it is private (ops company-oss u697). The outcomes target's first

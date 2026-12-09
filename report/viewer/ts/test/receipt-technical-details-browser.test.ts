@@ -84,6 +84,30 @@ describe.skipIf(executablePath === undefined)(
       await tab.close();
     });
 
+    // capsule-viewer#1259: the phone-width second line is the reports' three-part row's; a deal row keeps its four columns on one line.
+    it("keeps a deal record row's columns side by side at 393 px (#1259)", async () => {
+      const tab = await open(393);
+      const rows = await tab
+        .locator("[data-technical-details] .td-deal .td-rec > summary")
+        .evaluateAll((summaries) =>
+          summaries.map((summary) =>
+            [...summary.children].map((c) =>
+              getComputedStyle(c).display === "none"
+                ? -1
+                : Math.round(c.getBoundingClientRect().left),
+            ),
+          ),
+        );
+      expect(rows.length).toBeGreaterThan(0);
+      // all four columns drawn (none hidden), each starting right of the one before
+      for (const lefts of rows) expect(lefts).toHaveLength(4);
+      for (const lefts of rows) expect(lefts).not.toContain(-1);
+      for (const lefts of rows)
+        expect(lefts).toEqual([...lefts].sort((a, b) => a - b));
+      for (const lefts of rows) expect(new Set(lefts).size).toBe(lefts.length);
+      await tab.close();
+    });
+
     it.each([393, 1280])(
       "shows each record row's coverage at %i px",
       async (width) => {
@@ -219,6 +243,33 @@ describe.skipIf(executablePath === undefined)(
         .locator("[data-technical-details] > .td-h")
         .evaluateAll((all) => all.map((h) => h.textContent));
 
+    // Each About row's label and the top of its first line of text, and of its value's.
+    const aboutLines = (tab: Page) =>
+      tab
+        .locator("[data-technical-details] dl.td-foot > dt")
+        .evaluateAll((terms) =>
+          terms.map((dt) => {
+            const top = (node: Node): number => {
+              const walk = document.createTreeWalker(
+                node,
+                NodeFilter.SHOW_TEXT,
+              );
+              for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+                if (t.textContent!.trim() === "") continue;
+                const range = document.createRange();
+                range.selectNodeContents(t);
+                return range.getClientRects()[0]!.top;
+              }
+              return NaN;
+            };
+            return [
+              dt.textContent!,
+              top(dt),
+              top(dt.nextElementSibling!),
+            ] as const;
+          }),
+        );
+
     it.each([393, 1280])(
       "at %i px: one closed section, the receipt's headings, and nothing lost",
       async (width) => {
@@ -230,6 +281,17 @@ describe.skipIf(executablePath === undefined)(
           .locator("[data-technical-details]")
           .waitFor({ state: "attached" });
         const receipts = await headings(tab);
+        // v15 ends on no verify-independently line (#1210); the receipt keeps its own re-check command.
+        const section = tab.locator("[data-technical-details]");
+        expect(await section.textContent()).not.toMatch(
+          /verify independently/iu,
+        );
+        expect(await section.textContent()).toContain(
+          "capsulectl deal verify --bundle",
+        );
+        expect(await section.textContent()).not.toContain(
+          "open the checks above",
+        );
         await tab.goto(none);
         await tab
           .locator("[data-technical-details]")
@@ -247,10 +309,36 @@ describe.skipIf(executablePath === undefined)(
         expect(await notice.innerText()).toContain(
           "capsulectl deal verify --bundle <file>",
         );
+        // The plugin name never breaks at its hyphen (#1227).
+        const name = notice.locator(".cv-rcpt-nowrap");
+        expect(await name.textContent()).toBe("capsulectl-deal");
+        expect(
+          await name.evaluate((el) => {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            return [
+              getComputedStyle(el).whiteSpace,
+              range.getClientRects().length,
+            ];
+          }),
+        ).toEqual(["nowrap", 1]);
         const checked = tab.locator("[data-checked]");
         expect(
           await checked.evaluate((d) => (d as HTMLDetailsElement).open),
         ).toBe(false);
+        // The banner's link does not sit above a same-titled disclosure
+        // (#1227), and still opens it.
+        const link = tab.getByRole("link", {
+          name: "How this page was checked",
+        });
+        expect(
+          await checked.locator(":scope > summary > strong").innerText(),
+        ).not.toBe(await link.innerText());
+        await link.click();
+        expect(
+          await checked.evaluate((d) => (d as HTMLDetailsElement).open),
+        ).toBe(true);
+        await checked.locator(":scope > summary").click();
         const title = await checked.locator(":scope > summary").innerText();
         expect(title).toContain("Technical details");
         expect(title).not.toMatch(/passed/);
@@ -263,6 +351,20 @@ describe.skipIf(executablePath === undefined)(
               .getAttribute("data-rung-status"),
           ).toBe("PASS");
         expect(await tab.locator('[data-checks="capsulectl"]').count()).toBe(0);
+        expect(
+          await tab.locator("[data-technical-details]").textContent(),
+        ).not.toMatch(/verify independently/iu);
+        // Its notice names the command, so the section needs no line pointing into the checks.
+        expect(
+          await tab.locator("[data-technical-details]").textContent(),
+        ).not.toContain("open the checks above");
+        // Beside its label, a value's first line starts level with it (#1210).
+        if (width === 1280) {
+          const lines = await aboutLines(tab);
+          expect(lines.map(([label]) => label)).toContain("Witness");
+          for (const [label, dt, dd] of lines)
+            expect(Math.abs(dt - dd), label).toBeLessThanOrEqual(2);
+        }
         const rows = tab.locator("[data-technical-details] details.td-rec");
         expect(await rows.count()).toBe(1);
         expect(

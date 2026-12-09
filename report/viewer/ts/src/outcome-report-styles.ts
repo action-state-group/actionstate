@@ -25,11 +25,11 @@ import { REPORT_ROOT, REPORT_SCOPE } from "./report-tokens.generated.js";
 export const OUTCOME_REPORT_CSS =
   `
 .oi{${OUTCOME_FRAME_VARS}
-  font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:var(--ink);background:#EEF0F3;display:block}
+  font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--aac-lit-sunken,#EEF0F3);display:block}
 .oi *{box-sizing:border-box}
 .oi h1,.oi h2,.oi h3{font-family:Georgia,"Iowan Old Style",Cambria,serif;color:var(--navy);margin:0}
 .oi a{color:var(--navy)}
-.oi .sheet{background:#fff;max-width:1080px;margin:26px auto;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.06);position:relative;overflow:hidden}
+.oi .sheet{background:var(--aac-lit-surface,#fff);max-width:1080px;margin:26px auto;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.06);position:relative;overflow:hidden}
 .oi .sheet .pad{padding:64px 72px 56px}
 .oi .ih-row{display:flex;justify-content:space-between;align-items:flex-start;gap:40px;margin-bottom:48px}
 .oi .ih-title{text-align:right}
@@ -57,12 +57,12 @@ export const OUTCOME_REPORT_CSS =
 .oi .notes{font-size:13px;color:var(--slate);margin-top:44px;max-width:640px}
 .oi .notes p{margin:0 0 8px;font-size:14px;color:var(--ink)}
 .oi .notes .nh{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);margin-bottom:6px}
-.oi .tamper-note{margin-top:24px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#FAF8F4;font-size:13.5px;color:var(--slate)}
-.oi .sec{background:#fff;max-width:1080px;margin:0 auto 22px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.06);padding:30px 42px}
+.oi .tamper-note{margin-top:24px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--aac-lit-paper,#FAF8F4);font-size:13.5px;color:var(--slate)}
+.oi .sec{background:var(--aac-lit-surface,#fff);max-width:1080px;margin:0 auto 22px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.06);padding:30px 42px}
 .oi .sec h2{font-size:22px}
 .oi .sec .lede{color:var(--slate);margin:6px 0 16px}
 .oi .cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
-.oi .day{border:1px solid var(--line);border-radius:10px;padding:8px 9px;min-height:84px;background:#fff;position:relative}
+.oi .day{border:1px solid var(--line);border-radius:10px;padding:8px 9px;min-height:84px;background:var(--aac-lit-surface,#fff);position:relative}
 .oi .day .dn{font-size:12px;color:var(--slate)}
 .oi .day[data-linked]{cursor:pointer}
 .oi .day .day-link{color:inherit;text-decoration:none}
@@ -107,7 +107,7 @@ export const OUTCOME_REPORT_CSS =
 .oi .outcome .t{font-size:13px;color:var(--slate);text-transform:uppercase;letter-spacing:.06em}
 .oi .outcome .v{font-family:Georgia,Cambria,serif;font-size:22px;color:var(--navy)}
 .oi .checks{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.oi .check{border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;background:#fff}
+.oi .check{border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;background:var(--aac-lit-surface,#fff)}
 .oi .check .ic{width:34px;height:34px;border-radius:10px;background:var(--gold-l);color:var(--navy);display:grid;place-items:center;margin-bottom:8px}
 .oi .outcome .oic{width:40px;height:40px;flex:none;border-radius:10px;background:var(--gold-l);color:var(--navy);display:grid;place-items:center}
 .oi svg{display:block}
@@ -151,8 +151,8 @@ export const OUTCOME_REPORT_CSS =
 .oi .pill{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap;text-align:center}
 .oi .pill.ok{background:var(--ok-l);color:var(--ok)}
 .oi .pill.bad{background:var(--bad-l);color:var(--bad)}
-.oi .pill.na{background:#EEF0F3;color:var(--slate);border:1px dashed #BFC4CC}
-.oi .pill.ne{background:var(--gold-l);color:#8A5A12}
+.oi .pill.na{background:var(--aac-lit-sunken,#EEF0F3);color:var(--slate);border:1px dashed var(--aac-lit-dash,#BFC4CC)}
+.oi .pill.ne{background:var(--gold-l);color:var(--aac-lit-amber-ink-8a5a12,#8A5A12)}
 .oi .tscroll{overflow-x:auto}
 .oi table.crit{width:100%;border-collapse:collapse;margin:0;font-size:12.5px}
 .oi table.lines table.crit th,.oi table.crit th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);border-bottom:1px solid var(--navy);padding:5px 8px}
@@ -176,8 +176,8 @@ export const OUTCOME_REPORT_CSS =
 .oi dl.chk{display:grid;grid-template-columns:190px 1fr;gap:4px 12px;margin:0;font-size:12px}
 .oi dl.chk dt{color:var(--slate)}
 .oi dl.chk dd{margin:0;font-family:ui-monospace,Menlo,monospace;word-break:break-all;color:var(--navy)}
-.oi ol.turns{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px;max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px;background:#FAF8F4}
-.oi li.turn{border-radius:10px;padding:6px 10px;max-width:88%;background:#fff;border:1px solid var(--line)}
+.oi ol.turns{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px;max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--aac-lit-paper,#FAF8F4)}
+.oi li.turn{border-radius:10px;padding:6px 10px;max-width:88%;background:var(--aac-lit-surface,#fff);border:1px solid var(--line)}
 .oi li.turn.user{justify-self:end;background:var(--person-l);border-color:transparent}
 .oi li.turn.assistant{justify-self:start}
 .oi li.turn.tool{justify-self:center;max-width:96%;border-style:dashed}
@@ -223,7 +223,7 @@ export const OUTCOME_REPORT_CSS =
   .oi .tech,.oi.oi-vp dl:not(:where([data-technical-details] .td-foot)),.oi dl.chk{grid-template-columns:1fr}
 }
 @media print{
-  .oi{background:#fff}
+  .oi{background:var(--aac-lit-surface,#fff)}
   .oi .sheet,.oi .sec{box-shadow:none;margin:0 0 12px}
 }
 ` +
@@ -244,14 +244,22 @@ export const OUTCOME_REPORT_CSS =
 .oi .sec.rp{padding:0}.oi .sec.rp>details.lv2{border:0;background:transparent;margin:0}.oi .sec.rp>details.lv2>summary{padding:16px var(--inset)}.oi .sec.rp>details.lv2>summary~*{margin:0 var(--inset) var(--inset)}
 .oi .pnote{margin:0 auto 16px;padding:24px calc(var(--inset) - 5px);border-radius:var(--r)}
 @media (min-width:821px){.oi table.rules th{white-space:nowrap}}
+@media screen and (max-width:600px){
+.oi .tscroll > table.crit.pft{display:block}
+.oi table.pft > thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.oi table.pft > tbody,.oi table.pft > tbody > tr,.oi table.pft > tbody > tr > td{display:block;min-width:0}
+.oi table.pft > tbody > tr{border-bottom:1px solid var(--line);padding:0 0 10px}
+.oi table.crit.pft > tbody > tr > td{border-bottom:0;padding:8px 0 0;text-align:left}
+.oi table.pft > tbody > tr > td[data-head]::before{content:attr(data-head);display:block;margin:0 0 2px;font-family:system-ui,sans-serif;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);white-space:normal;word-break:normal;overflow-wrap:anywhere}
+}
 .oi table.rules tr.grp td{font-family:inherit;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--slate);padding-top:22px;border-bottom:1px solid var(--line)}
 @media (max-width:820px){.oi .sheet .pad,.oi .sec:not(.rp){padding:24px var(--inset)}}
 .oi table.rules tr.tier td{padding-top:28px;border-bottom:2px solid var(--navy)}
 .oi table.rules tr.tier b{display:block;font-family:Georgia,Cambria,serif;font-size:19px;color:var(--navy)}
 .oi table.rules tr.tier small{display:block;color:var(--slate);font-size:12.5px;margin-top:3px}
 .oi .rtier{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;margin-top:3px;background:var(--cream);color:var(--slate)}
-.oi .rtier[data-requirement-tier="must_have"]{background:#E6EEF6;color:#2B5A85}
-.oi .rtier[data-requirement-tier="informational"]{background:#FBEFD9;color:#8A5A00}
+.oi .rtier[data-requirement-tier="must_have"]{background:var(--aac-lit-blue-l,#E6EEF6);color:var(--aac-lit-blue,#2B5A85)}
+.oi .rtier[data-requirement-tier="informational"]{background:var(--aac-lit-amber-l,#FBEFD9);color:var(--aac-lit-amber-ink-8a5a00,#8A5A00)}
 .oi .tier-note{margin:0 0 12px;font-size:13px;color:var(--slate)}
 ` +
   // The case-set look (capsule-viewer#963): last, so it wins over every rule above.

@@ -184,7 +184,7 @@ import { addRecordScope, addressOf } from "./record-scope.js";
 import {
   renderLadderRows,
   renderTechnicalDetails,
-  TECHNICAL_DETAILS_CSS,
+  TECHNICAL_DETAILS_REPORT_CSS,
   type TechnicalDetailsSections,
 } from "./technical-details.js";
 import {
@@ -305,6 +305,11 @@ import {
   dealHolderRole,
   isDealReceipt,
 } from "./deal-failure-notice.js";
+
+/** A sentence that a producer or library wrote without its first capital (#1316). */
+function startWithCapital(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 function element(tag: string, text?: string): HTMLElement {
   const value = document.createElement(tag);
@@ -1527,8 +1532,11 @@ function renderDealTechnicalDetails(
   const failures = element("div");
   core.failures(failures);
   const recheck = [...failures.childNodes, ...content("recheck")];
-  // A v0 receipt says where to verify independently in its re-check box (#1170).
-  const independent = element("p", core.independent);
+  // A v0 receipt says where to verify independently in its re-check box (#1170). The section itself ends on no
+  // such line (v15, #1210).
+  // The library's line starts in lower case and reads as the note under a list; drawn as a sentence in the muted note style (#1316).
+  const independent = element("p", startWithCapital(core.independent));
+  independent.className = "cv-muted";
   const box =
     facts === null
       ? recheck.find(
@@ -1536,8 +1544,7 @@ function renderDealTechnicalDetails(
             node instanceof HTMLElement && node.dataset.surface === "check",
         )
       : undefined;
-  if (box === undefined) closing.append(independent);
-  else {
+  if (box !== undefined) {
     // What the downloaded file's fingerprint should read; no verdict, since the page has none for that command.
     const download = box.querySelector("a[data-proof-download]");
     if (download !== null && core.fingerprint !== undefined) {
@@ -1552,7 +1559,6 @@ function renderDealTechnicalDetails(
       expected.dataset.expect = core.fingerprint;
       download.before(expected);
     }
-    independent.className = "cv-muted";
     box.append(independent);
   }
   const total = core.members.reduce((n, m) => n + m.count, records.count);
@@ -1596,15 +1602,17 @@ function renderDealTechnicalDetails(
 
 /**
  * What a page that is neither a receipt nor a report keeps inside its Technical details (#693), placed as the
- * receipt places them: the countersignature stamps under rung 11, what failed or was not checked beside the
- * re-check line, and the line on checking the file without this page.
+ * receipt places them: the countersignature stamps under rung 11, and what failed or was not checked beside the
+ * re-check line. `pointIntoChecks`: nothing else outside the folded rows says how to check the file without this
+ * page, so the section ends on a line that points at them (#1210). It names no command: the neutral core names
+ * none (#532).
  */
 function pageTailExtras(
   stamps: readonly CountersignatureStamp[],
   shared: boolean,
-  independent: string,
   failures: (host: HTMLElement) => void,
   checkpoint: readonly HTMLElement[],
+  pointIntoChecks: boolean,
 ): Pick<TechnicalDetailsSections, "rungExtra" | "recheckNodes" | "closing"> {
   const countersigned = element("div");
   countersigned.dataset.countersignatures = "";
@@ -1619,9 +1627,12 @@ function pageTailExtras(
     ...(listed.childNodes.length === 0
       ? {}
       : { recheckNodes: [...listed.childNodes] }),
-    closing: ledeLine(independent),
+    ...(pointIntoChecks ? { closing: ledeLine(CHECK_WITHOUT_PAGE_LINE) } : {}),
   };
 }
+
+const CHECK_WITHOUT_PAGE_LINE =
+  "To check this file without this page, open the checks above. A check that shows a command can be run with it; one that shows none has no command here yet.";
 
 function ledeLine(text: string): HTMLElement {
   const line = element("p", text);
@@ -2598,6 +2609,8 @@ async function renderVerificationPage(
   reportGrouping: ContractReportInput["grouping"] = contractReportGroupingOf(
     context.bundle,
   ),
+  /** The page's own notice, outside the section, names the command that checks the file. */
+  noticeNamesCommand = false,
 ): Promise<{
   /** The banner's summary line. */
   readonly line: string;
@@ -2882,7 +2895,7 @@ async function renderVerificationPage(
   };
   if (technical) {
     const tdStyle = element("style");
-    tdStyle.textContent = TECHNICAL_DETAILS_CSS;
+    tdStyle.textContent = TECHNICAL_DETAILS_REPORT_CSS;
     page.append(tdStyle);
     // An Outcomes or EU report ends with Technical details (#693): the same
     // renderer the receipt's ladder uses, for sections 1, 2 and 4 (3, Terms,
@@ -3017,7 +3030,6 @@ async function renderVerificationPage(
               ? pageTailExtras(
                   stamps,
                   shared,
-                  model.verifyIndependentlyLine,
                   (host) =>
                     renderCheckLists(
                       host,
@@ -3031,6 +3043,8 @@ async function renderVerificationPage(
                       true,
                     ),
                   checkpointLines(model.checkLists, pageChecks),
+                  // A host's hint is that route when it passes one.
+                  !noticeNamesCommand && (verifierHint ?? "").trim() === "",
                 )
               : {}),
             ...(tail === "page" || grouping === "generic"
@@ -3071,7 +3085,7 @@ async function renderVerificationPage(
     ladderIds.length > 0
   ) {
     const tdStyle = element("style");
-    tdStyle.textContent = TECHNICAL_DETAILS_CSS;
+    tdStyle.textContent = TECHNICAL_DETAILS_REPORT_CSS;
     page.append(tdStyle);
     // Unique per drawn receipt: two on one document never share a group.
     // "records", so no name an earlier runtime drew ("-record-<n>") is taken.
@@ -3159,7 +3173,7 @@ async function renderVerificationPage(
       if (ladderIds.length > 0) {
         // The rows are the report's (#693), so they carry its stylesheet.
         const tdStyle = element("style");
-        tdStyle.textContent = TECHNICAL_DETAILS_CSS;
+        tdStyle.textContent = TECHNICAL_DETAILS_REPORT_CSS;
         page.append(tdStyle);
         page.append(
           renderLadderRows(
@@ -3199,7 +3213,12 @@ async function renderVerificationPage(
       explain ? unanchoredListIds(pageChecks) : new Set(),
       receipt !== undefined,
     );
-    page.append(element("p", model.verifyIndependentlyLine));
+    const independentLine = element(
+      "p",
+      startWithCapital(model.verifyIndependentlyLine),
+    );
+    independentLine.className = "cv-muted";
+    page.append(independentLine);
   }
   // Folded into one section, closed for a bundle that verified; its summary
   // line keeps the counts and what was not checked in view.
@@ -8219,6 +8238,7 @@ async function renderVerifiedContext(
     moduleRefused,
     options.noScript === true,
     groupingOf(bundle),
+    dealWithNoReport,
   );
   if (coreSlot !== null) {
     coreSlot.append(regions.core);

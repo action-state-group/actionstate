@@ -32,7 +32,10 @@ import {
 } from "./record-page.js";
 import { dom, rungEnd, rungRow } from "./technical-details-tree.js";
 
-export { TECHNICAL_DETAILS_CSS } from "./technical-details-tree.js";
+export {
+  TECHNICAL_DETAILS_CSS,
+  TECHNICAL_DETAILS_REPORT_CSS,
+} from "./technical-details-tree.js";
 
 /** The full section's own parts. */
 export interface TechnicalDetailsSections {
