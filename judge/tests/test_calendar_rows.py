@@ -5,6 +5,7 @@ import json
 import os
 import pathlib
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -98,6 +99,24 @@ class RowsTag(unittest.TestCase):
                             calendar_rows.rows_tag("p@1", b, "0123456789abcdef"))
 
 
+def rows_answer(book, receipts=None, returncode=0, stdout=None, stderr=""):
+    """subprocess.run for `book record append rows`: reads the JSON Lines file the call names into `book`
+    (a repeat adds nothing) and answers as capsulectl does, or with what is given."""
+    def run(argv, **_):
+        lines = [json.loads(l) for l in pathlib.Path(argv[argv.index("--file") + 1]).read_text().splitlines()]
+        run.calls.append((argv, lines))
+        out = []
+        for line in lines:
+            held = line in book
+            if not held:
+                book.append(line)
+            out.append({"book_id": "b", "seq": book.index(line) + 1, "already_recorded": held})
+        text = stdout if stdout is not None else json.dumps({"rows": out if receipts is None else receipts})
+        return subprocess.CompletedProcess(argv, returncode, text, stderr)
+    run.calls = []
+    return run
+
+
 # `book report build --help` of a capsulectl that takes --charts, as cobra lists the flag.
 CHARTS_HELP = "Flags:\n      --charts string   A JSON list of view entries\n      --out string\n"
 
@@ -118,29 +137,22 @@ class RerunOverOldRows(unittest.TestCase):
                           {"id": "b::must", "requirement_ref": "must", "verdict": "not_met"}]}
         (self.dir / "day.json").write_text(json.dumps(day))
         # The book: an old run's rows, tagged by the bare contract_ref, with case a not met.
-        self.book = [{"kind": "daily-run", "pack": "airline-support-outcomes@9"},
-                     {"kind": "case", "case": "a", "verdict": "not_met", "pack": "airline-support-outcomes@9"},
-                     {"kind": "case", "case": "b", "verdict": "not_met", "pack": "airline-support-outcomes@9"}]
+        self.book = [{"type": "daily-run", "pack": "airline-support-outcomes@9"},
+                     {"type": "case", "case_id": "a", "verdict": "not_met", "pack": "airline-support-outcomes@9"},
+                     {"type": "case", "case_id": "b", "verdict": "not_met", "pack": "airline-support-outcomes@9"}]
 
     def run_main(self):
-        def run(ctl, *args):
-            opts = dict(zip(args, args[1:]))
-            row = {"kind": args[3], "pack": opts["--pack"],
-                   **({"case": opts["--case-id"], "verdict": opts["--verdict"]} if args[3] == "case" else {})}
-            if row not in self.book:
-                self.book.append(row)
-            return {"book_id": "b", "seq": self.book.index(row) + 1}
         argv = ["--profile", "p", "--spec", str(self.dir / "spec.json"), "--capsulectl", "true", "--first",
                 "2026-10-05", "--last", "2026-10-05", "--plan-out", str(self.dir / "plan.json"),
                 "--day-result", f"2026-10-05={self.dir / 'day.json'}"]
-        with mock.patch.object(calendar_rows.capsulectl_calls, "run", run), \
-                mock.patch.object(calendar_rows, "_help", return_value=CHARTS_HELP), \
+        with mock.patch.object(calendar_rows.subprocess, "run", rows_answer(self.book)), \
+                mock.patch.object(calendar_rows, "_help", return_value=CHARTS_HELP + "      --file string\n"), \
                 mock.patch.object(calendar_rows, "current_book", return_value="b"):
             self.assertEqual(calendar_rows.main(argv), 0)
         plan = json.loads((self.dir / "plan.json").read_text())
         tag = plan["nodes"][2]["params"]["where"][0]["equal"]
-        return {r["case"]: r["verdict"] for r in self.book[:plan["nodes"][0]["params"]["through_seq"]]
-                if r["pack"] == tag and r["kind"] == "case"}
+        return {r["case_id"]: r["verdict"] for r in self.book[:plan["nodes"][0]["params"]["through_seq"]]
+                if r["pack"] == tag and r["type"] == "case"}
 
     def test_each_case_is_counted_once_with_the_informational_claim_set_aside(self):
         self.assertEqual(self.run_main(), {"a": "met", "b": "not_met"})
@@ -178,21 +190,47 @@ class DatasetPlan(unittest.TestCase):
 
 
 class AppendRows(unittest.TestCase):
-    def test_each_row_is_one_append_and_every_book_position_is_returned(self):
-        calls = []
+    ROWS = calendar_rows.day_rows("2026-10-05", result(a=["met"]))
 
-        def run(ctl, *args):
-            calls.append(args)
-            return {"book_id": "b", "seq": len(calls)}
+    def append(self, answer, rows=ROWS):
+        with mock.patch.object(calendar_rows.subprocess, "run", answer):
+            return calendar_rows.append_rows("capsulectl", "p", rows, "pack-a")
 
-        rows = calendar_rows.day_rows("2026-10-05", result(a=["met"]))
-        out = calendar_rows.append_rows(run, "capsulectl", "p", rows, "pack-a")
-        self.assertEqual(out, [{"book_id": "b", "seq": 1}, {"book_id": "b", "seq": 2}])
-        self.assertEqual(calls[0][:4], ("book", "record", "append", "daily-run"))
-        self.assertEqual(calls[1][:4], ("book", "record", "append", "case"))
-        self.assertIn("--case-id", calls[1])
-        self.assertEqual(calls[0][calls[0].index("--pack") + 1], "pack-a")
+    def test_every_row_goes_in_one_call_and_the_receipts_come_back_in_row_order(self):
+        book = []
+        answer = rows_answer(book)
+        out = self.append(answer)
+        self.assertEqual([(a["book_id"], a["seq"]) for a in out], [("b", 1), ("b", 2)])
+        ((argv, lines),) = answer.calls
+        self.assertEqual(argv[1:5], ["book", "record", "append", "rows"])
+        self.assertEqual(argv[-2:], ["--profile", "p"])
+        self.assertEqual(lines, [
+            {"type": "daily-run", "at": "2026-10-05T23:59:59Z", "pack": "pack-a", "judgment": self.ROWS[0][2]["judgment"]},
+            {"type": "case", "at": "2026-10-05T23:59:59Z", "pack": "pack-a", "case_id": "a", "verdict": "met"}])
+        again = self.append(rows_answer(book))
+        self.assertEqual([a["already_recorded"] for a in again], [True, True])
+        self.assertEqual(len(book), 2, "a rerun writes no row twice")
 
+    def test_no_row_makes_no_call(self):
+        answer = rows_answer([])
+        self.assertEqual(self.append(answer, []), [])
+        self.assertEqual(answer.calls, [])
+
+    def test_anything_but_a_whole_set_of_receipts_stops_the_run(self):
+        partial = json.dumps({"rows": [{"book_id": "b", "seq": 1}], "failed": {"line": 2, "error": "locked"}})
+        whole = [{"book_id": "b", "seq": 1}, {"book_id": "b", "seq": 2}]
+        for answer, said in (
+                (rows_answer([], stdout=partial, returncode=1, stderr="locked"), "line 2: locked"),
+                (rows_answer([], returncode=1, stderr="the checkpoint failed"), "the checkpoint failed"),
+                (rows_answer([], stdout=json.dumps({"error": "line 1: bad; nothing was written"}), returncode=2),
+                 "nothing was written"),
+                (rows_answer([], stdout="", returncode=2, stderr="plugin failed to load"), "plugin failed to load"),
+                (rows_answer([], stdout="not json"), "no receipt for each"),
+                (rows_answer([], receipts=whole[:1]), "no receipt for each"),
+                (rows_answer([], receipts=[{"book_id": "b"}, {"seq": 2}]), "no receipt for each")):
+            with self.assertRaises(calendar_rows.capsulectl_calls.EvidenceUnavailable) as e:
+                self.append(answer)
+            self.assertIn(said, str(e.exception))
 
 
 class PlanBook(unittest.TestCase):
@@ -219,7 +257,7 @@ class PlanBook(unittest.TestCase):
 
 
 class CapsulectlProbes(unittest.TestCase):
-    """current_book and appends_adjudications against a stand-in capsulectl that answers as told."""
+    """current_book against a stand-in capsulectl that answers as told."""
 
     def ctl(self, code, stdout="", stderr=""):
         folder = pathlib.Path(tempfile.mkdtemp(prefix="calendar-rows-test-"))
@@ -243,17 +281,6 @@ class CapsulectlProbes(unittest.TestCase):
             with self.assertRaises(calendar_rows.capsulectl_calls.EvidenceUnavailable):
                 calendar_rows.current_book(ctl, "p")
 
-    def test_the_kind_is_read_from_the_flag_list_not_a_parents_description(self):
-        own = "Usage:\n  capsulectl book record append adjudication [flags]\n\nFlags:\n      --rating-capsule-id string   The rating\n"
-        parent = ("Available Commands:\n  adjudication  Append an adjudication row: ... in the rating --rating-capsule-id "
-                  "this book holds\n  case  Append a case row\n")
-        self.assertTrue(calendar_rows.appends_adjudications(self.ctl(0, own)))
-        self.assertFalse(calendar_rows.appends_adjudications(self.ctl(0, parent)))
-
-    def test_a_probe_that_fails_stops_the_run(self):
-        with self.assertRaises(calendar_rows.capsulectl_calls.EvidenceUnavailable):
-            calendar_rows.appends_adjudications(self.ctl(1, stderr="plugin capsulectl-book failed to load"))
-
 
 def shell_quote(text):
     """`text` as one single-quoted shell word."""
@@ -262,16 +289,13 @@ def shell_quote(text):
 
 class AdjudicationAppend(unittest.TestCase):
     def test_the_row_names_the_report_and_rating_and_passes_no_agreement(self):
-        calls = []
-        def run(capsulectl, *args):
-            calls.append(args)
-            return {"book_id": "b", "seq": 1}
-        calendar_rows.append_rows(run, "ctl", "p", [(calendar_rows.ADJUDICATION, "2026-12-01T09:30:00Z",
-                                                     {"report_digest": "r" * 64, "rating_capsule_id": "g" * 64})], "pk")
-        self.assertEqual(calls, [("book", "record", "append", "adjudication", "--at", "2026-12-01T09:30:00Z",
-                                  "--report-digest", "r" * 64, "--rating-capsule-id", "g" * 64, "--pack", "pk",
-                                  "--profile", "p")])
-
+        answer = rows_answer([])
+        with mock.patch.object(calendar_rows.subprocess, "run", answer):
+            calendar_rows.append_rows("ctl", "p", [(calendar_rows.ADJUDICATION, "2026-12-01T09:30:00Z",
+                                                    {"report_digest": "r" * 64, "rating_capsule_id": "g" * 64})], "pk")
+        self.assertEqual([lines for _, lines in answer.calls],
+                         [[{"type": "adjudication", "at": "2026-12-01T09:30:00Z", "pack": "pk",
+                            "report_digest": "r" * 64, "rating_capsule_id": "g" * 64}]])
 
 
 class CalendarOrStop(unittest.TestCase):
@@ -290,8 +314,9 @@ class CalendarOrStop(unittest.TestCase):
 
     def helps(self, append=True, charts=True):
         def help_(ctl, *verb):
-            if verb[:3] == ("book", "record", "append"):
-                return "usage" if append else None
+            if verb == ("book", "record", "append", "rows"):
+                # One without the verb prints `append`'s own help, which names no --file flag.
+                return "Flags:\n      --file string\n" if append else "Usage:\n  capsulectl book record append [command]\n"
             return CHARTS_HELP if charts else "Flags:\n      --out string   (--charts is not here)\n"
         return mock.patch.object(calendar_rows, "_help", help_)
 
@@ -299,11 +324,11 @@ class CalendarOrStop(unittest.TestCase):
         with self.helps(append=False, charts=False):
             self.assertIsNone(calendar_rows.preflight(self.plain, "ctl"))
 
-    def test_a_capsulectl_without_record_append_is_refused_naming_the_release(self):
+    def test_a_capsulectl_without_the_batch_append_is_refused_naming_the_release(self):
         with self.helps(append=False), self.assertRaises(calendar_rows.CalendarUnavailable) as e:
             calendar_rows.preflight(self.spec, "ctl")
-        self.assertIn("no `book record append`", str(e.exception))
-        self.assertIn("capsulectl v0.1.5", str(e.exception))
+        self.assertIn("no `book record append rows`", str(e.exception))
+        self.assertIn("capsulectl v0.1.7", str(e.exception))
         self.assertIn("Days not recorded", str(e.exception))
 
     def test_a_build_without_charts_is_refused_even_when_a_description_names_the_flag(self):
@@ -320,19 +345,22 @@ class CalendarOrStop(unittest.TestCase):
                      "chart-unsupported-member: /usermeta/capsule/values must be a list of groups"):
             stop = calendar_rows.old_viewer_refusal(text)
             self.assertIsInstance(stop, calendar_rows.CalendarUnavailable, text)
-            self.assertIn("capsulectl v0.1.5", str(stop))
+            self.assertIn("capsulectl v0.1.7", str(stop))
         self.assertIsNone(calendar_rows.old_viewer_refusal("chart-unsupported-member: /usermeta/capsule/x-other"))
 
     def main(self, *extra, appended=None, books=("b", "b")):
-        """calendar_rows.main over one day; `books` are current_book's answers before and after the appends."""
+        """calendar_rows.main over one day; `books` are current_book's answers before and after the append, and
+        `appended` overrides a row's receipt by its 1-based place. Returns (exit, the lines of each call)."""
         calls = []
 
-        def run(ctl, *args):
-            calls.append(args)
-            return (appended or {}).get(len(calls), {"book_id": books[1], "seq": len(calls)})
+        def run(argv, **_):
+            lines = [json.loads(l) for l in pathlib.Path(argv[argv.index("--file") + 1]).read_text().splitlines()]
+            calls.append(lines)
+            rows = [(appended or {}).get(n, {"book_id": books[1], "seq": n}) for n in range(1, len(lines) + 1)]
+            return subprocess.CompletedProcess(argv, 0, json.dumps({"rows": rows}), "")
         argv = ["--profile", "p", "--spec", str(self.spec), "--capsulectl", "ctl", "--first", "2026-10-05",
                 "--last", "2026-10-05", "--plan-out", str(self.dir / "plan.json"), *extra]
-        with self.helps(), mock.patch.object(calendar_rows.capsulectl_calls, "run", run), \
+        with self.helps(), mock.patch.object(calendar_rows.subprocess, "run", run), \
                 mock.patch.object(calendar_rows, "current_book", side_effect=list(books)):
             return calendar_rows.main(argv), calls
 
@@ -354,7 +382,7 @@ class CalendarOrStop(unittest.TestCase):
         self.assertFalse((self.dir / "plan.json").exists())
 
     def test_rows_split_across_two_books_stop_the_run(self):
-        # The window rolled after the first append: the daily_run row is in the old book, the case row in the new.
+        # The window rolled after the first row: the daily_run row is in the old book, the case row in the new.
         rc, _ = self.main("--day-result", f"2026-10-05={self.dir / 'day.json'}",
                           appended={1: {"book_id": "old", "seq": 7}}, books=("old", "new"))
         self.assertEqual(rc, 1)
@@ -378,9 +406,9 @@ class CalendarOrStop(unittest.TestCase):
         self.assertEqual(plan["nodes"][0]["params"]["book_id"], "w2")
         self.assertEqual(plan["nodes"][0]["params"]["through_seq"], 2)
         # A rerun after the window rolled tags its rows with the new book, so they are sealed afresh there.
-        tag = calls[0][calls[0].index("--pack") + 1]
+        self.assertEqual(len(calls), 1, "one call for every row")
         _, again = self.main("--day-result", day, books=("w3", "w3"))
-        self.assertNotEqual(again[0][again[0].index("--pack") + 1], tag)
+        self.assertNotEqual(again[0][0]["pack"], calls[0][0]["pack"])
 
 if __name__ == "__main__":
     unittest.main()

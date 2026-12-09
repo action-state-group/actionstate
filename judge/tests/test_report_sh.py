@@ -92,18 +92,24 @@ if argv[:3] == ["book", "result", "build"]:
         shutil.copy(opt("--plan"), os.path.join(cap, "plan.json"))
     shutil.copy(opt("--result"), opt("--out"))
     print(json.dumps({"record_id": "rec-1"}))
-elif argv[:3] == ["book", "record", "append"]:
-    if os.environ.get("STUB_NO_APPEND"):
-        sys.exit("unknown command")
-    if os.environ.get("STUB_APPEND_FAILS") and "--help" not in argv:
-        sys.exit("book record append: the store is locked")
+elif argv[:4] == ["book", "record", "append", "rows"]:
     if "--help" in argv:
-        print("usage")
+        # A capsulectl without the batch verb prints `append`'s own help and exits 0.
+        print("Usage:\n  capsulectl book record append [command]" if os.environ.get("STUB_NO_ROWS_VERB")
+              else "Flags:\n      --file string   The rows, JSON Lines")
     else:
-        n = len(open(cap + "/appends.log").read().splitlines()) + 1 if os.path.exists(cap + "/appends.log") else 1
+        lines = [json.loads(l) for l in open(opt("--file")).read().splitlines()]
+        written = 1 if os.environ.get("STUB_APPEND_FAILS") else len(lines)
         with open(cap + "/appends.log", "a") as f:
-            f.write(json.dumps(argv) + "\n")
-        print(json.dumps({"record_id": f"r{n}", "seq": n, "book_id": "book-1", "already_recorded": False}))
+            f.write("".join(json.dumps(l) + "\n" for l in lines[:written]))
+        with open(cap + "/rows-calls.log", "a") as f:
+            f.write("1\n")
+        receipts = [{"record_id": f"r{n}", "seq": n, "book_id": "book-1", "already_recorded": False}
+                    for n in range(1, written + 1)]
+        if os.environ.get("STUB_APPEND_FAILS"):
+            print(json.dumps({"rows": receipts, "failed": {"line": 2, "error": "the store is locked"}}))
+            sys.exit("book record append rows: the store is locked")
+        print(json.dumps({"rows": receipts}))
 elif argv[:3] == ["book", "case", "list"]:
     if os.environ.get("STUB_CASE_LIST_FAILS"):
         sys.exit("store cannot be opened")
@@ -393,11 +399,12 @@ class ReportShJudgedPath(unittest.TestCase):
         self.calendar_pack()
         proc = self.run_report("--date", "2026-10-01", "--to", "2026-10-03", days="2026-10-01,2026-10-03")
         self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
-        kinds = [a[3] for a in self.appends()]
+        self.assertEqual((self.capture / "rows-calls.log").read_text(), "1\n", "one call for every row")
+        kinds = [a["type"] for a in self.appends()]
         self.assertEqual(kinds, ["daily-run", "case", "daily-run", "case"])  # 10-02 is empty: no daily_run
         # One tag on every row and in the plan's filter: the contract_ref and a digest of the rows (#1044), so a
         # rerun with other verdicts, or before an informational rule was set aside, is never counted with these.
-        tags = {a[a.index("--pack") + 1] for a in self.appends()}
+        tags = {a["pack"] for a in self.appends()}
         self.assertEqual(len(tags), 1, tags)
         tag = tags.pop()
         self.assertRegex(tag, r"^airline-support-outcomes@9\+[0-9a-f]{16}$")
@@ -554,7 +561,7 @@ class ReportShJudgedPath(unittest.TestCase):
     def assert_stopped_before_judging(self, proc, missing, earlier, seal):
         self.assertEqual(proc.returncode, 2, proc.stderr + proc.stdout)
         self.assertIn(missing, proc.stderr)
-        self.assertIn("capsulectl v0.1.5", proc.stderr)
+        self.assertIn("capsulectl v0.1.7", proc.stderr)
         self.assertFalse(self.log.exists() and self.calls("run_daily"), "no day was judged")
         self.assertFalse((self.capture / "appends.log").exists(), "nothing was written to the book")
         self.assertEqual(self.builds(), [])
@@ -562,12 +569,12 @@ class ReportShJudgedPath(unittest.TestCase):
         self.assertTrue(self.record()["calendar"].startswith("none: this capsulectl cannot draw"))
         self.assertTrue(self.record()["calendar_view_declared"])
 
-    def test_a_capsulectl_without_record_append_stops_before_anything_is_judged(self):
+    def test_a_capsulectl_without_the_batch_append_stops_before_anything_is_judged(self):
         self.calendar_pack()
         earlier = self.earlier_page()
         proc = self.run_report("--date", "2026-10-01", "--seal", days="2026-10-01", keep_out=True,
-                               env_extra={"STUB_NO_APPEND": "1"})
-        self.assert_stopped_before_judging(proc, "no `book record append`", earlier, seal=True)
+                               env_extra={"STUB_NO_ROWS_VERB": "1"})
+        self.assert_stopped_before_judging(proc, "no `book record append rows`", earlier, seal=True)
 
     def test_a_capsulectl_without_charts_stops_before_anything_is_judged(self):
         self.calendar_pack()
@@ -584,7 +591,7 @@ class ReportShJudgedPath(unittest.TestCase):
         proc = self.run_report("--date", "2026-10-01", *(["--seal"] if seal else []), days="2026-10-01",
                                keep_out=True, env_extra={"STUB_REFUSE_CHARTS": refusal})
         self.assertNotEqual(proc.returncode, 0, proc.stderr + proc.stdout)
-        self.assertIn("capsulectl v0.1.5", proc.stderr)
+        self.assertIn("capsulectl v0.1.7", proc.stderr)
         self.assertIn("no page was handed over to --out", proc.stderr)
         (build,) = self.builds()  # one build, with the calendar: never rebuilt without it
         self.assertIn("--charts", build)
@@ -635,7 +642,8 @@ class ReportShJudgedPath(unittest.TestCase):
                                env_extra={"STUB_APPEND_FAILS": "1"})
         self.assertEqual(proc.returncode, 1, proc.stderr + proc.stdout)
         self.assertIn("the store is locked", proc.stderr)
-        self.assertEqual(self.builds(), [])
+        self.assertIn("line 2: ", proc.stderr)
+        self.assertEqual(self.builds(), [], "a partial receipt list never reaches a plan or a page")
         self.assertFalse((self.capture / "sealed-result.json").exists(), "no Result is sealed")
         self.assertEqual((self.tmp / "report.html").read_bytes(), earlier)
         self.assertTrue(self.record()["calendar"].startswith("none: the calendar rows could not be appended"))

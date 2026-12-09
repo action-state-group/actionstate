@@ -161,12 +161,12 @@ the calendar, which would read "Days not recorded" for days the book recorded
 (Steven's ruling on capsule-viewer#801: days not recorded are shown as such, never
 inferred; Sherlock2's answer on evidencebook-skills#916: such a run stops):
 
-- A `capsulectl` without `book record append` or without `book report build --charts`
+- A `capsulectl` without `book record append rows` or without `book report build --charts`
   is refused before anything is judged or sealed, naming what it lacks and capsulectl
-  v0.1.5, the first release that draws every calendar.
+  v0.1.7, the first release that writes the calendar's rows in one call.
 - A build whose viewer refuses the calendar (`view-window-not-months` for a week or an
   open month, `must be a list of groups` for an empty lane, both from a capsulectl older
-  than v0.1.5) stops the run, naming v0.1.5; it is never rebuilt without the calendar.
+  than v0.1.5) stops the run, naming v0.1.7; it is never rebuilt without the calendar.
 - Calendar rows that landed in two books (the store's window rolled during the run)
   stop the run; a rerun seals them in the current window.
 

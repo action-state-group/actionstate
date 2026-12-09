@@ -189,6 +189,28 @@ class RegradesSealed(_Shelf):
         verified = self.json(self.ctl, "verify", "--profile", "t", "--bundle", "second/work/bundle.json")
         self.assertEqual(verified["verdict"], "VALID")
 
+    def test_a_batch_of_calendar_rows_is_written_once_by_a_real_capsulectl(self):
+        """#1096: calendar_rows.append_rows against `book record append rows`; the same rows again add nothing."""
+        import calendar_rows  # noqa: E402
+        rows = [("daily_run", "2025-11-03T23:59:59Z", {"judgment": "met"}),
+                ("case", "2025-11-03T23:59:59Z", {"case": "a", "verdict": "met"}),
+                ("case", "2025-11-03T23:59:59Z", {"case": "b", "verdict": "not_met"})]
+        saved, cwd = dict(os.environ), os.getcwd()
+        os.environ.update(self.env)
+        os.chdir(self.tmp)
+        try:
+            first = calendar_rows.append_rows(self.ctl, "t", rows, "batch-pack")
+            again = calendar_rows.append_rows(self.ctl, "t", rows, "batch-pack")
+        finally:
+            os.chdir(cwd)
+            os.environ.clear()
+            os.environ.update(saved)
+        self.assertEqual([r.get("already_recorded", False) for r in first], [False] * 3)
+        self.assertEqual([r.get("already_recorded", False) for r in again], [True] * 3)
+        self.assertEqual([(r["record_id"], r["book_id"], r["seq"]) for r in again],
+                         [(r["record_id"], r["book_id"], r["seq"]) for r in first])
+        self.assertEqual(len(self.records_of("case")), 2)
+
     def records_of(self, record_type):
         entries, after = [], 0
         while True:
@@ -247,26 +269,6 @@ class RegradesSealed(_Shelf):
         # The EU timeline builds over a dataset with adjudication rows: they carry no statement.phase, so its
         # close-out lane selects none (evidencebook report/charts.go, capsule-viewer ts/src/chart-spec.ts).
         self.assertIn('data-view="timeline"', text)
-
-        # A capsulectl-book without the kind (as 36ce461 answers): its help for `adjudication` is the parent's,
-        # and the kind is unknown. The case calendar is still built and run.json says why no row was appended.
-        older = self.tmp / "older-capsulectl"
-        older.write_text(f"""#!/bin/sh
-if [ "$1 $2 $3 $4" = "book record append adjudication" ]; then
-  shift 4
-  case " $* " in *" --help "*) exec "{self.ctl}" book record append --help ;; esac
-  echo 'unknown command "adjudication" for "capsulectl book record append"' >&2
-  exit 2
-fi
-exec "{self.ctl}" "$@"
-""")
-        older.chmod(0o755)
-        third = self.run_eu("third", period, ctl=str(older))
-        self.assertEqual(third["calendar"], "drawn")
-        self.assertIn("no `book record append adjudication`", third["adjudication_rows"]["skipped"])
-        text = self.page_text("third/report.html")
-        self.assertIn('data-view="calendar"', text)
-        self.assertNotIn("data-adjudications", text, "this calendar selects no re-grade row")
 
 
 FIXTURE = ROOT / "tests" / "fixtures" / "informational-pack"
