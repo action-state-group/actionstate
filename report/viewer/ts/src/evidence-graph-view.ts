@@ -1442,8 +1442,7 @@ function renderDealTechnicalDetails(
       `li[data-capsule-id="${role.dataset.tdRole}"] > details > summary > :first-child`,
     );
     if (name?.firstChild?.nodeType !== Node.TEXT_NODE) continue;
-    name.firstChild.textContent = " · ";
-    name.prepend(...role.childNodes);
+    name.firstChild.replaceWith(...role.childNodes);
   }
   for (const used of holder.querySelectorAll("[data-td-roles]")) used.remove();
   if (facts === null) {
@@ -1921,9 +1920,12 @@ function renderRecordsList(
       status.className = "td-cov";
       const name = element(
         "span",
-        `${entries.kind(capsuleId) ?? "kind not stated"} · `,
+        entries.kind(capsuleId) ?? "kind not stated",
       );
-      name.append(element("code", shortHex(capsuleId)));
+      // The space before "·" never breaks, so a line breaks only before the id (#1229).
+      const dot = element("span", " ·");
+      dot.className = "td-dot";
+      name.append(dot, " ", element("code", shortHex(capsuleId)));
       head.append(name, status, element("span"));
       head.lastElementChild!.className = "td-chev";
     } else {

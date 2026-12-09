@@ -131,6 +131,66 @@ describe.skipIf(executablePath === undefined)(
       await tab.close();
     });
 
+    it("a record name breaks only between the name and the short id (#1229)", async () => {
+      const [, url] = urls.find(
+        ([name]) => name === "receipt bilateral/v0 / bilateral-keep",
+      )!;
+      for (const width of [393, 1280]) {
+        const tab = await open(url, width);
+        const rows = await tab
+          .locator("[data-technical-details] details.td-rec > summary")
+          .evaluateAll((summaries) =>
+            summaries
+              .filter((s) => s.querySelector(":scope > :first-child > code"))
+              .map((summary) => {
+                const cell = summary.firstElementChild!;
+                const code = cell.querySelector(":scope > code")!;
+                // The distinct lines the glyphs of a range sit on.
+                const lines = (range: Range) => [
+                  ...new Set(
+                    [...range.getClientRects()]
+                      .filter((r) => r.width > 0)
+                      .map((r) => Math.round((r.top + r.bottom) / 2)),
+                  ),
+                ];
+                const name = document.createRange();
+                name.setStart(cell, 0);
+                name.setEndBefore(code);
+                const id = document.createRange();
+                id.selectNodeContents(code);
+                return {
+                  text: cell.textContent,
+                  name: lines(name),
+                  id: lines(id),
+                  inside:
+                    id.getBoundingClientRect().right <=
+                    cell.getBoundingClientRect().right + 0.5,
+                };
+              }),
+          );
+        expect(rows.length).toBeGreaterThan(1);
+        // The row #1229 reported: the longest name, which must still stand whole.
+        const reported = rows.find((r) =>
+          r.text!.startsWith("Proposed commit · "),
+        )!;
+        expect(reported.text).toMatch(/^Proposed commit · \w{4}…\w{4}$/u);
+        expect(Math.abs(reported.id[0]! - reported.name[0]!) > 4).toBe(
+          width === 393,
+        );
+        let wrapped = 0;
+        for (const row of rows) {
+          const said = `${width}: ${row.text} ${JSON.stringify(row)}`;
+          // The name and its "·" share one line; the whole id sits on one line.
+          expect(row.name.length, said).toBe(1);
+          expect(row.id.length, said).toBe(1);
+          expect(row.inside, said).toBe(true);
+          if (Math.abs(row.id[0]! - row.name[0]!) > 4) wrapped++;
+        }
+        if (width === 1280) expect(wrapped).toBe(0);
+        await tab.close();
+      }
+    });
+
     it("the provider's file name is not split, its coverage line is in section 1, nothing scrolls the page (#1170)", async () => {
       const [, url] = urls.find(
         ([name]) => name === "receipt provider/v0 / mesh-provider-selected",
