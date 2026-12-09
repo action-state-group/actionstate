@@ -361,6 +361,32 @@ def test_shellcheck():
     assert run.returncode == 0, run.stdout
 
 
+@pytest.mark.parametrize("version_line, exit_code, at_pin", [
+    ("capsulectl v1 (commit abc)", 0, True),
+    ("capsulectl v0 (commit abc)", 0, False),
+    ("capsulectl v1 (commit abc)", 7, False),
+])
+def test_a_version_check_reads_all_of_the_output_under_pipefail(tmp_path, version_line, exit_code, at_pin):
+    """capsulectl_at_pin (#1129): a match followed by more output than a pipe holds still matches, since grep reads to
+    the end and the producer is not cut off by SIGPIPE; no match, or a producer that fails after a match, does not."""
+    function = re.search(r"^capsulectl_at_pin\(\) \{$.*?^\}$", TEXT, re.M | re.S).group(0)
+    bin_dir, plugins = tmp_path / "bin", tmp_path / "plugins"
+    for d in (bin_dir, plugins / "standard-history-module", plugins / "capsulectl-deal.d"):
+        d.mkdir(parents=True)
+    more = "head -c 200000 /dev/zero | tr '\\0' x"
+    _exe(bin_dir / "capsulectl", f"""case "$1" in
+  --version) echo "{version_line}" && {more} && exit {exit_code} ;;
+  plugin) echo '{{"refused": []}}' ;;
+esac""")
+    for name in ("book", "deal"):
+        _exe(plugins / f"capsulectl-{name}", f'echo "capsulectl-{name} v1 (commit def)" && {more}')
+    env = {**os.environ, "LOCAL_BIN": str(bin_dir), "PLUGINS": str(plugins), "CORE_V": "v1", "PLUGIN_V": "v1",
+           "CAPSULE_CLI_COMMIT": "abc", "EVIDENCEBOOK_COMMIT": "def"}
+    run = subprocess.run(["/bin/bash", "-c", f"set -euo pipefail\n{function}\ncapsulectl_at_pin"], env=env,
+                         capture_output=True, text=True)
+    assert (run.returncode == 0) is at_pin, run.stderr
+
+
 def test_a_set_up_mac_is_left_as_it_is(mac):
     before = mac.goose_config.read_bytes()
     run = mac.run()  # no keyboard: if it asked anything, it would stop
