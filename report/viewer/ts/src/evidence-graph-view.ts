@@ -3282,6 +3282,18 @@ async function renderVerificationPage(
     tail === "page" && technical && !moduleRefused
       ? rungCounts(section)
       : undefined;
+  // Neither count holds a check the verifier withheld (a bundle's producer
+  // signatures, none of them claimed), which the banner says was not run: the
+  // counts the page shows take it (capsule-viewer#1346).
+  const withheld =
+    context.strict?.claims.filter((c) => c.status === "withheld").length ?? 0;
+  const shownCounts = () => {
+    const counts = pageCounts ?? checkCounts(summaryModel);
+    return {
+      ...counts,
+      notChecked: Math.max(counts.notChecked, withheld),
+    };
+  };
   const line =
     pageCounts !== undefined
       ? pageCountsLine(pageCounts)
@@ -3346,13 +3358,13 @@ async function renderVerificationPage(
   // who ran it; a number here would be a second count that the section does not show. The section's own line keeps the
   // full count.
   if (receipt?.countFreeBanner === true)
-    return { line: "", counts: pageCounts ?? checkCounts(summaryModel) };
+    return { line: "", counts: shownCounts() };
   return {
     line:
       styled && pageCounts === undefined
         ? checkedSummaryLine(passed, { ...summaryModel, omitRecords: true })
         : line,
-    counts: pageCounts ?? checkCounts(summaryModel),
+    counts: shownCounts(),
     ...(explain && passed
       ? {
           scope: reportScope(
