@@ -278,7 +278,10 @@ it("accepts a withheld disclosure as verified", async () => {
   ).not.toBeNull();
 });
 
-it("renders the verification page as the last page with the page ladder and the verify-independently line", async () => {
+const CHECK_WITHOUT_PAGE =
+  "To check this file without this page, open the checks above. A check that shows a command can be run with it; one that shows none has no command here yet.";
+
+it("renders the verification page as the last page with the page ladder and a command to check it", async () => {
   const bundle = await fixture("week-bundle.json");
   const root = document.createElement("main");
   await renderEvidenceGraph(bundle, root);
@@ -287,9 +290,28 @@ it("renders the verification page as the last page with the page ladder and the 
   expect(page).not.toBeNull();
   expectVerificationLast(root, page!);
   expect(page!.textContent?.toLowerCase()).not.toContain("certificate");
+  // v15 ends on no verify-independently line (#1210). With no host hint the section ends, outside every fold, on a
+  // line that points into the checks and names no command (#532).
+  expect(page!.textContent).not.toContain("verify independently");
+  const end = page!.querySelector("[data-technical-details]")!.lastElementChild;
+  expect(end?.textContent).toBe(CHECK_WITHOUT_PAGE);
+  // The neutral core names no capsulectl command (#532); a rung row that has a tool command shows it, which the closing line points to.
+  expect(page!.textContent).not.toContain("capsulectl");
   expect(page!.textContent).toContain(
-    "verify independently at verify.agentactioncapsule.org or with a full verifier",
+    "agent-action-capsule verify capsule.json",
   );
+  const hinted = document.createElement("main");
+  await renderEvidenceGraph(bundle, hinted, undefined, {
+    verifierHint: "example-verifier",
+  });
+  expect(hinted.querySelector("[data-verifier-hint]")?.textContent).toBe(
+    "example-verifier",
+  );
+  expect(hinted.textContent).not.toContain(CHECK_WITHOUT_PAGE);
+  // A blank hint names no route.
+  const blank = document.createElement("main");
+  await renderEvidenceGraph(bundle, blank, undefined, { verifierHint: " " });
+  expect(blank.textContent).toContain(CHECK_WITHOUT_PAGE);
   expect(page!.querySelectorAll("li[data-rung]")).toHaveLength(11);
   expect(page!.querySelector('[data-stamp-kind="hollow"]')?.textContent).toBe(
     "Countersigned: none",
