@@ -502,7 +502,7 @@ def test_a_payment_by_typed_reply_is_one_question_asked_by_the_step_and_a_no_is_
     assert "Say if you want to order from Alder Print Co. again, or choose the other seller." in done, done
     assert ("Nothing was paid. Say if" in done) == (not hold)  # a held order's hold sentence already says it
     if hold:  # #591: the typed-reply path carries the reason line too, on its own line before the sentence
-        assert ("each on its own line:\nNo earlier payment to this merchant from this profile\nThe closing sentence on its "
+        assert ("each on its own line:\n" + ds.HELD_REASONS + "\nNo earlier payment to this merchant from this profile\nThe closing sentence on its "
                 'own line: "Say if you want to order from Alder Print Co. again') in done, done
     assert "confirm with her first" not in done and "Want me to order again" not in done
     again = call_typed_tool(monkeypatch, lambda: ds.ard_pay("alder"))  # no refusal first: the dialog is asked again
@@ -557,7 +557,7 @@ def test_a_held_order_answered_after_its_time_says_so_and_nothing_is_paid(monkey
     out = ds.ard_confirm()
     assert (ds.HELD_LATE in out) == late, out
     assert ("You didn't answer in time" in out) == (not late), out
-    assert (f"each on its own line:\n{ds.HELD_REASONS}\nThe payment is not" in out, out
+    assert f"each on its own line:\n{ds.HELD_REASONS}\nThe payment is not" in out, out
     assert "The payment is not refundable" in out and "Say if you want to order from Alder Print Co. again" in out
     assert done == []
     assert "no step is waiting" in ds.ard_confirm()  # told once
@@ -964,3 +964,7 @@ def test_a_job_shows_no_bookkeeping_of_the_agents_since_the_last_request(monkeyp
     job = ds._Job()
     ds._run_job(job, lambda: print("the receipt"), (), {}, None, None)
     assert capsys.readouterr().out == "the receipt\n" and s.log == []  # the job prints to stdout, which the tool captures
+
+
+def test_the_line_before_a_held_orders_reasons_is_the_ruled_one():
+    assert ds.HELD_REASONS == "The Everyday Rules held this order for these reasons:"  # Sherlock2, #1068 and #1100
