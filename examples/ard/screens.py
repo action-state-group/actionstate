@@ -408,7 +408,7 @@ HOSTED_KEY_LIMIT = ("This demo seller takes 3 deals in 24 hours from one buyer, 
 #: said instead of the limit, so the person is never told of a limit the seller may not hold.
 HOSTED_ALLOWANCE_UNREAD = ("This demo seller did not answer just now, so nothing was sent and nothing was paid. You can try again.")
 #: A search that found no seller at all (#1065): said instead of "only <names> answered", which would name nobody.
-NO_SELLER_ANSWERED = ("No seller answered. Their windows may not be running; start them, then ask me to search again.")  # proposed; Sherlock2 to confirm
+NO_SELLER_ANSWERED = ("No seller answered. Their windows may not be running: start them, then ask me to search again.")  # Sherlock2 (buzz b2a82a10)
 #: A step asked for before the steps it follows: this window was opened again (it keeps the hosted sellers it verified, not the search,
 #: the History cards or the assessment), or the person went straight to the order. Plain words; the agent starts from the search again.
 REOPENED = ("This window has no search to work from (it was opened again, or the order came first). Ask me to find the sellers again: "
