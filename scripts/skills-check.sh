@@ -431,10 +431,14 @@ job_unit() {
   local aac py req all=$((!$#))
   req=$(req_venv)
   aac=$(checkout agent-action-capsule "$(main_sha agent-action-capsule)")
-  py=$(venv "$req" -r requirements.txt)
-  (($#)) || set -- discover -s tests -p 'test_*.py'
   # tests/ on the path, as discover has it: modules import each other by bare name (--light names them so too).
-  AAC_CHECKOUT=$aac PYTHONPATH=tests PATH="$py/bin:$PATH" python -m unittest "$@"
+  if ((all)); then # the whole suite on four processes, as fast.yml's unit job runs it (#1072)
+    py=$(venv "$req" -r requirements.txt pytest pytest-xdist)
+    AAC_CHECKOUT=$aac PYTHONPATH=tests PATH="$py/bin:$PATH" python -m pytest -q -rs -p no:cacheprovider -n 4 --dist loadscope tests
+  else
+    py=$(venv "$req" -r requirements.txt)
+    AAC_CHECKOUT=$aac PYTHONPATH=tests PATH="$py/bin:$PATH" python -m unittest "$@"
+  fi
   # The full run also takes the backfill demo's tests, as fast.yml's unit job does; --light has backfill-unit for them.
   ((!all || light)) || PATH="$py/bin:$PATH" job_backfill_unit
 }
