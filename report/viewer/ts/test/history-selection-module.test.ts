@@ -6,6 +6,7 @@ import {
   buildVerifiedBundleContext,
   jsonDigest,
 } from "@action-state-group/agent-action-capsule";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   buildHistorySelectionModel,
@@ -276,5 +277,22 @@ describe("the module", () => {
     expect(
       historySelectionModule.canRender(await buildVerifiedBundleContext(plain)),
     ).toBe(false);
+  });
+});
+
+describe("the words that point at the check", () => {
+  // #1151 removed the "For checkers" heading; the command is in Technical details (#1321).
+  it("name Technical details, not a heading the page no longer has", () => {
+    const pack = JSON.parse(
+      readFileSync(
+        new URL("../src/wording/history-selection.en.json", import.meta.url),
+        "utf8",
+      ),
+    ) as { entries: Record<string, string> };
+    const text = (k: string): string => String(pack.entries[k]);
+    for (const k of ["seal.sub", "unverified.text"]) {
+      expect(text(k), k).toContain("Technical details, below, says how to check");
+      expect(text(k), k).not.toContain("For checkers");
+    }
   });
 });
