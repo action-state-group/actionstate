@@ -189,8 +189,9 @@ const HISTORY_GAPS: Record<string, readonly GapPair[]> = {
   "history-owner": [
     pair(".cvh-seller", ".cvh-outcome"),
     pair(".cvh-rows-block > ol.cvh-rows", "details.cvh-samples"),
-    pair("details.cvh-samples", ".cvh-trust-block"),
-    pair(".cvh-trust-block", ".cvh-share"),
+    // The shared skeleton (#1282) draws the trust block before the body: the rows, samples and shares.
+    pair(".cvh-trust-block", ".cvh-rows-block"),
+    pair("details.cvh-samples", ".cvh-share"),
   ],
   "history-card": [
     pair(".cvh-rows-block", ".cvh-trust-block"),
@@ -221,16 +222,15 @@ const CASE_CARD_STACK: GapPair = {
 /** The case-set look's blocks and the lines of its groups (docs/design/report-visual-redesign.md section 4). */
 const CASE_SET_GAPS: readonly GapPair[] = [
   pair('header[data-presentation="header"]', ".cv-strip"),
-  pair(".cv-counts", "p.headline"),
+  // The answer comes first, then the banner, then the strip (#1282): the strip follows the witness notice.
+  pair(".cv-witness-notice", ".cv-strip"),
   pair(".cv-counts .counts-line", ".cv-counts .counts-notmet", "group"),
   pair(".cv-counts .counts-notmet", ".cv-counts .counts-failed", "group"),
   pair(L0, ".cv-shell-bar"),
   pair(".cv-shell-bar", ".cv-banner-detail", "group"),
   pair(".cv-witness-notice", ".cv-core-id", "group"),
   pair(".cv-core-id .core-kicker", ".cv-core-id .core-facts", "group"),
-  pair(".cv-legend-toggles", ".cv-legend-note", "group"),
-  pair(".cv-legend-note", ".cv-legend-sources", "group"),
-  pair(".cv-legend", "details.cv-checked"),
+  // The legend waits in the proofs drawer (#1282), closed on first view, so it is not measured here.
   // Each summary tile's number and caption never touch: side by side on a phone.
   ...(["met", "not_met", "not_evaluable", "out_of_scope"] as const).map(
     (verdict): GapPair => ({
