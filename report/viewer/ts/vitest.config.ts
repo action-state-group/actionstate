@@ -30,12 +30,18 @@ const VISUAL = process.env["CV_VISUAL_INSIDE"] === "1";
 // two reporters there (test/setup/progress-reporter.ts, capsule-viewer#1069).
 const CI_PROGRESS = process.env["GITHUB_ACTIONS"] === "true";
 
+// A case that runs no assertion fails (capsule-viewer#1272), so a loop or `if`
+// over elements the page does not have cannot pass for a check. A golden
+// redraw (UPDATE_GOLDENS=1) writes files and asserts nothing, so it is the one run without it.
+const REQUIRE_ASSERTIONS = process.env["UPDATE_GOLDENS"] !== "1";
+
 const SHUFFLE = process.argv.some((arg) =>
   arg.startsWith("--sequence.shuffle"),
 );
 
 export default defineConfig({
   test: {
+    expect: { requireAssertions: REQUIRE_ASSERTIONS },
     include: VISUAL ? ["test/visual/**/*.visual.ts"] : ["test/**/*.test.ts"],
     // Empties document.body after every test, so no test pays for the pages
     // earlier tests in its file left behind (test/setup/dom-reset.ts).

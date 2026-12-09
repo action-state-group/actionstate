@@ -229,13 +229,20 @@ describe("the first screen's check counts", () => {
       "[data-failed-rows] a",
     )!;
     const row = root.querySelector<HTMLElement>(link.getAttribute("href")!)!;
+    // No committed page draws its rows inside a toggle, so fold the row's table into two closed toggles here
+    // and check the click opens both (#1272).
+    const table = row.closest("table")!;
+    const inner = document.createElement("details");
+    const outer = document.createElement("details");
+    table.replaceWith(outer);
+    outer.append(inner);
+    inner.append(table);
     const closed = [...root.querySelectorAll("details")].filter(
-      (d) => d.contains(row) && !d.open,
+      (d) => d !== row && d.contains(row) && !d.open,
     );
+    expect(closed).toEqual([outer, inner]);
     link.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     for (const d of closed) expect(d.open).toBe(true);
-    if (row.tagName === "DETAILS")
-      expect((row as HTMLDetailsElement).open).toBe(true);
   });
 
   it("a bundle that did not verify keeps the banner first and draws no counts", async () => {
