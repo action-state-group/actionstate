@@ -13,7 +13,7 @@
  */
 import type { Words } from "./contract-report-wording.js";
 import { choiceGroup, type ViewName } from "./report-front.js";
-import { caseAddress, caseHref } from "./report-levels.js";
+import { byCaseNumber, caseAddress, caseHref } from "./report-levels.js";
 import {
   calendarOf,
   mondayOf,
@@ -85,6 +85,8 @@ export interface ViewSource {
    * requirement)`, so a By-rule row's case link lands on that rule (#1281).
    */
   readonly ruleRows?: boolean;
+  /** The page shows sealed re-grades of these verdicts. */
+  readonly regraded?: boolean;
   /**
    * Each case's contact (Contacts, below) as its full key, which groups the
    * view and never reaches the page, or undefined: the case records no
@@ -279,7 +281,10 @@ export function conversationList(source: ViewSource): HTMLElement | undefined {
   if (source.cases.length === 0) return undefined;
   const list = el("div", "vs-convs");
   list.dataset.viewConversations = "";
-  for (const c of source.cases) list.append(c.card());
+  // The order the Proofs list uses (capsule-viewer#1346): by task and trial
+  // number, whatever order the grouping lists them in.
+  for (const c of [...source.cases].sort((x, y) => byCaseNumber(x.id, y.id)))
+    list.append(c.card());
   return list;
 }
 

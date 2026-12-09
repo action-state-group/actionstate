@@ -184,6 +184,7 @@ export function renderLadderRows(
         number,
         input.voice,
         rungCheck(w, number),
+        by.size === 1 && by.has("PASS"),
       ),
     );
     list.append(

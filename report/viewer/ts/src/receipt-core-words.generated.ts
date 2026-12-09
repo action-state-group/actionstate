@@ -28,7 +28,7 @@ export const RECEIPT_PAGE_WORDS: Readonly<Record<string, string>> = {
   "deal.proof.lede.partial.here.own": "Every test that ran passed when this page was made; a test marked ○ was not checked here. A ✓ is a test this page or your verifier checked; a ◐ is one someone else reported.",
   "deal.proof.lede.partial.here": "The verifier passed every test it ran when this page was made; a test marked ○ was not checked here. A ✓ is a test this page ran itself too; a ◐ is the verifier's answer alone.",
   "deal.proof.lede.failed": "No. The verifier reported a test that failed.",
-  "deal.proof.lede.none": "This page was not given the verifier's answer for each test. Download the proof file and check it yourself. How: under For checkers.",
+  "deal.proof.lede.none": "This page was not given the verifier's answer for each test. Download the proof file and check it yourself. How: under Technical details.",
   "deal.proof.producer_signatures": "Each step is signed by the key that made it",
   "deal.proof.interval_coverage": "No step missing from first to last",
   "deal.proof.graph_closure": "Each step links to the one before",

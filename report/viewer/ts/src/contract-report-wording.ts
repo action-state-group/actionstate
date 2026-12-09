@@ -793,6 +793,10 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   // aggregate's unknown count is, what the page and the bundle carry, and
   // the producer's findings label.
   "front.mock",
+  "front.chip.mock",
+  "front.chip.standin",
+  "front.chip.mock.part",
+  "front.chip.standin.part",
   "front.headline.mock",
   "front.headline.standin",
   "front.headline.both",

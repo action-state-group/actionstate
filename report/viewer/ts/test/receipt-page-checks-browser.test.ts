@@ -293,9 +293,19 @@ describe.skipIf(executablePath === undefined)(
 
     // capsule-viewer#1292: the fact line under the Countersigned circle ("No countersignature") keeps its longest word whole on one
     // line, inside its button, at the narrow widths a tiled window can have.
-    for (const width of [320, 360, 393, 430, 1280]) {
+    // The last case is a reader's 24 px root font at the narrowest width (capsule-viewer#1314).
+    const sizes: readonly (readonly [number, number?])[] = [
+      [320],
+      [360],
+      [393],
+      [430],
+      [1280],
+      [320, 24],
+    ];
+    for (const [width, root] of sizes) {
       for (const kindName of ["keep copy", "ruled dispute"]) {
-        it(`${kindName}: the fact words keep every word whole inside the circle at ${width} px`, async () => {
+        const at = `${width} px${root === undefined ? "" : ` with a ${root} px root font`}`;
+        it(`${kindName}: the fact words keep every word whole inside the circle at ${at}`, async () => {
           const kind = KINDS.find((k) => k.name === kindName)!;
           const page = await open(await htmlOf(kind), {
             name: String(width),
@@ -303,6 +313,10 @@ describe.skipIf(executablePath === undefined)(
             height: 800,
           } as unknown as Viewport);
           try {
+            if (root !== undefined)
+              await page.evaluate((px) => {
+                document.documentElement.style.fontSize = `${px}px`;
+              }, root);
             const result = await page.evaluate(() => {
               const nodes = Array.from(
                 document.querySelectorAll("button [data-fact-words]"),
@@ -340,8 +354,28 @@ describe.skipIf(executablePath === undefined)(
                   }
                 }
               }
-              return { count: nodes.length, problems, words };
+              // The three circles stay inside their row.
+              const row = nodes[0]
+                ?.closest(".cv-rcpt-badges")
+                ?.getBoundingClientRect();
+              for (const button of nodes[0]
+                ?.closest(".cv-rcpt-badges")
+                ?.querySelectorAll("button") ?? []) {
+                const b = button.getBoundingClientRect();
+                if (
+                  row !== undefined &&
+                  (b.left < row.left - 0.5 || b.right > row.right + 0.5)
+                )
+                  problems.push("a circle leaves its row");
+              }
+              return {
+                count: nodes.length,
+                problems,
+                words,
+                rootPx: getComputedStyle(document.documentElement).fontSize,
+              };
             });
+            if (root !== undefined) expect(result.rootPx).toBe(`${root}px`);
             expect(result.count).toBeGreaterThan(0);
             expect(result.words).toContain("countersignature");
             expect(result.problems).toEqual([]);

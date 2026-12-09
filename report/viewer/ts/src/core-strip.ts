@@ -97,6 +97,11 @@ export function renderCoreCounts(words: Words): HTMLElement {
   node.dataset.section = "check-counts";
   // The strip's own caption for the Not met bucket, which the links go to.
   node.dataset.notMetWord = words.t("front.agg.bucket.not_met");
+  // A mock or stand-in judge's verdicts say so in each link's count (evidencebook-skills#965).
+  node.dataset.mockWord = words.t("front.chip.mock");
+  node.dataset.standinWord = words.t("front.chip.standin");
+  node.dataset.mockPart = words.t("front.chip.mock.part", { n: "{n}" });
+  node.dataset.standinPart = words.t("front.chip.standin.part", { n: "{n}" });
   const line = el("p", "counts-line");
   const part = (key: "passed" | "failed" | "notChecked"): HTMLElement => {
     const span = el("span", "");
@@ -174,6 +179,9 @@ export interface FailedRowLink {
   readonly text: string;
   readonly id: string;
   readonly count: number;
+  /** Of those claims, how many a mock judge and how many another stand-in judged. */
+  readonly mock: number;
+  readonly standIn: number;
   /** Opens the row with its not_met claims visible and puts focus on the first. */
   readonly open: () => void;
 }
@@ -210,12 +218,37 @@ export function fillCoreCounts(
       at === 0 ? item.querySelector("a")! : item.appendChild(el("a", ""));
     // The row's label and its own not_met count, never one verdict for the
     // row (evidence-result-v0 section 3).
-    link.textContent =
-      `${row.text} · ${fmt(row.count)} ${node.dataset.notMetWord ?? ""}`.trim();
+    link.textContent = notMetText(node, row);
     link.setAttribute("href", `#${row.id}`);
     link.addEventListener("click", row.open);
     if (at > 0) list.append(item);
   });
+}
+
+/**
+ * One link's words. Every verdict in the count a placeholder judge's: the
+ * judge leads ("Mock judge · 22 Not met"). Some: the count says how many, so
+ * a model's verdicts are never called the mock's.
+ */
+function notMetText(node: HTMLElement, row: FailedRowLink): string {
+  const count = `${fmt(row.count)} ${node.dataset.notMetWord ?? ""}`.trim();
+  const { mockWord = "", standinWord = "" } = node.dataset;
+  const whole =
+    row.mock === row.count
+      ? mockWord
+      : row.standIn === row.count
+        ? standinWord
+        : undefined;
+  if (whole !== undefined) return `${row.text} · ${whole} · ${count}`;
+  const parts = [
+    [row.mock, node.dataset.mockPart],
+    [row.standIn, node.dataset.standinPart],
+  ].flatMap(([n, part]) =>
+    (n as number) > 0
+      ? [String(part).replace("{n}", fmt(n as number))]
+      : [],
+  );
+  return `${row.text} · ${count}${parts.length > 0 ? ` (${parts.join(", ")})` : ""}`;
 }
 
 function el(tag: string, className: string, text?: string): HTMLElement {

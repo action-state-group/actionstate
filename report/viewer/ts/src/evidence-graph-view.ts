@@ -200,6 +200,8 @@ import {
   witnessNotice,
   type WitnessNotice,
   witnessStatus,
+  judgedCounted,
+  tallyJudges,
 } from "./report-provenance.js";
 import REPORT_PAGE_PACK from "./wording/report-page.en.json" with { type: "json" };
 import { REPORT_PAGE_CSS } from "./report-page-styles.js";
@@ -3473,17 +3475,31 @@ function unanchoredListIds(
  * an id of this render's (a render nested in another keeps its own), and a
  * click opens every toggle around the row, as the banner's link does.
  */
-function notMetRowLinks(
+async function notMetRowLinks(
   root: HTMLElement,
   base: string,
   result: ResultRoot,
-): FailedRowLink[] {
+): Promise<FailedRowLink[]> {
   const doc = root.ownerDocument;
   // The claims the counts speak of: the strip's own not_met figure's claims.
   const eligible = new Set(notMetClaimIds(result));
-  return [
+  const judged = judgedCounted(result);
+  // How many of `ids`' judged verdicts a mock, or another stand-in, judged.
+  const placeholders = async (ids: ReadonlySet<string>) => {
+    const { pins } = await tallyJudges(
+      result.records,
+      judged.filter((claim) => ids.has(claim.id)),
+    );
+    const sum = (of: (pin: (typeof pins)[number]) => boolean) =>
+      pins.reduce((n, pin) => n + (of(pin) ? pin.count : 0), 0);
+    return {
+      mock: sum((pin) => pin.mock === true),
+      standIn: sum((pin) => pin.mock !== true && pin.noModel === true),
+    };
+  };
+  const rows = [
     ...root.querySelectorAll<HTMLElement>(`[${NOT_MET_ROW_ATTRIBUTE}]`),
-  ].flatMap((row, at) => {
+  ].map(async (row, at): Promise<FailedRowLink[]> => {
     const claims = (
       JSON.parse(row.dataset.notMetClaims ?? "[]") as NotMetClaimMark[]
     ).filter((mark) => eligible.has(mark.id));
@@ -3499,11 +3515,13 @@ function notMetRowLinks(
       row.id = id;
     }
     const first = claims[0]!;
+    const placeholder = await placeholders(new Set(claims.map((c) => c.id)));
     return [
       {
         text: row.dataset.rowName ?? row.id,
         id: row.id,
         count: claims.length,
+        ...placeholder,
         // The row opens with its not_met claims visible and focus lands on
         // the first (6.2, #769): the row's own toggle builds its body, every
         // case card in it that holds one of the row's not_met claims opens
@@ -3580,6 +3598,7 @@ function notMetRowLinks(
       },
     ];
   });
+  return (await Promise.all(rows)).flat();
 }
 
 function metRate(report: ReportNode): string {
@@ -8298,7 +8317,7 @@ async function renderVerifiedContext(
     fillCoreCounts(
       countsNode,
       checked.counts,
-      notMetRowLinks(root, CHECKED_SECTION_ID, strip!.result),
+      await notMetRowLinks(root, CHECKED_SECTION_ID, strip!.result),
     );
   // The receipt's links to the core's check list (#489) open it, as the
   // banner's own link does.

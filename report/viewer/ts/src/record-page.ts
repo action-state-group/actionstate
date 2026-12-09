@@ -789,7 +789,16 @@ function ladderCard(input: RecordPageInput, w: Words): HTMLElement {
       el("b", "", w.t(`record.rung.${rung.n}.title`)),
       el("div", "l3-sub", rung.sub),
     );
-    tr.append(name, el("td", "", w.t(`record.rung.${rung.n}.proves.${voice}`)));
+    // Rung 11's sentence only where the countersignature passed for the whole
+    // file (capsule-viewer#1346): a partial copy covers some records only.
+    const copy = input.countersignedCopy;
+    const silent =
+      rung.n === 11 &&
+      !(rung.status === "PASS" && (copy === undefined || copy.k >= copy.n));
+    tr.append(
+      name,
+      el("td", "", silent ? "" : w.t(`record.rung.${rung.n}.proves.${voice}`)),
+    );
     const status = el("td");
     const chip = el("span", `l3-status l3-s-${rung.status}`, rung.status);
     chip.dataset.status = rung.status;

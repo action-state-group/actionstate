@@ -261,9 +261,10 @@
 
 /* Stamps on a line (#713 step 3): 56px discs, a line from one disc's centre to the next behind them (the discs are opaque, so it
    shows only between them), solid up to the last stamp reached and dashed after, and the state word under the name. */
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-badges { gap: 0.5rem; }
+/* A third of the row, or the column's longest word where that is wider (#1314: a large root font at 320 px). */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-badges { gap: min(0.5rem, 2.5vw); grid-template-columns: repeat(3, minmax(min-content, 1fr)); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle { position: relative; }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__button { position: relative; z-index: 1; grid-template-columns: minmax(0, 1fr); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__button { position: relative; z-index: 1; grid-template-columns: minmax(min-content, 1fr); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr { justify-self: center; text-align: center; max-width: 100%; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__disc { width: 3.5rem; height: 3.5rem; background: var(--cv-color-surface); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle--passed .cv-rcpt-circle__disc { background: var(--cv-color-positive-bg); }
