@@ -2704,7 +2704,7 @@ function tierRow(
  * heading and lede, and the in-force obligations no session decided, so none
  * is dropped (#943). Undefined when there is no card and no such obligation.
  */
-/** The sealed evaluations, in the By obligation view's head: "360 Requirement evaluations sealed". */
+/** The sealed evaluations, in the By obligation view's head: "360 requirement evaluations sealed". */
 function evaluationsLine(model: ComplianceModel, w: Words): HTMLElement {
   const line = el("p", "eu-evaluations");
   line.dataset.evaluations = "";

@@ -725,7 +725,7 @@
     "groups.eu.judged.h": "the words a rule can't capture",
     "groups.eu.judged.body": "A judge reads the turns against the pack's rubric and seals one result per session: met, not met or could not decide. A blind check re-grades a sample.",
     "groups.eu.tile.sessions": "Sessions this period",
-    "groups.eu.tile.evaluations": "Requirement evaluations sealed",
+    "groups.eu.tile.evaluations": "requirement evaluations sealed",
     "groups.eu.tile.agreement": "Blind-check agreement (judged rows)",
     "groups.eu.tile.agreement.value": "{k} of {n}",
     "groups.eu.tile.agreement.value.stated": "{k} of {n}, as the producer states",

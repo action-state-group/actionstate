@@ -242,7 +242,7 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
           '[data-section="obligation-cards"] [data-evaluations]',
         ),
       ),
-    ).toBe("360 Requirement evaluations sealed");
+    ).toBe("360 requirement evaluations sealed");
   });
 
   it("cards: one per in-force obligation decided in a session, each test split by its claims' signed tier", async () => {
