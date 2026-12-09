@@ -23,7 +23,21 @@ for _ in $(seq 1 60); do curl -fsS -m 3 "http://127.0.0.1:$PORT/health" >/dev/nu
 build=$(curl -fsS -m 5 "http://127.0.0.1:$PORT/build.json")
 case "$build" in *"evidencebook-skills: $SHA"*) ;; *) fail "/build.json does not name commit $SHA: $build" ;; esac
 case "$build" in *"capsulectl: v"*) ;; *) fail "/build.json names no capsulectl version: $build" ;; esac
-case "$build" in *"capsule-engine: go/v"*) ;; *) fail "/build.json names no capsule-engine version: $build" ;; esac
+case "$build" in *"capsule-engine: capsule-engine-v"*) ;; *) fail "/build.json names no capsule-engine release asset: $build" ;; esac
+# the engine the container runs (the file CAPSULE_ENGINE points at) is the asset its build record names: the record's asset is the
+# capsulectl version's asset for the image's own architecture, and its digest is that of the file
+arch=$(docker image inspect --format '{{.Architecture}}' "$IMAGE")
+read -r ver want_asset want_digest < <(printf '%s' "$build" | python3 -c '
+import json, sys
+lines = json.load(sys.stdin)["build"]
+v = next(l.split(": ", 1)[1] for l in lines if l.startswith("capsulectl: "))
+es = [l.split(": ", 1)[1].split() for l in lines if l.startswith("capsule-engine: ")]
+if len(es) != 1 or len(es[0]) != 2:
+    sys.exit("exactly one capsule-engine line of two fields")
+print(v, es[0][0], es[0][1])')
+[ "$want_asset" = "capsule-engine-$ver-linux-$arch" ] || fail "/build.json names the engine $want_asset, not capsule-engine-$ver-linux-$arch"
+have=$(docker run --rm --entrypoint sh "$IMAGE" -c 'sha256sum "$CAPSULE_ENGINE"' | cut -d' ' -f1)
+[ "$want_digest" = "$have" ] || fail "/build.json names capsule-engine $want_digest, the image's engine is $have"
 curl -fsS -m 5 "http://127.0.0.1:$PORT/.well-known/ard.json" | grep -q '"entries"' || fail "the public ard.json is not served"
 code=$(curl -sS -m 5 -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:$PORT/mcp" -H 'content-type: application/json' -d '{}')
 [ "$code" = 401 ] || fail "an unsigned MCP request got $code, not 401"

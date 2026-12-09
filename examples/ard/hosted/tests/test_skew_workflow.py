@@ -87,8 +87,76 @@ def test_a_crash_of_the_check_is_not_a_difference(monkeypatch, capsys):
     monkeypatch.setattr(check_skew, "latest_release", lambda: (_ for _ in ()).throw(OSError("no bash")))
     assert check_skew.run(["https://a"]) == 2 and "failed" in capsys.readouterr().out
     monkeypatch.setattr(check_skew, "latest_release", lambda: "v0.1.8")
-    monkeypatch.setattr(check_skew, "built_with", lambda o: "v0.1.7")
+    monkeypatch.setattr(check_skew, "latest_engine", lambda v: ENGINE)
+    monkeypatch.setattr(check_skew, "built_with", lambda o: ("v0.1.7", ENGINE))
     assert check_skew.run(["https://a"]) == 1  # a confirmed difference stays exit 1
+
+
+ENGINE = "capsule-engine: capsule-engine-v0.1.8-linux-amd64 " + "d" * 64
+
+
+def _skew(monkeypatch, capsys, built, engine_lines=ENGINE, release="v0.1.8"):
+    import sys
+    sys.path.insert(0, str(ROOT / "demo" / "ard" / "hosted"))
+    import check_skew
+    monkeypatch.setattr(check_skew, "latest_release", lambda: release)
+    monkeypatch.setattr(check_skew, "latest_engine", lambda v: engine_lines)
+    monkeypatch.setattr(check_skew, "built_with", lambda o: built)
+    code = check_skew.run(["https://a"])
+    return code, capsys.readouterr().out
+
+
+def test_a_seller_on_the_release_with_its_engine_asset_is_the_same(monkeypatch, capsys):
+    code, out = _skew(monkeypatch, capsys, ("v0.1.8", ENGINE))
+    assert code == 0 and "latest release v0.1.8: same" in out
+
+
+def test_the_same_capsulectl_with_another_engine_is_a_difference_the_workflow_can_read(monkeypatch, capsys):
+    """A seller still on the engine built from source (the old record names a go/ tag and a commit) or on another asset's digest
+    matches the release's capsulectl version, yet it is behind: exit 1, with the line the redeploy step reads the release from."""
+    import re
+    for have in ("capsule-engine: go/v0.9.0 " + "a" * 40, ENGINE.replace("d" * 64, "e" * 64)):
+        code, out = _skew(monkeypatch, capsys, ("v0.1.8", have))
+        assert code == 1 and "latest release v0.1.8: DIFFERENT (same capsulectl, capsule-engine differs)" in out
+        assert re.search(r"latest release (v[0-9][0-9.]*): ", out).group(1) == "v0.1.8"  # hosted-skew.yml's own sed
+
+
+def test_a_damaged_engine_record_is_not_a_difference(monkeypatch, capsys):
+    """/build.json read for real: an empty, malformed or repeated capsule-engine line is a read failure (exit 2), never the confirmed
+    difference (exit 1) that dispatches a deploy and uses up the release's one automatic run."""
+    import io
+    import json
+    import sys
+    sys.path.insert(0, str(ROOT / "demo" / "ard" / "hosted"))
+    import check_skew
+    monkeypatch.setattr(check_skew, "latest_release", lambda: "v0.1.8")
+    monkeypatch.setattr(check_skew, "latest_engine", lambda v: ENGINE)
+
+    def seller(*engine_lines):
+        body = json.dumps({"build": ["capsulectl: v0.1.8", *engine_lines]}).encode()
+        monkeypatch.setattr(check_skew.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(body))
+    for lines in (["capsule-engine: "], ["capsule-engine: go/v0.9.0"], ["capsule-engine: capsule-engine-v0.1.8-linux-amd64 abc"],
+                  ["capsule-engine: go/vbroken " + "a" * 40],
+                  [ENGINE, ENGINE], []):
+        seller(*lines)
+        assert check_skew.run(["https://a"]) == 2, lines
+        assert "could not read /build.json" in capsys.readouterr().out
+    seller("capsule-engine: go/v0.9.0 " + "a" * 40)  # an older image's well-formed line is a difference
+    assert check_skew.run(["https://a"]) == 1
+
+
+def test_a_release_whose_sums_list_no_engine_asset_is_not_a_difference(monkeypatch, capsys):
+    """Nothing to compare with: exit 2 (not 1, which would dispatch a deploy the approval would then refuse)."""
+    import sys
+    sys.path.insert(0, str(ROOT / "demo" / "ard" / "hosted"))
+    import check_skew
+    import pytest
+    monkeypatch.setattr(check_skew, "latest_release", lambda: "v0.1.8")
+    monkeypatch.setattr(check_skew.urllib.request, "urlopen", lambda *a, **k: __import__("io").BytesIO(b"%s  other\n" % (b"1" * 64)))
+    monkeypatch.setattr(check_skew, "built_with", lambda o: ("v0.1.8", ENGINE))
+    with pytest.raises(SystemExit) as stop:
+        check_skew.run(["https://a"])
+    assert stop.value.code == 2 and "lists no capsule-engine-v0.1.8-linux-amd64" in capsys.readouterr().out
 
 
 def _dispatch(tmp_path, runs, release="v0.1.8", lookup_fails=False, recheck=1):

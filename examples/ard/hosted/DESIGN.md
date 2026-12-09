@@ -173,7 +173,7 @@ published capsulectl release (capsule-cli and evidencebook, the version `setup.s
 its newest release tag. This repository has no release today (`gh release list` is empty), so until one exists the image pins one
 full commit SHA, which the guest README names as the checkout to use; the coordinator cuts a release when the whole flow passes
 (standing rule 3). A scheduled `hosted/check_skew.py` (`.github/workflows/hosted-skew.yml`, read-only, no secrets) compares the latest published release with the
-image's recorded versions (`/etc/ard-hosted-build`, `/build.json`); a difference is a `ci-red` issue, so an image never stays
+image's recorded versions and capsule-engine asset (`/etc/ard-hosted-build`, `/build.json`; a seller on the same capsulectl version with another engine is a difference too); a difference is a `ci-red` issue, so an image never stays
 behind a release a guest installs; the hourly workflow also dispatches the redeploy workflow on a confirmed difference (one automatic run per
 release, never over an active run), so the `hosted-sellers` environment approval is the only manual step (#1115, DEPLOY.md section 6).
 
@@ -278,8 +278,8 @@ it from the first deploy; adding it would break the path where Steven grants `al
 (it refuses a service that is not deployed: the first deploy, the seed jobs and the mappings stay DEPLOY.md's, after Steven's go),
 and checks `/health` and that `/build.json` names the deployed commit, service by service in the same loop (so a later service's
 failure never leaves an earlier one's new revision unchecked). The commit is resolved by a first job before the environment approval
-and shown in its summary, and the deploy job builds exactly that commit. The same job resolves the capsulectl version and the
-capsule-cli, evidencebook and capsule-engine commits (`scripts/latest_release.sh`) and shows them; the build still resolves for
+and shown in its summary, and the deploy job builds exactly that commit. The same job resolves the capsulectl version, the
+capsule-cli and evidencebook commits (`scripts/latest_release.sh`) and the capsule-engine asset of that release (its name and its digest in the release's `SHA256SUMS`) and shows them; the build still resolves for
 itself, and after the push the run compares the image's `/home/ard/ard-hosted-build` with what was approved, deploying nothing on
 a difference. This catches a release published between the approval and the build; it is no check on the chosen commit, whose own
 code writes the record, so approving a run is trusting that commit. The image is built before the auth step runs, and the

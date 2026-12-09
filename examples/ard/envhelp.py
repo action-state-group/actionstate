@@ -35,7 +35,7 @@ VARS = (
         "/path/to/evidencebook", ("seed", "run", "windows"), "checkout"),
     Var("CAPSULECTL_DEAL", "the capsulectl-deal binary built from that checkout: every deal record is its",
         "/path/to/capsulectl-deal", ("seed", "run", "windows"), "program"),
-    Var("CAPSULE_ENGINE", "the capsule-engine binary (go build ./cmd/capsule-engine in capsule-engine/go)",
+    Var("CAPSULE_ENGINE", "the capsule-engine binary (setup.sh installs it from the capsulectl release into ~/ard-demo/bin; --main builds it from capsule-engine main)",
         "/path/to/capsule-engine", ("seed", "run", "windows"), "program"),
     Var("ARD_WALLET_BUYER", "the buyer's wallet directory (ln-pay-local init --wallet <dir>; fund it)",
         "/path/to/buyer-wallet", ("local",), "dir"),

@@ -132,8 +132,9 @@ def bash(script, cwd, fakes, **env):
                           env={"PATH": f"{bin_}{os.pathsep}{os.environ['PATH']}", **env})
 
 
+ENGINE_DIGEST = "d" * 64
 RECORD = "\n".join(["evidencebook-skills: " + "a" * 40, "capsulectl: v1.2.3", "capsule-cli: " + "b" * 40,
-                    "evidencebook: " + "c" * 40, "capsule-engine: go/v4.5.6 " + "d" * 40])
+                    "evidencebook: " + "c" * 40, "capsule-engine: capsule-engine-v1.2.3-linux-amd64 " + ENGINE_DIGEST])
 
 
 def test_the_releases_are_resolved_before_the_approval_in_the_image_records_own_format(tmp_path):
@@ -141,24 +142,41 @@ def test_the_releases_are_resolved_before_the_approval_in_the_image_records_own_
     assert resolve["outputs"]["record"] == "${{ steps.release.outputs.record }}"
     (tmp_path / "scripts").mkdir()
     (tmp_path / "scripts" / "latest_release.sh").write_text(
-        f"resolve_latest_capsulectl() {{ CAPSULECTL_VERSION=v1.2.3 CAPSULE_CLI_COMMIT={'b' * 40} EVIDENCEBOOK_COMMIT={'c' * 40}; }}\n"
-        f"resolve_latest_engine() {{ CAPSULE_ENGINE_TAG=go/v4.5.6 CAPSULE_ENGINE_COMMIT={'d' * 40}; }}\n")
+        f"ORG=https://example.test\n"
+        f"resolve_latest_capsulectl() {{ CAPSULECTL_VERSION=v1.2.3 CAPSULE_CLI_COMMIT={'b' * 40} EVIDENCEBOOK_COMMIT={'c' * 40}; }}\n")
     out, summary = tmp_path / "out", tmp_path / "summary"
-    run = bash(run_of("resolve", "release"), tmp_path, {}, SHA="a" * 40, GITHUB_OUTPUT=str(out), GITHUB_STEP_SUMMARY=str(summary))
+    # the release's SHA256SUMS, as evidencebook publishes it: the engine asset is the linux-amd64 one, whatever else is listed
+    sums = (f"{'1' * 64}  capsule-engine-v1.2.3-darwin-arm64\n{ENGINE_DIGEST}  capsule-engine-v1.2.3-linux-amd64\n"
+            f"{'2' * 64}  capsulectl-book-v1.2.3-linux-amd64\n")
+    curl = f'[ "$*" = "-fsSL https://example.test/evidencebook/releases/download/capsulectl/v1.2.3/SHA256SUMS" ] || exit 9\nprintf \'%s\' \'{sums}\''
+    run = bash(run_of("resolve", "release"), tmp_path, {"curl": curl}, SHA="a" * 40, GITHUB_OUTPUT=str(out), GITHUB_STEP_SUMMARY=str(summary))
     assert run.returncode == 0, run.stderr
     assert out.read_text() == f"record<<END_OF_RECORD\n{RECORD}\nEND_OF_RECORD\n"
     assert RECORD in summary.read_text()
     # the same five labels, in the same order, as the build writes into the image
     install = (WF.parents[2] / "demo" / "ard" / "hosted" / "install_release.sh").read_text()
     written = next(line for line in install.splitlines() if line.startswith('{ echo "evidencebook-skills:'))
-    engine = (WF.parents[2] / "demo" / "ard" / "hosted" / "Dockerfile").read_text()
-    assert re.findall(r'echo "([\w-]+):', written) == [line.split(":")[0] for line in RECORD.splitlines()[:4]]
-    assert "printf 'capsule-engine: %s %s\\n' \"$CAPSULE_ENGINE_TAG\" \"$CAPSULE_ENGINE_COMMIT\"" in engine
+    assert re.findall(r'echo "([\w-]+):', written + install.split(written)[1].splitlines()[1]) == [line.split(":")[0] for line in RECORD.splitlines()]
+    # the engine is the release's asset, installed by the same checked download as the plugins, and no longer built from a clone
+    assert '"capsule-engine-$V-$PLATFORM"' in install and "go build" not in install and "capsule-engine-$V-$PLATFORM $(sha256sum" in install
+    assert "go build" not in (WF.parents[2] / "demo" / "ard" / "hosted" / "Dockerfile").read_text()
+
+
+def test_a_release_without_the_engine_asset_approves_nothing(tmp_path):
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "latest_release.sh").write_text(
+        f"ORG=https://example.test\nresolve_latest_capsulectl() {{ CAPSULECTL_VERSION=v1.2.3 CAPSULE_CLI_COMMIT={'b' * 40} EVIDENCEBOOK_COMMIT={'c' * 40}; }}\n")
+    out = tmp_path / "out"
+    only_darwin = f"printf '%s\\n' '{'1' * 64}  capsule-engine-v1.2.3-darwin-arm64'"
+    run = bash(run_of("resolve", "release"), tmp_path, {"curl": only_darwin}, SHA="a" * 40, GITHUB_OUTPUT=str(out),
+               GITHUB_STEP_SUMMARY=str(tmp_path / "summary"))
+    assert run.returncode != 0 and "lists no capsule-engine-v1.2.3-linux-amd64" in run.stdout and not out.exists()
 
 
 @pytest.mark.parametrize("approved, docker, ok", [
     (RECORD, f"printf '%s\\n' '{RECORD}'", True),
     (RECORD, "printf '%s\\n' '" + RECORD.replace("v1.2.3", "v1.2.4") + "'", False),
+    (RECORD, "printf '%s\\n' '" + RECORD.replace(ENGINE_DIGEST, "e" * 64) + "'", False),  # the image holds another engine than the release's
     (RECORD, "exit 1", False),  # no record in the image
     ("", "true", False),  # nothing approved
 ])

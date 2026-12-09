@@ -27,11 +27,13 @@ def _pin(name: str) -> str:
 def test_setup_resolves_what_is_ours_when_it_runs_and_the_header_pins_none_of_it():
     """evidencebook-skills#513: capsulectl, evidencebook, capsule-cli and capsule-engine are resolved by setup.sh when it
     runs (the latest published releases, or main with --main), so neither setup.sh nor the header holds a pin of them;
-    only third-party versions stay fixed, and the header is where they are."""
-    for name in ("CAPSULECTL_VERSION", "CAPSULE_ENGINE_TAG", "EVIDENCEBOOK_COMMIT", "CAPSULE_CLI_COMMIT", "CAPSULE_ENGINE_COMMIT"):
+    only third-party versions stay fixed, and the header is where they are. A release's capsule-engine is an asset of the
+    capsulectl release: its name and digest are resolved too (ENGINE_ASSET, ENGINE_DIGEST), and no engine tag is."""
+    for name in ("CAPSULECTL_VERSION", "ENGINE_ASSET", "ENGINE_DIGEST", "EVIDENCEBOOK_COMMIT", "CAPSULE_CLI_COMMIT", "CAPSULE_ENGINE_COMMIT"):
         assert re.search(rf'^{name}=""$', SETUP, re.M), f"setup.sh fixes {name}"
     assert not re.search(r"\b[0-9a-f]{40}\b", SETUP), "setup.sh holds a commit"
     assert "resolve_latest_release" in SETUP and "scripts/latest_release.sh" in SETUP
+    assert "CAPSULE_ENGINE_TAG" not in SETUP and "resolve_latest_engine" not in SETUP, "a release's engine is its asset, not a go/ tag"
     assert "not pinned here" in HEADER and "latest published capsulectl release" in HEADER
     assert not re.search(r"capsulectl v\d+\.\d+\.\d+, installed from", HEADER)
 
