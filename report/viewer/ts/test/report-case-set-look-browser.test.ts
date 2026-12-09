@@ -175,7 +175,7 @@ describe.skipIf(executablePath === undefined)(
       await page.waitForFunction(
         () =>
           document.querySelector("[data-refusal]") !== null ||
-          document.querySelector('[data-legend="words-and-toggles"]') !== null,
+          document.querySelector('[data-section="report-proofs"]') !== null,
       );
       return { page, violations, close: () => context.close() };
     }
@@ -1721,7 +1721,7 @@ describe.skipIf(executablePath === undefined)(
         await page.waitForFunction(
           () =>
             document.querySelector("[data-refusal]") !== null ||
-            (document.querySelector('[data-legend="words-and-toggles"]') !==
+            (document.querySelector('[data-section="report-proofs"]') !==
               null &&
               (window as unknown as { __HELD__: unknown[] }).__HELD__.length >
                 0),
@@ -1748,8 +1748,7 @@ describe.skipIf(executablePath === undefined)(
               document.querySelector<HTMLElement>("[data-refusal]")?.dataset
                 .refusal ?? null,
             module:
-              document.querySelector('[data-legend="words-and-toggles"]') !==
-              null,
+              document.querySelector('[data-section="report-proofs"]') !== null,
           })),
         ).toEqual({ refusal: null, module: true });
       } finally {
