@@ -187,7 +187,12 @@ import {
   TECHNICAL_DETAILS_CSS,
   type TechnicalDetailsSections,
 } from "./technical-details.js";
-import { checkAnchorRows } from "./report-front.js";
+import {
+  checkAnchorRows,
+  claimDepthAddress,
+  installDepthControl,
+  readDepthView,
+} from "./report-front.js";
 import {
   registerStatedJudgePins,
   verifierLine,
@@ -205,6 +210,7 @@ import {
   openCasesIn,
   revealCase,
   recordAddress,
+  revealDepth,
   revealRecord,
   revealRecordsByHash,
 } from "./report-levels.js";
@@ -962,6 +968,7 @@ const SIGNATURE_CHECKS: ReadonlyMap<string, string> = new Map([
  * Technical details (#549).
  */
 function openWithAncestors(target: Element | null): void {
+  revealDepth(target);
   for (let at = target; at !== null; at = at.parentElement) {
     if (at.tagName === "DETAILS") (at as HTMLDetailsElement).open = true;
   }
@@ -7399,6 +7406,8 @@ async function renderVerifiedContext(
     core: root,
   };
   let bar!: HTMLElement;
+  // The level-2 wrapper of the drawn frame, which the depth control closes on screen.
+  let l2Wrap!: HTMLElement;
   let stripNode: HTMLElement | undefined;
   // After the banner on a Result page: the core's identity line first, then
   // the rest of L0 (verification-display 6.2, #769).
@@ -7461,6 +7470,7 @@ async function renderVerifiedContext(
     if (receipt !== undefined) core.dataset.checkedId = CHECKED_SECTION_ID;
     const L2module = region("L2-module");
     L2.append(core, L2module);
+    l2Wrap = L2;
     // On a failed bundle L0 and L1 are not created (presentation contract
     // section 9.1, I1): no module renders, and a notice goes before L2.
     if (verified) {
@@ -8260,6 +8270,37 @@ async function renderVerifiedContext(
   if (options.noScript !== true) {
     addRecordScope(root);
     keepIdsOwn(root);
+  }
+  // The visible depth control (capsule-viewer#1283): on a page that verified
+  // and runs script, where levels 1 and 2 exist to close. A copy embedded in a
+  // host page keeps its view to itself and leaves the host's address alone.
+  // Nor on a refused page (a module this runtime refused, a receipt that
+  // cannot check its file), nor on a receipt a report draws inside itself.
+  if (
+    verified &&
+    refusal === undefined &&
+    refused.length === 0 &&
+    !moduleRefused &&
+    root.closest(`[${RECEIPT_CARRIER_ATTRIBUTE}]`) === null &&
+    options.noScript !== true
+  ) {
+    const view = root.ownerDocument.defaultView;
+    const owns =
+      view !== null &&
+      options.format !== "embedded" &&
+      claimDepthAddress(view, root);
+    installDepthControl({
+      L1: regions.L1,
+      L2: l2Wrap,
+      after: identityNode ?? null,
+      ...(restNode !== undefined && identityNode !== undefined
+        ? { body: restNode }
+        : {}),
+      into: regions.L0,
+      initial:
+        (owns ? readDepthView(view.location.search) : undefined) ?? "audit",
+      ...(owns ? { address: view, page: root } : {}),
+    });
   }
   // A page opened at a record's address shows that record.
   revealRecordsByHash(root.ownerDocument);

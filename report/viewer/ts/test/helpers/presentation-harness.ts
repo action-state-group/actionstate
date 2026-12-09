@@ -119,6 +119,15 @@ function oneSwitcher(root: Element): Element {
   // the reader's zone (R6, #1171): those words go, `datetime` stays compared.
   for (const time of copy.querySelectorAll("time[datetime][data-tz]"))
     time.textContent = "";
+  // The depth control (capsule-viewer#1283) needs script: a page that runs
+  // none draws no control, by design, over the same content.
+  for (const control of copy.querySelectorAll("[data-depth-control]"))
+    control.remove();
+  // The id the control's findings line links to is the control's own.
+  for (const section of copy.querySelectorAll("#producer-findings"))
+    section.removeAttribute("id");
+  for (const sheet of copy.querySelectorAll('[data-region="L0-sheet"]'))
+    sheet.replaceWith(...sheet.childNodes);
   return copy;
 }
 
