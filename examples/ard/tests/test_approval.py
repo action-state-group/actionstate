@@ -5,7 +5,9 @@ window is a real MCP client over memory streams here, so no Goose and no engine 
 from __future__ import annotations
 
 import os
+import re
 import subprocess
+import time
 import sys
 from pathlib import Path
 
@@ -85,6 +87,71 @@ def test_a_form_goose_ends_after_it_was_shown_is_no_answer_and_never_asked_again
     assert ds.dialog_answer("Approve this payment", "Pay X", "Pay") == ds.NO_ANSWER
     assert len(asked) == 1 and asked[0][2] == ds.DIALOG_GIVE_UP_S
     assert ds.FORM_LIMIT_S == 300 and ds.DIALOG_GIVE_UP_S == 600  # 600 is the typed reply's wait
+
+
+def test_the_give_up_time_is_600_s_unless_a_test_run_sets_it():
+    # #1101: a timeout is checked in 30 s or less, never by waiting 10 minutes
+    assert ds.DEFAULT_DIALOG_GIVE_UP_S == 600 and ds.dialog_give_up_s({}) == 600 and ds.dialog_give_up_s({"ARD_DIALOG_GIVE_UP_S": ""}) == 600
+    assert ds.dialog_give_up_s({"ARD_DIALOG_GIVE_UP_S": "30"}) == 30 and ds.dialog_give_up_s({"ARD_DIALOG_GIVE_UP_S": "2.5"}) == 2.5
+    for bad in ("0", "-5", "soon", "inf", "nan"):
+        with pytest.raises(SystemExit, match="ARD_DIALOG_GIVE_UP_S"):
+            ds.dialog_give_up_s({"ARD_DIALOG_GIVE_UP_S": bad})
+
+
+def test_the_question_says_its_wait_in_the_unit_it_is_set_in(monkeypatch):
+    assert ds._wait_words(600) == "10 minutes" and ds._wait_words(30) == "30 seconds" and ds._wait_words(60) == "1 minute"
+    assert ds._wait_words(90) == "90 seconds" and ds._wait_words(2.5) == "2.5 seconds"
+
+
+def test_a_form_round_never_waits_past_the_give_up_time():
+    # an answer after a test run's 30 s is not taken; the default keeps Goose's 300 s plus 30 s
+    assert ds.round_wait_s(30) == 30 and ds.round_wait_s(600) == ds.FORM_LIMIT_S + 30 == 330
+
+
+def test_the_deadline_is_a_local_clock_time_with_seconds_when_the_wait_is_not_whole_minutes():
+    import time as t
+    epoch = t.mktime((2026, 12, 9, 22, 42, 7, 0, 0, -1))
+    assert ds.clock_words(epoch) == "10:42 PM" and ds.clock_words(epoch, False) == "10:42:07 PM"
+
+
+def test_the_named_minute_is_the_moment_the_wait_really_ends(monkeypatch):
+    # Codex round 2: the question said 10:42 while the wait ran to 10:42:57; now the end is rounded up to the minute it names
+    import time as t
+    now = t.mktime((2026, 12, 9, 22, 32, 57, 0, 0, -1))
+    assert ds.DIALOG_GIVE_UP_S == 600
+    end = ds.typed_deadline(now)
+    assert ds.clock_words(end) == "10:43 PM" and end % 60 == 0 and 600 <= end - now < 660
+    monkeypatch.setattr(ds, "DIALOG_GIVE_UP_S", 30)  # a test run's wait is not rounded
+    assert ds.typed_deadline(now) == now + 30
+    monkeypatch.setattr(ds, "DIALOG_GIVE_UP_S", 600)
+    monkeypatch.setattr(ds.time, "time", lambda: now)
+    job = ds._Job()
+    job.pause("Approve this payment", "Pay X", "Pay", "Cancel")
+    assert "If you don't answer by 10:43 PM, nothing will be paid." in ds._question_text(job)
+
+
+def test_a_retry_of_a_form_round_that_is_over_runs_nothing(monkeypatch):
+    # Codex round 2: after a short give-up the form can still be open in the window; its late answer must not run the step again
+    from types import SimpleNamespace
+    ran = []
+
+    @ds._tool("maya")
+    def probe() -> None:
+        ran.append(1)
+        print("ran")
+    out = probe(ard_request=SimpleNamespace(request_state="gone", input_responses={}))
+    assert ran == [] and out == f"{ds.STALE_ROUND} Nothing was done and nothing was paid."
+
+
+def test_a_question_that_does_not_move_money_keeps_its_wait_words(monkeypatch):
+    job = ds._Job()
+    job.pause("Set your per-order limit", "Set 1,000 msat.", "Set limit", "Cancel")
+    out = ds._question_text(job)
+    assert "no reply within 10 minutes means Cancel." in out and "nothing will be paid" not in out
+
+
+def test_a_late_answer_sentence_keeps_its_words_at_the_default_wait():
+    assert ds.HELD_LATE == "Your answer came after the 10 minutes, so it was not used. Nothing was paid."
 
 
 def test_the_dialog_s_own_end_is_no_answer(monkeypatch):
@@ -458,7 +525,9 @@ def test_without_a_form_the_tool_returns_the_question_and_the_exact_reply(monkey
     fence = "-" * 40
     shown = out.split(fence)[1]
     assert "Approve this payment\nPay Kestrel Print 1,000 msat." in shown
-    assert "type exactly: Buy anyway" in shown and "type exactly: Don't buy" in shown and "means Don't buy" in shown
+    assert "type exactly: Buy anyway" in shown and "type exactly: Don't buy" in shown and "means Don't buy" not in shown
+    # Sherlock2 on #1101: a payment question says the deadline as the local time the wait ends and what silence means
+    assert re.search(r"\. If you don't answer by \d{1,2}:\d\d [AP]M, nothing will be paid\.\n", shown)
     assert "ard_confirm" not in shown and "call ard_confirm" in out.split(fence)[2]
 
 
@@ -561,6 +630,23 @@ def test_a_held_order_answered_after_its_time_says_so_and_nothing_is_paid(monkey
     assert "The payment is not refundable" in out and "Say if you want to order from Alder Print Co. again" in out
     assert done == []
     assert "no step is waiting" in ds.ard_confirm()  # told once
+
+
+def test_a_reply_read_after_the_deadline_is_late_even_if_it_was_typed_inside_the_wait(monkeypatch, record):
+    # Codex round 3: the poll's read ran past the deadline the question names; its Pay must not be taken
+    real = ds.typed_reply
+    first = []
+
+    def straddling(chat, after):
+        if not first:
+            first.append(1)
+            record.typed("chat-1", "Buy anyway")
+            time.sleep(0.3)  # the read ends after the 0.2 s deadline
+        return real(chat, after)
+    monkeypatch.setattr(ds, "typed_reply", straddling)
+    done = _held_pay_that_times_out(monkeypatch)
+    out = ds.ard_confirm()
+    assert ds.HELD_LATE in out and done == [], out
 
 
 @pytest.mark.parametrize("newer", ["question", "question during the read", "chat", "unreadable record"])

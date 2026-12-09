@@ -35,6 +35,7 @@ import fcntl
 import functools
 import inspect
 import io
+import math
 import os
 import re
 import subprocess
@@ -130,7 +131,26 @@ NOT_YES = {NO: "You chose Cancel",
 #: when a person first has to find the dialog): a typed reply waits this long; a form waits until the window ends it,
 #: at most this long, which with Goose 1.59.2 is 5 minutes (FORM_LIMIT_S). The window's MCP tool timeout
 #: (open-windows.py TOOL_TIMEOUT_S) covers it and the rest of the longest call, ard_pay.
-DIALOG_GIVE_UP_S = 600
+DEFAULT_DIALOG_GIVE_UP_S = 600
+
+
+def dialog_give_up_s(environ=None) -> float:
+    """:data:`DEFAULT_DIALOG_GIVE_UP_S`, or ``ARD_DIALOG_GIVE_UP_S`` (seconds) when a test run sets it, so a timeout is
+    checked in 30 s or less, not by waiting 10 minutes (#1101). Read once, at start; a value that is not a positive
+    number is refused, never ignored."""
+    raw = (os.environ if environ is None else environ).get("ARD_DIALOG_GIVE_UP_S")
+    if raw is None or raw == "":
+        return DEFAULT_DIALOG_GIVE_UP_S
+    try:
+        value = float(raw)
+    except ValueError:
+        value = 0.0
+    if not value > 0 or value == float("inf"):
+        raise SystemExit(f"ARD_DIALOG_GIVE_UP_S={raw!r}: give a number of seconds above 0")
+    return value
+
+
+DIALOG_GIVE_UP_S = dialog_give_up_s()
 #: The one field of a dialog's form in the window. Its key is the words a person reads: Goose Desktop 1.59.2 labels the
 #: field with its key, not its ``title`` (#418's hand run on 2026-11-27 showed "answer *"), so key and title are the same.
 ANSWER_FIELD = ANSWER_LABEL = "Your answer"
@@ -256,7 +276,14 @@ def _form_answer(title: str, text: str, yes: str, no: str) -> str:
 #: minutes and is never shown again; evidencebook-skills#438.
 FORM_LIMIT_S = 300
 #: How long a form round waits for the client's retry: past Goose's limit the call has failed and no retry comes.
-ROUND_WAIT_S = FORM_LIMIT_S + 30
+def round_wait_s(give_up_s: float) -> float:
+    """How long a form round waits for the client's retry: Goose's limit and 30 s of slack, but never past the
+    give-up time, so an answer that arrives after a test run's 30 s is not taken. The call itself still ends only when
+    Goose ends the form (its 5 minutes): the server has no result to hand back before the client's retry."""
+    return min(FORM_LIMIT_S + 30, give_up_s)
+
+
+ROUND_WAIT_S = round_wait_s(DIALOG_GIVE_UP_S)
 
 
 def _reply_parts(reply) -> tuple[str | None, dict]:
@@ -400,10 +427,12 @@ def _typed_answer(title: str, text: str, yes: str, no: str) -> str:
         after = last_record_id()  # before the question goes out: an earlier message never answers it
         job.pause(title, text, yes, no)
         chat = None  # Goose records the call's own request only once the call has returned the question
-        end = time.monotonic() + DIALOG_GIVE_UP_S
+        end = time.monotonic() + (job.deadline - time.time())
         while time.monotonic() < end and not _shutdown.is_set():
             chat = chat or chat_of(meta)
             got = typed_reply(chat, after) if chat else None
+            if got is not None and time.monotonic() >= end:
+                break  # the read ran past the deadline the question names: that reply is late (answered_late reads it)
             if got is not None:
                 after, reply = got
                 if reply_matches(reply, yes) or reply_matches(reply, no):
@@ -414,7 +443,7 @@ def _typed_answer(title: str, text: str, yes: str, no: str) -> str:
                 # read instead of guessing at it.
                 _log(f"dialog {title!r}: a typed reply that was not the exact answer: {reply!r}")
                 job.pause(title, text, yes, no, read=reply)  # ard_confirm collects it
-                end = time.monotonic() + DIALOG_GIVE_UP_S  # the question says ten minutes from now, so it gets them
+                end = time.monotonic() + (job.deadline - time.time())  # the new question names its own deadline, so it gets it
                 continue
             _shutdown.wait(REPLY_POLL_S)
         if chat is None:
@@ -441,6 +470,14 @@ def answered_late(unanswered: tuple) -> bool:
     except sqlite3.Error as exc:
         _log(f"a late answer could not be looked for: {exc}")
     return False
+
+
+def _wait_words(seconds: float) -> str:
+    """The wait as the question says it: whole minutes when it is a whole number of them, else seconds as set."""
+    if seconds >= 60 and seconds % 60 == 0:
+        minutes = int(seconds) // 60
+        return f"{minutes} minute" + ("" if minutes == 1 else "s")
+    return f"{seconds:g} seconds"
 
 
 def not_yes(how: str, table: dict) -> str:
@@ -625,6 +662,13 @@ def _log(line: str) -> None:
         pass
 
 
+def typed_deadline(now: float) -> float:
+    """When a typed question asked at ``now`` stops waiting: the give-up time later, rounded up to the next whole minute
+    when the give-up time is whole minutes, so the minute the question names is the moment the wait really ends."""
+    end = now + DIALOG_GIVE_UP_S
+    return math.ceil(end / 60) * 60 if DIALOG_GIVE_UP_S % 60 == 0 else end
+
+
 class _Job:
     """One tool call's work, on its own thread, so a dialog asked by typed reply can return the question while the work
     waits for the answer (:func:`_typed_answer`).
@@ -644,6 +688,7 @@ class _Job:
         self.pub = self.pub_seen = self.ev = self.ev_seen = 0
         self.done = threading.Event()
         self.question: tuple[str, str, str, str] | None = None
+        self.deadline = 0.0  # when (epoch seconds) the wait for the typed reply ends: said in the question (#1101)
         self.read: str | None = None  # the typed reply that was not the answer, when the question is put again
         self.typed_window = False  # a dialog of this call showed no form, so the window can only be asked by typed reply
         self.kind = "typed"  # what the pause asks: "typed" (the question in the chat) or "form" (a form round)
@@ -661,6 +706,7 @@ class _Job:
     def pause(self, title: str, text: str, yes: str, no: str, read: str | None = None) -> None:
         with self.cond:
             self.question, self.kind, self.read = (title, text, yes, no), "typed", read
+            self.deadline = typed_deadline(time.time())
             self._published()
 
     def pause_form(self, message: str, schema: dict) -> None:
@@ -723,6 +769,16 @@ def _own_stdout() -> None:
         sys.stdout = _ThreadOut(sys.stdout)
 
 
+#: The answers of a question that moves money, whose silence is told as "nothing will be paid" (Sherlock2 on #1101).
+PAYMENT_YES = ("Pay", "Buy anyway")
+
+
+def clock_words(epoch: float, whole_minutes: bool = True) -> str:
+    """The local time the wait ends, as the question says it: ``10:42 PM``, with seconds when the wait is not a whole
+    number of minutes (a test run's 30 s)."""
+    return time.strftime("%-I:%M %p" if whole_minutes else "%-I:%M:%S %p", time.localtime(epoch))
+
+
 def _question_text(job: _Job) -> str:
     title, text, yes, no = job.question
     fence, shown = "-" * 40, dialog_text(f"{title}\n{text}")
@@ -731,12 +787,16 @@ def _question_text(job: _Job) -> str:
     # What the agent says about it is the skill's (buy-with-evidence step 1).
     read = (f"Your reply was: \"{dialog_text(job.read)}\". It is not one of the answers, so nothing was done and "
             f"the question is still open. The answers are: {yes}, {no}.\n\n" if job.read is not None else "")
+    if yes in PAYMENT_YES:  # Sherlock2 on #1101: the deadline as a clock time, so the chat says it before any silence
+        ends = clock_words(job.deadline, DIALOG_GIVE_UP_S % 60 == 0)
+        silence = f". If you don't answer by {ends}, nothing will be paid."
+    else:
+        silence = f"; no reply within {_wait_words(DIALOG_GIVE_UP_S)} means {no}."
     return (read + "This step waits for the person's answer, which they give by typing in this chat. Show them the words "
             f"between the two lines of dashes exactly, without the dashes, then end your turn:\n{fence}\n"
             f"{shown}\n\nTo answer {yes}, type exactly: {yes}\n"
             f"To decline, type exactly: {no}\n"
-            f"Any other reply is shown back to you and the question stays open; no reply within {DIALOG_GIVE_UP_S // 60} "
-            f"minutes means {no}.\n{fence}\n"
+            f"Any other reply is shown back to you and the question stays open{silence}\n{fence}\n"
             "When they have replied, call ard_confirm. Never type or give the answer yourself: only their own typed reply "
             "counts.")
 
@@ -782,6 +842,10 @@ def _until_paused_or_done(job: _Job):
         return job.take().strip()
 
 
+#: What a client's retry of a form that already ended is told (#1101: a short give-up leaves the form open in the window).
+STALE_ROUND = "That question ended before it was answered."
+
+
 def _tool(*roles: str, description: str | None = None, plain: bool = False):
     """Register a tool for these roles. A tool returns the text it printed; a refusal is a line starting
     ``REFUSED:`` and changes nothing. ``plain``: the result is the printed text alone, with no structured copy
@@ -798,6 +862,8 @@ def _tool(*roles: str, description: str | None = None, plain: bool = False):
                 job.reply = responses.get(ROUND_KEY)
                 job.replied.set()
                 return _until_paused_or_done(job)
+            if state is not None:  # a retry of a form round that is over (the wait ended): never run the step again
+                return f"{STALE_ROUND} Nothing was done and nothing was paid."
             job = _Job()
             token = None
             if ard_request is not None:  # mcp runs this on its worker thread: the event loop a form is sent through
@@ -1205,7 +1271,7 @@ HELD_NOT_YES = {NO: "You chose Don't buy", NO_ANSWER: "You didn't answer in time
                 NOT_SHOWN: "The question could not be shown"}
 #: What a held order's outcome says instead when an answer was typed, but after the question's time (Sherlock2 on
 #: evidencebook-skills#1058).
-HELD_LATE = f"Your answer came after the {DIALOG_GIVE_UP_S // 60} minutes, so it was not used. Nothing was paid."
+HELD_LATE = f"Your answer came after the {_wait_words(DIALOG_GIVE_UP_S)}, so it was not used. Nothing was paid."
 #: The line Maya reads before the reasons of a held order that was not approved, on every path (Sherlock2 on
 #: evidencebook-skills#1068 and #1100): HELD_LATE and the hold's not-approved sentence name no reason themselves.
 HELD_REASONS = "The Everyday Rules held this order for these reasons:"
@@ -1255,7 +1321,7 @@ _PAY = ("Step 6: pay the picked seller on the {rail}. A dialog appears in this w
         "the other seller.\" instead (a seller that was not GO cannot be picked), no question; if she asks for the same "
         "seller again, call ard_pay again: its dialog asks her; if she chooses the other seller, call ard_pick for it first. "
         "If it ends instead with the held order's answer (the hold's sentence, then that she chose Don't buy or did not answer in "
-        f"time) or that her answer came after the {DIALOG_GIVE_UP_S // 60} minutes, or in an error saying the order was not placed or was held, "
+        f"time) or that her answer came after the {_wait_words(DIALOG_GIVE_UP_S)}, or in an error saying the order was not placed or was held, "
         "nothing was paid: do not retry on your "
         "own. When it says her answer came too late, say that sentence to her word for word first. Tell Maya, with no question, first every line it lists before the closing sentence (the line that introduces the reasons, then each reason), each on its own line, then its closing "
         "sentence or statement word for word; if she asks for the same seller again, call ard_pay again: its dialog asks "

@@ -63,6 +63,13 @@ def test_maya_is_given_the_registry_the_stage_serves(monkeypatch):
     assert "http://127.0.0.1:48000/search" in r["instructions"] and "ARD_STAGE_PORT=48000" in r["extensions"][0]["args"]
 
 
+def test_maya_s_window_is_given_the_dialog_give_up_time_a_test_run_sets(monkeypatch):
+    monkeypatch.delenv("ARD_DIALOG_GIVE_UP_S", raising=False)
+    assert not [a for a in _recipe(ow.link("maya", "fake"))["extensions"][0]["args"] if a.startswith("ARD_DIALOG_GIVE_UP_S")]
+    monkeypatch.setenv("ARD_DIALOG_GIVE_UP_S", "30")
+    assert "ARD_DIALOG_GIVE_UP_S=30" in _recipe(ow.link("maya", "fake"))["extensions"][0]["args"]
+
+
 def test_every_window_is_given_capsulectl_deal(monkeypatch):
     # every deal record is capsulectl-deal's, the adjudicator's ruling too
     for role in ("alder", "kestrel", "adjudicator", "maya"):
