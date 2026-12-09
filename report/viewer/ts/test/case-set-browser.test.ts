@@ -503,6 +503,7 @@ describe.skipIf(executablePath === undefined)(
       readonly terms: readonly { id: string; tier: string; text: string }[];
       /** Each rule of the EU AI Act obligation detail: its criterion id and text. */
       readonly obligations: readonly { id: string; text: string }[];
+      readonly obligationSection: string;
       /** The cases whose body a round found still pending, before it built them. */
       readonly lazyPending: readonly string[];
       readonly violations: readonly string[];
@@ -596,6 +597,9 @@ describe.skipIf(executablePath === undefined)(
                 text: text(li),
               }),
             ),
+            obligationSection:
+              document.querySelector('[data-section="obligation-detail"]')
+                ?.textContent ?? "",
             obligations: Array.from(
               document.querySelectorAll<HTMLElement>(
                 '[data-section="obligation-detail"] .ck',
@@ -652,7 +656,7 @@ describe.skipIf(executablePath === undefined)(
     const ruleIds = (claims: readonly Obj[]): string[] =>
       [...new Set(claims.map((c) => String(c.id).split("::")[1]!))].sort();
 
-    /** Each EU AI Act obligation rule is drawn and gives its own withheld sentence once. */
+    /** Each EU AI Act obligation rule is drawn, and the block says once for all of them that the wording is withheld (#1220). */
     function expectWithheldObligations(
       seen: Spots,
       expected: readonly string[],
@@ -661,9 +665,15 @@ describe.skipIf(executablePath === undefined)(
         expected,
       );
       for (const rule of seen.obligations) {
-        expect(times(rule.text, WITHHELD_WORDING), rule.id).toBe(1);
+        expect(times(rule.text, WITHHELD_WORDING), rule.id).toBe(0);
         expect(has(rule.text, "not stated"), rule.id).toBe(false);
       }
+      expect(
+        times(
+          seen.obligationSection,
+          "This copy withholds the judge's reports, so it cannot show the wording of any rule the judge was given.",
+        ),
+      ).toBe(1);
     }
 
     /** An Outcomes case set whose every case is sealed `--payloads none`, over `period`. */
@@ -728,7 +738,7 @@ describe.skipIf(executablePath === undefined)(
       ["", false],
       [", even when no case body was built by coming near the view", true],
     ])(
-      "the EU AI Act week page sealed --payloads none (the quickstart's) says once, in each spot check and obligation rule, that the reports are withheld%s",
+      "the EU AI Act week page sealed --payloads none (the quickstart's) says once, in each spot check and in the obligations block, that the reports are withheld%s",
       async (_when, unseen) => {
         const read = (name: string): Obj =>
           JSON.parse(
@@ -764,12 +774,12 @@ describe.skipIf(executablePath === undefined)(
             [...new Set(expected.map((id) => id.replace(/^urn:/u, "")))].sort(),
           );
         expectWithheldSpots(seen, expected);
-        // The obligations block keeps its own withheld sentence, once a rule.
+        // The obligations block keeps its own withheld sentence, once.
         expectWithheldObligations(seen, rules);
       },
     );
 
-    it("an EU AI Act month page sealed --payloads none says once, in each spot check and obligation rule, that the reports are withheld", async () => {
+    it("an EU AI Act month page sealed --payloads none says once, in each spot check and in the obligations block, that the reports are withheld", async () => {
       const source = JSON.parse(
         readFileSync(
           resolve(process.cwd(), "test", "testdata", "compliance-bundle.json"),

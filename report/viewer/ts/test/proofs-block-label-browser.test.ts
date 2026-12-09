@@ -97,6 +97,25 @@ describe.skipIf(executablePath === undefined)(
         expect(shown.top).toBeGreaterThanOrEqual(0);
         expect(shown.bottom).toBeLessThan(800);
         expect(shown.onTop).toBe(true);
+        // #1220: What ran states the claims' pin, and the withheld wording
+        // is said once in Obligation details.
+        const proofs = await page
+          .locator('[data-section="report-proofs"]')
+          .innerText();
+        expect(proofs).not.toContain("no judged sessions cited");
+        expect(proofs).toContain("stated by the producer on its claims");
+        // The pin line's words are not cut mid-word.
+        expect(
+          await page
+            .locator("dd[data-pin-stated]")
+            .evaluate((e) => getComputedStyle(e).wordBreak),
+        ).toBe("normal");
+        const details = await page
+          .locator('[data-section="obligation-detail"]')
+          .textContent();
+        expect(
+          details!.split("cannot show the wording of any rule").length - 1,
+        ).toBe(1);
         await page.close();
       },
     );

@@ -2004,15 +2004,22 @@ function sessionProofs(
 // ---------------------------------------------------------------------------
 
 function pinText(model: ComplianceModel, w: Words): string {
-  if (model.runInfo.judgePinDigest !== undefined)
-    return modelText(
+  if (model.runInfo.judgePinDigest !== undefined) {
+    const digest = modelText(
       w,
       model.runInfo,
       "judgePinDigest",
       model.runInfo.judgePinDigest,
     );
+    return model.runInfo.judgePinProducerStated
+      ? w.t("groups.pin.producer-stated", { digest })
+      : digest;
+  }
   if (!model.runInfo.pinned) return w.t("groups.pin.differs");
-  return pinAbsence(model.runInfo, w) ?? w.t("groups.pin.none");
+  return (
+    pinAbsence(model.runInfo, w) ??
+    w.t(model.runInfo.judged ? "groups.pin.not-stated" : "groups.pin.none")
+  );
 }
 
 function renderReportProofs(
@@ -2112,6 +2119,17 @@ function renderObligationDetails(
         ),
       ),
     );
+  // Where every rule's wording is withheld, that is said once here (#1220).
+  const allWithheld = model.obligations.every((o) =>
+    o.rows.every(
+      (r) =>
+        r.wording.source !== "sealed" &&
+        r.wording.source !== "mixed" &&
+        wordingWithheld(model, r.criterionId),
+    ),
+  );
+  if (allWithheld && model.obligations.some((o) => o.rows.length > 0))
+    part.append(el("p", "na", w.t("groups.od.wording.withheld-all")));
   for (const obligation of model.obligations) {
     const box = el("div", "obd");
     box.dataset.obligationDetail = obligation.key;
@@ -2162,26 +2180,27 @@ function renderObligationDetails(
       const h = el("div", "h");
       h.append(rowName(w, "span", "", row), tierBadge(row.tier, w));
       rowBox.append(h);
-      rowBox.append(
-        el(
-          "div",
-          "why",
-          row.wording.source === "sealed"
-            ? w.t("groups.od.wording.sealed", {
-                text: modelText(w, row.wording, "text", row.wording.text),
-              })
-            : w.t(
-                row.wording.source === "mixed"
-                  ? "groups.od.wording.mixed"
-                  : // Every claim of the requirement was judged on text this
-                    // copy withholds: its wording is in the withheld
-                    // reports (#889).
-                    wordingWithheld(model, row.criterionId)
-                    ? "groups.od.wording.withheld"
-                    : "groups.od.wording.unstated",
-              ),
-        ),
-      );
+      if (!allWithheld)
+        rowBox.append(
+          el(
+            "div",
+            "why",
+            row.wording.source === "sealed"
+              ? w.t("groups.od.wording.sealed", {
+                  text: modelText(w, row.wording, "text", row.wording.text),
+                })
+              : w.t(
+                  row.wording.source === "mixed"
+                    ? "groups.od.wording.mixed"
+                    : // Every claim of the requirement was judged on text this
+                      // copy withholds: its wording is in the withheld
+                      // reports (#889).
+                      wordingWithheld(model, row.criterionId)
+                      ? "groups.od.wording.withheld"
+                      : "groups.od.wording.unstated",
+                ),
+          ),
+        );
       const packNote = w.row(row.criterionId, "not_evaluable");
       if (packNote !== undefined)
         rowBox.append(packWord("div", "ev", packNote));
@@ -2263,7 +2282,12 @@ function renderWhatRan(
             : "groups.ran.contract.differs",
         ),
     ],
-    [w.t("groups.ran.judge-pin"), pinText(model, w)],
+    [
+      w.t("groups.ran.judge-pin"),
+      pinText(model, w),
+      // A digest with a sentence after it: break the words at spaces.
+      model.runInfo.judgePinProducerStated ? { pinStated: "" } : {},
+    ],
     [
       w.t("groups.ran.sessions"),
       modelText(w, model, "totalSessions", fmt(model.totalSessions), "number"),
