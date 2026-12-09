@@ -1063,6 +1063,76 @@ describe.skipIf(executablePath === undefined)(
           }
         }, 120_000);
 
+    // capsule-viewer#1259: at phone width a collapsed record's seal status
+    // reads as a small second line under the title (Sherlock2's ruling: a
+    // deliberate deviation from v15, which hides it); "Book · entry" stays
+    // hidden. At 520 px the line is there, at 521 px it is the one-row v15.
+    for (const report of ["airline week", "EU week"])
+      for (const width of [393, 520, 521, 1280])
+        it(`${report} at ${width} px: a collapsed record shows its seal status${width <= 520 ? " under the title" : " beside the title"} (#1259)`, async () => {
+          const { page, close } =
+            report === "EU week"
+              ? await open(true, width, false, euWeekBundle, euWeekOptions)
+              : await open(true, width);
+          try {
+            await page.evaluate(() => {
+              const section = document.querySelector(
+                "[data-technical-details]",
+              )!;
+              for (let a = section.parentElement; a; a = a.parentElement)
+                if (a instanceof HTMLDetailsElement) a.open = true;
+            });
+            const rows = await page
+              .locator("[data-technical-details] .td-recs details.td-rec")
+              .evaluateAll((folds) =>
+                folds.map((fold) => {
+                  const summary = fold.querySelector("summary")!;
+                  const [title, status] = [
+                    summary.firstElementChild!,
+                    summary.querySelector<HTMLElement>("[data-record-status]")!,
+                  ];
+                  const t = title.getBoundingClientRect();
+                  const st = status.getBoundingClientRect();
+                  const row = summary.getBoundingClientRect();
+                  const chev = summary
+                    .querySelector(".td-chev")!
+                    .getBoundingClientRect();
+                  return {
+                    parts: summary.childElementCount,
+                    open: (fold as HTMLDetailsElement).open,
+                    shown: getComputedStyle(status).display !== "none",
+                    text: status.textContent!.trim().length > 0,
+                    below: st.top >= t.bottom - 1,
+                    beside: st.left >= t.right - 1 && st.top < t.bottom,
+                    inside:
+                      st.left >= row.left - 1 && st.right <= row.right + 1,
+                    clear:
+                      st.right <= chev.left + 1 || st.bottom <= chev.top + 1,
+                    size: getComputedStyle(status).fontSize,
+                  };
+                }),
+              );
+            expect(rows.length).toBeGreaterThan(0);
+            for (const row of rows) {
+              expect(row.open).toBe(false);
+              // title, status and chevron: no further column (v15's Book and entry stay out)
+              expect(row.parts).toBe(3);
+              expect(row.shown).toBe(true);
+              expect(row.text).toBe(true);
+              expect(row.inside).toBe(true);
+              expect(row.clear).toBe(true);
+              expect(row.size).toBe("12px");
+              if (width <= 520) expect(row.below).toBe(true);
+              else expect(row.beside).toBe(true);
+            }
+            expect(
+              await page.evaluate(() => document.documentElement.scrollWidth),
+            ).toBe(width);
+          } finally {
+            await close();
+          }
+        }, 120_000);
+
     // capsule-viewer#1156 and #1157: the disclosed member is headed in words,
     // the envelope's header rows draw the same on both reports, and the JSON
     // block shades its bottom edge while there is more below, at every width
