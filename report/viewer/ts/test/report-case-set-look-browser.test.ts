@@ -627,6 +627,65 @@ describe.skipIf(executablePath === undefined)(
         }
       }, 120_000);
 
+    it("at 393 px a rater name in the Week cell wraps only after a hyphen (#1248)", async () => {
+      const { bundle: two, options: opts } = await awaitingTwoWeeks();
+      const { page, violations, close } = await open(
+        true,
+        393,
+        false,
+        two,
+        opts,
+      );
+      try {
+        await showView(page, "day");
+        await page.waitForSelector("td.cv-wk .cv-wk-r");
+        const seen = await page.evaluate(() =>
+          [...document.querySelectorAll<HTMLElement>("td.cv-wk .cv-wk-r")].map(
+            (name) => {
+              const text = name.firstChild as Text;
+              const lines: string[] = [];
+              let top = Number.NaN;
+              let right = 0;
+              const range = document.createRange();
+              for (let i = 0; i < text.length; i++) {
+                range.setStart(text, i);
+                range.setEnd(text, i + 1);
+                const rect = range.getBoundingClientRect();
+                right = Math.max(right, rect.right);
+                const y = Math.round(rect.top);
+                if (y !== top) {
+                  lines.push("");
+                  top = y;
+                }
+                lines[lines.length - 1] += text.data.charAt(i);
+              }
+              const cell = name.closest("td")!.getBoundingClientRect();
+              const box = name.getBoundingClientRect();
+              return {
+                text: text.data,
+                lines,
+                inside: box.left >= cell.left && right <= cell.right,
+              };
+            },
+          ),
+        );
+        expect(violations).toEqual([]);
+        expect(seen.length).toBeGreaterThan(0);
+        expect(seen.map((n) => n.text)).toContain("demo-model-session");
+        for (const { text, lines, inside } of seen) {
+          expect(inside).toBe(true);
+          expect(lines.join("")).toBe(text);
+          // Every line but the last ends at a hyphen, and none is a lone hyphen.
+          for (const [i, line] of lines.entries()) {
+            if (i < lines.length - 1) expect(line).toMatch(/-$/);
+            expect(line).not.toBe("-");
+          }
+        }
+      } finally {
+        await close();
+      }
+    }, 120_000);
+
     it("with calibration records the section keeps its detail and read-error lines, in the blind-check words (#987)", async () => {
       const read = async (summary: Record<string, unknown> | undefined) => {
         const { page, close } = await open(
