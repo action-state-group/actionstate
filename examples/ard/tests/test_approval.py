@@ -98,6 +98,12 @@ def test_the_give_up_time_is_600_s_unless_a_test_run_sets_it():
 
 def test_the_question_says_its_wait_in_the_unit_it_is_set_in(monkeypatch):
     assert ds._wait_words(600) == "10 minutes" and ds._wait_words(30) == "30 seconds" and ds._wait_words(60) == "1 minute"
+    assert ds._wait_words(90) == "90 seconds" and ds._wait_words(2.5) == "2.5 seconds"
+
+
+def test_a_form_round_never_waits_past_the_give_up_time():
+    # an answer after a test run's 30 s is not taken; the default keeps Goose's 300 s plus 30 s
+    assert ds.round_wait_s(30) == 30 and ds.round_wait_s(600) == ds.FORM_LIMIT_S + 30 == 330
 
 
 def test_a_late_answer_sentence_keeps_its_words_at_the_default_wait():

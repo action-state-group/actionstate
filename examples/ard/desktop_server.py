@@ -275,7 +275,13 @@ def _form_answer(title: str, text: str, yes: str, no: str) -> str:
 #: minutes and is never shown again; evidencebook-skills#438.
 FORM_LIMIT_S = 300
 #: How long a form round waits for the client's retry: past Goose's limit the call has failed and no retry comes.
-ROUND_WAIT_S = min(FORM_LIMIT_S, DIALOG_GIVE_UP_S) + 30
+def round_wait_s(give_up_s: float) -> float:
+    """How long a form round waits for the client's retry: Goose's limit and 30 s of slack, but never past the
+    give-up time, so an answer that arrives after a test run's 30 s is not taken."""
+    return min(FORM_LIMIT_S + 30, give_up_s)
+
+
+ROUND_WAIT_S = round_wait_s(DIALOG_GIVE_UP_S)
 
 
 def _reply_parts(reply) -> tuple[str | None, dict]:
@@ -463,11 +469,11 @@ def answered_late(unanswered: tuple) -> bool:
 
 
 def _wait_words(seconds: float) -> str:
-    """The wait as the question says it: whole minutes from a minute up, else seconds."""
-    if seconds >= 60:
+    """The wait as the question says it: whole minutes when it is a whole number of them, else seconds as set."""
+    if seconds >= 60 and seconds % 60 == 0:
         minutes = int(seconds) // 60
         return f"{minutes} minute" + ("" if minutes == 1 else "s")
-    return f"{int(seconds)} seconds"
+    return f"{seconds:g} seconds"
 
 
 def not_yes(how: str, table: dict) -> str:
