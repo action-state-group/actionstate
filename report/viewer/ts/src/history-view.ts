@@ -7493,6 +7493,14 @@ function historyTechnicalCss(css: string): string {
     })
     .join("")
     .replace(/var\((--l3-[a-z-]+),#[0-9a-f]+\)/gu, "var($1)")
+    .replace(
+      /color:#2e7d5b;color:light-dark\(#2e7d5b,#7fd8a2\)/gu,
+      "color:var(--cv-color-positive-fg)",
+    )
+    .replace(
+      /color:#b5462f;color:light-dark\(#b5462f,#ff9a92\)/gu,
+      "color:var(--cv-color-negative-fg)",
+    )
     .replace(/#8e8e93/gu, "var(--cv-color-text-muted)")
     .replace(/#1d1d1f/gu, "var(--cv-color-accent)")
     .replace(/#fff\b/gu, "var(--cv-color-surface)")
