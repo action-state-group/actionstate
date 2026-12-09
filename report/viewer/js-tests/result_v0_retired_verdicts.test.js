@@ -37,7 +37,7 @@ function claimRow(node, id) {
 }
 
 function bucketRow(node, key) {
-  return Array.from(node.querySelectorAll(".rv0-bucket")).find((b) => b.querySelector(".rv0-bucket-key").textContent === key);
+  return Array.from(node.querySelectorAll(".rv0-bucket")).find((b) => b.getAttribute("data-bucket") === key);
 }
 
 // The fixture's one not_evaluable claim, re-spelled the way an older sealed

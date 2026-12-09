@@ -198,7 +198,7 @@ _SHELL = r"""<!DOCTYPE html>
   .rv0-producer { font-size:12px; color:#5C6573; margin-bottom:10px; }
   .rv0-section-title { font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#5C6573; font-weight:600; margin:14px 0 8px; }
   .rv0-stat, .rv0-bucket { display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:13px; color:#3A3F4B; padding:4px 0; }
-  .rv0-bucket-key { font-weight:600; text-transform:capitalize; }
+  .rv0-bucket-key { font-weight:600; }
   .rv0-bucket-count { color:#5C6573; }
   .rv0-badge { font-size:10.5px; letter-spacing:0.4px; border-radius:100px; padding:2px 9px; font-weight:600; }
   .rv0-badge.ok { color:#127A52; background:#E6F2EC; border:1px solid #B8DCC9; }
@@ -247,7 +247,7 @@ _SHELL = r"""<!DOCTYPE html>
   </div>
 
   <h1>Capsule <em>viewer</em></h1>
-  <p class="sub">The base owns the shell and the in-browser recompute; each capsule kind is rendered by a domain module registered on the seam.</p>
+  <p class="sub">This page checks each capsule again in your browser, and draws it as a card when it has a card for that kind of capsule.</p>
   <div class="meta mono" data-meta></div>
 
   <div class="empty" data-empty>

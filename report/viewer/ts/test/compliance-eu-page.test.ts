@@ -325,6 +325,16 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     );
   });
 
+  // capsule-viewer#1269: the top line counts only what is in force and says so,
+  // beside the evaluations that are not yet in force.
+  it("the top line says its requirements are in force, beside the evaluations not yet in force", async () => {
+    const top = text(
+      (await week()).querySelector('[data-section="aggregate"] .agg-line'),
+    );
+    expect(top).toContain("190 evaluations of 19 requirements in force");
+    expect(top).toContain("170 evaluations not yet in force");
+  });
+
   // capsule-viewer#801: the list sits at the head of By obligation, above
   // the pick; the obligation keeps its row in All obligations and its pane
   // in By obligation, which counts its sessions as could not decide.

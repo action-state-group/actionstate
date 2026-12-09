@@ -84,7 +84,7 @@ describe("refusal path -- a claim with no tier is refused, never blank or defaul
     // claim-1 was the sole member of the "met" bucket; excluded from the
     // well-formed recompute, so the stated bucket now disagrees.
     const metBucket = Array.from(node.querySelectorAll(".rv0-bucket")).find((b) =>
-      b.querySelector(".rv0-bucket-key").textContent === "met",
+      b.getAttribute("data-bucket") === "met",
     );
     expect(metBucket.querySelector(".rv0-badge").className).toContain("fail");
     // evaluated_population recompute (2, claim-1 excluded) disagrees with
@@ -99,9 +99,23 @@ describe("refusal path -- a claim with no tier is refused, never blank or defaul
     const { node } = await render(fixed);
     expect(node.querySelectorAll(".rv0-claim-refused")).toHaveLength(0);
     const metBucket = Array.from(node.querySelectorAll(".rv0-bucket")).find((b) =>
-      b.querySelector(".rv0-bucket-key").textContent === "met",
+      b.getAttribute("data-bucket") === "met",
     );
     expect(metBucket.querySelector(".rv0-badge").className).toContain("ok");
+  });
+});
+
+describe("the card reads in plain words, not the developer's (#1269)", () => {
+  it("bucket rows say Met / Not met / Could not decide and their badges say matches or disagrees with the claims", async () => {
+    const { node } = await render(fixture("pos-example-org-claims-result.json"));
+    const labels = Array.from(node.querySelectorAll(".rv0-bucket")).map((b) => [b.getAttribute("data-bucket"), b.querySelector(".rv0-bucket-key").textContent]);
+    expect(labels).toEqual([["met", "Met"], ["not_met", "Not met"], ["not_evaluable", "Could not decide"]]);
+    expect(node.textContent).toContain("✓ matches the claims");
+    expect(node.textContent).not.toContain("claims[]");
+    const tampered = clone(fixture("pos-example-org-claims-result.json"));
+    tampered.aggregate.coverage.evaluated_population += 1;
+    const t = await render(tampered);
+    expect(t.node.textContent).toContain("✗ disagrees with the claims");
   });
 });
 
@@ -123,7 +137,7 @@ describe("tamper vectors on the saved document (edit a value -> the recomputed r
     tampered.aggregate.buckets.met.push("claim-2"); // claim-2's own verdict is still not_met
     const { node } = await render(tampered);
     const metBucket = Array.from(node.querySelectorAll(".rv0-bucket")).find((b) =>
-      b.querySelector(".rv0-bucket-key").textContent === "met",
+      b.getAttribute("data-bucket") === "met",
     );
     expect(metBucket.querySelector(".rv0-badge").className).toContain("fail");
     expect(node.textContent).toContain('bucket "met" names claim "claim-2" but its own verdict is "not_met"');
@@ -293,7 +307,7 @@ describe("claim types -- reconcile: six counts as counts, one-sided is never a f
     const claimEl = claimRow(node, "reconcile-2");
     expect(claimEl.querySelector(".rv0-verdict-line").textContent).toBe("sufficiency: GAP -- verdict: not_evaluable");
     expect(reconcileRowsByState(claimEl).INSUFFICIENT.querySelector(".rv0-rs-count").textContent).toBe("3");
-    const bucket = Array.from(node.querySelectorAll(".rv0-bucket")).find((b) => b.querySelector(".rv0-bucket-key").textContent === "not_evaluable");
+    const bucket = Array.from(node.querySelectorAll(".rv0-bucket")).find((b) => b.getAttribute("data-bucket") === "not_evaluable");
     expect(bucket.querySelector(".rv0-badge").className).toContain("ok");
     expect(bucket.textContent).toContain("reconcile-2");
   });
@@ -403,7 +417,7 @@ describe("claim types -- close: three states; UNILATERAL never renders like AGRE
     expect(closeBlock.textContent).not.toMatch(/peer:/);
     expect(closeBlock.querySelectorAll(".rv0-badge, .rv0-mono:not(.rv0-close-ref)")).toHaveLength(0); // nothing cited but its own Close
     Array.from(closeBlock.querySelectorAll("*")).forEach((el) => expect(el.className).not.toMatch(/agreed|stamp|ok\b/));
-    // ...and nowhere else on the page either (the base's recompute badges say "matches claims[]", not "agreed").
+    // ...and nowhere else on the page either (the base's recompute badges say "matches the claims", not "agreed").
     expect(node.querySelectorAll(AGREED_AFFORDANCES)).toHaveLength(0);
   });
 
