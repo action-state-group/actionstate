@@ -27,11 +27,14 @@
 
 # What this run builds from or installs, resolved when it runs (evidencebook-skills#513), never fixed here, so no
 # release or main of ours needs a re-pin: for a person outside Action State, the latest published capsulectl release
-# (capsule-cli vX.Y.Z and evidencebook capsulectl/vX.Y.Z, the same version) and capsule-engine's latest go/vX.Y.Z
-# tag, each with the commit its tag names; in --main mode, the commit each repository's main is at. The three commits
-# are what the checkouts are moved to and what each built binary's version output is checked against.
+# (capsule-cli vX.Y.Z and evidencebook capsulectl/vX.Y.Z, the same version, whose assets include capsule-engine) with the
+# commits its tags name; in --main mode, the commit each repository's main is at. The commits are what the checkouts are
+# moved to and what each built binary's version output is checked against; the engine of a release is the release's own
+# asset, named by its file and checked by its digest in the release's SHA256SUMS.
 CAPSULECTL_VERSION=""
-CAPSULE_ENGINE_TAG=""
+# release mode: the engine asset (capsule-engine-<capsulectl version>-<platform>) and its SHA-256 in evidencebook's SHA256SUMS
+ENGINE_ASSET=""
+ENGINE_DIGEST=""
 EVIDENCEBOOK_COMMIT=""
 CAPSULE_CLI_COMMIT=""
 CAPSULE_ENGINE_COMMIT=""
@@ -153,10 +156,18 @@ resolve_latest_release() {
   # shellcheck disable=SC1091  # the helper is checked on its own (demo/ard/tests/test_setup.py, test_shellcheck)
   . "$SKILLS/scripts/latest_release.sh"
   resolve_latest_capsulectl
-  resolve_latest_engine
   CORE_V=$CAPSULECTL_VERSION
   PLUGIN_V=$CORE_V
-  say "  Latest published: capsulectl $CORE_V (capsule-cli ${CAPSULE_CLI_COMMIT:0:7}, evidencebook ${EVIDENCEBOOK_COMMIT:0:7}), capsule-engine $CAPSULE_ENGINE_TAG (${CAPSULE_ENGINE_COMMIT:0:7})."
+  # capsule-engine is an asset of that release: the asset name and its digest in the release's SHA256SUMS are its version
+  ENGINE_ASSET="capsule-engine-$CORE_V-$PLATFORM"
+  ENGINE_DIGEST=$(curl -fsSL "$ORG/evidencebook/releases/download/capsulectl/$CORE_V/SHA256SUMS" \
+    | awk -v f="$ENGINE_ASSET" '$2 == f && $1 ~ /^[0-9a-f]+$/ && length($1) == 64 {print $1}') || ENGINE_DIGEST=""
+  [ -n "$ENGINE_DIGEST" ] || latest_fail "evidencebook's capsulectl $CORE_V release lists no $ENGINE_ASSET in its SHA256SUMS, or it could not be read."
+  say "  Latest published: capsulectl $CORE_V (capsule-cli ${CAPSULE_CLI_COMMIT:0:7}, evidencebook ${EVIDENCEBOOK_COMMIT:0:7}), $(engine_label)."
+}
+engine_label() {  # what this run's capsule-engine is, for the lines that name versions: a release's asset, or main's commit
+  if [ "$MAIN_MODE" = 1 ]; then printf 'capsule-engine %s' "${CAPSULE_ENGINE_COMMIT:0:7}"
+  else printf 'capsule-engine asset %s (sha256 %s)' "$ENGINE_ASSET" "${ENGINE_DIGEST:0:7}"; fi
 }
 
 # ---- Step 2: the code ----------------------------------------------------------------------------------------------
@@ -293,11 +304,20 @@ capsulectl_main_step() {
 # ---- Step 4: capsule-engine and the Python environment -------------------------------------------------------------
 engine_at_pin() {
   local info
+  if [ "$MAIN_MODE" = 0 ]; then  # a release's engine is its asset: the installed file is the one the release's SHA256SUMS names
+    [ -x "$DEMO/bin/capsule-engine" ] && [ "$(shasum -a 256 "$DEMO/bin/capsule-engine" | awk '{print $1}')" = "$ENGINE_DIGEST" ]
+    return
+  fi
   info=$(go version -m "$DEMO/bin/capsule-engine" 2>/dev/null) || return 1
   printf '%s\n' "$info" | grep -qF "vcs.revision=$CAPSULE_ENGINE_COMMIT" && printf '%s\n' "$info" | grep -qF "vcs.modified=false"
 }
 build_engine() {
   mkdir -p "$DEMO/bin" && (cd "$DEMO/capsule-engine/go" && go build -o "$DEMO/bin/capsule-engine" ./cmd/capsule-engine)
+}
+download_engine() {  # the asset, checked against its line of the release's SHA256SUMS, then put in place whole (a stop midway keeps the old one)
+  local d="$DEMO/dist/$CORE_V/engine"
+  fetch_release "$ORG/evidencebook/releases/download/capsulectl/$CORE_V" "$d" "$ENGINE_ASSET" \
+    && mkdir -p "$DEMO/bin" && install -m 0755 "$d/$ENGINE_ASSET" "$DEMO/bin/capsule-engine"
 }
 venv_ready() {
   [ -x "$VPY" ] && "$VPY" - >/dev/null 2>&1 <<'PY'
@@ -311,7 +331,12 @@ PY
 }
 engine_and_venv_step() {
   say "capsule-engine ..."
-  if engine_at_pin; then already "already built (${CAPSULE_ENGINE_COMMIT:0:7})"
+  if engine_at_pin; then
+    if [ "$MAIN_MODE" = 1 ]; then already "already built (${CAPSULE_ENGINE_COMMIT:0:7})"; else already "already installed ($ENGINE_ASSET)"; fi
+  elif [ "$MAIN_MODE" = 0 ]; then
+    say "  Downloading $ENGINE_ASSET ..."
+    DOING="downloading and installing $ENGINE_ASSET"; run download_engine
+    DOING="checking capsule-engine"; run engine_at_pin
   else
     say "  Building it ..."
     DOING="building capsule-engine"; run build_engine
@@ -551,16 +576,17 @@ record_resolved() {
   tmp=$(mktemp "$DEMO/resolved.XXXXXX") || stop "$DEMO/resolved.txt could not be written."
   {
     printf 'mode: %s\n' "$mode"
-    [ "$MAIN_MODE" = 1 ] || printf 'capsulectl: %s\ncapsule-engine-tag: %s\n' "$CORE_V" "$CAPSULE_ENGINE_TAG"
+    [ "$MAIN_MODE" = 1 ] || printf 'capsulectl: %s\ncapsule-engine-asset: %s\ncapsule-engine-sha256: %s\n' "$CORE_V" "$ENGINE_ASSET" "$ENGINE_DIGEST"
     # the full commit of a tried evidencebook-skills ref (ARD_SKILLS_REF), so a later --update stays on it even if the branch moves
     [ "$MAIN_MODE" = 0 ] || [ -z "${ARD_SKILLS_REF:-}" ] || printf 'evidencebook-skills-ref: %s\n' "$(git -C "$SKILLS" rev-parse HEAD)"
-    printf 'evidencebook: %s\ncapsule-cli: %s\ncapsule-engine: %s\n' "$EVIDENCEBOOK_COMMIT" "$CAPSULE_CLI_COMMIT" "$CAPSULE_ENGINE_COMMIT"
+    printf 'evidencebook: %s\ncapsule-cli: %s\n' "$EVIDENCEBOOK_COMMIT" "$CAPSULE_CLI_COMMIT"
+    [ "$MAIN_MODE" = 0 ] || printf 'capsule-engine: %s\n' "$CAPSULE_ENGINE_COMMIT"
     if [ "$MAIN_MODE" = 1 ]; then  # the repository's name is the key, as for the others; the script's digest is what pages.py reads
       printf 'capsule-viewer: %s\ncapsule-viewer-history-sha256: %s\n' "$VIEWER_COMMIT" "$digest"
     fi
   } >"$tmp" || stop "$DEMO/resolved.txt could not be written."
   mv -f "$tmp" "$DEMO/resolved.txt" || stop "$DEMO/resolved.txt could not be written."
-  built="evidencebook-skills $(git -C "$SKILLS" rev-parse --short=7 HEAD), evidencebook $EVIDENCEBOOK_COMMIT, capsule-cli $CAPSULE_CLI_COMMIT, capsule-engine $CAPSULE_ENGINE_COMMIT"
+  built="evidencebook-skills $(git -C "$SKILLS" rev-parse --short=7 HEAD), evidencebook $EVIDENCEBOOK_COMMIT, capsule-cli $CAPSULE_CLI_COMMIT, $([ "$MAIN_MODE" = 0 ] && engine_label || echo "capsule-engine $CAPSULE_ENGINE_COMMIT")"
   [ "$MAIN_MODE" = 0 ] || built="$built, capsule-viewer $VIEWER_COMMIT"
   say "Built from ($mode, recorded in $DEMO/resolved.txt): $built."
 }
@@ -620,7 +646,6 @@ main() {
     say "Finding the latest releases ..."
     resolve_latest_release
     at_commit evidencebook "$EVIDENCEBOOK_COMMIT"
-    at_commit capsule-engine "$CAPSULE_ENGINE_COMMIT"
     rm -rf "$VIEWER_MAIN"  # a release run draws the History page with the vendored script, never an earlier main's
   fi
   export GOTOOLCHAIN=auto PATH="$LOCAL_BIN:$PATH"
@@ -632,7 +657,7 @@ main() {
   goose_settings_step
   witness_step
   say ""
-  say "Set-up is done at evidencebook-skills $(git -C "$SKILLS" rev-parse --short=7 HEAD), capsulectl $CORE_V (capsule-cli ${CAPSULE_CLI_COMMIT:0:7}, evidencebook ${EVIDENCEBOOK_COMMIT:0:7}), capsule-engine ${CAPSULE_ENGINE_COMMIT:0:7}$([ "$MAIN_MODE" = 0 ] || printf ', capsule-viewer %s' "${VIEWER_COMMIT:0:7}"), Goose Desktop $GOOSE_VERSION, provider $PROVIDER."
+  say "Set-up is done at evidencebook-skills $(git -C "$SKILLS" rev-parse --short=7 HEAD), capsulectl $CORE_V (capsule-cli ${CAPSULE_CLI_COMMIT:0:7}, evidencebook ${EVIDENCEBOOK_COMMIT:0:7}), $(engine_label)$([ "$MAIN_MODE" = 0 ] || printf ', capsule-viewer %s' "${VIEWER_COMMIT:0:7}"), Goose Desktop $GOOSE_VERSION, provider $PROVIDER."
   # testbed.sh runs the set-up and then brings everything up itself: no page to go to next
   [ "${ARD_SETUP_WITNESS:-}" = testbed ] || say "Next: \"In every terminal\" in the RUNBOOK."
   # Tell the run's reset that this set-up has just resolved and built main, so it does not print it all again (#542). A child

@@ -44,8 +44,8 @@ IMAGE=us-central1-docker.pkg.dev/fluxxom/ard-demo/seller:$(git rev-parse --short
 gcloud builds submit --config demo/ard/hosted/cloudbuild.yaml --substitutions _IMAGE=$IMAGE,_DEMO_SHA=$(git rev-parse HEAD) .
 ```
 
-The build always runs without the layer cache (`--no-cache`: a cached resolution layer would rebuild an old release) and resolves the latest published capsulectl release and capsule-engine tag (`scripts/latest_release.sh`) and writes the
-versions and commits, and the demo commit, into the image (`/build.json` reports them). Record the image digest you deploy.
+The build always runs without the layer cache (`--no-cache`: a cached resolution layer would rebuild an old release) and installs the latest published capsulectl release (`scripts/latest_release.sh`) with its capsule-engine asset, each file checked against the release's `SHA256SUMS`, and writes the
+versions and commits, the engine asset and its digest, and the demo commit, into the image (`/build.json` reports them). Record the image digest you deploy.
 
 ## 3. Seed each seller (once; the key is made inside GCP and never printed)
 
@@ -114,8 +114,8 @@ A CAA record, if the zone has one, must allow `pki.goog` and `letsencrypt.org`. 
 
 - A redeploy by hand from GitHub: the manually triggered workflow `hosted-sellers-deploy` (DESIGN.md section 9 lists the settings it
   needs; it redeploys only services that exist). Actions, Run workflow, choose the ref and the sellers; the run waits for approval.
-  Before approving, read the `resolve` job's summary: the commit, the capsulectl version and the capsule-cli, evidencebook and
-  capsule-engine commits the image must contain. The run deploys nothing if the built image's record differs from them. A run that
+  Before approving, read the `resolve` job's summary: the commit, the capsulectl version, the capsule-cli and evidencebook
+  commits and the capsule-engine asset (name and digest) the image must contain. The run deploys nothing if the built image's record differs from them. A run that
   fails after deploying switches the seller off, or says in its log that it could not: section 8, step 6, says what to do.
 - The workflow **hosted sellers version** (`.github/workflows/hosted-skew.yml`, scheduled each hour, GitHub may start it
   late or drop a run) runs that check and, when it fails, opens or comments on the `ci-red` issue "hosted ARD sellers lag the

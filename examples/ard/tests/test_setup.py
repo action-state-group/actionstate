@@ -57,7 +57,7 @@ rel=${url#https://github.com/action-state-group/}; rel=${rel/\/releases\/downloa
 # $STUB_DIR/curl-fail holds a URL fragment that cannot be reached (no network); -w asks for the status code of a probe
 [ ! -s "$STUB_DIR/curl-fail" ] || case "$url" in *"$(cat "$STUB_DIR/curl-fail")"*) echo "curl: (6) Could not resolve host" >&2; exit 6 ;; esac
 case "$args" in *" -w "*) if [ "$rel" != "$url" ] && [ -f "$STUB_DIR/releases/$rel" ]; then printf 200; else printf 404; fi; exit 0 ;; esac
-if [ "$rel" != "$url" ] && [ -f "$STUB_DIR/releases/$rel" ]; then cp "$STUB_DIR/releases/$rel" "$out"; exit 0; fi
+if [ "$rel" != "$url" ] && [ -f "$STUB_DIR/releases/$rel" ]; then cp "$STUB_DIR/releases/$rel" "${out:-/dev/stdout}"; exit 0; fi
 echo "curl: (6) Could not resolve host" >&2; exit 6''',
     # capsule-viewer's `npm run build` (in its ts/) writes dist/history-view.iife.js and its .sha256, here a script naming the
     # commit the checkout is at; $STUB_DIR/fail-npm makes the build fail
@@ -169,6 +169,15 @@ def _tgz(top: str) -> bytes:
     return buf.getvalue()
 
 
+def _engine_body(v: str) -> str:
+    return f"#!/bin/bash\n# capsule-engine asset of capsulectl {v}\n"
+
+
+def _engine_digest(v: str = CORE_V) -> str:
+    """The SHA-256 the stand-in release's SHA256SUMS lists for its darwin-arm64 capsule-engine asset."""
+    return hashlib.sha256(_engine_body(v).encode()).hexdigest()
+
+
 def _release(stubs: Path, v: str = CORE_V, cli: str = PIN["CAPSULE_CLI_PIN"], eb: str = PIN["EVIDENCEBOOK_PIN"]) -> dict[str, Path]:
     """The stand-in release at the pins: capsule-cli's and evidencebook's, each with its SHA256SUMS; returns each
     file's path by name."""
@@ -180,6 +189,8 @@ def _release(stubs: Path, v: str = CORE_V, cli: str = PIN["CAPSULE_CLI_PIN"], eb
             f"standard-history-{v}.tar.gz": _tgz("standard-history-module"),
             f"deal-view-{v}.tar.gz": _tgz("capsulectl-deal.d"),
             f"deal-skill-{v}.tar.gz": _tgz("skills"),  # in the release, not installed
+            f"capsule-engine-{v}-darwin-arm64": _engine_body(v),
+            f"capsule-engine-{v}-linux-amd64": "#!/bin/bash\n# not this machine's\n",
         },
     }
     paths = {}
@@ -253,7 +264,9 @@ exec {sys.executable} "$@"''')
         (demo / repo / ".git").mkdir(parents=True)
         (demo / repo / ".git" / "HEAD-stub").write_text(PIN[pin] + "\n")
     (demo / "bin").mkdir()
-    (demo / "bin" / "capsule-engine").write_text(PIN["CAPSULE_ENGINE_PIN"])
+    # a release set-up's engine is the release's asset: this file is that asset's content (the digest is what is compared)
+    (demo / "bin" / "capsule-engine").write_text(_engine_body(CORE_V))
+    (demo / "bin" / "capsule-engine").chmod(0o755)
     acp = demo / "acp" / "node_modules"
     (acp / "@agentclientprotocol" / "claude-agent-acp").mkdir(parents=True)
     (acp / "@agentclientprotocol" / "claude-agent-acp" / "package.json").write_text(
@@ -332,7 +345,8 @@ def fresh(mac):
     return mac
 
 
-CHANGES = re.compile(r"^(brew install|git clone|git -C \S+ checkout|go build|curl (?!-sSIL )|npm install|npm ci|npm run|osascript|ditto"
+# (a lookup of a release's SHA256SUMS, printed and not saved, is a read like the probes, not a download)
+CHANGES = re.compile(r"^(brew install|git clone|git -C \S+ checkout|go build|curl (?!-sSIL |-fsSL \S+/SHA256SUMS$)|npm install|npm ci|npm run|osascript|ditto"
                      r"|capsulectl plugin install)")
 
 
@@ -356,8 +370,8 @@ def test_a_set_up_mac_is_left_as_it_is(mac):
     assert "Installing" not in run.stdout and "Building" not in run.stdout
     assert f"already installed ({CORE_V})" in run.stdout and "Goose extensions: already all off" in run.stdout
     assert (f"Set-up is done at evidencebook-skills {MAIN[:7]}, capsulectl {CORE_V} (capsule-cli "
-            f"{PIN['CAPSULE_CLI_PIN'][:7]}, evidencebook {PIN['EVIDENCEBOOK_PIN'][:7]}), capsule-engine "
-            f"{PIN['CAPSULE_ENGINE_PIN'][:7]}, Goose Desktop {PIN['GOOSE_VERSION']}, provider OpenAI.") in run.stdout
+            f"{PIN['CAPSULE_CLI_PIN'][:7]}, evidencebook {PIN['EVIDENCEBOOK_PIN'][:7]}), capsule-engine asset "
+            f"capsule-engine-{CORE_V}-darwin-arm64 (sha256 {_engine_digest()[:7]}), Goose Desktop {PIN['GOOSE_VERSION']}, provider OpenAI.") in run.stdout
     assert run.stdout.rstrip().endswith('Next: "In every terminal" in the RUNBOOK.')
     # the checks of "What you need" are printed once, before the hand-over to the checkout's copy
     assert run.stdout.count("jq: already installed") == 1
@@ -386,7 +400,8 @@ def test_a_repository_off_its_pin_is_moved(mac):
 
 # ---- capsulectl from its release (#435) -------------------------------------------------------------------------------
 def _downloads(mac) -> list[str]:
-    return [c.split()[-1] for c in mac.calls() if c.startswith("curl ") and "/releases/download/" in c and " -w " not in c]
+    # the lookup of the release's SHA256SUMS (curl -fsSL <url>, printed, no -o) is a read, not a download
+    return [c.split()[-1] for c in mac.calls() if c.startswith("curl ") and "/releases/download/" in c and " -w " not in c and " -o " in c]
 
 
 def _release_urls() -> list[str]:
@@ -462,6 +477,55 @@ def test_a_release_file_that_does_not_check_out_installs_nothing(mac, fault):
     assert _installed(mac) == before
     assert not [c for c in mac.calls() if c.startswith("capsulectl plugin install")]
     assert not (mac.plugins / "standard-history-module" / "view.css").exists()
+
+
+def test_a_release_set_up_gets_the_engine_from_the_release_and_never_clones_or_builds_it(mac):
+    """capsulectl, its plugins and capsule-engine come from the same release, each checked against its SHA256SUMS (#939): a
+    machine at the release's capsulectl with an engine built from source (a file whose digest is not the release's) is migrated,
+    and a rerun then downloads nothing."""
+    (mac.demo / "bin" / "capsule-engine").write_text(PIN["CAPSULE_ENGINE_PIN"])  # the engine an earlier set-up built, at a commit
+    shutil.rmtree(mac.demo / "capsule-engine")  # and the checkout it was built from, which a release set-up no longer keeps or needs
+    run = mac.run()
+    assert run.returncode == 0, run.stdout + run.stderr
+    engine = mac.demo / "bin" / "capsule-engine"
+    assert hashlib.sha256(engine.read_bytes()).hexdigest() == _engine_digest() and os.access(engine, os.X_OK)
+    eb = f"{ORG}/evidencebook/releases/download/capsulectl/{CORE_V}"
+    assert _downloads(mac) == [f"{eb}/SHA256SUMS", f"{eb}/capsule-engine-{CORE_V}-darwin-arm64"]
+    assert not [c for c in mac.calls() if c.startswith("go build") or c.startswith("git clone") and "capsule-engine" in c]
+    assert not (mac.demo / "capsule-engine").exists()
+    assert f"Downloading capsule-engine-{CORE_V}-darwin-arm64" in run.stdout
+    run = mac.run()
+    assert run.returncode == 0 and _downloads(mac) == [] and f"already installed (capsule-engine-{CORE_V}-darwin-arm64)" in run.stdout
+
+
+def test_a_release_set_up_repairs_an_engine_that_is_not_the_releases_file(mac):
+    engine = mac.demo / "bin" / "capsule-engine"
+    engine.write_text(engine.read_text() + "# edited\n")  # same version, other bytes
+    assert mac.run().returncode == 0
+    assert hashlib.sha256(engine.read_bytes()).hexdigest() == _engine_digest()
+    engine.chmod(0o644)  # not executable: not the installed file either
+    assert mac.run().returncode == 0 and os.access(engine, os.X_OK)
+
+
+@pytest.mark.parametrize("fault", ["missing", "not-listed", "changed"])
+def test_an_engine_asset_that_does_not_check_out_stops_the_set_up_and_keeps_the_old_engine(mac, fault):
+    engine = mac.demo / "bin" / "capsule-engine"
+    engine.write_text(PIN["CAPSULE_ENGINE_PIN"])
+    asset = mac.release[f"capsule-engine-{CORE_V}-darwin-arm64"]
+    sums = mac.release["evidencebook/SHA256SUMS"]
+    if fault == "missing":
+        asset.unlink()
+    elif fault == "not-listed":
+        sums.write_text("".join(line for line in sums.read_text().splitlines(True) if asset.name not in line))
+    else:
+        asset.write_text(asset.read_text() + "# changed\n")
+    run = mac.run()
+    assert run.returncode == 1, run.stdout + run.stderr
+    if fault == "not-listed":  # the release does not name the asset: nothing is resolved, before anything is touched
+        assert f"lists no capsule-engine-{CORE_V}-darwin-arm64" in run.stderr
+    else:
+        assert "downloading and installing capsule-engine-" in run.stderr
+    assert engine.read_text() == PIN["CAPSULE_ENGINE_PIN"]  # the engine in place is not replaced by a file that did not check out
 
 
 def test_a_checkout_with_changes_of_its_own_is_not_moved(mac):
@@ -952,9 +1016,9 @@ def test_main_never_builds_from_a_checkout_with_changes_of_its_own(mainmac, at_t
 
 def test_the_default_is_the_latest_release_and_says_so_in_its_record(mac):
     assert mac.run().returncode == 0
-    assert _resolved(mac) == {"mode": "release", "capsulectl": CORE_V, "capsule-engine-tag": PIN["CAPSULE_ENGINE_TAG"],
-                              "evidencebook": PIN["EVIDENCEBOOK_PIN"], "capsule-cli": PIN["CAPSULE_CLI_PIN"],
-                              "capsule-engine": PIN["CAPSULE_ENGINE_PIN"]}
+    assert _resolved(mac) == {"mode": "release", "capsulectl": CORE_V, "capsule-engine-asset": f"capsule-engine-{CORE_V}-darwin-arm64",
+                              "capsule-engine-sha256": _engine_digest(), "evidencebook": PIN["EVIDENCEBOOK_PIN"],
+                              "capsule-cli": PIN["CAPSULE_CLI_PIN"]}
 
 
 def test_the_latest_release_both_repositories_published_is_resolved_when_it_runs(fresh):
@@ -969,7 +1033,7 @@ def test_the_latest_release_both_repositories_published_is_resolved_when_it_runs
     run = mac.run()
     assert run.returncode == 0, run.stdout + run.stderr
     assert _resolved(mac)["capsulectl"] == "v0.1.8" and _resolved(mac)["capsule-cli"] == "a" * 40
-    assert _resolved(mac)["evidencebook"] == "b" * 40 and _resolved(mac)["capsule-engine"] == PIN["CAPSULE_ENGINE_PIN"]
+    assert _resolved(mac)["evidencebook"] == "b" * 40 and "capsule-engine" not in _resolved(mac)
     assert "Latest published: capsulectl v0.1.8" in run.stdout
 
 
