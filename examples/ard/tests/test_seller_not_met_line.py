@@ -23,8 +23,8 @@ class Maya:
     """Her book: one deal with the seller, and the report of it as capsulectl gives it."""
     name = "maya"
 
-    def __init__(self, rows, refuse_first=False):
-        self.rows, self.refuse = rows, refuse_first
+    def __init__(self, rows, refuse_first=False, refuse_always=False, stamp_fails=False):
+        self.rows, self.refuse, self.always, self.stamp_fails, self.stamps = rows, refuse_first, refuse_always, stamp_fails, 0
 
     def notes(self, kind=""):
         return []
@@ -32,7 +32,20 @@ class Maya:
     def deals(self):
         return [{"deal_id": "deal-1", "version": "x-deal-v1", "counterparty_key": "k"}]
 
+    def stamp(self):
+        """A checkpoint now; a refused report is readable after it (a buyer's book, until one is cut)."""
+        self.stamps += 1
+        if self.stamp_fails:
+            raise pt.Refused("the witness is not reachable")
+        self.always = False
+        return {}
+
+    def log(self, text):
+        pass
+
     def report(self, deal_id):
+        if self.always:
+            raise pt.Refused("capsulectl: the book has records after its last checkpoint")
         if self.refuse:
             self.refuse = False
             raise pt.Refused("records after the last checkpoint")
@@ -82,11 +95,20 @@ def test_a_record_that_does_not_state_the_row_not_met_is_not_noted(seller_record
     assert buyer.own_history(Maya([NOT_MET_BY_SELLER]), "k").stated_not_met == []
 
 
-def test_a_deal_read_at_its_next_checkpoint_is_noted_then(seller_record):
+def test_a_buyers_book_with_records_after_its_last_checkpoint_is_noted_after_a_checkpoint_and_nothing_else_moves(seller_record):
+    """The hand run of #1074: right after her step Maya's report is refused (nothing cuts her checkpoints before a dispute),
+    so the line takes one and reads again; the verdict's own inputs stay what they were (the deal is not counted settled)."""
     seller_record(True)
-    maya = Maya([NOT_MET_BY_SELLER], refuse_first=True)
-    assert buyer.own_history(maya, "k").stated_not_met == []
-    assert buyer.own_history(maya, "k").stated_not_met == ["deal-1"]
+    maya = Maya([NOT_MET_BY_SELLER], refuse_always=True)
+    own = buyer.own_history(maya, "k")
+    assert own.stated_not_met == ["deal-1"] and maya.stamps == 1
+    assert (own.deals, own.settled, own.rulings) == (1, 0, [])
+
+
+def test_a_checkpoint_that_cannot_be_taken_leaves_the_line_out_without_failing_the_assessment(seller_record):
+    seller_record(True)
+    own = buyer.own_history(Maya([NOT_MET_BY_SELLER], refuse_always=True, stamp_fails=True), "k")
+    assert own.stated_not_met == [] and own.deals == 1
 
 
 def _assess(monkeypatch, own, verdict="GO"):

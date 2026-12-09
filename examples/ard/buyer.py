@@ -202,7 +202,11 @@ def own_history(maya: pt.Party, seller_key: str) -> Own:
         try:
             rep = maya.report(d["deal_id"])
         except pt.Refused:
-            continue  # a deal with records after its last checkpoint is read at the next one
+            # A buyer's book has records after its last checkpoint right after her step, and only a seller's agent cuts them on
+            # its own, so before any dispute her report is refused (#1074's hand run). The verdict's inputs still wait for the
+            # next checkpoint, as before; the one line below takes the checkpoint, as the receipt page does, and reads again.
+            own.stated_not_met += _stated_after_checkpoint(maya, d["deal_id"])
+            continue
         report = rep.get("report", rep)
         own.settled += 1 if report.get("settled") else 0
         for row in report.get("rows", []):
@@ -215,6 +219,17 @@ def own_history(maya: pt.Party, seller_key: str) -> Own:
                                     "row": row["id"],
                                     "value": r.get("value"), "adverse": r.get("against") == "seller"})
     return own
+
+
+def _stated_after_checkpoint(maya: pt.Party, deal_id: str) -> list[str]:
+    """``[deal_id]`` when the report of a deal read after taking a checkpoint (:func:`receipt.read_report`) shows the seller's
+    own "not met" inside its window; ``[]`` when it cannot be read: the line is then left out, never guessed."""
+    try:
+        rep = receipt.read_report(maya, deal_id)
+    except pt.Refused:
+        return []
+    rows = rep.get("report", rep).get("rows", [])
+    return [deal_id] if any(_seller_states_not_met(maya, deal_id, row) for row in rows) else []
 
 
 def _seller_states_not_met(maya: pt.Party, deal_id: str, row: dict) -> bool:

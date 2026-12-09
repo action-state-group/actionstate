@@ -242,6 +242,12 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
         buyer.seller_statements(w["home"], w["maya"])  # her window keeps what a seller sent on its own refresh (desktop_server)
         rep = receipt.read_report(w["maya"], deal.deal_id)
         return "\n".join(receipt.row_lines(rep.get("report", rep), record=flow.delivery_record(w["maya"], deal.deal_id)))
+    # #1074: Maya's own book has records after its last checkpoint here (nothing cuts hers before a dispute), so her report is
+    # refused until the assessment takes one; the real report then says the seller alone stated the delivery not met
+    def stated() -> bool:
+        buyer.seller_statements(w["home"], w["maya"])
+        return buyer.own_history(w["maya"], w["keys"]["kestrel"]).stated_not_met == [deal.deal_id]
+    _until(stated, 60, 2)
     # the seller publishes its delivery, then its payment statement: wait for the statement to reach her book
     _until(lambda: "payment: one side has said it was met" in maya_text(), 60, 2)
     before = maya_text()
