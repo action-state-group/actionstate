@@ -102,7 +102,7 @@ def test_a_fetched_card_keeps_its_listings_name_with_the_commitments_key(monkeyp
 
 def test_a_card_whose_stamp_receipt_passed_reads_time_stamped(monkeypatch, tmp_path):
     assert gathered(monkeypatch, tmp_path, "pass") == [
-        "✓ witness: time-stamped by Action State's witness: its receipt verifies under the witness's key"]
+        "✓ witness: time-stamped by Action State's witness: capsulectl checked that its receipt verifies under the witness's key"]
 
 
 def test_a_card_whose_stamp_receipt_could_not_be_checked_says_so(monkeypatch, tmp_path):
