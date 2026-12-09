@@ -200,8 +200,16 @@ describe.skipIf(executablePath === undefined)(
         await page.click(`${v1} button[data-receipt="open"]`);
         const why = `${v1} [data-receipt-carrier="report"] [data-cannot-check-reason="report_rule"]`;
         await page.waitForSelector(why);
-        expect(await page.textContent(why)).toContain(
-          "This page can't check this receipt",
+        // The no-report section is the standalone page's: a carried copy keeps its card (#693).
+        await page.waitForSelector(`${v1} [data-checked]`, {
+          state: "attached",
+        });
+        expect(await page.$(`${v1} [data-technical-details]`)).toBeNull();
+        expect(await page.textContent(why)).toBe(
+          "This page can't check this receipt as a deal, so it gives no deal report and no verdict on the deal. The checks shown here don't verify the deal. To check the deal, run capsulectl deal verify --bundle <file> on the receipt file. It needs the capsulectl-deal plugin.",
+        );
+        expect(await page.textContent(`${why} code`)).toBe(
+          "capsulectl deal verify --bundle <file>",
         );
         expect(await page.textContent(v1)).not.toContain(
           "no viewer for this kind of receipt",

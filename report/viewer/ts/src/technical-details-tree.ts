@@ -287,7 +287,9 @@ html [data-technical-details] .cv-record-body .cv-content>pre:not([class]){--cvc
 /* The envelope's protected header rows draw the same on every report: two columns, one on a phone (#1157). */
 html [data-technical-details] .cv-record-body dl.l3-kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 12px;font-size:12px}
 html [data-technical-details] .cv-record-body dl.l3-kv :is(dt,dd){margin:0;color:inherit;font:inherit;word-break:normal;overflow-wrap:anywhere}
-/* The seal status keeps the colour its report gives it. */
+/* One seal status colour on every report, in a record's summary row and its Provenance (#1216). */
+html [data-technical-details][data-technical-details] .seal-checkpointed{color:#2e7d5b;color:light-dark(#2e7d5b,#7fd8a2)}
+html [data-technical-details][data-technical-details] :is(.seal-uncheckpointed,.seal-membership_invalid){color:#b5462f;color:light-dark(#b5462f,#ff9a92)}
 html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields) :is(dt,dd:not([data-seal])){color:#1d1d1f;color:light-dark(#1d1d1f,#dee3e7)}
 @media (max-width:40rem){html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields){grid-template-columns:minmax(0,1fr)}html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields)>dt:not([data-seal]){color:#8e8e93;color:light-dark(#8e8e93,#c2cad1)}html [data-technical-details] .cv-record-body dl.l3-kv{grid-template-columns:minmax(0,1fr)}html [data-technical-details] .cv-record-body dl.l3-kv>dt{color:var(--l3-muted)}}
 @media (max-width:520px){.td-rb{padding-left:0}.td-pills{flex-direction:column;align-items:flex-end}.td-foot{grid-template-columns:minmax(0,1fr)}.td-foot dd{margin-bottom:6px}.td-rec>summary{grid-template-columns:minmax(0,1fr) 18px}.td-rec>summary>:nth-child(2){display:none}}

@@ -3190,7 +3190,9 @@ async function renderVerificationPage(
     receipt?.countFreeBanner === true && receipt.checksDrawn === true;
   // A page with no count strip says its counts by themselves, never "N of M" (Sherlock2 on #693, u672 item 1).
   const pageCounts =
-    tail === "page" && technical ? rungCounts(section) : undefined;
+    tail === "page" && technical && !moduleRefused
+      ? rungCounts(section)
+      : undefined;
   const line =
     pageCounts !== undefined
       ? pageCountsLine(pageCounts)
@@ -3563,12 +3565,7 @@ function renderProvenance(
   // A shared receipt copy shows neither (u239, #482): the records section
   // says once why.
   if (!timesWithheld) {
-    appendTime(
-      details,
-      "action time",
-      times.actionTime,
-      "action time not stated",
-    );
+    appendTime(details, "action time", times.actionTime, "not stated");
     appendTime(details, "seal time", times.sealTime, "seal time not stated");
   }
   // The seal status is this record's own: coordinates exist only for a
@@ -5708,20 +5705,18 @@ async function drawCharts(
   // The calendar's Week column: each week's sealed blind checks (#963), on
   // a page that carries the case-set notice, as the case-set look is.
   // Re-grades the Result states as awaiting their summary are sealed but
-  // not yet in a calibration claim: the column is not drawn rather than say
-  // "none sealed" of their week (#1004 plan review).
+  // not yet in a calibration claim: the sealed raters are still named, and
+  // no other week says "none sealed" (#1004, #1200).
   const awaiting = result !== undefined && regradesAwaiting(context, result);
   const raters =
-    found === undefined || !caseSet
-      ? undefined
-      : blindChecksOf(result!, awaiting);
+    found === undefined || !caseSet ? undefined : blindChecksOf(result!);
   const cases =
     found === undefined
       ? found
       : {
           ...found,
           ...(dated === undefined ? {} : { note: dated }),
-          ...(raters === undefined ? {} : { raters }),
+          ...(raters === undefined ? {} : { raters, awaiting }),
         };
   let dataset: ChartDataset | undefined;
   let invalid: ChartRefusal | undefined;
@@ -7980,6 +7975,15 @@ async function renderVerifiedContext(
     coreSlot === null
       ? null
       : (v0?.parts ?? regions.L2.querySelector<HTMLElement>("[data-td-parts]"));
+  // An x-deal-v1 copy given no verifier report draws no receipt (#405), so its module left no parts for the receipt's
+  // section: the page ends on the one every other page has (#693).
+  const dealWithNoReport =
+    receipt?.dealV1 === true &&
+    options.verifierReport === undefined &&
+    // A receipt carried inside a report's panel is that report's, and keeps its card.
+    root.closest(`[${RECEIPT_CARRIER_ATTRIBUTE}="report"]`) === null &&
+    (selected?.model as { reason?: unknown } | undefined)?.reason ===
+      "report_rule";
   const checked = await renderVerificationPage(
     regions.core,
     context,
@@ -8030,7 +8034,8 @@ async function renderVerifiedContext(
     chrome !== undefined
       ? "report"
       : // A page the banner calls failed keeps what failed in view, outside the folded ladder.
-        receipt === undefined && bannerModel.state !== "failed"
+        (receipt === undefined || dealWithNoReport) &&
+          bannerModel.state !== "failed"
         ? "page"
         : undefined,
     moduleRefused,

@@ -17,6 +17,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderEvidenceGraph } from "../src/browser.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { awaitingTwoWeeks } from "./helpers/awaiting-two-weeks.js";
 
 type Obj = Record<string, unknown>;
 
@@ -52,6 +53,9 @@ async function draw(bundle: unknown, options: Obj): Promise<HTMLElement> {
     await new Promise((r) => setTimeout(r, 10));
   return root;
 }
+
+const AWAITING =
+  "Calibration (judged rows): re-grades are in the window this Result searched, but no calibration summary carries them yet.";
 
 /** Drawn at L2, so the report proofs' "What ran" is open. */
 const rated = (): Promise<HTMLElement> =>
@@ -119,6 +123,28 @@ describe("round 3's EU week page: 12 sealed re-grades, 0 comparable pairs", () =
       "demo-model-session",
     );
     expect(text(root)).not.toContain("Blind check: none sealed.");
+  });
+
+  it("awaiting a summary: the sealed rater's week names it, another week stays empty (#1200)", async () => {
+    const { bundle, options } = await awaitingTwoWeeks();
+    const root = await draw(bundle, options);
+    const cells = [...root.querySelectorAll("td.cv-wk")];
+    expect(cells).toHaveLength(2);
+    expect(text(cells[0]!.querySelector(".cv-wk-r"))).toBe(
+      "demo-model-session",
+    );
+    expect(cells[1]!.textContent).toBe("");
+    expect(text(root)).not.toContain("none sealed");
+    // The blank cell says why, once under the calendar (#1225).
+    const notes = root.querySelectorAll("[data-week-awaiting]");
+    expect(notes).toHaveLength(1);
+    expect(text(notes[0])).toBe(AWAITING);
+    expect(notes[0]!.closest('figure[data-view="calendar"]')).not.toBeNull();
+  });
+
+  it("no summary awaited: no line under the calendar (#1225)", async () => {
+    const root = await rated();
+    expect(root.querySelector("[data-week-awaiting]")).toBeNull();
   });
 
   it("each date says what it is (#834)", async () => {

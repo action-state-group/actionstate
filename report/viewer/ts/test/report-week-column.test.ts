@@ -137,7 +137,11 @@ async function datasetFor(headers: Obj[]): Promise<ChartDataset> {
   };
 }
 
-async function calendar(raters?: CaseSetDays["raters"]): Promise<HTMLElement> {
+async function calendar(
+  raters?: CaseSetDays["raters"],
+  awaiting = false,
+  words = DEFAULT_WORDS.lines,
+): Promise<HTMLElement> {
   const headers = viewHeaders();
   const spec = {
     view: "calendar",
@@ -156,12 +160,13 @@ async function calendar(raters?: CaseSetDays["raters"]): Promise<HTMLElement> {
         .map((h) => (h.event_time_claim as string).slice(0, 10)),
     ),
     ...(raters === undefined ? {} : { raters }),
+    ...(awaiting ? { awaiting } : {}),
   };
   return renderView(
     checkView(spec, await datasetFor(headers)),
     0,
     "0".repeat(64),
-    DEFAULT_WORDS.lines,
+    words,
     cases,
   );
 }
@@ -221,6 +226,63 @@ describe("the calendar's Week column (#963)", () => {
     const cell = last.querySelector<HTMLElement>("td.cv-wk")!;
     expect(cell.dataset.blindChecks).toBe("1");
     expect(cell.querySelector(".cv-wk-r")!.textContent).toBe("ana");
+  });
+
+  it("re-grades awaiting a summary: sealed raters are named, and no other week says none sealed (#1200)", async () => {
+    const figure = await calendar(new Map([["2026-09-07", ["ana"]]]), true);
+    const cells = [...figure.querySelectorAll<HTMLElement>("td.cv-wk")];
+    expect(cells.length).toBeGreaterThan(1);
+    const named = cells.filter((c) => c.dataset.blindChecks === "1");
+    expect(named).toHaveLength(1);
+    expect(named[0]!.querySelector(".cv-wk-r")!.textContent).toBe("ana");
+    for (const other of cells.filter((c) => c !== named[0]))
+      expect(other.textContent).toBe("");
+    expect(figure.textContent).not.toContain("none sealed");
+  });
+
+  it.each([
+    ["no sealed check", new Map<string, string[]>()],
+    ["a sealed check of no drawn week", new Map([["2026-10-05", ["ana"]]])],
+  ])("awaiting with %s: no Week column (#1200)", async (_name, raters) => {
+    const figure = await calendar(raters, true);
+    expect(figure.querySelector("table.cv-cal")).not.toBeNull();
+    expect(figure.querySelector(".cv-wk")).toBeNull();
+  });
+
+  it.each([
+    ["lines", "Re-grades are in the window"],
+    ["generic", "Re-grades are in the window"],
+    ["groups", "Calibration (judged rows): re-grades are in the window"],
+  ] as const)(
+    "%s: a blank cell beside a named one says why, once (#1225)",
+    async (grouping, start) => {
+      const figure = await calendar(
+        new Map([["2026-09-07", ["ana"]]]),
+        true,
+        DEFAULT_WORDS[grouping],
+      );
+      const notes = figure.querySelectorAll("[data-week-awaiting]");
+      expect(notes).toHaveLength(1);
+      expect(notes[0]!.textContent).toBe(
+        `${start} this Result searched, but no calibration summary carries them yet.`,
+      );
+    },
+  );
+
+  it.each([
+    ["every cell named", true, 1],
+    ["no state", false, 0],
+    ["the column omitted", true, 2],
+  ])("%s: no awaiting line (#1225)", async (_name, awaiting, variant) => {
+    const every = new Map(
+      ["08-31", "09-07", "09-14", "09-21", "09-28"].map((d) => [
+        `2026-${d}`,
+        ["ana"],
+      ]),
+    );
+    const raters = [new Map([["2026-09-07", ["ana"]]]), every, new Map()];
+    const figure = await calendar(raters[variant], awaiting);
+    expect(figure.querySelector("[data-week-awaiting]")).toBeNull();
   });
 
   it("no readings the page can trust: no Week column at all", async () => {

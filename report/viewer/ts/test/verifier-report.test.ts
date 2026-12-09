@@ -9,7 +9,7 @@
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { VERIFICATION_BANNER_LINES } from "@action-state-group/agent-action-capsule";
 import {
   createPresentationRegistry,
@@ -22,6 +22,7 @@ import {
   verifierReportReading,
   withVerifierReport,
 } from "../src/verifier-report.js";
+import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 
 type Obj = Record<string, unknown>;
 const data = (name: string): string =>
@@ -33,6 +34,19 @@ const bundle = (): Obj => JSON.parse(data("keep-copy.bundle.json")) as Obj;
 const report = (): Obj => JSON.parse(data("keep-copy.verify.json")) as Obj;
 const v1Entry = (r: Obj): Obj =>
   (r["extensions"] as Obj[]).find((e) => e["kind"] === "x-deal-v1")!;
+
+// The whole can't-check notice of a deal copy, its command as code (#1211).
+const NOTICE =
+  "This page can't check this receipt as a deal, so it gives no deal report and no verdict on the deal. The checks shown here don't verify the deal. To check the deal, run capsulectl deal verify --bundle <file> on the receipt file. It needs the capsulectl-deal plugin.";
+const expectNotice = (root: HTMLElement): void => {
+  const notice = root.querySelector(
+    '[data-cannot-check-reason="report_rule"]',
+  )!;
+  expect(notice.textContent).toBe(NOTICE);
+  expect(notice.querySelector("code")?.textContent).toBe(
+    "capsulectl deal verify --bundle <file>",
+  );
+};
 
 // The format the receipt's localTimes writes, in this run's own zone.
 const local = (iso: string): string =>
@@ -412,7 +426,26 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
       );
       noPassingClaim(text);
       expect(text).not.toContain(UNBOUND);
+      expectNotice(root);
     }
+  });
+
+  it("an opened record still shows terms its body discloses, and the notice does not say otherwise (#1211)", async () => {
+    const copy = bundle();
+    (copy["records"] as Obj[]).push({ capsule_id: "terms" });
+    copy["disclosures"] = {
+      ...(copy["disclosures"] as Obj),
+      terms: { agent_input: { terms: { item: "Walnut desk lamp" } } },
+    };
+    const root = await page(undefined, (await sealEvidenceBundle(copy)).bundle);
+    for (const fold of root.querySelectorAll("details")) {
+      fold.open = true;
+      fold.dispatchEvent(new window.Event("toggle"));
+    }
+    await vi.waitFor(() =>
+      expect(root.textContent).toContain("Walnut desk lamp"),
+    );
+    expectNotice(root);
   });
 
   it("a report that matches and passes keeps the verified chip (#1135)", async () => {
@@ -737,7 +770,7 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
     ).toHaveLength(1);
   });
 
-  it("without a report draws only the can't-check line", async () => {
+  it("without a report draws the can't-check line and Technical details", async () => {
     const root = await page();
     expect(
       root.querySelector('[data-cannot-check-reason="report_rule"]'),
@@ -749,7 +782,13 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
     expect(
       root.querySelector("[data-checked] > summary, [data-checked] > h4")
         ?.textContent,
-    ).toBe("How this page was checked · 1 top-level record");
+    ).toBe("Technical details · 1 top-level record");
+    expect(root.querySelectorAll("[data-technical-details]")).toHaveLength(1);
+  });
+
+  it("a report it can't read keeps the old layout (#693 is the no-report page)", async () => {
+    const root = await page("not json");
+    expect(root.querySelector("[data-technical-details]")).toBeNull();
   });
 });
 
