@@ -278,7 +278,8 @@ FORM_LIMIT_S = 300
 #: How long a form round waits for the client's retry: past Goose's limit the call has failed and no retry comes.
 def round_wait_s(give_up_s: float) -> float:
     """How long a form round waits for the client's retry: Goose's limit and 30 s of slack, but never past the
-    give-up time, so an answer that arrives after a test run's 30 s is not taken."""
+    give-up time, so an answer that arrives after a test run's 30 s is not taken. The call itself still ends only when
+    Goose ends the form (its 5 minutes): the server has no result to hand back before the client's retry."""
     return min(FORM_LIMIT_S + 30, give_up_s)
 
 
