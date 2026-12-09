@@ -99,8 +99,8 @@ export const COMPLIANCE_CSS =
 .cc .rp-s h3{font-size:17px;margin:0 0 8px}
 .cc .rp-s .asl{position:sticky;top:0;z-index:1;margin:0 0 6px;padding:4px 0;background:#fff;border-bottom:1px solid var(--line);font-size:12px;font-weight:600;color:var(--navy)}
 .cc .asv{font-size:12px;word-break:normal;overflow-wrap:break-word}
-.cc .pf-b .ev{font-size:12px;color:var(--slate);margin:4px 0;word-break:break-all}
-.cc .pf-b .ev code{background:var(--cream);padding:1px 6px;border-radius:5px;margin-right:4px;font-size:11.5px}
+.cc .pf-b .ev{font-size:12px;color:var(--slate);margin:4px 0;overflow-wrap:anywhere}
+.cc .pf-b .ev code{background:var(--cream);padding:1px 6px;border-radius:5px;margin-right:4px;font-size:11.5px;display:inline-block;max-width:100%}
 .cc .obd{margin:10px 0 16px}
 @media (max-width:760px){.cc .ran{grid-template-columns:1fr}}
 ` +
