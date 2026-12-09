@@ -32,13 +32,14 @@ reads each final banner state from the verification model against
 same file: a held digest shows `checking` alone, then the final state.
 
 The details line under an incomplete or failed banner
-(`data-banner-detail`) names the verifier's findings, with counts, so it is
+(`data-banner-detail`) names the verifier's findings, with counts, and for an
+unwitnessed state the missing witness, so it is
 not fixed text and is not in this corpus; `ts/test/bundle-verdict.test.ts`
 pins it.
 
 | File | Cases | What |
 |---|---|---|
-| `core-text.json` | 21 | Seven banner states and fourteen check-list lines, with the refusal, unable, heading, extension-row and surrounding lines. |
+| `core-text.json` | 25 | Ten banner states and fifteen check-list lines, with the refusal, unable, heading, extension-row and surrounding lines. |
 
 `manifest.json` names the contract and the generator, and carries the
 SHA-256 and case count of `core-text.json`.

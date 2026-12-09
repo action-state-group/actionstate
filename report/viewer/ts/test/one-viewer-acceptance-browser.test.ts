@@ -236,6 +236,8 @@ async function oracle(bundle: unknown) {
     }),
     /** The banner state AAC reaches on this bundle with no other input. */
     state: verificationBanner(context, []).state as string,
+    /** AAC's strict verdict (valid, incomplete or invalid), which the display state follows except for the witness (#1320). */
+    verdict: verificationBanner(context, []).verdict as string,
   };
 }
 
@@ -603,8 +605,13 @@ export async function violations(
           : shown.verify;
       // The page may say less than AAC (incomplete where this browser could
       // not run a check), never more, and fails exactly when AAC fails.
+      // A card says capsulectl's verdict (VALID), which is AAC's verdict, not
+      // its display state: AAC 0.18.0 reads a valid log no witness covers as
+      // incomplete, and the card carries no banner to say otherwise (#1320).
+      const says = c.shape === "card" ? o.verdict : o.state;
       if (
-        (pageSays === "verified" && o.state !== "verified") ||
+        (pageSays === "verified" &&
+          says !== (c.shape === "card" ? "valid" : "verified")) ||
         (pageSays === "failed") !== (o.state === "failed")
       )
         add(
@@ -1097,7 +1104,10 @@ describe.skipIf(executablePath === undefined)(
         const p = await clean("core (no module) / signed");
         const forged = structuredClone(p.exported) as Obj;
         (forged["checkpoint"] as Obj)["timestamp"] = "2026-09-15T00:00:00Z";
-        expect(await after(p, (s) => s, forged)).toMatch(
+        // The signed core page now reads incomplete with no witness (#1320); the page that claims verified is the forged one.
+        expect(
+          await after(p, (s) => ({ ...s, verify: "verified" }), forged),
+        ).toMatch(
           /AAC reads the exported bundle as failed, the page says verified/u,
         );
       });

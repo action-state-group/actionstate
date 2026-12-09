@@ -228,7 +228,11 @@ describe("the provider receipt's banner carries no second count and no token (#1
     expect(bar.querySelector("[data-verify-summary]")?.textContent).toBe("");
     expect(bar.textContent).not.toMatch(/\d+ of \d+ checks/u);
     const detail = root.querySelector("[data-banner-detail]")?.textContent;
-    expect(detail).toBe("This page did not check interval coverage.");
+    // AAC 0.18.0 adds its witness sentence to an unwitnessed page's details (#1320).
+    expect(detail).toBe(
+      "This page did not check interval coverage." +
+        " No witness receipt covers this log's checkpoint, so only its producer vouches for it.",
+    );
     expect(detail).not.toMatch(TOKEN);
     // The Checks section is the page's one count.
     expect(root.querySelector("[data-trust-summary]")?.textContent).toBe(
@@ -242,9 +246,13 @@ describe("the provider receipt's banner carries no second count and no token (#1
     expect(checked.querySelector("[data-checked-line]")).toBeNull();
     // The reader gets words; the verifier's own sentence, its token included, stays on the attribute for checkers.
     const said = checked.querySelector<HTMLElement>("[data-checked-detail]")!;
-    expect(said.textContent).toBe("This page did not check interval coverage.");
+    expect(said.textContent).toBe(
+      "This page did not check interval coverage." +
+        " No witness receipt covers this log's checkpoint, so only its producer vouches for it.",
+    );
     expect(said.dataset.checkedDetail).toBe(
-      "This page did not check interval coverage (selection_not_checkable).",
+      "This page did not check interval coverage (selection_not_checkable)." +
+        " No witness receipt covers this log's checkpoint, so only its producer vouches for it.",
     );
     root.remove();
   });
@@ -268,7 +276,8 @@ describe("the provider receipt's banner carries no second count and no token (#1
       /^9 of 10 checks passed, 1 not run/u,
     );
     expect(root.querySelector("[data-banner-detail]")?.textContent).toBe(
-      "This page did not check interval coverage (selection_not_checkable).",
+      "This page did not check interval coverage (selection_not_checkable)." +
+        " No witness receipt covers this log's checkpoint, so only its producer vouches for it.",
     );
     expect(
       root.querySelector("details[data-checked] > summary")?.textContent,

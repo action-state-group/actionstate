@@ -117,7 +117,11 @@ describe.skipIf(executablePath === undefined)(
           () => (window as unknown as { __drawn: Promise<unknown> }).__drawn,
         );
         expect(await chip.getAttribute("data-verify")).toBe("incomplete");
-        expect(await chip.getAttribute("data-verdict")).toBe("incomplete");
+        // AAC 0.18.0 (#1320): the verdict is valid, and no witness covers the log.
+        expect(await chip.getAttribute("data-verdict")).toBe("valid");
+        expect(await chip.textContent()).toBe(
+          "No outside witness has vouched for this log",
+        );
         expect(await chip.isVisible()).toBe(true);
         expect(
           await tab.locator('[data-cannot-check-reason="report_rule"]').count(),

@@ -420,6 +420,70 @@ it("recounts a clause's agreement from the cited ratings: the stated count match
   expect(differing.textContent).toContain("does not match the stated count");
 });
 
+// A rating may carry `rater` (human-rating/v1, AAC 0.18.0: the rater's stated
+// role and qualification) or not. The page must read a report holding both
+// kinds: neither is dropped, and both count in the recount.
+it("recounts agreement over a mix of ratings with and without `rater`", async () => {
+  const summary = {
+    ...SUMMARY,
+    clauses: [
+      {
+        clause_ref: "MIXED",
+        agreement: { k: 2, n: 2 },
+        drift: { k: 0, n: 2 },
+      },
+    ],
+  };
+  const bundle = await calibrationBundle(summary, (source) => {
+    const claims = (
+      ((source.disclosures as Obj).result as Obj).agent_input as Obj
+    ).claims as Obj[];
+    const cites = (c: Obj, digest: string) =>
+      (c.evidence as Obj[]).some((e) => e.digest === digest);
+    const own = claims
+      .filter((c) => {
+        const digest = (c.evidence as Obj[])[0]?.digest as string | undefined;
+        return (
+          c.verdict === "met" &&
+          digest !== undefined &&
+          claims.filter((o) => cites(o, digest)).length === 1
+        );
+      })
+      .slice(0, 2);
+    expect(own).toHaveLength(2);
+    const rating = (id: string, claim: Obj, extra: Obj): Obj => ({
+      record_version: "human-rating/v1",
+      record_id: id,
+      epistemic_type: "human_report",
+      rated_at: "2026-09-21T00:00:00Z",
+      blind: true,
+      rater_ref: `rater-${id}`,
+      case: {
+        type: "agent-action-capsule",
+        digest_alg: "SHA-256",
+        digest: (claim.evidence as Obj[])[0]!.digest,
+        citation_purpose: "rated_case",
+      },
+      label: "met",
+      ...extra,
+    });
+    for (const c of own) c.requirement_ref = "MIXED";
+    return {
+      "human-rating-1": rating("human-rating-1", own[0]!, {
+        rater: {
+          role: "airline support lead",
+          qualification: "EU AI Act counsel",
+          stated_by: "rater",
+        },
+      }),
+      "human-rating-2": rating("human-rating-2", own[1]!, {}),
+    };
+  });
+  const root = await render(bundle);
+  const row = root.querySelector<HTMLElement>('[data-clause="MIXED"]')!;
+  expect(row.dataset.agreementCheck).toBe("matches");
+});
+
 // ---------------------------------------------------------------------------
 // why conversations missed
 // ---------------------------------------------------------------------------
