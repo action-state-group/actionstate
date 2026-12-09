@@ -32,7 +32,7 @@ them, with a compiled pack contract, through the whole sequence and calls only c
     Result's over the same selection and period (`x-case-set-comparison`), and the human re-grades of its
     judged reports, paired by report digest as calibration claims, or that there are none (`x-human-regrades`).
  5. When the pack declares a calendar view, append the days' `daily_run` and `case` rows (scripts/calendar_rows.py's own
-    functions, each case on the UTC day its conversation says it happened) and, one row per paired re-grade whose label and verdict are both
+    functions, each case on the UTC day its conversation says it happened) and one row per paired re-grade whose label and verdict are both
     met or not_met, on the UTC day it was rated (#862), and build the Result over the dataset plan that
     selects them, so the page draws the calendar. Such a pack gets its calendar or no page (#916): a
     capsulectl that cannot batch-append the rows (`book record append rows`) or pass `--charts` is refused before anything is judged or sealed
