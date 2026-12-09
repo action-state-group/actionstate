@@ -1,4 +1,4 @@
-"""scripts/run_case_set.py with a real capsulectl (#847, F): a person's blind re-grades pair with the EU
+"""scripts/run_case_set.py with a real capsulectl (#847, F): the designated rater's blind re-grades pair with the EU
 Result's claims by report digest in the sealed bundle, ratings of other reports stay out, and the bundle
 verifies VALID.
 
@@ -146,7 +146,7 @@ class RegradesSealed(_Shelf):
         self.assertTrue(judged, "the mock judge decided at least one judged clause met or not met")
         report_id, report = judged[0]
         verdict = report["verdict"]
-        label = "met" if verdict == "not_met" else "not_met"  # the person reads it the other way
+        label = "met" if verdict == "not_met" else "not_met"  # the rater reads it the other way
         # A model session may be the designated rater (the quickstart's demo-model-session), so the note must not say a person.
         rating = human_rating_record(report["case_id"], WEEK, report_id, label, "demo-model-session",
                                      "2025-11-09T23:59:59Z")
@@ -171,14 +171,14 @@ class RegradesSealed(_Shelf):
         self.assertEqual(claim["verdict"], verdict, "the pair's judged side is the claim's own verdict")
         calibration = [c for c in result["claims"] if c.get("type") == "calibration"]
         self.assertEqual([[e["digest"] for e in c["evidence"]] for c in calibration], [[summary_id, rating_id]])
-        # The person's side is in the bundle: the rating record itself, with its label.
+        # The rater's side is in the bundle: the rating record itself, with its label.
         carried = {r["capsule_id"] for r in bundle["records"]}
         self.assertIn(rating_id, carried)
         payloads = [json.loads(base64.urlsafe_b64decode(v + "=" * (-len(v) % 4)))
                     for v in bundle["extensions"]["evidencebook/payloads"].values()]
         ratings = [b for b in payloads if isinstance(b, dict) and b.get("record_id") == rating["record_id"]]
         self.assertEqual([(r["label"], r["case"]["digest"]) for r in ratings], [(label, report_id)],
-                         "the person's label is in the bundle, citing the report the claim rests on")
+                         "the rater's label is in the bundle, citing the report the claim rests on")
         # The bundle lists every record of the log segment it proves complete, so "out" means never cited:
         # no claim's evidence and no pair names a rating of a report this Result does not rest on.
         self.assertNotIn(other_id, {e["digest"] for c in result["claims"] for e in c["evidence"]})
