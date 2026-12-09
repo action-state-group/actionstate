@@ -583,7 +583,7 @@ ${S} .cv-cal .cv-bar .cv-bar-bad{fill: var(--rpt-bad);}
 ${S} .cv-view .cv-cal caption,${S} .cv-view > figcaption{font-family: var(--rpt-font-head);}
 ${S} .cv-view .cv-cal th.cv-wk{width:11.4%;padding-left:4px;padding-right:4px;font-size:var(--rpt-fs-2xs);font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--rpt-muted)}
 ${S} .cv-view .cv-cal td.cv-wk{height:auto;padding:10px 11px;border:0;border-radius:var(--rpt-radius-tile);background:var(--rpt-rater-bg);box-shadow:none;font-size:var(--rpt-fs-2xs);font-weight:600;line-height:1.4;vertical-align:top}
-${S} .cv-cal td.cv-wk .cv-wk-k,${S} .cv-cal td.cv-wk .cv-wk-r{color:var(--rpt-rater);overflow-wrap:anywhere}
+${S} .cv-cal td.cv-wk .cv-wk-k,${S} .cv-cal td.cv-wk .cv-wk-r{color:var(--rpt-rater);overflow-wrap:break-word}
 ${S} .cv-cal td.cv-wk .cv-wk-none{color:var(--rpt-muted);font-weight:400}
 ${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.36%}
 @media (max-width:760px){${S} .cv-view .cv-cal th.cv-wk{width:12.5%;padding-left:0;padding-right:0;text-align:center}${S} .cv-view .cv-cal:has(th.cv-wk) th:not(.cv-wk){width:12.5%}${S} .cv-view .cv-cal td.cv-wk{padding:4px 3px;font-size:9.5px}}
