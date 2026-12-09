@@ -30,6 +30,7 @@ import {
 import { packRefs } from "../src/core-strip.js";
 import { readCompliancePresentation } from "../src/compliance-presentation.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { inlinePack } from "./helpers/contract-report-cases.js";
 import { addRegrades, resultDoc, type Regrade } from "./helpers/regrades.js";
 
 type Obj = Record<string, unknown>;
@@ -189,6 +190,19 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     expect(text(line)).toContain("airline-support-outcomes");
     expect(text(line)).toContain("Each report seals its own set of cases");
     expect(text(line)).not.toMatch(/shared seal|one seal/iu);
+  });
+
+  it("a pack's own tile label stays under the locked attribution in a producer-stated state (#1267)", async () => {
+    const bundle = testdata("eu-case-set-week.bundle.json");
+    const options = testdata("eu-case-set-week.options.json");
+    const root = await draw(bundle, {
+      ...options,
+      wording: inlinePack({ "groups.eu.tile.agreement": "Re-check agreement" }),
+    });
+    expect(root.querySelector('[data-wording="refused"]')).toBeNull();
+    expect(text(root.querySelector('[data-tile="agreement"] .k'))).toBe(
+      "Re-check agreement, as the producer states",
+    );
   });
 
   it("tiles: 10 sessions, 360 requirement evaluations, no re-grade, the bundle's records", async () => {
