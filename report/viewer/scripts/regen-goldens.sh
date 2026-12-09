@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Regenerate every committed file that a build of ts/ derives, in one step
 # (capsule-viewer#1294): the pack digests in ts/src/contract-report-wording.ts,
-# go/emitter/runtime-style-hashes.txt, go/emitter/testdata/*, the vectors the
+# go/emitter/testdata/*, the vectors the
 # Go and TS suites share and ts/test/goldens/contract-report/*.html.
 #
 # It first runs scripts/regen-receipt.sh, which rewrites the receipt's generated
@@ -51,8 +51,9 @@ cd "$(git rev-parse --show-toplevel)/ts"
 # Each stage reads what the one before it wrote, so the order is the point:
 # 1. digests of the wording packs (the report goldens quote them);
 # 2. the build (dist/ and the emitter IIFE the presentation vectors embed);
-# 3. every golden writer, which also rewrites runtime-style-hashes.txt and
-#    go/emitter/testdata/expected*.html from the TypeScript constants.
+# 3. every golden writer, which also rewrites go/emitter/testdata/expected*.html
+#    from the TypeScript constants. (go/emitter/runtime-style-hashes.txt is the
+#    runtime build's output, committed only by a refresh, #946.)
 node scripts/write-pack-digests.mjs
 npm run build --silent
 
