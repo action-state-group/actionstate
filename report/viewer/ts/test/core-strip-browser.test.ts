@@ -43,7 +43,7 @@ const executablePath = browserPath();
 interface Seen {
   readonly tiles: readonly { bucket: string; count: string; of: string }[];
   readonly line: string;
-  readonly firstInL0: boolean;
+  readonly firstInRegion: boolean;
   readonly shown: boolean;
   readonly fits: boolean;
   readonly violations: readonly string[];
@@ -111,8 +111,8 @@ describe.skipIf(executablePath === undefined)(
             }),
           ),
           line: strip.querySelector(".agg-line")!.textContent!,
-          firstInL0:
-            L0.dataset.region === "L0" && L0.firstElementChild === strip,
+          firstInRegion:
+            L0.dataset.region === "L0-strip" && L0.firstElementChild === strip,
           shown:
             style.display !== "none" &&
             style.visibility !== "hidden" &&
@@ -187,7 +187,7 @@ describe.skipIf(executablePath === undefined)(
         ];
         for (const run of runs) {
           expect(run.violations).toEqual([]);
-          expect(run.firstInL0).toBe(true);
+          expect(run.firstInRegion).toBe(true);
           expect(run.shown).toBe(true);
           expect(run.tiles).toEqual(runs[0]!.tiles);
           expect(run.line).toBe(runs[0]!.line);
@@ -354,16 +354,17 @@ describe.skipIf(executablePath === undefined)(
       ).toEqual({ kept: false, printed: true });
     });
 
-    it("one that lays its headline out ahead of the strip, on a host whose L0 is a flex column, is discarded", async () => {
-      const pageCss =
-        '#app [data-region="L0"]{display:flex!important;flex-direction:column}';
+    it("one that lays its content out ahead of the strip, on a host whose page is a flex column, is discarded", async () => {
+      const pageCss = "#app{display:flex!important;flex-direction:column}";
       // Without the order, the same host keeps the module.
       expect((await render(LINE, "", { pageCss, opening: true })).kept).toBe(
         true,
       );
+      // The rest of L0, which holds the module's other content, laid out
+      // ahead of the strip's region.
       expect(
         (
-          await render(LINE, "[data-test-module]{order:-1}", {
+          await render(LINE, '[data-region="L0-rest"]{order:-1}', {
             pageCss,
             opening: true,
           })

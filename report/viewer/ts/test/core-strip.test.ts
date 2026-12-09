@@ -3,9 +3,11 @@
 
 // The core strip (core-strip.ts, capsule-viewer#81): on every page whose
 // bundle carries an Evidence Result, the core draws coverage and the bucket
-// counts first in L0, each count beside its denominator, whichever module
-// or layout draws the rest. Content a module puts above it, or a change to
-// it, is discarded for the refusal; a page with no Result draws no strip,
+// counts at the head of its own region, each count beside its denominator,
+// whichever module or layout draws the rest. Since #1282 (presentation
+// contract 9.1) that region follows the banner; L0, before the banner,
+// holds the module's one line. Content a module puts above the strip in its
+// region, or a change to it, is discarded for the refusal; a page with no Result draws no strip,
 // and a module that draws the Result's count marks there is refused too.
 // Each negative case below is drawn by the rendering before #81 without a
 // refusal and without a strip, so it fails there.
@@ -57,6 +59,14 @@ async function render(
 
 const L0 = (root: HTMLElement): HTMLElement =>
   root.querySelector<HTMLElement>('[data-region="L0"]')!;
+// The region after the banner that holds the strip and the check counts.
+const stripRegion = (root: HTMLElement): HTMLElement =>
+  root.querySelector<HTMLElement>('[data-region="L0-strip"]')!;
+// What a module reaches from its host: the page root is L0's parent.
+const regionOf = (host: PresentationHost): HTMLElement =>
+  host.L0.parentElement!.querySelector<HTMLElement>(
+    '[data-region="L0-strip"]',
+  )!;
 const strip = (root: HTMLElement): HTMLElement | null =>
   root.querySelector<HTMLElement>("[data-core-strip]");
 const refused = (root: HTMLElement): boolean =>
@@ -105,7 +115,7 @@ const RESULT_PAGES = [
   ["the EU card", "compliance-bundle.json"],
 ] as const;
 
-describe("the strip opens L0 on every Result page", () => {
+describe("the strip opens its region, after the banner, on every Result page", () => {
   for (const [name, file] of RESULT_PAGES)
     it(`${name}: coverage first, then each bucket beside its denominator, no percentage`, async () => {
       const source = fixture(file);
@@ -115,9 +125,10 @@ describe("the strip opens L0 on every Result page", () => {
       const root = await render(source);
       const s = strip(root)!;
       expect(s).not.toBeNull();
-      // First in L0, then the check counts; L0 right after the header
-      // chrome and the banner after L0 (#605).
-      expect(L0(root).firstChild).toBe(s);
+      // First in its region, then the check counts; L0 (the module's one
+      // line) right after the header chrome, the banner after L0 and the
+      // strip's region after the banner (#1282).
+      expect(stripRegion(root).firstChild).toBe(s);
       expect(s.nextElementSibling?.hasAttribute("data-core-counts")).toBe(true);
       expect(
         L0(root).nextElementSibling!.classList.contains("cv-shell-bar"),
@@ -131,7 +142,7 @@ describe("the strip opens L0 on every Result page", () => {
       expect(s.querySelector("[data-section='core-identity']")).toBeNull();
       const rest = root.querySelector<HTMLElement>('[data-region="L0-rest"]')!;
       expect(rest.firstElementChild!.className).toBe("core-id cv-core-id");
-      expect(rest.previousElementSibling).not.toBe(L0(root));
+      expect(rest.previousElementSibling).toBe(stripRegion(root));
       // Every bucket the Result seals, each with its count of the
       // evaluated population.
       const tiles = [...s.querySelectorAll<HTMLElement>("[data-bucket]")];
@@ -176,7 +187,7 @@ describe("the strip opens L0 on every Result page", () => {
     expect(refused(root)).toBe(false);
   });
 
-  it("the strip is drawn again, first in L0, when a module is discarded", async () => {
+  it("the strip is drawn again, first in its region, when a module is discarded", async () => {
     const root = await render(
       fixture("result-root-bundle.json"),
       registryWith((host) => {
@@ -184,7 +195,7 @@ describe("the strip opens L0 on every Result page", () => {
       }),
     );
     expect(refused(root)).toBe(true);
-    expect(L0(root).firstChild).toBe(strip(root));
+    expect(stripRegion(root).firstChild).toBe(strip(root));
   });
 });
 
@@ -204,44 +215,64 @@ describe("a module or layout that writes above the strip, or changes it, is disc
       (host) => {
         const h = document.createElement("h1");
         h.textContent = "98% resolved";
-        host.L0.prepend(h);
+        regionOf(host).prepend(h);
       },
     ],
     [
       "a bare text node put before the strip",
-      (host) => host.L0.prepend("All good. "),
+      (host) => regionOf(host).prepend("All good. "),
     ],
     [
-      "a KPI tile put between the banner and L0",
+      "a KPI tile put between the banner and the strip's region",
       (host) => {
         const tile = document.createElement("div");
         tile.textContent = "98%";
-        host.L0.before(tile);
+        regionOf(host).before(tile);
+      },
+    ],
+    [
+      "a KPI tile put between L0 and the banner",
+      (host) => {
+        const tile = document.createElement("div");
+        tile.textContent = "98%";
+        host.L0.after(tile);
       },
     ],
     [
       "a count in the strip rewritten",
       (host) => {
-        host.L0.querySelector('[data-bucket="not_met"] b')!.textContent = "0";
+        regionOf(host).querySelector('[data-bucket="not_met"] b')!.textContent =
+          "0";
       },
     ],
     [
       "a bucket removed from the strip",
-      (host) => host.L0.querySelector('[data-bucket="not_met"]')!.remove(),
+      (host) =>
+        regionOf(host).querySelector('[data-bucket="not_met"]')!.remove(),
     ],
     [
-      "the strip moved below the module's content",
-      (host) => host.L0.append(host.L0.querySelector("[data-core-strip]")!),
+      "the strip moved below the check counts",
+      (host) =>
+        regionOf(host)
+          .querySelector("[data-core-counts]")!
+          .after(regionOf(host).querySelector("[data-core-strip]")!),
     ],
     [
       "the strip hidden",
       (host) => {
-        (host.L0.querySelector("[data-core-strip]") as HTMLElement).hidden =
-          true;
+        (
+          regionOf(host).querySelector("[data-core-strip]") as HTMLElement
+        ).hidden = true;
       },
     ],
     [
-      "the strip hidden by an important style on L0",
+      "the strip hidden by an important style on its region",
+      (host) => {
+        regionOf(host).style.setProperty("display", "none", "important");
+      },
+    ],
+    [
+      "the module's own line hidden by an important style on L0",
       (host) => {
         host.L0.style.setProperty("display", "none", "important");
       },
@@ -317,7 +348,7 @@ describe("a module or layout that writes above the strip, or changes it, is disc
         const wrap = document.createElement("div");
         wrap.setAttribute("data-opening", "");
         wrap.append(document.createElement("p"), document.createElement("p"));
-        host.L0.querySelector("[data-core-counts]")!.after(wrap);
+        host.L0.prepend(wrap);
       },
     ],
     [
@@ -328,7 +359,7 @@ describe("a module or layout that writes above the strip, or changes it, is disc
         const line = document.createElement("p");
         line.append(document.createElement("table"));
         wrap.append(line);
-        host.L0.querySelector("[data-core-counts]")!.after(wrap);
+        host.L0.prepend(wrap);
       },
     ],
     [
@@ -341,7 +372,7 @@ describe("a module or layout that writes above the strip, or changes it, is disc
         span.style.display = "block";
         line.append(span);
         wrap.append(line);
-        host.L0.querySelector("[data-core-counts]")!.after(wrap);
+        host.L0.prepend(wrap);
       },
     ],
     [
@@ -352,7 +383,7 @@ describe("a module or layout that writes above the strip, or changes it, is disc
         const card = document.createElement("div");
         card.append(document.createElement("p"), document.createElement("p"));
         wrap.append(card);
-        host.L0.querySelector("[data-core-counts]")!.after(wrap);
+        host.L0.prepend(wrap);
       },
     ],
     [
@@ -371,7 +402,7 @@ describe("a module or layout that writes above the strip, or changes it, is disc
         const wrap = document.createElement("div");
         wrap.setAttribute("data-opening", "");
         wrap.append(document.createElement("p"), "All good.");
-        host.L0.querySelector("[data-core-counts]")!.after(wrap);
+        host.L0.prepend(wrap);
       },
     ],
     [
@@ -392,9 +423,9 @@ describe("a module or layout that writes above the strip, or changes it, is disc
       );
       expect(refused(root)).toBe(true);
       expect(root.querySelector("[data-test-module]")).toBeNull();
-      // The core's strip is drawn again, first in L0, as sealed.
+      // The core's strip is drawn again, first in its region, as sealed.
       const s = strip(root)!;
-      expect(L0(root).firstChild).toBe(s);
+      expect(stripRegion(root).firstChild).toBe(s);
       expect(
         s.querySelector<HTMLElement>('[data-bucket="not_met"]')!.dataset.count,
       ).toBe("1");
@@ -414,7 +445,7 @@ describe("a module or layout that writes above the strip, or changes it, is disc
     );
     expect(refused(root)).toBe(false);
     const kids = [...L0(root).children].filter((c) => c.tagName !== "STYLE");
-    expect(kids).toHaveLength(2);
+    expect(kids).toHaveLength(0);
     const rest = root.querySelector<HTMLElement>('[data-region="L0-rest"]')!;
     expect(rest.querySelector("[data-test-module]")).not.toBeNull();
     expect(rest.querySelector("table")).not.toBeNull();
@@ -431,20 +462,22 @@ describe("a module or layout that writes above the strip, or changes it, is disc
         line.dataset.testLine = "";
         line.append("One line ", document.createElement("b"));
         wrap.append(line);
-        // The marked line is the module's first node after the counts.
-        host.L0.querySelector("[data-core-counts]")!.after(wrap);
+        // The marked line is the module's first node in L0.
+        host.L0.prepend(wrap);
       }),
     );
     expect(refused(root)).toBe(false);
-    const kids = [...L0(root).childNodes];
-    expect(kids[0]).toBe(strip(root));
-    // The core's check counts come next, then the module's one line; the
-    // module's other node is after the banner.
-    expect((kids[1] as HTMLElement).hasAttribute("data-core-counts")).toBe(
-      true,
+    // L0 holds the module's one line and nothing else; the strip and the
+    // check counts follow the banner; the module's other node is after them.
+    const kids = [...L0(root).childNodes].filter(
+      (n) => !(n.nodeType === 1 && (n as Element).tagName === "STYLE"),
     );
-    expect((kids[2] as HTMLElement).hasAttribute("data-opening")).toBe(true);
-    expect(kids).toHaveLength(3);
+    expect(kids).toHaveLength(1);
+    expect((kids[0] as HTMLElement).hasAttribute("data-opening")).toBe(true);
+    expect(stripRegion(root).firstChild).toBe(strip(root));
+    expect(
+      strip(root)!.nextElementSibling!.hasAttribute("data-core-counts"),
+    ).toBe(true);
     expect(
       root.querySelector('[data-region="L0-rest"] [data-test-module]'),
     ).not.toBeNull();
@@ -460,12 +493,12 @@ it("a section that writes above the strip is discarded for the refusal too", asy
     sections: registryWith((host) => {
       const h = document.createElement("h1");
       h.textContent = "98% resolved";
-      host.L0.prepend(h);
+      regionOf(host).prepend(h);
     }),
   });
   expect(refused(root)).toBe(true);
   expect(root.querySelector("[data-test-module]")).toBeNull();
-  expect(L0(root).firstChild).toBe(strip(root));
+  expect(stripRegion(root).firstChild).toBe(strip(root));
 });
 
 describe("on a page with no Result, a module that draws the Result's counts is refused", () => {

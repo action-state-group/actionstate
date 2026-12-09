@@ -250,7 +250,8 @@ describe.skipIf(executablePath === undefined)(
             document.documentElement.scrollWidth >
             document.documentElement.clientWidth,
           order: {
-            "strip<headline": before("[data-core-strip]", "p.headline"),
+            "headline<strip": before("p.headline", "[data-core-strip]"),
+            "banner<strip": before("[data-verify]", "[data-core-strip]"),
             "headline<banner": before("p.headline", "[data-verify]"),
             "banner<tiles": before(
               "[data-verify]",
@@ -372,11 +373,12 @@ describe.skipIf(executablePath === undefined)(
         expect(seen.refusal).toBeNull();
         expect(seen.violations).toEqual([]);
         expect(seen.overflow).toBe(false);
-        // The core strip stays first (presentation contract 9.1); the tiles
-        // open the module's part, before the title (capsule-viewer#903 is
-        // the move above the strip).
+        // The opening line comes first, then the banner, then the core strip
+        // (presentation contract 9.1, #1282); the tiles open the module's
+        // part, before the title.
         expect(seen.order).toEqual({
-          "strip<headline": true,
+          "headline<strip": true,
+          "banner<strip": true,
           "headline<banner": true,
           "banner<tiles": true,
           "tiles<title": true,
@@ -425,7 +427,8 @@ describe.skipIf(executablePath === undefined)(
         // requirement evaluations, human agreement (not stated: this Result
         // carries no `x-human-regrades`) and the bundle's sealed records.
         expect(seen.order).toMatchObject({
-          "strip<headline": true,
+          "headline<strip": true,
+          "banner<strip": true,
           "headline<banner": true,
           "title<eu-tiles": true,
         });

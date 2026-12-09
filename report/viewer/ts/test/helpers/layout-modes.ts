@@ -209,19 +209,19 @@ function historyModes(): Mode[] {
 }
 
 /**
- * V1 for a contract report (#605, Steven's ruling u1629): the first phone
- * screen holds the sealed aggregate, the check counts (passed / failed / not
- * checked) and the first link to a requirement row with Not met results,
- * directly under the counts. Every report fixture has Not met rows; a fixture
- * without any would not list the link (#556 V1: a field a fixture lacks is
- * not listed). The banner and "How this page was checked" follow below.
+ * V1 for a contract report (#1282, presentation contract 9.1; Steven's 8 Dec
+ * readability review, ruled yes on #1298): the first phone screen holds the
+ * module's one line (the answer) and the verification banner. The sealed
+ * aggregate, the check counts and the link to the first requirement row with
+ * Not met results follow the banner, and are checked to be on the page in
+ * that order by the browser tests, not by the first screen. Before #1282 (#605,
+ * Steven's ruling u1629) the first screen held the aggregate, the counts and
+ * that link. Every report fixture has Not met rows; a fixture without any
+ * would not list the link (#556 V1: a field a fixture lacks is not listed).
  */
 const REPORT_FIRST_SCREEN: Record<string, MustSee> = {
-  aggregate: { selector: "[data-core-strip] .agg-buckets" },
-  counts: { selector: "[data-core-counts] .counts-line" },
-  "not-met-link": {
-    selector: "[data-core-counts] [data-failed-rows] li:first-child a",
-  },
+  answer: { selector: "[data-opening]" },
+  banner: { selector: ".cv-shell-bar [data-verify]" },
 };
 
 function reportModes(): Mode[] {

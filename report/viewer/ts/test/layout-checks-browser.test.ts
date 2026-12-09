@@ -1605,7 +1605,8 @@ describe.skipIf(executablePath === undefined)(
           fixture:
             "ts/test/testdata/result-root-bundle.json with a conversation",
           host: "emitEvidenceGraphHtml page, no module",
-          region: "[data-region]",
+          // L0 holds only the module's line, and this page has no module.
+          region: '[data-region="L0-strip"]',
           schemes: ["dark"],
           widths: [393],
           gaps: [],

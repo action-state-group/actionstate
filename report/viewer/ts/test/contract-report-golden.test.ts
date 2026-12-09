@@ -69,9 +69,12 @@ for (const c of CASES)
     expect(root.querySelector('[data-wording="refused"]')).toBeNull();
     // The core strip, then the card in its three host regions (L0, L1, L2):
     // the verification section in L2 is the core's, and no change to the
-    // cards' code or words reaches it. The strip is L0's first node.
+    // cards' code or words reaches it. The strip is the first node of its
+    // region, which follows the banner (#1282).
     const strip = root.querySelector<HTMLElement>("[data-core-strip]")!;
-    expect(root.querySelector('[data-region="L0"]')!.firstChild).toBe(strip);
+    expect(root.querySelector('[data-region="L0-strip"]')!.firstChild).toBe(
+      strip,
+    );
     // The card's source marks (#533) are annotations: the golden is the page without them.
     const card = (): string =>
       unmarkHtml(

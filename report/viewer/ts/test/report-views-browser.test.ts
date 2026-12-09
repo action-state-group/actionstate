@@ -2,8 +2,9 @@
 // The four views in a browser (capsule-viewer#801, docs/design/report-views.md
 // section 6, Tests "Browser"): each page opened from file:// with the network
 // off, every view shown by a click, Day / Week and the requirement pick
-// operated; at 1280 px the first screen holds the aggregate, the module's
-// line and the check counts; at 393 px no view scrolls sideways; a printed
+// operated; at 1280 px the first screen holds the module's line (the answer)
+// and the verification banner, and the aggregate and the check counts follow
+// the banner (#1282, presentation contract 9.1); at 393 px no view scrolls sideways; a printed
 // page shows the view on screen and no switcher.
 
 import {
@@ -146,29 +147,41 @@ describe.skipIf(executablePath === undefined)(
       }, 180_000);
 
     for (const page of PAGES)
-      it(`${page.id} at 1280 px: the first screen holds the aggregate, the module's line and the check counts`, async () => {
+      it(`${page.id} at 1280 px: the first screen holds the module's line and the banner; the aggregate and the check counts follow the banner`, async () => {
         const tab = await open(page, 1280);
         try {
           const seen = await tab.evaluate(() => {
-            const bottom = (selector: string): number | null => {
+            const box = (selector: string) => {
               const el = document.querySelector<HTMLElement>(selector);
               if (el === null || !el.checkVisibility()) return null;
-              return el.getBoundingClientRect().bottom + window.scrollY;
+              const r = el.getBoundingClientRect();
+              return {
+                top: r.top + window.scrollY,
+                bottom: r.bottom + window.scrollY,
+              };
             };
             return {
-              aggregate: bottom('[data-section="aggregate"]'),
-              line: bottom("[data-opening]"),
-              counts: bottom('[data-section="check-counts"]'),
+              aggregate: box('[data-section="aggregate"]'),
+              line: box("[data-opening]"),
+              counts: box('[data-section="check-counts"]'),
+              banner: box(".cv-shell-bar"),
               height: window.innerHeight,
             };
           });
           expect(seen.aggregate, "aggregate").not.toBeNull();
           expect(seen.counts, "check counts").not.toBeNull();
-          for (const [name, at] of Object.entries(seen))
-            if (name !== "height" && at !== null)
-              expect(at, `${page.id}: ${name}`).toBeLessThanOrEqual(
-                seen.height,
-              );
+          expect(seen.line, "line").not.toBeNull();
+          expect(seen.banner, "banner").not.toBeNull();
+          expect(seen.line!.bottom, `${page.id}: line`).toBeLessThanOrEqual(
+            seen.height,
+          );
+          expect(seen.banner!.bottom, `${page.id}: banner`).toBeLessThanOrEqual(
+            seen.height,
+          );
+          // The answer, then the banner, then the sealed aggregate and counts.
+          expect(seen.line!.bottom).toBeLessThanOrEqual(seen.banner!.top);
+          expect(seen.banner!.bottom).toBeLessThanOrEqual(seen.aggregate!.top);
+          expect(seen.aggregate!.bottom).toBeLessThanOrEqual(seen.counts!.top);
         } finally {
           await tab.context().close();
         }
