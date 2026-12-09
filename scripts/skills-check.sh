@@ -602,7 +602,7 @@ main_sha() {
 # of capsule-viewer main's History script, which the demo's tests read as ARD_VIEWER_MAIN). A main that does not build
 # fails the job; there is no pin to fall back to.
 ard_setup() {
-  local eb_sha cli_sha ce_sha viewer_sha vw mods
+  local eb_sha cli_sha ce_sha viewer_sha vw mods helper
   eb_sha=$(main_sha evidencebook)
   cli_sha=$(main_sha capsule-cli)
   ce_sha=$(main_sha capsule-engine)
@@ -613,10 +613,12 @@ ard_setup() {
   # capsulectl-deal and capsulectl itself (the countersign upgrade's `countersign request`, #383), built from main as
   # tests.yml's ard-demo job builds them: the deal plugin with capsule-viewer/go replaced by the capsule-viewer checkout,
   # and the History script built from it, through the helper setup.sh --main uses too (demo/ard/main_viewer.sh).
-  mods="$deps/modfile/${eb_sha:0:12}-${viewer_sha:0:12}"
+  # keyed by the helper too: a modfile a different helper wrote (before it resolved the viewer's requirements, #1120) is never reused
+  helper=$(shasum -a 256 demo/ard/main_viewer.sh | cut -c1-12)
+  mods="$deps/modfile/${eb_sha:0:12}-${viewer_sha:0:12}-$helper"
   deal=$(. demo/ard/main_viewer.sh
     if [[ ! -f "$mods/go.mod" ]]; then deps_lock; [[ -f "$mods/go.mod" ]] || viewer_modfile "$eb/capsulectl" "$vw" "$mods" >&2; deps_unlock; fi
-    GOFLAGS="-modfile=$mods/go.mod" gobuild "$eb/capsulectl" capsulectl-deal "$eb_sha-$viewer_sha" ./cmd/capsulectl-deal)
+    GOFLAGS="-modfile=$mods/go.mod" gobuild "$eb/capsulectl" capsulectl-deal "$eb_sha-$viewer_sha-$helper" ./cmd/capsulectl-deal)
   vm="$deps/viewer-main/$viewer_sha"
   if [[ ! -f "$vm/history-view.iife.js.sha256" ]]; then
     deps_lock

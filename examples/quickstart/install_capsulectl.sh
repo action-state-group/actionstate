@@ -76,9 +76,8 @@ install_main() {
   echo "  Building capsulectl-book from evidencebook ${eb:0:7} against capsule-viewer ${viewer:0:7} and capsule-cli ${CAPSULE_CLI_COMMIT:0:7} ..."
   # shellcheck disable=SC1091  # the helper is checked on its own (demo/ard/tests/test_setup.py)
   . "$EC/demo/ard/main_viewer.sh"
-  viewer_modfile "$ctl" "$VIEWER_BUILD" "$D/mods" \
-    && (cd "$ctl" && go mod edit -modfile="$D/mods/go.mod" -replace "$org/evidencebook=$dir/evidencebook" \
-      -replace "$org/evidencebook/report=$dir/evidencebook/report" -replace "$org/capsule-cli=$dir/capsule-cli") \
+  viewer_modfile "$ctl" "$VIEWER_BUILD" "$D/mods" "$org/evidencebook=$dir/evidencebook" \
+      "$org/evidencebook/report=$dir/evidencebook/report" "$org/capsule-cli=$dir/capsule-cli" \
     && (cd "$ctl" && go build -modfile="$D/mods/go.mod" -mod=mod -trimpath -buildvcs=false \
       -ldflags "-X $pkg.CLIVersion=$CORE_V -X $pkg.CLICommit=$CAPSULE_CLI_COMMIT -X $pkg.PluginVersion=$V -X $pkg.PluginCommit=$eb" \
       -o "$D/bin/capsulectl-book" ./cmd/capsulectl-book) \

@@ -3,10 +3,13 @@
 # What our own runs do with capsule-viewer's main (evidencebook-skills#525), shared by setup.sh --main and the ard-demo CI
 # job so both build the pages the same way. Source it; it defines functions and runs nothing.
 #
-#   viewer_modfile CAPSULECTL_DIR VIEWER_CHECKOUT OUT_DIR
+#   viewer_modfile CAPSULECTL_DIR VIEWER_CHECKOUT OUT_DIR [MODULE=FOLDER ...]
 #     writes OUT_DIR/go.mod and go.sum: evidencebook's capsulectl module with capsule-viewer/go replaced by the checkout's
 #     own go folder. Build with GOFLAGS=-modfile=OUT_DIR/go.mod (and no other change) and the receipt page the deal
-#     plugin draws comes from that commit; evidencebook's own go.mod and go.sum are never written.
+#     plugin draws comes from that commit; evidencebook's own go.mod and go.sum are never written. The staged go.mod is
+#     also tidied, so requirements the viewer's main raised past evidencebook's pins (a newer module both need) are
+#     resolved there, never by a bump of evidencebook's manifest (evidencebook-skills#1120). Each MODULE=FOLDER is a further
+#     replace, put in before that resolution so a module the caller has a checkout of is not fetched.
 #   viewer_history_bundle VIEWER_CHECKOUT OUT_DIR
 #     builds the History view's script from the checkout (ts/, the repository's own build), checks it against the
 #     sha256 file the build writes beside it, and puts both in OUT_DIR, which pages.py reads (ARD_VIEWER_MAIN).
@@ -14,11 +17,14 @@
 VIEWER_GO_MODULE=github.com/action-state-group/capsule-viewer/go
 
 viewer_modfile() {  # built beside OUT_DIR, checked, and moved in whole: a stop midway never leaves a go.mod without its replacement
-  local ctl=$1 viewer=$2 out=$3 stage="$3.partial.$$"
+  local ctl=$1 viewer=$2 out=$3 stage="$3.partial.$$" extra=() m
+  shift 3
+  for m in "$@"; do extra+=(-replace "$m"); done  # expanded guarded below: a bare empty array fails under set -u on bash 3.2 (macOS)
   rm -rf "$stage" && mkdir -p "$stage" && cp "$ctl/go.mod" "$ctl/go.sum" "$stage/" \
-    && (cd "$ctl" && go mod edit -modfile="$stage/go.mod" -replace "$VIEWER_GO_MODULE=$viewer/go") \
+    && (cd "$ctl" && go mod edit -modfile="$stage/go.mod" -replace "$VIEWER_GO_MODULE=$viewer/go" ${extra[@]+"${extra[@]}"}) \
     && go mod edit -json "$stage/go.mod" \
       | jq -e --arg m "$VIEWER_GO_MODULE" --arg p "$viewer/go" '(.Replace // []) | any(.Old.Path == $m and .New.Path == $p)' >/dev/null \
+    && (cd "$ctl" && go mod tidy -modfile="$stage/go.mod") \
     && rm -rf "$out" && mv "$stage" "$out"
   local rc=$?
   rm -rf "$stage"
