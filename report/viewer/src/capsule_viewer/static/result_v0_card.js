@@ -745,7 +745,7 @@
 
   // The verdict and how much evidence stood behind it, in words; a value the table does not know is shown as written.
   var VERDICT_WORDS = { met: "met", not_met: "not met", not_evaluable: "could not be judged", out_of_scope: "did not apply" };
-  var SUFFICIENCY_WORDS = { SATISFIED: "enough", GAP: "something missing", UNKNOWN: "unknown" };
+  var SUFFICIENCY_WORDS = { SATISFIED: "enough", INSUFFICIENT: "not enough", GAP: "something missing", UNKNOWN: "unknown" };
   function plainWord(table, value) {
     return Object.prototype.hasOwnProperty.call(table, value) ? table[value] : String(value);
   }

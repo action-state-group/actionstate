@@ -815,7 +815,9 @@ function readOverlay(r: Reader, v: Json): Record<string, string> {
   for (const [k, text] of Object.entries(e)) {
     const base = Object.hasOwn(BASE, k) ? BASE[k] : undefined;
     const s = r.string(text, `overlay.entries.${k}`);
+    // The pack's own id is a fact about the page, never an overlay's words.
     if (base === undefined || s === undefined) continue;
+    if (k === "technical.about.words.value") continue;
     if (placeholders(base).join(",") !== placeholders(s).join(","))
       r.refuse(
         `overlay.entries.${k}`,
@@ -4703,6 +4705,24 @@ const TOP = [
  * The History view's element tree for `input`, or every reason it is
  * refused. `overlay` is a product caller's words (surface `product` only).
  */
+/**
+ * The input's fingerprint, the SHA-256 of its canonical JSON; undefined for an
+ * input with no canonical form (a lone surrogate), which still draws.
+ */
+function fingerprintValue(input: unknown): HistoryElement | undefined {
+  let canonical: string;
+  try {
+    canonical = new TextDecoder().decode(jcs(input));
+  } catch {
+    return undefined;
+  }
+  return el(
+    "code",
+    null,
+    inputDerived("fingerprint", [""], sha256Hex(canonical)),
+  );
+}
+
 export function buildHistoryView(
   input: unknown,
   overlay?: unknown,
@@ -7369,11 +7389,15 @@ export function buildHistoryView(
       // (capsule-viewer#1347, #693: the same names on every page).
       about: [
         [
-          reader === "owner" || name === undefined
+          reader === "owner"
             ? say("technical.about.book")
-            : say("technical.about.book.theirs", {
-                name: inputText("/holder/name", name),
-              }),
+            : name !== undefined
+              ? say("technical.about.book.theirs", {
+                  name: inputText("/holder/name", name),
+                })
+              : node !== undefined
+                ? say("technical.about.book.node")
+                : say("technical.about.book"),
           name !== undefined
             ? inputText("/holder/name", name)
             : node !== undefined
@@ -7398,15 +7422,7 @@ export function buildHistoryView(
           : []),
         [
           say("technical.about.fingerprint"),
-          el(
-            "code",
-            null,
-            inputDerived(
-              "fingerprint",
-              [""],
-              sha256Hex(new TextDecoder().decode(jcs(input))),
-            ),
-          ),
+          fingerprintValue(input) ?? say("technical.about.unstated"),
         ] as const,
         [
           say("technical.about.contract"),
@@ -7697,7 +7713,7 @@ function historyTechnicalCss(css: string): string {
 }
 
 /** The view's stylesheet: one column under 900px, two above, print, and a dark palette (with its own background) on a dark screen. */
-export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TECHNICAL_DETAILS_CSS)}.cvh-rung-link{display:block;grid-column:2/-1;font-size:12px}[data-check-row] .cvh-trust-sub,.cvh-technical [data-reported]{overflow-wrap:anywhere;min-width:0}.cv-history .cvh-technical{--l3-line:var(--cv-color-border);--l3-sunken:var(--cv-color-surface-sunken);--l3-muted:var(--cv-color-text-muted);--l3-ok:var(--cv-color-positive-fg);--l3-ok-bg:var(--cv-color-positive-bg);--l3-bad:var(--cv-color-negative-fg);--l3-bad-bg:var(--cv-color-negative-bg);--l3-neutral-bg:var(--cv-color-neutral-bg);--l3-caution:var(--cv-color-caution-fg);--l3-caution-bg:var(--cv-color-caution-bg)}.cv-history .cvh-technical{min-width:0}.cv-history:not([data-layout=card]) .cvh-technical{padding-inline:16px}.cvh-deal-ids>.cvh-id{display:inline-block;margin-right:.6em}.cv-history .cvh-technical .td-rb code{overflow-wrap:anywhere;word-break:break-all}.cv-history .cvh-technical .td{display:grid;grid-template-columns:minmax(0,1fr)}.cv-history .cvh-technical .td h3.td-h{color:var(--cv-color-text-muted)}.cv-history .cvh-technical .td summary{font-weight:400;color:inherit}.cv-history .cvh-technical .td :is(.l3-note,[data-reported],.cvh-unchecked){font-size:13px}.cv-history{--cvh-ink:var(--cv-color-text);--cvh-slate:var(--cv-color-text-muted);--cvh-line:var(--cv-color-border);--cvh-cream:var(--cv-color-surface-sunken);--cvh-navy:var(--cv-color-accent);--cvh-ok:var(--cv-color-positive-fg);--cvh-bad:var(--cv-color-negative-fg);font:16px/1.45 system-ui,sans-serif;color:var(--cvh-ink);max-width:1120px;margin:0 auto;padding:16px;display:grid;gap:16px}
+export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TECHNICAL_DETAILS_CSS)}.cvh-rung-link{display:block;grid-column:2/-1;font-size:12px}[data-check-row] .cvh-trust-sub,.cvh-technical [data-reported]{overflow-wrap:anywhere;min-width:0}.cv-history .cvh-technical{--l3-line:var(--cv-color-border);--l3-sunken:var(--cv-color-surface-sunken);--l3-muted:var(--cv-color-text-muted);--l3-ok:var(--cv-color-positive-fg);--l3-ok-bg:var(--cv-color-positive-bg);--l3-bad:var(--cv-color-negative-fg);--l3-bad-bg:var(--cv-color-negative-bg);--l3-neutral-bg:var(--cv-color-neutral-bg);--l3-caution:var(--cv-color-caution-fg);--l3-caution-bg:var(--cv-color-caution-bg)}.cv-history .cvh-technical{min-width:0}.cv-history:not([data-layout=card]) .cvh-technical{padding-inline:16px}.cvh-deal-ids>.cvh-id{display:inline-block;margin-right:.6em}.cv-history .cvh-technical .td-rb code{overflow-wrap:anywhere;word-break:break-all}.cv-history .cvh-technical .td-foot{grid-template-columns:auto minmax(0,1fr)}.cv-history .cvh-technical .td-foot dd{min-width:0;overflow-wrap:anywhere}.cv-history .cvh-technical .td-foot code{overflow-wrap:anywhere;word-break:break-all}.cv-history .cvh-technical .td{display:grid;grid-template-columns:minmax(0,1fr)}.cv-history .cvh-technical .td h3.td-h{color:var(--cv-color-text-muted)}.cv-history .cvh-technical .td summary{font-weight:400;color:inherit}.cv-history .cvh-technical .td :is(.l3-note,[data-reported],.cvh-unchecked){font-size:13px}.cv-history{--cvh-ink:var(--cv-color-text);--cvh-slate:var(--cv-color-text-muted);--cvh-line:var(--cv-color-border);--cvh-cream:var(--cv-color-surface-sunken);--cvh-navy:var(--cv-color-accent);--cvh-ok:var(--cv-color-positive-fg);--cvh-bad:var(--cv-color-negative-fg);font:16px/1.45 system-ui,sans-serif;color:var(--cvh-ink);max-width:1120px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .cv-history h1{font-size:22px;margin:0}.cv-history h2{font-size:15px;margin:0 0 8px;color:var(--cvh-navy)}
 .cvh-header p{margin:4px 0}.cvh-badge{display:inline-block;border:1px solid var(--cvh-line);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;letter-spacing:.02em}
 .cvh-badge[data-audience=private]{background:var(--cv-color-caution-bg);border-color:var(--cv-color-action-bg)}.cvh-built,.cvh-note,.cvh-unchecked{color:var(--cvh-slate);font-size:13px}

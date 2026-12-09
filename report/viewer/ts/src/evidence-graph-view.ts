@@ -3284,22 +3284,30 @@ async function renderVerificationPage(
   const countFree =
     receipt?.countFreeBanner === true && receipt.checksDrawn === true;
   // A page with no count strip says its counts by themselves, never "N of M" (Sherlock2 on #693, u672 item 1).
+  // The verifier withholds the producer signatures where none is claimed, and
+  // the banner says that check was not run: the count takes it once, unless
+  // rung 3 or the page's own list already holds it (capsule-viewer#1346).
+  const signaturesUncounted =
+    context.strict?.claims.some(
+      (c) => c.name === "signatures" && c.status === "withheld",
+    ) === true &&
+    !section
+      .querySelector('[data-technical-details] li[data-rung="3"]')
+      ?.getAttribute("data-rung-status")
+      ?.includes("NOT_CHECKED") &&
+    !model.checkLists.notChecked.some((line) => /signature/iu.test(line));
+  const withSignatures = (
+    counts: ReturnType<typeof checkCounts>,
+  ): ReturnType<typeof checkCounts> =>
+    signaturesUncounted
+      ? { ...counts, notChecked: counts.notChecked + 1 }
+      : counts;
   const pageCounts =
     tail === "page" && technical && !moduleRefused
-      ? rungCounts(section)
+      ? withSignatures(rungCounts(section))
       : undefined;
-  // Neither count holds a check the verifier withheld (a bundle's producer
-  // signatures, none of them claimed), which the banner says was not run: the
-  // counts the page shows take it (capsule-viewer#1346).
-  const withheld =
-    context.strict?.claims.filter((c) => c.status === "withheld").length ?? 0;
-  const shownCounts = () => {
-    const counts = pageCounts ?? checkCounts(summaryModel);
-    return {
-      ...counts,
-      notChecked: Math.max(counts.notChecked, withheld),
-    };
-  };
+  const shownCounts = () =>
+    pageCounts ?? withSignatures(checkCounts(summaryModel));
   const line =
     pageCounts !== undefined
       ? pageCountsLine(pageCounts)
@@ -7516,7 +7524,7 @@ async function renderVerifiedContext(
     // The notice below the banner says no witness covers the log, so AAC's
     // own sentence for it is not said again (capsule-viewer#1346).
     let detail = bannerModel.detail;
-    if (witnessSaid === "not-witnessed")
+    if (witnessSaid === "not-witnessed" || witnessSaid === "file-no-receipt")
       detail = detail.replace(` ${AAC_NO_WITNESS_SENTENCE}`, "");
     // A producer's selection with nothing else unchecked is said in words,
     // not in the verifier's reason code (capsule-viewer#1346).

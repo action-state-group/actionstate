@@ -41,6 +41,7 @@
     "technical.about.checked_by": "Checked by",
     "technical.about.book": "Your book",
     "technical.about.book.theirs": "{name}'s book",
+    "technical.about.book.node": "This node's book",
     "technical.about.fingerprint": "Fingerprint",
     "technical.about.contract": "Checked against",
     "technical.about.contract.none": "No contract: a History is not checked against one.",

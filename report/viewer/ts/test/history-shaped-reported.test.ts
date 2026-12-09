@@ -159,3 +159,16 @@ describe("a shaped History's reported checks (#693)", () => {
     expect(section.querySelector('[data-history="check"]')).not.toBeNull();
   });
 });
+
+describe("a History's About this file (capsule-viewer#1347)", () => {
+  it("still draws an input with no canonical form", () => {
+    const input = mesh("page", "pass");
+    input["holder"] = {
+      ...(input["holder"] as Json),
+      name: "a\ud800",
+    };
+    expect(drawn(input, "dom").textContent).toContain(
+      "Not stated by this file",
+    );
+  });
+});

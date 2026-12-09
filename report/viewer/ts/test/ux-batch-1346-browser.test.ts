@@ -22,7 +22,8 @@ async function open(id: string, width: number): Promise<Page> {
     r.fulfill({ contentType: "text/html; charset=utf-8", body: html }),
   );
   await page.goto("http://localhost/p");
-  await page.waitForTimeout(2000);
+  await page.waitForFunction("window.__drawn !== undefined");
+  await page.evaluate("window.__drawn");
   return page;
 }
 

@@ -151,7 +151,8 @@ function laneCell(
     const name = extra
       .map((k) => {
         const said = scalarText(g.key[k]);
-        return (SECTION3_ENUMS.verdict as readonly string[]).includes(said)
+        return lane.role === "judgment" &&
+          (SECTION3_ENUMS.verdict as readonly string[]).includes(said)
           ? w.enumWord("verdict", said)
           : said;
       })
