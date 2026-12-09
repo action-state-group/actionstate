@@ -113,6 +113,35 @@ def test_the_deadline_is_a_local_clock_time_with_seconds_when_the_wait_is_not_wh
     assert ds.clock_words(epoch) == "10:42 PM" and ds.clock_words(epoch, False) == "10:42:07 PM"
 
 
+def test_the_named_minute_is_the_moment_the_wait_really_ends(monkeypatch):
+    # Codex round 2: the question said 10:42 while the wait ran to 10:42:57; now the end is rounded up to the minute it names
+    import time as t
+    now = t.mktime((2026, 12, 9, 22, 32, 57, 0, 0, -1))
+    assert ds.DIALOG_GIVE_UP_S == 600
+    end = ds.typed_deadline(now)
+    assert ds.clock_words(end) == "10:43 PM" and end % 60 == 0 and 600 <= end - now < 660
+    monkeypatch.setattr(ds, "DIALOG_GIVE_UP_S", 30)  # a test run's wait is not rounded
+    assert ds.typed_deadline(now) == now + 30
+    monkeypatch.setattr(ds, "DIALOG_GIVE_UP_S", 600)
+    monkeypatch.setattr(ds.time, "time", lambda: now)
+    job = ds._Job()
+    job.pause("Approve this payment", "Pay X", "Pay", "Cancel")
+    assert "If you don't answer by 10:43 PM, nothing will be paid." in ds._question_text(job)
+
+
+def test_a_retry_of_a_form_round_that_is_over_runs_nothing(monkeypatch):
+    # Codex round 2: after a short give-up the form can still be open in the window; its late answer must not run the step again
+    from types import SimpleNamespace
+    ran = []
+
+    @ds._tool("maya")
+    def probe() -> None:
+        ran.append(1)
+        print("ran")
+    out = probe(ard_request=SimpleNamespace(request_state="gone", input_responses={}))
+    assert ran == [] and out == f"{ds.STALE_ROUND} Nothing was done and nothing was paid."
+
+
 def test_a_question_that_does_not_move_money_keeps_its_wait_words(monkeypatch):
     job = ds._Job()
     job.pause("Set your per-order limit", "Set 1,000 msat.", "Set limit", "Cancel")

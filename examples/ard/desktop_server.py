@@ -35,6 +35,7 @@ import fcntl
 import functools
 import inspect
 import io
+import math
 import os
 import re
 import subprocess
@@ -425,7 +426,7 @@ def _typed_answer(title: str, text: str, yes: str, no: str) -> str:
         after = last_record_id()  # before the question goes out: an earlier message never answers it
         job.pause(title, text, yes, no)
         chat = None  # Goose records the call's own request only once the call has returned the question
-        end = time.monotonic() + DIALOG_GIVE_UP_S
+        end = time.monotonic() + (job.deadline - time.time())
         while time.monotonic() < end and not _shutdown.is_set():
             chat = chat or chat_of(meta)
             got = typed_reply(chat, after) if chat else None
@@ -439,7 +440,7 @@ def _typed_answer(title: str, text: str, yes: str, no: str) -> str:
                 # read instead of guessing at it.
                 _log(f"dialog {title!r}: a typed reply that was not the exact answer: {reply!r}")
                 job.pause(title, text, yes, no, read=reply)  # ard_confirm collects it
-                end = time.monotonic() + DIALOG_GIVE_UP_S  # the question says ten minutes from now, so it gets them
+                end = time.monotonic() + (job.deadline - time.time())  # the new question names its own deadline, so it gets it
                 continue
             _shutdown.wait(REPLY_POLL_S)
         if chat is None:
@@ -658,6 +659,13 @@ def _log(line: str) -> None:
         pass
 
 
+def typed_deadline(now: float) -> float:
+    """When a typed question asked at ``now`` stops waiting: the give-up time later, rounded up to the next whole minute
+    when the give-up time is whole minutes, so the minute the question names is the moment the wait really ends."""
+    end = now + DIALOG_GIVE_UP_S
+    return math.ceil(end / 60) * 60 if DIALOG_GIVE_UP_S % 60 == 0 else end
+
+
 class _Job:
     """One tool call's work, on its own thread, so a dialog asked by typed reply can return the question while the work
     waits for the answer (:func:`_typed_answer`).
@@ -695,7 +703,7 @@ class _Job:
     def pause(self, title: str, text: str, yes: str, no: str, read: str | None = None) -> None:
         with self.cond:
             self.question, self.kind, self.read = (title, text, yes, no), "typed", read
-            self.deadline = time.time() + DIALOG_GIVE_UP_S
+            self.deadline = typed_deadline(time.time())
             self._published()
 
     def pause_form(self, message: str, schema: dict) -> None:
@@ -831,6 +839,10 @@ def _until_paused_or_done(job: _Job):
         return job.take().strip()
 
 
+#: What a client's retry of a form that already ended is told (#1101: a short give-up leaves the form open in the window).
+STALE_ROUND = "That question ended before it was answered."
+
+
 def _tool(*roles: str, description: str | None = None, plain: bool = False):
     """Register a tool for these roles. A tool returns the text it printed; a refusal is a line starting
     ``REFUSED:`` and changes nothing. ``plain``: the result is the printed text alone, with no structured copy
@@ -847,6 +859,8 @@ def _tool(*roles: str, description: str | None = None, plain: bool = False):
                 job.reply = responses.get(ROUND_KEY)
                 job.replied.set()
                 return _until_paused_or_done(job)
+            if state is not None:  # a retry of a form round that is over (the wait ended): never run the step again
+                return f"{STALE_ROUND} Nothing was done and nothing was paid."
             job = _Job()
             token = None
             if ard_request is not None:  # mcp runs this on its worker thread: the event loop a form is sent through
