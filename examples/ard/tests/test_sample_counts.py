@@ -159,10 +159,10 @@ def test_the_sample_count_is_known_only_for_a_seller_seeded_here(monkeypatch, tm
 
 # -- Maya's chat (#816) -----------------------------------------------------------------------------------
 
-def _history(monkeypatch, tmp_path, entry, marker=str(T - 3600), deals=(), keys=(SAMPLE_KEY,)):
+def _history(monkeypatch, tmp_path, entry, marker=str(T - 3600), deals=(), keys=(SAMPLE_KEY,), sellers="local"):
     import dnsaid
     monkeypatch.setenv("ARD_HOME", str(tmp_path))
-    monkeypatch.setenv(dnsaid.ENV_SELLERS, "local")
+    monkeypatch.setenv(dnsaid.ENV_SELLERS, sellers)
     (tmp_path / HELD_FROM).write_text(marker)
     s = types.SimpleNamespace(home=tmp_path, maya=object(), evidence={}, assessed={}, picked={}, entries=[entry], deals=list(deals))
     ev = buyer.Evidence("kestrel")
@@ -182,6 +182,51 @@ def test_marys_chat_counts_a_seeded_sellers_card_as_her_page_does(monkeypatch, t
     assert "History card: 1 deal, 1 didn't go as agreed (plus the operator's 10 sample deals, not counted)." in out, out
     assert "11 deals" not in out
     assert "across all counted deals: 1 (1 ruled against them)." in out, out  # no deal of hers ties a name to the key
+
+
+def test_marys_chat_shows_no_total_of_a_hosted_card_that_still_holds_the_samples(monkeypatch, tmp_path):
+    """#1056: the hosted card page shows no totals, so the chat shows none either."""
+    import dnsaid
+    import link
+    monkeypatch.delenv(dnsaid.ENV_DOMAIN, raising=False)
+    monkeypatch.setattr(link, "hosted", lambda me, seller: True)
+    monkeypatch.setitem(globals(), "card", lambda base=card: {**base(), "window": {"all": True}})  # the card still holds them
+    out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrel Print", "hosted": True}, sellers="hosted")
+    assert "History card: Outcome counts not shown: this history includes the operator's 10 sample deals." in out, out
+    assert "11 deals" not in out and "guests' deals" not in out and "Not final yet" not in out
+
+
+AGED = {"as_of": {"first_checkpoint_time": "2026-12-03T06:52:00Z", "anchor_time": "2027-03-03T06:52:01Z"},
+        "card": {"window": {"months": 3}, "since": "2026-12"}}  # the window starts a second after the first checkpoint
+HOLDS = {"as_of": {}, "card": {"window": {"all": True}}}
+UNSURE = {"as_of": {}, "card": {"window": {}}}  # a card the demo cannot read: fail closed
+
+
+@pytest.mark.parametrize("case, hidden", [(HOLDS, True), (UNSURE, True), (AGED, False)], ids=["holds the samples", "unreadable", "aged out"])
+def test_the_terminal_run_prints_a_hosted_card_as_the_chat_does(monkeypatch, capsys, tmp_path, case, hidden):
+    import demo
+    import dnsaid
+    import link
+    monkeypatch.setenv(dnsaid.ENV_SELLERS, "hosted")
+    monkeypatch.delenv(dnsaid.ENV_DOMAIN, raising=False)
+    monkeypatch.setattr(link, "hosted", lambda me, seller: True)
+    ev = buyer.Evidence("kestrel")
+    ev.card = {**card(), **case["card"]}
+    ev.read = flow.CardRead(ev.card, "anchor", AS_OF, SAMPLE_KEY, "VALID", "pass", tmp_path / "c.json", case["as_of"])
+    monkeypatch.setattr(buyer, "gather", lambda *a, **k: ev)
+    monkeypatch.setattr(buyer, "agreed_deals", lambda maya, deals: [])
+    monkeypatch.setattr(buyer, "deals_from_notes", lambda maya: [])
+    monkeypatch.setattr(buyer, "assess", lambda *a: types.SimpleNamespace(tier=None))
+    monkeypatch.setattr(screens, "check_lines", lambda e: [])
+    monkeypatch.setattr(screens, "decision_line", lambda *a: "GO")
+    run = demo.Script.__new__(demo.Script)
+    run.home, run.maya, run.pack, run.keys = tmp_path, object(), None, {"kestrel": SAMPLE_KEY}
+    run.entries = [{"id": "kestrel", "name": "Kestrel Print", "hosted": True, "offer": {"price_msat": 1}}]
+    run.assess("step")
+    out = capsys.readouterr().out
+    assert ("Outcome counts not shown" in out) is hidden, out
+    assert ("11 deals" in out) is not hidden and ("guests' deals" in out) is not hidden, out
+    assert ("sample deals are older than the card's window" in out) is not hidden, out
 
 
 def test_marys_chat_names_the_holder_when_her_deal_ties_the_name_to_the_signing_key(monkeypatch, tmp_path):
@@ -311,9 +356,10 @@ def test_marys_card_says_its_sample_deals_once(monkeypatch, tmp_path):
     assert "These are the seller's own counts." in out
 
 
-def test_a_hosted_sellers_card_keeps_its_sample_note(monkeypatch, tmp_path):
+def test_a_hosted_card_of_another_deployment_claims_no_sample_deals(monkeypatch, tmp_path):
+    """The sellers here are not this demo's own hosted ones (a local run), so this demo made no samples for the card."""
     out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrel Print", "hosted": True})
-    assert "Its first 10 deals are sample history the operator made before this run." in out
+    assert "sample" not in out and "guests' deals" not in out and "Not final yet" in out, out
 
 
 @pytest.mark.parametrize("made, want", [

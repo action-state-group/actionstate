@@ -94,8 +94,7 @@ def test_the_card_line_reads_the_module(monkeypatch):
 
 def test_the_hosted_lines_are_the_modules():
     assert screens.HOSTED_AFTER_DEAL is wording.HOSTED_AFTER_DEAL
-    assert screens.HOSTED_CARD_NOTE is wording.HOSTED_CARD_NOTE and screens.HOSTED_CARD_NOTE_OWN is wording.HOSTED_CARD_NOTE_OWN
-    assert screens.HOSTED_CARD_NOTE_OWN.endswith(wording.HOSTED_NOT_FINAL_NOTE)
+    assert wording.hosted_card_note(15, True).endswith(wording.HOSTED_NOT_FINAL_NOTE)
 
 
 @pytest.mark.parametrize("name", ["SKILL.md", "AGENTS.md"])

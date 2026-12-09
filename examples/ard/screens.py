@@ -419,10 +419,8 @@ def listing_lines(item: dict) -> list[str]:
     return out
 
 
-#: A hosted seller's card counts every guest's deal: the sample note alone would leave the others unexplained, and a first-time guest
-#: meets "not final yet" before any deal of their own (:mod:`wording`; evidencebook-skills#693 for the own-deal variant).
-HOSTED_CARD_NOTE = wording.HOSTED_CARD_NOTE
-HOSTED_CARD_NOTE_OWN = wording.HOSTED_CARD_NOTE_OWN
+#: A hosted seller's card counts every guest's deal, and a first-time guest meets "not final yet" before any deal of their own
+#: (:func:`wording.hosted_card_note`; evidencebook-skills#693 for the own-deal variant).
 
 
 def card_signer(name: str, listed: bool) -> str:
@@ -433,20 +431,23 @@ def card_signer(name: str, listed: bool) -> str:
 
 
 def signed_line(name: str, seller: str, witness_checked: bool = False, hosted: bool = False, own_deal: bool = False,
-                counted: bool = False, listed: bool = False) -> str:
-    """Who signed the card, and its time-stamp when its receipt verified (``witness_checked``); a hosted seller's line also says
-    whose the other counted deals are (``hosted``), Maya's included once she has a deal with this seller (``own_deal``,
-    :func:`buyer.has_deal_with`). ``counted``: the card line above already names the sample deals (card_line's ``samples``),
-    so the sample note is not said again (PR 825's hand run, P3 2). ``listed``: :func:`card_signer`'s, which also says the
-    name is not checked."""
-    note = f"{sample_note(seller)} {HOSTED_CARD_NOTE_OWN if own_deal else HOSTED_CARD_NOTE}" if hosted else sample_note(seller)
-    if counted and not hosted:
-        note = ""
+                counted: bool = False, listed: bool = False, samples: str = "aged") -> str:
+    """Who signed the card, and its time-stamp when its receipt verified (``witness_checked``). ``counted``: the card line
+    above already names the sample deals (card_line's ``samples``), so the sample note is not said again (PR 825's hand
+    run, P3 2). A hosted seller's line also says what its counts are, by ``samples`` (pages.hosted_chat_samples's state,
+    Sherlock2 on #1056): "hidden" says nothing, as the card line shows no counts; "aged" and "other" say whose the counted
+    deals are (:func:`wording.hosted_card_note`), Maya's included once she has a deal with this seller (``own_deal``,
+    :func:`buyer.has_deal_with`). ``listed``: :func:`card_signer`'s, which also says the name is not checked."""
+    hidden = hosted and samples == "hidden"
+    if hosted:
+        note = "" if hidden else wording.hosted_card_note(SAMPLE_DEALS.get(seller) if samples == "aged" else None, own_deal)
+    else:
+        note = "" if counted else sample_note(seller)
     who = card_signer(name, listed)
     signed = f"Signed by {who}{',' if listed else ''} and {WITNESS_LINE}" if witness_checked else f"Signed by {stop(who)}"
     if listed:
         signed += " The name is the listing's, not checked."
-    return f"{signed} These are the seller's own counts.{' ' + note if note else ''}"
+    return f"{signed}{'' if hidden else ' These are the seller' + chr(39) + 's own counts.'}{' ' + note if note else ''}"
 
 
 def own_ruling(a: Assessment) -> dict | None:

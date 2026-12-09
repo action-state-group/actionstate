@@ -173,22 +173,28 @@ def test_a_reopened_window_keeps_the_hosted_endpoints_discovery_verified(tmp_pat
     assert ds._guest("deal-a") and not ds._guest("deal-k")
 
 
-def test_a_hosted_sellers_card_line_explains_the_other_deals_and_not_final_yet():
-    line = screens.signed_line("Alder Print Co.", "alder", True, hosted=True)
-    assert line.startswith("Signed by Alder Print Co. and time-stamped")
-    assert "Its first 15 deals are sample history the operator made before this run." in line  # computed from cast.SAMPLE_DEALS
-    assert "guests' deals with this demo seller, yours included once you have made one" in line
+def test_a_hosted_sellers_signed_line_says_whose_the_counts_are_once_it_shows_them():
+    """#1056: with the totals hidden nothing is said of them; once the samples have left the window, the line names them."""
+    hidden = screens.signed_line("Alder Print Co.", "alder", True, hosted=True, counted=True, samples="hidden")
+    assert hidden == f"Signed by Alder Print Co. and {screens.WITNESS_LINE}"
+    line = screens.signed_line("Alder Print Co.", "alder", True, hosted=True, samples="aged")
+    assert line.startswith("Signed by Alder Print Co. and time-stamped") and "These are the seller's own counts." in line
+    assert ("These counts are guests' deals with this demo seller, yours included once you have made one; "
+            "the operator's 15 sample deals are older than the card's window.") in line  # computed from cast.SAMPLE_DEALS
     assert '"Not final yet" deals are still inside their 7-day dispute window.' in line
+    other = screens.signed_line("Alder Print Co.", "alder", True, hosted=True, samples="other")
+    assert "sample deals" not in other and "guests' deals" not in other  # another deployment's seller: this demo knows neither
+    assert other.endswith('"Not final yet" deals are still inside their 7-day dispute window.')
     assert screens.signed_line("Alder Print Co.", "alder", True) == screens.signed_line("Alder Print Co.", "alder", True, hosted=False)
     assert "guests' deals" not in screens.signed_line("Alder Print Co.", "alder", True)  # the on-your-Mac card keeps its line
 
 
 def test_a_hosted_sellers_card_line_says_mayas_deal_is_counted_once_she_has_one():
     """#693: once Maya has a deal with a hosted seller, its card line no longer reads as if her deal were not there yet."""
-    before = screens.signed_line("Alder Print Co.", "alder", True, hosted=True)
-    after = screens.signed_line("Alder Print Co.", "alder", True, hosted=True, own_deal=True)
+    before = screens.signed_line("Alder Print Co.", "alder", True, hosted=True, samples="aged")
+    after = screens.signed_line("Alder Print Co.", "alder", True, hosted=True, own_deal=True, samples="aged")
     assert "yours included once you have made one" in before and "yours included once you have made one" not in after
-    assert screens.HOSTED_CARD_NOTE_OWN in after and "yours included, each about a minute after the witness stamps it" in after
+    assert "yours included, each about a minute after the witness stamps it" in after
     assert '"Not final yet" deals are still inside their 7-day dispute window.' in after
     assert screens.signed_line("Alder Print Co.", "alder", True, own_deal=True) == screens.signed_line("Alder Print Co.", "alder", True)
 

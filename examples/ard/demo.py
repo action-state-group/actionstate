@@ -67,6 +67,7 @@ import finder  # noqa: E402
 import flow  # noqa: E402
 import hf_search  # noqa: E402
 import pack as packs  # noqa: E402
+import pages  # noqa: E402
 import party as pt  # noqa: E402
 import pay  # noqa: E402
 import screens  # noqa: E402
@@ -186,9 +187,10 @@ class Script:
             print("\n".join("  " + line for line in screens.check_lines(ev)))
             if ev.card is None:
                 continue
-            print(f"  History card: {screens.card_line(ev.card)}")
+            samples, state = pages.hosted_chat_samples(ev.read, e["id"]) if e.get("hosted") else (None, "")
+            print(f"  History card: {screens.card_line(ev.card, samples=samples)}")
             own = bool(e.get("hosted")) and "commitment" in e and buyer.has_deal_with(self.maya, e["id"], e["commitment"]["key_id"])
-            print(f"  {screens.signed_line(e['name'], e['id'], ev.read is not None and ev.read.witness_status == 'pass', bool(e.get('hosted')), own, listed=not ev.dealt)}")
+            print(f"  {screens.signed_line(e['name'], e['id'], ev.read is not None and ev.read.witness_status == 'pass', bool(e.get('hosted')), own, counted=samples is not None, listed=not ev.dealt, samples=state)}")
             a = buyer.assess(self.maya, ev, self.keys[e["id"]], e["offer"]["price_msat"], self.pack)
             made[e["id"]] = a
             ceiling = self.pack.ceiling_msat(a.tier) if a.tier else None

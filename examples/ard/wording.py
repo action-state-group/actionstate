@@ -135,7 +135,7 @@ HOSTED_CANNOT_DISPUTE = "You cannot dispute a deal in the guest run."
 #: After a guest's deal with a hosted seller: where it stands, and what this demo cannot show. The deal is the subject
 #: (Sherlock2, buzz ec98a3d6).
 HOSTED_AFTER_DEAL = ("Your deal is on this seller's card within about a minute. "
-                     f"Its record keeps a {DISPUTE_DAYS}-day dispute window, so until then the seller's card counts it as not final, "
+                     f"Its record keeps a {DISPUTE_DAYS}-day dispute window, so until then it counts as not final, "
                      f"and your own card counts it as one that {CAN_STILL_BE_DISPUTED}. {HOSTED_CANNOT_DISPUTE} "
                      f"It counts as final after {DISPUTE_DAYS} days; this demo cannot show you that, and the seller may be replaced "
                      "before then. This seller's history is shared by every guest and grows with each deal.")
@@ -145,10 +145,17 @@ HOSTED_DEALS_PER_KEY = 3
 HOSTED_FAKE_RAIL_ONLY = "--hosted is the guest run: the hosted sellers take the simulated rail only (no --rail other than fake)"
 #: What the hosted card's own note says of its "not final yet" deals (the twin's wording, 2026-11-30).
 HOSTED_NOT_FINAL_NOTE = f"\"{NOT_FINAL_YET.capitalize()}\" deals are still inside their {DISPUTE_DAYS}-day dispute window."
-HOSTED_CARD_NOTE = ("The other deals counted are guests' deals with this demo seller, yours included once you have made one. "
-                    + HOSTED_NOT_FINAL_NOTE)
-HOSTED_CARD_NOTE_OWN = ("The other deals counted are guests' deals with this demo seller, yours included, each about a minute "
-                        "after the witness stamps it. " + HOSTED_NOT_FINAL_NOTE)
+def hosted_card_note(n: int | None, own_deal: bool) -> str:
+    """What a hosted seller's card line says of the deals it counts, when its totals are shown: they are guests' deals, and
+    the demo's ``n`` sample deals are older than the card's window (Sherlock2 on #1056). ``n`` None: another deployment's
+    seller, whose history this demo did not make and whose deals it cannot describe: only the not-final note. With the
+    totals hidden nothing is said (screens.signed_line)."""
+    if not n:
+        return HOSTED_NOT_FINAL_NOTE
+    who = "yours included, each about a minute after the witness stamps it" if own_deal else "yours included once you have made one"
+    return (f"These counts are guests' deals with this demo seller, {who}; the operator's {n} sample deals are older than "
+            f"the card's window. {HOSTED_NOT_FINAL_NOTE}")
+
 
 #: The one instruction every agent gets, in the buyer's and both sellers' first message (``goose/open-windows.py``) and in
 #: both skills (``skills/*/SKILL.md`` and ``AGENTS.md``, pinned verbatim by ``tests/test_wording.py``): a skill is plain

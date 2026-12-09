@@ -92,8 +92,9 @@ def test_runbook_dns_quotes_the_lines_a_hosted_guest_sees():
     from pathlib import Path
 
     import screens
+    import wording
     text = " ".join((Path(__file__).resolve().parents[1] / "RUNBOOK-DNS.md").read_text().split())
-    for line in (screens.hosted_demo_note("kestrel"), screens.sample_note("alder"), screens.HOSTED_CARD_NOTE.strip(), screens.HOSTED_CARD_NOTE_OWN,
+    for line in (screens.hosted_demo_note("kestrel"), wording.hosted_card_note(15, False), wording.hosted_card_note(15, True),
                  screens.HOSTED_KEY_LIMIT, screens.HOSTED_NO_DISPUTE):
         assert " ".join(line.split()) in text, line
 
