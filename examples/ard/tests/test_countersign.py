@@ -64,7 +64,7 @@ def test_countersigned_in_sherlock2s_words():
     # the line gives the local time: 18:46Z is already the next day east of UTC+5
     day = datetime.fromisoformat(COUNTERSIGNED["recomputed_at"].replace("Z", "+00:00")).astimezone().date()
     assert line.startswith(f"Countersigned by the demo's countersigner at {day.isoformat()} ")
-    assert line.endswith(", as capsulectl reports. It signed all 4 of Maya's records of this deal: their fingerprints "
+    assert line.endswith(". It signed all 4 of Maya's records of this deal: their fingerprints "
                          "and times, and Maya's payments' amounts, fees, references and status. It does "
                          "not cover Alder Print Co.'s records. In this demo the operator runs it and every party, "
                          "so it is not independent of them.")
@@ -88,14 +88,14 @@ def test_before_the_step():
 
 
 @pytest.mark.parametrize("finding,why", [
-    ("unchecked", "capsulectl could not check it: it has no usable countersigner directory, could not read the one it "
-                  "has, or the countersigned copy it stores does not verify"),
-    ("unverified", "it does not verify, or it is of a type capsulectl does not check"),
+    ("unchecked", "it could not be checked: there is no usable countersigner directory, the one there could not be "
+                  "read, or the countersigned copy stored there does not verify"),
+    ("unverified", "it does not verify, or it is of a type that is not checked"),
     ("unresolved_signer", "its signer is not listed in the countersigner directory, so who signed is unknown"),
     ("self_countersigned", "it is by Maya's own key, and a self-countersignature is not a check by anyone else")])
 def test_a_countersignature_that_does_not_count_is_never_a_rung_nor_nothing(finding, why):
     line = receipt.countersign_line({"finding": finding}, "Maya", "Alder Print Co.")
-    assert line == ("Not countersigned: capsulectl holds a countersignature for Maya's records of this deal, but it does "
+    assert line == ("Not countersigned: a countersignature is held for Maya's records of this deal, but it does "
                     f"not count: {why}.")
     assert "Countersigned by" not in line and "_" not in line
 

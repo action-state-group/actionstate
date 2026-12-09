@@ -53,7 +53,7 @@ def test_every_maya_tools_description_says_neither_word():
     tools = maya_tools()
     names = {fn.name for fn in tools}
     assert {"ard_find_sellers", "ard_set_limit", "ard_assess", "ard_pick", "ard_pay", "ard_dispute",
-            "ard_confirm_received", "ard_show_card", "ard_open_receipt_page"} <= names, names
+            "ard_confirm_received", "ard_show_limit", "ard_open_receipt_page"} <= names, names
     for name in names:
         doc = getattr(ds, name).__doc__ or ""
         assert not clean(doc), (name, clean(doc))

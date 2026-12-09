@@ -23,8 +23,8 @@ starting ``REFUSED:`` and changes nothing.
                           (it rules without a person: evidencebook-skills#416)
     ard_ruling        ->  what the adjudicator ruled and why, under the line that it is not independent (#446)
     ard_case_activity ->  whether each party entered the ruling in its own book
-Every party's window also has ard_show_card, ard_open_card_page, ard_show_receipt and ard_open_receipt_page: its own
-History card and its own receipt (the adjudicator holds no deal of its own, so not those).
+Every party's window also has ard_open_card_page and ard_open_receipt_page: its own History card and its own receipt,
+each as a page (the adjudicator holds no deal of its own, so not those). Maya's also has ard_show_limit.
 
 Environment (``demo.py --help`` lists it): ``CAPSULECTL_DEAL``, ``CAPSULE_ENGINE``, ``ARD_EVIDENCEBOOK``,
 ``ARD_HOME``, ``ARD_RAIL`` (``fake``, ``lightning`` or ``local``; default ``fake``). Seed the
@@ -1085,6 +1085,15 @@ def _ceilings(p: packs.Pack) -> list[int]:
 
 
 @_tool("maya")
+def ard_show_limit() -> None:
+    """The spending limit the person confirmed (ard_set_limit), or that none is set: nothing about their History card
+    or receipt, which the page tools open. The buyer's first turn calls it."""
+    s = session()
+    s.pack = s.pack or packs.starting()
+    print(screens.limit_line(limits.sealed(s.maya), _ceilings(s.pack)))
+
+
+@_tool("maya")
 def ard_pick(seller: str, said: str = "") -> None:
     """Step 5: seal the pick of ``seller`` ("alder" or "kestrel"), citing every assessment. When Maya named the seller
     herself, pass her words that named it as ``said``, word for word ("Pick Kestrel Print, the cheaper one."): the pick
@@ -1309,7 +1318,7 @@ def ard_confirm_received(seller: str, deal: str = "") -> None:
 def _deal_state(p: pt.Party, deal_id: str) -> None:
     """The deal's rows as her receipt says them now, so the deal's state is the receipt's, never the agent's own word
     ("complete" for a deal still open to dispute, evidencebook-skills#457). A report rests on a checkpoint and her
-    statement was sealed after the last one, so a checkpoint is taken first (as ard_show_card does); a report still
+    statement was sealed after the last one, so a checkpoint is taken first (as the card page does); a report still
     unread says why."""
     import receipt
 
@@ -1325,7 +1334,8 @@ def _deal_state(p: pt.Party, deal_id: str) -> None:
               f"{receipt.unreadable(exc, receipt.whose(receipt.YOU))}.")
         return
     guest = _guest(deal_id)
-    rows = "; ".join(receipt.row_lines(rep.get("report", rep), record=flow.delivery_record(p, deal_id), guest=guest))
+    rows = "; ".join(receipt.row_lines(rep.get("report", rep), record=flow.delivery_record(p, deal_id), real=_real(),
+                                      guest=guest))
     print(f"Your receipt for deal {deal_id[5:13]} now says: {rows}." + (f" {wording.HOSTED_CANNOT_DISPUTE}" if guest else ""))
 
 
@@ -1708,64 +1718,6 @@ def _own() -> tuple[pt.Party, str]:
     return session().maya, "Maya"
 
 
-@_tool("maya", "alder", "kestrel", plain=ROLE in SELLERS)  # a seller's answers are the tool's lines alone (#456)
-def ard_show_card() -> None:
-    """Show THIS window's own History card as of a checkpoint taken now (or its last one, if the witness does not take a
-    new one): deals counted, held, did not hold, and the disputes it received from other parties; in the buyer's window also the
-    spending limit the person confirmed (ard_set_limit), or that none is set. The buyer's first turn calls it."""
-    p, name = _own()
-    limit = limits.Limits() if ROLE in SELLERS else limits.sealed(p)
-    try:
-        p.wait_checkpoint(pt.STAMP_WAIT_S)  # the witness takes it before the card is read, so no one asks again
-    except pt.Refused as exc:  # the card as of its last checkpoint still shows, and the time says which (#331)
-        p.log(f"stamp for the card: {exc!r}")
-    card, as_of, _ = flow.read_card(p.card_bundle(shared=True))
-    when = screens.local_time(as_of["anchor_time"], date=True)
-    # the person types in its window (Sherlock2 on #456, #659), so its lines say "your" and name no one (u263)
-    print(f"Your own History card, as of your checkpoint at {when}")
-    # a seller's count names its sample deals itself, so an answer that repeats it says so too (#814)
-    samples = _card_samples(ROLE, card, as_of["anchor_time"]) if ROLE in SELLERS else None
-    print("  " + screens.card_line(card, own=True, samples=samples))
-    if ROLE in SELLERS:
-        print("  " + screens.own_sample_note(ROLE, flow.deals_made(p), _real(), counted=samples is not None))
-        latest = _latest_dispute(p)
-        if latest:
-            print("  " + latest)
-        return
-    s = session()
-    s.pack = s.pack or packs.starting()
-    print("  " + screens.limit_line(limit, _ceilings(s.pack)))
-    for d in s.deals:  # a deal ruled for her says what that means, under her own card's counts (#455)
-        try:
-            rep = p.report(d.deal_id)
-        except pt.Refused as exc:
-            p.log(f"report of {d.deal_id} for the card: {exc!r}")
-            continue
-        for line in screens.ruled_for_buyer(rep.get("report", rep), SELLERS[d.seller]["label"],
-                                            flow.delivery_record(p, d.deal_id)):
-            print(f"  deal {d.deal_id[5:13]} with {SELLERS[d.seller]['label']}: {line}")
-
-
-def _latest_dispute(p: pt.Party) -> str | None:
-    """The latest dispute this seller kept, as its activity line dates it (flow.SellerAgent._replay: its
-    ``handled/<deal>.dispute`` mark, one it rejected left out), printed under its own card beside the card's as-of time:
-    a fact to compare, never a claim about whether the card counts it (#826, Sherlock2 on PR 831). None when it kept none."""
-    handled = getattr(p, "dir", None)
-    if handled is None or not (handled / "handled").is_dir():
-        return None
-    kept = []
-    for f in (handled / "handled").glob("*.dispute"):
-        try:
-            if f.read_text() != "rejected":  # flow.SellerAgent._guard's mark for a dispute file it would not take
-                kept.append((f.stat().st_mtime, f.name.removesuffix(".dispute")))
-        except OSError:  # a mark gone since the listing
-            continue
-    if not kept:
-        return None
-    at, deal_id = max(kept)
-    return f"{flow._clock(at)}  {flow.dispute_line(deal_id)}"
-
-
 def _labelled(name: str, line: str) -> str:
     """A seller's line starts with its own label; Maya's never names her, since the person types in her window (#671)."""
     if ROLE in SELLERS:
@@ -1784,32 +1736,8 @@ def _own_deal() -> tuple[pt.Party, str, str | None]:
     return p, name, (d.deal_id if d else None)
 
 
-@_tool("maya", "alder", "kestrel", plain=ROLE in SELLERS)  # a seller's answers are the tool's lines alone (#456)
-def ard_show_receipt(deal: str = "") -> None:
-    """Show THIS window's own receipt for a deal of this run: capsulectl's report of the deal, each row's status, read
-    from its own records. With no `deal` it is the latest deal; `deal` is the deal number the receipt prints (for
-    example 71ccc09d), to read an earlier deal's receipt fresh. A number that matches none of this window's deals, or
-    more than one, shows no receipt and names the deals it has; pass only a number the person gave or a tool printed, never
-    a guess. This prints the receipt as text: a request that names a page goes to ard_open_receipt_page, with the number."""
-    import receipt
-
-    p, name, deal_id = _own_deal()
-    if deal.strip():
-        deal_id, other = _deal_numbered(deal, name)
-        if deal_id is None:
-            return
-    elif deal_id is None:
-        print(_labelled(name, "no deal yet, so no receipt"))
-        return
-    else:
-        other = "" if ROLE in SELLERS else SELLERS[session().latest().seller]["label"]
-    print(receipt.receipt_text(p, name, deal_id, real=_real(), seller=ROLE in SELLERS, counterparty=other,
-                               guest=_guest(deal_id)))
-
-
-def _deal_numbered(number: str, name: str) -> tuple[str | None, str]:
-    """The deal (its id, and the seller's label for a buyer) whose id, after ``deal-``, starts with ``number`` (the 8
-    characters a receipt prints, or more). Prints the refusal and gives no id when there is none or more than one."""
+def _my_deals() -> list[tuple[str, str]]:
+    """This window's deals: each one's id, and the seller's label for a buyer."""
     if ROLE in SELLERS:
         p, _ = _own()
         ids = [d["deal_id"] for d in p.deals() if d.get("version") == "x-deal-v1"
@@ -1817,41 +1745,57 @@ def _deal_numbered(number: str, name: str) -> tuple[str | None, str]:
         mine = [(i, "") for i in ids]
     else:
         mine = [(d.deal_id, SELLERS[d.seller]["label"]) for d in session().deals]
+    return mine
+
+
+def _listed(mine: list[tuple[str, str]]) -> str:
+    return ", ".join(i[5:13] + (f" ({who})" if who else "") for i, who in mine)  # a buyer's deals say whose they are
+
+
+def _deal_numbered(number: str, name: str) -> str | None:
+    """The id of the deal whose id, after ``deal-``, starts with ``number`` (the 8
+    characters a receipt prints, or more). Prints the refusal and gives no id when there is none or more than one."""
+    mine = _my_deals()
     want = number.strip().lower().removeprefix("deal-")
     # the deal id's first characters (the sibling tools' wording, stricter here); an empty string or other words name no deal
     found = [m for m in mine if re.fullmatch(r"[0-9a-f]+", want) and m[0][5:].lower().startswith(want)]
     if len(found) == 1:
-        return found[0]
+        return found[0][0]
     if not mine:
         print(_labelled(name, "no deal yet, so no receipt"))
-        return None, ""
-    have = ", ".join(i[5:13] + (f" ({who})" if who else "") for i, who in mine)  # a buyer's deals say whose they are
+        return None
+    have = _listed(mine)
     said = number.strip()
     said = said if len(said) <= 24 else said[:24] + "..."
     why = f"no deal is numbered {said}" if not found else f"more than one deal's number starts with {said}"
     print(_labelled(name, f"{why}, so no receipt is shown; your deals are {have}."))
-    return None, ""
+    return None
 
 
-@_tool("maya", "alder", "kestrel", plain=ROLE in SELLERS)  # a seller's answers are the tool's lines alone (#456)
-def ard_open_receipt_page(deal: str = "") -> None:
-    """Open THIS window's own receipt for a deal as a page in the browser: capsulectl's own
-    page of its copy of the deal (deal report --html), with capsulectl's verify report, with nothing added. This is the
-    tool for every request that names a page, with or without a deal number (never ard_show_receipt, which prints text).
-    With no `deal` it is the latest deal; `deal` is the deal number the receipt prints (for example 71ccc09d). A number
-    that matches none of this window's deals, or more than one, opens no page and names the deals it has; pass only a
-    number the person gave or a tool printed, never a guess. Its witness line is the same as ard_show_receipt's: it says
-    a time only when capsulectl verify reported one. The page opens in the browser, so say that and nothing more about
-    it: never copy or link the file, and give its path only when the tool says it was written, not opened."""
+def _open_receipt_page(deal: str, seller: str = "", earlier: bool = False) -> None:
     import pages
     import receipt
 
     p, name, deal_id = _own_deal()
-    other = None  # the seller's label when the person named a deal; None: the latest deal's seller is looked up below
+    if earlier and not deal.strip():  # which earlier deal is the person's to say: never guessed (hand run of 58c1361)
+        mine = _my_deals()
+        if seller.strip():
+            label = SELLERS[_seller_key(seller)]["label"]
+            mine = [m for m in mine if m[1] == label]
+        print(_labelled(name, f"say which deal by its number; your deals are {_listed(mine)}." if len(mine) > 1
+                        else "there is no earlier deal, so no receipt page"))
+        return
     if deal.strip():
-        deal_id, other = _deal_numbered(deal, name)
+        deal_id = _deal_numbered(deal, name)
         if deal_id is None:
             return
+    elif seller.strip():  # only Maya's window takes a seller: her latest deal with that one, never another's
+        key = _seller_key(seller)
+        d = session().latest(key)
+        if d is None:
+            print(_labelled(name, f"no deal with {SELLERS[key]['label']} yet, so no receipt page"))
+            return
+        deal_id = d.deal_id
     elif deal_id is None:
         print(_labelled(name, "no deal yet, so no receipt page"))
         return
@@ -1864,16 +1808,28 @@ def ard_open_receipt_page(deal: str = "") -> None:
     opened = pages.open_page(path)
     head = f"{name}: your" if ROLE in SELLERS else "Your"  # Maya is spoken to, never named or called "its" (#659)
     print(f"{head} receipt page " + ("opened in the browser." if opened else f"was written (not opened): {path}"))
-    if ROLE not in SELLERS:  # what a ruled deal's page shows at its top, said here too (#411's hand run)
-        label = other if other is not None else SELLERS[session().latest().seller]["label"]
-        try:
-            rep = p.report(deal_id)
-        except pt.Refused as exc:
-            p.log(f"report of {deal_id} for the receipt page: {exc!r}")
-        else:
-            for line in screens.ruled_for_buyer(rep.get("report", rep), label,
-                                                flow.delivery_record(p, deal_id)):
-                print(f"deal {deal_id[5:13]}: {line}")
+
+
+@_tool("alder", "kestrel", plain=True)  # a seller's answers are the tool's lines alone (#456)
+def ard_open_receipt_page(deal: str = "", earlier: bool = False) -> None:
+    """Open your receipt for a deal as a page in the browser. Call it at once for every request for a receipt, in any
+    words, writing nothing first. Leave both inputs empty for the latest deal. `deal`: a deal number your owner gave or a
+    tool printed, never a guess. `earlier`: true when they ask for an earlier deal and there is no such number; the answer
+    then lists the numbers to choose from. Afterwards say only this tool's line."""
+    _open_receipt_page(deal, earlier=earlier)
+
+
+@_tool("maya")
+def ard_open_receipt_page(deal: str = "", seller: str = "", earlier: bool = False) -> None:  # noqa: F811 -- one tool per window
+    """Open THIS window's own receipt for a deal as a page in the browser: capsulectl's own
+    page of its copy of the deal (deal report --html), with capsulectl's verify report, with nothing added. This is the
+    tool for every request for a receipt, in any words, whether or not they say "page" or "browser", and however they
+    name the deal: never ask for a number before calling for a request that names no deal, or only who it was with. With no input it is the latest deal; `deal` is the deal number
+    the receipt prints (for example 71ccc09d). When they ask for an earlier deal ("my earlier deal", "the first one") and no number was given or printed for it, set `earlier`: the tool answers with the numbers to choose from. Never pick one yourself. When they name a shop and gave no number, pass `seller` ("alder" or "kestrel"): the latest deal with that shop, never another one. A number that matches none of this window's deals, or more than
+    one, opens no page and names the deals it has; pass only a number the person gave or a tool printed, never a guess.
+    The page opens in the browser, so say that and nothing more about it: never copy or link the file, and give its path
+    only when the tool says it was written, not opened."""
+    _open_receipt_page(deal, seller, earlier)
 
 
 def _samples(key: str) -> tuple[int, float] | None:
@@ -1935,9 +1891,9 @@ def _open_card_page(seller: str) -> None:
 
 @_tool("alder", "kestrel", plain=True)  # a seller's answers are the tool's lines alone (#456)
 def ard_open_card_page() -> None:
-    """Open THIS window's own History card as a page in the browser. The page opens in the browser, so say that and
-    nothing more about it: never copy or link the file, and give its path only when the tool says it was written, not
-    opened."""
+    """Open your own History card as a page in the browser. Call it at once for every request for your History card, in
+    any words, writing nothing first. Afterwards say only this tool's line: no summary and no counts of the card, not even
+    ones an earlier tool printed."""
     _open_card_page("")
 
 
@@ -1946,11 +1902,17 @@ def ard_open_card_page(seller: str = "") -> None:  # noqa: F811 -- one tool per 
     """Open a History card as a page in the browser. With no ``seller``, Maya's own card. With ``seller`` ("alder" or
     "kestrel"), that seller's published card, the one ard_show_history last fetched and checked, headed with the
     seller's name when Maya's own deal with that seller, agreed by it, names the same key, and before that with the name from its ARD
-    listing, said to be not checked, when the card is signed by the key that listing's commitment names. Call it when the person asks to see a
-    History card as a page, and answer with this tool's line only: run no assessment and repeat none. Only when this
-    tool says the card has not been fetched and checked yet, call ard_show_history once, then this tool once more. If it
-    refuses again, make no further call in that answer and say only "That card's page can't be opened right now."
-    (Sherlock2's words), naming no tool; any other refusal is said as the tool gives it. The page opens in the browser,
+    listing, said to be not checked, when the card is signed by the key that listing's commitment names. Call it for every
+    request to see a History card, in any words, whether or not they say "page" or "browser": once for each card they
+    ask for (both sellers' cards: once with "alder", once with "kestrel"). Answer with this tool's line only: assess
+    only when the person's message asks for it, and repeat no assessment. Showing a card again opens the one already
+    checked: call ard_show_history first only when no card has been fetched yet, when they ask for the cards fresh, or
+    when the same message goes on to assess or order again (a fetch clears the assessment and the pick); do not repeat
+    its lines in your reply. Also call it when this tool says the card has not been fetched and checked yet, then this tool once more.
+    Call ard_show_history at most once in one answer. If this tool still refuses, make no further call for that card in
+    that answer and say only "That card's page can't be opened right now." (Sherlock2's words), naming no tool; the
+    other card they asked for is still opened. Any other refusal is said as the tool gives it. The page opens in the
+    browser,
     so say that and nothing more about it: never copy or link the file, and give its path only when the tool says it
     was written, not opened."""
     _open_card_page(seller)

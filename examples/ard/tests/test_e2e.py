@@ -235,16 +235,16 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
         assert a.verdict == "GO", (key, a.reasons)
     deal, shipped = _buy(w, "kestrel", made["kestrel"][1])
     assert shipped == "150 of 200 badges"
-    # #573: Maya's text receipt after the short delivery, before any dispute: Kestrel said its payment row met when the rail
-    # payment arrived and its delivery not met in its own record, and each line names the side that spoke
+    # #573: the rows of Maya's report after the short delivery, before any dispute: Kestrel said its payment row met when the
+    # rail payment arrived and its delivery not met in its own record
     import receipt
     def maya_text() -> str:
         buyer.seller_statements(w["home"], w["maya"])  # her window keeps what a seller sent on its own refresh (desktop_server)
-        return receipt.receipt_text(w["maya"], "Maya", deal.deal_id, real=False, seller=False, counterparty="Kestrel Print")
+        rep = receipt.read_report(w["maya"], deal.deal_id)
+        return "\n".join(receipt.row_lines(rep.get("report", rep), record=flow.delivery_record(w["maya"], deal.deal_id)))
     # the seller publishes its delivery, then its payment statement: wait for the statement to reach her book
-    _until(lambda: "the seller said it was met" in maya_text(), 60, 2)
+    _until(lambda: "payment: one side has said it was met" in maya_text(), 60, 2)
     before = maya_text()
-    assert "payment: the seller said it was met; waiting for you to say" in before, before
     assert "delivery: the seller said it was not met (150 of 200 badges delivered); you can agree or raise a problem" in before, before
     assert "not due yet" not in before, before
 
@@ -327,7 +327,7 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     # script sets data-seal when it renders, so the page is read as Chrome draws it.
     import receipt
     # #573: after the ruling Maya's payment row reads met (both sides said it), never "waiting" or "not due"
-    after = receipt.receipt_text(w["maya"], "Maya", deal.deal_id, real=False, seller=False, counterparty="Kestrel Print")
+    after = maya_text()
     assert "payment: met so far, as both sides said" in after and "not due yet" not in after, after
     assert "delivery: the adjudicator ruled it not met, against the seller" in after, after
     # evidencebook-skills#628 (evidencebook#1186): the operator runs Maya and the adjudicator, so the controller binding the
@@ -499,11 +499,11 @@ def test_the_countersign_upgrade_after_deal_2(world, tmp_path):
         stamp = maya.countersign(deal2.deal_id, env)
         assert stamp["rung"] == "countersigned", stamp
         assert stamp["signer"] == cs.NAME and stamp["through_step"] == stamp["steps"]
-        text = receipt.receipt_text(maya, "Maya", deal2.deal_id, real=False, seller=False, counterparty="Alder Print Co.")
+        text = receipt.countersign_line(maya.countersigned(deal2.deal_id), receipt.YOU, "Alder Print Co.")
         assert "Countersigned by the demo's countersigner at " in text and "not independent of them" in text
-        # evidencebook-skills#560: Maya's own keep copy of the real deal carries the sealed seller name, so the chat
-        # receipt names it (as the page does), from the copy capsulectl verified
-        assert " with the seller you recorded as Alder Print Co." in text.splitlines()[0], text.splitlines()[0]
+        # evidencebook-skills#560: Maya's own keep copy of the real deal carries the sealed seller name
+        named = receipt.sealed_seller(json.loads(maya.bundle(deal2.deal_id).read_text()))
+        assert named.startswith("Alder Print Co."), named
         # RUNBOOK step 16 opens Maya's receipt page after the upgrade: its file carries the countersigned copy and the
         # directory row that names the demo's countersigner, for the page's own check (evidencebook#1015; the stamp
         # itself is drawn by the page's script, which the hand run reads in a browser), and it still verifies.

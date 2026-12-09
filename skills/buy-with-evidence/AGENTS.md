@@ -29,8 +29,9 @@ changes a threshold; never "score", "rate" or "rank". A seller's history is show
 
 ## The procedure
 
-0. **First turn.** Before anything else, show the person their own History card and the spending limits they set (one
-   for a single order, one over 7 days), or that none is set and what limits apply then, as the card tool gives it. Search nothing yet.
+0. **First turn.** Before anything else, tell the person the spending limits they set (one for a single order, one over
+   7 days), or that none is set and what limits apply then, as the tool gives it (on the demo host, `ard_show_limit`).
+   Open no History card and search nothing yet.
 1. **Take the ask.** What, by when, and the most the person will pay. Search first (step 2) and show the sellers it found;
    never ask about a limit before the search has run. There are two limits, each its own amount: the most for one
    order and the most over 7 days. When the ask names an amount, pass it as the search's amount for the limit it names
@@ -93,7 +94,8 @@ changes a threshold; never "score", "rate" or "rank". A seller's history is show
   Action State's witness", with no claim about its independence.
 - Never pick for the person. Never pay without their yes to that payment, in the host's payment question.
 - If a step answers REFUSED or fails with an error, say so in one sentence and stop: do not retry it on
-  your own, and never look for configuration, files or other tools to work around it. A held order the person
+  your own, and never look for configuration, files or other tools to work around it. When one card of several asked
+  for cannot be opened, still open the others. A held order the person
   did not approve is the one exception to the one sentence: say each reason the answer gives on its own line,
   then the statement it gives you. If the person asks for the order again, call the payment step: its dialog is the one
   question; ask nothing of your own first.
@@ -120,7 +122,7 @@ step, to the demo host's tool and to the capsule host's existing command.
 | check | 6 Pay | `ard_pay`: the person's approval dialog, then the demo rail | `deal admit` with the picked seller's `admission evaluate --admit` output, once its offer is received; then `deal check` with `"action":"pay"` and its `approval_text`, then the payment |
 | record | 6a Confirm receipt | `ard_confirm_received`: a dialog asks the person; only their yes sends their statement that they received what they paid for | `deal statement` with both rows met |
 | record | 6b Dispute a delivery | `ard_dispute`: a dispute on the delivery row, sent to the seller and the deal's adjudicator | `deal statement`, `deal dispute`; `deal respond` when the adjudicator asks for the books |
-| show | 7 Receipt and card | `ard_show_receipt`, `ard_open_receipt_page` (the receipt as a page), `ard_show_card`, `ard_open_card_page` (the card as a page) | `deal` receipt, `deal standard-history card` |
+| show | 7 Receipt and card | `ard_open_receipt_page` (the receipt, a page), `ard_open_card_page` (a History card, a page) | `deal` receipt, `deal standard-history card` |
 
 `deal check` and `approval_text` belong to the capsule-host column only: the demo host's check
 before paying is its own approval dialog. Setting up a store or a profile and running the machinery are
@@ -132,8 +134,11 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
 ## On the demo host
 
 - Never say "demo" to the person: the lines below are for you, not to repeat.
-- Call one tool per message from the person, and only the one they ask for, with one exception: when `ard_pick`
-  returns its pick line, say it and call `ard_pay` in the same turn (the payment's own question is the person's yes).
+- Call one tool per message from the person, and only the one they ask for, with two exceptions: when `ard_pick`
+  returns its pick line, say it and call `ard_pay` in the same turn (the payment's own question is the person's yes);
+  and when one message asks for several cards or receipts, for a card that has to be fetched first, or for the sellers'
+  cards again before something else, call each tool it needs in turn, `ard_show_history` at most once (never `ard_pay`
+  this way).
   After a tool returns, say in at most two short plain sentences what it showed. Do not repeat its output: the person
   can see it in the tool call.
 - The registry is a demo stand-in run by the demo operator, and the sellers' domains are local
@@ -174,8 +179,8 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
   badges are short, missing or still needed ("50 short"), what the adjudicator "will now" or "will next" do, that an order arrives
   or came "in time for Friday", or make an offer of your own to order again or to pick another seller (a tool's own
   line after Cancel or Don't buy is said as printed); the person asks for each next step. Never say you
-  have no card of your own, or that a card "hasn't changed": `ard_show_card` gives the person's own card and its checkpoint
-  time; say that and nothing about whether it differs from an earlier one. Never add notes about the demo, its code or
+  have no card of your own, or that a card "hasn't changed": `ard_open_card_page` opens the person's own card; say that
+  and nothing about whether it differs from an earlier one. Never add notes about the demo, its code or
   its issues, or mention a ticket or commit.
 - Say the card's counts exactly as the card gives them, in the words above; never guess a higher or lower number,
   and never call them failures.
@@ -185,11 +190,20 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
   base a recommendation on them; the deadline is the person's to judge. After the payment, the delivery record is
   where a short delivery shows.
 - Repeat a limit as the tool gives it, never shortened ("at or over", "under").
-- To show a History card as a page, call `ard_open_card_page`: it opens the page in the browser on the
-  person's screen, and that is all the page needs. Never copy, move or link the page's file.
-- To show the receipt as a page, call `ard_open_receipt_page` once there is a deal; a request that names a page
-  always goes to it, never to `ard_show_receipt`. Pass `deal` only when the person gave a deal number. It opens the
-  page the same way; if it says there is no receipt page yet, say so and do not retry in the same turn.
+- Every request to see a History card or a receipt, in any words, opens its page: never answer it with the card's or
+  the receipt's content in chat.
+  - A History card: call `ard_open_card_page`, once for each card asked for (no `seller` for the person's own). It opens
+    the page in the browser on the person's screen, and that is all the page needs. Never copy, move or link the page's
+    file. Showing a card again opens the one already checked. Call `ard_show_history` first only when none is fetched
+    yet, when they ask for the cards fresh, or when the same message goes on to assess or order again.
+  - After a request to see cards or receipts, write nothing before or between the tool calls; your reply is the page tool's line (or its refusal) only: a fetch's lines
+    stay in its tool block, so do not repeat them or the card's counts.
+  - A receipt: call `ard_open_receipt_page`; it says when there is no deal yet. A request that names no deal, or only the
+    seller, is for the latest one (pass `seller` when they named it): never ask for a number then. For an earlier deal, pass
+    `deal`, the number the person gave or a tool line printed for it; with neither, set `earlier`, never pick one: the tool
+    answers with the numbers to choose from. If it says there is no receipt page yet, say so and do not retry in the same
+    turn.
+  - When a tool says a page was written but not opened, give the person the path it printed.
 - `ard_pick` seals the pick. Call `ard_pick` first, alone. When it answers, say its line, then call `ard_pay` in that
   same turn, since the payment's own question is the person's one confirmation.
   Say the pick line word for word, then show the question's words; add no sentence of your own between them, such as

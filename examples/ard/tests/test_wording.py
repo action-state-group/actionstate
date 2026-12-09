@@ -87,13 +87,9 @@ def test_the_card_line_reads_the_module(monkeypatch):
     """Change a word in the module and the tool's line changes: the tool holds no copy of its own."""
     monkeypatch.setattr(wording, "CAN_STILL_BE_DISPUTED", "SENTINEL-OWN")
     monkeypatch.setattr(wording, "NOT_FINAL_YET", "SENTINEL-OTHER")
-    monkeypatch.setattr(wording, "DEAL_STILL_OPEN", "SENTINEL-DEAL")
     card = {"outcomes": {"of": 2, "did_not_hold": 0, "undecided": 2}, "disputes": {}}
     assert "2 SENTINEL-OWN" in screens.card_line(card, own=True)
     assert "2 SENTINEL-OTHER" in screens.card_line(card)
-    ruled = {"rows": [{"id": "paid_as_agreed", "status": "waiting"},
-                      {"id": "delivered", "status": "ruled", "ruling": {"value": "not_met", "against": "seller"}}]}
-    assert "SENTINEL-DEAL" in screens.ruled_for_buyer(ruled, "Kestrel Print")[0]
 
 
 def test_the_hosted_lines_are_the_modules():

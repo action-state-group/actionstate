@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Steven's 2026-11-25 run with a slow witness (evidencebook-skills#326-#329): the adjudicator asks for books as soon as
-a dispute arrives; no raw error reaches a chat; the ruling's entries say which record lacks a stamp; the chat receipt
-reads the witness time the way the page does. No binary is run here."""
+a dispute arrives; no raw error reaches a chat; the ruling's entries say which record lacks a stamp.
+No binary is run here."""
 from __future__ import annotations
 
 import json
@@ -14,7 +14,6 @@ import pytest
 import adjudicator as adj
 import flow
 import party as pt
-import receipt
 import screens
 import wire
 
@@ -477,76 +476,6 @@ def test_a_tool_refusal_with_raw_output_is_one_plain_line(tmp_path, monkeypatch,
     monkeypatch.setenv("ARD_HOME", str(tmp_path))
     out = ds._refusal(pt.Refused(text))
     assert (out != text) is plain and "{" not in out
-
-
-# -- #329: the chat receipt's witness line ---------------------------------------------------------
-
-@pytest.mark.parametrize("witnessed,want", [
-    ({"status": "verified", "witness": "Action State's witness", "at": "2026-11-25T22:41:33Z"},
-     "  Time-stamped by Action State's witness at {t}, as checked on Maya's own book."),
-    ({"status": "withheld", "reason": "no witness receipt is held for this checkpoint yet"},
-     "  Not time-stamped yet: Action State's witness has not taken Maya's latest stamp."),
-    ({"status": "withheld", "reason": "no receipt verifies under the witness directory"},
-     "  No witness time: capsulectl verify reported none it could check for Maya's own book."),
-    ({"status": "verified", "witness": "Action State's witness"},
-     "  Time-stamped by Action State's witness, as checked on Maya's own book."),
-    (None, "  No witness time: capsulectl verify reported none it could check for Maya's own book."),
-    ({"status": "withheld"}, "  No witness time: capsulectl verify reported none it could check for Maya's own book."),
-    ({"status": "failed", "reason": "the stamp proof does not verify"},
-     "  No witness time: capsulectl verify could not check Action State's witness's receipt for Maya's own book."),
-])
-def test_the_chat_receipt_says_the_witness_time_as_verify_reported_it(monkeypatch, witnessed, want):
-    monkeypatch.setenv("ARD_WITNESS", "public")
-    assert receipt.witness_line(witnessed, "Maya") == want.format(t=screens.local_time("2026-11-25T22:41:33Z", date=True))
-
-
-@pytest.mark.parametrize("verdict,half,expect", [
-    ("VALID", {"status": "verified"}, "  Signed by both sides: the other side's signed agreement checks out on Maya's own "
-                                      "book. It covers their agreement only, not anything after it."),
-    ("VALID", None, "  The other side's half is not in this copy."),
-    ("INVALID", {"status": "verified"}, "  This copy did not verify (capsulectl deal verify: INVALID)."),
-])
-def test_the_chat_receipt_waits_as_the_page_does_and_verifies_its_copy_with_its_proof(tmp_path, monkeypatch, verdict,
-                                                                                      half, expect):
-    monkeypatch.setenv("ARD_WITNESS", "public")
-    calls = []
-
-    class P:
-        def wait_checkpoint(self, seconds):
-            calls.append(("wait", seconds))
-            raise pt.WitnessSlow("slow")  # the receipt still goes, saying only what verify reports
-
-        def bundle(self, deal_id):
-            calls.append("bundle")
-            return tmp_path / "copy.json"
-
-        def proof(self, deal_id, copy):
-            calls.append(("proof", copy))
-            return tmp_path / "proof.json"
-
-        def verify(self, copy, proof=None):
-            calls.append(("verify", copy, proof))
-            ext = {"counterparty_half": half} if half else {}
-            ext["witnessed"] = {"status": "withheld", "reason": "no witness receipt is held for this checkpoint yet"}
-            return {"verdict": verdict, "extensions": [ext]}
-    lines = receipt.proof_lines(P(), DEAL, "Maya")
-    assert calls == [("wait", receipt.PAGE_WAIT_S), "bundle", ("proof", tmp_path / "copy.json"),
-                     ("verify", tmp_path / "copy.json", tmp_path / "proof.json")]
-    assert lines == [expect, "  Not time-stamped yet: Action State's witness has not taken Maya's latest stamp."]
-
-
-def test_a_receipt_not_ready_says_so_plainly_and_logs_why(tmp_path, monkeypatch):
-    monkeypatch.setenv("ARD_WITNESS", "off")
-    logged = []
-
-    class P:
-        def bundle(self, deal_id):
-            raise pt.Refused('report: a record sealed after its last checkpoint {"x": 1}')
-
-        def log(self, line):
-            logged.append(line)
-    assert receipt.proof_lines(P(), DEAL, "Maya") == ["  This copy could not be checked: it has records newer than its last stamp, and a new stamp could not be made."]
-    assert "after its last checkpoint" in logged[0]
 
 
 def test_a_half_sent_book_and_proof_go_again_as_a_pair(tmp_path, monkeypatch):

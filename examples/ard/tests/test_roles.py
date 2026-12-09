@@ -13,7 +13,6 @@ import desktop_server as ds
 import flow
 import receipt
 import screens
-import wording
 
 from test_received import DEAL, FakeMaya, sent  # noqa: F401  (sent is a fixture)
 
@@ -102,49 +101,6 @@ def test_an_offer_never_paid_is_no_deal_to_dispute(maya, monkeypatch):
 
 RULED = {"rows": [{"id": "paid_as_agreed", "status": "agreed"},
                   {"id": "delivered", "status": "ruled", "ruling": {"value": "not_met", "against": "seller"}}]}
-
-
-def test_a_ruling_for_her_says_the_outcome_and_no_refund():
-    assert screens.ruled_for_buyer(RULED, "Kestrel Print") == [
-        "The adjudicator ruled for you: delivery not met, against Kestrel Print. No refund: this deal was agreed as not "
-        "refundable."]
-    # Sherlock2 on #457: who ruled and how many were delivered, from her own records
-    stated = flow.DeliveryRecord("150 of 200 badges", True)
-    assert screens.ruled_for_buyer(RULED, "Kestrel Print", stated) == [
-        "The adjudicator ruled for you on Kestrel Print's own signed statement that the delivery was not met (150 of "
-        "200 badges delivered). No refund: this deal was agreed as not refundable."]
-    # a record that gives only the count: the line names the record, not our reading of it (Sherlock2, buzz 79366361)
-    assert screens.ruled_for_buyer(RULED, "Kestrel Print", flow.DeliveryRecord("150 of 200 badges", False)) == [
-        "The adjudicator ruled for you on Kestrel Print's own signed delivery record (150 of 200 badges delivered). No "
-        "refund: this deal was agreed as not refundable."]
-    against_her = {"rows": [{"id": "delivered", "status": "ruled", "ruling": {"value": "not_met", "against": "buyer"}}]}
-    assert screens.ruled_for_buyer(against_her, "Kestrel Print") == []  # never "for you" when it is not
-    assert screens.ruled_for_buyer({"rows": [{"id": "delivered", "status": "agreed"}]}, "Kestrel Print") == []
-
-
-@pytest.mark.parametrize("status", ["waiting", "agreed_so_far"])
-def test_a_ruling_for_her_names_her_row_still_open(status):
-    # Sherlock2 on #462: her card counts the ruled deal as one that can still be disputed while her own payment row is open, so
-    # the ruled line names it; once no row is open the sentence is gone
-    ruled = {"rows": [{"id": "paid_as_agreed", "status": status},
-                      {"id": "delivered", "status": "ruled", "ruling": {"value": "not_met", "against": "seller"}}]}
-    assert screens.ruled_for_buyer(ruled, "Kestrel Print") == [
-        "The adjudicator ruled for you: delivery not met, against Kestrel Print. No refund: this deal was agreed as not "
-        f"refundable. The payment term is {wording.DEAL_STILL_OPEN}."]
-
-
-def test_a_row_id_the_demo_does_not_know_is_never_printed_raw():
-    # #483: no demo deal has a third row, but the ruled line must not print an unknown id if one ever appears
-    odd = {"rows": [{"id": "paid_as_agreed", "status": "agreed"}, {"id": "mystery_row", "status": "waiting"},
-                    {"id": "delivered", "status": "ruled", "ruling": {"value": "not_met", "against": "seller"}}]}
-    assert screens.ruled_for_buyer(odd, "Kestrel Print") == [
-        "The adjudicator ruled for you: delivery not met, against Kestrel Print. No refund: this deal was agreed as not "
-        f"refundable. Another part of the deal is {wording.DEAL_STILL_OPEN}, so this deal is too."]  # named, not dropped (#487)
-    unknown_ruled = {"rows": [{"id": "mystery_row", "status": "ruled", "ruling": {"value": "not_met", "against": "seller"}}]}
-    assert screens.ruled_for_buyer(unknown_ruled, "Kestrel Print") == [
-        "The adjudicator ruled for you: another part of the deal not met, against Kestrel Print. No refund: this deal "
-        "was agreed as not refundable."]
-    assert screens.ROW_WORDS == {"paid_as_agreed": "payment", "delivered": "delivery"}
 
 
 class Seller:
@@ -275,8 +231,6 @@ def test_a_ruling_against_the_seller_says_the_witness_time_and_no_refund():
     # a ruling for the seller names no ground of the buyer's: only the outcome
     assert screens.ruled_for_seller(FOR_SELLER, "", flow.DeliveryRecord("200 of 200 badges", False)) == [
         "The adjudicator ruled for you: delivery met. It is not time-stamped yet by Action State's witness."]
-    # the remedy is the one Maya's card shows for the same ruling
-    assert screens.ruled_for_buyer(AGAINST_SELLER, "Kestrel Print")[0].endswith(screens.NO_REFUND)
 
 
 def test_a_ruling_not_stamped_yet_says_so_and_never_a_time():
@@ -313,7 +267,7 @@ def test_the_receipts_row_lines_name_an_unknown_row_in_words_never_its_id():  # 
     lines = receipt.row_lines(rep)
     assert lines == ["delivery: met, as both sides said", "another part of the deal: in dispute, before the adjudicator",
                      "payment: met, as both sides said"]
-    assert not any("x_row" in line for line in receipt.row_lines(rep, seller=True))
+    assert not any("x_row" in line for line in lines)
 
 
 class Notes:
@@ -378,17 +332,7 @@ def test_seller_activity_shows_each_ruling_line_and_one_report_failure_hides_not
 @pytest.mark.parametrize("value,said", [("met", "met"), ("not_met", "not met")])
 def test_a_waiting_row_says_what_the_one_side_said_never_a_bare_value(value, said):  # #467
     rep = {"rows": [{"id": "paid_as_agreed", "status": "waiting", "value": value}]}
-    for seller in (False, True):
-        assert receipt.row_lines(rep, seller=seller) == [f"payment: one side has said it was {said}; waiting for the other"]
+    assert receipt.row_lines(rep) == [f"payment: one side has said it was {said}; waiting for the other"]
     # a waiting row with no value keeps the plain status words
     assert receipt.row_lines({"rows": [{"id": "paid_as_agreed", "status": "waiting"}]}) == [
         "payment: one side has said; waiting for the other"]
-
-
-def test_a_ruling_names_the_payment_term_with_its_date_when_the_row_has_one():
-    # Sherlock2 on #674 (Run 13): "The payment term is still open to dispute until {date}."
-    end = "2026-12-08T04:00:00Z"
-    ruled = {"rows": [{"id": "paid_as_agreed", "status": "agreed_so_far", "window_end": end},
-                      {"id": "delivered", "status": "ruled", "ruling": {"value": "not_met", "against": "seller"}}]}
-    assert screens.ruled_for_buyer(ruled, "Kestrel Print")[0].endswith(
-        f" The payment term is still open to dispute until {screens.local_time(end, date=True)}.")

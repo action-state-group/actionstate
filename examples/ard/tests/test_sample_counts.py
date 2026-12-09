@@ -206,25 +206,8 @@ def test_a_hosted_sellers_card_keeps_todays_count(monkeypatch, tmp_path):
 
 # -- a seller's own card (#814) ---------------------------------------------------------------------------
 
-def test_a_sellers_own_card_line_names_its_sample_deals(monkeypatch, tmp_path):
-    import dnsaid
-    monkeypatch.setenv("ARD_HOME", str(tmp_path))
-    monkeypatch.setenv(dnsaid.ENV_SELLERS, "local")
-    (tmp_path / HELD_FROM).write_text(str(T - 3600))
-    p = types.SimpleNamespace(wait_checkpoint=lambda seconds=0, say=None: {}, card_bundle=lambda shared: "card.json",
-                              log=lambda line: None, dir=tmp_path, notes=lambda kind="": [])
-    monkeypatch.setattr(ds, "ROLE", "alder")
-    monkeypatch.setattr(ds, "_own", lambda: (p, "Alder Print Co."))
-    monkeypatch.setattr(flow, "read_card", lambda b: (card(of=15, held=15, dnh=0, against=0), {"anchor_time": AS_OF}, None))
-    monkeypatch.setattr(flow, "deals_made", lambda party: 0)
-    out = ds.ard_show_card()
-    assert out.splitlines()[1].strip() == (
-        "No deals yet (plus the operator's 15 sample deals, not counted), and no disputes."), out
-    assert "REFUSED" not in out, out  # a seller's card also reads its own kept disputes (#826)
-
-
 def test_a_sellers_activity_card_line_names_its_sample_deals(monkeypatch, tmp_path):
-    """The activity tool's own card line (the first answer's), not only ard_show_card's."""
+    """The activity tool's own card line (the first answer's), before any request for the card."""
     import dnsaid
     from test_seller_voice import _Agent
     monkeypatch.setenv("ARD_HOME", str(tmp_path))
@@ -244,9 +227,9 @@ def test_a_sellers_activity_card_line_names_its_sample_deals(monkeypatch, tmp_pa
 # -- #818: opening a card as a page ------------------------------------------------------------------------
 
 def test_opening_a_sellers_card_as_a_page_names_the_history_step_and_no_assessment(monkeypatch):
-    doc = ds.ard_open_card_page.__doc__
-    assert "ard_show_history" in doc and "ard_assess" not in doc and "run no assessment and repeat none" in doc
-    assert "answer with this tool's line only" in doc
+    doc = " ".join(ds.ard_open_card_page.__doc__.split())
+    assert "ard_show_history" in doc and "ard_assess" not in doc and "assess only when the person's message asks for it" in doc
+    assert "Answer with this tool's line only" in doc and "Showing a card again opens the one already checked" in doc
     monkeypatch.setattr(ds, "ROLE", "maya")
     monkeypatch.setattr(ds, "session", lambda: types.SimpleNamespace(evidence={}, deals=[]))
     out = ds.ard_open_card_page("kestrel")
@@ -268,7 +251,7 @@ def test_a_card_refused_when_last_fetched_can_be_opened_once_a_later_fetch_check
     ev.read = types.SimpleNamespace(signer=SAMPLE_KEY, file=tmp_path / "c.json")  # the later ard_show_history checked it
     assert ds.ard_open_card_page("kestrel") == "Kestrel Print's History card page opened in the browser."
     doc = " ".join(ds.ard_open_card_page.__doc__.split())
-    assert "once more" in doc and "make no further call in that answer" in doc
+    assert "once more" in doc and "at most once in one answer" in doc and "make no further call for that card" in doc and "other card they asked for is still opened" in doc
     assert "say only \"That card's page can't be opened right now.\"" in doc  # Codex round 3, Sherlock2's words
 
 
@@ -307,17 +290,15 @@ def test_a_sellers_note_under_a_count_that_names_the_samples_says_only_this_runs
     assert screens.own_sample_note("kestrel", made, False).startswith("Your first 10 deals are sample history")  # as before
 
 
-def test_a_sellers_card_says_its_sample_deals_once(monkeypatch, tmp_path):
-    import dnsaid
-    monkeypatch.setenv("ARD_HOME", str(tmp_path))
-    monkeypatch.setenv(dnsaid.ENV_SELLERS, "local")
-    (tmp_path / HELD_FROM).write_text(str(T - 3600))
-    p = types.SimpleNamespace(wait_checkpoint=lambda seconds=0, say=None: {}, card_bundle=lambda shared: "card.json",
-                              log=lambda line: None, dir=tmp_path, notes=lambda kind="": [])
-    monkeypatch.setattr(ds, "ROLE", "alder")
-    monkeypatch.setattr(ds, "_own", lambda: (p, "Alder Print Co."))
-    monkeypatch.setattr(flow, "read_card", lambda b: (card(of=15, held=15, dnh=0, against=0), {"anchor_time": AS_OF}, None))
-    monkeypatch.setattr(flow, "deals_made", lambda party: 0)
-    out = ds.ard_show_card()
-    assert out.splitlines()[2].strip() == "No deal has been made in this run yet." and "Your first 15" not in out, out
-    assert "REFUSED" not in out, out  # a seller's card also reads its own kept disputes (#826)
+def test_one_sellers_card_refused_does_not_keep_the_others_page_from_opening(monkeypatch):
+    import pages
+    s = types.SimpleNamespace(maya=object(), deals=[], evidence={
+        "alder": types.SimpleNamespace(read=object(), listing=None), "kestrel": types.SimpleNamespace(read=None, listing=None)})
+    monkeypatch.setattr(ds, "ROLE", "maya")
+    monkeypatch.setattr(ds, "session", lambda: s)
+    monkeypatch.setattr(ds, "_samples", lambda key: None)
+    monkeypatch.setattr(ds.buyer, "agreed_deals", lambda *a: [])
+    monkeypatch.setattr(pages, "received_card_page", lambda *a, **kw: "page.html")
+    monkeypatch.setattr(pages, "open_page", lambda path: True)
+    assert ds.ard_open_card_page("kestrel").startswith("REFUSED")
+    assert ds.ard_open_card_page("alder") == "Alder Print Co.'s History card page opened in the browser."

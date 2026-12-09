@@ -1044,31 +1044,6 @@ def test_times_show_in_local_time_with_the_zone(monkeypatch):
         time.tzset()  # after the context put TZ back, so later tests see the restored zone
 
 
-@pytest.mark.parametrize("role,noted", [("kestrel", True), ("maya", False)])
-def test_a_sellers_card_in_words_says_its_first_deals_are_sample_history(monkeypatch, role, noted):
-    # the stand-in on #305: screens.sample_note(seller) is said wherever a seller's card is shown, in words as on its page
-    import desktop_server as ds
-
-    class P:
-        def wait_checkpoint(self, seconds=0, say=None):
-            pass
-
-        def card_bundle(self, shared):
-            return None
-    monkeypatch.setattr(ds, "ROLE", role)
-    monkeypatch.setattr(ds, "_own", lambda: (P(), "Kestrel Print" if role == "kestrel" else "Maya"))
-    monkeypatch.setattr(ds.flow, "read_card", lambda b: (card(of=13), {"anchor_time": "2026-11-25T18:16:32Z"}, None))
-    monkeypatch.setattr(ds.flow, "deals_made", lambda p: 3)  # from the seller's own records, not the card (#456)
-    # the buyer's card reads this run's deals (#352); no seeded home is assumed, as on CI (#353)
-    monkeypatch.setattr(ds, "session", lambda: type("S", (), {"deals": []})())
-    out = ds.ard_show_card()
-    if noted:
-        assert screens.own_sample_note("kestrel", 3, False) in out, out  # this seller's own count, not the other's
-        assert out.startswith("Your own History card"), out  # no shop name in the header (u263)
-    else:
-        assert "sample history" not in out, out
-
-
 def test_the_tool_timeout_covers_the_longest_call():
     # the stand-in on #305: ard_pay waits for the dialog, the seller's agree, the payment and the delivery; Goose must
     # not cut it off after the money has moved
@@ -1691,3 +1666,10 @@ def test_a_received_tally_the_page_refuses_is_not_counted_in_the_chat_829():
     zero = card(of=0, held=0)
     zero["disputes"]["received"] = [1]  # no deals counted and a received member of another shape: no crash, no count
     assert screens.card_line(zero) == "No deals yet, and no disputes."
+
+
+def test_the_no_line_names_the_seller_as_the_card_line_does_where_she_dealt_with_it():
+    ruled = {"deal_id": "deal-0123456789abcdef", "adverse": True, "at": "2026-11-29T09:00:00Z"}
+    a = assessment("NO", ["adverse-adjudication", "disputes-against"], [ruled])
+    ev = buyer.Evidence("kestrel", card=card(against=1), dealt=True)
+    assert "(1 ruled against Kestrel Print)" in screens.decision_line(a, ev)

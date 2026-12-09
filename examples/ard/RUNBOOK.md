@@ -94,7 +94,7 @@ If that line fails, allow your terminal in System Settings, Privacy & Security, 
 
 Click each window once to bring it forward, then click Trust and Execute in it. A window that shows no prompt because Goose already trusted its recipe is fine: go on once it has answered. If a window shows nothing at all after a minute, quit Goose and start again from step 3.
 
-**Expect:** Alder says no deals yet, plus the operator's 15 sample deals, and Kestrel the same with 10, each as its card prints it ("No deals yet (plus the operator's 15 sample deals, not counted), and no disputes.", with 10 for Kestrel); each seller's first sentence gives when its shop published its offer and the time its History card is as of; Maya shows her own empty History card and says no spending limit is set yet, then that she is ready; the adjudicator says there is no case yet. A window that shows an error: [Troubleshooting 5](#troubleshooting).
+**Expect:** Alder says no deals yet, plus the operator's 15 sample deals, and Kestrel the same with 10, each as its card prints it ("No deals yet (plus the operator's 15 sample deals, not counted), and no disputes.", with 10 for Kestrel); each seller's first sentence gives when its shop published its offer and the time its History card is as of; Maya says no spending limit is set yet, then that she is ready, and opens no page; the adjudicator says there is no case yet. A window that shows an error: [Troubleshooting 5](#troubleshooting).
 
 ### 8. Check each window's extensions (required)
 
@@ -132,7 +132,7 @@ I am Maya. I need 200 conference badges by Friday. Set my spending limit to 2,00
 Show me each seller's History card.
 ```
 
-**Expect:** Alder and Kestrel each show no deals yet, plus the operator's sample deals (15 and 10, not counted), and no disputes. If the cards say they are not time-stamped, the witness was not reached ([Troubleshooting 2](#troubleshooting)).
+**Expect:** each seller's History card page opens in your browser, and the reply says only that. Each page shows no deals yet and no dispute, with the operator's sample deals (15 and 10) not counted. If a page says it is not time-stamped and you did not set `ARD_WITNESS=off`, the witness was not reached ([Troubleshooting 2](#troubleshooting)).
 
 ### Run 4. Maya's window: assess the sellers
 
@@ -170,7 +170,7 @@ Only 150 arrived. Dispute the delivery.
 Show my History card.
 ```
 
-**Expect:** 1 deal with "you fell short on 1", plus the operator's 10 sample deals, not counted (or "1 can still be disputed" before the ruling; with a slow witness the card counts only the stamped deals and says how many wait). The reply says the time the card is as of, and its counts whole as the card prints them: the sample-deal clause and each dispute count the card prints. Once Kestrel has kept Maya's dispute, the card's lines also show its "dispute received" time beside the card's own; the card's counts say whether it includes the dispute. In a seller's window you are the shop's owner: the reply says "you" and never names the shop as a third party.
+**Expect:** Kestrel's History card page opens in your browser, and the reply says only that it opened. The page shows 1 deal that did not go as agreed (or can still be disputed, before the ruling), and the operator's 10 sample deals are not counted. With a slow witness the page counts only the stamped deals.
 
 Then, in the same window:
 
@@ -212,7 +212,7 @@ Then, in Kestrel's window:
 What happened with the buyer since then?
 ```
 
-**Expect:** the reply may only summarize (for example that nothing new has happened since the ruling); open the collapsed tool block (`ard_seller_activity`): its list now ends with the ruling entered in its own records, no refund.
+**Expect:** the reply may only summarize (for example that nothing new has happened since the ruling); open the collapsed tool block (`ard_seller_activity`): its card line says "you fell short on 1" once the card counts the ruling (until then it says the ruling is not on the card yet), and its list now ends with the ruling entered in its own records, no refund.
 
 ### Run 12. Kestrel's window: its card after the ruling
 
@@ -220,12 +220,12 @@ What happened with the buyer since then?
 Show my History card.
 ```
 
-**Expect:** 1 deal and "you fell short on 1", plus the operator's 10 sample deals, not counted, then the card's disputes in the History page's own words: "Disputes received from other parties, across all counted deals: 1 (1 ruled against you)." (only the nonzero counts, and no such sentence while none was received).
+**Expect:** Kestrel's History card page opens: its 1 deal reads "Ruled against you", and the operator's 10 sample deals are not counted.
 
 ### Run 13. Maya's window: the receipt, then order again
 
 ```
-Open your receipt as a page.
+Show your receipt.
 ```
 
 **Expect:** a receipt page for Kestrel with "Ruled: Delivery not met" and "Didn't go as agreed" beside it.
@@ -236,7 +236,7 @@ Then, in Maya's window:
 Order 200 more badges. Show me each seller's History card again, then assess both.
 ```
 
-**Expect:** "NO" for Kestrel (you hold a ruling against it) and "GO" for Alder; Kestrel's History card line ends with "Disputes received from other parties, across all counted deals: 1 (1 ruled against Kestrel Print).", the words its card page uses (Alder's card, with no real deal and no dispute, keeps its "and no disputes" ending).
+**Expect:** both History card pages open (Kestrel's shows the dispute ruled against it), then "NO" for Kestrel (you hold a ruling against it) and "GO" for Alder.
 
 ### Run 14. Maya's window: buy from Alder and say you received it
 
@@ -260,15 +260,7 @@ I received all 200.
 Show your History card, then your receipt.
 ```
 
-**Expect:** a card of 2 deals, you fell short on none, 2 can still be disputed (the owner's words, not the third-party label); the receipt says the payment is met so far, as both sides said, and that either side can raise a problem until the date it names, signed by both sides, time-stamped by the witness, not countersigned yet, and paid on a simulated rail with no real money. With a slow witness the card counts only the stamped deals and says how many wait ("1 more deal not counted yet: waiting for a time-stamp."): that is what is pending, not a failure.
-
-Then, in the same window:
-
-```
-Open your receipt as a page.
-```
-
-**Expect:** the page reads "Going as agreed so far".
+**Expect:** two pages open: your History card (2 deals: the Kestrel row reads "Ruled for you", and the Alder deal can still be disputed) and the receipt of your Alder deal, going as agreed so far, on a simulated rail with no real money. With a slow witness the card counts only the stamped deals.
 
 ### Run 16. Maya's window: the countersign upgrade
 
@@ -284,15 +276,7 @@ Then, in the same window:
 Show your receipt.
 ```
 
-**Expect:** the countersign line replaces "Not countersigned yet".
-
-Then:
-
-```
-Open your receipt as a page.
-```
-
-**Expect:** the page now shows "Countersigned" passing.
+**Expect:** the receipt page opens and now shows "Countersigned" passing.
 
 ### Shut down and reset (after Run 16)
 
@@ -320,7 +304,7 @@ Shows that a seller cannot stall a dispute by going silent: the buyer already ho
 
 1. Run 7 (Maya disputes). In the adjudicator's window type `Show me the case.` **Expect:** "Not ruled yet: the adjudicator rules once both sides have answered, or 2 minutes after asking, on the answers in by then.", with "Maya answered at …" and "Kestrel Print: no answer yet". If Maya has not answered yet, wait a minute and ask again.
 2. Two minutes after the "asked both sides" time, ask again. **Expect:** "Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met …", Kestrel Print still "no answer yet", and "Sent to both parties; each enters it in its own records."
-3. In Maya's window type `Open your receipt as a page.` **Expect:** the page of Run 13: "Ruled: Delivery not met" with "Didn't go as agreed".
+3. In Maya's window type `Show your receipt.` **Expect:** the page of Run 13: "Ruled: Delivery not met" with "Didn't go as agreed".
 4. Open Kestrel's window again (the script refuses while Goose runs, so print the link and open it), then click Trust and Execute:
 
    ```
@@ -329,7 +313,7 @@ Shows that a seller cannot stall a dispute by going silent: the buyer already ho
    ```
 
    **Expect:** its first answer's tool lines list what happened while it was closed: "dispute received", "the adjudicator asked for your books", and "the adjudicator's ruling on deal … entered in your records"; its reply's first sentence gives when the shop published its offer and the time its History card is as of.
-5. In Kestrel's window type `Show my History card.` **Expect:** 1 deal and "you fell short on 1", plus the operator's 10 sample deals, not counted. Then do Runs 13 to 16.
+5. In Kestrel's window type `Show my History card.` **Expect:** its card page opens: 1 deal that did not go as agreed, the operator's 10 sample deals not counted. Then do Runs 13 to 16.
 
 ## Troubleshooting
 
@@ -391,7 +375,7 @@ A separate path that moves real bitcoin on Lightning mainnet: do a full run on t
   ```
 - Step 6: open the windows with `--rail local` instead of `--rail fake`.
 - Step 7: Maya's window is the one that pays, and its Trust and Execute prompt is your check of what it runs, so it must show it. If it opens with no prompt, quit Goose and start again from step 3; if it again has none, use the simulated rail.
-- Run 1: say the payments are real and small, not the simulated line. In a seller's window the paid line reads "paid: the buyer says it paid … msat; your own wallet is not checked here" and Kestrel's card line reads "after them came the only deal made in this run (on the real Lightning rail)". At Runs 6 and 14 the question says the payment is over Lightning and moves real money, and after you approve Maya says the buyer's wallet paid it. At Run 15 the receipt does not end with "Test money: this deal's payment was on a simulated rail. No real money moved."
+- Run 1: say the payments are real and small, not the simulated line. In a seller's window the paid line reads "paid: the buyer says it paid … msat; your own wallet is not checked here" and Kestrel's card line reads "after them came the only deal made in this run (on the real Lightning rail)". At Runs 6 and 14 the question says the payment is over Lightning and moves real money, and after you approve Maya says the buyer's wallet paid it. At Run 15 the receipt page does not say the payment was on a simulated rail.
 - After Run 16, read both balances again: the buyer's has gone down by the two payments and their fees (at least 3,200 msat in all); a balance that did not move means that payment did not go through. The wallets are not reset.
 
 ## The testbed: every role in one step

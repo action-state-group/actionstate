@@ -40,11 +40,14 @@ import wording  # noqa: E402
 #: dispute its window's lines show is never read as current (#826), and before any count it says a tool's line that the
 #: card does not count a ruling yet (#474, #727). The counts are the card's words, said whole and outside the sentence and
 #: word limits, since agents shortened them to fit and dropped the sample-deal clause and the dispute counts (#925).
-SELLER_PROMPT = ("Call ard_seller_activity to show me what has happened, and my History card. The first sentence of your first "
+SELLER_PROMPT = ("Call ard_seller_activity to show me what has happened; its lines include my History card, so call no "
+                 "page tool in this first reply. The first sentence of your first "
                  "reply says when your shop published its offer and the time your History card is as of, each as the tools' "
                  "lines give it, and the card's counts come next, or that the card does not show them. " + wording.CARD_COUNTS_WORDS
                  + " When a tool's line gives my History card with the time it is as of, your reply says that time, "
                  "and when a tool's line says the card does not count a ruling yet, it says that before any count. "
+                 "Later, when I type a request to see a receipt or my History card, call the page tool before writing anything, then say only its line: "
+                 "no card summary and no counts, not even ones shown earlier. "
                  "In every reply of this session, never type any of "
                  "the tools' lines yourself, not in a code block and not quoted (the card's counts are the one exception): write at most two plain sentences of your own in the whole reply (never three), each of at most 25 words, no list, no bold "
                  "and no heading, never say what kind of run this is, and no comment on a tool's line (not that it looks "
@@ -93,15 +96,16 @@ PARTIES = {
                  "Your admission pack is packs/ard-demo-buyer.",
         # The first message searches nothing: the presenter types the ask, so all four windows can start together and
         # Maya never searches before the sellers have published their entries (Ethan, 2026-11-18).
-        # the first turn shows her own card and the limit she set (#331, carrying #335); it searches nothing, so all four
-        # windows can still start together
-        "prompt": "Reply in English only. I am Maya. Call ard_show_card to show me my own History card and my spending "
-                  "limit, then say in one short sentence that you are my buying agent and ready. Do not search until I ask. "
+        # the first turn says the limit she set (#331, carrying #335) and opens no page (#1011); it searches nothing, so
+        # all four windows can still start together
+        "prompt": "Reply in English only. I am Maya. Call ard_show_limit to tell me my spending limit, then say in one short sentence that you are my buying agent and ready. Do not search until I ask. "
                   # the skill text does not reach the agent on the goose command line with Claude Code ACP, only this first
                   # message does (#588), so the no-invented-facts rule of the buyer skill is stated here too (#561)
                   "In every reply of this session, say only what a tool's line or my own words give: no total or difference "
                   "of numbers, no remark about an earlier turn, no next step or offer of your own and no note about this "
-                  "software, its code or its tickets; say a tool's own lines as printed; when a tool's line says I can dispute "
+                  "software, its code or its tickets; say a tool's own lines as printed (except when I ask to see a card or a receipt: "
+                  "then write nothing before or between the tool calls, and say the page tool's line only, not the lines or counts a "
+                  "card fetch printed or which deal number you used); when a tool's line says I can dispute "
                   "the delivery, say that line as printed and ask nothing. " + wording.REPEAT_TOOL_WORDS,
     },
 }

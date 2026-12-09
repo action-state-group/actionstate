@@ -1,20 +1,18 @@
 # SPDX-License-Identifier: Apache-2.0
-"""A party's own receipt for a deal: in words (:func:`receipt_text`, from capsulectl's report of the deal) and as a page
-(:func:`receipt_page`, capsulectl's own ``deal report --html``, evidencebook#935).
+"""A party's own receipt for a deal as a page (:func:`receipt_page`, capsulectl's own ``deal report --html``,
+evidencebook#935), and the words the demo's tools take from capsulectl's report of a deal (:func:`row_lines`,
+:func:`countersign_line`).
 
 The page is drawn by capsulectl from its own verify report of the party's copy, with capsule-viewer's receipt page: it says
 the other side's half and the book's witness time as capsulectl verified them, and adds nothing. Nothing here computes a
 row's status: every line is read from capsulectl's report."""
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
-import flow
 import pages
 import party as pt
 import screens
-import wording
 
 #: A row both sides said was met whose window to disagree is still open.
 MET_SO_FAR = "met so far, as both sides said"
@@ -80,72 +78,19 @@ class ReceiptError(RuntimeError):
     """No receipt page: capsulectl refused to draw it."""
 
 
-def receipt_text(p: pt.Party, name: str, deal_id: str, *, real: bool, seller: bool, counterparty: str = "",
-                 guest: bool = False) -> str:
-    """The party's receipt for one deal in words: each row's status as capsulectl reports it now; on the buyer's, what
-    a ruling for her means (:func:`screens.ruled_for_buyer`, naming ``counterparty``, the seller). Either receipt is
-    read by its owner in their own window, so it says "your" and "you" (Sherlock2 on evidencebook-skills#456 for a
-    seller's, on #665 for the buyer's: "Your receipt for deal X", over her #581 "Maya's receipt"). A hosted guest run's
-    receipt (``guest``) offers no dispute and says once that there is none (evidencebook-skills#990)."""
-    its = "your"
-    opening = f"{name}: your receipt" if seller else "Your receipt"
-    try:
-        rep = read_report(p, deal_id)
-    except pt.Refused as exc:
-        p.log(f"receipt of {deal_id}: {exc!r}")
-        return f"{opening} for deal {deal_id[5:13]} could not be read: {unreadable(exc, whose(YOU))}."
-    report = rep.get("report", rep)
-    proof, named = _proof(p, deal_id, YOU)
-    # the seller's name only as the buyer's own verified copy carries it; a seller's receipt is its owner's, and a copy
-    # without the opening leaves the name out, never filled from ``counterparty`` (evidencebook-skills#560)
-    with_seller = f" with the seller you recorded as {named}" if named and not seller else ""
-    lines = [f"{opening} for deal {deal_id[5:13]}{with_seller}, from {its} own records (capsulectl's report, as of {screens.local_time(report.get('as_of', ''), date=True)})"]
-    lines += ["  " + line for line in row_lines(report, seller=seller, buyer_said=_buyer_said(p, deal_id, seller),
-                                                   record=flow.delivery_record(p, deal_id), real=real, guest=guest)]
-    if guest:
-        lines.append("  " + wording.HOSTED_CANNOT_DISPUTE)
-    if not seller:
-        lines += ["  " + x for x in screens.ruled_for_buyer(report, counterparty or "the seller", flow.delivery_record(p, deal_id))]
-    lines += proof
-    lines.append("  " + countersign_line(_countersigned(p, deal_id), YOU, counterparty or "the other side"))
-    if seller and real:
-        owed = next((r.get("owed", {}).get("amount_minor") for r in report.get("rows", []) if r["id"] == pt.PAID), None)
-        if owed:
-            lines.append("  " + screens.seller_credit_note(owed))
-    if not real:
-        lines.append("  Test money: this deal's payment was on a simulated rail. No real money moved.")
-    return "\n".join(lines)
-
-
-def _buyer_said(p: pt.Party, deal_id: str, seller: bool) -> bool | None:
-    """Whether the buyer has said anything on this deal's rows, as this party's own records show it: on the buyer's own
-    book, her Received or her dispute (the only two things that send a statement in her name; her notes are written
-    after her statement went out); on a seller's book, the buyer's statement it kept. None when the party keeps no
-    such record, and the row then names no side (evidencebook-skills#573)."""
-    try:
-        if seller:
-            return (p.dir / "handled" / f"{deal_id}.statement").exists()
-        import buyer  # buyer imports flow and screens, never this module
-        return any(n["statement"]["deal_id"] == deal_id for kind in (buyer.RECEIVED_SAID, flow.CASE) for n in p.notes(kind))
-    except (AttributeError, KeyError, OSError, TypeError):
-        return None
-
-
 def _until(row: dict) -> str:
     """The end of the row's window to disagree, as the sealed terms give it ("" when the row carries none)."""
     end = row.get("window_end")
     return f" until {screens.local_time(end, date=True)}" if end else ""
 
 
-def row_lines(report: dict, seller: bool = False, buyer_said: bool | None = None, record=None, real: bool = False,
-              guest: bool = False) -> list[str]:
+def row_lines(report: dict, record=None, real: bool = False, guest: bool = False) -> list[str]:
     """Each row's status as capsulectl's report says it, in the receipt's words: what the person's agent may say of the
-    deal's state (evidencebook-skills#457: "complete" for a deal still open to dispute). On a seller's own receipt
-    (``seller``), a ruling against it reads "against you" (#456).
+    deal's state (evidencebook-skills#457: "complete" for a deal still open to dispute). Read by the buyer.
 
     A row that is waiting names the side that spoke (evidencebook-skills#573, Sherlock2's words): the report gives the
-    value but not the side, so this reads it from ``buyer_said`` (:func:`_buyer_said`): the seller has said what it
-    says only until the buyer has said anything. With ``buyer_said`` None the row says only "one side". A payment row
+    value but not the side, so this reads it from the report's own ``relied_on`` (:func:`_spoke`); where that names no one
+    side the row says only "one side". A payment row
     with no statement whose payment the book records never reads "not due yet"; ``record`` is the seller's own signed
     delivery record (:func:`flow.delivery_record`), for the count on a delivery it said was not met.
 
@@ -159,13 +104,12 @@ def row_lines(report: dict, seller: bool = False, buyer_said: bool | None = None
         line = f"{what}: {status}"
         if row.get("status") == "ruled" and row.get("ruling"):
             r = row["ruling"]
-            against = "you" if seller and r.get("against") == "seller" else f"the {r.get('against')}"
-            line = f"{what}: the adjudicator ruled it {'not met' if r.get('value') == 'not_met' else 'met'}, against {against}"
+            line = f"{what}: the adjudicator ruled it {'not met' if r.get('value') == 'not_met' else 'met'}, against the {r.get('against')}"
         elif row.get("status") == "waiting" and row.get("value"):
             # rowstatus gives a waiting row the value the one side that has said stated (evidencebook rowstatus.go,
             # Waiting); a bare "(met)" after "waiting for the other" read as a contradiction (evidencebook-skills#467)
             said = "met" if row["value"] == "met" else "not met"
-            line = _waiting(what, said, row, seller, buyer_said, record, guest)
+            line = _waiting(what, said, row, record, guest)
         elif row.get("status") == "not_due" and row["id"] == pt.PAID and _payment_recorded(row):
             line = f"{what}: recorded on the {'' if real else 'simulated '}rail; neither side has said yet whether it was met"
         elif row.get("status") in ("agreed", "agreed_so_far"):
@@ -184,26 +128,23 @@ def row_lines(report: dict, seller: bool = False, buyer_said: bool | None = None
     return lines
 
 
-def _spoke(row: dict, buyer_said: bool | None) -> bool | None:
-    """Whether the buyer is the side that spoke on this waiting row. On a row that carries no payment legs, the report's
-    own ``relied_on`` names the side of the one statement it rests on, which is exact; the payment row's list holds both
-    sides' legs, so it and a list that names no one side fall back to what the party's records show (``buyer_said``)."""
+def _spoke(row: dict) -> bool | None:
+    """Whether the buyer is the side that spoke on this waiting row, or None. On a row that carries no payment legs, the
+    report's own ``relied_on`` names the side of the one statement it rests on; the payment row's list holds both sides'
+    legs, so it names no one side."""
     sides = {s.get("side") for s in row.get("relied_on") or []}
     if row.get("id") != pt.PAID and len(sides) == 1 and sides <= {"buyer", "seller"}:
         return sides == {"buyer"}
-    return buyer_said
+    return None
 
 
-def _waiting(what: str, said: str, row: dict, seller: bool, buyer_said: bool | None, record, guest: bool) -> str:
+def _waiting(what: str, said: str, row: dict, record, guest: bool) -> str:
     """A waiting row's line: who said it and who is waited for. The one side's words follow the report's value."""
-    buyer_said = _spoke(row, buyer_said)
+    buyer_said = _spoke(row)
     if buyer_said is None:
         return f"{what}: one side has said it was {said}; waiting for the other"
-    other = "the buyer" if seller else "the seller"
-    if buyer_said != seller:  # the party reading has said it, and waits for the other side
-        return f"{what}: you said it was {said}; waiting for {other} to say"
-    if seller:
-        return f"{what}: the buyer said it was {said}; waiting for you to say"
+    if buyer_said:
+        return f"{what}: you said it was {said}; waiting for the seller to say"
     if row["id"] == pt.DELIVERED and said == "not met":
         count = f" ({record.shipped} delivered)" if record is not None else ""
         offer = "" if guest else f"; you can agree or raise a problem{_until(row)}"
@@ -216,11 +157,6 @@ def _payment_recorded(row: dict) -> bool:
     the settle legs the payment check read are among them (evidencebook ``ReportSource``); a payment the check found
     failed is not one it recorded."""
     return row.get("check") != "failed" and (bool(row.get("relied_on")) or row.get("check") == "passed")
-
-
-def proof_lines(p: pt.Party, deal_id: str, name: str = "this party") -> list[str]:
-    """:func:`_proof`'s lines: what the party's own copy proves, in the receipt's words."""
-    return _proof(p, deal_id, name)[0]
 
 
 def sealed_seller(copy: dict, *, domain: bool = True) -> str:
@@ -243,54 +179,6 @@ def sealed_seller(copy: dict, *, domain: bool = True) -> str:
     return f"{name} ({site})" if name and site and domain else name
 
 
-def _proof(p: pt.Party, deal_id: str, name: str = "this party") -> tuple[list[str], str]:
-    """What the party's own copy proves, and the seller's name that copy carries ("" when none or not verified), in the receipt's words (Sherlock2's what-confirmation on #242):
-
-    - "Signed by both sides" only when ``capsulectl deal verify --bundle`` passes on the whole copy and its
-      ``counterparty_half`` verifies (evidencebook #885-#887); never "countersigned".
-    - The witness time exactly as the receipt page gets it (evidencebook-skills#329): a stamp waited for as the page
-      waits (:data:`PAGE_WAIT_S`), then ``verify --bundle --stamp-proof --witness-directory`` on the copy and its own
-      proof, whose ``witnessed`` result the page draws, said in attributed voice (u219, 2026-11-25: "as capsulectl verify
-      reported on your own book")."""
-    if pt.witnessed():
-        try:
-            p.wait_checkpoint(PAGE_WAIT_S)
-        except pt.Refused:
-            pass  # the copy below rests on the newest checkpoint; verify says whether the witness took it
-    try:
-        copy = p.bundle(deal_id)
-        checked = p.verify(copy, p.proof(deal_id, copy) if pt.witnessed() else None)
-    except pt.Refused as exc:
-        p.log(f"receipt of {deal_id}: {exc!r}")
-        return [f"  This copy could not be checked: {unreadable(exc, whose(name))}."], ""
-    entries = checked.get("extensions", [])
-    half = next((e.get("counterparty_half") for e in entries if e.get("counterparty_half")), None)
-    if checked.get("verdict") != "VALID":
-        lines = [f"  This copy did not verify (capsulectl deal verify: {checked.get('verdict')})."]
-    elif half and half.get("status") == "verified":
-        # Sherlock2 on #348 (ops 1c418eb7): the page's scope, so it never reads as both signing the outcome
-        lines = [f"  Signed by both sides: the other side's signed agreement checks out on {whose(name)} own book. It covers "
-                 "their agreement only, not anything after it."]
-    else:
-        lines = ["  The other side's half is not in this copy."]
-    named = ""
-    if checked.get("verdict") == "VALID":
-        try:
-            named = sealed_seller(json.loads(Path(copy).read_text()))
-        except (OSError, ValueError):  # a copy that cannot be read again names no one; the lines above stand
-            pass
-    return lines + [witness_line(next((e.get("witnessed") for e in entries if e.get("witnessed")), None), name)], named
-
-
-def _countersigned(p: pt.Party, deal_id: str) -> dict | pt.Refused:
-    """The countersign stamp, or the refusal that left it unread (:func:`countersign_line` says why)."""
-    try:
-        return p.countersigned(deal_id)
-    except pt.Refused as exc:
-        p.log(f"countersign of {deal_id}: {exc!r}")
-        return exc
-
-
 def countersign_line(cs: dict | Exception | None, name: str, counterparty: str) -> str:
     """The receipt's countersign line from capsulectl's report of the deal (``countersign``, the stamp evidencebook
     states from its stored countersignatures, ``deal_grade.go`` ``storedCountersignOf``), never computed here: the rung
@@ -306,7 +194,7 @@ def countersign_line(cs: dict | Exception | None, name: str, counterparty: str) 
         k, n = cs.get("through_step"), cs.get("steps")
         line = (f"Countersigned by {cs.get('signer') or 'a countersigner'}"
                 + (f" at {screens.local_time(at, date=True)}" if at else "")
-                + f", as capsulectl reports. It signed "
+                + ". It signed "
                 # "all 3 of your records" when it reaches the whole book; a partial reach keeps its range (Sherlock2, #674)
                 + (f"all {n} of" if k == n else f"the first {k} of {n} of")
                 + f" {whose(name)} records of this deal: their fingerprints and times, and {whose(name)} payments' amounts, fees, "
@@ -324,31 +212,11 @@ def countersign_line(cs: dict | Exception | None, name: str, counterparty: str) 
     # signature that fails to verify to unverified; why one is unchecked: dealStoredCountersignature there
     why = {"self_countersigned": f"it is by {whose(name)} own key, and a self-countersignature is not a check by anyone else",
            "unresolved_signer": "its signer is not listed in the countersigner directory, so who signed is unknown",
-           "unverified": "it does not verify, or it is of a type capsulectl does not check",
-           }.get(finding, "capsulectl could not check it: it has no usable countersigner directory, could not read the "
-                          "one it has, or the countersigned copy it stores does not verify")
-    return (f"Not countersigned: capsulectl holds a countersignature for {whose(name)} records of this deal, but it does not "
+           "unverified": "it does not verify, or it is of a type that is not checked",
+           }.get(finding, "it could not be checked: there is no usable countersigner directory, the one there could not "
+                          "be read, or the countersigned copy stored there does not verify")
+    return (f"Not countersigned: a countersignature is held for {whose(name)} records of this deal, but it does not "
             f"count: {why}.")
-
-
-def witness_line(witnessed: dict | None, name: str) -> str:
-    """The receipt's witness line from verify's ``witnessed`` result for the copy (evidencebook ``deal_v1_witnessed.go``):
-    ``verified`` with the witness's own time, ``withheld`` (no receipt held yet), ``failed`` (a receipt or the proof did
-    not verify), kept apart."""
-    if not pt.witnessed():
-        return "  Not time-stamped: this run names no witness (ARD_WITNESS=off)."
-    status = (witnessed or {}).get("status", "withheld")
-    if status == "verified":
-        at = witnessed.get("at", "")
-        when = f" at {screens.local_time(at, date=True)}" if at else ""
-        return f"  Time-stamped by {pt.WITNESS_NAME}{when}, as checked on {whose(name)} own book."
-    if status == "failed":
-        return (f"  No witness time: capsulectl verify could not check {pt.WITNESS_NAME}'s receipt for {whose(name)} own "
-                "book.")
-    if "no witness receipt is held" in (witnessed or {}).get("reason", ""):
-        return f"  Not time-stamped yet: {pt.WITNESS_NAME} has not taken {whose(name)} latest stamp."
-    # withheld for another reason (a receipt it could not check under the directory): no claim either way
-    return f"  No witness time: capsulectl verify reported none it could check for {whose(name)} own book."
 
 
 def receipt_page(p: pt.Party, name: str, deal_id: str, *, rail: str, seller: bool, guest: bool = False) -> Path:

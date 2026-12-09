@@ -288,7 +288,7 @@ def test_a_countersigned_deal_is_a_passed_second_signature_with_who_when_and_how
     None, {}, {"finding": "not_countersigned"}, {"finding": "self_countersigned"}, {"finding": "unresolved_signer"},
     {"finding": "unverified"}, {"finding": "unchecked"}])
 def test_a_deal_whose_countersignature_does_not_count_is_none_never_failed(stamp):
-    # "unverified" also says "of a type capsulectl does not check" (receipt.countersign_line), so it is not drawn as failed
+    # "unverified" also says "of a type that is not checked" (receipt.countersign_line), so it is not drawn as failed
     assert pages.countersign_slot(stamp) == {"state": "none"}
 
 

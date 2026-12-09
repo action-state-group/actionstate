@@ -92,7 +92,7 @@ def seller_tools() -> list[str]:
 
 def test_every_seller_tools_description_says_none_of_the_words():
     tools = seller_tools()
-    assert {"ard_seller_activity", "ard_show_card", "ard_show_receipt", "ard_open_receipt_page",
+    assert {"ard_seller_activity", "ard_open_receipt_page",
             "ard_open_card_page", "ard_help"} <= set(tools)
     for name in tools:
         doc = getattr(ds, name).__doc__ or ""
@@ -171,41 +171,9 @@ def test_every_line_a_party_says_about_its_books_speaks_to_it():
 
 @pytest.mark.parametrize("made,real", [(0, False), (1, False), (3, False), (1, True)])
 def test_a_sellers_own_lines_say_none_of_the_words(made, real):
-    lines = [screens.own_sample_note("kestrel", made, real), screens.seller_credit_note(1000)]
+    lines = [screens.own_sample_note("kestrel", made, real)]
     for line in lines:
         assert not clean(line), clean(line)
-    assert "your wallet" in screens.seller_credit_note(1000)
-
-
-RULED_AGAINST_SELLER = {"as_of": "2026-11-26T05:49:28Z", "rows": [
-    {"id": "paid_as_agreed", "status": "agreed", "value": "met", "owed": {"amount_minor": 1000}},
-    {"id": "delivered", "status": "ruled", "ruling": {"value": "not_met", "against": "seller"}}]}
-
-
-class _Party:
-    name = "kestrel"
-
-    def report(self, deal_id):
-        return {"report": RULED_AGAINST_SELLER}
-
-    def log(self, line):
-        pass
-
-
-@pytest.mark.parametrize("real", [False, True])
-def test_a_sellers_receipt_says_you(monkeypatch, real):
-    monkeypatch.setattr(receipt, "_proof", lambda p, deal_id, name="": ([], ""))
-    monkeypatch.setattr(receipt, "_countersigned", lambda p, deal_id: None)
-    monkeypatch.setattr(flow, "delivery_record", lambda p, deal_id: None)
-    out = receipt.receipt_text(_Party(), "Kestrel Print", "deal-fedcba9876543210", real=real, seller=True)
-    assert out.startswith("Kestrel Print: your receipt for deal fedcba98, from your own records"), out
-    assert "the adjudicator ruled it not met, against you" in out
-    assert ("What your wallet was credited" in out) == real
-    assert not clean(out), clean(out)
-    # the buyer's receipt still names the side ruled against
-    maya = receipt.receipt_text(_Party(), "Maya", "deal-fedcba9876543210", real=real, seller=False,
-                                counterparty="Kestrel Print")
-    assert "the adjudicator ruled it not met, against the seller" in maya
 
 
 class _Agent(flow.SellerAgent):
@@ -248,16 +216,12 @@ def test_the_seller_tools_return_lines_say_none_of_the_words(tmp_path, monkeypat
 
 
 @pytest.mark.parametrize("finding", [None, "not_countersigned", "self_countersigned", "unverified", "other"])
-def test_a_sellers_witness_and_countersign_lines_say_your_book(monkeypatch, finding):
+def test_a_sellers_countersign_lines_say_your_book(monkeypatch, finding):
     # the shop's name in the possessive ("Kestrel Print's own book") read as the agent speaking about someone else
     # in the v0.1.3 rerun's seller receipt (#456); the buyer's receipt still names her
-    monkeypatch.setattr(receipt.pt, "witnessed", lambda: True)
     cs = None if finding is None else {"finding": finding}
     for name, own in ((receipt.YOU, True), ("Kestrel Print", False)):
-        lines = [receipt.countersign_line(cs, name, "the other side"),
-                 receipt.witness_line({"status": "verified", "at": "2026-11-29T09:00:00Z"}, name),
-                 receipt.witness_line({"status": "failed"}, name), receipt.witness_line({"status": "withheld"}, name),
-                 receipt.witness_line({"status": "withheld", "reason": "no witness receipt is held"}, name)]
+        lines = [receipt.countersign_line(cs, name, "the other side")]
         text = "\n".join(lines)
         assert ("your" in text and "Kestrel Print's" not in text) if own else ("Kestrel Print's" in text), text
         if own:
@@ -267,7 +231,7 @@ def test_a_sellers_witness_and_countersign_lines_say_your_book(monkeypatch, find
 
 def test_a_sellers_ruling_lines_and_help_line_say_none_of_the_words():
     # the lines a seller's window shows for a ruled deal (the buyer-side lines that name the seller to Maya,
-    # screens.ruled_for_buyer, are not drawn there) and the one line for a question no tool answers
+    # the buyer's lines, are not drawn there) and the one line for a question no tool answers
     report = {"rows": [{"id": "delivered", "status": "ruled", "ruling": {"value": "not_met", "against": "seller"}}]}
     lines = [*screens.ruled_for_seller(report, "2026-11-29T09:00:00Z", None), screens.SELLER_HELP]
     assert any("ruled against you" in x for x in lines) and "your" in screens.SELLER_HELP
@@ -383,14 +347,13 @@ def test_the_lag_line_is_not_printed_when_no_ruling_line_was_shown(tmp_path, mon
 
 
 #: #826: the hand run of PR 825 (Run 8): Kestrel's card said "0 open" after Maya's dispute had reached Kestrel, and the
-#: reply gave no as-of time. Both seller card tools print the card's as-of time beside the shop's own dated lines, and the
+#: reply gave no as-of time. The activity prints the card's as-of time beside the shop's own dated lines, and the
 #: sellers' shared first message (test_recipes) has every card reply say it; #827: the activity also has the publish time.
 CHECKPOINT = "2026-11-27T21:15:00Z"
 
 
-@pytest.mark.parametrize("tool", ["activity", "card"])
 @pytest.mark.parametrize("role", SELLER_ROLES)
-def test_both_seller_card_tools_give_the_cards_as_of_time_and_the_activity_the_publish_time(tmp_path, monkeypatch, tool, role):
+def test_the_activity_gives_the_cards_as_of_time_and_the_publish_time(tmp_path, monkeypatch, role):
     from types import SimpleNamespace
     agent = _Agent(tmp_path)
     agent.name, agent.label = role, ds.SELLERS[role]["label"]
@@ -412,44 +375,13 @@ def test_both_seller_card_tools_give_the_cards_as_of_time_and_the_activity_the_p
     card = {"outcomes": {"of": 11, "held": 10, "did_not_hold": 0, "undecided": 1},
             "disputes": {"received": {"of": 0, "by_outcome": {"of": 0, "open": 0}}}}
     monkeypatch.setattr(flow, "read_card", lambda b: (card, {"anchor_time": CHECKPOINT}, None))
-    out = ds.ard_seller_activity() if tool == "activity" else ds.ard_show_card()
+    out = ds.ard_seller_activity()
     assert "REFUSED" not in out, out
     assert f"as of your checkpoint at {screens.local_time(CHECKPOINT, date=True)}" in out, out
-    # both tools show the dispute's own time beside the card's, to compare (Sherlock2 on PR 831: Run 8 asks for the card)
+    # the dispute's own time beside the card's, to compare (Sherlock2 on PR 831)
     assert re.search(r"^  \d\d:\d\d:\d\d \S+  dispute received: ", out, re.M), out
-    if tool == "activity":
-        assert re.search(r"^  \d\d:\d\d:\d\d \S+  your shop published its offer at ", out, re.M), out
+    assert re.search(r"^  \d\d:\d\d:\d\d \S+  your shop published its offer at ", out, re.M), out
     assert not clean(out), clean(out)
-
-
-def test_a_sellers_card_with_no_dispute_shows_no_dispute_line(tmp_path, monkeypatch):
-    agent = _Agent(tmp_path)
-    monkeypatch.setattr(ds, "ROLE", "kestrel")
-    monkeypatch.setattr(ds, "seller", lambda: agent)
-    monkeypatch.setattr(ds, "_own", lambda: (agent.party, agent.label))
-    monkeypatch.setattr(flow, "read_card", lambda b: ({"outcomes": {"of": 10, "held": 10, "did_not_hold": 0, "undecided": 0}},
-                                                      {"anchor_time": CHECKPOINT}, None))
-    out = ds.ard_show_card()
-    assert "REFUSED" not in out and "dispute received" not in out, out
-
-
-def test_a_sellers_card_shows_only_its_latest_dispute_it_took(tmp_path, monkeypatch):  # Codex, PR round 4
-    import os
-    agent = _Agent(tmp_path)
-    (tmp_path / "kestrel").mkdir()
-    agent.say("deal agreed: 1,000 msat for 200 badges, dispute received: as the buyer wrote it")  # not a dispute
-    for deal_id, at, value in (("deal-aaaaaaaa00000000", 1_795_000_000, ""), ("deal-bbbbbbbb00000000", 1_795_000_100, ""),
-                               ("deal-cccccccc00000000", 1_795_000_200, "rejected")):
-        agent._mark(deal_id, "dispute", value)
-        os.utime(tmp_path / "kestrel" / "handled" / f"{deal_id}.dispute", (at, at))
-    monkeypatch.setattr(ds, "ROLE", "kestrel")
-    monkeypatch.setattr(ds, "_own", lambda: (agent.party, agent.label))
-    monkeypatch.setattr(flow, "read_card", lambda b: ({"outcomes": {"of": 10, "held": 10, "did_not_hold": 0, "undecided": 0}},
-                                                      {"anchor_time": CHECKPOINT}, None))
-    out = ds.ard_show_card()
-    lines = [line for line in out.splitlines() if "dispute received" in line]
-    assert lines == [f"  {flow._clock(1_795_000_100)}  {flow.dispute_line('deal-bbbbbbbb00000000')}"], out
-    assert "REFUSED" not in out, out
 
 
 def test_a_mark_is_written_whole(tmp_path, monkeypatch):  # Codex, PR round 5: no empty "rejected" mark is ever seen

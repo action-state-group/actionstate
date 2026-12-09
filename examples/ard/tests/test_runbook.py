@@ -25,7 +25,7 @@ def test_maya_opens_her_kestrel_receipt_after_the_ruling_before_ordering_again()
     while her latest deal is Kestrel's, so the seal shows; then the second order."""
     assert "Show the ruling." in _run(10) and "against Kestrel Print" in _run(10)  # ruled with no person (#416)
     step = _run(13)
-    page, order = step.index("Open your receipt as a page."), step.index("Order 200 more badges.")
+    page, order = step.index("Show your receipt."), step.index("Order 200 more badges.")
     assert page < order
     assert "Didn't go as agreed" in step and "Ruled: Delivery not met" in step
 

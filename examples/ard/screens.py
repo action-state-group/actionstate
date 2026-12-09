@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 import party as pt
 import wording
-from cast import SAMPLE_DEALS
+from cast import SELLERS, SAMPLE_DEALS
 
 if TYPE_CHECKING:
     from buyer import Assessment, Evidence
@@ -119,13 +119,6 @@ def fee_note(fee_msat: int | None, real: bool) -> str:
     return f" (routing fee {fee_msat} msat, as her wallet reports it)" if real else f" (fee {fee_msat} msat)"
 
 
-def seller_credit_note(price_msat: int) -> str:
-    """The seller's receipt line on a real rail, read by its owner: the agreed price is in their records, the amount
-    their wallet was credited is not (the wallet provider may keep a receiving fee)."""
-    return (f"Agreed price {price_msat:,} msat. What your wallet was credited is not in these records: "
-            "your wallet provider may deduct a receiving fee.")
-
-
 def local_time(iso: str, date: bool = False) -> str:
     """A record's UTC time as a person reads it: this Mac's local time with its zone ("12:16:32 CST"), with the date
     when ``date`` is set ("2026-11-25 12:16:32 CST"). The records keep UTC; only what is shown changes (run finding F7,
@@ -220,56 +213,11 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
 NO_REFUND = "No refund: this deal was agreed as not refundable."
 
 
-#: The row statuses that leave a deal undecided (AAC SH §11.3: a row ``in_disagreement``, ``in_dispute``,
-#: ``no_statement``, ``not_reached``, ``not_due``, ``waiting`` or ``agreed_so_far``): a deal with one is still open.
-OPEN_ROWS = frozenset({"in_disagreement", "in_dispute", "no_statement", "not_reached", "not_due", "waiting", "agreed_so_far"})
-
-
 #: How a deal row reads to a person, by id: the one table the ruled line and the receipt share (#483). A row whose id is
 #: not here is left off the sentences that name rows rather than printed raw.
 ROW_WORDS = {pt.PAID: "payment", pt.DELIVERED: "delivery"}
 #: What a row reads as where a sentence must name it and :data:`ROW_WORDS` does not know its id: never the raw id (#487).
 UNKNOWN_ROW = "another part of the deal"
-
-
-def _open_row(row_id) -> str:
-    """An open row as the "still open to dispute" sentence names it: her payment, the delivery, or :data:`UNKNOWN_ROW`."""
-    if row_id not in ROW_WORDS:
-        return UNKNOWN_ROW
-    return ("your " if row_id == pt.PAID else "the ") + ROW_WORDS[row_id]
-
-
-def ruled_for_buyer(report: dict, seller: str, record=None) -> list[str]:
-    """What a ruling for the buyer means for her, from capsulectl's report of her deal (evidencebook-skills#334,
-    Sherlock2's words): who ruled, on what, the outcome, and that no refund follows, since every deal here is agreed as
-    not refundable (``recourse.refundable: false`` in her intent). Only a ruled row the adjudicator found not met against
-    the seller. ``record`` is the seller's own signed delivery record as her files hold it (:func:`flow.delivery_record`),
-    or None. Sherlock2 on #457 (buzz 7e446929, 79366361): the line says who ruled, on what, and how many were delivered,
-    and names what was signed, not our reading of it; her agent had said the seller "didn't deliver", then "because".
-    While another row of the deal is still open (:data:`OPEN_ROWS`), the line says which, so her card's "can still be
-    disputed" count reads with the ruling (Sherlock2 on #462): "Another part of the deal is still open to dispute, so this
-    deal is too."; her payment alone reads "The payment term is still open to dispute until {date}." (Sherlock2, #674:
-    the date is the row's ``window_end``, left off when the row has none). The buyer owes the payment row and the seller the delivery row (``party.Party.offer``). A row whose id
-    :data:`ROW_WORDS` does not know reads :data:`UNKNOWN_ROW`, in the ruled line and in the open list: never its raw
-    id (#483), and never dropped (#487, Sherlock2 on #489: the same rule on both sides)."""
-    rows = report.get("rows", [])
-    open_rows = [row for row in rows if row.get("status") in OPEN_ROWS]
-    still = [_open_row(row.get("id")) for row in open_rows]
-    if still == ["your " + ROW_WORDS[pt.PAID]]:  # the payment term alone: said as the term, with its date (Sherlock2, #674)
-        end = open_rows[0].get("window_end")
-        open_ = f" The payment term is {wording.DEAL_STILL_OPEN}{' until ' + local_time(end, date=True) if end else ''}."
-    else:
-        open_ = (f" {' and '.join(still).capitalize()} {'is' if len(still) == 1 else 'are'} {wording.DEAL_STILL_OPEN}, so this "
-                 "deal is too.") if still else ""
-    out = []
-    for row in rows:
-        r = row.get("ruling") or {}
-        if row.get("status") == "ruled" and r.get("against") == "seller" and r.get("value") == "not_met":
-            what = ROW_WORDS.get(row.get("id"), UNKNOWN_ROW)  # never print a row id a person cannot read (#483)
-            ground = _ground(row, record, f"{seller}'s")
-            out.append((f"The adjudicator ruled for you {ground}{NO_REFUND}" if ground
-                        else f"The adjudicator ruled for you: {what} not met, against {stop(seller)} {NO_REFUND}") + open_)
-    return out
 
 
 def _ground(row: dict, record, whose: str) -> str:
@@ -289,7 +237,7 @@ def ruled_for_seller(report: dict, stamped_at: str, record=None) -> list[str]:
     against it on the delivery, what it rests on as its own signed delivery record says it (``record``,
     :func:`flow.delivery_record`); the time Action State's witness stamped the ruling as the seller's agent noted it when
     it took the ruling (``stamped_at``, "" while it holds no receipt); and, for a ruling against it, the remedy Maya's card
-    shows (:data:`NO_REFUND`). A ruled row whose id :data:`ROW_WORDS` does not know reads :data:`UNKNOWN_ROW`: the line is
+    (:data:`NO_REFUND`). A ruled row whose id :data:`ROW_WORDS` does not know reads :data:`UNKNOWN_ROW`: the line is
     never dropped, which would hide a ruling from the party it went against (Sherlock2 on #489). Sherlock2 on #457 (buzz 7e446929, 79366361): "The adjudicator ruled against you on your
     own signed statement that the delivery was not met (150 of 200 badges delivered). Action State's witness
     time-stamped it at ..." (its agent had said the witness ruled, for not delivering, then "because"); since #686 the
@@ -511,6 +459,11 @@ def open_disputes_line(name: str, card: dict) -> str:
             "would block buying from them for 180 days.")
 
 
+def _holder(ev: Evidence) -> str | None:
+    """The seller's name as the card line and its page give it: only where Maya dealt with the card's key (``ev.dealt``)."""
+    return SELLERS[ev.seller]["label"] if getattr(ev, "dealt", False) else None
+
+
 def decision_line(a: Assessment, ev: Evidence, ceiling_msat_for_tier: int | None = None) -> str:
     """One line: the decision and why, for this seller and this price (Sherlock2's wording, #285)."""
     if a.verdict == "GO":
@@ -524,14 +477,14 @@ def decision_line(a: Assessment, ev: Evidence, ceiling_msat_for_tier: int | None
         when = local_time(ruled.get("at") or "", date=True).split(" ")[0] if ruled.get("at") else ""
         line = (f"NO: you hold a ruling against this seller (deal {ruled['deal_id'][5:13]}, delivery not met, ruled {when}). "
                 "Your rules block a seller you hold a ruling against for 180 days.")
-        counted = wording.received_disputes(card, None) if against else ""  # the card's words, as its page draws them (#829)
+        counted = wording.received_disputes(card, _holder(ev)) if against else ""  # the card's words, as its page draws them (#829)
         if counted:
             line += f" Its card also says: {counted} The card does not say which deal."
         return line
     if a.verdict == "LIMIT" and "disputes-against" in a.reasons:
         cap = f" At this limit the pack allows deals under {msat(a.cap_msat)} only, so no deal opens at {msat(a.price_msat)}." \
             if a.cap_msat else ""
-        counted = wording.received_disputes(card, None)  # the card's words, as its page draws them (#829)
+        counted = wording.received_disputes(card, _holder(ev))  # the card's words, as its page draws them (#829)
         said = f". Its card says: {counted} This" if counted else "; this"
         return f"LIMIT: a dispute about this seller was decided against them{said} pack limits any lost dispute.{cap}"
     if a.verdict == "LIMIT" and a.cap_msat is not None:
