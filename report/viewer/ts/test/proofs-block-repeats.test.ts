@@ -50,10 +50,16 @@ beforeEach(() => {
 });
 
 describe("the EU Proofs block", () => {
-  it("says the assurance label once, above rows that keep their sealed values", async () => {
+  it("says the assurance legend once, above rows that keep their sealed values", async () => {
     const { block } = await proofs();
     const part = block.querySelector('[data-section="session-proofs"]')!;
-    expect(times(part, "Assurance (as sealed on the claim)")).toBe(1);
+    // #1262: a bare label reads as a subheading with nothing under it, so
+    // the sticky line says where the values are and what they are.
+    const legend =
+      "Under each requirement that has a claim: its assurance, as sealed on the claim (tier, grade, sufficiency, carrier status)";
+    expect(times(part, legend)).toBe(1);
+    expect(part.querySelector(".asl")!.textContent).toBe(legend);
+    expect(times(part, "Assurance (as sealed on the claim)")).toBe(0);
     const values = part.querySelectorAll<HTMLElement>("[data-proof-crit] .asv");
     expect(values.length).toBeGreaterThan(100);
     for (const value of values) {

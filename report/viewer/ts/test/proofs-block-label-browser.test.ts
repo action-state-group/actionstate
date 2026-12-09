@@ -86,7 +86,12 @@ describe.skipIf(executablePath === undefined)(
           )!;
           const box = label.getBoundingClientRect();
           const hit = document.elementFromPoint(box.left + 2, box.top + 2);
-          return { top: box.top, bottom: box.bottom, onTop: hit === label };
+          return {
+            top: box.top,
+            bottom: box.bottom,
+            right: box.right,
+            onTop: hit === label,
+          };
         });
         if (process.env.PROOFS_SHOT !== undefined)
           await page.screenshot({
@@ -95,6 +100,10 @@ describe.skipIf(executablePath === undefined)(
         expect(shown.top).toBeGreaterThanOrEqual(0);
         expect(shown.bottom).toBeLessThan(800);
         expect(shown.onTop).toBe(true);
+        // #1262: the longer legend wraps at 393 px but stays inside the page
+        // and leaves most of the screen to the rows it sits over.
+        expect(shown.right).toBeLessThanOrEqual(width);
+        expect(shown.bottom - shown.top).toBeLessThan(160);
         await page.close();
       },
     );
