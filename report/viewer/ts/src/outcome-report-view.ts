@@ -3749,6 +3749,7 @@ function linesViewSource(
   return {
     requirements: [...requirements.values()],
     claims,
+    ruleRows: true,
     cases: model.conversations.map((c) => ({
       id: c.conversationId,
       name: stripMarks(caseParts(c.conversationId, w).label),

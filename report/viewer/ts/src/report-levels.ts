@@ -1718,6 +1718,8 @@ ${s} .sc-verdict{grid-column:3;grid-row:var(--row)}
 ${s} .sc-name{font-weight:700;color:var(--navy);margin-bottom:4px}
 @media (max-width:820px){${s} .sc-grid{grid-template-columns:minmax(0,1fr)}${s} .sc-col{grid-column:1;grid-row:auto}}
 ${s} :is(.sc-col,tr.crit-row,tr[data-crit],.ck)[data-rule-marked],${s} :is(tr[data-crit],.ck):target{box-shadow:inset 3px 0 0 var(--navy);background:var(--hl,#fff8e1)}
+/* A link to a rule's row keeps its case's heading on screen above it. */
+${s} :is(tr[data-crit],.ck){scroll-margin-top:45vh}
 ${s} .sc-h{margin:0 0 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate)}
 ${s} .sc-box{border:1px solid var(--line);border-radius:8px;background:var(--aac-lit-paper,#FAF8F4);padding:8px 10px;margin-bottom:8px}
 ${s} .sc-v.ok{background:var(--ok-l)}
