@@ -4,6 +4,7 @@ import { recordTarget } from "./record-scope.js";
 import {
   claimRef,
   claimText,
+  claimsDerived,
   expandMarksIn,
   modelText,
   sourcedDerived,
@@ -900,7 +901,7 @@ export function evidenceAction(
   counted: readonly (ResultClaim | undefined)[],
   result: ResultRoot,
   w: Words,
-  summary: string = w.t("evidence.show"),
+  what?: string,
 ): HTMLElement | undefined {
   if (counted.length === 0) return undefined;
   const claims = counted.filter((c): c is ResultClaim => c !== undefined);
@@ -936,7 +937,24 @@ export function evidenceAction(
   details.dataset.evidenceFor = key;
   details.dataset.evidenceName = name;
   details.dataset.cites = [...cited].join(" ");
-  details.append(element("summary", summary));
+  // The toggle names what it opens: the records it lists (cited here plus
+  // those the bundle does not carry) and, where the cell holds more than
+  // one number, which one (capsule-viewer#1283).
+  const listed = cited.size + missing.size;
+  const n = claimsDerived(
+    w,
+    "evidence-records",
+    claims,
+    listed.toLocaleString(),
+  );
+  const summary = element(
+    "summary",
+    what === undefined
+      ? w.p("evidence.show", listed, { n })
+      : w.p("evidence.show.for", listed, { what, n }),
+  );
+  summary.setAttribute("aria-label", `${summary.textContent}: ${name}`);
+  details.append(summary);
   const body = el("div", "cv-ev-body");
   body.append(el("p", "cv-ev-k", w.t("evidence.records")));
   const list = el("ul", "cv-ev-list");
@@ -1067,6 +1085,25 @@ export function conversationFold(
 }
 
 /**
+ * The regions the depth control has closed (report-front.ts
+ * `installDepthControl`), each with what opens it: a link, a hash or a
+ * reveal that lands inside one asks it to open first, so a closed level
+ * never hides a target (presentation contract I2, capsule-viewer#1283).
+ */
+const depthOpeners = new WeakMap<Element, () => void>();
+
+/** Registers `open` as what opens `region` when something inside it is asked for. */
+export function onDepthReveal(region: Element, open: () => void): void {
+  depthOpeners.set(region, open);
+}
+
+/** Opens each depth-closed region around `target`, so it can be shown and focused. */
+export function revealDepth(target: Element | null): void {
+  for (let at = target; at !== null; at = at.parentElement)
+    depthOpeners.get(at)?.();
+}
+
+/**
  * Opens a record's entry in the core's records section, and every toggle
  * around it, so the link's target is in view when the browser scrolls to
  * it. A browser that opens a closed <details> for a fragment does the same
@@ -1075,6 +1112,7 @@ export function conversationFold(
 export function revealRecord(from: Node, recordId: string): void {
   const target = recordTarget(from, recordAddress(recordId));
   if (target === null) return;
+  revealDepth(target);
   for (
     let at: Element | null = target.parentElement?.closest("details") ?? null;
     at !== null;
@@ -1209,6 +1247,7 @@ export function revealCase(from: Node, caseId: string): void {
  * detail row holds it; then scrolls to it.
  */
 export function revealAround(target: Element): void {
+  revealDepth(target);
   // Every view or choice around it that is not shown, outermost first.
   const panes: HTMLElement[] = [];
   for (let at = target.parentElement; at !== null; at = at.parentElement)
@@ -1388,6 +1427,55 @@ const treeAddresses = new WeakMap<Node, Set<string>>();
 
 const hashWatched = new WeakSet<Document>();
 
+/** Open what the window's current address names: a record, a case, or a view's own id. */
+export function revealAddress(doc: Document): void {
+  const view = doc.defaultView;
+  if (view === null) return;
+  const hash = view.location.hash;
+  // Only a rule address marks a rule: any other address, none included
+  // (back to the page's own), unmarks.
+  if (!hash.startsWith("#rule-")) clearRuleMarks(doc);
+  const prefix = hash.startsWith("#record-")
+    ? "#record-"
+    : hash.startsWith("#case-")
+      ? "#case-"
+      : hash.startsWith("#rule-")
+        ? "#rule-"
+        : undefined;
+  if (prefix === undefined) {
+    // Any other address: a view's own ids and the numbers it cites
+    // (capsule-viewer#801) are shown in their view. A target already on
+    // screen is left where the browser or its link put it: a link that
+    // lands somewhere of its own (a not-met link on its first claim) has
+    // run before this handler, and scrolling to the target would undo it.
+    if (hash.length < 2) return;
+    try {
+      const id = decodeURIComponent(hash.slice(1));
+      if (doc.getElementById(id)?.checkVisibility?.() === true) return;
+      revealTarget(doc, id);
+    } catch {
+      // A fragment that does not decode names nothing.
+    }
+    return;
+  }
+  try {
+    const rest = hash.slice(prefix.length);
+    if (prefix === "#record-") revealRecord(doc, decodeURIComponent(rest));
+    else if (prefix === "#rule-") {
+      const at = rest.indexOf("/");
+      if (at < 0) return;
+      const id = decodeURIComponent(rest.slice(0, at));
+      const rule = decodeURIComponent(rest.slice(at + 1));
+      revealCase(doc, id);
+      markRule(doc, id, rule);
+    } else {
+      revealCase(doc, decodeURIComponent(rest));
+    }
+  } catch {
+    // A fragment that does not decode names no record and no case.
+  }
+}
+
 /**
  * Where script runs: a page opened at a record's address (`#record-<id>`)
  * or a case's (`#case-<id>`), or whose address changes to one, opens that
@@ -1397,55 +1485,57 @@ const hashWatched = new WeakSet<Document>();
 export function revealRecordsByHash(doc: Document): void {
   const view = doc.defaultView;
   if (view === null) return;
-  const go = (): void => {
-    const hash = view.location.hash;
-    // Only a rule address marks a rule: any other address, none included
-    // (back to the page's own), unmarks.
-    if (!hash.startsWith("#rule-")) clearRuleMarks(doc);
-    const prefix = hash.startsWith("#record-")
-      ? "#record-"
-      : hash.startsWith("#case-")
-        ? "#case-"
-        : hash.startsWith("#rule-")
-          ? "#rule-"
-          : undefined;
-    if (prefix === undefined) {
-      // Any other address: a view's own ids and the numbers it cites
-      // (capsule-viewer#801) are shown in their view. A target already on
-      // screen is left where the browser or its link put it: a link that
-      // lands somewhere of its own (a not-met link on its first claim) has
-      // run before this handler, and scrolling to the target would undo it.
-      if (hash.length < 2) return;
-      try {
-        const id = decodeURIComponent(hash.slice(1));
-        if (doc.getElementById(id)?.checkVisibility?.() === true) return;
-        revealTarget(doc, id);
-      } catch {
-        // A fragment that does not decode names nothing.
-      }
-      return;
-    }
-    try {
-      const rest = hash.slice(prefix.length);
-      if (prefix === "#record-") revealRecord(doc, decodeURIComponent(rest));
-      else if (prefix === "#rule-") {
-        const at = rest.indexOf("/");
-        if (at < 0) return;
-        const id = decodeURIComponent(rest.slice(0, at));
-        const rule = decodeURIComponent(rest.slice(at + 1));
-        revealCase(doc, id);
-        markRule(doc, id, rule);
-      } else {
-        revealCase(doc, decodeURIComponent(rest));
-      }
-    } catch {
-      // A fragment that does not decode names no record and no case.
-    }
-  };
+  const go = (): void => revealAddress(doc);
   go();
   if (hashWatched.has(doc)) return;
   hashWatched.add(doc);
   view.addEventListener("hashchange", go);
+  // A link to the anchor the address already holds raises no hashchange: if its target is
+  // closed again (the depth control's Summary), open it before the browser follows the link.
+  doc.addEventListener(
+    "click",
+    (event) => {
+      // A plain click that stays in this tab: not a new tab, a modified or a prevented click.
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const link = (event.target as Element | null)?.closest?.("a[href^='#']");
+      // The window the link opens in: its own target, else the page's <base target>.
+      const where =
+        link?.getAttribute("target") ??
+        doc.querySelector("base[target]")?.getAttribute("target");
+      if (where !== null && where !== undefined && where !== "_self") return;
+      const href = link?.getAttribute("href");
+      if (
+        link === null ||
+        link === undefined ||
+        href === null ||
+        href === undefined ||
+        href.length < 2
+      )
+        return;
+      // The link must stay in this document once a <base href> has resolved it.
+      const here = new URL(doc.URL);
+      const there = new URL((link as HTMLAnchorElement).href);
+      here.hash = "";
+      there.hash = "";
+      if (here.href !== there.href) return;
+      try {
+        const id = decodeURIComponent(href.slice(1));
+        if (doc.getElementById(id)?.checkVisibility?.() === false)
+          revealTarget(doc, id);
+      } catch {
+        // A fragment that does not decode names nothing.
+      }
+    },
+    true,
+  );
 }
 
 /**

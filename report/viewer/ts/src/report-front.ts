@@ -20,6 +20,8 @@ import {
   deferPanel,
   showsPanel,
   fillPanel,
+  onDepthReveal,
+  revealAddress,
   openToggle,
   toggleGlyph,
 } from "./report-levels.js";
@@ -444,3 +446,267 @@ details.vs-view>summary{cursor:pointer;font-weight:700;padding:8px 0}
 .vs-group>h3{margin:0 0 6px;font-size:1em;overflow-wrap:anywhere}
 @media print{.vs-pick{display:none}.vs-view[data-view-choice="all"]:not([open])::details-content{content-visibility:visible;display:block}.vs-view[data-view-choice="all"]:not([open])>summary{display:none}.vs-view[data-view-choice="all"]:not([open]) .vs-pane>:not([data-view-conversations]):not([data-spot-gaps]){display:none}.vs-pane[data-print-cards-only]>:not([data-view-conversations]):not([data-spot-gaps]){display:none}}
 `;
+
+// ---------------------------------------------------------------------------
+// The depth control (capsule-viewer#1283)
+// ---------------------------------------------------------------------------
+
+/** The page's three views of the contract's three levels (presentation contract section 9.1). */
+export const DEPTH_VIEWS = ["summary", "review", "audit"] as const;
+export type DepthView = (typeof DEPTH_VIEWS)[number];
+
+/** The control's words: the core's, like the verification banner's. */
+export const DEPTH_WORDS = {
+  group: "How much to show",
+  summary: "Summary",
+  review: "Review",
+  audit: "Audit",
+} as const;
+
+/** What the chosen view shows, said under the control so a closed level is never silent. */
+const DEPTH_HINTS: Readonly<Record<DepthView, string>> = {
+  summary:
+    "The answer and how it was checked. Review adds the rules and cases; Audit adds the records and proofs.",
+  review:
+    "The answer, the rules and the cases. Audit adds the records and proofs.",
+  audit: "Everything: the answer, the rules and cases, the records and proofs.",
+};
+
+/** The control's stylesheet, inserted with it: a core runtime style, so the page's CSP lists its hash. */
+export const DEPTH_CONTROL_CSS = `
+.cv-depth{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px}
+.cv-depth-label{color:inherit;margin-right:4px}
+.cv-depth-hint{flex-basis:100%;margin:0;font-size:13px;color:inherit}
+.cv-depth button{font:inherit;padding:6px 14px;border:1px solid #C9CED6;border-radius:8px;background:#fff;color:#1F2933;cursor:pointer;min-height:32px}
+.cv-depth button[aria-pressed="true"]{background:#1F5C99;border-color:#1F5C99;color:#fff}
+.cv-depth button:focus-visible{outline:2px solid #1F5C99;outline-offset:2px}
+@media(max-width:520px){.cv-depth{margin-bottom:6px;gap:4px 6px}.cv-depth-label{display:none}.cv-depth button{padding:3px 12px;min-height:26px}.cv-depth-hint[data-depth-hint]{display:none}}
+@media print{.cv-depth{display:none}}
+`;
+
+/** The view a `?depth=` value names; anything else names none. */
+export function readDepthView(search: string): DepthView | undefined {
+  const value = new URLSearchParams(search).get("depth");
+  return (DEPTH_VIEWS as readonly string[]).includes(value ?? "")
+    ? (value as DepthView)
+    : undefined;
+}
+
+export interface DepthControlInput {
+  /** The page's level-1 region and level-2 region, closed on screen by the views that hide them. */
+  readonly L1: HTMLElement;
+  readonly L2: HTMLElement;
+  /** Where the control goes: it is placed right after this node. */
+  readonly after: HTMLElement | null;
+  /** The control's parent when `after` is none: it goes first in it. */
+  readonly into: HTMLElement;
+  /**
+   * On a Result page, the part of level 0 a module draws after the strip, the counts and the identity
+   * line: the sheet of rules and cases, which Summary leaves to Review. Everything after the control
+   * in this node is wrapped and closed with level 1 (contract 9.1 gives level 0 one screen).
+   */
+  readonly body?: HTMLElement;
+  readonly initial: DepthView;
+  /** The window whose address carries `?depth=`; undefined where the page does not own it (an embedded copy). */
+  readonly address?: Window;
+  /** The page this control belongs to, whose claim on `address` it checks before it reads or writes it. */
+  readonly page?: Element;
+}
+
+/** The page that owns each window's `?depth=` address: the first one drawn there while it is on screen. */
+const addressOwner = new WeakMap<Window, WeakRef<Element>>();
+
+/** Whether this page may read and write the window's address; two pages in one window cannot share it. */
+export function claimDepthAddress(win: Window, page: Element): boolean {
+  const held = addressOwner.get(win)?.deref();
+  if (held !== undefined && held !== page && held.isConnected) return false;
+  addressOwner.set(win, new WeakRef(page));
+  return true;
+}
+
+/** Whether the page still holds the window's address (a page put back after another took it does not). */
+function ownsAddress(win: Window, page: Element | undefined): boolean {
+  return page === undefined || addressOwner.get(win)?.deref() === page;
+}
+
+/** What a window's events do to a control, held by the control's own node. */
+interface WindowControl {
+  print(on: boolean): void;
+  /** The window went back or forward to a history entry: show the view its address names. */
+  restore?(): void;
+}
+const windowControls = new WeakMap<HTMLElement, WindowControl>();
+/** Per window, the controls its events switch: weakly held, so a page that goes away is not kept alive by its window. */
+const windowWatch = new WeakMap<Window, Set<WeakRef<HTMLElement>>>();
+
+/** One set of listeners per window, however many pages it draws. */
+function watchWindow(win: Window | null, group: HTMLElement): void {
+  if (win === null) return;
+  let watched = windowWatch.get(win);
+  if (watched === undefined) {
+    const set = new Set<WeakRef<HTMLElement>>();
+    watched = set;
+    windowWatch.set(win, set);
+    const each = (act: (c: WindowControl) => void): void => {
+      for (const ref of set) {
+        const node = ref.deref();
+        const control =
+          node === undefined ? undefined : windowControls.get(node);
+        // Only a page that was collected goes; one taken out of the document for a moment may come back.
+        if (node === undefined || control === undefined) set.delete(ref);
+        else if (node.isConnected) act(control);
+      }
+    };
+    // Capture, so print opens the levels before a card's own print listener looks at them.
+    win.addEventListener("beforeprint", () => each((c) => c.print(true)), true);
+    win.addEventListener("afterprint", () => each((c) => c.print(false)), true);
+    // Back or forward to a history entry: the view its address names, then the anchor reveals what it
+    // needs (a reveal raises the view, never lowers it). Link clicks and reveals raise no popstate.
+    win.addEventListener("popstate", () => each((c) => c.restore?.()));
+  }
+  watched.add(new WeakRef(group));
+}
+
+/**
+ * The visible depth control: Summary (the answer and its trust line, level 0
+ * only), Review (levels 0 and 1) and Audit (every level). A view that does
+ * not show a level closes its region on screen; the region stays in the
+ * document and in print, and a link, an address or a reveal that lands
+ * inside a closed region opens it first (`revealDepth`), so no finding or
+ * target is ever hidden (contract I2). The toggles keep their own state. The
+ * chosen view is written to `?depth=` where the page owns its address, so a
+ * shared link opens at the same view, and the hash is left alone.
+ */
+export function installDepthControl(input: DepthControlInput): void {
+  const doc = input.L1.ownerDocument;
+  const group = doc.createElement("div");
+  group.className = "cv-depth";
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", DEPTH_WORDS.group);
+  group.dataset.depthControl = "";
+  const label = doc.createElement("span");
+  label.className = "cv-depth-label";
+  label.textContent = DEPTH_WORDS.group;
+  group.append(label);
+  const style = doc.createElement("style");
+  style.textContent = DEPTH_CONTROL_CSS;
+  group.append(style);
+  const buttons = new Map<DepthView, HTMLButtonElement>();
+  const hint = doc.createElement("p");
+  hint.className = "cv-depth-hint";
+  hint.dataset.depthHint = "";
+  let current: DepthView = input.initial;
+  // The screen's views only: print, like a page with no script, shows every level.
+  let printing = false;
+  let sheet: HTMLElement | undefined;
+  // The producer's findings are presentation text in level 1, which Summary closes: on Summary one
+  // line stands where the section was, with its own heading and count, and links into it (the link
+  // opens Review). Every finding stays one click away.
+  const findings = input.L1.querySelector<HTMLElement>(
+    '[data-section="findings"]',
+  );
+  let findingsLine: HTMLParagraphElement | undefined;
+  const heading = findings?.querySelector("h2")?.textContent?.trim() ?? "";
+  // A section with no heading of its own has no words for the line: it is left out.
+  if (findings !== null && heading !== "") {
+    if (findings.id === "") findings.id = "producer-findings";
+    const count = findings.querySelectorAll("[data-finding]").length;
+    findingsLine = doc.createElement("p");
+    findingsLine.className = "cv-depth-hint";
+    findingsLine.dataset.findingsLine = "";
+    findingsLine.hidden = true;
+    const link = doc.createElement("a");
+    link.href = `#${findings.id}`;
+    link.textContent = `${heading}: ${count}, shown in Review`;
+    findingsLine.append(link);
+  }
+  const apply = (): void => {
+    if (findingsLine !== undefined)
+      findingsLine.hidden = printing || current !== "summary";
+    if (sheet !== undefined)
+      sheet.hidden = printing ? false : current === "summary";
+    input.L1.hidden = printing ? false : current === "summary";
+    input.L2.hidden = printing ? false : current !== "audit";
+    for (const [name, button] of buttons)
+      button.setAttribute("aria-pressed", String(name === current));
+    group.dataset.depthView = current;
+    hint.textContent = DEPTH_HINTS[current];
+  };
+  const choose = (next: DepthView, write: boolean): void => {
+    current = next;
+    apply();
+    const win = input.address;
+    // Only the page that owns the window's address writes it.
+    if (write && win !== undefined && ownsAddress(win, input.page)) {
+      try {
+        const url = new URL(win.location.href);
+        url.searchParams.set("depth", next);
+        win.history.replaceState(win.history.state, "", url);
+      } catch {
+        // An address that cannot be rewritten keeps the view for this page only.
+      }
+    }
+  };
+  for (const name of DEPTH_VIEWS) {
+    const button = doc.createElement("button");
+    button.type = "button";
+    button.textContent = DEPTH_WORDS[name];
+    button.addEventListener("click", () => choose(name, true));
+    buttons.set(name, button);
+    group.append(button);
+  }
+  // What a link, address or reveal inside a closed region needs: the view that shows it.
+  onDepthReveal(input.L1, () => {
+    if (current === "summary") choose("review", false);
+  });
+  onDepthReveal(input.L2, () => {
+    if (current !== "audit") choose("audit", false);
+  });
+  const win = input.address;
+  windowControls.set(group, {
+    print: (on) => {
+      printing = on;
+      apply();
+    },
+    ...(win === undefined
+      ? {}
+      : {
+          restore: () => {
+            if (!ownsAddress(win, input.page)) return;
+            choose(readDepthView(win.location.search) ?? "audit", false);
+            // A fragment navigation raises popstate too: what the address names opens again.
+            revealAddress(doc);
+          },
+        }),
+  });
+  watchWindow(doc.defaultView, group);
+  group.append(hint);
+  if (findingsLine !== undefined) group.append(findingsLine);
+  if (input.after === null) input.into.prepend(group);
+  else input.after.after(group);
+  if (input.body !== undefined) {
+    const after = [...input.body.childNodes].slice(
+      [...input.body.childNodes].indexOf(group) + 1,
+    );
+    // A notice the module put first (a refused wording layer, a missing contract text) stays on every
+    // view: with one, the sheet is left open.
+    const NOTICE = '[data-wording="refused"], [data-contract-text]';
+    const noticed = after.some((n) => {
+      const el = n as Partial<Element>;
+      return (
+        el.querySelector !== undefined &&
+        (el.matches?.(NOTICE) === true || el.querySelector(NOTICE) !== null)
+      );
+    });
+    if (after.length > 0 && !noticed) {
+      sheet = doc.createElement("div");
+      sheet.dataset.region = "L0-sheet";
+      sheet.append(...after);
+      input.body.append(sheet);
+      onDepthReveal(sheet, () => {
+        if (current === "summary") choose("review", false);
+      });
+    }
+  }
+  apply();
+}
