@@ -38,17 +38,25 @@ function browserPath(): string | undefined {
 
 const executablePath = browserPath();
 
-/** The Quickstart's own code block: the download and the case it renders. */
-function readmeQuickstartBlock(): string {
+/**
+ * The code lines of the Quickstart's fenced block, comments left out: a
+ * pinned command that sits in a comment is not what a reader runs.
+ */
+function readmeQuickstartCode(): string[] {
   const readme = readFileSync(
     resolve(process.cwd(), "..", "README.md"),
     "utf8",
   );
   const start = readme.indexOf("## Quickstart");
-  const end = readme.indexOf("Open `page.html` in a browser.", start);
+  const open = readme.indexOf("```bash\n", start);
+  const close = readme.indexOf("\n```\n", open);
   expect(start).toBeGreaterThan(-1);
-  expect(end).toBeGreaterThan(start);
-  return readme.slice(start, end);
+  expect(open).toBeGreaterThan(start);
+  expect(close).toBeGreaterThan(open);
+  return readme
+    .slice(open + "```bash\n".length, close)
+    .split("\n")
+    .filter((line) => !/^\s*(#|\/\/)/.test(line));
 }
 
 /** The quoted lines of the README paragraph that describes the opened page. */
@@ -100,12 +108,12 @@ describe.skipIf(executablePath === undefined)(
     it("quotes the banner and the checks line the Quickstart page shows", async () => {
       // The Quickstart downloads this vector's file and renders its first case.
       // The pin below was compared byte for byte with the copy's sha256.
-      const block = readmeQuickstartBlock();
-      expect(block).toContain(
-        "curl -fsSLo bundle.json https://raw.githubusercontent.com/action-state-group/agent-action-capsule/90e227c203ac9c930e090b05b663fb5248d3c69a/vectors/bundle/report-single-record.json\n",
+      const code = readmeQuickstartCode();
+      expect(code).toContain(
+        "curl -fsSLo bundle.json https://raw.githubusercontent.com/action-state-group/agent-action-capsule/90e227c203ac9c930e090b05b663fb5248d3c69a/vectors/bundle/report-single-record.json",
       );
-      expect(block).toContain(
-        'const bundle = JSON.parse(readFileSync("bundle.json", "utf8")).cases[0].bundle;\n',
+      expect(code).toContain(
+        'const bundle = JSON.parse(readFileSync("bundle.json", "utf8")).cases[0].bundle;',
       );
       const fixture = readFileSync(
         resolve(
