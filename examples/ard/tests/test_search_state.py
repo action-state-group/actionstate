@@ -687,5 +687,5 @@ def test_a_seller_stays_when_lsof_cannot_say_whether_its_window_runs(tmp_path, m
     """Not knowing keeps the search as it was before #1094 (a wrong "not running" would hide a seller that answers)."""
     monkeypatch.setattr(ds, "_home", lambda: tmp_path)
     (tmp_path / ".desktop-alder.lock").write_text("")
-    monkeypatch.setattr(ds.shutil if hasattr(ds, "shutil") else shutil, "which", lambda name: None)
+    monkeypatch.setattr(shutil, "which", lambda name: None)  # reset._lsof refuses without lsof
     assert ds._window_running({"id": "alder"})
