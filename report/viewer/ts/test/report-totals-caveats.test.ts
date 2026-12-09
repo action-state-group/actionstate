@@ -430,7 +430,7 @@ it("says one mock evaluation in the singular (#1143)", async () => {
 
 const ECHO = "jev-1.13.0 (EchoBackend backend, no model read the evidence)";
 const ALL_STAND_IN =
-  "6 of the evaluations in the sealed totals are placeholder verdicts from a stand-in judge that read no conversation, not a model's judgment.";
+  "6 of the evaluations in the sealed totals are placeholder verdicts from a stand-in judge (no model read the evidence), not a model's judgment.";
 const SOME_STAND_IN =
   "6 of the evaluations in the sealed totals were judged, some by a stand-in judge whose verdicts are placeholders, not a model's judgment.";
 
@@ -509,6 +509,18 @@ it("reads any pin saying no model read as a stand-in, and none from a pin that d
   expect(caveat(wrong, "quality")).toContain(BY_MODEL);
 });
 
+it("a placeholder pin with no counted judged verdict puts no judge prefix on the headline (review P1 of #1310)", async () => {
+  const root = await reportPins(
+    () => ({ model: ECHO }),
+    (source) => {
+      for (const { claim } of judgedClaims(source)) claim.tier = "recomputed";
+    },
+  );
+  const headline = root.querySelector("[data-headline]");
+  expect(headline?.textContent ?? "").not.toBe("");
+  expect(headline?.textContent ?? "").not.toMatch(/^(Mock|Stand-in)/u);
+});
+
 it("says one stand-in evaluation in the singular (#1150)", async () => {
   const root = await reportPins(
     () => ({ model: ECHO }),
@@ -518,7 +530,7 @@ it("says one stand-in evaluation in the singular (#1150)", async () => {
     },
   );
   expect(caveat(root, "quality")).toContain(
-    "1 of the evaluations in the sealed totals is a placeholder verdict from a stand-in judge that read no conversation, not a model's judgment.",
+    "1 of the evaluations in the sealed totals is a placeholder verdict from a stand-in judge (no model read the evidence), not a model's judgment.",
   );
 });
 
@@ -526,9 +538,9 @@ const notice = (root: HTMLElement): string | undefined =>
   root.querySelector('[data-section="mock-judge"]')?.textContent ?? undefined;
 
 const STAND_IN_NOTICE =
-  "erdicts are from a stand-in judge that read no conversation and are placeholders.";
+  "erdicts are from a stand-in judge; no model read the evidence, so they are placeholders.";
 const BOTH_NOTICE =
-  "erdicts are from a mock judge or a stand-in judge that read no conversation, and are placeholders.";
+  "erdicts are from a mock judge or a stand-in judge; no model read the evidence, so they are placeholders.";
 
 // The fixture's judged claims are all that the report counts as judged.
 it.each([

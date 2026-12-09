@@ -419,8 +419,11 @@ single Result (`groups` pages) draws six blocks, each from a sealed field and
 - Two reports: the recomputed and judged split, and one sentence from
   `x-case-set-comparison` (`same_members` and the member counts; never a
   shared seal).
-- Four tiles: sessions, requirement evaluations, human agreement from
-  `x-human-regrades` (k of n, never a percentage), sealed records.
+- Three tiles: sessions, human agreement from `x-human-regrades` (k of n,
+  never a percentage), sealed records. The count of requirement evaluations
+  is a figure of the requirements, so it is one line under the By obligation
+  head ("360 requirement evaluations sealed", #1282), shown even when no
+  obligation has a card.
 - One card per in-force obligation with a decided session, one row per test
   and tier with its own counts, a calibration line, and a link to the
   obligation's tests below.

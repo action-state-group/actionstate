@@ -126,6 +126,19 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     expect(line).not.toMatch(/^Mock judge:/u);
   });
 
+  it("every obligation still to come into force: no cards, and the evaluations line stays (review P2 of #1310)", async () => {
+    const source = testdata("compliance-bundle.json");
+    const ext = (source.extensions as Obj)["eu-ai-act-compliance/v1"] as Obj;
+    for (const o of ext.obligations as Obj[])
+      (o.applicability as Obj).status = "future";
+    const { bundle } = await sealEvidenceBundle(source);
+    const root = await draw(bundle, {});
+    expect(root.querySelector("article[data-obligation]")).toBeNull();
+    expect(text(root.querySelector("[data-evaluations]"))).toMatch(
+      /^\d+ requirement evaluations sealed$/u,
+    );
+  });
+
   it("one period: a calendar whose window is not the case set's period is refused; the matching one is drawn (#1282)", async () => {
     const bundle = testdata("eu-case-set-week.bundle.json");
     const options = testdata("eu-case-set-week.options.json");

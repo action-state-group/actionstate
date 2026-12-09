@@ -448,6 +448,9 @@ export async function placeholderNotice(
 export async function headlinePlaceholder(
   result: ResultRoot,
 ): Promise<PlaceholderKind | undefined> {
+  // No counted judged verdict means nothing to qualify: a mock calibration
+  // claim alone must not turn "0 of 2 sessions" into "Mock judge: 0 of 2".
+  if (judgedCounted(result).length === 0) return undefined;
   const notice = await placeholderNotice(
     result,
     await tallyJudges(result.records, result.claims),

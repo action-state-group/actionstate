@@ -7434,7 +7434,52 @@ export function buildHistoryView(
       block("proofs", technical),
     ),
   );
-  return { ok: true, tree };
+  return { ok: true, tree: nameWitnessInReadingOrder(tree) };
+}
+
+/**
+ * The witness's full name goes at its first mention in reading order (#607). The mentions are built in the order
+ * the code reaches them, which is no longer the page's order once the trust block comes before the settings list
+ * (#1282): when the full form landed on a later mention, it and the earlier short one trade places. With two
+ * different witnesses every mention is already full, so nothing is traded.
+ */
+function nameWitnessInReadingOrder(root: HistoryElement): HistoryElement {
+  const attr = (e: HistoryElement, name: string): string | undefined =>
+    e.attrs.find(([k]) => k === name)?.[1];
+  const mentions: HistoryElement[] = [];
+  const walk = (n: HistoryElement | string): void => {
+    if (typeof n === "string") return;
+    if (attr(n, "data-witness-mention") !== undefined) mentions.push(n);
+    n.children.forEach(walk);
+  };
+  walk(root);
+  const swap = new Map<HistoryElement, HistoryElement>();
+  const seen = new Set<string>();
+  for (const [i, m] of mentions.entries()) {
+    const key = attr(m, "data-witness-name") ?? "";
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (attr(m, "data-witness-done") === "full") continue;
+    const later = mentions
+      .slice(i + 1)
+      .find(
+        (o) =>
+          attr(o, "data-witness-name") === key &&
+          attr(o, "data-witness-done") === "full",
+      );
+    if (later === undefined) continue;
+    swap.set(m, later);
+    swap.set(later, m);
+  }
+  if (swap.size === 0) return root;
+  const rebuild = (n: HistoryElement | string): HistoryElement | string => {
+    if (typeof n === "string") return n;
+    const other = swap.get(n);
+    return other === undefined
+      ? { ...n, children: n.children.map(rebuild) }
+      : { ...other };
+  };
+  return rebuild(root) as HistoryElement;
 }
 
 /** The History view as HTML text; throws HistoryViewRefused on a refused input. */

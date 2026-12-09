@@ -2722,9 +2722,14 @@ function obligationCardsHead(
 ): HTMLElement | undefined {
   const cards = model.obligations.filter(isCardObligation);
   const undecided = model.obligations.filter(isUndecidedInForce);
-  if (cards.length === 0 && undecided.length === 0) return undefined;
   const wrap = el("div", "eu-cards");
   wrap.dataset.section = "obligation-cards";
+  // Every obligation still to come into force: no cards, but the sealed
+  // evaluations are still a figure of the report, so the line stays.
+  if (cards.length === 0 && undecided.length === 0) {
+    wrap.append(evaluationsLine(model, w));
+    return wrap;
+  }
   wrap.append(
     el("h2", "", w.t("groups.eu.cards.h")),
     el(

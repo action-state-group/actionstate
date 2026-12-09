@@ -200,6 +200,34 @@ describe.skipIf(executablePath === undefined)(
             const opened = await seen();
             expect(opened.legend, "legend in the drawer").toBe(1);
             expect(opened.chips, "chips in the drawer").toBeGreaterThan(0);
+            // Where they sit: the legend is the drawer's first block, and every visible chip is inside the drawer.
+            const placed = await tab.evaluate(() => {
+              const drawer = document.querySelector(
+                '[data-section="report-proofs"]',
+              )!;
+              const legend = drawer.querySelector(
+                '[data-legend="words-and-toggles"]',
+              );
+              const details = drawer.querySelector("details")!;
+              const box = [...details.children].find(
+                (c) => c.tagName !== "SUMMARY",
+              )!;
+              return {
+                legendInDrawer: legend !== null,
+                legendFirst:
+                  legend !== null &&
+                  (box.firstElementChild === legend ||
+                    box.firstElementChild?.contains(legend) === true),
+                chipsOutside: [...document.querySelectorAll(".cv-src")].filter(
+                  (e) => !drawer.contains(e),
+                ).length,
+              };
+            });
+            expect(placed.legendInDrawer, "legend inside the drawer").toBe(
+              true,
+            );
+            expect(placed.legendFirst, "legend first in the drawer").toBe(true);
+            expect(placed.chipsOutside, "chips outside the drawer").toBe(0);
           } finally {
             await tab.context().close();
           }
