@@ -76,7 +76,8 @@ def sample_deal(buyer: pt.Party, seller: pt.Party, price_msat: int, adjudicator:
     left = window_end - int(time.time())  # offer adds it to now, cut to the second: the window ends at window_end
     if left < MIN_LEFT_S:  # no time left to stamp it inside its window: it would never count as held
         raise pt.Refused(f"the sample deals took longer than their window ({MAKE_S} s) allows")
-    o = buyer.offer(seller.key_id, item, price_msat, bought["pack"]["digest"], adjudicator, due_s=left, window_s=left)
+    o = buyer.offer(seller.key_id, item, price_msat, bought["pack"]["digest"], adjudicator,
+                    SELLERS[seller.name]["terms_pack"], due_s=left, window_s=left)
     deal_id = o["deal_id"]
     seller.receive(o["file"])
     seller.admit(deal_id, decision)

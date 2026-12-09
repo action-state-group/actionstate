@@ -354,11 +354,12 @@ class Party:
     # -- deals --------------------------------------------------------------------------------
 
     def offer(self, to_key: str, item: str, price_msat: int, pack_digest: str, adjudicator: dict,
-              due_s: int = 86400, window_s: int = 7 * 86400) -> dict:
+              terms_pack: dict[str, str], due_s: int = 86400, window_s: int = 7 * 86400) -> dict:
         """As the buyer: the offer to ``to_key``, naming the adjudicator, the forum and (unless ``ARD_WITNESS=off``) the
         hosted witness, written to a file for the seller to keep with ``deal receive``. The two rows are the Goose
         reference's: the buyer owes the price, the seller owes delivery, both due ``due_s`` after now, contested up to
-        ``window_s`` after now."""
+        ``window_s`` after now. ``terms_pack`` names the seller's deal
+        terms pack (``cast.terms_pack_ref``), in the delivery row's ``owed``: both agreements are signed over the rows."""
         now = datetime.now(timezone.utc)
         due, end = _iso(now + timedelta(seconds=due_s)), _iso(now + timedelta(seconds=window_s))
         members = {
@@ -368,7 +369,7 @@ class Party:
             "terms_rows": {"rows": [
                 {"id": PAID, "owed_by": "buyer", "owed": {"amount_minor": price_msat, "currency": CURRENCY},
                  "due": {"at": due}, "window_end": {"at": end}},
-                {"id": DELIVERED, "owed_by": "seller", "owed": {}, "due": {"at": due}, "window_end": {"at": end}}],
+                {"id": DELIVERED, "owed_by": "seller", "owed": terms_pack, "due": {"at": due}, "window_end": {"at": end}}],
                 "named": {}},
             "adjudicator": adjudicator, "forums": [FORUM],
             "witnesses": [{"key_id": WITNESS_KEY, "url": WITNESS_URL}] if witnessed() else [],

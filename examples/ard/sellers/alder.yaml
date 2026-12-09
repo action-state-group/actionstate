@@ -1,10 +1,12 @@
 # Demo placeholders: what this seller tells a buyer it will disclose, and what it offers. Edit a value, then
 # reset and seed again: the seller signs a new commitment from this file (demo/ard/flow.py advertise), and its
-# ARD entry lists the new offer (its title and price are in demo/ard/catalog.yaml). Disclosure terms and the offer only; nothing else belongs here.
+# ARD entry lists the new offer (its title and price are in demo/ard/catalog.yaml). Disclosure terms and the offer only, with the deal terms pack the offer names; nothing else belongs here.
 label: Alder Print Co.
 offer:
   # The product it offers, by its id in the catalog stand-in (demo/ard/catalog.yaml), which holds its title and price.
   product: badges-200
+# The deal terms pack (a folder under packs/) every offer to this seller names; it takes no offer without it.
+terms_pack: ard-demo-deal-terms
 discloses:
   # What a buyer can ask this seller for (the commitment's answers.subjects and answers.derivations). The
   # derivations keep history_card/2: the commitment staples that card and its signed policy names it.

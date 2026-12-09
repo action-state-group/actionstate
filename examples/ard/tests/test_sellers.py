@@ -36,29 +36,34 @@ def test_each_seller_file_says_it_holds_placeholders_and_only_disclosure_terms_a
         assert "Disclosure terms and the offer only" in text
 
 
-@pytest.mark.parametrize("body", [
-    "label: X\noffer: {item: x, price_msat: 0}\ndiscloses: {subjects: [a], derivations: [b], human_gated: false, "
-    "answers_within: PT1H}\n",
-    "label: X\noffer: {item: x, price_msat: 5}\ndiscloses: {subjects: [], derivations: [b], human_gated: false, "
-    "answers_within: PT1H}\n",
-    "label: X\noffer: {item: x, price_msat: 5}\ndiscloses: {subjects: [a], derivations: [b], human_gated: 'no', "
-    "answers_within: PT1H}\n",
-    "label: X\noffer: {item: x, price_msat: 5, discount: 1}\ndiscloses: {subjects: [a], derivations: [b], "
-    "human_gated: false, answers_within: PT1H}\n",
-    "just text\n",
-    "label: X\noffer: {item: x, price_msat: 5}\ndiscloses: {subjects: [a], derivations: [b], human_gated: false, "
-    "answers_within: PT1H}\n",
+GOOD_FILE = ("label: X\noffer: {product: p}\nterms_pack: ard-demo-deal-terms\n"
+             "discloses: {subjects: [a], derivations: [history_card/2], human_gated: false, answers_within: PT1H}\n")
+
+
+@pytest.mark.parametrize("was,now", [
+    ("subjects: [a]", "subjects: []"),
+    ("human_gated: false", "human_gated: 'no'"),
+    ("{product: p}", "{product: p, discount: 1}"),
+    ("{product: p}", "{item: x, price_msat: 5}"),
+    ("terms_pack: ard-demo-deal-terms\n", ""),
+    ("label: X\n", "label: X\nextra: 1\n"),
+    ("[history_card/2]", "[b]"),
+    (GOOD_FILE, "just text\n"),
 ])
-def test_a_seller_file_with_a_wrong_or_extra_member_is_refused(tmp_path, monkeypatch, body):
-    (tmp_path / "x.yaml").write_text(body)
+def test_a_seller_file_with_a_wrong_or_extra_member_is_refused(tmp_path, monkeypatch, was, now):
     monkeypatch.setattr(cast, "SELLERS_DIR", tmp_path)
+    products = {"x": {"p": {"title": "t", "price_msat": 1}}}
+    (tmp_path / "x.yaml").write_text(GOOD_FILE)
+    assert cast.seller_file("x", products)["item"] == "t"
+    assert was in GOOD_FILE
+    (tmp_path / "x.yaml").write_text(GOOD_FILE.replace(was, now))
     with pytest.raises(ValueError, match="needs label, offer|keeps history_card/2"):
-        cast.seller_file("x")
+        cast.seller_file("x", products)
 
 
 def test_an_edited_seller_file_is_what_the_sellers_own_entry_lists(tmp_path, monkeypatch):
     (tmp_path / "alder.yaml").write_text(
-        "label: Alder Print Co.\noffer: {product: lanyards-300}\n"
+        "label: Alder Print Co.\noffer: {product: lanyards-300}\nterms_pack: ard-demo-deal-terms\n"
         "discloses: {subjects: [checkpoints], derivations: [history_card/2], human_gated: true, answers_within: PT2H}\n")
     monkeypatch.setattr(cast, "SELLERS_DIR", tmp_path)
     alder = cast.seller_file("alder", {"alder": {"lanyards-300": {"title": "300 lanyards", "price_msat": 1500}}})
@@ -156,7 +161,7 @@ def test_a_changed_seller_file_changes_the_signed_commitment_the_entry_and_the_s
 def test_a_seller_offers_only_a_product_the_catalog_lists_for_it(tmp_path, monkeypatch):
     # evidencebook-skills#382: the offer's title and price are the catalog stand-in's, by the product id the file names
     (tmp_path / "alder.yaml").write_text(
-        "label: Alder Print Co.\noffer: {product: mugs}\n"
+        "label: Alder Print Co.\noffer: {product: mugs}\nterms_pack: ard-demo-deal-terms\n"
         "discloses: {subjects: [checkpoints], derivations: [history_card/2], human_gated: true, answers_within: PT2H}\n")
     monkeypatch.setattr(cast, "SELLERS_DIR", tmp_path)
     with pytest.raises(ValueError, match="does not list for alder"):

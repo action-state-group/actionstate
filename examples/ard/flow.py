@@ -409,10 +409,20 @@ class SellerAgent:
         offer = json.loads(f.read_text())
         body = offer["agent_input"]["body"]
         price = body["terms_rows"]["rows"][0]["owed"]["amount_minor"]
+        terms = SELLERS[self.name]["terms_pack"]
+        refused = ""
         if price != listed:
-            self.say(f"an offer at {price:,} msat, not the listed {listed:,} msat: not taken")
-            self._mark(deal_id, "offer")
+            refused = f"an offer at {price:,} msat, not the listed {listed:,} msat: not taken"
+        elif next((r.get("owed") for r in body["terms_rows"]["rows"] if r.get("id") == pt.DELIVERED), None) != terms:
+            refused = (f"an offer that does not cite your deal terms pack exactly ({terms['terms_pack_id']} "
+                       f"{terms['terms_pack_version']}): not taken")
+        # The terms are checked once, when the offer is accepted. "intent" is marked before the agreement is signed: past it
+        # the offer was accepted and may be signed, so it is finished even if this seller's price or pack changed since
+        if refused and not self._done(deal_id, "intent"):
+            # released before it is marked: a stop between the two reads the offer again, never leaves it claimed
             wire.release(self.home, self.name, deal_id)  # not taken: the buyer may still take it back
+            self.say(refused)
+            self._mark(deal_id, "offer")
             return
         p.receive(f)  # "already kept" on a retry
         self._step(deal_id, "admit", lambda: p.admit(deal_id, seller_decision(price)))

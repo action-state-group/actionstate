@@ -1,0 +1,44 @@
+{
+  "contract": "ard-demo-deal-terms/v1",
+  "contract_ref": "ard-demo-deal-terms@0.1.0",
+  "scope": "deal",
+  "title": "ARD demo deal terms (placeholder)",
+  "statement": "Placeholder terms for the demo only; the demo cites them and does not check them. A deal keeps these terms when the buyer paid no later than the delivery time the seller reports, the seller reports delivery within 1 day of payment, and the accepted price matched the price offered.",
+  "evaluator": "transaction",
+  "rows": [
+    {
+      "id": "paid_before_delivered",
+      "statement": "The buyer paid no later than the delivery time the seller reports.",
+      "tier": "recomputed",
+      "check": "paid_before_delivered",
+      "proves": [
+        "paid_at",
+        "delivered_at"
+      ],
+      "row_digest": "50841e3cd2c23140a2a626007ed4bbc98657721e5a0888e6da4f95b109d15e7d"
+    },
+    {
+      "id": "delivered_within_days",
+      "statement": "By the seller's own report, the order was delivered within 1 day of payment.",
+      "tier": "recomputed",
+      "check": "delivered_within_days(1)",
+      "proves": [
+        "paid_at",
+        "delivered_at"
+      ],
+      "row_digest": "fb311c58a661298ad4c888bf34ef4d706c7ce551843359b751fd2bcc3977d0bc"
+    },
+    {
+      "id": "price_as_offered",
+      "statement": "The accepted price matched the price offered.",
+      "tier": "recomputed",
+      "check": "price_as_offered",
+      "proves": [
+        "offered_price",
+        "accepted_price"
+      ],
+      "row_digest": "9f56052ef0a81c4f4f5f90a9fab0683933ef28daf5b4c04ab886e8f61f88d100"
+    }
+  ],
+  "definition_digest": "739c17399c90d9a648c7cdb92b29ab651e3c4e2dd5b78cef9cec3c981313ae5a"
+}

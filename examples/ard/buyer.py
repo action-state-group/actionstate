@@ -345,7 +345,7 @@ def draft_deal(maya: pt.Party, seller: str, seller_key: str, chosen: Assessment,
                          + (f": deals under {chosen.cap_msat:,} msat" if chosen.cap_msat else "")
                          + "; no deal opens and nothing is paid")
     item = SELLERS[seller]["item"]  # the seller's own listing (sellers/<name>.yaml)
-    o = maya.offer(seller_key, item, chosen.price_msat, chosen.pack_digest, adjudicator)
+    o = maya.offer(seller_key, item, chosen.price_msat, chosen.pack_digest, adjudicator, SELLERS[seller]["terms_pack"])
     deal = Deal(o["deal_id"], seller, seller_key, chosen.price_msat, o["offer"], rail, me, offer_file=o["file"])
     deal.payee = payee(me, seller)  # read once: her check names the payee her intent sealed
     deal.intent = maya.intent(deal.deal_id, request, "purchase", ["pay"], limit, label(seller), rail=rail, **deal.payee)

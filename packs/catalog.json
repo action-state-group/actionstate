@@ -62,6 +62,16 @@
       "label": "example"
     },
     {
+      "path": "packs/ard-demo-deal-terms",
+      "id": "ard-demo-deal-terms",
+      "version": "0.1.0",
+      "scope": "deal",
+      "definition_digest": "739c17399c90d9a648c7cdb92b29ab651e3c4e2dd5b78cef9cec3c981313ae5a",
+      "source": "packs/ard-demo-deal-terms/pack-source.yaml",
+      "compiled": "packs/ard-demo-deal-terms/compiled",
+      "label": "example"
+    },
+    {
       "path": "packs/ard-demo-seller",
       "id": "demo/ard_seller_admission/1.0.0",
       "version": "1.0.0",

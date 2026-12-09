@@ -1,0 +1,35 @@
+# ard-demo-deal-terms -- the ARD two-seller demo's deal terms pack
+# (evidencebook-skills#948). A DEMO pack: every row and number is a placeholder
+# for the demo only, never a recommendation.
+#
+# Both demo sellers name it (demo/ard/sellers/*.yaml). The buyer's signed offer
+# carries its id, version and definition digest, so both agreements are signed
+# over the same terms. The demo cites the pack and does not evaluate it: no row
+# below is recomputed on a demo receipt.
+scope:
+  kind: deal
+pack_id: ard-demo-deal-terms
+pack_version: 0.1.0
+title: ARD demo deal terms (placeholder)
+statement: >-
+  Placeholder terms for the demo only; the demo cites them and does not check
+  them. A deal keeps these terms when the buyer paid no later than the delivery
+  time the seller reports, the seller reports delivery within 1 day of payment,
+  and the accepted price matched the price offered.
+evaluator: transaction
+rows:
+  - id: paid_before_delivered
+    statement: The buyer paid no later than the delivery time the seller reports.
+    tier: recomputed
+    check: paid_before_delivered
+    proves: [paid_at, delivered_at]
+  - id: delivered_within_days
+    statement: By the seller's own report, the order was delivered within 1 day of payment.
+    tier: recomputed
+    check: delivered_within_days(1)
+    proves: [paid_at, delivered_at]
+  - id: price_as_offered
+    statement: The accepted price matched the price offered.
+    tier: recomputed
+    check: price_as_offered
+    proves: [offered_price, accepted_price]

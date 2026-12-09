@@ -25,7 +25,7 @@ class FakeMaya:
         self.notes.append((record_type, statement))
         return {"record_id": f"rec-{len(self.notes)}"}
 
-    def offer(self, to_key, item, price_msat, pack_digest, adjudicator):
+    def offer(self, to_key, item, price_msat, pack_digest, adjudicator, conditions):
         return {"deal_id": "deal-0123456789abcdef", "offer": "o", "file": "offer.json"}
 
     def intent(self, deal_id, words, kind, allowed, limit_msat, who, **kw):

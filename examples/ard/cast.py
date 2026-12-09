@@ -2,6 +2,7 @@
 """Who is in the demo and what they sell: the facts every process reads, in one place."""
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -10,7 +11,7 @@ import yaml
 #: What Maya asks for (her words, sealed as each deal's intent).
 ASK = "I need 200 conference badges by Friday, under 3,000 msat."
 
-#: Each seller's own file (``sellers/<name>.yaml``, #299): its label, its offer and what it discloses to a buyer.
+#: Each seller's own file (``sellers/<name>.yaml``, #299): its label, its offer, its deal terms pack and what it discloses.
 SELLERS_DIR = Path(__file__).resolve().parent / "sellers"
 #: What each seller's own delivery record says when it ships: the run's story, not a term the seller offers. Kestrel ships
 #: 150 of the 200 badges, and its own delivery record says so: the dispute in deal 1 rests on that record.
@@ -50,6 +51,32 @@ def catalog(path: Path = CATALOG) -> dict[str, dict[str, dict]]:
     return products
 
 
+#: The pack home (``packs/<name>/``), where a seller's deal terms pack lives.
+PACKS_DIR = Path(__file__).resolve().parents[2] / "packs"
+#: A deal pack's id, which names its folder (scripts/deal_pack.py).
+PACK_NAME = re.compile(r"[a-z][a-z0-9_-]*")
+
+
+def terms_pack_ref(pack: str, seller_file_path: Path) -> dict[str, str]:
+    """What the offer's delivery row owes under, naming the deal terms pack ``pack`` (evidencebook-skills#948): its id, version
+    and definition digest, read from the committed ``packs/<pack>/compiled/compiled.json``. Nothing is compiled here."""
+    bad = f"{seller_file_path}: terms_pack {pack!r}"
+    if not isinstance(pack, str) or not PACK_NAME.fullmatch(pack):
+        raise ValueError(f"{bad} is not a pack folder name (a-z, 0-9, - and _)")
+    compiled = PACKS_DIR / pack / "compiled" / "compiled.json"
+    try:
+        c = json.loads(compiled.read_text())
+        pack_id, _, version = c["contract_ref"].partition("@")
+        digest, scope = c["definition_digest"], c["scope"]
+        ok = (scope == "deal" and pack_id == pack and re.fullmatch(r"\d+\.\d+\.\d+", version) is not None
+              and re.fullmatch(r"[0-9a-f]{64}", digest) is not None)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise ValueError(f"{bad}: cannot read {compiled}: {exc}") from None
+    if not ok:
+        raise ValueError(f"{bad}: {compiled} is not that deal terms pack")
+    return {"terms_pack_id": pack_id, "terms_pack_version": version, "terms_pack_digest": digest}
+
+
 def seller_file(name: str, products: dict[str, dict[str, dict]] | None = None) -> dict:
     """One seller's file, refused unless it has exactly the members the commitment and the ARD entry read; its offer's
     title and price come from the catalog stand-in, by the product id the file names."""
@@ -58,7 +85,7 @@ def seller_file(name: str, products: dict[str, dict[str, dict]] | None = None) -
     products = catalog() if products is None else products
     try:
         offer, discloses = s["offer"], s["discloses"]
-        ok = (set(s) == {"label", "offer", "discloses"} and set(offer) == {"product"} and isinstance(offer["product"], str)
+        ok = (set(s) == {"label", "offer", "terms_pack", "discloses"} and set(offer) == {"product"} and isinstance(offer["product"], str)
               and set(discloses) == set(DISCLOSES) and isinstance(s["label"], str)
               and type(discloses["human_gated"]) is bool and isinstance(discloses["answers_within"], str)
               and all(isinstance(v, list) and v and all(isinstance(x, str) for x in v)
@@ -66,7 +93,7 @@ def seller_file(name: str, products: dict[str, dict[str, dict]] | None = None) -
     except (TypeError, KeyError):
         ok = False
     if not ok:
-        raise ValueError(f"{f}: needs label, offer (product) and discloses ({', '.join(DISCLOSES)}) only")
+        raise ValueError(f"{f}: needs label, offer (product), terms_pack and discloses ({', '.join(DISCLOSES)}) only")
     if "history_card/2" not in discloses["derivations"]:
         # the signed disclosure policy and the card stapled to the commitment are always history_card/2 (evidencebook
         # commitment.POLICY and build): a list without it would contradict them
@@ -75,7 +102,7 @@ def seller_file(name: str, products: dict[str, dict[str, dict]] | None = None) -
     if listed is None:
         raise ValueError(f"{f}: offers product {offer['product']!r}, which {CATALOG.name} does not list for {name}")
     return {"label": s["label"], "product": offer["product"], "item": listed["title"], "price_msat": listed["price_msat"],
-            "discloses": discloses}
+            "discloses": discloses, "terms_pack": terms_pack_ref(s["terms_pack"], f)}
 
 
 SELLERS = {n: {**seller_file(n), "observed": observed, "shipped": shipped, "states": STATES.get(n, {})}

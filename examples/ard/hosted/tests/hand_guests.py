@@ -47,7 +47,7 @@ def guest_deal(home: Path, me: str, seller: str, url: str, seller_key: str) -> s
     price = SELLERS[seller]["price_msat"]
     decision = flow.sample_buyer_decision(price)
     item = SELLERS[seller]["item"]
-    o = maya.offer(seller_key, item, price, decision["pack"]["digest"], named)
+    o = maya.offer(seller_key, item, price, decision["pack"]["digest"], named, SELLERS[seller]["terms_pack"])
     deal_id = o["deal_id"]
     link.send_json(home, me, seller, deal_id, "from", {"buyer": me})
     link.send(home, me, seller, deal_id, "offer", o["file"])
