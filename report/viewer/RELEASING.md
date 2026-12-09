@@ -64,7 +64,7 @@ The prefix is only on the Git tag. The registry version stays plain (`0.1.0`).
    the run and the new version on the registry.
 5. **Ship the runtime in Go.** On a clean checkout of the new
    `ts/v<version>` tag, run `scripts/pageruntime.sh --write`, commit the
-   refreshed `go/pageruntime` on a branch cut from the tag, and merge it as a
+   refreshed `go/pageruntime` and `go/emitter/runtime-style-hashes.txt` on a branch cut from the tag, and merge it as a
    pull request with a merge commit (see [Go](#go)). If the refresh ships a
    name listed in `NOT_YET_SHIPPED` in `ts/test/emitter-iife.test.ts`, drop it
    there in the same pull request: the runtime's contract test fails until
@@ -137,7 +137,7 @@ GitHub Release with the module's runtime files as assets:
 | `evidence-graph.iife.js` | the page runtime, `pageruntime.IIFE` |
 | `evidence-graph.iife.js.sha256` | its SHA-256 in hex, `pageruntime.SHA256` |
 | `NOTICE`, `THIRD_PARTY_NOTICES.md` | the licenses of the components it bundles |
-| `runtime-style-hashes.txt` | the CSP hashes of the styles it inserts (`go/emitter`) |
+| `runtime-style-hashes.txt` | the CSP hashes of the styles it inserts (`go/emitter`), written by the runtime's build |
 | `pageruntime-v<version>.sigstore.json` | the build provenance attestation over the files above |
 
 The release notes name the SHA-256 and the commit the runtime was built from.
@@ -174,7 +174,8 @@ with `GITHUB_TOKEN` wait for a person to approve them (#637). Without it, the
 same refresh is by hand: `scripts/pageruntime.sh --write` on a clean checkout
 of `main`, committed on a branch and merged like any pull request.
 A release refresh (step 5 above) is the by-hand form on the tag. Until a refresh lands, a consumer resolving `main`
-gets the runtime of the last one.
+gets the runtime of the last one, and the Go emitter's CSP lists that runtime's stylesheets: the build writes
+`go/emitter/runtime-style-hashes.txt` with the runtime, and a refresh commits both (#946).
 The build also reads whether the tag `ts/v<version>` points at that commit (a
 page from any other commit says "plus unreleased changes" after the viewer
 version), so the script fetches tags first, and a tag added later to the

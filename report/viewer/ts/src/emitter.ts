@@ -1,18 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { COMPLIANCE_CSS } from "./compliance-styles.js";
-import { COMPOSED_CSS } from "./composed-styles.js";
-import { CHART_CSS } from "./chart-view.js";
-import { CORE_STRIP_CSS } from "./core-strip.js";
-import { REPORT_PAGE_CSS } from "./report-page-styles.js";
-import { VIEWSET_CSS } from "./report-front.js";
-import { GENERIC_REPORT_CSS } from "./generic-report-styles.js";
+import { CORE_RUNTIME_STYLES } from "./core-runtime-styles.js";
 import { jcs } from "@action-state-group/agent-action-capsule";
-import { OUTCOME_REPORT_CSS } from "./outcome-report-styles.js";
-import { RECORD_CONTENT_CSS } from "./record-content.js";
-import { RECORD_PAGE_CSS } from "./record-page.js";
-import { TECHNICAL_DETAILS_CSS } from "./technical-details.js";
 
 const cspSlot = "__CSP_SLOT__";
 const titleSlot = "__TITLE_SLOT__";
@@ -37,25 +27,7 @@ export const DEFAULT_EVIDENCE_GRAPH_TITLE = "Evidence Graph";
 export const DEFAULT_EVIDENCE_GRAPH_BOOTSTRAP =
   'renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"));';
 
-/**
- * The stylesheets the reference core runtime inserts as `<style>` elements
- * at render time. They are not inline in the emitted bytes, so the CSP lists
- * their hashes explicitly; go/emitter/runtime-style-hashes.txt carries the
- * same list for the Go emitter (a test keeps the two equal).
- */
-export const CORE_RUNTIME_STYLES: readonly string[] = [
-  OUTCOME_REPORT_CSS,
-  COMPLIANCE_CSS,
-  RECORD_CONTENT_CSS,
-  RECORD_PAGE_CSS,
-  COMPOSED_CSS,
-  CORE_STRIP_CSS,
-  CHART_CSS,
-  GENERIC_REPORT_CSS,
-  REPORT_PAGE_CSS,
-  VIEWSET_CSS,
-  TECHNICAL_DETAILS_CSS,
-];
+export { CORE_RUNTIME_STYLES };
 
 const shell = readFileSync(
   new URL("./emitter-shell.html", import.meta.url),

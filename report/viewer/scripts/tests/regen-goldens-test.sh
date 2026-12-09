@@ -55,7 +55,7 @@ grep -q '^go/emitter/testdata/' <<<"$conflicted" || fail "no golden conflicted"
 # Only generated paths conflict: the source edits of the two branches merged.
 for f in $conflicted; do
   case "$f" in
-    ts/test/goldens/* | go/emitter/runtime-style-hashes.txt | go/emitter/testdata/* | ts/src/contract-report-wording.ts) ;;
+    ts/test/goldens/* | go/emitter/testdata/* | ts/src/contract-report-wording.ts) ;;
     *) fail "a source file conflicts, which regen cannot resolve: $f" ;;
   esac
 done
@@ -78,7 +78,11 @@ for f in contract-report-outcomes contract-report-eu-ai-act; do
 done
 # Nothing was edited by hand; both branches' source edits are in, the goldens agree with the code.
 { grep -q 'regen-a' ts/src/core-strip.ts && grep -q 'regen-b' ts/src/report-front.ts; } || fail "a source edit was lost"
+# The Go emitter's CSP list is the runtime build's output (#946), which a page-code
+# pull request never commits; CI stages it. Stage the one regen just built, run, restore.
+cp ts/dist/runtime-style-hashes.txt go/emitter/runtime-style-hashes.txt
 (cd go && go test ./emitter/...) >"$tmp/go.log" 2>&1 || { tail -20 "$tmp/go.log"; fail "go emitter tests fail after the regen"; }
+git checkout -q -- go/emitter/runtime-style-hashes.txt
 scripts/regen-goldens.sh >"$tmp/again.log" 2>&1 || { tail -30 "$tmp/again.log"; fail "second regen failed"; }
 [ -z "$(git status --porcelain)" ] || { git status --short; fail "a second regen changed files"; }
 echo "regen-goldens-test: ok"
