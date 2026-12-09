@@ -49,6 +49,13 @@ def test_a_named_capsulectl_wins_over_the_path_which_wins_over_the_installed_one
     assert p.core("profile")["ran"] == "named"
 
 
+def test_a_path_the_caller_gives_is_the_one_searched(mac, tmp_path):
+    p, _, on_path = mac
+    _stub(on_path, "path")
+    _stub(tmp_path / "given", "given")
+    assert p.core("profile", env={"PATH": str(tmp_path / "given")})["ran"] == "given"
+
+
 @pytest.mark.parametrize("mode", [None, 0o644])
 def test_with_no_runnable_capsulectl_the_party_refuses_saying_so(mac, mode):
     p, installed, _ = mac
