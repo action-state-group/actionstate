@@ -784,7 +784,8 @@ export async function renderContractReport(
     };
   }
   const list = conversationList(source);
-  if (list !== undefined) switcher.panels.all.append(
+  if (list !== undefined)
+    switcher.panels.all.append(
       spotCheckGaps(w, source.regraded === true),
       list,
     );

@@ -244,9 +244,7 @@ function notMetText(node: HTMLElement, row: FailedRowLink): string {
     [row.mock, node.dataset.mockPart],
     [row.standIn, node.dataset.standinPart],
   ].flatMap(([n, part]) =>
-    (n as number) > 0
-      ? [String(part).replace("{n}", fmt(n as number))]
-      : [],
+    (n as number) > 0 ? [String(part).replace("{n}", fmt(n as number))] : [],
   );
   return `${row.text} · ${count}${parts.length > 0 ? ` (${parts.join(", ")})` : ""}`;
 }
