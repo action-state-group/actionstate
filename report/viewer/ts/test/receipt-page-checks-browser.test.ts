@@ -293,7 +293,7 @@ describe.skipIf(executablePath === undefined)(
 
     // capsule-viewer#1292: the fact line under the Countersigned circle ("No countersignature") keeps its longest word whole on one
     // line, inside its button, at the narrow widths a tiled window can have.
-    for (const width of [320, 360]) {
+    for (const width of [320, 360, 393, 430, 1280]) {
       for (const kindName of ["keep copy", "ruled dispute"]) {
         it(`${kindName}: the fact words keep every word whole inside the circle at ${width} px`, async () => {
           const kind = KINDS.find((k) => k.name === kindName)!;
@@ -305,9 +305,10 @@ describe.skipIf(executablePath === undefined)(
           try {
             const result = await page.evaluate(() => {
               const nodes = Array.from(
-                document.querySelectorAll("[data-fact-words]"),
+                document.querySelectorAll("button [data-fact-words]"),
               );
               const problems: string[] = [];
+              const words: string[] = [];
               for (const node of nodes) {
                 const button = node.closest("button");
                 const room = button?.getBoundingClientRect();
@@ -326,6 +327,7 @@ describe.skipIf(executablePath === undefined)(
                     r.setStart(n, m.index);
                     r.setEnd(n, m.index + m[0].length);
                     const rects = Array.from(r.getClientRects());
+                    if (rects.length > 0) words.push(m[0]);
                     const tops = new Set(rects.map((x) => Math.round(x.top)));
                     if (tops.size > 1) problems.push(`${m[0]}: breaks`);
                     for (const x of rects) {
@@ -338,9 +340,10 @@ describe.skipIf(executablePath === undefined)(
                   }
                 }
               }
-              return { count: nodes.length, problems };
+              return { count: nodes.length, problems, words };
             });
             expect(result.count).toBeGreaterThan(0);
+            expect(result.words).toContain("countersignature");
             expect(result.problems).toEqual([]);
           } finally {
             await page.context().close();
