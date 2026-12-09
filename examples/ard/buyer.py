@@ -395,9 +395,11 @@ def send_deal(home: Path, maya: pt.Party, deal: Deal, chosen: Assessment, say: C
         outcome = link.withdraw(home, me, seller, deal.deal_id)
         if outcome == "withdrawn" or outcome == "unknown":
             maya.note(DEAL_WITHDRAWN, {"deal_id": deal.deal_id}, subject_ref=deal.deal_id)
-            raise pt.Refused(f"{label(seller)} did not answer the offer in {flow.WAIT_S} s (its window may be closed): the "
-                             "offer is withdrawn, nothing was paid") from None
-        raise pt.Refused(f"{label(seller)} did not answer the offer in {flow.WAIT_S} s, and "
+            # no cause is named: a seller that refused the offer sends the buyer nothing (#1064), so this side cannot tell it
+            # from a closed window; it knows only that no agreement arrived
+            raise pt.Refused(f"no agreement from {label(seller)} arrived in {flow.WAIT_S} s: the offer is withdrawn, "
+                             "nothing was paid") from None
+        raise pt.Refused(f"no agreement from {label(seller)} arrived in {flow.WAIT_S} s, and "
                          + ("it had already taken the offer" if outcome == "already_accepted"
                             else "its endpoint could not be asked to take the offer back")
                          + ": the offer may stand. Nothing was paid") from None
