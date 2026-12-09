@@ -295,7 +295,11 @@ it("renders the verification page as the last page with the page ladder and a co
   expect(page!.textContent).not.toContain("verify independently");
   const end = page!.querySelector("[data-technical-details]")!.lastElementChild;
   expect(end?.textContent).toBe(CHECK_WITHOUT_PAGE);
-  expect(page!.textContent).toContain("capsulectl verify --bundle bundle.json");
+  // The neutral core names no capsulectl command (#532); a rung row that has a tool command shows it, which the closing line points to.
+  expect(page!.textContent).not.toContain("capsulectl");
+  expect(page!.textContent).toContain(
+    "agent-action-capsule verify capsule.json",
+  );
   const hinted = document.createElement("main");
   await renderEvidenceGraph(bundle, hinted, undefined, {
     verifierHint: "example-verifier",
