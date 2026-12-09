@@ -6,7 +6,11 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { historyViewHtml, renderHistoryView } from "../src/history-view.js";
+import {
+  historyViewHtml,
+  renderHistoryView,
+  sha256Hex,
+} from "../src/history-view.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const goldens = join(here, "goldens", "history-view");
@@ -195,7 +199,8 @@ describe("card goldens (#631): a badge and its check row read the same state", (
   const rowWords: Record<string, RegExp> = {
     "✓": /^passed: $/u,
     "◐": /not checked here: $/u,
-    "○": /^not checked here: /u,
+    // The mixed-copy signed reason reads "not checked here, as ..." (#1228); every other reason keeps the colon clause.
+    "○": /^not checked here(: |, as )/u,
     "✗": /^failed: $/u,
   };
   for (const n of cards) {
@@ -242,7 +247,7 @@ describe("card goldens (#631): a badge and its check row read the same state", (
       // A mixed copy: some deals carry the other side's signature, so its row counts the deals that do not.
       if (n === "card-yours")
         expect(row("signed")).toContain(
-          "not checked here: 8 of 14 deals in this copy carry no signature from the other side",
+          "not checked here, as 8 of 14 deals in this copy carry no signature from the other side",
         );
     });
     it(`${n}: no check row or mark says "not in this copy", "not run on this copy" or draws –`, () => {
@@ -472,8 +477,29 @@ describe("card rows pick their reason from what the copy holds (#631)", () => {
   });
   it("a mixed copy counts its deals without the other side's signature", () => {
     expect(rowText(input(), "signed")).toMatch(
-      /not checked here: \d+ of 14 deals in this copy carry no signature from the other side/u,
+      /not checked here, as \d+ of 14 deals in this copy carry no signature from the other side/u,
     );
+  });
+  it("a mixed copy with one deal short of the other side's signature gives its reason after a comma, not a second colon (#1228)", () => {
+    const inp = input();
+    const m = inp["machine"] as Record<string, unknown>;
+    const card = JSON.parse(String(m["text"])) as {
+      extensions: Record<string, { deals: { happened: string }[] }>;
+    };
+    for (const ext of Object.values(card.extensions))
+      ext.deals?.forEach((d, i) => {
+        d.happened = i === 1 ? "receipt_only" : "stamped_by_both";
+      });
+    // The card's text is bound to capsulectl's answer by its digest, so a changed text carries its new digest.
+    m["text"] = JSON.stringify(card);
+    (m["verify"] as Record<string, unknown>)["bundle_digest"] = sha256Hex(
+      String(m["text"]),
+    );
+    const t = rowText(inp, "signed");
+    expect(t).toContain(
+      "not checked here, as 1 of 14 deals in this copy carries no signature from the other side",
+    );
+    expect(t).not.toContain("not checked here:");
   });
   it("a carried countersignature that was not checked says so", () => {
     const inp = input();
