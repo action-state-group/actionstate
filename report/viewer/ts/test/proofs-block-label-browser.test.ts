@@ -250,5 +250,31 @@ describe.skipIf(executablePath === undefined)(
       expect(await sideways(page)).toBeLessThanOrEqual(0);
       await page.close();
     });
+    // capsule-viewer#1237: the contract chip in a requirement row is not broken mid-token.
+    it.each([393, 1280])(
+      "keeps the contract chip whole on one line at %i px (#1237)",
+      async (width) => {
+        const page = await openProofs(width);
+        const lines = await page.evaluate(() => {
+          const out: number[] = [];
+          for (const e of document.querySelectorAll(
+            '[data-section="session-proofs"] *',
+          )) {
+            if (e.children.length > 0) continue;
+            if (!/eu-ai-act-obligations@/u.test(e.textContent ?? "")) continue;
+            const range = document.createRange();
+            range.selectNodeContents(e);
+            out.push(
+              new Set([...range.getClientRects()].map((q) => Math.round(q.top)))
+                .size,
+            );
+          }
+          return out;
+        });
+        expect(lines.length).toBeGreaterThan(0);
+        expect(lines.every((n) => n === 1)).toBe(true);
+        await page.close();
+      },
+    );
   },
 );
