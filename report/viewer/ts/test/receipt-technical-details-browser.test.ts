@@ -100,6 +100,40 @@ describe.skipIf(executablePath === undefined)(
       },
     );
 
+    it.each([393, 1280])(
+      "a copy with no report reads incomplete, not unable, at %i px (#1214)",
+      async (width) => {
+        const file = join(dir, `no-report-${width}.html`);
+        writeFileSync(
+          file,
+          await dealPage(run("../deal-v1/keep-copy.bundle.json")),
+        );
+        const tab = await browser.newPage({
+          viewport: { width, height: 900 },
+        });
+        await tab.goto(pathToFileURL(file).href);
+        const chip = tab.locator('[data-verify]:not([data-verify="checking"])');
+        await tab.evaluate(
+          () => (window as unknown as { __drawn: Promise<unknown> }).__drawn,
+        );
+        expect(await chip.getAttribute("data-verify")).toBe("incomplete");
+        expect(await chip.getAttribute("data-verdict")).toBe("incomplete");
+        expect(await chip.isVisible()).toBe(true);
+        expect(
+          await tab.locator('[data-cannot-check-reason="report_rule"]').count(),
+        ).toBe(1);
+        const text = await tab.locator("body").innerText();
+        expect(text).not.toContain("Unchanged since it was sealed");
+        expect(text).not.toMatch(/\d+ of \d+ checks passed/);
+        // The records are still there to open.
+        await tab.locator("details[data-checked] > summary").click();
+        const record = tab.locator("details.cv-record").first();
+        await record.locator(":scope > summary").click();
+        expect(await record.getAttribute("open")).not.toBeNull();
+        await tab.close();
+      },
+    );
+
     it("opens one record at a time", async () => {
       const tab = await open(1280);
       const rows = tab.locator(
@@ -203,7 +237,7 @@ describe.skipIf(executablePath === undefined)(
         expect(own).toEqual(receipts.filter((_, i) => i !== 2));
         expect(
           await tab.locator("[data-verify]").getAttribute("data-verify"),
-        ).toBe("unable");
+        ).toBe("incomplete");
         const notice = tab.locator('[data-cannot-check-reason="report_rule"]');
         expect(await notice.isVisible()).toBe(true);
         expect(await notice.innerText()).toContain(

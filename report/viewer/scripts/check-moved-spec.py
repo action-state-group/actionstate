@@ -813,6 +813,15 @@ BUILDER = Move(
         ),
     ],
     amendments=[
+        # Section 2.4: a receipt the module cannot check shows `incomplete`
+        # and states no result (capsule-viewer#1214).
+        (
+            "page where the two differ.",
+            "page where the two differ. One exception: on a verified bundle whose receipt module cannot check\n"
+            "the file, the rendered content shows `incomplete`, `data-built-verification` and `verification`\n"
+            "carry that shown state, and no result sentence is written.",
+            "capsule-viewer#1214",
+        ),
         # Section 1.1 and section 2's static page: every toggle's body is
         # built, and the page's size is reported and checked against a
         # budget (capsule-viewer#67).
