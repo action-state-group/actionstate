@@ -158,6 +158,7 @@
     "card.legend.fail": "✗ failed",
     "card.legend.not_checked": "○ not checked here",
     "card.checkrow.state.reported": "reported, not checked here",
+    "card.checkrow.state.reported_by": "reported by {by}, not checked here",
     "card.checkrow.state.fail": "failed",
     "card.checkrow.state.not_checked": "not checked here",
     "card.download": "Download card",

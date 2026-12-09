@@ -720,6 +720,14 @@ sides signed, when their agreement is not in the holder's records, reads "No sig
 agreement from the other side in your records". The deal and exchange rows of
 the other History pages draw the same three stamps (#657). A shared card wears the round SHARED stamp beside its tag ("Copy made for you").
 
+**Who reported the witness check** (#1235). On a card someone was sent, the
+Checks row "Witnessed", when the witness check passed, reads "reported by
+{checked.by}, not checked here": the input's own name, as written, since the
+page did not run that check and cannot confirm who did. A name with
+nothing visible, or with a direction control character, names nobody: the row
+keeps "reported, not checked here". The holder's own card,
+the other rows and a failed card (which has no Checks block) are unchanged.
+
 **The signature.** "Who signed this card" says what a signature shows only
 when capsulectl verify reported the signature check passed; otherwise it says
 the check failed or was not reported. "Is this record intact?" reads "No" when
