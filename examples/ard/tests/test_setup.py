@@ -57,6 +57,8 @@ rel=${url#https://github.com/action-state-group/}; rel=${rel/\/releases\/downloa
 # $STUB_DIR/curl-fail holds a URL fragment that cannot be reached (no network); -w asks for the status code of a probe
 [ ! -s "$STUB_DIR/curl-fail" ] || case "$url" in *"$(cat "$STUB_DIR/curl-fail")"*) echo "curl: (6) Could not resolve host" >&2; exit 6 ;; esac
 case "$args" in *" -w "*) if [ "$rel" != "$url" ] && [ -f "$STUB_DIR/releases/$rel" ]; then printf 200; else printf 404; fi; exit 0 ;; esac
+# $STUB_DIR/second-sums: the evidencebook list as every download of it (curl -o) reads it, after the first, printed lookup read the other
+if [ -n "$out" ] && [ -f "$STUB_DIR/second-sums" ] && [ "${url##*/}" = SHA256SUMS ] && [ "$rel" != "${rel#evidencebook/}" ]; then cp "$STUB_DIR/second-sums" "$out"; exit 0; fi
 if [ "$rel" != "$url" ] && [ -f "$STUB_DIR/releases/$rel" ]; then cp "$STUB_DIR/releases/$rel" "${out:-/dev/stdout}"; exit 0; fi
 echo "curl: (6) Could not resolve host" >&2; exit 6''',
     # capsule-viewer's `npm run build` (in its ts/) writes dist/history-view.iife.js and its .sha256, here a script naming the
@@ -526,6 +528,31 @@ def test_an_engine_asset_that_does_not_check_out_stops_the_set_up_and_keeps_the_
     else:
         assert "downloading and installing capsule-engine-" in run.stderr
     assert engine.read_text() == PIN["CAPSULE_ENGINE_PIN"]  # the engine in place is not replaced by a file that did not check out
+
+
+@pytest.mark.parametrize("fault", ["missing", "changed", "other-list"])
+def test_an_engine_that_does_not_check_out_stops_an_update_before_anything_is_installed(mac, fault):
+    """The update from an older capsulectl downloads and checks everything first: a bad engine leaves the old capsulectl, plugins and
+    engine as they were, not a mix of new and old (a second read of the list that names another digest is a bad engine too)."""
+    _old_pins(mac)
+    engine = mac.demo / "bin" / "capsule-engine"
+    engine.write_text(PIN["CAPSULE_ENGINE_PIN"])
+    asset = mac.release[f"capsule-engine-{CORE_V}-darwin-arm64"]
+    if fault == "missing":
+        asset.unlink()
+    else:
+        sums = mac.release["evidencebook/SHA256SUMS"]
+        asset.write_text(asset.read_text() + "# changed\n")
+        if fault == "other-list":  # the list as the download reads it names this file; the list this run resolved from named another
+            (mac.stubs / "second-sums").write_text("".join(
+                f"{hashlib.sha256(asset.read_bytes()).hexdigest()}  {asset.name}\n" if asset.name in line else line
+                for line in sums.read_text().splitlines(True)))
+    before = _installed(mac)
+    run = mac.run()
+    assert run.returncode == 1, run.stdout + run.stderr
+    assert "Set-up stopped while downloading the capsulectl" in run.stderr
+    assert _installed(mac) == before and engine.read_text() == PIN["CAPSULE_ENGINE_PIN"]
+    assert not [c for c in mac.calls() if c.startswith("capsulectl plugin install")]
 
 
 def test_a_checkout_with_changes_of_its_own_is_not_moved(mac):

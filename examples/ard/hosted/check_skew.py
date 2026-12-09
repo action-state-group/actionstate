@@ -49,6 +49,10 @@ def latest_engine(version: str) -> str:
     sys.exit(2)
 
 
+# the two forms of the engine line an image records: the release asset and its digest, and (older images) the go/ tag and commit
+ENGINE_LINE = re.compile(r"capsule-engine: (capsule-engine-v\d+\.\d+\.\d+-linux-(amd64|arm64) [0-9a-f]{64}|go/v\S+ [0-9a-f]{40})")
+
+
 def built_with(origin: str) -> tuple[str, str]:
     """The capsulectl version and the ``capsule-engine:`` line of the seller's /build.json."""
     with urllib.request.urlopen(origin.rstrip("/") + "/build.json", timeout=15) as r:  # a public page of our own service
@@ -60,6 +64,8 @@ def built_with(origin: str) -> tuple[str, str]:
             if not re.fullmatch(r"v\d+\.\d+\.\d+", version):  # printed, and parsed by the workflow: only a version may pass
                 raise ValueError("its /build.json names no capsulectl version")
         elif line.startswith("capsule-engine: "):
+            if engine is not None or not ENGINE_LINE.fullmatch(line.strip()):  # a damaged record is not a lag: exit 2, no deploy
+                raise ValueError("its /build.json has a damaged capsule-engine line")
             engine = line.strip()
     if version is None:
         raise ValueError("its /build.json names no capsulectl version")

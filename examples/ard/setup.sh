@@ -232,7 +232,8 @@ download_release() {  # capsulectl from capsule-cli's release, its plugins and t
     "capsulectl-$CORE_V-$PLATFORM" \
     && fetch_release "$ORG/evidencebook/releases/download/capsulectl/$CORE_V" "$DEMO/dist/$CORE_V/evidencebook" \
       "capsulectl-book-$CORE_V-$PLATFORM" "capsulectl-deal-$CORE_V-$PLATFORM" \
-      "standard-history-$CORE_V.tar.gz" "deal-view-$CORE_V.tar.gz"
+      "standard-history-$CORE_V.tar.gz" "deal-view-$CORE_V.tar.gz" \
+    && { engine_at_pin || stage_engine; }  # everything this update needs is downloaded and checked before anything is installed
 }
 install_release() {  # the views first, the plugins last: a plugin at the pin then means its views are from the same release
   local d="$DEMO/dist/$CORE_V"
@@ -240,7 +241,8 @@ install_release() {  # the views first, the plugins last: a plugin at the pin th
     && tar -xzf "$d/evidencebook/standard-history-$CORE_V.tar.gz" -C "$PLUGINS" \
     && tar -xzf "$d/evidencebook/deal-view-$CORE_V.tar.gz" -C "$PLUGINS" \
     && "$LOCAL_BIN/capsulectl" plugin install "$d/evidencebook/capsulectl-book-$CORE_V-$PLATFORM" \
-    && "$LOCAL_BIN/capsulectl" plugin install "$d/evidencebook/capsulectl-deal-$CORE_V-$PLATFORM"
+    && "$LOCAL_BIN/capsulectl" plugin install "$d/evidencebook/capsulectl-deal-$CORE_V-$PLATFORM" \
+    && { engine_at_pin || install_engine; }
 }
 capsulectl_step() {
   say "capsulectl and its book and deal plugins ..."
@@ -314,11 +316,17 @@ engine_at_pin() {
 build_engine() {
   mkdir -p "$DEMO/bin" && (cd "$DEMO/capsule-engine/go" && go build -o "$DEMO/bin/capsule-engine" ./cmd/capsule-engine)
 }
-download_engine() {  # the asset, checked against its line of the release's SHA256SUMS, then put in place whole (a stop midway keeps the old one)
+stage_engine() {  # the asset into $DEMO/dist/<version>/engine, checked against its line of the release's SHA256SUMS and against the
+  # digest this run resolved (a second read of the list must not differ from the first), nothing installed
   local d="$DEMO/dist/$CORE_V/engine"
   fetch_release "$ORG/evidencebook/releases/download/capsulectl/$CORE_V" "$d" "$ENGINE_ASSET" \
-    && mkdir -p "$DEMO/bin" && install -m 0755 "$d/$ENGINE_ASSET" "$DEMO/bin/capsule-engine"
+    && [ "$(shasum -a 256 "$d/$ENGINE_ASSET" | awk '{print $1}')" = "$ENGINE_DIGEST" ] \
+    || { echo "$ENGINE_ASSET is not the file $ORG/evidencebook/releases/download/capsulectl/$CORE_V/SHA256SUMS named when this run began"; return 1; }
 }
+install_engine() {  # the staged asset put in place whole (a stop midway keeps the old one)
+  mkdir -p "$DEMO/bin" && install -m 0755 "$DEMO/dist/$CORE_V/engine/$ENGINE_ASSET" "$DEMO/bin/capsule-engine"
+}
+download_engine() { stage_engine && install_engine; }
 venv_ready() {
   [ -x "$VPY" ] && "$VPY" - >/dev/null 2>&1 <<'PY'
 import sys
