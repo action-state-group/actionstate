@@ -355,6 +355,8 @@ HOSTED_KEY_LIMIT = ("This demo seller takes 3 deals in 24 hours from one buyer, 
 #: The buyer's own records say the per-key limit may be used up, and the seller, which keeps the exact count, did not answer when asked:
 #: said instead of the limit, so the person is never told of a limit the seller may not hold.
 HOSTED_ALLOWANCE_UNREAD = ("This demo seller did not answer just now, so nothing was sent and nothing was paid. You can try again.")
+#: A search that found no seller at all (#1065): said instead of "only <names> answered", which would name nobody.
+NO_SELLER_ANSWERED = ("No seller answered. Their windows may not be running: start them, then ask me to search again.")  # Sherlock2 (buzz b2a82a10)
 #: A step that needs sellers, with none to work from: a window opened again (it keeps the hosted sellers it verified, not the
 #: search), a step asked for before any search, a search that found no seller, or one that could not be saved (#1059). One
 #: line, true in each; the agent starts from the search again.

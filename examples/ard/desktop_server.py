@@ -890,7 +890,9 @@ def ard_find_sellers(ask: str, per_order_msat: int | None = None, weekly_msat: i
         # the search's own checks are not shown in her chat (#332, Sherlock2)
         if e.get("hosted"):  # what a hosted seller is, once, beside its listing (the twin's wording; it never reached her chat before)
             print(f"  {screens.hosted_demo_note(str(e.get('id', '')))}")
-    if len(found) < len(SELLERS):
+    if not found:
+        print(screens.NO_SELLER_ANSWERED)
+    elif len(found) < len(SELLERS):
         print("only " + ", ".join(e["name"] for e in found) + " answered: the other seller's window is not running")
     unset = {p: a for p, a in proposed.items() if limits.sealed(s.maya).get(p) is None}
     if unset:

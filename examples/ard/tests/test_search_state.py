@@ -649,3 +649,12 @@ def test_an_assessment_before_the_cards_asks_for_the_cards_not_another_search(s)
     out = ds.ard_assess()
     assert "I haven't looked at the sellers' History cards yet. Ask me to show them; then I can assess each seller whose card checks out." in out, out
     assert s.assessed == {}
+
+
+def test_a_search_that_finds_no_seller_says_no_seller_answered(s):
+    """#1065: zero sellers found read "only  answered: ..."; one found keeps the line naming it."""
+    out = _search(s)
+    assert screens.NO_SELLER_ANSWERED in out and "only" not in out and "REFUSED:" not in out, out
+    out = _search(s, "alder")
+    assert "only " + s.entries[0]["name"] + " answered: the other seller's window is not running" in out
+    assert screens.NO_SELLER_ANSWERED not in out and "REFUSED:" not in out, out
