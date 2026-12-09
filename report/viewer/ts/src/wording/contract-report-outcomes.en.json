@@ -584,6 +584,7 @@
     "calendar.week.short": "Wk",
     "calendar.blind": "Blind check",
     "calendar.blind.none": "none sealed",
+    "calendar.awaiting": "Re-grades are in the window this Result searched, but no calibration summary carries them yet.",
     "calendar.class.good": "{n} met",
     "calendar.class.bad": "{n} not met",
     "calendar.class.open": "{n} could not decide",

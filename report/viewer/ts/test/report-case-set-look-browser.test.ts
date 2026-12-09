@@ -25,6 +25,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { emitEvidenceGraphHtml } from "../src/emitter.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
 import { calibrationBundle, SUMMARY } from "./helpers/calibration-bundle.js";
+import { awaitingTwoWeeks } from "./helpers/awaiting-two-weeks.js";
 
 function browserPath(): string | undefined {
   return [
@@ -579,6 +580,53 @@ describe.skipIf(executablePath === undefined)(
         }
       }, 120_000);
 
+    for (const width of [393, 1280])
+      it(`at ${width} px a blank Week cell beside a named one says why once under the calendar (#1225)`, async () => {
+        const { bundle: two, options: opts } = await awaitingTwoWeeks();
+        const { page, violations, close } = await open(
+          true,
+          width,
+          false,
+          two,
+          opts,
+        );
+        try {
+          await showView(page, "day");
+          await page.waitForSelector("[data-week-awaiting]");
+          const seen = await page.evaluate(() => {
+            const notes = [
+              ...document.querySelectorAll<HTMLElement>("[data-week-awaiting]"),
+            ];
+            const note = notes[0]!.getBoundingClientRect();
+            const grid = notes[0]!
+              .closest("figure")!
+              .querySelector("table.cv-cal")!
+              .getBoundingClientRect();
+            return {
+              count: notes.length,
+              text: notes[0]!.innerText,
+              below: note.top >= grid.bottom,
+              right: note.right,
+              scrollWidth: document.documentElement.scrollWidth,
+              cells: [...document.querySelectorAll("td.cv-wk")].map(
+                (c) => c.querySelectorAll(".cv-wk-r").length,
+              ),
+            };
+          });
+          expect(violations).toEqual([]);
+          expect(seen.cells).toEqual([1, 0]);
+          expect(seen.count).toBe(1);
+          expect(seen.text).toBe(
+            "Calibration (judged rows): re-grades are in the window this Result searched, but no calibration summary carries them yet.",
+          );
+          expect(seen.below).toBe(true);
+          expect(seen.right).toBeLessThanOrEqual(width);
+          expect(seen.scrollWidth).toBe(width);
+        } finally {
+          await close();
+        }
+      }, 120_000);
+
     it("with calibration records the section keeps its detail and read-error lines, in the blind-check words (#987)", async () => {
       const read = async (summary: Record<string, unknown> | undefined) => {
         const { page, close } = await open(
@@ -873,8 +921,30 @@ describe.skipIf(executablePath === undefined)(
                 return {
                   list: [box.display, box.backgroundColor].join(" "),
                   term: getComputedStyle(list.querySelector("dt")!).color,
-                  seal: getComputedStyle(list.querySelector("[data-seal]")!)
-                    .color,
+                  // both states, in Provenance and the summary row; the
+                  // week's records are all checkpointed, so the other is set
+                  seals: [
+                    list.querySelector("[data-seal]")!,
+                    record.parentElement!.querySelector(
+                      "[data-record-status]",
+                    )!,
+                  ].map((node) => {
+                    const colour = () => getComputedStyle(node).color;
+                    const was = node.className;
+                    const shown = `${was} ${colour()}`;
+                    node.className = "seal-uncheckpointed";
+                    const other = colour();
+                    // a host that declares a dark scheme
+                    (node as HTMLElement).style.colorScheme = "dark";
+                    const darkOther = colour();
+                    node.className = was;
+                    const darkShown = colour();
+                    (node as HTMLElement).style.colorScheme = "";
+                    return `${shown} ${other} dark ${darkShown} ${darkOther}`;
+                  }),
+                  actionTime: [...list.querySelectorAll("dt")]
+                    .filter((dt) => dt.textContent === "action time")
+                    .map((dt) => dt.nextElementSibling!.textContent),
                   blocks: [
                     record.querySelector(".l3-fields")!,
                     record.querySelector("pre:not([class])")!,
@@ -979,9 +1049,13 @@ describe.skipIf(executablePath === undefined)(
             expect(seen.term).toBe(
               width < 640 ? "rgb(142, 142, 147)" : "rgb(29, 29, 31)",
             );
-            // the airline report colours the seal status; the list keeps that
-            if (report === "airline week")
-              expect(seen.seal).not.toBe("rgb(29, 29, 31)");
+            // one seal status colour rule on both reports (#1216)
+            expect(seen.seals).toEqual(
+              Array(2).fill(
+                "seal-checkpointed rgb(46, 125, 91) rgb(181, 70, 47) dark rgb(127, 216, 162) rgb(255, 154, 146)",
+              ),
+            );
+            expect(seen.actionTime).toEqual(["not stated"]);
             expect(seen.indents.length).toBeGreaterThan(0);
             expect(new Set(seen.indents)).toEqual(new Set(["0px"]));
           } finally {
