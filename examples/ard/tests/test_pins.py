@@ -33,7 +33,7 @@ def test_setup_resolves_what_is_ours_when_it_runs_and_the_header_pins_none_of_it
         assert re.search(rf'^{name}=""$', SETUP, re.M), f"setup.sh fixes {name}"
     assert not re.search(r"\b[0-9a-f]{40}\b", SETUP), "setup.sh holds a commit"
     assert "resolve_latest_release" in SETUP and "scripts/latest_release.sh" in SETUP
-    assert "CAPSULE_ENGINE_TAG" not in SETUP and "resolve_latest_engine" not in SETUP, "a release's engine is its asset, not a go/ tag"
+    assert "CAPSULE_ENGINE_TAG" not in SETUP, "a release's engine is its asset, not a go/ tag"
     assert "not pinned here" in HEADER and "latest published capsulectl release" in HEADER
     assert not re.search(r"capsulectl v\d+\.\d+\.\d+, installed from", HEADER)
 

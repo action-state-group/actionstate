@@ -4,24 +4,20 @@
 #
 #   . scripts/latest_release.sh
 #   resolve_latest_capsulectl     # sets CAPSULECTL_VERSION, CAPSULE_CLI_COMMIT, EVIDENCEBOOK_COMMIT
-#   resolve_latest_engine         # sets CAPSULE_ENGINE_TAG, CAPSULE_ENGINE_COMMIT
 #
 # The one rule for every install a person outside Action State runs (demo/ard/setup.sh, tests/fresh_env*.sh; the
 # README blocks that must stay copy-pasteable carry the same rule inline and tests/test_latest_release.py checks them
 # against this file): the latest capsulectl is the newest vX.Y.Z (no pre-release) that BOTH capsule-cli (tag vX.Y.Z) and
 # evidencebook (tag capsulectl/vX.Y.Z) have published, one release giving both the same number. A lookup that fails for
-# any reason but a 404 stops the run; nothing ever falls back to an older release. capsule-engine's latest is its newest
-# go/vX.Y.Z tag.
+# any reason but a 404 stops the run; nothing ever falls back to an older release.
 #
 # A failure calls latest_fail <message>, which the caller may define first (demo/ard/setup.sh does, to stop its set-up
 # with its own wording); the default prints the message and exits the calling script.
 
 ORG=${ORG:-https://github.com/action-state-group}
 CAPSULECTL_VERSION=${CAPSULECTL_VERSION:-}
-CAPSULE_ENGINE_TAG=${CAPSULE_ENGINE_TAG:-}
 CAPSULE_CLI_COMMIT=${CAPSULE_CLI_COMMIT:-}
 EVIDENCEBOOK_COMMIT=${EVIDENCEBOOK_COMMIT:-}
-CAPSULE_ENGINE_COMMIT=${CAPSULE_ENGINE_COMMIT:-}
 
 if ! declare -F latest_fail >/dev/null 2>&1; then
   latest_fail() {
@@ -72,14 +68,4 @@ resolve_latest_capsulectl() {
     || latest_fail "found no capsulectl release that both capsule-cli and evidencebook have published. Check the network, then run this again."
   CAPSULE_CLI_COMMIT=$(tag_commit capsule-cli "$CAPSULECTL_VERSION") || latest_fail "capsule-cli has no tag $CAPSULECTL_VERSION."
   EVIDENCEBOOK_COMMIT=$(tag_commit evidencebook "capsulectl/$CAPSULECTL_VERSION") || latest_fail "evidencebook has no tag capsulectl/$CAPSULECTL_VERSION."
-}
-
-# capsule-engine's newest go/vX.Y.Z tag and the commit it names.
-resolve_latest_engine() {
-  local t tags
-  tags=$(semver_tags capsule-engine go/) || latest_fail "could not list capsule-engine's go/ tags. Check the network, then run this again."
-  t=$(printf '%s\n' "$tags" | head -1)
-  [ -n "$t" ] || latest_fail "capsule-engine has no go/vX.Y.Z tag to build."
-  CAPSULE_ENGINE_TAG=go/$t
-  CAPSULE_ENGINE_COMMIT=$(tag_commit capsule-engine "$CAPSULE_ENGINE_TAG") || latest_fail "capsule-engine has no tag $CAPSULE_ENGINE_TAG."
 }
