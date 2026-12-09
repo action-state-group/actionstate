@@ -84,6 +84,30 @@ describe.skipIf(executablePath === undefined)(
       await tab.close();
     });
 
+    // capsule-viewer#1259: the phone-width second line is the reports' three-part row's; a deal row keeps its four columns on one line.
+    it("keeps a deal record row's columns side by side at 393 px (#1259)", async () => {
+      const tab = await open(393);
+      const rows = await tab
+        .locator("[data-technical-details] .td-deal .td-rec > summary")
+        .evaluateAll((summaries) =>
+          summaries.map((summary) =>
+            [...summary.children].map((c) =>
+              getComputedStyle(c).display === "none"
+                ? -1
+                : Math.round(c.getBoundingClientRect().left),
+            ),
+          ),
+        );
+      expect(rows.length).toBeGreaterThan(0);
+      // all four columns drawn (none hidden), each starting right of the one before
+      for (const lefts of rows) expect(lefts).toHaveLength(4);
+      for (const lefts of rows) expect(lefts).not.toContain(-1);
+      for (const lefts of rows)
+        expect(lefts).toEqual([...lefts].sort((a, b) => a - b));
+      for (const lefts of rows) expect(new Set(lefts).size).toBe(lefts.length);
+      await tab.close();
+    });
+
     it.each([393, 1280])(
       "shows each record row's coverage at %i px",
       async (width) => {
