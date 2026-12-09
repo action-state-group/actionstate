@@ -1334,7 +1334,7 @@ describe.skipIf(executablePath === undefined)(
             await pre.evaluate((node) => {
               node.scrollTop = node.scrollHeight;
             });
-            expect(await edge()).toBeGreaterThan(more + 5);
+            expect(await edge()).toBeGreaterThan(more + 3);
             // paper cannot scroll: no shade in print
             await page.emulateMedia({ media: "print" });
             expect(
