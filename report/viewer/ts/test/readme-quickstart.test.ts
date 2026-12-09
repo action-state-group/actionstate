@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// The README's Quickstart says what the page it renders reports (#1268). Render
+// that vector the way the Quickstart does (emitEvidenceGraphHtml, a built page
+// runtime, a browser) and hold the two quoted lines in the README to the
+// banner and the checks line the page shows.
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { build } from "esbuild";
+import { chromium, type Browser } from "playwright-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { emitEvidenceGraphHtml } from "../src/emitter.js";
+import { launchChromium } from "./helpers/hang-ceiling.js";
+
+function browserPath(): string | undefined {
+  const candidates = [
+    process.env.AAC_CHROMIUM_PATH,
+    chromium.executablePath(),
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  ];
+  return candidates.find(
+    (candidate) =>
+      candidate !== undefined && candidate !== "" && existsSync(candidate),
+  );
+}
+
+const executablePath = browserPath();
+
+/** The quoted lines of the README paragraph that describes the opened page. */
+function readmeQuotes(): string[] {
+  const readme = readFileSync(
+    resolve(process.cwd(), "..", "README.md"),
+    "utf8",
+  );
+  const start = readme.indexOf("Open `page.html` in a browser.");
+  expect(start).toBeGreaterThan(-1);
+  const end = readme.indexOf(
+    "That is the vector, not a broken install.",
+    start,
+  );
+  expect(end).toBeGreaterThan(start);
+  return [...readme.slice(start, end).matchAll(/"([^"]+)"/g)].map((m) => m[1]!);
+}
+
+describe.skipIf(executablePath === undefined)(
+  "the README Quickstart's account of the page",
+  () => {
+    let browser: Browser;
+    let runtime = "";
+    let directory = "";
+
+    beforeAll(async () => {
+      directory = mkdtempSync(join(tmpdir(), "aac-readme-quickstart-"));
+      browser = await launchChromium({ executablePath: executablePath! });
+      const result = await build({
+        entryPoints: ["src/browser.ts"],
+        bundle: true,
+        format: "iife",
+        globalName: "EvidenceGraph",
+        footer: {
+          js: "globalThis.renderEvidenceGraph = EvidenceGraph.renderEvidenceGraph;",
+        },
+        write: false,
+      });
+      runtime = result.outputFiles[0]!.text;
+    });
+
+    afterAll(async () => {
+      await browser?.close();
+      if (directory !== "") {
+        rmSync(directory, { recursive: true, force: true });
+      }
+    });
+
+    it("quotes the banner and the checks line the Quickstart page shows", async () => {
+      // The vector the README pins, byte for byte (aac-vectors/README.md).
+      const vector = JSON.parse(
+        readFileSync(
+          resolve(
+            process.cwd(),
+            "test",
+            "testdata",
+            "aac-vectors",
+            "bundle",
+            "report-single-record.json",
+          ),
+          "utf8",
+        ),
+      ) as { cases: { bundle: Record<string, unknown> }[] };
+      const html = emitEvidenceGraphHtml(vector.cases[0]!.bundle, runtime, {
+        title: "Evidence",
+        coreRuntimeSha256: createHash("sha256")
+          .update(runtime, "utf8")
+          .digest("hex"),
+      });
+      const file = join(directory, "page.html");
+      writeFileSync(file, html);
+      const page = await browser.newPage();
+      await page.goto(`file://${file}`);
+      await page.waitForSelector("[data-verify]:not([data-verify=checking])");
+      const shown = await page.evaluate(() => ({
+        banner:
+          document.querySelector(".cv-shell-bar .cv-pill")?.textContent ?? "",
+        summary:
+          document.querySelector("[data-verify-summary]")?.textContent ?? "",
+      }));
+      await page.close();
+      expect(shown.banner).not.toBe("");
+      expect(shown.summary).not.toBe("");
+      expect(readmeQuotes()).toEqual([
+        shown.banner,
+        shown.summary.replace(/^✓ /, ""),
+      ]);
+    });
+  },
+);

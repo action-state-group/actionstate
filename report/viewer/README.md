@@ -67,10 +67,12 @@ JS
 node render.mjs
 ```
 
-Open `page.html` in a browser. For this vector it reports "8 of 10 checks passed"; the two it could not
-run (Interval coverage and Per-record membership) hold only against a checkpoint
-the page cannot authenticate, and it says no record is signed. That is the
-vector, not a broken install. It is self-contained: no server, no network at
+Open `page.html` in a browser. For this vector the banner reads "None of the bundle's checks failed, but some were not run"
+and the checks line reads "2 passed · 0 failed · 3 not checked". No record and no
+checkpoint in the vector is signed, and the page says so: the two checks that
+passed show the file is internally consistent and unchanged since it was
+sealed, and the ones it did not run need a signature or material the file does
+not carry. That is the vector, not a broken install. It is self-contained: no server, no network at
 render time (`tests/test_no_network.py`). The Go twin,
 `github.com/action-state-group/capsule-viewer/go/emitter`, emits the same bytes.
 
