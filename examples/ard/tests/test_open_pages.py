@@ -181,7 +181,8 @@ def test_only_the_demos_own_hosted_sellers_card_page_is_given_their_sample_count
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(pages, "received_card_page", lambda *a, **k: made.append((a, k)) or tmp_path / "p.html")
     ds.ard_open_card_page("alder")
-    assert made == [((maya, read, "alder", [], want, None), {"hosted": want is not None})]
+    assert [(a, {k: v for k, v in kw.items() if k != "on_drawn"}) for a, kw in made] == [
+        ((maya, read, "alder", [], want, None), {"hosted": want is not None})]
 
 
 def test_a_seller_not_yet_fetched_or_not_known_is_refused_with_the_next_step(monkeypatch):
