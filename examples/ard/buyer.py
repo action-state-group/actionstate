@@ -219,13 +219,13 @@ def own_history(maya: pt.Party, seller_key: str) -> Own:
 
 def _seller_states_not_met(maya: pt.Party, deal_id: str, row: dict) -> bool:
     """Whether this report row is the delivered row, still ``waiting`` inside its window on one side's "not met", and that
-    side is the seller: the report's own ``relied_on`` names the side (receipt ``_spoke``), and the seller's own signed
+    side is the seller alone: the report's own ``relied_on`` names the side (receipt ``_spoke``), and the seller's own signed
     delivery record must state the row not met (the copy Maya holds, :func:`flow.delivery_record`). After the window the
     same value is ``uncontested`` and counts as didn't go as agreed through the card's own rule, so nothing is said here."""
     if row.get("id") != pt.DELIVERED or row.get("status") != "waiting" or row.get("value") != "not_met":
         return False
-    if receipt._spoke(row) is True:  # Maya spoke: her own words, not the seller's record
-        return False
+    if receipt._spoke(row) is not False:  # only a report that names the seller alone as the one who spoke: if Maya spoke, or
+        return False                      # the report names no single side, the line would put words in the seller's mouth
     record = flow.delivery_record(maya, deal_id)
     return record is not None and record.states_not_met
 

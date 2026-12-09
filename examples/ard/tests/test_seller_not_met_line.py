@@ -60,6 +60,8 @@ def test_the_sellers_own_not_met_inside_its_window_is_noted(seller_record):
     {**NOT_MET_BY_SELLER, "value": "met"},
     {**NOT_MET_BY_SELLER, "id": pt.PAID},
     {**NOT_MET_BY_SELLER, "relied_on": [{"record": "r", "side": "buyer"}]},  # only she said it
+    {**NOT_MET_BY_SELLER, "relied_on": [{"record": "r", "side": "buyer"}, {"record": "q", "side": "seller"}]},  # no one side
+    {k: v for k, v in NOT_MET_BY_SELLER.items() if k != "relied_on"},  # the report names no one who spoke
     {"id": pt.DELIVERED, "status": "waiting", "value": "not_met", "ruling": {"final": True, "value": "not_met",
                                                                             "against": "seller"}, "relied_on": [{"side": "buyer"}]},
 ])
