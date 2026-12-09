@@ -2034,9 +2034,9 @@ function renderSessionProofs(
   const part = el("div", "rp-s");
   part.dataset.section = "session-proofs";
   part.append(el("h3", "", w.t("card.proofs.toggle")));
-  // The assurance values' label, once: it stays on screen with the rows.
+  // The assurance values' legend, once: it stays on screen with the rows.
   if (model.sessions.some((s) => s.tests.some((t) => t.claim !== undefined)))
-    part.append(el("p", "asl", w.t("card.pf.assurance")));
+    part.append(el("p", "asl", w.t("groups.pf.assurance-legend")));
   for (const session of model.sessions) {
     const box = el("div", "sp");
     box.dataset.sessionProofs = session.conversationId;
