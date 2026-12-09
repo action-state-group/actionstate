@@ -67,8 +67,9 @@ skip).
 
 ## The built page runtime
 
-`go/pageruntime/evidence-graph.iife.js`, its `.sha256` and `pageruntime.go`'s
-`Commit` and `TsTree` lines are generated, and a pull request does not commit
+`go/pageruntime/evidence-graph.iife.js`, its `.sha256`, `pageruntime.go`'s
+`Commit` and `TsTree` lines and `go/emitter/runtime-style-hashes.txt` (the CSP
+hashes of the styles the runtime inserts, #946) are generated, and a pull request does not commit
 them (capsule-viewer#623): CI builds a runtime from your tree for the Go and
 `ts/` tests (`scripts/pageruntime.sh --stage`), and after a merge that changed
 `ts/` the refresh is a pull request opened by `scripts/pageruntime-refresh.sh`, run
@@ -78,9 +79,9 @@ writes the review record; see the script's header), or by hand
 rejects a push to main past the required checks, a dispatched run's checks do
 not count as required, and a pull request opened with `GITHUB_TOKEN` waits for a
 person to approve its runs (#623, #637). If your branch still carries them and a rebase conflicts
-there, run `scripts/pageruntime.sh --reset`, `git add go/pageruntime`, and
+there, run `scripts/pageruntime.sh --reset`, `git add go/pageruntime go/emitter/runtime-style-hashes.txt`, and
 continue the rebase. Run `scripts/pageruntime.sh --stage` only to test locally,
 and never commit what it writes. Only a refresh pull request, one that
-changes nothing but `go/pageruntime/` (the by-hand refresh above, or the release
+changes nothing but `go/pageruntime/` and `go/emitter/runtime-style-hashes.txt` (the by-hand refresh above, or the release
 refresh in `RELEASING.md`), commits the runtime; a page-code pull request never
 does.
