@@ -695,7 +695,7 @@ def test_an_offer_the_seller_did_not_answer_is_withdrawn(monkeypatch, tmp_path):
     # a seller window opened later must not agree to a deal nobody pays (its card would count it undecided)
     import wire
     monkeypatch.setattr(flow, "WAIT_S", 0)
-    with pytest.raises(buyer.pt.Refused) as exc:
+    with pytest.raises(buyer.NoAgreement) as exc:
         buyer.open_deal(tmp_path, _MayaOffering(tmp_path), "alder", "k", assessment("GO"), {}, lambda *_: None, me="maya")
     # #1064: a seller that refused the offer sends nothing, so the buyer names no cause (not "did not answer", not "window closed")
     assert str(exc.value) == (f"no agreement from {buyer.label('alder')} arrived in 0 s: the offer is withdrawn, "
@@ -713,6 +713,7 @@ def test_an_offer_that_may_stand_names_no_cause_either(monkeypatch, tmp_path, ou
     with pytest.raises(buyer.pt.Refused) as exc:
         buyer.open_deal(tmp_path, _MayaOffering(tmp_path), "alder", "k", assessment("GO"), {}, lambda *_: None, me="maya")
     seller = buyer.label("alder")
+    assert isinstance(exc.value, buyer.NoAgreement)
     assert str(exc.value) == f"no agreement from {seller} arrived in 0 s" + tail.format(seller=seller)
 
 

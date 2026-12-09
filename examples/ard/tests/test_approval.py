@@ -887,3 +887,19 @@ def test_a_job_shows_no_bookkeeping_of_the_agents_since_the_last_request(monkeyp
     job = ds._Job()
     ds._run_job(job, lambda: print("the receipt"), (), {}, None, None)
     assert capsys.readouterr().out == "the receipt\n" and s.log == []  # the job prints to stdout, which the tool captures
+
+
+def test_an_offer_no_agreement_came_back_for_prints_without_the_refused_status(capsys):
+    # #1064: the buyer saw no agreement, not the seller refusing, so the line Maya's agent reads has no "REFUSED:" before it
+    import party
+    line = "no agreement from Kestrel Print arrived in 180 s: the offer is withdrawn, nothing was paid"
+
+    def timed_out():
+        raise ds.buyer.NoAgreement(line)
+
+    def refused():
+        raise party.Refused("the seller refused")
+    ds._run_job(ds._Job(), timed_out, (), {}, None, None)
+    assert capsys.readouterr().out == "\n" + line + "\n"
+    ds._run_job(ds._Job(), refused, (), {}, None, None)  # any other refusal keeps its status word
+    assert capsys.readouterr().out == "\nREFUSED: the seller refused\n"

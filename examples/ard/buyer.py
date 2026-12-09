@@ -377,6 +377,11 @@ def cancel_draft(maya: pt.Party, deal: Deal) -> None:
     maya.run("offer", "cancel", deal.offer, "--unsent", "--out", maya.tmp("cancel.json"))
 
 
+class NoAgreement(pt.Refused):
+    """The seller's agreement did not arrive in the wait: what the buyer saw, not a refusal by the seller (a seller that
+    refused sends nothing, #1064), so the tool result does not start with the ``REFUSED:`` status (desktop_server)."""
+
+
 def send_deal(home: Path, maya: pt.Party, deal: Deal, chosen: Assessment, say: Callable[[str], None]) -> Deal:
     """Send a drafted offer and agree: the seller's agreement, Maya's admission (the assessment's own decision) and
     her agreement."""
@@ -397,13 +402,13 @@ def send_deal(home: Path, maya: pt.Party, deal: Deal, chosen: Assessment, say: C
             maya.note(DEAL_WITHDRAWN, {"deal_id": deal.deal_id}, subject_ref=deal.deal_id)
             # no cause is named: a seller that refused the offer sends the buyer nothing (#1064), so this side cannot tell it
             # from a closed window; it knows only that no agreement arrived
-            raise pt.Refused(f"no agreement from {label(seller)} arrived in {flow.WAIT_S} s: the offer is withdrawn, "
+            raise NoAgreement(f"no agreement from {label(seller)} arrived in {flow.WAIT_S} s: the offer is withdrawn, "
                              "nothing was paid") from None
         gone = f"no agreement from {label(seller)} arrived in {flow.WAIT_S} s"
         if outcome == "already_accepted":  # the seller had claimed the offer (wire.claim), before deciding it: it may still refuse it
-            raise pt.Refused(f"{gone}, and the offer could not be withdrawn because {label(seller)} had already picked it up: "
+            raise NoAgreement(f"{gone}, and the offer could not be withdrawn because {label(seller)} had already picked it up: "
                              "it may still be agreed. Nothing was paid") from None
-        raise pt.Refused(f"{gone}, and the withdrawal of the offer could not be confirmed: the offer may stand. "
+        raise NoAgreement(f"{gone}, and the withdrawal of the offer could not be confirmed: the offer may stand. "
                          "Nothing was paid") from None
     maya.receive(agreed_by_seller)
     maya.admit(deal.deal_id, chosen.decision)
