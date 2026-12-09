@@ -150,7 +150,7 @@ describe("the History view's vectors", () => {
           // The shared Technical details rungs and the links to them are the record pages' words (#693), not this
           // view's: the ladder names the countersignature rung on every page.
           .replace(/<ol class="td-rungs">.*?<\/ol>/gu, "")
-          .replace(/<a class="cvh-rung-link"[^>]*>.*?<\/a>/gu, ""),
+          .replace(/<a class="cvh-rung-link cvh-link"[^>]*>.*?<\/a>/gu, ""),
       )
         .toLowerCase()
         // The Countersigned badge, tile and stamp are Steven's words on every History page (#556 Words), as on the

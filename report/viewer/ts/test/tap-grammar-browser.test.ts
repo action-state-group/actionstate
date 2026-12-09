@@ -56,6 +56,10 @@ const HELPERS = `
         if (/\\u203a/iu.test(c)) found.push({ kind: "chevron", node, which });
         else if (/[\\u2192\\u2190]/u.test(c)) found.push({ kind: "arrow", node, which });
       }
+    // The shared Technical details section draws its chevron as a bordered element (.td-chev), turned a quarter by rotate(-45deg) to
+    // rotate(45deg) when its details open, not as a pseudo-element.
+    for (const chev of el.querySelectorAll(".td-chev"))
+      if (getComputedStyle(chev).display !== "none") found.push({ kind: "chevron", node: chev, which: "" });
     if (el.matches(PILL)) found.push({ kind: "pill", node: el, which: "" });
     return found;
   };
@@ -74,7 +78,7 @@ const HELPERS = `
     });
     return bad;
   };
-  const turned = (s) => { const t = getComputedStyle(s.node, s.which).transform; const m = /^matrix\\(([^)]*)\\)$/u.exec(t); if (m === null) return false; const [a, b] = m[1].split(",").map(Number); return Math.abs(a) < 1e-6 && Math.abs(b - 1) < 1e-6; };
+  const turned = (s) => { if (s.which === "") { const m = /^matrix\\(([^)]*)\\)$/u.exec(getComputedStyle(s.node).transform); return m !== null && Number(m[1].split(",")[1]) > 0.5; } const t = getComputedStyle(s.node, s.which).transform; const m = /^matrix\\(([^)]*)\\)$/u.exec(t); if (m === null) return false; const [a, b] = m[1].split(",").map(Number); return Math.abs(a) < 1e-6 && Math.abs(b - 1) < 1e-6; };
 `;
 
 // Every page: closed, then each disclosure on its own opened (the chevron turns down) and closed again, then every stamp on its

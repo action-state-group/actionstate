@@ -350,7 +350,7 @@ const rungLink = (key: string, n: number): HistoryElement =>
   el(
     "a",
     {
-      class: "cvh-rung-link",
+      class: "cvh-rung-link cvh-link",
       href: `#cvh-rung-${key}-${n}`,
       "data-opens-rung": String(n),
     },
