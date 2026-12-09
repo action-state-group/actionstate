@@ -7,6 +7,7 @@ import { conversationList } from "../src/report-view-panels.js";
 import { spotCheckGaps } from "../src/spot-check.js";
 import { countersignedWhole } from "../src/record-page.js";
 import { splitJudgePins } from "../src/report-provenance.js";
+import { rungCounts } from "../src/evidence-graph-view.js";
 import PACK from "../../go/receipt/wording-en.json" with { type: "json" };
 import { rungEnd } from "../src/technical-details-tree.js";
 
@@ -105,5 +106,26 @@ describe("a mixed row, the record page's rung 11 and the receipt's pointers", ()
     const entries = JSON.stringify(PACK);
     expect(entries).toContain("How: under Technical details.");
     expect(entries).toContain("(see Technical details).");
+  });
+});
+
+describe("a withheld producer signature is never counted as passed", () => {
+  const section = (...rungs: [string, string][]): HTMLElement => {
+    const root = document.createElement("div");
+    root.innerHTML = `<div data-technical-details><ul>${rungs
+      .map(
+        ([n, states]) =>
+          `<li data-rung="${n}" data-rung-status="${states}"></li>`,
+      )
+      .join("")}</ul></div>`;
+    return root;
+  };
+  it("whether its records are all unsigned or some signed", () => {
+    for (const states of ["NOT_PRESENT", "PASS NOT_PRESENT"])
+      expect(rungCounts(section(["1", "PASS"], ["3", states]), "3")).toEqual({
+        passed: 1,
+        failed: 0,
+        notChecked: 1,
+      });
   });
 });

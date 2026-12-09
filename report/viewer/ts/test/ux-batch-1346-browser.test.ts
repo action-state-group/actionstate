@@ -36,6 +36,14 @@ describe("capsule-viewer#1346", () => {
     await page.close();
   }, 120000);
 
+  it("the By day counts read in words, never raw ids", async () => {
+    const page = await open("report-airline-week", 393);
+    const counts = await page.locator(".cv-day-counts").allTextContents();
+    expect(counts.join(" ")).toContain("not met ×");
+    expect(counts.join(" ")).not.toMatch(/not_met|adjudications \d/u);
+    await page.close();
+  }, 120000);
+
   it("the deal receipt names Technical details, never For checkers", async () => {
     const page = await open("receipt-deal", 393);
     // Every row opened: one of the old pointers sat in an expanded row.

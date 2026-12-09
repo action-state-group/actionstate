@@ -903,14 +903,26 @@ export function checkedSummaryLine(
  * The counts of the rungs the section draws, so the title and the ladder under it have one source. A rung counts once,
  * by the worst status any record has: failed, else not checked, else passed. A rung with nothing to check is not counted.
  */
-function rungCounts(section: HTMLElement): ReturnType<typeof checkCounts> {
+/**
+ * `withheld` names a rung the verifier did not run for every record: it counts
+ * as not checked whatever its records say, since a record with nothing to check
+ * would otherwise leave it passed (capsule-viewer#1346).
+ */
+export function rungCounts(
+  section: HTMLElement,
+  withheld?: string,
+): ReturnType<typeof checkCounts> {
   const counts = { passed: 0, failed: 0, notChecked: 0 };
   for (const rung of section.querySelectorAll<HTMLElement>(
     "[data-technical-details] li[data-rung]",
   )) {
     const states = (rung.dataset.rungStatus ?? "").split(" ");
     if (states.includes("FAIL")) counts.failed++;
-    else if (states.includes("NOT_CHECKED") || states.includes("INCONCLUSIVE"))
+    else if (
+      rung.dataset.rung === withheld ||
+      states.includes("NOT_CHECKED") ||
+      states.includes("INCONCLUSIVE")
+    )
       counts.notChecked++;
     else if (states.includes("PASS")) counts.passed++;
   }
@@ -3292,10 +3304,6 @@ async function renderVerificationPage(
     context.strict?.claims.some(
       (c) => c.name === "signatures" && c.status === "withheld",
     ) === true;
-  const rung3NotChecked = section
-    .querySelector('[data-technical-details] li[data-rung="3"]')
-    ?.getAttribute("data-rung-status")
-    ?.includes("NOT_CHECKED");
   const unlisted =
     signaturesWithheld &&
     !summaryModel.checkLists.notChecked.includes("producer-signatures");
@@ -3311,12 +3319,10 @@ async function renderVerificationPage(
         },
       }
     : summaryModel;
+  // Rung 3 is the producer signatures'.
   const pageCounts =
     tail === "page" && technical && !moduleRefused
-      ? ((rungs) =>
-          unlisted && rung3NotChecked !== true
-            ? { ...rungs, notChecked: rungs.notChecked + 1 }
-            : rungs)(rungCounts(section))
+      ? rungCounts(section, signaturesWithheld ? "3" : undefined)
       : undefined;
   const shownCounts = () => pageCounts ?? checkCounts(counted);
   const line =

@@ -151,7 +151,7 @@ function laneCell(
     const name = extra
       .map((k) => {
         const said = scalarText(g.key[k]);
-        return lane.chart.channels[k]?.field === "verdict" &&
+        return lane.chart.channels[k]?.field === "statement.verdict" &&
           (SECTION3_ENUMS.verdict as readonly string[]).includes(said)
           ? w.enumWord("verdict", said)
           : said;
