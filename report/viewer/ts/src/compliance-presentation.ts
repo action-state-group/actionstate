@@ -100,6 +100,10 @@ export interface CompliancePresentation {
   /** Where the bundle holds the block (a JSON pointer). */
   readonly at?: string;
   readonly enabled: boolean;
+  /** Built from the host's wording pack (contract-pack-text.ts), not read from a bundle block. */
+  readonly fromPack?: true;
+  /** Each text taken from the pack, only these are marked as the pack's. */
+  readonly packTexts?: ReadonlySet<string>;
   /** Which template's block this was read from: 1 for `eu-ai-act-compliance/v1`, 2 for `eu-ai-act-obligations-report/v2`. */
   readonly version: 1 | 2;
   readonly regulation: string;

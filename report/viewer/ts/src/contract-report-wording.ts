@@ -656,6 +656,17 @@ const CATEGORY_LABEL: Readonly<Record<GuardedCategory, string>> = {
  * file does, changes nothing and passes).
  */
 export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
+  // What the page says when the pack's contract text is missing or another
+  // contract's (capsule-viewer#97): a pack cannot reword it.
+  "groups.pack.no-text",
+  "groups.summary.basis.pack",
+  "groups.od.mapped.pack",
+  // The badge that states an obligation's sealed state.
+  "groups.eu.applies.in-force",
+  "groups.pack.findings.label",
+  "groups.pack.other-contract",
+  "lines.pack.other-contract",
+  "generic.pack.other-contract",
   // The first screen's check counts (capsule-viewer#605): the words that say
   // how many of the page's own checks passed, failed and were not checked,
   // and what the counts are of. They state the page's own checking, so a
@@ -1666,12 +1677,16 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "eb6c0396616e95fd880088b47167f6bfe12bc854e4a499d43a0ebee9244e7288",
-  groups: "360529d80eccff242148ab80bcbb6d2bda04e739ff5d136b988be5a6a9f83431",
-  generic: "6cebf0118c594ff163837b9c7dd76a03e372c37e7ad215d61584622b6f5f65c3",
+  lines: "e63549b7b4c8fee517ee77b0e2eb65c28b60f2455fb4b02a324f7a4dbde02d32",
+  groups: "7caf06ca0a9ce25844c680804485cf3af766e6db8b965437f7878edc020e8776",
+  generic: "bf6919e76329ae5504ee22d5cf06f8350b6afb1e9ae27ca53e980de722a0f109",
 });
 
 export interface Words {
+  /** The contract's own texts on this page are the pack's, not a producer block's (capsule-viewer#97). */
+  readonly contractText?: "pack";
+  /** On that page, each text taken from the pack. */
+  readonly packTexts?: ReadonlySet<string>;
   /**
    * Entry `key`, its `{placeholders}` filled from `vars`. `when` names, as a source reference, the state a phrase
    * the card picks by a state was picked for (marked words only, #533).

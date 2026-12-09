@@ -14,10 +14,12 @@ import type {
 } from "@action-state-group/agent-action-capsule";
 import type { WordingPackInput } from "./presentation-fragment.js";
 import type { CompliancePresentation } from "./compliance-presentation.js";
+import { contractRefs, otherContract } from "./contract-pack-text.js";
 import { drawGroups, GROUPS_FRAME } from "./compliance-view.js";
 import {
   contractReportWords,
   markWords,
+  type Words,
   type ContractReportGrouping,
 } from "./contract-report-wording.js";
 import type { ClaimReason } from "./claim-reasons.js";
@@ -142,13 +144,21 @@ import {
 
 /** What a grouping draws from: the verified Result and the extension that opted it in. */
 export type ContractReportInput =
-  | { readonly grouping: "lines"; readonly options: OutcomeReportOptions }
+  | {
+      readonly grouping: "lines";
+      readonly options: OutcomeReportOptions;
+      readonly fromPack?: true;
+    }
   | {
       readonly grouping: "groups";
       readonly presentation: CompliancePresentation;
+      readonly fromPack?: true;
+      /** The pack carries no obligation text for the cited contract. */
+      readonly noText?: true;
     }
   | {
       readonly grouping: "generic";
+      readonly fromPack?: true;
       /** The producer's reasons by claim id, from `claim.reason` (claim-reasons.ts); omitted when none was read. */
       readonly reasons?: ReadonlyMap<string, ClaimReason>;
     };
@@ -423,11 +433,21 @@ export async function renderContractReport(
   markCaseTextWithheld(result);
   const tierOf = tierReader(result, contract);
   // The card's own words carry their keys (#533); the core strip is handed plain ones.
-  const w = markWords(
-    await contractReportWords(input.grouping, wording, {
-      singleContract: citesOneContract(result, input.grouping),
-    }),
-  );
+  const declaredOther = await otherContract(wording, result);
+  const w: Words = {
+    ...markWords(
+      await contractReportWords(input.grouping, wording, {
+        singleContract:
+          declaredOther === undefined &&
+          citesOneContract(result, input.grouping),
+      }),
+    ),
+    ...(input.fromPack === true ? { contractText: "pack" as const } : {}),
+    ...(input.grouping === "groups" &&
+    input.presentation.packTexts !== undefined
+      ? { packTexts: input.presentation.packTexts }
+      : {}),
+  };
   // Each claim's place in the bundle, so a value the card reads from one names its source (#533).
   registerClaims(result.claims, bundle, result);
   const frame = FRAMES[input.grouping];
@@ -463,6 +483,24 @@ export async function renderContractReport(
   levels.L0.append(style);
   const refused = refusedWordingNotice(w);
   if (refused !== undefined) levels.L0.append(refused);
+  // Never blank silently, and never another contract's words (#97).
+  const missing =
+    declaredOther !== undefined
+      ? "other-contract"
+      : input.grouping === "groups" && input.noText === true
+        ? "no-text"
+        : undefined;
+  if (missing !== undefined) {
+    const note = document.createElement("p");
+    note.className = "tier-note";
+    note.dataset.contractText = missing;
+    note.textContent = w.t(`${input.grouping}.pack.${missing}`, {
+      contract: contractRefs(result).join(", "),
+      ...(declaredOther === undefined ? {} : { declared: declaredOther }),
+    });
+    note.style.overflowWrap = "anywhere";
+    levels.L0.append(note);
+  }
   // The sealed aggregate the core strip shows counts every claim; the
   // module's derived lines leave out informational rows. The page says so,
   // and draws the must-have figures from the sealed bucket lists by the

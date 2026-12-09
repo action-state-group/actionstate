@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+import { packChoice } from "./contract-pack-text.js";
 import { checkChartsAgainst } from "./chart-dataset.js";
 import {
   buildVerifiedBundleContext,
@@ -495,13 +496,13 @@ async function checkWordingFits(
   module: string | null,
   bundle: unknown,
 ): Promise<void> {
-  const grouping =
+  const fallback =
     module === CONTRACT_REPORT_MANIFEST.id
       ? contractReportGroupingOf(bundle)
       : module === null || !Object.hasOwn(CONTRACT_REPORT_GROUPINGS, module)
         ? undefined
         : CONTRACT_REPORT_GROUPINGS[module];
-  if (grouping === undefined) return;
+  if (fallback === undefined) return;
   let pack;
   try {
     pack = await checkWordingPackInput(wording);
@@ -510,6 +511,11 @@ async function checkWordingFits(
       throw new PresentationBuildError(e.message);
     throw e;
   }
+  // On a contract report the pack names the layout (module spec section 3).
+  const grouping =
+    module === CONTRACT_REPORT_MANIFEST.id
+      ? ((await packChoice(wording, bundle))?.grouping ?? fallback)
+      : fallback;
   const problems = wordingProblems(pack, DEFAULT_PACKS[grouping]);
   if (problems.length > 0)
     throw new PresentationBuildError(

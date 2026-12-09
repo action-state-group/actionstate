@@ -3,7 +3,13 @@
   "id": "capsule-viewer/contract-report/eu-ai-act@2",
   "locale": "en",
   "entries": {
+    "groups.eu.applies.in-force": "In force",
+    "groups.pack.findings.label": "Finding texts from this page's wording pack · not evidence",
     "layout.grouping": "groups",
+    "groups.pack.no-text": "This page carries no obligation text for {contract}; every result is still shown.",
+    "groups.pack.other-contract": "The wording carried with this page is for {declared}, but these results are for {contract}, so its text for the obligations is not shown; every result is still shown.",
+    "groups.summary.basis.pack": "Every count and result is read from the sealed claims and reports in this bundle, or marked \"not stated\". The finding texts and the descriptions of the regulation, the method and the requirements come from this page's wording pack, not from a sealed record.",
+    "groups.od.mapped.pack": "Title, article, summary, method and requirement names: from this page's wording pack, not a sealed record.",
     "groups.rtier.must_have.title": "Must-have requirements · {n}",
     "groups.rtier.must_have.note": "These count in the answer.",
     "groups.rtier.informational.title": "Informational requirements · {n}",

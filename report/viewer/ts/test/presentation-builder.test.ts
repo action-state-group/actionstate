@@ -1548,3 +1548,67 @@ for (const file of ["outcome-report-bundle.json", "compliance-bundle.json"])
     expect(links[0]!.getAttribute("href")).toBe(`#${recordAddress(record)}`);
     expect(page.getElementById(recordAddress(record))).not.toBeNull();
   });
+
+// capsule-viewer#97: on a contract report the pack names the layout, with no
+// earlier block in the bundle to name it.
+for (const [name, file] of [
+  ["eu-v1", "compliance-bundle.json"],
+  ["eu-v2", "eu-case-set-week.bundle.json"],
+  ["outcomes", "outcome-report-bundle.json"],
+] as const)
+  it(`builds ${name} from the test pack with the earlier block removed`, async () => {
+    const source = fixture(file) as Record<string, unknown>;
+    source.extensions = { "contract-report/v1": {} };
+    const bundle =
+      source.bundle_kind === undefined
+        ? (await sealEvidenceBundle(source)).bundle
+        : source;
+    const text = readFileSync(
+      resolve(process.cwd(), "test/testdata/contract-packs", `${name}.en.json`),
+      "utf8",
+    );
+    const built = await buildPresentation(bundle, {
+      presentation: "auto",
+      audience: "*",
+      format: "html",
+      runtime: { code: runtime },
+      wording: {
+        pack: text,
+        sha256: createHash("sha256").update(text).digest("hex"),
+      },
+    });
+    const page = await openPage(
+      (built as { html: string }).html,
+      "file:///a.html",
+    );
+    const shown = JSON.stringify(page);
+    expect(shown).toContain(createHash("sha256").update(text).digest("hex"));
+    expect(shown).toContain(
+      name === "outcomes" ? 'data-line=\\"resolved' : "Art 5(1)(a)",
+    );
+  });
+
+it("a words-only pack of another layout over an alias-era bundle is refused at build, as the page would refuse it", async () => {
+  const { bundle } = await sealEvidenceBundle({
+    ...(fixture("compliance-bundle.json") as Record<string, unknown>),
+  });
+  const wording = await pack({ "layout.grouping": "lines" }, "en");
+  await expect(
+    buildPresentation(
+      {
+        ...(bundle as Record<string, unknown>),
+        extensions: {
+          ...((bundle as Record<string, unknown>).extensions as object),
+          "contract-report/v1": {},
+        },
+      },
+      {
+        presentation: "auto",
+        audience: "*",
+        format: "html",
+        runtime: { code: "/*IIFE_MARKER*/" },
+        wording,
+      },
+    ),
+  ).rejects.toThrow(/does not fit/u);
+});

@@ -145,6 +145,18 @@ function el(tag: string, className: string, text?: string): HTMLElement {
  * sealed finding; the summary's basis line says what the italics mean.
  */
 function producerText(w: Words, ...content: (string | Node)[]): HTMLElement {
+  if (w.contractText === "pack") {
+    // Only a text the pack supplied is marked as its; a ref or "not stated"
+    // standing in for a missing one is the page's own.
+    const own = element("span");
+    own.append(...content);
+    const text = content
+      .map((c) => (typeof c === "string" ? c : c.textContent))
+      .join("");
+    if (w.packTexts?.has(stripMarks(text)) === true)
+      own.dataset.wording = "pack";
+    return own;
+  }
   const value = element("i");
   value.append(...content);
   value.dataset.source = "producer";
@@ -935,7 +947,8 @@ function renderSummary(
     true,
   );
   regulation.dataset.regulation = "";
-  section.append(regulation, el("h2", "", w.t("groups.summary.h")));
+  if (model.regulation !== "") section.append(regulation);
+  section.append(el("h2", "", w.t("groups.summary.h")));
   const tests = model.obligations.reduce((n, o) => n + o.rows.length, 0);
   section.append(
     el(
@@ -1313,9 +1326,12 @@ function renderSummary(
     "p",
     "",
     w.t(
-      (packTitlesOnPage(model, w)
-        ? "groups.summary.basis.pack-titles"
-        : "groups.summary.basis") + (presentation.version === 2 ? ".v2" : ""),
+      presentation.fromPack === true
+        ? "groups.summary.basis.pack"
+        : (packTitlesOnPage(model, w)
+            ? "groups.summary.basis.pack-titles"
+            : "groups.summary.basis") +
+            (presentation.version === 2 ? ".v2" : ""),
     ),
   );
   basis.dataset.basis = "terms";
@@ -1389,7 +1405,16 @@ function renderFindings(
   section.dataset.section = "findings";
   section.dataset.producer = "";
   section.append(
-    el("div", "plabel", w.t("front.findings.label")),
+    el(
+      "div",
+      "plabel",
+      // On the pack path the finding texts are the pack's, as the basis line says.
+      w.t(
+        w.contractText === "pack"
+          ? "groups.pack.findings.label"
+          : "front.findings.label",
+      ),
+    ),
     el("h2", "", w.t("front.findings.h")),
   );
   for (const finding of model.findings)
@@ -2019,11 +2044,13 @@ function renderObligationDetails(
         "p",
         "na",
         w.t(
-          obligation.mapped
-            ? packTitlesOnPage(model, w)
-              ? "groups.od.mapped.pack-titles"
-              : "groups.od.mapped"
-            : "groups.od.unmapped",
+          w.contractText === "pack"
+            ? "groups.od.mapped.pack"
+            : obligation.mapped
+              ? packTitlesOnPage(model, w)
+                ? "groups.od.mapped.pack-titles"
+                : "groups.od.mapped"
+              : "groups.od.unmapped",
         ),
       ),
     );
@@ -2678,14 +2705,22 @@ function obligationCard(
   );
   const badge = el("span", "applies");
   badge.dataset.applies = o.applicability.status;
-  badge.append(
-    producerText(
-      w,
-      modelText(w, o.applicability, "note", o.applicability.note),
-    ),
+  const note = producerText(
+    w,
+    modelText(w, o.applicability, "note", o.applicability.note),
   );
+  if (w.contractText !== "pack") badge.append(note);
+  else badge.textContent = w.t("groups.eu.applies.in-force");
   top.append(art, title, badge);
   card.append(top);
+  if (
+    w.contractText === "pack" &&
+    w.packTexts?.has(o.applicability.note) === true
+  ) {
+    const conditions = el("p", "applic");
+    conditions.append(note);
+    title.append(conditions);
+  }
   const body = el("div", "cb");
   if (o.judgedTerms.length > 0) {
     const terms = el("div", "terms");

@@ -1,0 +1,9 @@
+{
+  "wording_pack_version": "aac.wording-pack/v0",
+  "id": "test/outcomes@1",
+  "locale": "en",
+  "entries": {
+    "layout.grouping": "lines",
+    "report.contract_ref": "tau2-airline-outcomes/v1@1"
+  }
+}

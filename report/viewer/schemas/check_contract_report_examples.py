@@ -56,6 +56,12 @@ RESERVED = ("page.title", "module.title")
 FIXED_KEYS = (
     "report.title",
     "report.summary",
+    "report.contract_ref",
+    "report.regulation",
+    "report.rubric_version",
+    "report.quality_protocol",
+    "report.quality_cadence",
+    "report.quality_note",
     # Result v0 sections 4.2 and 4.3 (spec section 2's applicability rules).
     "applicability.not_yet_in_force.title",
     "applicability.not_yet_in_force.note",
@@ -65,6 +71,9 @@ FIXED_KEYS = (
 # The one slot applicability.as_of carries: exactly one, or the word is missing.
 AS_OF_SLOT = "{date}"
 ROW_SUFFIXES = ("label", "detail", "not_evaluable")
+# The contract's other texts (spec section 3, capsule-viewer#97).
+ROW_TEXTS = ("rule_id", "finding", "finding_id", "finding_owner", "finding_severity", "finding_recommendation")
+GROUP_SUFFIXES = ("title", "citation", "summary", "method", "applicability")
 # The `reason` tokens evidence-result-v0 section 4.4 registers: a pack words only these
 # (an unregistered token is always shown raw), so a key for another is not defined.
 REASON_CODES = (
@@ -108,9 +117,12 @@ def defined_key(key: str) -> bool:
     if head in ENUM_VALUES:
         return rest in ENUM_VALUES[head]
     if head == "group":
-        return rest.endswith(".title") and "." not in rest[: -len(".title")]
+        parts = rest.split(".")
+        if len(parts) == 3 and parts[1] == "judged_term":
+            return parts[2].isdigit() and parts[2] != "0"
+        return len(parts) == 2 and parts[1] in GROUP_SUFFIXES
     if head == "row":
-        if any(rest.endswith(f".{suffix}") for suffix in ROW_SUFFIXES):
+        if any(rest.endswith(f".{suffix}") for suffix in ROW_SUFFIXES + ROW_TEXTS):
             return True
         # row.<requirement_ref>.reason.<code> (spec section 3): a token that is
         # not one of the row suffixes, which would name another row key.
