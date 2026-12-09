@@ -20,6 +20,10 @@ import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 import { renderEvidenceGraph } from "../src/browser.js";
 import { tierReader } from "../src/contract-report.js";
+import {
+  contractReportWords,
+  DEFAULT_WORDS,
+} from "../src/contract-report-wording.js";
 import type { CheckedContract } from "../src/evidence-contract.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 
@@ -58,8 +62,10 @@ const allTier = (tier: string) => {
 };
 
 /** The bundle with its Result's claims edited and the sealed buckets rebuilt from them. */
-async function variant(edit: (claims: Obj[]) => Obj[]): Promise<unknown> {
-  const input = source();
+async function variant(
+  edit: (claims: Obj[]) => Obj[],
+  input: Obj = source(),
+): Promise<unknown> {
   const disclosed = Object.values(input.disclosures as Obj).find(
     (d) => ((d as Obj).agent_input as Obj | undefined)?.claims !== undefined,
   ) as Obj;
@@ -338,6 +344,112 @@ describe("a rule with no claim", () => {
     ).toBe("unstated");
     expect(tierReader(result(claim("d@1")), given)!(undefined, "info")).toBe(
       "unstated",
+    );
+  });
+});
+
+// capsule-viewer#1201: the totals line's two counts each take a singular, and
+// the banner's parts read apart in the page's text.
+describe("the totals line and the banner's text", () => {
+  it.each(["lines", "groups", "generic"] as const)(
+    "%s: each count is singular at 1 only",
+    (grouping) => {
+      const say = (kind: string, n: number): string =>
+        DEFAULT_WORDS[grouping].p(`${grouping}.rtier.totals.${kind}`, n, {
+          n: String(n),
+        });
+      expect(say("must-have", 1)).toBe("1 must-have evaluation");
+      expect(say("informational", 1)).toBe(
+        "1 informational evaluation is reported apart.",
+      );
+      for (const n of [0, 2]) {
+        expect(say("must-have", n)).toBe(`${n} must-have evaluations`);
+        expect(say("informational", n)).toBe(
+          `${n} informational evaluations are reported apart.`,
+        );
+      }
+    },
+  );
+
+  it.each([
+    ["monthly-outcome", "example-support-outcomes", "resolution.right_change"],
+    [
+      "monthly-compliance",
+      "example-ai-act-obligations",
+      "art50.disclosure_before_first_turn",
+    ],
+  ])(
+    "%s draws one informational evaluation in the singular",
+    async (bundle, name, informational) => {
+      let kept = false;
+      const root = await render(
+        await variant(
+          (claims) =>
+            claims.filter((c) => {
+              if (c.requirement_ref !== informational) return true;
+              const first = !kept;
+              kept = true;
+              return first;
+            }),
+          JSON.parse(
+            readFileSync(
+              testdata("show-evidence", `${bundle}.bundle.json`),
+              "utf8",
+            ),
+          ) as Obj,
+        ),
+        contractOf(readFileSync(testdata("contracts", `${name}.json`), "utf8")),
+      );
+      expect(
+        root.querySelector("[data-must-have-totals]")?.textContent,
+      ).toMatch(
+        /, of \d+ must-have evaluations\. 1 informational evaluation is reported apart\./u,
+      );
+    },
+  );
+
+  const readsApart = (root: HTMLElement): void => {
+    const bar = root.querySelector(".cv-shell-bar")!;
+    expect(bar.children.length).toBeGreaterThanOrEqual(3);
+    expect(bar.textContent).toBe(
+      [...bar.children].map((part) => part.textContent).join(" "),
+    );
+  };
+
+  it("puts a space between the banner's parts", async () => {
+    readsApart(await render(source(), example));
+  });
+
+  it("puts a space around the banner's checkpoint note", async () => {
+    const input = source();
+    const last = (input.records as Obj[]).at(-1)!.capsule_id as string;
+    const { bundle } = await sealEvidenceBundle(input, {
+      uncheckpointed: [last],
+    });
+    const root = await render(bundle, example);
+    expect(root.querySelector("[data-uncheckpointed-note]")).not.toBeNull();
+    readsApart(root);
+  });
+
+  it("keeps a supplied pack that copied the replaced totals entry", async () => {
+    const pack = JSON.stringify({
+      id: "copied-totals",
+      locale: "en",
+      wording_pack_version: "aac.wording-pack/v0",
+      entries: {
+        // The replaced entry's own default, as a copied pack carries it.
+        "lines.rtier.totals":
+          "Must-have only, under contract {contract}: {met} Met · {not_met} Not met · {undecided} Could not decide{out_of_scope}, of {n} must-have evaluations. {informational} informational evaluations are reported apart.{unstated}{failed}",
+        "lines.rtier.informational.title": "For information · {n}",
+      },
+    });
+    const words = await contractReportWords("lines", {
+      pack,
+      sha256: createHash("sha256").update(pack).digest("hex"),
+    });
+    expect(words.source.refused).toBeUndefined();
+    expect(words.t("lines.rtier.informational.title", { n: 1 })).toBe(
+      "For information · 1",
     );
   });
 });

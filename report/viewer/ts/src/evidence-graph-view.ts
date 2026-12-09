@@ -543,7 +543,9 @@ function renderVerificationBanner(
   const summary = element("span");
   summary.className = "cv-shell-detail";
   summary.dataset.verifySummary = "";
-  bar.append(summary);
+  // A space before each part: the bar is a flex row, so it draws nothing,
+  // and the page's text reads the parts apart (#1201).
+  bar.append(" ", summary);
   if (model.refusal === undefined && coverage.uncheckpointed > 0) {
     const note = element(
       "span",
@@ -551,7 +553,7 @@ function renderVerificationBanner(
     );
     note.className = "cv-shell-note";
     note.dataset.uncheckpointedNote = "";
-    bar.append(note);
+    bar.append(" ", note);
   }
   const link = element("a", CHECKED_SECTION_TITLE);
   link.className = "cv-shell-link";
@@ -560,7 +562,7 @@ function renderVerificationBanner(
     const id = link.getAttribute("href")!.slice(1);
     openWithAncestors(root.ownerDocument.getElementById(id));
   });
-  bar.append(link);
+  bar.append(" ", link);
   // The deal receipt is one narrow centred card (#814); the bar and its details line above it are the card's width, as the targets
   // draw them (the width of --cv-rcpt-card-width in go/receipt/receipt.css; keep the two equal). Set on the element itself: a module's style may not restyle the bars (the frame check).
   const cardWidth = (node: HTMLElement): void => {

@@ -480,7 +480,7 @@ export async function renderContractReport(
       everyRuleMustHave(outcomeModelOf(result, input.options), tierOf!);
     note.textContent = single
       ? w.t("lines.rtier.every-must-have")
-      : w.t(`${input.grouping}.rtier.totals`, {
+      : w.t(`${input.grouping}.rtier.totals.line`, {
           contract: contract.ref,
           digest: contract.sha256,
           met: fmtCount(totals.met),
@@ -492,8 +492,16 @@ export async function renderContractReport(
               : w.t(`${input.grouping}.rtier.totals.out-of-scope`, {
                   n: fmtCount(totals.outOfScope),
                 }),
-          n: fmtCount(totals.evaluations),
-          informational: fmtCount(totals.informational),
+          must_have: w.p(
+            `${input.grouping}.rtier.totals.must-have`,
+            totals.evaluations,
+            { n: fmtCount(totals.evaluations) },
+          ),
+          informational: w.p(
+            `${input.grouping}.rtier.totals.informational`,
+            totals.informational,
+            { n: fmtCount(totals.informational) },
+          ),
           unstated:
             totals.unstated === 0
               ? ""
