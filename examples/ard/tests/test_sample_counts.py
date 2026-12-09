@@ -288,7 +288,7 @@ def test_a_card_refused_when_last_fetched_can_be_opened_once_a_later_fetch_check
     doc = " ".join(ds.ard_open_card_page.__doc__.split())
     assert "once more" in doc and "at most once in one answer" in doc and "make no further call for that card" in doc and "other card they asked for is still opened" in doc
     assert "say only \"That card's page can't be opened right now.\"" in doc  # Codex round 3, Sherlock2's words
-    assert "If this tool still refuses, make no further call for that card" in doc  # #1095 worded the refusal generally
+    assert "If this tool still says the card has not been fetched and checked, make no further call for that card" in doc  # a write failure is read as the tool gives it
     assert "still call this tool and say its line" in doc
 
 

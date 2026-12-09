@@ -1983,7 +1983,7 @@ def ard_open_card_page(seller: str = "") -> None:  # noqa: F811 -- one tool per 
     checked: call ard_show_history first only when no card has been fetched yet, when they ask for the cards fresh, or
     when the same message goes on to assess or order again (a fetch clears the assessment and the pick); do not repeat
     its lines in your reply, and right after that fetch open each card's page: the fetch's lines are not the answer. Also call it when this tool says the card has not been fetched and checked yet, then this tool once more.
-    Call ard_show_history at most once in one answer. If this tool still refuses, make no further call for that card in
+    Call ard_show_history at most once in one answer. If this tool still says the card has not been fetched and checked, make no further call for that card in
     that answer, no fetch or retry for it, and say only "That card's page can't be opened right now." (Sherlock2's words),
     naming no tool; the other card they asked for is still opened, and any assessment the message asked for still follows. Any other refusal is said as the tool gives it. When ard_show_history refuses because there are no sellers to work from,
     still call this tool and say its line. The page opens in the browser, so say that and nothing more about it: never copy or link the file, and give its path only when the tool says it
