@@ -2,7 +2,7 @@
 """evidencebook-skills#1074 (Sherlock2's ruling, option c): before any dispute, a seller whose own signed delivery record
 states the delivery not met still counts "not final yet" on its card and still assesses as the pack decides; the buyer is
 also told, in one plain line, that the seller's own record says not met and that it is not final until its window ends.
-No binary is run: the report rows are capsulectl-shaped dicts, the book and the evaluator are stand-ins."""
+No binary is run: the report rows are capsulectl-shaped dicts, the book and the evaluator are stand-ins (the pack is the demo's own, as in test_limit_shown.py)."""
 from __future__ import annotations
 
 import types
