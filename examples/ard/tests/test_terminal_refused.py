@@ -11,10 +11,12 @@ RULES = "refused by your rules, not put to you: over your limit; nothing was sen
 OLD_SOFTWARE = ("Your copy of the deal software is too old for this demo, or did not answer. Run the set-up again, then ask "
                 "again. Nothing was sent and nothing was paid.")
 AFTER_PAYMENT = "Alder Print Co. did not take the paid: no such file"
+NO_AGREEMENT = "no agreement from Alder Print Co. arrived in 180 s: the offer is withdrawn, nothing was paid"
 
 
-@pytest.mark.parametrize("sentence, refused_deal", [(RULES, 1), (OLD_SOFTWARE, 1), (AFTER_PAYMENT, 1), (RULES, 2)],
-                         ids=["rules", "old-software", "after-payment", "deal-2-ruling-pending"])
+@pytest.mark.parametrize("sentence, refused_deal", [(RULES, 1), (OLD_SOFTWARE, 1), (AFTER_PAYMENT, 1), (RULES, 2),
+                                                     (NO_AGREEMENT, 1)],
+                         ids=["rules", "old-software", "after-payment", "deal-2-ruling-pending", "no-agreement"])
 def test_a_refused_payment_ends_the_run_without_a_ruling_wait(tmp_path, monkeypatch, capsys, sentence, refused_deal):
     calls, stopped = [], []
     made = {k: SimpleNamespace(verdict="GO", price_msat=1000) for k in demo.SELLERS}
@@ -23,7 +25,7 @@ def test_a_refused_payment_ends_the_run_without_a_ruling_wait(tmp_path, monkeypa
     def open_and_pay(*args, **kwargs):
         calls.append(1)
         if len(calls) == refused_deal:
-            raise pt.Refused(sentence)
+            raise (demo.buyer.NoAgreement if sentence is NO_AGREEMENT else pt.Refused)(sentence)
         return deal, SimpleNamespace(invoice_msat=1000, status="succeeded", fee_msat=0)
 
     def waited(timeout=None):
@@ -57,7 +59,9 @@ def test_a_refused_payment_ends_the_run_without_a_ruling_wait(tmp_path, monkeypa
     assert demo.main(["run", "--auto"]) == 2
 
     out = capsys.readouterr().out
-    assert out.rstrip().endswith(f"REFUSED: {sentence}")
+    # #1064: no agreement came back, which is not the seller refusing: the sentence alone, no status word
+    assert out.rstrip().endswith(sentence if sentence is NO_AGREEMENT else f"REFUSED: {sentence}")
+    assert ("REFUSED: " + sentence in out) == (sentence is not NO_AGREEMENT)
     if sentence is AFTER_PAYMENT:  # the money moved: no line says otherwise
         assert "nothing was paid" not in out.lower()
     assert len(calls) == refused_deal
