@@ -269,6 +269,7 @@ details[open]>summary .td-chev{transform:rotate(45deg)}
 .td-recs [data-records=coverage]>li{border-top:1px solid var(--l3-line,#e8e8ed)}
 .td-rec>summary{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 18px;gap:0 8px;align-items:center;padding:9px 0;font-size:14px}
 .td-rec .td-cov{font-size:12px}
+.td-rec>summary>:first-child>code,.td-rec .td-dot{white-space:nowrap}
 .td-foot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px;font-size:13px;background:var(--l3-sunken,#f5f5f7);border-radius:12px;padding:12px 14px;margin:0}
 .td-foot dt{color:var(--l3-muted,#8e8e93)}
 .td-foot dd{margin:0;overflow-wrap:break-word}.td-foot code,.td-foot dd.td-hex{overflow-wrap:anywhere}

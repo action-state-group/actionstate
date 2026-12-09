@@ -688,7 +688,11 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.rtier.sealed-note",
   // Which evaluations a total counts: a pack cannot make an all-requirements
   // total read as must-have only, or the reverse.
-  "lines.rtier.totals",
+  "lines.rtier.totals.line",
+  "lines.rtier.totals.must-have.one",
+  "lines.rtier.totals.must-have.other",
+  "lines.rtier.totals.informational.one",
+  "lines.rtier.totals.informational.other",
   "lines.rtier.every-must-have",
   "lines.rtier.totals.out-of-scope",
   "lines.rtier.totals.unstated",
@@ -727,7 +731,11 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.rtier.quality.both-mixed",
   "groups.rtier.quality.both-mixed.nonote",
   "groups.rtier.quality.both-mixed.none",
-  "groups.rtier.totals",
+  "groups.rtier.totals.line",
+  "groups.rtier.totals.must-have.one",
+  "groups.rtier.totals.must-have.other",
+  "groups.rtier.totals.informational.one",
+  "groups.rtier.totals.informational.other",
   "groups.rtier.totals.out-of-scope",
   "groups.rtier.totals.unstated",
   "groups.rtier.totals.failed",
@@ -738,7 +746,11 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "generic.reason.token.counterparty_leg_signer_not_trusted",
   "generic.reason.unworded",
   "generic.reason.grade",
-  "generic.rtier.totals",
+  "generic.rtier.totals.line",
+  "generic.rtier.totals.must-have.one",
+  "generic.rtier.totals.must-have.other",
+  "generic.rtier.totals.informational.one",
+  "generic.rtier.totals.informational.other",
   "generic.rtier.totals.out-of-scope",
   "generic.rtier.totals.unstated",
   "generic.rtier.totals.failed",
@@ -1654,9 +1666,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "c5141925cb521c8384c707c533fd0ee7a61ed391de31d86999a9e6b67f4df0ec",
-  groups: "26a5f7679b29d0bcc68ab62351d0ed2f985c441a10bd70f5f7d6221a44fccaab",
-  generic: "f41428e2a709e478dd926ac332e3ddf68cb5969d3523c6ad958d5e3ad315706b",
+  lines: "eb6c0396616e95fd880088b47167f6bfe12bc854e4a499d43a0ebee9244e7288",
+  groups: "360529d80eccff242148ab80bcbb6d2bda04e739ff5d136b988be5a6a9f83431",
+  generic: "6cebf0118c594ff163837b9c7dd76a03e372c37e7ad215d61584622b6f5f65c3",
 });
 
 export interface Words {
