@@ -7,8 +7,8 @@ fixed label string).
 
 | File | What it is | What the card shows |
 |---|---|---|
-| `release-approval-result.json` | 6 releases × 4 requirements = 24 claims under `ec:example-software-release-approval@0.3`; 16 `met`, 3 `not_met`, 5 `not_evaluable`; 3 requirements excluded as not applicable; 1 unresolved | Every check agrees. `not_evaluable` (not enough evidence to decide) is its own bucket, apart from `not_met` |
-| `release-approval-result-hand-edited.json` | The same result with one claim (`R-103/release_notes_published`) moved from `not_evaluable` to `met` in the summary only. Still schema-valid | The `met` and `not_evaluable` bucket counts show `✗ disagrees with claims[]` |
+| `release-approval-result.json` | 6 releases × 4 requirements = 24 claims under `ec:example-software-release-approval@0.3`; 16 `met`, 3 `not_met`, 5 `not_evaluable`; 3 requirements excluded as not applicable; 1 unresolved | Every check agrees. "Could not decide" (`not_evaluable`: not enough evidence to decide) is its own bucket, apart from "Not met" |
+| `release-approval-result-hand-edited.json` | The same result with one claim (`R-103/release_notes_published`) moved from `not_evaluable` to `met` in the summary only. Still schema-valid | The "Met" and "Could not decide" bucket counts show `✗ disagrees with the claims` |
 | `release-approval-result-untiered.json` | The same result with the first claim's `tier` removed. Schema-invalid | That claim renders as a refusal row, and the coverage recount disagrees |
 
 Claim ids are `<release>/<requirement>`. Result v0 has no job field, so the

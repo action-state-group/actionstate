@@ -22,7 +22,7 @@ async function render(result) {
 
 function bucketRow(node, key) {
   return Array.from(node.querySelectorAll(".rv0-bucket")).find(
-    (row) => row.querySelector(".rv0-bucket-key").textContent === key,
+    (row) => row.getAttribute("data-bucket") === key,
   );
 }
 
@@ -43,8 +43,9 @@ describe("example Result v0 fixtures", () => {
   it("the hand-edited copy shows the met and not_evaluable buckets disagreeing with the claims", async () => {
     const node = await render(fixture("release-approval-result-hand-edited.json"));
     for (const key of ["met", "not_evaluable"]) {
-      expect(bucketRow(node, key).querySelector(".rv0-badge.fail")).not.toBeNull();
+      expect(bucketRow(node, key).querySelector(".rv0-badge.fail").textContent).toBe("✗ disagrees with the claims");
     }
+    expect(bucketRow(node, "not_met").querySelector(".rv0-badge.ok").textContent).toBe("✓ matches the claims");
     expect(bucketRow(node, "not_met").querySelector(".rv0-badge.fail")).toBeNull();
     expect(node.textContent).toContain(
       'bucket "met" names claim "R-103/release_notes_published" but its own verdict is "not_evaluable"',

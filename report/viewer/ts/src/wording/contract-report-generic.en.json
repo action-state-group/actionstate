@@ -189,7 +189,7 @@
     "front.standin.some": "Some verdicts are from a stand-in judge that read no conversation and are placeholders.",
     "front.both": "Verdicts are from a mock judge or a stand-in judge that read no conversation, and are placeholders.",
     "front.both.some": "Some verdicts are from a mock judge or a stand-in judge that read no conversation, and are placeholders.",
-    "front.agg.evaluated": "{evaluations} of {requirements}",
+    "front.agg.evaluated": "{evaluations} of {requirements} in force",
     "front.agg.imported": "Imported: the records behind this result were all backfilled after the fact; none was recorded at the time.",
     "front.agg.evaluations.one": "{n} evaluation",
     "front.agg.evaluations.other": "{n} evaluations",

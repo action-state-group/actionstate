@@ -896,6 +896,32 @@ describe.skipIf(!chromePath)("on a phone, in headless Chromium: one column, noth
       if (action !== null) expect(action[0]).toBeLessThan(action[1] * 0.75);
     }, 60000);
   }
+
+  // capsule-viewer#1269: at 1280 px the Due and dispute times, said in the reader's zone ("Nov 30, 2026, 11:59 PM CST"),
+  // wrapped "CST" onto a line of its own. The tile's value balances its lines, so its last line holds more than one word.
+  it("a long zoned time in a tile never leaves its last word alone on a line, at 1280 and 390 px", async () => {
+    // The copy with a Due tile beside the dispute tile: each gets half the card's width.
+    const { lib, host } = await draw(JSON.parse(readFileSync(join(DATA, "seller-named", "keep-copy.bundle.json"), "utf8")), { assurance: { deal_offer: JSON.parse(readFileSync(join(DATA, "offer", "offer.json"), "utf8")) } });
+    const styles = [...lib.document.head.querySelectorAll("style")].map((s) => s.outerHTML).join("");
+    const body = host.L0.innerHTML;
+    for (const width of [1280, 390]) {
+      const file = join(dir, `tile-wrap-${width}.html`);
+      writeFileSync(file, `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>receipt</title>${styles}</head><body class="cv-kit"><main class="cv-page">${body}</main></body></html>`);
+      await tab.open(pathToFileURL(file).href, { width, media: "screen" });
+      await tab.evaluate("document.fonts.ready.then(() => true)");
+      const lastLines = await tab.evaluate(`(() => [...document.querySelectorAll('[data-surface="tiles"] [data-time]')].map((span) => {
+        span.textContent = 'Nov 30, 2026, 11:59 PM CST';
+        const node = span.firstChild, words = [];
+        const re = /\\S+/g; let m;
+        while ((m = re.exec(node.data))) { const r = document.createRange(); r.setStart(node, m.index); r.setEnd(node, m.index + m[0].length); words.push([m[0], Math.round(r.getBoundingClientRect().top)]); }
+        const last = Math.max(...words.map((w) => w[1]));
+        return words.filter((w) => w[1] === last).map((w) => w[0]);
+      }))()`);
+      expect(lastLines).toHaveLength(2);
+      expect(lastLines.length).toBeGreaterThan(0);
+      for (const words of lastLines) expect(words.length, `${width}px: ${words}`).toBeGreaterThan(1);
+    }
+  }, 60000);
 });
 
 // capsule-viewer#461 (Steven's 11-26 hand run): the receipt names no one the copy does not name, says
