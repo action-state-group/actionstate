@@ -164,7 +164,7 @@ describe.skipIf(executablePath === undefined)(
                   0;
               // The sample's order (capsule-viewer#887): the conversation
               // tiles, the title, the pack card, what happened, then Day by day
-              // (its step 4); the legend comes last, as the sample has none.
+              // (its step 4); the legend waits in the proofs drawer.
               return (
                 before(at('[data-surface="case-tiles"]'), at("h1.inv-title")) &&
                 before(
@@ -180,10 +180,8 @@ describe.skipIf(executablePath === undefined)(
                   at('[data-section="lines"]'),
                   at('[data-section="footnotes"]'),
                 ) &&
-                before(
-                  at('[data-section="footnotes"]'),
-                  at('[data-legend="words-and-toggles"]'),
-                )
+                // The legend waits in the proofs drawer (#1282).
+                at('[data-legend="words-and-toggles"]') === null
               );
             })(),
           };

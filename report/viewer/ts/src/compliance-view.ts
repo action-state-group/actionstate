@@ -2037,6 +2037,8 @@ function renderReportProofs(
       w.t("groups.rp.toggle"),
       () => {
         const box = el("div", "pf-b");
+        // The legends are machinery: they wait in the drawer (#1282).
+        box.append(renderLegend(w));
         renderSessionProofs(box, model, w);
         renderObligationDetails(box, model, w);
         renderQuality(box, model, w);
@@ -2532,11 +2534,6 @@ function renderEuTiles(
     modelText(w, model, "totalSessions", fmt(model.totalSessions), "number"),
     w.t("groups.eu.tile.sessions"),
   );
-  tile(
-    "evaluations",
-    modelText(w, model, "evaluations", fmt(model.evaluations), "number"),
-    w.t("groups.eu.tile.evaluations"),
-  );
   const r = model.statements.regrades;
   tile("agreement", agreementValue(r, w), w.t("groups.eu.tile.agreement"));
   const n = model.statements.bundleRecords;
@@ -2700,6 +2697,18 @@ function tierRow(
  * heading and lede, and the in-force obligations no session decided, so none
  * is dropped (#943). Undefined when there is no card and no such obligation.
  */
+/** The sealed evaluations, in the By obligation view's head: "360 Requirement evaluations sealed". */
+function evaluationsLine(model: ComplianceModel, w: Words): HTMLElement {
+  const line = el("p", "eu-evaluations");
+  line.dataset.evaluations = "";
+  line.append(
+    modelText(w, model, "evaluations", fmt(model.evaluations), "number"),
+    " ",
+    w.t("groups.eu.tile.evaluations"),
+  );
+  return line;
+}
+
 function obligationCardsHead(
   model: ComplianceModel,
   w: Words,
@@ -2723,6 +2732,9 @@ function obligationCardsHead(
         ),
       }),
     ),
+    // The tiles count sessions, like the headline sentence; the count of
+    // evaluations is a figure of the requirements, so it sits here (#1282).
+    evaluationsLine(model, w),
   );
   if (undecided.length > 0) {
     const box = el("div", "eu-undecided");
@@ -3484,10 +3496,9 @@ export async function drawGroups(
 
   // L0, what matters, after the core's strip (the mock-judge mark and the
   // sealed aggregate, core-strip.ts): one card, the header. A case-set page
-  // opens the card with its session tiles and draws the legend last, as the
-  // site sample has none (Sherlock2, capsule-viewer#887).
+  // opens the card with its session tiles. The legend is in the proofs
+  // drawer (#1282).
   const caseSet = isCaseSet(result);
-  if (!caseSet) levels.L0.append(renderLegend(w));
   const sheet = el("div", "l0-card");
   renderHeader(sheet, model, w, tierOf, levels.L0open);
   renderPins(sheet, model, w);
@@ -3551,7 +3562,6 @@ export async function drawGroups(
       coreDating ===
         stripMarks(datingStatement(model.dating, model.totalSessions, w) ?? ""),
   );
-  if (caseSet) levels.L2.append(renderLegend(w));
   // The page's last text (#593): after the core's section and the detail.
   levels.L2.append(renderClosingLine(checks, w, trust));
   return groupsViewSource(model, presentation, w, tierOf, caseSet);

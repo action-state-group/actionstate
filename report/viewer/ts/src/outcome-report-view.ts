@@ -3261,6 +3261,8 @@ function renderReportProofs(
     w.t("lines.rp.toggle"),
     () => {
       const box = el("div", "pf-b");
+      // The legends are machinery: they wait in the drawer (#1282).
+      box.append(renderLegend(w));
       renderConversationProofs(box, model, runInfo, w);
       const ids = proofList([
         [
@@ -3607,10 +3609,7 @@ export async function drawLines(
   // sealed aggregate, core-strip.ts): the header, then the per-conversation
   // lines, each opening its list.
   const caseSet = isCaseSet(result);
-  // A report.sh page opens with its legend; the sample has none, so a
-  // case-set page draws it last, before the closing line (Sherlock2,
-  // capsule-viewer#887).
-  if (!caseSet) levels.L0.append(renderLegend(w));
+  // The toggle legend and the source strip are in the proofs drawer (#1282).
   const sheet = el("div", "sheet");
   const pad = el("div", "pad");
   // Notes that explain a figure sit under the sheet, in small type, never
@@ -3682,7 +3681,6 @@ export async function drawLines(
   // L2, module detail after the core's verification section.
   renderProducerNote(levels.L2, model, w);
   renderReportProofs(levels.L2, model, runInfo, bundle, verified, w);
-  if (caseSet) levels.L2.append(renderLegend(w));
   // The page's last text (#593): after the core's section and the detail.
   levels.L2.append(renderClosingLine(checks, w, trust));
   return linesViewSource(model, runInfo, w, slice, recorded, subject, caseSet);

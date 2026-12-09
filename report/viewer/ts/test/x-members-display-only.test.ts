@@ -212,7 +212,7 @@ async function drawnReadings(src: Obj): Promise<unknown> {
     ].map((n) => text(n)),
     checkCounts: text(root.querySelector('[data-section="check-counts"]')),
     sessions: text(root.querySelector('[data-tile="sessions"] .v')),
-    evaluations: text(root.querySelector('[data-tile="evaluations"] .v')),
+    evaluations: text(root.querySelector("[data-evaluations]")).split(" ")[0],
   };
   document.body.replaceChildren();
   // Each check by the list it is in (the list says its status), as the

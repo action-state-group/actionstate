@@ -146,6 +146,65 @@ describe.skipIf(executablePath === undefined)(
         }
       }, 180_000);
 
+    // #1282: machinery lives in the proofs drawer. As a reader first sees the
+    // page (every drawer closed) there is no toggle-glyph legend, no source
+    // chips, no record hash and no "adjudications 0" line; after the proofs
+    // drawer opens the legend and the source chips are there.
+    for (const id of ["report-airline-week", "report-eu-week", "report-eu"])
+      for (const width of [1180, 393])
+        it(`${id} at ${width} px: the legend, source chips, hashes and empty adjudication lines wait in the proofs drawer`, async () => {
+          const tab = await open(PAGES.find((p) => p.id === id)!, width);
+          try {
+            const seen = (): Promise<{
+              legend: number;
+              chips: number;
+              hashes: string[];
+              empty: boolean;
+              text: string;
+            }> =>
+              tab.evaluate(() => {
+                const shown = (el: Element): boolean =>
+                  (el as HTMLElement).checkVisibility();
+                const text = document.body.innerText;
+                return {
+                  legend: [
+                    ...document.querySelectorAll(
+                      '[data-legend="words-and-toggles"]',
+                    ),
+                  ].filter(shown).length,
+                  chips: [...document.querySelectorAll(".cv-src")].filter(shown)
+                    .length,
+                  hashes: text.match(/\b[0-9a-f]{16,}\b/gu) ?? [],
+                  empty:
+                    /\b0 adjudications?\b/u.test(text) ||
+                    [
+                      ...document.querySelectorAll('[data-adjudications="0"]'),
+                    ].some(shown),
+                  text,
+                };
+              });
+            const first = await seen();
+            expect(first.legend, "toggle legend").toBe(0);
+            expect(first.chips, "source chips").toBe(0);
+            expect(first.hashes, "record hashes").toEqual([]);
+            expect(first.empty, "adjudications 0").toBe(false);
+            const proofs = tab
+              .locator('[data-section="report-proofs"] > details > summary')
+              .first();
+            await proofs.click();
+            await tab.waitForFunction(
+              () =>
+                document.querySelector('[data-legend="words-and-toggles"]') !==
+                null,
+            );
+            const opened = await seen();
+            expect(opened.legend, "legend in the drawer").toBe(1);
+            expect(opened.chips, "chips in the drawer").toBeGreaterThan(0);
+          } finally {
+            await tab.context().close();
+          }
+        }, 180_000);
+
     for (const page of PAGES)
       it(`${page.id} at 1280 px: the first screen holds the module's line and the banner; the aggregate and the check counts follow the banner`, async () => {
         const tab = await open(page, 1280);
