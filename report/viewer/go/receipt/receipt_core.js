@@ -93,6 +93,11 @@
   var SECTION_BY_STEP_KIND = {
     open: "authorized", snapshot: "proposed", check: "proposed", approval: "approved", act: "acted", claim: "statements",
   };
+  // A sealed report line that is only an internal kind name (capsulectl's dealShareStepLine falls back to the kind
+  // when it has no words for a step, #1290): the page says it in its own words instead and never marks them as sealed
+  // text. Any other line, whatever it says, is the producer's and stays as sealed.
+  var STEP_KIND_LINES = { task_authority: "step.kind.task_authority", acceptance: "step.kind.acceptance" };
+  function kindLine(step) { return step.line && own(STEP_KIND_LINES, step.line) ? STEP_KIND_LINES[step.line] : null; }
   var EXPONENT = {};
   ["BIF", "CLP", "DJF", "GNF", "ISK", "JPY", "KMF", "KRW", "PYG", "RWF", "UGX", "VND", "VUV", "XAF", "XOF", "XPF"].forEach(function (c) { EXPONENT[c] = 0; });
   ["BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND"].forEach(function (c) { EXPONENT[c] = 3; });
@@ -4167,7 +4172,8 @@
     var S = step.sources || {};
     var label = step.n !== null && step.at ? this.timed("step.position", step.at, { n: VS(String(step.n), S.n) }, S.at) : w("step.unnumbered");
     var parts = [this.kit.evidenceDetails([{ label: label, disclosure: step.disclosure, disclosure_src: disclosureSrc(step.capsule_id), digest: step.capsule_id, digest_src: S.capsule_id, media_type: "", note: this.logText(step.log, S.log) }])];
-    if (step.line) parts.push(this.p(w("step.line", { text: VS(step.line, S.line) }), { "data-sealed-text": "step-line" }));
+    if (kindLine(step) !== null) parts.push(this.p(w(kindLine(step)), { "data-step-kind-line": step.line }));
+    else if (step.line) parts.push(this.p(w("step.line", { text: VS(step.line, S.line) }), { "data-sealed-text": "step-line" }));
     if (step.disclosure === "disclosed") {
       var list = step.facts.filter(function (f) { return !(testMoneyOnly && isRail(f)); }).map(function (f) {
         return [d.el("dt", {}, [self.factLabel(f.name)]), self.factValue(f)];

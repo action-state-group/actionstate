@@ -43,10 +43,23 @@ export const CURRENT_PACK_SHA256 = sha(CURRENT_PACK);
 const EMOJI = "\u26a0\ufe0f ";
 export const EMOJI_DROPPED = ["asked.mismatch", "statement.mismatch", "seller.asked.mismatch"];
 const FROZEN_ENTRIES = JSON.parse(FROZEN_PACK.toString("utf8")).entries;
+// The other change (capsule-viewer#1290): a step whose sealed line is only an internal kind name is said in the
+// viewer's own words, so the twin's "The receipt's line: <kind>" is read as the viewer's line for that kind.
+const STEP_KIND_WORDS = JSON.parse(readFileSync(join(RECEIPT_DIR, "wording-en.json"), "utf8"));
+const withKindLines = (html) =>
+  ["task_authority", "acceptance"].reduce(
+    (h, kind) =>
+      h.split(`<p data-sealed-text="step-line">The receipt&#x27;s line: ${kind}</p>`).join(
+        `<p data-step-kind-line="${kind}">${STEP_KIND_WORDS.entries?.[`step.kind.${kind}`] ?? STEP_KIND_WORDS[`step.kind.${kind}`]}</p>`,
+      ),
+    html,
+  );
 export const withCurrentPack = (html) =>
-  EMOJI_DROPPED.reduce(
-    (h, k) => h.split(FROZEN_ENTRIES[k]).join(FROZEN_ENTRIES[k].slice(EMOJI.length)),
-    html.split(FROZEN_PACK_SHA256).join(CURRENT_PACK_SHA256),
+  withKindLines(
+    EMOJI_DROPPED.reduce(
+      (h, k) => h.split(FROZEN_ENTRIES[k]).join(FROZEN_ENTRIES[k].slice(EMOJI.length)),
+      html.split(FROZEN_PACK_SHA256).join(CURRENT_PACK_SHA256),
+    ),
   );
 /**
  * The keys of the frozen pack the current one changed or dropped (none, while the twin is the oracle, beyond the
