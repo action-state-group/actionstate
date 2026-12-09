@@ -58,7 +58,7 @@ DISPUTES_NOT_SHOWN = "Dispute counts not shown: this history includes sample dea
 
 
 #: The page's order for the buckets of the disputes a received card counts (history-view.iife.js DISPUTE_OUTCOMES), each
-#: with the page's own words (its ``card.disputes.*`` strings, vendored capsule-viewer 0.32.0). "against" and "for" name the
+#: with the page's own words (its ``card.disputes.*`` strings, vendored capsule-viewer 0.33.1). "against" and "for" name the
 #: holder; without a name the page says "them".
 _DISPUTE_BUCKETS = (("against", "{n} ruled against {who}"), ("open", "{n} still open"), ("for", "{n} ruled for {who}"),
                     ("split", "{n} split"), ("no_finding", "{n} no finding"), ("withdrawn", "{n} withdrawn"))
