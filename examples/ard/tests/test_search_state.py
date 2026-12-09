@@ -627,3 +627,12 @@ def test_a_refused_hosted_deal_prints_no_pick_line_above_its_refusal(s, monkeypa
     monkeypatch.setattr(buyer, "hosted_problem", lambda *a: "This demo seller takes no more deals from you")
     out = ds.ard_pick("kestrel")
     assert out.startswith("REFUSED") and "pick sealed" not in out and s.picked == {}, out
+
+
+def test_a_search_that_finds_no_seller_says_no_seller_answered(s):
+    """#1065: zero sellers found read "only  answered: ..."; one found keeps the line naming it."""
+    out = _search(s)
+    assert screens.NO_SELLER_ANSWERED in out and "only" not in out and "REFUSED:" not in out, out
+    out = _search(s, "alder")
+    assert "only " + s.entries[0]["name"] + " answered: the other seller's window is not running" in out
+    assert screens.NO_SELLER_ANSWERED not in out and "REFUSED:" not in out, out
