@@ -519,10 +519,10 @@ LATER = pages._epoch("2026-12-03T01:46:00Z")
 
 
 @pytest.mark.parametrize("opened, key, want", [
-    ("2026-12-03T01:46:00Z", SIGNER, True), ("2026-12-03T01:44:51Z", SIGNER, True),
+    ("2026-12-03T01:46:00Z", SIGNER, True), ("2026-12-03T01:45:21Z", SIGNER, True), ("2026-12-03T01:45:19Z", SIGNER, False),
     ("2026-12-03T01:40:00Z", SIGNER, False), ("2026-12-03T01:44:30Z", SIGNER, False),
     ("2026-12-03T01:46:00Z", "cd" * 32, False), (None, SIGNER, False)],
-    ids=["later", "after signing", "earlier", "same minute", "another key", "no time"])
+    ids=["later", "31 s after signing", "29 s after signing", "earlier", "same minute", "another key", "no time"])
 def test_a_card_predates_only_a_deal_opened_after_it_was_signed(opened, key, want):
     assert pages.card_predates(REAL, [(key, pages._epoch(opened))]) is want
 

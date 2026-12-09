@@ -679,11 +679,17 @@ def _readable_records(doc) -> bool:
     return True
 
 
+#: How much newer than the card an agreement must be. The agreement file's time is local and a second download can move it a
+#: few seconds later, and the seller's clock signs the card: closer than this, nothing is said rather than something wrong.
+_PREDATES_MARGIN_S = 30
+
+
 def card_predates(doc: dict, deals: Iterable[tuple[str, float | None]]) -> bool:
     """Whether the card ``doc`` is older than one of ``deals``, each ``(seller_key, agreed at in epoch seconds)`` of the reader, under
     the card's one signing key. Two signed times tell: the card record's own ``timestamp``, and the anchor checkpoint's
     ``issued_at``, used only when the checkpoint is the one the signed card names (``anchor`` is its SHA-256). That time is
-    cut to the minute, so a deal must be agreed a full minute after it. The bundle's ``anchor_time`` is not signed and not read.
+    cut to the minute, so a minute is added to it; a deal counts only
+    from :data:`_PREDATES_MARGIN_S` after the earlier of the two. The bundle's ``anchor_time`` is not signed and not read.
     Anything unreadable says False for the card, and skips that deal for a deal: nothing is claimed that cannot be read."""
     try:
         if len({r.get("key_id") for r in doc["records"]}) != 1:  # the page names no seller for it either
@@ -697,7 +703,7 @@ def card_predates(doc: dict, deals: Iterable[tuple[str, float | None]]) -> bool:
             at = _epoch(issued[1].decode())
             times.append(None if at is None else at + 60)
         older_than = min(t for t in times if t is not None)
-        return any(key == rec["key_id"] and agreed is not None and agreed > older_than for key, agreed in deals)
+        return any(key == rec["key_id"] and agreed is not None and agreed >= older_than + _PREDATES_MARGIN_S for key, agreed in deals)
     except (KeyError, IndexError, TypeError, ValueError, AttributeError):
         return False
 
