@@ -190,12 +190,14 @@ def source_day(bundle):
     return days[0] if days else None
 
 
-def read_shelf(ctl, profile, cases="all", payloads="none", period=None, strict=True):
+def read_shelf(ctl, profile, cases="all", payloads="none", period=None, strict=True, days=None):
     """`book case set seal` over the selection, then each book's records. Returns (the seal's JSON,
     [ShelfCase]). `strict` (run_case_set.py's reading) refuses a book it cannot judge: no conversation, two,
     or no stated time. Not strict (the cron skills'), such a book comes back with its error and no
     conversation, so one book still being imported, or one an interrupted pass left without its import
-    record, never stops a day's judging or Closes of the others."""
+    record, never stops a day's judging or Closes of the others. With `days`, a book whose first source row
+    (which its bundle states) is on none of those days is left out and none of its records is read, so a record
+    there that cannot be read is neither seen nor reported (#817)."""
     if not strict and cases == "all" and period is None and not case_books(ctl, profile):
         return {}, []  # an empty shelf: `case set seal` refuses it, and the cron skills have nothing to read
     sealed = seal_set(ctl, profile, cases, payloads, period)
@@ -203,6 +205,8 @@ def read_shelf(ctl, profile, cases="all", payloads="none", period=None, strict=T
     for entry in sealed.get("cases") or []:
         bundle = bundle_of(ctl, profile, entry["record"])
         first = source_day(bundle)
+        if days is not None and first not in days:
+            continue
         try:
             conv_id, conv, bodies, day = read_case(ctl, profile, entry["case"], bundle)
         except NotJudgeable as e:
