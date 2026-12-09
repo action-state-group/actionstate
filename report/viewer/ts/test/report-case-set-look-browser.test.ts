@@ -1064,11 +1064,12 @@ describe.skipIf(executablePath === undefined)(
         }, 120_000);
 
     // capsule-viewer#1156 and #1157: the disclosed member is headed in words,
-    // the envelope's header rows draw the same on both reports, and on a phone
-    // the JSON block shades its bottom edge while there is more below.
+    // the envelope's header rows draw the same on both reports, and the JSON
+    // block shades its bottom edge while there is more below, at every width
+    // (#1215).
     for (const report of ["airline week", "EU week"])
       for (const width of [393, 1280])
-        it(`${report} at ${width} px: "Disclosed body" over its key, one form of header rows, and a scroll cue only on a phone (#1156, #1157)`, async () => {
+        it(`${report} at ${width} px: "Disclosed body" over its key, one form of header rows, and a scroll cue while there is more below (#1156, #1157, #1215)`, async () => {
           const { page, close } =
             report === "EU week"
               ? await open(true, width, false, euWeekBundle, euWeekOptions)
@@ -1136,11 +1137,10 @@ describe.skipIf(executablePath === undefined)(
             // stacked, a label takes the card's muted colour, readable on it
             if (width < 640) expect(seen.label).toBe("rgb(91, 85, 71)");
             if (width < 640) expect(seen.overflows).toBe(true);
-            expect(seen.cue).toBe(width < 640 ? "local, scroll" : "none");
+            expect(seen.cue).toBe("local, scroll");
             expect(
               await page.evaluate(() => document.documentElement.scrollWidth),
             ).toBe(width);
-            if (width > 640) return;
             // the pixels of the block's bottom edge: shaded with more below,
             // the block's own colour at the end and on a short block
             const pre = record
@@ -1170,6 +1170,17 @@ describe.skipIf(executablePath === undefined)(
                 return draw.getImageData(0, 0, 1, 1).data[0]!;
               }, png.toString("base64"));
             };
+            // a fixed JSON taller than the cap, so both widths overflow
+            const tall = await pre.evaluate((node) => {
+              node.textContent = JSON.stringify(
+                { lines: Array.from({ length: 80 }, () => 0) },
+                null,
+                2,
+              );
+              node.scrollTop = 0;
+              return node.scrollHeight > node.clientHeight;
+            });
+            expect(tall).toBe(true);
             // #f5f5f7 is 245 red
             expect(await edge()).toBeLessThan(225);
             await pre.evaluate((node) => {
@@ -1188,6 +1199,20 @@ describe.skipIf(executablePath === undefined)(
               node.scrollTop = 0;
             });
             expect(await edge()).toBeLessThan(225);
+            // dark: still darker with more below than at the end
+            await page.emulateMedia({ colorScheme: "dark" });
+            const more = await edge();
+            await pre.evaluate((node) => {
+              node.scrollTop = node.scrollHeight;
+            });
+            expect(await edge()).toBeGreaterThan(more + 5);
+            // paper cannot scroll: no shade in print
+            await page.emulateMedia({ media: "print" });
+            expect(
+              await pre.evaluate(
+                (node) => getComputedStyle(node).backgroundImage,
+              ),
+            ).toBe("none");
           } finally {
             await close();
           }
