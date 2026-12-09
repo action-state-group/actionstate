@@ -541,6 +541,12 @@ const STAND_IN_NOTICE =
   "erdicts are from a stand-in judge; no model read the evidence, so they are placeholders.";
 const BOTH_NOTICE =
   "erdicts are from a mock judge or a stand-in judge; no model read the evidence, so they are placeholders.";
+// The "some" forms scope the claim to the placeholders (Sherlock2): after a semicolon an unscoped clause reads as
+// covering the live judges too.
+const SOME_STAND_IN_NOTICE =
+  "Some verdicts are placeholders from a stand-in judge; for those, no model read the evidence.";
+const SOME_BOTH_NOTICE =
+  "Some verdicts are placeholders from a mock judge or a stand-in judge; for those, no model read the evidence.";
 
 // The fixture's judged claims are all that the report counts as judged.
 it.each([
@@ -558,7 +564,7 @@ it.each([
   [
     "some stand-ins",
     (i: number) => (i === 0 ? ECHO : LIVE),
-    `Some v${STAND_IN_NOTICE}`,
+    SOME_STAND_IN_NOTICE,
   ],
   [
     "mock and stand-ins",
@@ -568,7 +574,7 @@ it.each([
   [
     "mock, stand-in and models",
     (i: number) => (i === 0 ? MOCK : i === 1 ? ECHO : LIVE),
-    `Some v${BOTH_NOTICE}`,
+    SOME_BOTH_NOTICE,
   ],
 ] as const)(
   "says on the front whose verdicts are placeholders: %s (#1150)",
@@ -590,7 +596,7 @@ it("keeps Some when the other counted evaluations have no readable pin (#1150)",
       }
     }
   });
-  expect(notice(root)).toBe(`Some v${STAND_IN_NOTICE}`);
+  expect(notice(root)).toBe(SOME_STAND_IN_NOTICE);
 });
 
 it("draws no front notice for a live judge (#1150)", async () => {
@@ -652,7 +658,7 @@ it.each(["outcome-report-bundle.json", "outcome-report-bundle.json#generic"])(
     const { bundle } = await sealEvidenceBundle(source);
     const root = document.createElement("main");
     await renderEvidenceGraph(bundle, root);
-    expect(notice(root)).toBe(`Some v${STAND_IN_NOTICE}`);
+    expect(notice(root)).toBe(SOME_STAND_IN_NOTICE);
     const mark = root.querySelector('[data-section="mock-judge"]')!;
     expect(mark.previousElementSibling!.tagName).toBe("STYLE");
   },
@@ -665,7 +671,7 @@ it("still says Some when only an uncounted calibration verdict is a stand-in's (
       judgedClaims(source)[0]!.claim.type = "calibration";
     },
   );
-  expect(notice(root)).toBe(`Some v${STAND_IN_NOTICE}`);
+  expect(notice(root)).toBe(SOME_STAND_IN_NOTICE);
   expect(caveat(root, "quality")).toContain(
     "5 of the evaluations in the sealed totals were judged by a model.",
   );
