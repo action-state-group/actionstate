@@ -1497,19 +1497,22 @@ describe("the page names the directory's own witness only on a key mark (#638, #
     [...page.querySelectorAll("[data-witness-mention]")].map(
       (e) => `${e.getAttribute("data-witness-own")}|${e.textContent}`,
     );
+  // The settings list's mentions: the chain row's "the witness" is the trust block's, which now comes first (#1282).
+  const settingsNames = (page: HTMLElement): string[] =>
+    mentions(page).filter((m) => !m.endsWith("|the witness"));
   const DOMAIN = "witness.agentactioncapsule.org";
   const LABEL = `your directory's witness (${DOMAIN})`;
   it("a marked witness is said in the pack's own words whatever name the node gave, once, then as the witness", () => {
-    // The settings list comes first in reading order, then the chain row.
+    // The trust block's chain row comes first in reading order (#1282: trust before body), then the settings list.
     expect(mentions(drawn(vectors.cases["mesh-witness-own"]))).toEqual([
-      `true|${LABEL}`,
       "true|the witness",
+      `true|${LABEL}`,
     ]);
   });
   it("an unmarked witness is the node's own words, quoted when they are that very label (#659)", () => {
     expect(mentions(drawn(vectors.cases["mesh-witness-unmarked"]))).toEqual([
-      "false|“Action State's witness”",
       "false|the witness",
+      "false|“Action State's witness”",
     ]);
     expect(
       drawn(vectors.cases["mesh-witness-unmarked"]).textContent,
@@ -1523,8 +1526,8 @@ describe("the page names the directory's own witness only on a key mark (#638, #
     delete (m["sharing"] as Json)["own_witness_domain"];
     const page = drawn(m);
     expect(mentions(page)).toEqual([
-      "false|witness.agentactioncapsule.org",
       "false|the witness",
+      "false|witness.agentactioncapsule.org",
     ]);
     expect(page.textContent).not.toContain("Action State's witness");
   });
@@ -1541,14 +1544,14 @@ describe("the page names the directory's own witness only on a key mark (#638, #
     delete (m["sharing"] as Json)["own_witness_domain"];
     const none = drawn(m);
     expect(mentions(none)).toEqual([
-      "true|your directory's witness",
       "true|the witness",
+      "true|your directory's witness",
     ]);
     expect(none.textContent).not.toContain("agentactioncapsule");
     const other = clone(vectors.cases["mesh-witness-own"]) as Json;
     (other["sharing"] as Json)["own_witness_domain"] = "w.example.test";
     const page = drawn(other);
-    expect(mentions(page)[0]).toBe(
+    expect(mentions(page)[1]).toBe(
       "true|your directory's witness (w.example.test)",
     );
     expect(page.textContent).not.toContain("agentactioncapsule");
@@ -1602,15 +1605,19 @@ describe("the page names the directory's own witness only on a key mark (#638, #
     (spelled["sharing"] as Json)["witnesses"] = ["action state's witness "];
     ((spelled["chain"] as Json)["witness"] as Json)["by"] =
       "action state's witness ";
-    expect(mentions(drawn(bare))[0]).toBe("false|“Action State's witness”");
-    expect(mentions(drawn(marked))[0]).toBe(`true|${LABEL}`);
-    expect(mentions(drawn(spelled))[0]).toBe("false|“action state's witness ”");
+    expect(settingsNames(drawn(bare))[0]).toBe(
+      "false|“Action State's witness”",
+    );
+    expect(settingsNames(drawn(marked))[0]).toBe(`true|${LABEL}`);
+    expect(settingsNames(drawn(spelled))[0]).toBe(
+      "false|“action state's witness ”",
+    );
     // Every other unmarked name is quoted too, unless the whole string is a URL or a bare hostname (#659).
     const named = (name: string): string => {
       const m = clone(bare) as Json;
       (m["sharing"] as Json)["witnesses"] = [name];
       ((m["chain"] as Json)["witness"] as Json)["by"] = name;
-      return mentions(drawn(m))[0]!;
+      return settingsNames(drawn(m))[0]!;
     };
     expect(named("Acme Witness")).toBe("false|“Acme Witness”");
     expect(named("acme")).toBe("false|“acme”");

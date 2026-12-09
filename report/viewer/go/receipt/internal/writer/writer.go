@@ -64,6 +64,10 @@ type Sources struct {
 	KitCSS     string
 	KitDarkCSS string
 	Shared     string
+	// Skeleton is the page skeleton the deal receipt and History draw
+	// (ts/src/page-skeleton.json, capsule-viewer#1282): the block ids and
+	// their order, compiled into every script as SKELETON.
+	Skeleton string
 }
 
 // DefaultSources are the inputs of a capsule-viewer checkout, from the
@@ -72,7 +76,8 @@ func DefaultSources(dir string) Sources {
 	static := filepath.Join(dir, "..", "..", "src", "capsule_viewer", "static")
 	return Sources{
 		Dir: dir, KitCSS: filepath.Join(static, "kit.css"), KitDarkCSS: filepath.Join(static, "kit-dark.css"),
-		Shared: filepath.Join(dir, "..", "..", "ts", "src", "wording", "dealing.en.json"),
+		Shared:   filepath.Join(dir, "..", "..", "ts", "src", "wording", "dealing.en.json"),
+		Skeleton: filepath.Join(dir, "..", "..", "ts", "src", "page-skeleton.json"),
 	}
 }
 
@@ -150,6 +155,14 @@ func Outputs(s Sources) (map[string][]byte, error) {
 	if !okE || !okI {
 		return nil, errors.New("wording-en.json has no id or entries")
 	}
+	skeletonRaw, err := os.ReadFile(s.Skeleton)
+	if err != nil {
+		return nil, err
+	}
+	skeleton, err := decode(skeletonRaw)
+	if err != nil {
+		return nil, fmt.Errorf("page-skeleton.json: %w", err)
+	}
 	shared, err := os.ReadFile(s.Shared)
 	if err != nil {
 		return nil, err
@@ -211,6 +224,7 @@ func Outputs(s Sources) (map[string][]byte, error) {
 			"WORDS":        inline(composed),
 			"PACK":         inline(object{{"id", id}, {"sha256", digest(pack)}}),
 			"SHARED_PACK":  inline(object{{"id", sharedID}, {"sha256", digest(shared)}}),
+			"SKELETON":     inline(skeleton),
 			"ORDER":        inline(order),
 			"KIT_CSS":      inline(string(css)),
 			"KIT_DARK_CSS": inline(string(dark)),

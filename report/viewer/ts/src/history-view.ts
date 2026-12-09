@@ -16,6 +16,8 @@
  * text: it never goes in an attribute and is never parsed as HTML.
  */
 import PACK from "./wording/history-view.en.json" with { type: "json" };
+// The blocks every page draws, in order (capsule-viewer#1282): the deal receipt reads the same file.
+import SKELETON from "./page-skeleton.json" with { type: "json" };
 // The rung and section words are the record pages' own, so History says them as every page does (#693).
 import RECORD_PACK from "./wording/contract-report-generic.en.json" with { type: "json" };
 import {
@@ -427,6 +429,21 @@ function el(
         typeof c === "string" && hasMarks(c) ? expandMarked(c) : [c],
       ),
   };
+}
+
+/**
+ * One block of the shared page skeleton (page-skeleton.json, #1282): a wrapper
+ * that takes the marker the description names and adds no box of its own (the
+ * stylesheet gives it `display: contents`). A block the description does not
+ * list is an error, not a new block.
+ */
+function block(
+  id: string,
+  ...children: readonly (HistoryElement | string | null | false)[]
+): HistoryElement {
+  if (!SKELETON.blocks.some((b) => b.id === id))
+    throw new Error(`history-view: the page skeleton has no block ${id}`);
+  return el("div", { [SKELETON.attribute]: id }, ...children);
 }
 
 /**
@@ -7387,23 +7404,24 @@ export function buildHistoryView(
       "data-surface": surface,
       "data-verdict": failed ? "failed" : claimsPass ? "pass" : "unchecked",
     },
-    header,
-    dealsMode ? null : asOfBar,
+    // The shared skeleton (#1282): header, answer, trust, body, then the closing line, then the proofs.
+    block("header", header, dealsMode ? null : asOfBar),
     el(
       "div",
       { class: "cvh-main cvh-wide" },
-      ...(dealsLayout ?? [
-        hero,
-        tiles,
-        callout,
-        badges,
-        badgeLegend,
-        rowList,
-        periodBlock,
-        shares,
-      ]),
-      trust,
-      dealsNext,
+      block(
+        "answer",
+        ...(dealsLayout !== undefined
+          ? dealsLayout.slice(0, 2)
+          : [hero, tiles, callout, badges, badgeLegend]),
+      ),
+      block("trust", trust),
+      block(
+        "body",
+        ...(dealsLayout !== undefined
+          ? [...dealsLayout.slice(2), dealsNext]
+          : [rowList, periodBlock, shares]),
+      ),
       // On the owner's page the closing sits inside the Checks card (v3); a page with no Checks card keeps it outside.
       dealsMode && trust !== null ? null : closing,
       dealsMode
@@ -7413,7 +7431,7 @@ export function buildHistoryView(
             say("card.asof.newer"),
           )
         : null,
-      technical,
+      block("proofs", technical),
     ),
   );
   return { ok: true, tree };
@@ -7617,7 +7635,7 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TEC
 .cvh-callout{background:var(--cvh-cream)}.cvh-callout p,.cvh-seal p{margin:0 0 6px}.cvh-shares ul,.cvh-periods ul{margin:0;padding-left:18px}
 .cvh-seal-title{font-weight:700}.cvh-checked summary{cursor:pointer;font-weight:700;color:var(--cvh-navy)}
 .cvh-check[data-status=fail]{color:var(--cvh-bad)}.cvh-check[data-status=pass]{color:var(--cvh-ok)}
-.cvh-main,.cvh-side{display:grid;gap:16px;align-content:start}.cvh-refused{border:1px solid var(--cvh-bad);color:var(--cvh-bad);padding:8px 12px;border-radius:8px}
+.cvh-main,.cvh-side{display:grid;gap:16px;align-content:start}.cv-history [data-block]{display:contents}.cvh-refused{border:1px solid var(--cvh-bad);color:var(--cvh-bad);padding:8px 12px;border-radius:8px}
 
 .cvh-card .cvh-header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}.cvh-tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}
 .cvh-tag{border-radius:999px;padding:2px 10px;font-size:13px;background:var(--cv-color-neutral-bg);color:var(--cv-color-neutral-fg)}.cvh-tag[data-audience=private]{background:var(--cv-color-caution-bg);color:var(--cv-color-caution-fg)}
