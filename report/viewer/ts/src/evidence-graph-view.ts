@@ -3588,7 +3588,7 @@ function renderProvenance(
   // says once why.
   if (!timesWithheld) {
     appendTime(details, "action time", times.actionTime, "not stated");
-    appendTime(details, "seal time", times.sealTime, "seal time not stated");
+    appendTime(details, "seal time", times.sealTime, "not stated");
   }
   // The seal status is this record's own: coordinates exist only for a
   // record whose inclusion proof verified (the bundle renders only then), so
