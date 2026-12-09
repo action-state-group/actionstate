@@ -18,6 +18,8 @@ a pick and a payment on the assessment they cite; replacing evidence drops its a
 ard_pay reads the pick and holds its snapshot; it is checked against the search before it sends or pays anything."""
 from __future__ import annotations
 
+import subprocess
+import sys
 import threading
 import types
 
@@ -117,6 +119,7 @@ def s(monkeypatch):
     monkeypatch.setattr(ds, "_session", None)
     monkeypatch.setattr(ds, "_real", lambda: False)
     monkeypatch.setattr(ds, "gate_off", lambda: True)
+    monkeypatch.setattr(ds, "_window_running", lambda e: True)  # both windows open; the window tests below say otherwise
     monkeypatch.setattr(ds.finder, "find", lambda home, who: types.SimpleNamespace(
         entries=list(sess.next_search), registry=None, lines=[]))
     monkeypatch.setattr(buyer, "record_search", lambda *a: None)
@@ -636,3 +639,40 @@ def test_a_search_that_finds_no_seller_says_no_seller_answered(s):
     out = _search(s, "alder")
     assert "only " + s.entries[0]["name"] + " answered: the other seller's window is not running" in out
     assert screens.NO_SELLER_ANSWERED not in out and "REFUSED:" not in out, out
+
+
+def test_a_search_leaves_out_a_seller_whose_window_is_closed(s, monkeypatch):
+    """#1094: the stage still serves a closed window's listing; it is neither "found" nor a seller Maya can pick."""
+    monkeypatch.setattr(ds, "_window_running", lambda e: e["id"] != "alder")
+    out = _search(s, "alder", "kestrel")
+    assert "found: Kestrel" in out and "Alder" not in out and "only Kestrel answered" in out, out
+    assert [e["id"] for e in s.entries] == ["kestrel"]
+    monkeypatch.setattr(ds, "_window_running", lambda e: False)
+    out = _search(s, "alder", "kestrel")
+    assert "found:" not in out and screens.NO_SELLER_ANSWERED in out and s.entries == [], out
+
+
+def _held(path):
+    """A process that has ``path`` open, as a seller window has its lock; returns once it is up."""
+    p = subprocess.Popen([sys.executable, "-c", f"import time\nf = open({str(path)!r}, 'a')\nprint('up', flush=True)\ntime.sleep(60)"],
+                         stdout=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True)
+    assert p.stdout.readline().strip() == "up"
+    return p
+
+
+def test_a_window_runs_while_another_process_holds_its_lock_file(tmp_path, monkeypatch):
+    """The real lsof probe: no lock file or no holder is a closed window, a holder is a running one; hosted sellers and
+    names that are not a local seller are never judged by a window."""
+    monkeypatch.setattr(ds, "_home", lambda: tmp_path)
+    assert not ds._window_running({"id": "alder"})  # the window never ran here
+    lock = tmp_path / ".desktop-alder.lock"
+    lock.write_text("")
+    assert not ds._window_running({"id": "alder"})  # its window was closed: the file stays, nobody holds it
+    holder = _held(lock)
+    try:
+        assert ds._window_running({"id": "alder"}) and not ds._window_running({"id": "kestrel"})
+    finally:
+        holder.kill()
+        holder.wait()
+    assert not ds._window_running({"id": "alder"})
+    assert ds._window_running({"id": "alder", "hosted": True}) and ds._window_running({"id": "north"})
