@@ -58,7 +58,7 @@ trap 'cleanup_work 129' HUP
 log=${1:-$work/quickstart-guide.log}
 # tee ignores INT and TERM so a signal to the process group does not close the pipe before the cleanup trap has run (a write to it would be SIGPIPE)
 exec > >(trap "" INT TERM HUP; exec tee "$log") 2>&1
-step() { printf '\n== %s ==\n' "$*"; }
+step() { printf '\n== %s ==\n(%s s into the run)\n' "$*" "$SECONDS"; }
 fail() { printf 'QUICKSTART-GUIDE: FAIL -- %s\n' "$*"; exit 1; }
 
 if [[ "$MAIN" == 1 ]]; then
@@ -145,10 +145,15 @@ done
 run_pack() {
   local name=$1 spec=$2 from=$3 to=$4 count=$5 payloads=$6
   step "$name: run_case_set.py over $count cases ($from to $to), mock judge, sealed page"
-  python3 "$REPO/scripts/run_case_set.py" --profile tau2 --spec "$spec" \
+  # The EU month, the largest (36 clause reports a case), judges and seals four cases at once; the airline month and the weeks run as the
+  # runbook's commands do, one case at a time, so both paths run here. The job's time is mostly one `capsulectl book case publish`
+  # process per clause report (#1080, #817, #830).
+  local jobs=1; [[ "$name" == eu-month ]] && jobs=4
+  RUN_CASE_SET_JOBS=$jobs python3 "$REPO/scripts/run_case_set.py" --profile tau2 --spec "$spec" \
     --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
     --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" --from "$from" --to "$to" --payloads "$payloads" --seal --capsulectl "$CTL" --out "./$name" \
     >"$work/$name.out" || { tail -n 20 "$work/$name.out"; fail "$name: run_case_set.py did not build the report"; }
+  printf '(%s s: run_case_set.py done)\n' "$SECONDS"
   jq -e '.report_build.verdict == "VALID" and .report_build.unsupported_claims == 0 and .report_build.verification == "pass"' \
     "./$name/run.json" >/dev/null || fail "$name: the page did not verify (VALID, 0 unsupported claims)"
   [[ "$(jq '.cases' "./$name/run.json")" -eq "$count" ]] || fail "$name: the run covers $(jq '.cases' "./$name/run.json") cases, not $count"
@@ -166,10 +171,12 @@ PYEOF
   "$CTL" book report check --profile tau2 --page "$work/$name.tampered.html" >"$work/$name.check2" 2>/dev/null || rc=$?
   [[ "$rc" -ne 0 ]] || fail "$name: report check exited 0 on an edited copy of the page"
   jq -e '.page == "mismatch"' "$work/$name.check2" >/dev/null || fail "$name: report check on an edited copy did not say mismatch: $(cat "$work/$name.check2")"
+  printf '(%s s: page checks done, Chrome dump next)\n' "$SECONDS"
   "$CHROME" --headless=new --use-mock-keychain --password-store=basic --user-data-dir="$work/chrome-$name" \
     --disable-gpu --window-size=1280,2400 --virtual-time-budget=60000 --dump-dom "file://$work/w/$name/report.html" \
     >"$work/$name.dom" 2>"$work/chrome-$name.log" || true
   [[ -s "$work/$name.dom" ]] || fail "$name: Chrome wrote no DOM for the page"
+  printf '(%s s: Chrome dump done)\n' "$SECONDS"
   page_text "$work/$name.dom" >"$work/$name.txt"
   read -r nb nc < <(carried "./$name/work/bundle.json" "$payloads") || fail "$name: the bundle's case bundles"
   [[ "$nb" -eq "$count" ]] || fail "$name: the bundle holds $nb case bundles, not $count"

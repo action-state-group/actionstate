@@ -771,13 +771,15 @@ job_obligations_report() {
   book=$(gobuild "$(checkout evidencebook "$eb_ref")/capsulectl" capsulectl-book "$eb_ref" ./cmd/capsulectl-book)
   roots=$(plugins "capsulectl-book=$book")
   py=$(venv bare)
-  CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash tests/fresh_env_obligations.sh
+  # each script's own time is printed, so a slow job names the script (#817)
+  timed() { local from=$SECONDS rc=0; "$@" || rc=$?; echo "$2 took $((SECONDS - from)) s"; return "$rc"; }
+  CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" timed bash tests/fresh_env_obligations.sh
   # both cron skills end to end on case books, and report.sh's judged path over what they sealed (#833)
-  CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash tests/fresh_env.sh
-  CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash tests/fresh_env_outcomes.sh
+  CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" timed bash tests/fresh_env.sh
+  CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" timed bash tests/fresh_env_outcomes.sh
   # demo/quickstart/RUNBOOK.md as written, both packs (#748), on a setup.sh --main set-up of its own (#1007): it
   # resolves and prints the mains itself, and takes the commit of this checkout's HEAD, so uncommitted files do not count
-  PATH="$py/bin:$PATH" bash tests/quickstart_guide.sh --main
+  PATH="$py/bin:$PATH" timed bash tests/quickstart_guide.sh --main
 }
 
 job_terms_studio_v1() {

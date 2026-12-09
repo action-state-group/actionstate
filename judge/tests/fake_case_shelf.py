@@ -15,6 +15,7 @@ It keeps what the cron skills depend on, as capsulectl and capsulectl-book on ma
 Signatures, digests and bundles are not real: nothing here verifies anything. Its seed is
 tests/test_cron_day_rule.py's `ticket` (books of root, import and conversation records)."""
 import datetime
+import fcntl
 import hashlib
 import json
 import os
@@ -34,6 +35,9 @@ def day_of(stamp):
 
 
 def main(argv):
+    # One process at a time, as the real store's one writer is: the scripts read a case's records together (#1080).
+    lock = open(str(STATE) + ".lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
     st = json.loads(STATE.read_text())
     opts = {a: argv[i + 1] for i, a in enumerate(argv[:-1]) if a.startswith("--")}
 

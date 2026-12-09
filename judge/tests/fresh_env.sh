@@ -65,7 +65,7 @@ log=${1:-$work/fresh-env.log}
 # tee ignores INT and TERM so a signal to the process group does not close the pipe before the cleanup trap has run (a write to it would be SIGPIPE)
 exec > >(trap "" INT TERM HUP; exec tee "$log") 2>&1
 start=$(date +%s)
-step() { printf '\n== %s ==\n' "$*"; }
+step() { printf '\n== %s ==\n(%s s into the run)\n' "$*" "$SECONDS"; }
 fail() { printf 'FRESH-ENV: FAIL -- %s\n' "$*"; exit 1; }
 
 # The Go build caches go under the run's folder too, before HOME moves.

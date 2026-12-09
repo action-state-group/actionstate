@@ -29,8 +29,11 @@ KEY = "ab" * 32
 # refuse_selected (the size limit), checkpoint count. A record id is a hash of the case, its
 # length and the payloads mode, so a book that grew has a new case_bundle, as in capsulectl.
 FAKE_CAPSULECTL = r'''
-import hashlib, json, os, sys
+import fcntl, hashlib, json, os, sys
 STATE = os.environ["FAKE_STATE"]
+# One process at a time, as the real store's one writer is: the scripts read a case's records and judge cases at the same time (#1080).
+LOCK = open(STATE + ".lock", "w")
+fcntl.flock(LOCK, fcntl.LOCK_EX)
 st = json.load(open(STATE))
 argv = sys.argv[1:]
 opts = {}
