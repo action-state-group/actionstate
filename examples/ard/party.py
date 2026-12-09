@@ -239,10 +239,11 @@ class Party:
             return self.ctl.run(*args)
 
     def core(self, *args: str, env: dict[str, str] | None = None) -> Any:
-        """Run capsule-cli's own ``capsulectl`` (``CAPSULECTL``, else ``capsulectl`` on the PATH) on this party's
-        profile, for the verbs the deal plugin does not carry (``countersign request``, ``profile update``), and return
+        """Run capsule-cli's own ``capsulectl`` (``CAPSULECTL``, else ``capsulectl`` on the PATH, else the one setup.sh
+        installs in ``~/.local/bin``, which a person's terminal need not have on its PATH) on this party's profile, for the verbs the deal plugin does not carry (``countersign request``, ``profile update``), and return
         the JSON it prints. A refusal raises :class:`Refused` with its own words; ``env`` adds variables."""
-        binary = os.environ.get("CAPSULECTL", "capsulectl")
+        binary = (os.environ.get("CAPSULECTL") or shutil.which("capsulectl")
+                  or shutil.which("capsulectl", path=str(Path.home() / ".local" / "bin")) or "capsulectl")
         full = {**os.environ, "HOME": str(self.dir), "XDG_CONFIG_HOME": str(self.dir / ".config"), **(env or {})}
         try:
             with self._lock:
