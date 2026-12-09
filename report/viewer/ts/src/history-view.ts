@@ -335,6 +335,15 @@ const recordWord = (key: string): string => {
   return text;
 };
 
+/** A rung's command and note from the core's own pack: it has one only for row 3 (#532, #1218). */
+const recordCheck = (n: number): { command?: string; note?: string } => {
+  const entries = RECORD_PACK.entries as Readonly<Record<string, string>>;
+  const command = entries[`record.rung.${n}.check`];
+  if (command === undefined) return {};
+  const note = entries[`record.rung.${n}.check.note`];
+  return { command, ...(note === undefined ? {} : { note }) };
+};
+
 /** The rung a History check is about (#693): both sides' signatures, the witness, the second signature. */
 const RUNG_OF_CHECK: Readonly<Record<string, number>> = {
   signed: 3,
@@ -4026,6 +4035,7 @@ function drawCardParts(f: CardFrame): CardParts {
       el("summary", null, dealing("layer.technical")),
       reportedTechnicalDetails<HistoryElement>(el, {
         t: recordWord,
+        check: recordCheck,
         voice: owner ? "own" : "shared",
         inclusionSub: say("technical.inclusion"),
         reported,
@@ -7242,6 +7252,7 @@ export function buildHistoryView(
     el("summary", null, dealing("layer.technical")),
     reportedTechnicalDetails<HistoryElement>(el, {
       t: recordWord,
+      check: recordCheck,
       voice: reader === "owner" ? "own" : "shared",
       inclusionSub: say("technical.inclusion"),
       reported,

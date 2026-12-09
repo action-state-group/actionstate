@@ -18,6 +18,7 @@
  */
 import type { Words } from "./contract-report-wording.js";
 import {
+  rungCheck,
   el,
   footer,
   ladder,
@@ -171,7 +172,15 @@ export function renderLadderRows(
       }
     }
     body.push(...(heading.extra?.get(number) ?? []));
-    body.push(...rungEnd(dom, (key) => w.t(key), number, input.voice));
+    body.push(
+      ...rungEnd(
+        dom,
+        (key) => w.t(key),
+        number,
+        input.voice,
+        rungCheck(w, number),
+      ),
+    );
     list.append(
       rungRow(dom, {
         number,

@@ -553,6 +553,7 @@ export const historyAdapter = (): Adapter<HistoryInputs> => {
       "li[data-rung] > details > summary",
       ".td-proves",
       ".td-mono",
+      "[data-rung-check-note]",
       ".l3-foot",
       ".td-cov",
       ".cvh-rung-link",

@@ -387,6 +387,11 @@ describe("the ladder once per page, in the receipt pack's words", () => {
       [...text.matchAll(/\{(\w+)\}/gu)].map((m) => m[1]!).sort();
     expect(Object.keys(pack.entries).length).toBeGreaterThan(0);
     for (const [key, text] of Object.entries(pack.entries)) {
+      // The core names no command on rows 5, 10 and 11 (#1218); a receipt's host does.
+      if (/^record\.rung\.(5|10|11)\.check$/u.test(key)) {
+        expect(slots(text), key).toEqual([]);
+        continue;
+      }
       expect(Object.hasOwn(generic, key), key).toBe(true);
       expect(slots(text), key).toEqual(slots(generic[key]!));
     }

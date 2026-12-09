@@ -108,7 +108,8 @@
 <td>
 <span class="l3-status l3-s-PASS" data-status="PASS">PASS</span>
 </td>
-<td class="l3-cmd">capsulectl verify --profile NAME --capsule capsule.json</td>
+<td class="l3-cmd">agent-action-capsule verify --transparent ENVELOPE --issuer-key PEM<div class="l3-note">ENVELOPE is this record's signature, decoded from hex. Make PEM from this record's key_id. The command checks the signature only: it does not tell you the envelope belongs to this record. The capsule_id it prints must equal the one row 1 recomputes; if they differ, the check fails.</div>
+</td>
 </tr>
 <tr data-rung="4" data-rung-status="NOT_PRESENT">
 <td class="l3-n">4</td>
@@ -132,7 +133,8 @@
 <td>
 <span class="l3-status l3-s-PASS" data-status="PASS">PASS</span>
 </td>
-<td class="l3-cmd">capsulectl cll verify --profile NAME --proof PROOF.json</td>
+<td class="l3-cmd">
+</td>
 </tr>
 <tr data-rung="6" data-rung-status="NOT_CHECKED">
 <td class="l3-n">6</td>
@@ -189,7 +191,8 @@
 <td>
 <span class="l3-status l3-s-NOT_PRESENT" data-status="NOT_PRESENT">NOT_PRESENT</span>
 </td>
-<td class="l3-cmd">capsulectl verify --bundle bundle.json</td>
+<td class="l3-cmd">
+</td>
 </tr>
 <tr data-rung="11" data-rung-status="NOT_PRESENT">
 <td class="l3-n">11</td>
@@ -201,7 +204,8 @@
 <td>
 <span class="l3-status l3-s-NOT_PRESENT" data-status="NOT_PRESENT">NOT_PRESENT</span>
 </td>
-<td class="l3-cmd">capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json</td>
+<td class="l3-cmd">
+</td>
 </tr>
 </tbody>
 </table>
