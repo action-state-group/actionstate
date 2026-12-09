@@ -222,7 +222,7 @@ def sale_from_bundle(deal_id, bundle):
         value = got.get("value")
         # the offer's price is in minor units of the offer's own currency: another asset's amount is no price
         same = isinstance(terms, dict) and got.get("assetCode") == terms.get("currency")
-        scale = BTC_MSAT_SCALE if terms.get("currency") == "BTC" else 2
+        scale = BTC_MSAT_SCALE if got.get("assetCode") == "BTC" else 2
         if same and got.get("assetScale") == scale and isinstance(value, str) and value.isdigit():
             sale["accepted_price"] = int(value)
         if isinstance(leg.get("observed_at"), str):

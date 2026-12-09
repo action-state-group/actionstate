@@ -1149,6 +1149,14 @@ class V1StoreRead(unittest.TestCase):
                              ("msat stated at satoshi scale", v1_bundle(received="2", scale=8, code="BTC", offer_code="BTC", offer=2500))):
             self.assertNotIn("accepted_price", deal_store.sale_from_bundle("d", bundle), name)
 
+    def test_a_bundle_whose_offer_states_no_terms_keeps_its_times_and_no_price(self):
+        import deal_store
+        for terms in (None, "x"):
+            bundle = v1_bundle()
+            bundle["extensions"]["x-deal-v1"]["book"]["offer"]["agent_input"]["body"]["terms"] = terms
+            sale = deal_store.sale_from_bundle("d", bundle)
+            self.assertEqual(sale, {"deal_id": "d", "paid_at": "2026-12-06T19:30:21Z", "delivered_at": "2026-12-06T19:30:22Z"})
+
     def test_two_deliveries_in_either_act_word_stay_absent(self):
         import deal_store
         bundle = v1_bundle(delivers=1, act="deliver")
