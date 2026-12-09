@@ -38,14 +38,17 @@ function browserPath(): string | undefined {
 
 const executablePath = browserPath();
 
-/** The Quickstart's commands: the vector it downloads and the case it renders. */
-function readmeVector(): { url: string; selection: boolean } {
+/** The Quickstart's own code block: the download and the case it renders. */
+function readmeQuickstartBlock(): string {
   const readme = readFileSync(
     resolve(process.cwd(), "..", "README.md"),
     "utf8",
   );
-  const url = /curl -fsSLo bundle\.json (\S+)/.exec(readme)?.[1] ?? "";
-  return { url, selection: readme.includes(".cases[0].bundle") };
+  const start = readme.indexOf("## Quickstart");
+  const end = readme.indexOf("Open `page.html` in a browser.", start);
+  expect(start).toBeGreaterThan(-1);
+  expect(end).toBeGreaterThan(start);
+  return readme.slice(start, end);
 }
 
 /** The quoted lines of the README paragraph that describes the opened page. */
@@ -95,26 +98,32 @@ describe.skipIf(executablePath === undefined)(
     });
 
     it("quotes the banner and the checks line the Quickstart page shows", async () => {
-      // The Quickstart downloads this vector's file and renders its first
-      // case; the copy below is the same file (aac-vectors/README.md).
-      const quick = readmeVector();
-      expect(quick.url).toMatch(
-        /\/agent-action-capsule\/[0-9a-f]{40}\/vectors\/bundle\/report-single-record\.json$/,
+      // The Quickstart downloads this vector's file and renders its first case.
+      // The pin below was compared byte for byte with the copy's sha256.
+      const block = readmeQuickstartBlock();
+      expect(block).toContain(
+        "curl -fsSLo bundle.json https://raw.githubusercontent.com/action-state-group/agent-action-capsule/90e227c203ac9c930e090b05b663fb5248d3c69a/vectors/bundle/report-single-record.json\n",
       );
-      expect(quick.selection).toBe(true);
-      const vector = JSON.parse(
-        readFileSync(
-          resolve(
-            process.cwd(),
-            "test",
-            "testdata",
-            "aac-vectors",
-            "bundle",
-            "report-single-record.json",
-          ),
-          "utf8",
+      expect(block).toContain(
+        'const bundle = JSON.parse(readFileSync("bundle.json", "utf8")).cases[0].bundle;\n',
+      );
+      const fixture = readFileSync(
+        resolve(
+          process.cwd(),
+          "test",
+          "testdata",
+          "aac-vectors",
+          "bundle",
+          "report-single-record.json",
         ),
-      ) as { cases: { bundle: Record<string, unknown> }[] };
+        "utf8",
+      );
+      expect(createHash("sha256").update(fixture, "utf8").digest("hex")).toBe(
+        "5d679543af4b8592f2949690abbb65320c96056faae381cdbb1dd142e05d7e55",
+      );
+      const vector = JSON.parse(fixture) as {
+        cases: { bundle: Record<string, unknown> }[];
+      };
       const html = emitEvidenceGraphHtml(vector.cases[0]!.bundle, runtime, {
         title: "Evidence",
         coreRuntimeSha256: createHash("sha256")
