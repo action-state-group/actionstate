@@ -151,8 +151,8 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
     received (the page's line, see below).
 
     ``own`` is the holder reading its own card, in its own window or on its own card page: the counts are worded as its
-    side (Sherlock2's ruling on evidencebook-skills#455, its open count in Sherlock2's words on #462: "2 deals · you fell
-    short on none · 2 can still be disputed", Sherlock2's words on #715 item 3: no "open" in the count, which the page
+    side (Sherlock2's ruling on evidencebook-skills#455, its open count in Sherlock2's words on #462: "2 deals · none
+    decided yet · 2 can still be disputed", Sherlock2's words on #715 item 3: no "open" in the count, which the page
     uses for an open deal and an open dispute), since AAC SH §11.3 counts whether the holder
     came through, and its "not final yet" never stands beside a final ruling the holder's window shows under the card.
     The open count stays deal-level: §11.3 makes a deal undecided when any row is open, the other side's included. A

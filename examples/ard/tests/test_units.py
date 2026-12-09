@@ -65,10 +65,13 @@ def test_the_card_line_says_the_tally_in_words():
 
 
 def test_a_partys_own_card_says_its_own_side():
-    # Sherlock2's ruling on #455: "2 deals · you fell short on none · 2 can still be disputed"; the counts stay
+    # Sherlock2's ruling on #455 (the case with no decided deal is #1084's below): the counts stay
     # AAC SH §11.3's, and an own card never says "not final yet"
     open_ = screens.card_line(card(of=2, held=0, undecided=2), own=True)
-    assert open_ == f"2 deals · you fell short on none · 2 {wording.CAN_STILL_BE_DISPUTED}."
+    # #1084 (Sherlock2): with no deal decided the card gives no shortfall count, which would sit beside a delivery
+    # record that says the delivery was not met
+    assert open_ == f"2 deals · {wording.NONE_DECIDED_YET} · 2 {wording.CAN_STILL_BE_DISPUTED}."
+    assert "fell short" not in open_
     # #715 item 3: the deal count never says "open" (the page uses it for an open deal and an open dispute); the
     # disputes sentence after it counts an open dispute as "still open"
     assert "open" not in open_.split(". Disputes")[0]
@@ -99,7 +102,7 @@ def test_a_partys_own_card_says_its_own_side():
     # none counted, and deals waiting for a time-stamp: the same sentences, the tally about "you"
     assert screens.card_line(card(of=0, held=0), own=True) == "No deals yet, and no disputes."
     assert screens.card_line(card3(1, of=1, held=0, undecided=1), own=True) == (
-        f"1 deal · you fell short on none · 1 {wording.CAN_STILL_BE_DISPUTED}. 1 more deal not counted yet: waiting for a "
+        f"1 deal · {wording.NONE_DECIDED_YET} · 1 {wording.CAN_STILL_BE_DISPUTED}. 1 more deal not counted yet: waiting for a "
         "time-stamp.")
     assert screens.card_line(card3(2, of=0, held=0, open_=1), own=True) == (
         f"No deals counted yet: 2 deals waiting for a time-stamp. {RECEIVED}1 (1 still open).")

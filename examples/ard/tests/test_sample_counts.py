@@ -23,6 +23,7 @@ import flow
 import pages
 import screens
 import wording
+import wording
 from cast import HELD_FROM
 
 from test_received_card_page import CARD, SAMPLE_KEY, verified
@@ -197,6 +198,14 @@ def test_marys_chat_names_the_holder_when_her_deal_ties_the_name_to_the_signing_
 def test_marys_chat_says_no_count_for_a_card_older_than_the_seeds_held_from_time(monkeypatch, tmp_path):
     out = _history(monkeypatch, tmp_path, {"id": "kestrel", "name": "Kestrel Print"}, marker=str(T + 60))
     assert "History card: Outcome counts not shown: this history includes the operator's 10 sample deals" in out and "11 deals" not in out
+
+
+def test_a_sellers_one_undecided_deal_beside_its_samples_says_none_decided_yet():
+    # #1084: Kestrel shipped 150 of 200, no dispute yet: the sample deals are not decided deals of its own
+    c = card(of=11, held=10, dnh=0, against=0, undecided=1)
+    assert screens.card_line(c, own=True, samples=(10, pages.real_counts(c, AS_OF, 10, T))) == (
+        f"1 deal · {wording.NONE_DECIDED_YET} · 1 {wording.CAN_STILL_BE_DISPUTED} "
+        "(plus the operator's 10 sample deals, not counted).")
 
 
 def test_a_hosted_sellers_card_keeps_todays_count(monkeypatch, tmp_path):
