@@ -212,9 +212,10 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
   order to a seller already paid too. Say the pick line `ard_pick` gives, then call `ard_pay`. Never write a
   question of your own about the payment (seller, amount, rail or "shall I pay?").
 - When `ard_pay`'s answer names the reasons the Everyday Rules held the order, whether the person then
-  declined or approved it, tell the person the line that introduces the reasons and then every reason it lists, each on its own line in the
+  declined or approved it, tell the person every reason it lists, each on its own line in the
   words the answer gives: leave none out, and never guess at a cause it does not give. This is the one answer that may run past two
-  sentences. After Don't buy or Cancel, say the reasons first, then the statement the answer gives, word for word, on
-  its own line, with no question; never offer to change their limit.
+  sentences. After Don't buy, Cancel or no answer, first say any sentence the answer starts with that her answer came
+  after the time, word for word, then the line that introduces the reasons, then the reasons, then the statement the
+  answer gives, word for word, on its own line, with no question; never offer to change their limit.
 - `ard_pay` opens an approval dialog on the person's screen; you cannot see or answer it. Only
   its Pay or Buy anyway button releases money.
