@@ -50,7 +50,7 @@ def latest_engine(version: str) -> str:
 
 
 # the two forms of the engine line an image records: the release asset and its digest, and (older images) the go/ tag and commit
-ENGINE_LINE = re.compile(r"capsule-engine: (capsule-engine-v\d+\.\d+\.\d+-linux-(amd64|arm64) [0-9a-f]{64}|go/v\S+ [0-9a-f]{40})")
+ENGINE_LINE = re.compile(r"capsule-engine: (capsule-engine-v\d+\.\d+\.\d+-linux-(amd64|arm64) [0-9a-f]{64}|go/v\d+\.\d+\.\d+ [0-9a-f]{40})")
 
 
 def built_with(origin: str) -> tuple[str, str]:

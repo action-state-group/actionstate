@@ -136,6 +136,7 @@ def test_a_damaged_engine_record_is_not_a_difference(monkeypatch, capsys):
         body = json.dumps({"build": ["capsulectl: v0.1.8", *engine_lines]}).encode()
         monkeypatch.setattr(check_skew.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(body))
     for lines in (["capsule-engine: "], ["capsule-engine: go/v0.9.0"], ["capsule-engine: capsule-engine-v0.1.8-linux-amd64 abc"],
+                  ["capsule-engine: go/vbroken " + "a" * 40],
                   [ENGINE, ENGINE], []):
         seller(*lines)
         assert check_skew.run(["https://a"]) == 2, lines

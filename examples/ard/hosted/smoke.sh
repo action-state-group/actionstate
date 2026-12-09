@@ -31,8 +31,9 @@ read -r ver want_asset want_digest < <(printf '%s' "$build" | python3 -c '
 import json, sys
 lines = json.load(sys.stdin)["build"]
 v = next(l.split(": ", 1)[1] for l in lines if l.startswith("capsulectl: "))
-e = next(l.split(": ", 1)[1].split() for l in lines if l.startswith("capsule-engine: "))
-print(v, e[0], e[1])')
+es = [l.split(": ", 1)[1].split() for l in lines if l.startswith("capsule-engine: ")]
+assert len(es) == 1 and len(es[0]) == 2, "exactly one capsule-engine line of two fields"
+print(v, es[0][0], es[0][1])')
 [ "$want_asset" = "capsule-engine-$ver-linux-$arch" ] || fail "/build.json names the engine $want_asset, not capsule-engine-$ver-linux-$arch"
 have=$(docker run --rm --entrypoint sh "$IMAGE" -c 'sha256sum "$CAPSULE_ENGINE"' | cut -d' ' -f1)
 [ "$want_digest" = "$have" ] || fail "/build.json names capsule-engine $want_digest, the image's engine is $have"
