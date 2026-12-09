@@ -290,6 +290,11 @@ import {
   isDealReceipt,
 } from "./deal-failure-notice.js";
 
+/** A sentence that a producer or library wrote without its first capital (#1316). */
+function startWithCapital(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 function element(tag: string, text?: string): HTMLElement {
   const value = document.createElement(tag);
   if (text !== undefined) value.textContent = text;
@@ -1492,7 +1497,9 @@ function renderDealTechnicalDetails(
   const recheck = [...failures.childNodes, ...content("recheck")];
   // A v0 receipt says where to verify independently in its re-check box (#1170). The section itself ends on no
   // such line (v15, #1210).
-  const independent = element("p", core.independent);
+  // The library's line starts in lower case and reads as the note under a list; drawn as a sentence in the muted note style (#1316).
+  const independent = element("p", startWithCapital(core.independent));
+  independent.className = "cv-muted";
   const box =
     facts === null
       ? recheck.find(
@@ -1515,7 +1522,6 @@ function renderDealTechnicalDetails(
       expected.dataset.expect = core.fingerprint;
       download.before(expected);
     }
-    independent.className = "cv-muted";
     box.append(independent);
   }
   const total = core.members.reduce((n, m) => n + m.count, records.count);
@@ -3157,7 +3163,12 @@ async function renderVerificationPage(
       explain ? unanchoredListIds(pageChecks) : new Set(),
       receipt !== undefined,
     );
-    page.append(element("p", model.verifyIndependentlyLine));
+    const independentLine = element(
+      "p",
+      startWithCapital(model.verifyIndependentlyLine),
+    );
+    independentLine.className = "cv-muted";
+    page.append(independentLine);
   }
   // Folded into one section, closed for a bundle that verified; its summary
   // line keeps the counts and what was not checked in view.

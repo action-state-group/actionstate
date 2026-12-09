@@ -292,7 +292,7 @@ it("renders the verification page as the last page with the page ladder and a co
   expect(page!.textContent?.toLowerCase()).not.toContain("certificate");
   // v15 ends on no verify-independently line (#1210). With no host hint the section ends, outside every fold, on a
   // line that points into the checks and names no command (#532).
-  expect(page!.textContent).not.toContain("verify independently");
+  expect(page!.textContent).not.toMatch(/verify independently/iu);
   const end = page!.querySelector("[data-technical-details]")!.lastElementChild;
   expect(end?.textContent).toBe(CHECK_WITHOUT_PAGE);
   // The neutral core names no capsulectl command (#532); a rung row that has a tool command shows it, which the closing line points to.

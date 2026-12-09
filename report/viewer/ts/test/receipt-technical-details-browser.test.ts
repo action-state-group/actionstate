@@ -279,8 +279,8 @@ describe.skipIf(executablePath === undefined)(
         const receipts = await headings(tab);
         // v15 ends on no verify-independently line (#1210); the receipt keeps its own re-check command.
         const section = tab.locator("[data-technical-details]");
-        expect(await section.textContent()).not.toContain(
-          "verify independently",
+        expect(await section.textContent()).not.toMatch(
+          /verify independently/iu,
         );
         expect(await section.textContent()).toContain(
           "capsulectl deal verify --bundle",
@@ -349,7 +349,7 @@ describe.skipIf(executablePath === undefined)(
         expect(await tab.locator('[data-checks="capsulectl"]').count()).toBe(0);
         expect(
           await tab.locator("[data-technical-details]").textContent(),
-        ).not.toContain("verify independently");
+        ).not.toMatch(/verify independently/iu);
         // Its notice names the command, so the section needs no line pointing into the checks.
         expect(
           await tab.locator("[data-technical-details]").textContent(),
