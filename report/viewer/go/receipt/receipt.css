@@ -381,3 +381,29 @@
  * block step apart, --cv-space-3 (capsule-viewer#1078); kit.css left them at 8px.
  */
 [data-receipt-module] .cv-sides { gap: var(--cv-space-3); }
+
+/*
+ * Even space around every divider and control (capsule-viewer#1196). A row under a divider pads itself, so whatever sits above one
+ * leaves the same step: a trust list or Save proof before the next row, the fact lines before the trust list's first divider. A
+ * panel's last row gives its own bottom padding to the panel's.
+ */
+[data-receipt-module] .cv-rcpt-proof + .cv-rcpt-more-row { margin-top: 0.5rem; }
+[data-receipt-module] .cv-rcpt-action + .cv-rcpt-more-row { margin-top: 0.75rem; }
+[data-receipt-module] .cv-rcpt-panel > .cv-rcpt-more-row:last-child { padding-bottom: 0; }
+[data-receipt-module] .cv-rcpt-panel > .cv-rcpt-proof { margin-top: 0.5rem; }
+/* A fold row's mark is the first character of its words: it takes the mark column of the rows around it, so their words line up. */
+[data-receipt-module] .cv-rcpt-proof__fold > details > summary .cv-rcpt-proof__label { padding-inline-start: 1.75rem; text-indent: -1.75rem; }
+[data-receipt-module] .cv-rcpt-proof__fold > details > summary .cv-rcpt-proof__label::first-letter { margin-inline: 0.1875rem 0.4375rem; }
+[data-receipt-module] p + .td-term { margin-top: 0.5rem; }
+[data-receipt-module] .cv-rcpt-panel > :not([data-trust-fact]) + [data-trust-fact] { margin-top: 0.5rem; }
+
+/*
+ * The v0 receipts' stacked lines, tiles and boxes were set with no space between them. Siblings of each stack sit one block step
+ * apart (--cv-space-3, as the #1078 gap guard holds); a tinted banner and a half pad both their top and bottom.
+ */
+:is([data-receipt-module="capsuleviewer.receipt.seller/v0"], [data-receipt-module="capsuleviewer.receipt.provider/v0"], [data-receipt-module="capsuleviewer.receipt.unilateral/v0"], [data-receipt-module="capsuleviewer.receipt.bilateral/v0"]) :is([data-level], [data-headline], .cv-provider-receipt) > * + * { margin-top: var(--cv-space-3); }
+:is([data-receipt-module="capsuleviewer.receipt.seller/v0"], [data-receipt-module="capsuleviewer.receipt.provider/v0"], [data-receipt-module="capsuleviewer.receipt.unilateral/v0"], [data-receipt-module="capsuleviewer.receipt.bilateral/v0"]) [data-banner="private"] { padding-block: var(--cv-space-2); }
+[data-receipt-module="capsuleviewer.receipt.bilateral/v0"] [data-banner="private"] { padding-inline: var(--cv-space-3); }
+[data-receipt-module] .cv-half { padding-block: var(--cv-space-3); }
+/* The next level starts one step under the one above it. */
+:is([data-receipt-module="capsuleviewer.receipt.seller/v0"], [data-receipt-module="capsuleviewer.receipt.provider/v0"], [data-receipt-module="capsuleviewer.receipt.unilateral/v0"], [data-receipt-module="capsuleviewer.receipt.bilateral/v0"]) :is([data-level="L1"], [data-level="L2"]) { margin-top: var(--cv-space-3); }
