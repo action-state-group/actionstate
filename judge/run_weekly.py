@@ -696,8 +696,9 @@ def main(argv):
             raise EvidenceUnavailable(f"no sample manifest of {spec['contract']} is sealed for {week_key}: run the week "
                                       f"without --ratings first, so the sample is drawn and its blind packets written")
         else:
-            _, shelf = read_shelf(ctl, profile, "all", "none", None, strict=False)
-            bodies = {cid: body for case in shelf if case.source_day in week_days for cid, body in case.bodies}
+            # Only the week's case books are read: every other one's records would be read and then dropped.
+            _, shelf = read_shelf(ctl, profile, "all", "none", None, strict=False, days=week_days)
+            bodies = {cid: body for case in shelf for cid, body in case.bodies}
             reports, unjudged = week_frame(
                 [{"capsule_id": cid} for cid in sorted(bodies)], bodies.get, check, None, pack)
             log["frame"] = len(reports)

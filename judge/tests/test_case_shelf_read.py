@@ -96,5 +96,43 @@ class ReadCase(unittest.TestCase):
                 read_case("ctl", "p", "c1", {"records": [{"capsule_id": "r0", "action_id": f"{REPORT_ACTION}c1:0"}]})
 
 
+class ReadShelfDays(unittest.TestCase):
+    """read_shelf with `days` (the weekly sample's week) reads no record of a book on another day (#817)."""
+
+    def read(self, unreadable=None, days=("2025-11-03",)):
+        asked = []
+
+        def fake_bundle(ctl, profile, record):
+            day = {"in": "2025-11-03", "out": "2025-11-10"}[record]
+            return {"records": [{"capsule_id": f"{record}-conv", "action_id": "p/conversation"}],
+                    "disclosures": {"i": {"agent_input": {"record_type": "backfill_import", "statement": {
+                        "source_time_span": {"earliest": f"{day}T10:00:00Z"}}}}}}
+
+        def fake_payload(ctl, profile, capsule_id):
+            asked.append(capsule_id)
+            if capsule_id == f"{unreadable}-conv":
+                raise case_shelf.EvidenceUnavailable("get failed")
+            return CONV
+
+        sealed = {"cases": [{"case": "a", "record": "in"}, {"case": "b", "record": "out"}]}
+        with mock.patch.object(case_shelf, "seal_set", lambda *a: sealed), mock.patch.object(case_shelf, "bundle_of", fake_bundle), \
+                mock.patch.object(case_shelf, "payload", fake_payload):
+            _, shelf = case_shelf.read_shelf("ctl", "p", "all", "none", "2025-11", strict=False, days=set(days) if days else None)
+        return [c.book_case for c in shelf], asked
+
+    def test_only_the_days_books_are_read(self):
+        self.assertEqual(self.read(), (["a"], ["in-conv"]))
+
+    def test_without_days_every_book_is_read(self):
+        self.assertEqual(self.read(days=None), (["a", "b"], ["in-conv", "out-conv"]))
+
+    def test_an_unreadable_record_outside_the_days_does_not_stop_the_read(self):
+        self.assertEqual(self.read(unreadable="out"), (["a"], ["in-conv"]))
+
+    def test_an_unreadable_record_inside_the_days_stops_it(self):
+        with self.assertRaises(case_shelf.EvidenceUnavailable):
+            self.read(unreadable="in")
+
+
 if __name__ == "__main__":
     unittest.main()

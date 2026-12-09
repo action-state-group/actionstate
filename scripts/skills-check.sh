@@ -84,7 +84,8 @@ cd "$root"
 # (demo_homes below).
 while read -r var; do unset "$var"; done < <(compgen -e | grep '^ARD_' || true)
 
-jobs=(unit hosted-unit hosted-image admission-engine live-engine report-grades obligations-report terms-studio-v1 contracts neutrality
+jobs=(unit hosted-unit hosted-image admission-engine live-engine report-grades obligations-report obligations-outcomes
+  obligations-guide terms-studio-v1 contracts neutrality
   ard-demo-unit tau2-live-unit ard-demo tau2-live viewer-drift)
 
 # The jobs tests.yml runs after merge (the two end-to-end runs and viewer-drift, #500), run only with --full.
@@ -147,20 +148,24 @@ light_select() {
     case $f in
       # No CI runner has Goose.app, so its four-process test (test_testbed.py) stays here.
       demo/ard/goose/open-windows.py | "$d/test_testbed.py") ard_tests[$d/test_testbed.py]=1 need_goose=1 ;;
-      requirements.txt) all_unit=1 report_touched=1 obligations_touched=1 ;;
+      requirements.txt) all_unit=1 report_touched=1 obligations_touched=1 outcomes_touched=1 guide_touched=1 ;;
       tests/fresh_env_report.sh | tests/fresh_env_deals.sh) report_touched=1 ;;
-      tests/fresh_env_obligations.sh | tests/fresh_env.sh | tests/fresh_env_outcomes.sh | tests/quickstart_guide.sh) obligations_touched=1 ;;
-      tests/stub_judge.py | tests/stub_rater.py) obligations_touched=1 ;;
-      tests/tau2_book.sh) report_touched=1 obligations_touched=1 ;;
+      tests/fresh_env_obligations.sh | tests/fresh_env.sh) obligations_touched=1 ;;
+      tests/fresh_env_outcomes.sh) outcomes_touched=1 ;;
+      tests/quickstart_guide.sh) guide_touched=1 ;;
+      tests/stub_judge.py) obligations_touched=1 ;;
+      tests/stub_rater.py) obligations_touched=1 guide_touched=1 ;;
+      tests/tau2_book.sh) report_touched=1 obligations_touched=1 outcomes_touched=1 ;;
     esac
   done
 }
 
 changed=()
 declare -A unit_tests=() ard_tests=()
-all_unit=0 hosted_touched=0 backfill_touched=0 tau2_touched=0 report_touched=0 obligations_touched=0 need_goose=0
+all_unit=0 hosted_touched=0 backfill_touched=0 tau2_touched=0 report_touched=0 obligations_touched=0 outcomes_touched=0 guide_touched=0 need_goose=0
 if ((light)); then
-  jobs=(syntax contracts neutrality unit-touched backfill-unit hosted-unit ard-touched tau2-live-unit report-grades obligations-report)
+  jobs=(syntax contracts neutrality unit-touched backfill-unit hosted-unit ard-touched tau2-live-unit report-grades obligations-report
+    obligations-outcomes obligations-guide)
   light_select
 fi
 
@@ -174,6 +179,8 @@ touched() {
     tau2-live-unit) ((tau2_touched)) ;;
     report-grades) ((report_touched)) ;;
     obligations-report) ((obligations_touched)) ;;
+    obligations-outcomes) ((outcomes_touched)) ;;
+    obligations-guide) ((guide_touched)) ;;
   esac
 }
 
@@ -765,20 +772,38 @@ job_report_grades() {
     tests.test_live_pack.LiveFixtures.test_capsulectl_contract_validate_accepts_the_compiled_contracts
 }
 
-job_obligations_report() {
-  local eb_ref cli_ref ctl book roots py
+# The obligations report's three jobs, one per part of fast.yml's obligations-report-part (#817, #830): their four
+# scripts in series took longer than 10 minutes. Each script's own time is printed, so a slow job names it (#817).
+timed() { local from=$SECONDS rc=0; "$@" || rc=$?; echo "$2 took $((SECONDS - from)) s"; return "$rc"; }
+
+# book_tools: sets ctl, roots and py, the capsulectl and book plugin built from current main and a bare venv.
+book_tools() {
+  local eb_ref cli_ref book
   eb_ref=$(main_sha evidencebook)
   cli_ref=$(main_sha capsule-cli)
   ctl=$(gobuild "$(checkout capsule-cli "$cli_ref")" capsulectl "$cli_ref" ./cmd/capsulectl)
   book=$(gobuild "$(checkout evidencebook "$eb_ref")/capsulectl" capsulectl-book "$eb_ref" ./cmd/capsulectl-book)
   roots=$(plugins "capsulectl-book=$book")
   py=$(venv bare)
-  # each script's own time is printed, so a slow job names the script (#817)
-  timed() { local from=$SECONDS rc=0; "$@" || rc=$?; echo "$2 took $((SECONDS - from)) s"; return "$rc"; }
+}
+
+job_obligations_report() {
+  local ctl roots py
+  book_tools
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" timed bash tests/fresh_env_obligations.sh
   # both cron skills end to end on case books, and report.sh's judged path over what they sealed (#833)
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" timed bash tests/fresh_env.sh
+}
+
+job_obligations_outcomes() {
+  local ctl roots py
+  book_tools
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" timed bash tests/fresh_env_outcomes.sh
+}
+
+job_obligations_guide() {
+  local py
+  py=$(venv bare)
   # demo/quickstart/RUNBOOK.md as written, both packs (#748), on a setup.sh --main set-up of its own (#1007): it
   # resolves and prints the mains itself, and takes the commit of this checkout's HEAD, so uncommitted files do not count
   PATH="$py/bin:$PATH" timed bash tests/quickstart_guide.sh --main
@@ -931,7 +956,7 @@ while ((${#pid_of[@]})); do
 done
 prune_cache
 printf '\n'
-for job in "${jobs[@]}"; do printf '%-20s %s\n' "$job" "${result[$job]}"; done
+for job in "${jobs[@]}"; do printf '%-22s %s\n' "$job" "${result[$job]}"; done
 left=$(leaks "$tmp/tmp")
 if [[ -n "$left" ]]; then
   printf 'check.sh: its steps outside the jobs left in TMPDIR: %s\n' "$left" >&2
