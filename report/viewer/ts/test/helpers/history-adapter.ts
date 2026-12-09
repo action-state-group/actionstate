@@ -1,3 +1,5 @@
+import { jcs } from "@action-state-group/agent-action-capsule";
+import { createHash } from "node:crypto";
 // SPDX-License-Identifier: Apache-2.0
 /**
  * What the History view brings to the anti-hardcode check (capsule-viewer#533,
@@ -192,6 +194,10 @@ export function deriveHistory(
       return typeof v === "string" ? v.slice(0, 12) : null;
     case "len":
       return Array.isArray(v) ? String(v.length) : null;
+    case "fingerprint":
+      return isRecord(v)
+        ? createHash("sha256").update(jcs(v)).digest("hex")
+        : null;
     case "outcomes": {
       // The rows' outcome words, counted in the order they first appear.
       if (!Array.isArray(v)) return null;
