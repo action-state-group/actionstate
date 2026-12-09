@@ -5,6 +5,9 @@ import { DEFAULT_WORDS } from "../src/contract-report-wording.js";
 import { fillCoreCounts, renderCoreCounts } from "../src/core-strip.js";
 import { conversationList } from "../src/report-view-panels.js";
 import { spotCheckGaps } from "../src/spot-check.js";
+import { countersignedWhole } from "../src/record-page.js";
+import { splitJudgePins } from "../src/report-provenance.js";
+import PACK from "../../go/receipt/wording-en.json" with { type: "json" };
 import { rungEnd } from "../src/technical-details-tree.js";
 
 const link = (mock: number, standIn: number): string => {
@@ -77,5 +80,30 @@ describe("countersign, blind check and case order", () => {
       "d:task 6",
       "d:task 10",
     ]);
+  });
+});
+
+describe("a mixed row, the record page's rung 11 and the receipt's pointers", () => {
+  it("splits real, mock and stand-in verdicts by their pins", () => {
+    expect(
+      splitJudgePins([
+        { digest: "a", count: 2, mock: true },
+        { digest: "b", count: 3, noModel: true },
+        { digest: "c", count: 4, model: "m" },
+        { digest: "d", count: 5 },
+      ] as never),
+    ).toEqual({ mock: 2, standIn: 3, model: 4 });
+  });
+  it("shows the record page's sentence only for a whole, passed countersignature", () => {
+    expect(countersignedWhole("PASS", undefined)).toBe(true);
+    expect(countersignedWhole("PASS", { k: 2, n: 2 } as never)).toBe(true);
+    expect(countersignedWhole("PASS", { k: 1, n: 2 } as never)).toBe(false);
+    for (const status of ["FAIL", "NOT_CHECKED", "NOT_PRESENT"] as const)
+      expect(countersignedWhole(status, undefined)).toBe(false);
+  });
+  it("points the receipt's unanswered rows at Technical details", () => {
+    const entries = JSON.stringify(PACK);
+    expect(entries).toContain("How: under Technical details.");
+    expect(entries).toContain("(see Technical details).");
   });
 });

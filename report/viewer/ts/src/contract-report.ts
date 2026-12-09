@@ -68,6 +68,7 @@ import {
   countedClaims,
   judgedCounted,
   registerStatedJudgePins,
+  splitJudgePins,
   tallyJudges,
 } from "./report-provenance.js";
 
@@ -299,14 +300,7 @@ export async function judgedSplit(
 }> {
   registerStatedJudgePins(result, resultDoc);
   const { pins } = await tallyJudges(result.records, judgedCounted(result));
-  let mock = 0;
-  let standIn = 0;
-  let model = 0;
-  for (const pin of pins)
-    if (pin.mock === true) mock += pin.count;
-    else if (pin.noModel === true) standIn += pin.count;
-    else if (pin.model !== undefined) model += pin.count;
-  return { mock, standIn, model };
+  return splitJudgePins(pins);
 }
 
 export function totalsCaveats(

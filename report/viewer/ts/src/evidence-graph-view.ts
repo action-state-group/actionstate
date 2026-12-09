@@ -202,6 +202,7 @@ import {
   witnessStatus,
   judgedCounted,
   tallyJudges,
+  splitJudgePins,
 } from "./report-provenance.js";
 import { selectionOnly } from "./receipt-selection.js";
 import REPORT_PAGE_PACK from "./wording/report-page.en.json" with { type: "json" };
@@ -3285,34 +3286,44 @@ async function renderVerificationPage(
     receipt?.countFreeBanner === true && receipt.checksDrawn === true;
   // A page with no count strip says its counts by themselves, never "N of M" (Sherlock2 on #693, u672 item 1).
   // The verifier withholds the producer signatures where none is claimed, and
-  // the banner says that check was not run: the count takes it once, unless
-  // rung 3 or the page's own list already holds it (capsule-viewer#1346).
-  const signaturesUncounted =
+  // the banner says that check was not run: the summary model's list takes it
+  // once, so every count agrees (capsule-viewer#1346).
+  const signaturesWithheld =
     context.strict?.claims.some(
       (c) => c.name === "signatures" && c.status === "withheld",
-    ) === true &&
-    !section
-      .querySelector('[data-technical-details] li[data-rung="3"]')
-      ?.getAttribute("data-rung-status")
-      ?.includes("NOT_CHECKED") &&
-    !model.checkLists.notChecked.some((line) => /signature/iu.test(line));
-  const withSignatures = (
-    counts: ReturnType<typeof checkCounts>,
-  ): ReturnType<typeof checkCounts> =>
-    signaturesUncounted
-      ? { ...counts, notChecked: counts.notChecked + 1 }
-      : counts;
+    ) === true;
+  const rung3NotChecked = section
+    .querySelector('[data-technical-details] li[data-rung="3"]')
+    ?.getAttribute("data-rung-status")
+    ?.includes("NOT_CHECKED");
+  const unlisted =
+    signaturesWithheld &&
+    !summaryModel.checkLists.notChecked.includes("producer-signatures");
+  const counted = unlisted
+    ? {
+        ...summaryModel,
+        checkLists: {
+          ...summaryModel.checkLists,
+          notChecked: [
+            ...summaryModel.checkLists.notChecked,
+            "producer-signatures",
+          ],
+        },
+      }
+    : summaryModel;
   const pageCounts =
     tail === "page" && technical && !moduleRefused
-      ? withSignatures(rungCounts(section))
+      ? ((rungs) =>
+          unlisted && rung3NotChecked !== true
+            ? { ...rungs, notChecked: rungs.notChecked + 1 }
+            : rungs)(rungCounts(section))
       : undefined;
-  const shownCounts = () =>
-    pageCounts ?? withSignatures(checkCounts(summaryModel));
+  const shownCounts = () => pageCounts ?? checkCounts(counted);
   const line =
     pageCounts !== undefined
       ? pageCountsLine(pageCounts)
       : checkedSummaryLine(passed, {
-          ...summaryModel,
+          ...counted,
           ...(countFree ? { omitCounts: true } : {}),
         });
   const heading = element(inline ? "h4" : "summary");
@@ -3376,7 +3387,7 @@ async function renderVerificationPage(
   return {
     line:
       styled && pageCounts === undefined
-        ? checkedSummaryLine(passed, { ...summaryModel, omitRecords: true })
+        ? checkedSummaryLine(passed, { ...counted, omitRecords: true })
         : line,
     counts: shownCounts(),
     ...(explain && passed
@@ -3520,12 +3531,8 @@ async function notMetRowLinks(
       result.records,
       judged.filter((claim) => ids.has(claim.id)),
     );
-    const sum = (of: (pin: (typeof pins)[number]) => boolean) =>
-      pins.reduce((n, pin) => n + (of(pin) ? pin.count : 0), 0);
-    return {
-      mock: sum((pin) => pin.mock === true),
-      standIn: sum((pin) => pin.mock !== true && pin.noModel === true),
-    };
+    const { mock, standIn } = splitJudgePins(pins);
+    return { mock, standIn };
   };
   const rows = [
     ...root.querySelectorAll<HTMLElement>(`[${NOT_MET_ROW_ATTRIBUTE}]`),
@@ -7524,8 +7531,11 @@ async function renderVerifiedContext(
     // The notice below the banner says no witness covers the log, so AAC's
     // own sentence for it is not said again (capsule-viewer#1346).
     let detail = bannerModel.detail;
-    if (witnessSaid === "not-witnessed" || witnessSaid === "file-no-receipt")
-      detail = detail.replace(` ${AAC_NO_WITNESS_SENTENCE}`, "");
+    if (
+      !receiptQuiet &&
+      (witnessSaid === "not-witnessed" || witnessSaid === "file-no-receipt")
+    )
+      detail = detail.replace(AAC_NO_WITNESS_SENTENCE, "").trim();
     // A producer's selection with nothing else unchecked is said in words,
     // not in the verifier's reason code (capsule-viewer#1346).
     if (selectionOnly(context))

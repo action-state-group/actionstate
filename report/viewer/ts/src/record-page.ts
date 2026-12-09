@@ -586,6 +586,14 @@ export function ladder(input: RecordPageInput, w: Words): Rung[] {
 // The page
 // ---------------------------------------------------------------------------
 
+/** Rung 11 stands for the whole file: it passed, and no countersigned copy covers only part of it. */
+export function countersignedWhole(
+  status: RungStatus,
+  copy: CountersignedCopyStamp | undefined,
+): boolean {
+  return status === "PASS" && (copy === undefined || copy.k >= copy.n);
+}
+
 export function el(
   tag: string,
   className?: string,
@@ -791,10 +799,9 @@ function ladderCard(input: RecordPageInput, w: Words): HTMLElement {
     );
     // Rung 11's sentence only where the countersignature passed for the whole
     // file (capsule-viewer#1346): a partial copy covers some records only.
-    const copy = input.countersignedCopy;
     const silent =
       rung.n === 11 &&
-      !(rung.status === "PASS" && (copy === undefined || copy.k >= copy.n));
+      !countersignedWhole(rung.status, input.countersignedCopy);
     tr.append(
       name,
       el("td", "", silent ? "" : w.t(`record.rung.${rung.n}.proves.${voice}`)),
