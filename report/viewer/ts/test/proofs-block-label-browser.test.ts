@@ -86,7 +86,12 @@ describe.skipIf(executablePath === undefined)(
           )!;
           const box = label.getBoundingClientRect();
           const hit = document.elementFromPoint(box.left + 2, box.top + 2);
+          const value = document.querySelectorAll<HTMLElement>(
+            '[data-section="session-proofs"] .asv',
+          );
+          const last = value[value.length - 5]!.getBoundingClientRect();
           return {
+            valueBelow: last.top >= box.bottom,
             top: box.top,
             bottom: box.bottom,
             right: box.right,
@@ -100,6 +105,7 @@ describe.skipIf(executablePath === undefined)(
         expect(shown.top).toBeGreaterThanOrEqual(0);
         expect(shown.bottom).toBeLessThan(800);
         expect(shown.onTop).toBe(true);
+        expect(shown.valueBelow).toBe(true);
         // #1262: the longer legend wraps at 393 px but stays inside the page
         // and leaves most of the screen to the rows it sits over.
         expect(shown.right).toBeLessThanOrEqual(width);
