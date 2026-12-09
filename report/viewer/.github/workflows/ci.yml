@@ -134,6 +134,15 @@ jobs:
       - run: npx vitest run --shard=${{ matrix.shard }}/5
       - if: matrix.shard == 2
         run: npm run build && npm run check:package
+      # scripts/regen-goldens.sh clears a rebase conflict in the generated
+      # goldens with no hand edit (#1294); the test runs it on a clone.
+      - if: matrix.shard == 3 && matrix.node == '24'
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go/go.mod
+          cache-dependency-path: go/go.mod
+      - if: matrix.shard == 3 && matrix.node == '24'
+        run: ../scripts/tests/regen-goldens-test.sh
 
   # The pixel goldens of the nine page kinds (capsule-viewer#879,
   # docs/visual-goldens.md): ci/visual/run.sh draws them in the pinned
@@ -186,6 +195,9 @@ jobs:
           go mod tidy
           git -C .. status --porcelain -- go
           test -z "$(git -C .. status --porcelain -- go)"
+      # scripts/regen-receipt.sh clears a rebase conflict in the receipt's
+      # generated files with no hand edit (#1308); the test runs it on a clone.
+      - run: ../scripts/tests/regen-receipt-test.sh
       # After the clean-tree check above: a page-code pull request's tests
       # read a runtime built from this checkout (#623), not a committed one.
       - run: ../scripts/pageruntime.sh --stage

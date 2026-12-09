@@ -190,9 +190,20 @@ fi
 phase "go fmt and go mod tidy"
 (cd go && test -z "$(gofmt -l .)" && go mod tidy && test -z "$(git status --porcelain -- .)")
 
+# ci.yml: go, the receipt regen script's own test (a clone, Go and python3 only)
+if touched '^(scripts/(tests/)?regen-receipt|scripts/regen-goldens|go/receipt/)'; then
+  phase "regen-receipt-test.sh"
+  scripts/tests/regen-receipt-test.sh
+fi
+
 # ci.yml: ts, on one Node version
 phase "ts/ npm ci"
 (cd ts && npx -y -p node@24 -- npm ci --no-audit --no-fund)
+# The regen script's own test runs on the ts/ install above (a clone linked to it).
+if touched '^(scripts/(tests/)?regen-(goldens|receipt)|ts/scripts/write-pack-digests|ts/test/emitter-csp)'; then
+  phase "regen-goldens-test.sh"
+  (cd ts && npx -y -p node@24 -- ../scripts/tests/regen-goldens-test.sh)
+fi
 phase "ts/ format:check and typecheck"
 (cd ts && npx -y -p node@24 -- npm run format:check && npx -y -p node@24 -- npm run typecheck)
 
