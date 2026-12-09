@@ -18,6 +18,9 @@ a pick and a payment on the assessment they cite; replacing evidence drops its a
 ard_pay reads the pick and holds its snapshot; it is checked against the search before it sends or pays anything."""
 from __future__ import annotations
 
+import shutil
+import subprocess
+import sys
 import threading
 import types
 
@@ -117,6 +120,7 @@ def s(monkeypatch):
     monkeypatch.setattr(ds, "_session", None)
     monkeypatch.setattr(ds, "_real", lambda: False)
     monkeypatch.setattr(ds, "gate_off", lambda: True)
+    monkeypatch.setattr(ds, "_window_running", lambda e: True)  # both windows open; the window tests below say otherwise
     monkeypatch.setattr(ds.finder, "find", lambda home, who: types.SimpleNamespace(
         entries=list(sess.next_search), registry=None, lines=[]))
     monkeypatch.setattr(buyer, "record_search", lambda *a: None)
@@ -627,3 +631,83 @@ def test_a_refused_hosted_deal_prints_no_pick_line_above_its_refusal(s, monkeypa
     monkeypatch.setattr(buyer, "hosted_problem", lambda *a: "This demo seller takes no more deals from you")
     out = ds.ard_pick("kestrel")
     assert out.startswith("REFUSED") and "pick sealed" not in out and s.picked == {}, out
+
+
+@pytest.mark.parametrize("searched", [False, True], ids=["no search", "a search that found no seller"])
+def test_every_step_with_no_sellers_says_so_and_what_to_ask(s, monkeypatch, searched):
+    """#1059: one line, true with no search and after a search that found nobody; it claims no reopened window."""
+    if searched:
+        s.next_search = []
+        ds.ard_find_sellers("200 flyers")
+        assert s.entries == [] and s.ask == "200 flyers"
+    else:
+        s.entries, s.ask, s.picked, s.assessed, s.evidence = [], "", {}, {}, {}
+    monkeypatch.setattr(ds, "ROLE", "maya")
+    for out in (ds.ard_show_history(), ds.ard_assess(), ds.ard_pick("kestrel"), ds.ard_open_card_page("kestrel")):
+        assert ("I have no sellers to work from. Ask me to find the sellers again; after that I can show their History cards "
+                "and assess them, and then you can pick.") in out, out
+
+
+def test_an_assessment_before_the_cards_asks_for_the_cards_not_another_search(s):
+    ds.ard_find_sellers("200 flyers")
+    out = ds.ard_assess()
+    assert "I haven't looked at the sellers' History cards yet. Ask me to show them; then I can assess each seller whose card checks out." in out, out
+    assert s.assessed == {}
+
+
+def test_a_search_that_finds_no_seller_says_no_seller_answered(s):
+    """#1065: zero sellers found read "only  answered: ..."; one found keeps the line naming it."""
+    out = _search(s)
+    assert screens.NO_SELLER_ANSWERED in out and "only" not in out and "REFUSED:" not in out, out
+    out = _search(s, "alder")
+    assert "only " + s.entries[0]["name"] + " answered: the other seller's window is not running" in out
+    assert screens.NO_SELLER_ANSWERED not in out and "REFUSED:" not in out, out
+
+
+def test_a_search_leaves_out_a_seller_whose_window_is_closed(s, monkeypatch):
+    """#1094: the stage still serves a closed window's listing; it is neither "found" nor a seller Maya can pick."""
+    monkeypatch.setattr(ds, "_window_running", lambda e: e["id"] != "alder")
+    recorded = []
+    monkeypatch.setattr(buyer, "record_search", lambda maya, registry, text, found: recorded.append([e["id"] for e in found]))
+    out = _search(s, "alder", "kestrel")
+    assert recorded == [["alder", "kestrel"]]  # the checks of the listing the stage served are kept before it is filtered
+    assert "found: Kestrel" in out and "Alder" not in out and "only Kestrel answered" in out, out
+    assert [e["id"] for e in s.entries] == ["kestrel"]
+    monkeypatch.setattr(ds, "_window_running", lambda e: False)
+    out = _search(s, "alder", "kestrel")
+    assert "found:" not in out and screens.NO_SELLER_ANSWERED in out and s.entries == [], out
+
+
+def _held(path):
+    """A process that has ``path`` open, as a seller window has its lock; returns once it is up."""
+    p = subprocess.Popen([sys.executable, "-c", f"import time\nf = open({str(path)!r}, 'a')\nprint('up', flush=True)\ntime.sleep(60)"],
+                         stdout=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True)
+    assert p.stdout.readline().strip() == "up"
+    return p
+
+
+@pytest.mark.skipif(not shutil.which("lsof"), reason="the window probe is lsof's")
+def test_a_window_runs_while_another_process_holds_its_lock_file(tmp_path, monkeypatch):
+    """The real lsof probe: no lock file or no holder is a closed window, a holder is a running one; hosted sellers and
+    names that are not a local seller are never judged by a window."""
+    monkeypatch.setattr(ds, "_home", lambda: tmp_path)
+    assert not ds._window_running({"id": "alder"})  # the window never ran here
+    lock = tmp_path / ".desktop-alder.lock"
+    lock.write_text("")
+    assert not ds._window_running({"id": "alder"})  # its window was closed: the file stays, nobody holds it
+    holder = _held(lock)
+    try:
+        assert ds._window_running({"id": "alder"}) and not ds._window_running({"id": "kestrel"})
+    finally:
+        holder.kill()
+        holder.wait()
+    assert not ds._window_running({"id": "alder"})
+    assert ds._window_running({"id": "alder", "hosted": True}) and ds._window_running({"id": "north"})
+
+
+def test_a_seller_stays_when_lsof_cannot_say_whether_its_window_runs(tmp_path, monkeypatch):
+    """Not knowing keeps the search as it was before #1094 (a wrong "not running" would hide a seller that answers)."""
+    monkeypatch.setattr(ds, "_home", lambda: tmp_path)
+    (tmp_path / ".desktop-alder.lock").write_text("")
+    monkeypatch.setattr(shutil, "which", lambda name: None)  # reset._lsof refuses without lsof
+    assert ds._window_running({"id": "alder"})

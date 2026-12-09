@@ -187,7 +187,8 @@ def test_deal_2_reads_no_from_her_own_ruling_and_the_card_is_not_a_second_strike
     line = screens.decision_line(assessment("NO", ["adverse-adjudication", "disputes-against"], [ruled]), ev)
     assert line.startswith("NO: you hold a ruling against this seller (deal 01234567, delivery not met, ruled 2026-11-25).")
     assert "Your rules block a seller you hold a ruling against for 180 days." in line
-    assert line.endswith(f"Its card also says: {RECEIVED}1 (1 ruled against them). The card does not say which deal.")  # #829
+    assert line.endswith("for 180 days.")  # #1095: the card's dispute counts are on its page, not in the NO line
+    assert "Its card also says" not in line and RECEIVED not in line and "does not say which deal" not in line
     assert "decided against it, of" not in line
     # no dispute received: nothing of the card's disputes is said beside the ruling
     none = screens.decision_line(assessment("NO", ["adverse-adjudication"], [ruled]), buyer.Evidence("kestrel", card=card(of=13)))
@@ -676,27 +677,48 @@ class Book_:
         return [n for n in self.records if not record_type or n["type"] == record_type]
 
 
+class _MayaOffering:
+    name = "maya"
+
+    def __init__(self, tmp_path):
+        self.tmp_path = tmp_path
+
+    def offer(self, *a, **k):
+        f = self.tmp_path / "offer.json"
+        f.write_text("{}")
+        return {"deal_id": "deal-0123456789abcdef", "offer": "o" * 64, "file": str(f)}
+
+    def note(self, *a, **k):
+        return {"record_id": "r"}
+
+    def intent(self, *a, **k):
+        return "i" * 64
+
+
 def test_an_offer_the_seller_did_not_answer_is_withdrawn(monkeypatch, tmp_path):
     # a seller window opened later must not agree to a deal nobody pays (its card would count it undecided)
     import wire
     monkeypatch.setattr(flow, "WAIT_S", 0)
-
-    class Maya:
-        name = "maya"
-
-        def offer(self, *a, **k):
-            f = tmp_path / "offer.json"
-            f.write_text("{}")
-            return {"deal_id": "deal-0123456789abcdef", "offer": "o" * 64, "file": str(f)}
-
-        def note(self, *a, **k):
-            return {"record_id": "r"}
-
-        def intent(self, *a, **k):
-            return "i" * 64
-    with pytest.raises(buyer.pt.Refused, match="the offer is withdrawn, nothing was paid"):
-        buyer.open_deal(tmp_path, Maya(), "alder", "k", assessment("GO"), {}, lambda *_: None, me="maya")
+    with pytest.raises(buyer.NoAgreement) as exc:
+        buyer.open_deal(tmp_path, _MayaOffering(tmp_path), "alder", "k", assessment("GO"), {}, lambda *_: None, me="maya")
+    # #1064: a seller that refused the offer sends nothing, so the buyer names no cause (not "did not answer", not "window closed")
+    assert str(exc.value) == (f"No agreement from {buyer.label('alder')} arrived in 0 s: the offer is withdrawn, "
+                              "nothing was paid")
     assert wire.pending(tmp_path, "alder", "offer") == [] and wire.pending(tmp_path, "alder", "from") == []
+
+
+@pytest.mark.parametrize("outcome, tail", [
+    ("already_accepted", ", and the offer could not be withdrawn because {seller} had already picked it up: it may still "
+                         "be agreed. Nothing was paid"),
+    ("uncertain", ", and the withdrawal of the offer could not be confirmed: the offer may stand. Nothing was paid")])
+def test_an_offer_that_may_stand_names_no_cause_either(monkeypatch, tmp_path, outcome, tail):
+    monkeypatch.setattr(flow, "WAIT_S", 0)
+    monkeypatch.setattr(buyer.link, "withdraw", lambda *a, **k: outcome)
+    with pytest.raises(buyer.pt.Refused) as exc:
+        buyer.open_deal(tmp_path, _MayaOffering(tmp_path), "alder", "k", assessment("GO"), {}, lambda *_: None, me="maya")
+    seller = buyer.label("alder")
+    assert isinstance(exc.value, buyer.NoAgreement)
+    assert str(exc.value) == f"No agreement from {seller} arrived in 0 s" + tail.format(seller=seller)
 
 
 # -- stamps on demand (#297) -------------------------------------------------------------------------------------------
@@ -1671,8 +1693,9 @@ def test_a_received_tally_the_page_refuses_is_not_counted_in_the_chat_829():
     assert screens.card_line(zero) == "No deals yet, and no disputes."
 
 
-def test_the_no_line_names_the_seller_as_the_card_line_does_where_she_dealt_with_it():
+def test_the_limit_line_names_the_seller_as_the_card_line_does_where_she_dealt_with_it_and_the_no_line_has_no_counts():
     ruled = {"deal_id": "deal-0123456789abcdef", "adverse": True, "at": "2026-11-29T09:00:00Z"}
-    a = assessment("NO", ["adverse-adjudication", "disputes-against"], [ruled])
     ev = buyer.Evidence("kestrel", card=card(against=1), dealt=True)
-    assert "(1 ruled against Kestrel Print)" in screens.decision_line(a, ev)
+    assert "(1 ruled against Kestrel Print)" in screens.decision_line(assessment("LIMIT", ["disputes-against"], cap=10), ev)
+    assert "ruled against Kestrel Print" not in screens.decision_line(
+        assessment("NO", ["adverse-adjudication", "disputes-against"], [ruled]), ev)  # #1095: the counts are on the card page

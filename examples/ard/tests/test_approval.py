@@ -502,11 +502,88 @@ def test_a_payment_by_typed_reply_is_one_question_asked_by_the_step_and_a_no_is_
     assert "Say if you want to order from Alder Print Co. again, or choose the other seller." in done, done
     assert ("Nothing was paid. Say if" in done) == (not hold)  # a held order's hold sentence already says it
     if hold:  # #591: the typed-reply path carries the reason line too, on its own line before the sentence
-        assert ("each on its own line:\nNo earlier payment to this merchant from this profile\nThe closing sentence on its "
+        assert ("each on its own line:\n" + ds.HELD_REASONS + "\nNo earlier payment to this merchant from this profile\nThe closing sentence on its "
                 'own line: "Say if you want to order from Alder Print Co. again') in done, done
     assert "confirm with her first" not in done and "Want me to order again" not in done
     again = call_typed_tool(monkeypatch, lambda: ds.ard_pay("alder"))  # no refusal first: the dialog is asked again
     assert f"type exactly: {yes}" in again and "opens no dialog" not in again, again
+
+
+def _held_pay_that_times_out(monkeypatch):
+    """ard_pay through the real open_and_pay, held by the rules and asked by typed reply, with a time that has already
+    run out; returns what was sent, paid or approved."""
+    import buyer
+    import limits
+    import screens
+    real = buyer.open_and_pay
+    _typed_pay_setup(monkeypatch, True)
+    monkeypatch.setattr(buyer, "open_and_pay", real)
+    done = []
+    s = ds.session()
+    s.maya = types.SimpleNamespace(name="maya", approve=lambda *a: done.append("approve"),
+                                   sending=lambda *a: done.append("sending"))
+    s.rail = types.SimpleNamespace(SEALED="simulated", pay_invoice=lambda inv: done.append("pay"),
+                                   checked_invoice=lambda msat: types.SimpleNamespace(payment_hash="h"))
+    held = limits.Held(reasons=["the payment is not refundable"], limits={})
+    monkeypatch.setattr(buyer, "hosted_problem", lambda *a: None)
+    monkeypatch.setattr(limits, "sealed", lambda maya: limits.Limits())
+    monkeypatch.setattr(limits, "unpin", lambda maya: None)
+    monkeypatch.setattr(limits, "read", lambda check, limit: held)
+    monkeypatch.setattr(buyer, "draft_deal", lambda *a, **k: types.SimpleNamespace(deal_id="d"))
+    monkeypatch.setattr(buyer.feeds, "payment", lambda *a: None)
+    monkeypatch.setattr(buyer, "check_payment", lambda *a: {"proceed": False, "check_id": "c"})
+    monkeypatch.setattr(buyer, "question", lambda *a: buyer.Question(screens.HELD_TITLE, "Held.", "Buy anyway",
+                                                                     "Don't buy", held))
+    monkeypatch.setattr(buyer, "cancel_draft", lambda *a: None)
+    monkeypatch.setattr(buyer, "send_deal", lambda *a: done.append("send"))
+    monkeypatch.setattr(ds, "DIALOG_GIVE_UP_S", 0.2)
+    no_form(monkeypatch)
+    assert "type exactly: Buy anyway" in call_typed_tool(monkeypatch, lambda: ds.ard_pay("alder"))
+    assert ds._waiting[0].done.wait(5)
+    return done
+
+
+@pytest.mark.parametrize("replies,late", [
+    ([], False),
+    (["Buy anyway"], True),
+    (["Don't buy"], True),
+    (["hello?", "buy anyway."], True),
+    (["yes please"], False),
+])
+def test_a_held_order_answered_after_its_time_says_so_and_nothing_is_paid(monkeypatch, record, replies, late):
+    done = _held_pay_that_times_out(monkeypatch)
+    for text in replies:
+        record.typed("chat-1", text)
+    out = ds.ard_confirm()
+    assert (ds.HELD_LATE in out) == late, out
+    assert ("You didn't answer in time" in out) == (not late), out
+    assert f"each on its own line:\n{ds.HELD_REASONS}\nThe payment is not" in out, out
+    assert "The payment is not refundable" in out and "Say if you want to order from Alder Print Co. again" in out
+    assert done == []
+    assert "no step is waiting" in ds.ard_confirm()  # told once
+
+
+@pytest.mark.parametrize("newer", ["question", "question during the read", "chat", "unreadable record"])
+def test_a_reply_for_a_newer_question_or_in_another_chat_is_not_late(monkeypatch, record, newer):
+    done = _held_pay_that_times_out(monkeypatch)
+    record.typed("chat-2" if newer == "chat" else "chat-1", "Buy anyway")
+    read = ds.typed_reply
+
+    def typed_reply(chat, after):
+        if newer == "unreadable record":
+            raise _sqlite3.OperationalError("database is locked")
+        if newer == "question during the read":
+            ds._typed_asked += 1
+        return read(chat, after)
+    if newer == "question":
+        monkeypatch.setattr(ds, "_typed_asked", ds._typed_asked + 1)
+    monkeypatch.setattr(ds, "typed_reply", typed_reply)
+    out = ds.ard_confirm()
+    assert "You didn't answer in time" in out and ds.HELD_LATE not in out and done == [], out
+
+
+def test_the_late_answer_words_are_the_ruled_ones():
+    assert ds.HELD_LATE == "Your answer came after the 10 minutes, so it was not used. Nothing was paid."
 
 
 @pytest.mark.parametrize("reply,expected", [
@@ -887,3 +964,23 @@ def test_a_job_shows_no_bookkeeping_of_the_agents_since_the_last_request(monkeyp
     job = ds._Job()
     ds._run_job(job, lambda: print("the receipt"), (), {}, None, None)
     assert capsys.readouterr().out == "the receipt\n" and s.log == []  # the job prints to stdout, which the tool captures
+
+
+def test_the_line_before_a_held_orders_reasons_is_the_ruled_one():
+    assert ds.HELD_REASONS == "The Everyday Rules held this order for these reasons:"  # Sherlock2, #1068 and #1100
+
+
+def test_an_offer_no_agreement_came_back_for_prints_without_the_refused_status(capsys):
+    # #1064: the buyer saw no agreement, not the seller refusing, so the line Maya's agent reads has no "REFUSED:" before it
+    import party
+    line = "No agreement from Kestrel Print arrived in 180 s: the offer is withdrawn, nothing was paid"
+
+    def timed_out():
+        raise ds.buyer.NoAgreement(line)
+
+    def refused():
+        raise party.Refused("the seller refused")
+    ds._run_job(ds._Job(), timed_out, (), {}, None, None)
+    assert capsys.readouterr().out == "\n" + line + "\n"
+    ds._run_job(ds._Job(), refused, (), {}, None, None)  # any other refusal keeps its status word
+    assert capsys.readouterr().out == "\nREFUSED: the seller refused\n"
