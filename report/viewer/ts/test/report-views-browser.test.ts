@@ -174,6 +174,35 @@ describe.skipIf(executablePath === undefined)(
         }
       }, 120_000);
 
+    // capsule-viewer#1223: the case Proofs list cases by case number.
+    for (const [id, section] of [
+      ["report-airline-week", "conversation-proofs"],
+      ["report-eu-week", "session-proofs"],
+    ] as const)
+      for (const width of [393, 1280])
+        it(`${id} at ${width} px: the Proofs block lists its cases by case number`, async () => {
+          const tab = await open(PAGES.find((p) => p.id === id)!, width);
+          try {
+            await tab
+              .locator(
+                '[data-section="report-proofs"] details[data-level="2"] > summary',
+              )
+              .first()
+              .click();
+            const titles = tab.locator(
+              `[data-section="${section}"] > div > h5`,
+            );
+            await titles.first().waitFor();
+            expect(await titles.allTextContents()).toEqual(
+              [6, 7, 8, 9, 10, 11, 13, 14, 15, 16].map(
+                (task) => `task ${task}, trial 0`,
+              ),
+            );
+          } finally {
+            await tab.context().close();
+          }
+        }, 180_000);
+
     it("print shows the view on screen, and no switcher", async () => {
       const tab = await open(PAGES[3]!, 1280);
       try {

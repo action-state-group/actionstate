@@ -571,6 +571,37 @@ export function wordPill(worded: Worded, key: string): HTMLElement {
   return pill;
 }
 
+/** The task and trial a case id names, or undefined for any other id. */
+function caseNumbers(
+  parts: readonly string[],
+): { at: number; task: string; trial?: string } | undefined {
+  const at = parts.findIndex((p) => /^task-[0-9]+$/u.test(p));
+  if (at === -1) return undefined;
+  const task = parts[at]!.slice("task-".length);
+  const trial = /^trial-([0-9]+)$/u.exec(parts[at + 1] ?? "")?.[1];
+  return trial === undefined ? { at, task } : { at, task, trial };
+}
+
+/**
+ * Cases by task number, then trial number, across days
+ * (capsule-viewer#1223). Ids that name no task follow the numbered ones, as
+ * their own group, so the order stays total.
+ */
+export function byCaseNumber(a: string, b: string): number {
+  const x = caseNumbers(a.split(":"));
+  const y = caseNumbers(b.split(":"));
+  // Digit runs compared as numbers of any size; `Number` would round them.
+  const digits = (m: string, n: string): number =>
+    m.localeCompare(n, "en", { numeric: true });
+  if (x === undefined || y === undefined)
+    return Number(x === undefined) - Number(y === undefined) || digits(a, b);
+  return (
+    digits(x.task, y.task) ||
+    digits(x.trial ?? "", y.trial ?? "") ||
+    digits(a, b)
+  );
+}
+
 /**
  * `tau2:airline:<model>:task-20:trial-1` reads "task 20, trial 1" with the
  * model beside it; the older `tau2:airline:task-20:trial-0` reads "task 20,
@@ -586,10 +617,9 @@ export function caseParts(
   model?: string;
 } {
   const parts = conversationId.split(":");
-  const at = parts.findIndex((p) => /^task-[0-9]+$/u.test(p));
-  if (at === -1) return { label: conversationId };
-  const task = parts[at]!.slice("task-".length);
-  const trial = /^trial-([0-9]+)$/u.exec(parts[at + 1] ?? "")?.[1];
+  const numbers = caseNumbers(parts);
+  if (numbers === undefined) return { label: conversationId };
+  const { at, task, trial } = numbers;
   const model = at > 2 ? parts.slice(2, at).join(":") : undefined;
   const part = (how: string, text: string): string =>
     src === undefined ? text : sourcedDerived(w, how, [src], text);
