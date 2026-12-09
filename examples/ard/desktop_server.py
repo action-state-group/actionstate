@@ -2001,6 +2001,19 @@ def _card_samples(key: str, card: dict, anchor_time) -> tuple[int, dict | None] 
     return (got[0], pages.real_counts(card, anchor_time, *got)) if got else None
 
 
+def _predates_a_deal(maya, card: dict, mine: list) -> bool:
+    """Whether the card page just drawn was signed before one of ``mine``, the deals this seller agreed (#1092)."""
+    import pages
+
+    if not mine:
+        return False
+    try:
+        opened = {d["deal_id"]: d.get("opened_at") for d in maya.deals()}
+    except pt.Refused:  # her book cannot be listed: the page is open, and nothing is claimed about it
+        return False
+    return pages.card_predates(card, [(d.seller_key, opened.get(d.deal_id)) for d in mine])
+
+
 def _open_card_page(seller: str) -> None:
     import pages
 
@@ -2014,10 +2027,13 @@ def _open_card_page(seller: str) -> None:
                 return
             raise RuntimeError(f"{SELLERS[key]['label']}'s card has not been fetched and checked yet: call ard_show_history first")
         got, hosted = _samples(key), pages.own_hosted_samples(key)  # seeded here, or one of the demo's hosted sellers
-        path = pages.received_card_page(s.maya, ev.read, key, buyer.agreed_deals(s.maya, s.deals),
-                                        got[0] if got else hosted, ev.listing, hosted=hosted is not None)
+        agreed, drawn = buyer.agreed_deals(s.maya, s.deals), []
+        path = pages.received_card_page(s.maya, ev.read, key, agreed, got[0] if got else hosted, ev.listing,
+                                        hosted=hosted is not None, on_drawn=drawn.append)
         opened = pages.open_page(path)
         print(f"{SELLERS[key]['label']}'s History card page " + ("opened in the browser." if opened else f"written (not opened): {path}"))
+        if drawn and _predates_a_deal(s.maya, drawn[0], [d for d in agreed if d.seller == key]):
+            print(f"It was signed before your latest deal with {SELLERS[key]['label']}, so that deal is not on it.")
         return
     p, name = _own()
     path = pages.card_page(p, name, rail=_rail_name(), seller=ROLE in SELLERS)
@@ -2038,9 +2054,10 @@ def ard_open_card_page(seller: str = "") -> None:  # noqa: F811 -- one tool per 
     """Open a History card as a page in the browser. With no ``seller``, Maya's own card. With ``seller`` ("alder" or
     "kestrel"), that seller's published card, the one ard_show_history last fetched and checked, headed with the
     seller's name when Maya's own deal with that seller, agreed by it, names the same key, and before that with the name from its ARD
-    listing, said to be not checked, when the card is signed by the key that listing's commitment names. Call it for every
+    listing, said to be not checked, when the card is signed by the key that listing's commitment names. When the tool also says
+    the card was signed before her latest deal with that seller, say that line too. Call it for every
     request to see a History card, in any words, whether or not they say "page" or "browser": once for each card they
-    ask for (both sellers' cards: once with "alder", once with "kestrel"). Answer with this tool's line only: assess
+    ask for (both sellers' cards: once with "alder", once with "kestrel"). Answer with this tool's line only (and its second line, when it prints one): assess
     only when the person's message asks for it, and repeat no assessment. Showing a card again opens the one already
     checked: call ard_show_history first only when no card has been fetched yet, when they ask for the cards fresh, or
     when the same message goes on to assess or order again (a fetch clears the assessment and the pick); do not repeat
@@ -2048,7 +2065,7 @@ def ard_open_card_page(seller: str = "") -> None:  # noqa: F811 -- one tool per 
     Call ard_show_history at most once in one answer. If this tool still says the card has not been fetched and checked, make no further call for that card in
     that answer, no fetch or retry for it, and say only "That card's page can't be opened right now." (Sherlock2's words),
     naming no tool; the other card they asked for is still opened, and any assessment the message asked for still follows. Any other refusal is said as the tool gives it. When ard_show_history refuses because there are no sellers to work from,
-    still call this tool and say its line. The page opens in the browser, so say that and nothing more about it: never copy or link the file, and give its path only when the tool says it
+    still call this tool and say its line. The page opens in the browser, so say only the tool's lines about it: never copy or link the file, and give its path only when the tool says it
     was written, not opened."""
     _open_card_page(seller)
 

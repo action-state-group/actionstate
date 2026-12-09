@@ -39,7 +39,7 @@ import subprocess
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Iterable
 
 import party as pt
 from cast import BUYER, HELD_FROM, SAMPLE_DEALS, label as seller_label
@@ -667,6 +667,38 @@ def _epoch(stamp) -> float | None:
         return None
 
 
+def _readable_records(doc) -> bool:
+    """Whether ``records`` is a list of objects whose ``key_id`` can be collected (an INVALID card's digest still matches)."""
+    records = doc.get("records") if isinstance(doc, dict) else None
+    if not isinstance(records, list) or not all(isinstance(r, dict) for r in records):
+        return False
+    try:
+        {r.get("key_id") for r in records}
+    except TypeError:  # an object or a list as a key id
+        return False
+    return True
+
+
+def card_predates(doc: dict, deals: Iterable[tuple[str, str]]) -> bool:
+    """Whether the card ``doc`` was signed before one of ``deals``, each ``(seller_key, opened_at)`` of the reader's own book,
+    under the card's own signing key. Two signed times tell: the card record's own ``timestamp``, and the anchor checkpoint's
+    ``issued_at``, used only when the checkpoint is the one the signed card names (``anchor`` is its SHA-256). That time is
+    cut to the minute, so a deal must open a full minute after it. The bundle's ``anchor_time`` is not signed and not read.
+    Anything unreadable says False: the page stands, and nothing is claimed about it."""
+    try:
+        rec = doc["records"][0]
+        times = [_when(rec["timestamp"])]
+        card = doc["disclosures"][rec["capsule_id"]]["agent_input"]
+        raw = bytes.fromhex(doc["extensions"]["x-standard-history/v0"]["as_of"]["checkpoint"])
+        issued = re.search(rb"issued_at.{1,2}?(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z)", raw, re.DOTALL)
+        if issued and hashlib.sha256(raw).hexdigest() == card["anchor"]:
+            times.append(_when(issued[1].decode()) + timedelta(minutes=1))
+        signed_before = min(times)
+        return any(key == rec["key_id"] and _when(opened) > signed_before for key, opened in deals)
+    except (KeyError, IndexError, TypeError, ValueError, AttributeError):
+        return False
+
+
 def received_card_input(bundle: Path, verify_out: dict, *, seller: str, deals: list, built_at: str,
                         sample_deals: tuple[int, str, float | None] | None = None, listing: tuple | None = None) -> dict:
     """The ``history-view/v0`` card page model of a card someone sent (``reader: recipient``, counts only, no deal rows): the
@@ -698,6 +730,8 @@ def received_card_input(bundle: Path, verify_out: dict, *, seller: str, deals: l
     text = _canonical(doc)
     digest = verify_out.get("bundle_digest", "")
     if hashlib.sha256(text.encode()).hexdigest() != digest or verify_out.get("verdict") not in ("VALID", "INVALID"):
+        raise pt.Refused("This History card is not the file capsulectl verified, so no page is drawn for it.")
+    if not _readable_records(doc):
         raise pt.Refused("This History card is not the file capsulectl verified, so no page is drawn for it.")
     checks = {k: verify_out[k]["status"] for k in _PROOF if (verify_out.get(k) or {}).get("status") in ("pass", "fail", "withheld")}
     reader = (verify_out.get("reader_witnesses") or {}).get("status", "")
@@ -830,9 +864,11 @@ def real_counts(card: dict, anchor_time, n: int, held_from: float) -> dict | Non
 
 
 def received_card_page(maya: pt.Party, read, seller: str, deals: list, sample_deals: int | None = None,
-                       listing: tuple | None = None, hosted: bool = False) -> Path:
+                       listing: tuple | None = None, hosted: bool = False,
+                       on_drawn: Callable[[dict], None] | None = None) -> Path:
     """Write a seller's published card, as Maya already fetched it (``flow.fetch_card``), as a History page: the file is
-    verified again here and the page is drawn from, and named by, that same verified file."""
+    verified again here and the page is drawn from, and named by, that same verified file. ``on_drawn`` is given the bundle
+    that was drawn, only when capsulectl found it VALID with its producer signature passing."""
     out = maya.verify(read.file, report_on_fail=True)
     held_from = None
     if sample_deals and not hosted:  # a hosted seller has no seed record here: received_card_input reads its card
@@ -844,6 +880,8 @@ def received_card_page(maya: pt.Party, read, seller: str, deals: list, sample_de
                                sample_deals=((sample_deals, read.signer, held_from)
                                              if sample_deals and (hosted or held_from is not None) else None),
                                built_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), listing=listing)
+    if on_drawn and out["verdict"] == "VALID" and (out.get("producer_signatures") or {}).get("status") == "pass":
+        on_drawn(json.loads(view["machine"]["text"]))
     named, listed = view["holder"].get("name"), view["holder"].get("listed_name")
     # the browser's title says what the heading says, and no more
     title = f"History · {named}" if named else LISTED_TITLE.format(name=listed) if listed else "History card"

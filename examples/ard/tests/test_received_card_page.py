@@ -482,3 +482,68 @@ def test_the_chat_counts_a_one_deal_card_in_the_pages_words(monkeypatch, tmp_pat
     real = pages.real_counts(card, doc["extensions"]["x-standard-history/v0"]["as_of"]["anchor_time"], 10, HELD_BEFORE)
     assert got["counts"].rstrip(".") == words
     assert screens.card_line(card, samples=(10, real)).startswith(f"{words} (plus the operator's 10 sample deals")
+
+
+@pytest.mark.parametrize("records", [[None], "x", {"a": 1}, None, [{"key_id": ["unhashable"]}], [{"key_id": {}}]],
+                         ids=["non-object", "string", "object", "null", "list key", "object key"])
+@pytest.mark.parametrize("verdict", ["VALID", "INVALID"])
+def test_a_card_with_a_malformed_records_list_is_refused_and_never_a_traceback(tmp_path, records, verdict):
+    doc = {**BUNDLE, "records": records}
+    f = tmp_path / "card.json"
+    f.write_text(json.dumps(doc))
+    with pytest.raises(pages.pt.Refused, match="not the file capsulectl verified"):
+        pages.received_card_input(f, verified(doc, verdict=verdict), seller="alder", deals=deals(), built_at="2026-11-30T19:00:00Z")
+
+
+def test_a_card_with_no_records_member_is_refused(tmp_path):
+    doc = {"extensions": BUNDLE["extensions"]}
+    f = tmp_path / "card.json"
+    f.write_text(json.dumps(doc))
+    with pytest.raises(pages.pt.Refused):
+        pages.received_card_input(f, verified(doc, verdict="INVALID"), seller="alder", deals=[], built_at="2026-11-30T19:00:00Z")
+
+
+@pytest.mark.parametrize("key", [None, 5], ids=["null", "number"])
+def test_a_readable_invalid_card_with_an_odd_key_id_still_gets_its_unnamed_page(tmp_path, key):
+    doc = {**BUNDLE, "records": [{"key_id": key}]}
+    f = tmp_path / "card.json"
+    f.write_text(json.dumps(doc))
+    assert pages.received_card_input(f, verified(doc, verdict="INVALID"), seller="alder", deals=deals(),
+                                     built_at="2026-11-30T19:00:00Z")["holder"] == {}
+
+
+# a real card: signed 2026-12-03T01:44:50Z, anchored on the checkpoint it names, cut to 01:44:00Z
+REAL = json.loads((pathlib.Path(__file__).parent / "fixtures" / "kestrel-card-11-deals.json").read_text())
+SIGNER = REAL["records"][0]["key_id"]
+
+
+@pytest.mark.parametrize("opened, key, want", [
+    ("2026-12-03T01:46:00Z", SIGNER, True), ("2026-12-03T01:44:51Z", SIGNER, True),
+    ("2026-12-03T01:40:00Z", SIGNER, False), ("2026-12-03T01:44:30Z", SIGNER, False),
+    ("2026-12-03T01:46:00Z", "cd" * 32, False), (None, SIGNER, False)],
+    ids=["later", "after signing", "earlier", "same minute", "another key", "no time"])
+def test_a_card_predates_only_a_deal_opened_after_it_was_signed(opened, key, want):
+    assert pages.card_predates(REAL, [(key, opened)]) is want
+
+
+def test_a_deal_a_minute_after_the_anchor_checkpoint_predates_even_if_the_card_was_cut_later():
+    doc = json.loads(json.dumps(REAL))
+    doc["records"][0]["timestamp"] = "2026-12-03T03:00:00Z"
+    assert pages.card_predates(doc, [(SIGNER, "2026-12-03T01:46:00Z")])
+    doc["extensions"]["x-standard-history/v0"]["as_of"]["anchor_time"] = "2027-01-01T00:00:00Z"  # unsigned: not read
+    assert pages.card_predates(doc, [(SIGNER, "2026-12-03T01:46:00Z")])
+    doc["extensions"]["x-standard-history/v0"]["as_of"]["checkpoint"] += "00"  # not the checkpoint the card names
+    assert not pages.card_predates(doc, [(SIGNER, "2026-12-03T01:46:00Z")])
+
+
+def test_the_page_hands_over_the_card_it_drew_only_when_it_checks_out(monkeypatch, tmp_path):
+    f = tmp_path / "card.json"
+    f.write_text(json.dumps(BUNDLE))
+    monkeypatch.setattr(pages, "home", lambda: tmp_path)
+    monkeypatch.setattr(pages, "viewer_script", lambda: "")
+    read = types.SimpleNamespace(file=f, signer=KEY)
+    for verdict, want in (("VALID", [BUNDLE]), ("INVALID", [])):
+        maya = types.SimpleNamespace(name="maya", verify=lambda *a, **k: verified(BUNDLE, verdict=verdict))
+        got = []
+        pages.received_card_page(maya, read, "alder", [], on_drawn=got.append)
+        assert got == want
