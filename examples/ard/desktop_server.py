@@ -430,6 +430,8 @@ def _typed_answer(title: str, text: str, yes: str, no: str) -> str:
         while time.monotonic() < end and not _shutdown.is_set():
             chat = chat or chat_of(meta)
             got = typed_reply(chat, after) if chat else None
+            if got is not None and time.monotonic() >= end:
+                break  # the read ran past the deadline the question names: that reply is late (answered_late reads it)
             if got is not None:
                 after, reply = got
                 if reply_matches(reply, yes) or reply_matches(reply, no):

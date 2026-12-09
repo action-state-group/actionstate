@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+import time
 import sys
 from pathlib import Path
 
@@ -629,6 +630,23 @@ def test_a_held_order_answered_after_its_time_says_so_and_nothing_is_paid(monkey
     assert "The payment is not refundable" in out and "Say if you want to order from Alder Print Co. again" in out
     assert done == []
     assert "no step is waiting" in ds.ard_confirm()  # told once
+
+
+def test_a_reply_read_after_the_deadline_is_late_even_if_it_was_typed_inside_the_wait(monkeypatch, record):
+    # Codex round 3: the poll's read ran past the deadline the question names; its Pay must not be taken
+    real = ds.typed_reply
+    first = []
+
+    def straddling(chat, after):
+        if not first:
+            first.append(1)
+            record.typed("chat-1", "Buy anyway")
+            time.sleep(0.3)  # the read ends after the 0.2 s deadline
+        return real(chat, after)
+    monkeypatch.setattr(ds, "typed_reply", straddling)
+    done = _held_pay_that_times_out(monkeypatch)
+    out = ds.ard_confirm()
+    assert ds.HELD_LATE in out and done == [], out
 
 
 @pytest.mark.parametrize("newer", ["question", "question during the read", "chat", "unreadable record"])
