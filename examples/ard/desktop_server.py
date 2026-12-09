@@ -1082,7 +1082,8 @@ def ard_show_history() -> None:
 def ard_assess() -> None:
     """Step 4: assess each seller under Maya's admission pack (its thresholds are placeholders), from the card she
     checked and her own records of deals with that seller. Call after ard_show_history. When the same message first
-    asked to see the cards, their pages open before this runs: say the verdicts and their reasons, not the cards' counts.
+    asked to see the cards, their pages open before this runs: say the verdicts and their reasons, not the cards' counts;
+    and when a line under a seller says its own delivery record says not met, say that line too, in its words.
     Never add up prices or payments against the limit yourself: say only what the tool's lines and the payment check say."""
     s = session()
     with _state_lock:
@@ -1118,6 +1119,8 @@ def ard_assess() -> None:
         caution = screens.open_disputes_line(e["name"], ev.card) if a.verdict == "GO" else ""
         if caution:
             print(f"  {'':18} {caution}")
+        if a.own.stated_not_met:  # whatever the verdict: it moves neither the card's count nor the assessment (#1074)
+            print(f"  {'':18} {screens.seller_not_met_line(e['name'])}")
 
 
 #: How long the limit dialog waits for the lock of another, short step before it says another step is busy.
