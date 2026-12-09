@@ -3,6 +3,7 @@
   "id": "capsule-viewer/contract-report/eu-ai-act@2",
   "locale": "en",
   "entries": {
+    "page.title": "EU AI Act report",
     "groups.eu.applies.in-force": "In force",
     "groups.pack.findings.label": "Finding texts from this page's wording pack · not evidence",
     "layout.grouping": "groups",

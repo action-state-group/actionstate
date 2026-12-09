@@ -3,6 +3,7 @@
   "id": "capsule-viewer/contract-report/generic@1",
   "locale": "en",
   "entries": {
+    "page.title": "Evidence report",
     "layout.grouping": "generic",
     "generic.pack.other-contract": "The wording carried with this page is for {declared}, but these results are for {contract}, so its names for the requirements are not shown; every result is still shown.",
     "judge.note.sure": "The judge gave this verdict a probability of {p}%.",

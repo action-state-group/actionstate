@@ -194,6 +194,8 @@ it("the two default packs are aac.wording-pack/v0, one per grouping, and share e
     "viewset.all",
     "viewset.obligation",
     "viewset.obligation.pick",
+    // Each pack names its own report in the tab title (#1282).
+    "page.title",
     // The legend names each grouping's own unit (Sherlock2, #1044 PR review).
     "calendar.legend.informational",
     // The groups page says it in its calibration section's own line,
