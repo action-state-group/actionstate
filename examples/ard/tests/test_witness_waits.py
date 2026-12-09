@@ -2,6 +2,7 @@
 the stamp, and what is still pending after the wait is said as what is pending."""
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -107,9 +108,15 @@ def test_no_case_asked_and_no_ruling_answers_at_once(monkeypatch):
 
 
 def test_a_case_that_needs_a_person_is_not_waited_for(monkeypatch):
-    needs = {**case(False), "decision": {"needs_person": "the seller's latest statement says met"}}
-    a = Adj([[needs]], [SETTLED])
-    assert activity(monkeypatch, a, wait=100).strip() == "no ruling yet"
+    decision = {"needs_person": "the seller's latest statement says met", "answers": case(False)["answers"]}
+    a = Adj([[{**case(False), "decision": decision}]], [SETTLED])
+    slept = []
+
+    def sleep(seconds):
+        slept.append(seconds)
+        raise AssertionError("waited for a case that needs a person")
+    monkeypatch.setattr(ds, "time", SimpleNamespace(monotonic=lambda: 0.0, sleep=sleep))
+    assert activity(monkeypatch, a, wait=100).strip() == "no ruling yet" and not slept
 
 
 def test_the_case_view_waits_for_a_missing_answer(monkeypatch):
@@ -211,7 +218,6 @@ def test_the_seller_tool_has_one_bound_for_the_checkpoint_and_the_rulings_stamp(
     """Sherlock2 on PR 650: the checkpoint wait and the stamp wait share ENTRY_WAIT_S, so a ruling whose stamp never
     comes ends the whole tool at the bound, not a bound after the checkpoint wait."""
     import threading
-    from types import SimpleNamespace
     assert ds.ENTRY_WAIT_S >= 60 > 46  # above the 46 s the witness took under load (#370)
     clock = SimpleNamespace(now=0.0)
     sel = flow.SellerAgent.__new__(flow.SellerAgent)

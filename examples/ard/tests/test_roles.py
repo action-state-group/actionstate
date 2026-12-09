@@ -311,6 +311,7 @@ def test_seller_activity_shows_each_ruling_line_and_one_report_failure_hides_not
                      (flow.RULING_ENTERED, {"deal_id": "deal-fedcba9876543210", "stamped_at": ""})])
     s.say("the adjudicator's ruling on deal fedcba98 entered in your records")
     monkeypatch.setattr(ds, "seller", lambda: s)
+    monkeypatch.setattr(ds, "ENTRY_WAIT_S", 0)  # one stamp never comes; the wait for it is test_witness_waits.py's
     disputes = {"received": {"of": 1, "by_outcome": {"against": 1, "open": 0, "for": 0, "split": 0, "no_finding": 0,
                                                      "withdrawn": 0, "of": 1},
                              "by_forum": {"auto": 1, "network": 0, "rail": 0, "external": 0, "of": 1}}}

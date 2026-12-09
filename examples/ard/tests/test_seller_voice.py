@@ -259,6 +259,7 @@ def test_the_activity_says_when_the_card_lags_a_ruling(tmp_path, monkeypatch, en
     (tmp_path / "kestrel").mkdir()
     monkeypatch.setattr(ds, "ROLE", "kestrel")
     monkeypatch.setattr(ds, "seller", lambda: agent)
+    monkeypatch.setattr(ds, "ENTRY_WAIT_S", 0)  # a stamp "" never comes; the wait for it is test_witness_waits.py's
     monkeypatch.setattr(flow, "rulings_entered", lambda p: {"deal-fedcba9876543210": stamped})
     monkeypatch.setattr(agent.party, "report", lambda d: {"report": {"rows": []}}, raising=False)
     monkeypatch.setattr(screens, "ruled_for_seller", lambda *a, **k: ["The adjudicator ruled against you."])
