@@ -29,6 +29,7 @@ import limits
 import link
 import party as pt
 import pay as rails  # buyer.pay is the function below
+import receipt
 import screens
 import wire
 from cast import ASK, BUYER, SELLERS, label
@@ -89,6 +90,9 @@ class Own:
     deals: int = 0
     settled: int = 0
     rulings: list[dict] = field(default_factory=list)  # [{"deal_id", "at", "adverse", "row", "value"}]
+    #: deals whose delivery row is still open inside its window on the seller's own signed "not met" and nothing else
+    #: (#1074): the card counts such a deal "not final yet" and the assessment does not move; the buyer is only told
+    stated_not_met: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -198,10 +202,16 @@ def own_history(maya: pt.Party, seller_key: str) -> Own:
         try:
             rep = maya.report(d["deal_id"])
         except pt.Refused:
-            continue  # a deal with records after its last checkpoint is read at the next one
+            # A buyer's book has records after its last checkpoint right after her step, and only a seller's agent cuts them on
+            # its own, so before any dispute her report is refused (#1074's hand run). The verdict's inputs still wait for the
+            # next checkpoint, as before; the one line below takes the checkpoint, as the receipt page does, and reads again.
+            own.stated_not_met += _stated_after_checkpoint(maya, d["deal_id"])
+            continue
         report = rep.get("report", rep)
         own.settled += 1 if report.get("settled") else 0
         for row in report.get("rows", []):
+            if _seller_states_not_met(maya, d["deal_id"], row):
+                own.stated_not_met.append(d["deal_id"])
             r = row.get("ruling")
             if r and r.get("final"):
                 # the ruling's time is when the witness stamped it; until then, when Maya's records last changed
@@ -209,6 +219,35 @@ def own_history(maya: pt.Party, seller_key: str) -> Own:
                                     "row": row["id"],
                                     "value": r.get("value"), "adverse": r.get("against") == "seller"})
     return own
+
+
+def _stated_after_checkpoint(maya: pt.Party, deal_id: str) -> list[str]:
+    """``[deal_id]`` when the report of a deal read after taking a checkpoint (:func:`receipt.read_report`) shows the seller's
+    own "not met" inside its window; ``[]`` when it cannot be read: the line is then left out, never guessed. A checkpoint
+    is taken (a stamp the witness is told of) only for a deal whose seller's own record states the row not met, so no
+    other deal's book is touched by an assessment."""
+    record = flow.delivery_record(maya, deal_id)
+    if record is None or not record.states_not_met:
+        return []
+    try:
+        rep = receipt.read_report(maya, deal_id)
+    except pt.Refused:
+        return []
+    rows = rep.get("report", rep).get("rows", [])
+    return [deal_id] if any(_seller_states_not_met(maya, deal_id, row) for row in rows) else []
+
+
+def _seller_states_not_met(maya: pt.Party, deal_id: str, row: dict) -> bool:
+    """Whether this report row is the delivered row, still ``waiting`` inside its window on one side's "not met", and that
+    side is the seller alone: the report's own ``relied_on`` names the side (receipt ``_spoke``), and the seller's own signed
+    delivery record must state the row not met (the copy Maya holds, :func:`flow.delivery_record`). After the window the
+    same value is ``uncontested`` and counts as didn't go as agreed through the card's own rule, so nothing is said here."""
+    if row.get("id") != pt.DELIVERED or row.get("status") != "waiting" or row.get("value") != "not_met":
+        return False
+    if receipt._spoke(row) is not False:  # only a report that names the seller alone as the one who spoke: if Maya spoke, or
+        return False                      # the report names no single side, the line would put words in the seller's mouth
+    record = flow.delivery_record(maya, deal_id)
+    return record is not None and record.states_not_met
 
 
 def inputs(ev: Evidence, price_msat: int, own: Own, now: datetime) -> dict:
