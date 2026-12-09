@@ -236,6 +236,7 @@ def test_the_limit_the_person_confirms_drives_her_card_assessment_and_held_order
     monkeypatch.setattr(ds, "_session", None)
     monkeypatch.setattr(ds, "_real", lambda: False)
     monkeypatch.setattr(ds, "gate_off", lambda: False)
+    monkeypatch.setattr(ds, "_window_running", lambda e: True)  # the sellers' windows are open
     a = types.SimpleNamespace(verdict="GO", tier=None, price_msat=5000, reasons=[], cap_msat=None, rulings=[])
     monkeypatch.setattr(buyer, "assess", lambda *args: a)
     monkeypatch.setattr(ds.screens, "decision_line", lambda a, ev, ceiling=None: "GO: line")

@@ -62,6 +62,7 @@ import limits  # noqa: E402
 import pack as packs  # noqa: E402
 import party as pt  # noqa: E402
 import pay  # noqa: E402
+import reset  # noqa: E402
 import screens  # noqa: E402
 import stage  # noqa: E402
 import wire  # noqa: E402
@@ -878,6 +879,7 @@ def ard_find_sellers(ask: str, per_order_msat: int | None = None, weekly_msat: i
             _log(f"keeping the search's checks: {exc!r}")
             raise RuntimeError("The search could not be saved to your records, so its results are not used. The reason "
                                "is in agent.log.") from None
+        found = [e for e in found if _window_running(e)]  # after the checks are kept: a closed window's listing is still checked
         # her ask and the sellers found replace the last search's only once this one is kept; a pick, an assessment and
         # a card belong to the search they came from, so a new search clears them (Codex on #361: a pick never pays
         # under another search's ask; #929: nor on another search's assessment)
@@ -902,6 +904,26 @@ def ard_find_sellers(ask: str, per_order_msat: int | None = None, weekly_msat: i
         _ask_limit(s, unset, after_search=True)
     elif not limits.sealed(s.maya):
         print(f"\n{no_limit_yet(s)}")
+
+
+def _window_running(entry: dict) -> bool:
+    """Whether the seller behind ``entry`` can answer: a local seller answers only while its window runs, but the stage
+    keeps serving its listing after the window is closed (#1094). A window holds ``<home>/.desktop-<seller>.lock`` open
+    (:func:`_lock`); looked at with lsof, as ``reset`` does, never locked, so a window starting at that moment is not
+    disturbed. A window still starting (it takes the lock after loading its packs, a few seconds) reads as not running; the
+    search line tells the person to search again. Hosted sellers, and anything not a local seller, have no window here;
+    when lsof cannot say, the seller stays."""
+    name = entry.get("id")
+    if entry.get("hosted") or name not in SELLERS:
+        return True
+    lock = _home() / f".desktop-{name}.lock"
+    if not lock.is_file():
+        return False
+    try:
+        return bool({pid for pid, _, _ in reset._lsof(str(lock))} - {os.getpid()})
+    except reset.ResetRefused as exc:
+        _log(f"could not tell whether the {name} window runs: {exc}")
+        return True
 
 
 def _proposed(per_order_msat: int | None, weekly_msat: int | None) -> dict[str, int]:

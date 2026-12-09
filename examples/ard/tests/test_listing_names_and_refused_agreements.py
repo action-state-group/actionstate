@@ -62,6 +62,7 @@ def test_one_unshowable_listing_name_refuses_that_seller_and_lists_the_others(tm
     monkeypatch.setattr(ds, "session", lambda: sess)
     monkeypatch.setattr(ds, "_home", lambda: tmp_path)
     monkeypatch.setattr(finder.ard, "lookup", lambda *a: _found(bad))
+    monkeypatch.setattr(ds, "_window_running", lambda e: True)  # the sellers' windows are open
     said = ds.ard_find_sellers("200 badges")
     assert f"listing refused: {screens.UNSHOWABLE_NAME}" in said and "found: alder" in said, said
     assert "found: Kestrel Print" in said and "listing checks out" in said, said
