@@ -87,6 +87,23 @@ def test_a_form_goose_ends_after_it_was_shown_is_no_answer_and_never_asked_again
     assert ds.FORM_LIMIT_S == 300 and ds.DIALOG_GIVE_UP_S == 600  # 600 is the typed reply's wait
 
 
+def test_the_give_up_time_is_600_s_unless_a_test_run_sets_it():
+    # #1101: a timeout is checked in 30 s or less, never by waiting 10 minutes
+    assert ds.DEFAULT_DIALOG_GIVE_UP_S == 600 and ds.dialog_give_up_s({}) == 600 and ds.dialog_give_up_s({"ARD_DIALOG_GIVE_UP_S": ""}) == 600
+    assert ds.dialog_give_up_s({"ARD_DIALOG_GIVE_UP_S": "30"}) == 30 and ds.dialog_give_up_s({"ARD_DIALOG_GIVE_UP_S": "2.5"}) == 2.5
+    for bad in ("0", "-5", "soon", "inf", "nan"):
+        with pytest.raises(SystemExit, match="ARD_DIALOG_GIVE_UP_S"):
+            ds.dialog_give_up_s({"ARD_DIALOG_GIVE_UP_S": bad})
+
+
+def test_the_question_says_its_wait_in_the_unit_it_is_set_in(monkeypatch):
+    assert ds._wait_words(600) == "10 minutes" and ds._wait_words(30) == "30 seconds" and ds._wait_words(60) == "1 minute"
+
+
+def test_a_late_answer_sentence_keeps_its_words_at_the_default_wait():
+    assert ds.HELD_LATE == "Your answer came after the 10 minutes, so it was not used. Nothing was paid."
+
+
 def test_the_dialog_s_own_end_is_no_answer(monkeypatch):
     window(monkeypatch, TimeoutError())
     assert ds.dialog_answer("Approve this payment", "Pay X", "Pay") == ds.NO_ANSWER

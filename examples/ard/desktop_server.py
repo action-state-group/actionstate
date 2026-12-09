@@ -130,7 +130,26 @@ NOT_YES = {NO: "You chose Cancel",
 #: when a person first has to find the dialog): a typed reply waits this long; a form waits until the window ends it,
 #: at most this long, which with Goose 1.59.2 is 5 minutes (FORM_LIMIT_S). The window's MCP tool timeout
 #: (open-windows.py TOOL_TIMEOUT_S) covers it and the rest of the longest call, ard_pay.
-DIALOG_GIVE_UP_S = 600
+DEFAULT_DIALOG_GIVE_UP_S = 600
+
+
+def dialog_give_up_s(environ=None) -> float:
+    """:data:`DEFAULT_DIALOG_GIVE_UP_S`, or ``ARD_DIALOG_GIVE_UP_S`` (seconds) when a test run sets it, so a timeout is
+    checked in 30 s or less, not by waiting 10 minutes (#1101). Read once, at start; a value that is not a positive
+    number is refused, never ignored."""
+    raw = (os.environ if environ is None else environ).get("ARD_DIALOG_GIVE_UP_S")
+    if raw is None or raw == "":
+        return DEFAULT_DIALOG_GIVE_UP_S
+    try:
+        value = float(raw)
+    except ValueError:
+        value = 0.0
+    if not value > 0 or value == float("inf"):
+        raise SystemExit(f"ARD_DIALOG_GIVE_UP_S={raw!r}: give a number of seconds above 0")
+    return value
+
+
+DIALOG_GIVE_UP_S = dialog_give_up_s()
 #: The one field of a dialog's form in the window. Its key is the words a person reads: Goose Desktop 1.59.2 labels the
 #: field with its key, not its ``title`` (#418's hand run on 2026-11-27 showed "answer *"), so key and title are the same.
 ANSWER_FIELD = ANSWER_LABEL = "Your answer"
@@ -256,7 +275,7 @@ def _form_answer(title: str, text: str, yes: str, no: str) -> str:
 #: minutes and is never shown again; evidencebook-skills#438.
 FORM_LIMIT_S = 300
 #: How long a form round waits for the client's retry: past Goose's limit the call has failed and no retry comes.
-ROUND_WAIT_S = FORM_LIMIT_S + 30
+ROUND_WAIT_S = min(FORM_LIMIT_S, DIALOG_GIVE_UP_S) + 30
 
 
 def _reply_parts(reply) -> tuple[str | None, dict]:
@@ -441,6 +460,14 @@ def answered_late(unanswered: tuple) -> bool:
     except sqlite3.Error as exc:
         _log(f"a late answer could not be looked for: {exc}")
     return False
+
+
+def _wait_words(seconds: float) -> str:
+    """The wait as the question says it: whole minutes from a minute up, else seconds."""
+    if seconds >= 60:
+        minutes = int(seconds) // 60
+        return f"{minutes} minute" + ("" if minutes == 1 else "s")
+    return f"{int(seconds)} seconds"
 
 
 def not_yes(how: str, table: dict) -> str:
@@ -735,8 +762,8 @@ def _question_text(job: _Job) -> str:
             f"between the two lines of dashes exactly, without the dashes, then end your turn:\n{fence}\n"
             f"{shown}\n\nTo answer {yes}, type exactly: {yes}\n"
             f"To decline, type exactly: {no}\n"
-            f"Any other reply is shown back to you and the question stays open; no reply within {DIALOG_GIVE_UP_S // 60} "
-            f"minutes means {no}.\n{fence}\n"
+            f"Any other reply is shown back to you and the question stays open; no reply within {_wait_words(DIALOG_GIVE_UP_S)} "
+            f"means {no}.\n{fence}\n"
             "When they have replied, call ard_confirm. Never type or give the answer yourself: only their own typed reply "
             "counts.")
 
@@ -1204,7 +1231,7 @@ HELD_NOT_YES = {NO: "You chose Don't buy", NO_ANSWER: "You didn't answer in time
                 NOT_SHOWN: "The question could not be shown"}
 #: What a held order's outcome says instead when an answer was typed, but after the question's time (Sherlock2 on
 #: evidencebook-skills#1058).
-HELD_LATE = f"Your answer came after the {DIALOG_GIVE_UP_S // 60} minutes, so it was not used. Nothing was paid."
+HELD_LATE = f"Your answer came after the {_wait_words(DIALOG_GIVE_UP_S)}, so it was not used. Nothing was paid."
 #: The line Maya reads before the reasons of a held order that was not approved, on every path (Sherlock2 on
 #: evidencebook-skills#1068 and #1100): HELD_LATE and the hold's not-approved sentence name no reason themselves.
 HELD_REASONS = "The Everyday Rules held this order for these reasons:"
@@ -1254,7 +1281,7 @@ _PAY = ("Step 6: pay the picked seller on the {rail}. A dialog appears in this w
         "the other seller.\" instead (a seller that was not GO cannot be picked), no question; if she asks for the same "
         "seller again, call ard_pay again: its dialog asks her; if she chooses the other seller, call ard_pick for it first. "
         "If it ends instead with the held order's answer (the hold's sentence, then that she chose Don't buy or did not answer in "
-        f"time) or that her answer came after the {DIALOG_GIVE_UP_S // 60} minutes, or in an error saying the order was not placed or was held, "
+        f"time) or that her answer came after the {_wait_words(DIALOG_GIVE_UP_S)}, or in an error saying the order was not placed or was held, "
         "nothing was paid: do not retry on your "
         "own. When it says her answer came too late, say that sentence to her word for word first. Tell Maya, with no question, first every line it lists before the closing sentence (the line that introduces the reasons, then each reason), each on its own line, then its closing "
         "sentence or statement word for word; if she asks for the same seller again, call ard_pay again: its dialog asks "
