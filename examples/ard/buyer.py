@@ -400,9 +400,9 @@ def send_deal(home: Path, maya: pt.Party, deal: Deal, chosen: Assessment, say: C
             raise pt.Refused(f"no agreement from {label(seller)} arrived in {flow.WAIT_S} s: the offer is withdrawn, "
                              "nothing was paid") from None
         gone = f"no agreement from {label(seller)} arrived in {flow.WAIT_S} s"
-        if outcome == "already_accepted":  # the seller says it took the offer: it stands, and its agreement may yet arrive
-            raise pt.Refused(f"{gone}, but {label(seller)} says it had already taken the offer: the offer stands and its "
-                             "agreement may still arrive. Nothing was paid") from None
+        if outcome == "already_accepted":  # the seller had claimed the offer (wire.claim), before deciding it: it may still refuse it
+            raise pt.Refused(f"{gone}, and the offer could not be withdrawn because {label(seller)} had already picked it up: "
+                             "it may still be agreed. Nothing was paid") from None
         raise pt.Refused(f"{gone}, and the withdrawal of the offer could not be confirmed: the offer may stand. "
                          "Nothing was paid") from None
     maya.receive(agreed_by_seller)

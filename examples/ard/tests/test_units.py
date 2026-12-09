@@ -704,8 +704,8 @@ def test_an_offer_the_seller_did_not_answer_is_withdrawn(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize("outcome, tail", [
-    ("already_accepted", ", but {seller} says it had already taken the offer: the offer stands and its agreement may still "
-                         "arrive. Nothing was paid"),
+    ("already_accepted", ", and the offer could not be withdrawn because {seller} had already picked it up: it may still "
+                         "be agreed. Nothing was paid"),
     ("uncertain", ", and the withdrawal of the offer could not be confirmed: the offer may stand. Nothing was paid")])
 def test_an_offer_that_may_stand_names_no_cause_either(monkeypatch, tmp_path, outcome, tail):
     monkeypatch.setattr(flow, "WAIT_S", 0)
