@@ -1279,6 +1279,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.pf.no-claim",
   "groups.pf.rationale",
   "groups.pf.absent",
+  "groups.pf.assurance-legend",
   "groups.pin.none",
   "groups.pin.differs",
   "groups.od.mapped",
