@@ -56,7 +56,7 @@ describe("a receipt carried in a report (#383)", () => {
     for (const kind of [...KINDS, "deal"]) expect(manifestOf(kind).audiences, kind).toContain("*");
   });
 
-  it("the current wording pack only adds keys to the frozen one the Python oracle reads", () => {
+  it("the current wording pack only adds keys to the frozen one the Python oracle reads, bar the REWORDED keys, which must stay present", () => {
     expect(packAddsOnly()).toEqual({ changed: [], frozenId: PACK_ID, currentId: PACK_ID });
   });
 

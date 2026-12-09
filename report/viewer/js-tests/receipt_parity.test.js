@@ -126,7 +126,7 @@ describe("receipt scripts vs the Python modules (the oracle)", () => {
   let oracle;
   const loaded = {};
   beforeAll(() => {
-    // The oracle's pages are read with the current pack's sha256 only while the pack adds keys and changes none.
+    // The oracle's pages are read with the current pack's sha256 only while the pack adds keys and changes none, beyond the REWORDED keys (still present with words, so a dropped key fails).
     expect(packAddsOnly()).toEqual({ changed: [], frozenId: PACK_ID, currentId: PACK_ID });
     oracle = receiptGolden();
     for (const kind of KINDS) loaded[kind] = loadScript(kind);
