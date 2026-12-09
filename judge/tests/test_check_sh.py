@@ -72,17 +72,37 @@ class Selection(unittest.TestCase):
                                  capture_output=True, text=True, timeout=60)
             self.assertEqual(run.returncode, 0 if result == "success" else 1, result)
 
+    # which part of fast.yml's obligations-report-part, and so which check.sh job, runs each script
+    SCRIPTS = {"obligations-report": ["fresh_env_obligations", "fresh_env"],
+               "obligations-outcomes": ["fresh_env_outcomes"], "obligations-guide": ["quickstart_guide"]}
+
     def test_each_script_runs_in_one_part_and_one_job(self):
-        workflow = (ROOT / ".github" / "workflows" / "fast.yml").read_text()
-        steps = yaml.safe_load(workflow)["jobs"]["obligations-report-part"]["steps"]
-        in_ci = {s["if"].split("'")[1]: s["run"] for s in steps if s.get("run") and "tests/" in s["run"]}
+        # Each part's step is run with stand-in scripts: it runs its own scripts, and fails when any one of them does.
+        job = yaml.safe_load((ROOT / ".github" / "workflows" / "fast.yml").read_text())["jobs"]["obligations-report-part"]
+        self.assertNotIn("if", job)
+        self.assertNotIn("continue-on-error", job)
+        self.assertEqual(job["strategy"]["matrix"], {"part": list(self.SCRIPTS)})
+        steps = [s for s in job["steps"] if "tests/" in s.get("run", "")]
+        self.assertEqual([s["if"] for s in steps], [f"matrix.part == '{part}'" for part in self.SCRIPTS])
         check = CHECK.read_text()
-        for script, part in (("fresh_env_obligations", "obligations-report"), ("fresh_env", "obligations-report"),
-                             ("fresh_env_outcomes", "obligations-outcomes"), ("quickstart_guide", "obligations-guide")):
-            word = rf"\b{script}\b"
-            self.assertEqual([p for p, run in in_ci.items() if re.search(word, run)], [part], script)
-            body = check.split(f"\njob_{part.replace('-', '_')}() {{", 1)[1].split("\n}\n", 1)[0]
-            self.assertIn(f"bash tests/{script}.sh", body)
+        with tempfile.TemporaryDirectory() as d:
+            tests = pathlib.Path(d) / "tests"
+            tests.mkdir()
+            for script in (s for scripts in self.SCRIPTS.values() for s in scripts):
+                (tests / f"{script}.sh").write_text(f'echo {script} >>ran\n[[ "${{FAIL:-}}" != {script} ]]\n')
+            for step, (part, scripts) in zip(steps, self.SCRIPTS.items()):
+                self.assertNotIn("continue-on-error", step)
+                body = check.split(f"\njob_{part.replace('-', '_')}() {{", 1)[1].split("\n}\n", 1)[0]
+                for fail in (None, *scripts):
+                    ran = pathlib.Path(d) / "ran"
+                    ran.unlink(missing_ok=True)
+                    run = subprocess.run(["bash", "-eo", "pipefail", "-c", step["run"]], cwd=d, capture_output=True,
+                                         text=True, timeout=60,
+                                         env={**os.environ, "RUNNER_TEMP": d, "FAIL": fail or ""})
+                    self.assertEqual(run.returncode == 0, fail is None, (part, fail, run.stdout + run.stderr))
+                    self.assertEqual(ran.read_text().split(), scripts, part)
+                for script in scripts:
+                    self.assertIn(f"bash tests/{script}.sh", body)
 
     def test_an_unknown_argument_is_refused(self):
         run = subprocess.run([str(CHECK), "--fast"], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)

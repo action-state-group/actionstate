@@ -121,7 +121,8 @@ the flag today. The judge is any
 command that reads one case on stdin and prints `{"verdict", "rationale"}`; no model runs in
 this repository. `tests/stub_judge.py` and `tests/stub_rater.py` are deterministic stand-ins
 for the judge and the designated rater. `tests/fresh_env.sh` and `tests/fresh_env_outcomes.sh` run both
-skills end to end on case books (in `scripts/check.sh` and fast.yml's `obligations-report` part),
+skills end to end on case books (in `scripts/check.sh` and fast.yml, `fresh_env.sh` in the
+`obligations-report` part and `fresh_env_outcomes.sh` in `obligations-outcomes`),
 and `tests/test_cron_day_rule.py` shows the day rule with a ticket imported long after its day.
 
 Still pending: the `capsulectl-engine` plugin (`fold run --clause ID --profile NAME`) for
