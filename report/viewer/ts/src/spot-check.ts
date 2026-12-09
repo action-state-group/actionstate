@@ -257,8 +257,7 @@ export function spotCheckGaps(w: Words, regraded = false): HTMLElement {
   );
   // Said only where the page shows no re-grade: beside counted re-grades it
   // read as denying them (capsule-viewer#1346).
-  if (!regraded)
-    gaps.append(el("p", "sc-gap", w.t("spot.gap.adjudication")));
+  if (!regraded) gaps.append(el("p", "sc-gap", w.t("spot.gap.adjudication")));
   return gaps;
 }
 
