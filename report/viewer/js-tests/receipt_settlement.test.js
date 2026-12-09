@@ -392,6 +392,13 @@ describe("the settlement line (#383)", () => {
       expect(got.headline).toBe("Payment: Settled on Lightning; this page checked its proof against its invoice");
       expect(got.note).toMatch(/^This copy carries a payment record:/);
       expect(got.legRow).toBe("recorded");
+      // A record that already has a role keeps its one name once it carries the settled leg (#1170, #1180).
+      const before = await bilateral({ pick, legs: null });
+      const named = (member) => [...member.resolvedDisclosures].find(([id, e]) => e.agent_input.state === "disclosed" && id in before.roles)[0];
+      const settled = await bilateral({ pick: named, legs: sale, preimage: PREIMAGE });
+      expect(settled.settled).toHaveLength(1);
+      expect(before.roles[settled.settled[0]]).toBeTruthy();
+      expect(settled.roles[settled.settled[0]]).toBe(before.roles[settled.settled[0]]);
     });
 
     it("names a settled record with no role of its own \"Payment\" in that copy's list", async () => {
