@@ -1224,7 +1224,7 @@ _PAY = ("Step 6: pay the picked seller on the {rail}. A dialog appears in this w
         "the other seller.\" instead (a seller that was not GO cannot be picked), no question; if she asks for the same "
         "seller again, call ard_pay again: its dialog asks her; if she chooses the other seller, call ard_pick for it first. "
         "If it ends instead with the held order's answer (the hold's sentence, then that she chose Don't buy or did not answer in "
-        "time) or that her answer came after the 10 minutes, or in an error saying the order was not placed or was held, "
+        f"time) or that her answer came after the {DIALOG_GIVE_UP_S // 60} minutes, or in an error saying the order was not placed or was held, "
         "nothing was paid: do not retry on your "
         "own. When it says her answer came too late, say that sentence to her word for word first. Tell Maya, with no question, first every line it lists before the closing sentence (the line that introduces the reasons, then each reason), each on its own line, then its closing "
         "sentence or statement word for word; if she asks for the same seller again, call ard_pay again: its dialog asks "
