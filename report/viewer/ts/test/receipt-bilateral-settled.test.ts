@@ -35,6 +35,8 @@ describe("a bilateral receipt with a carried settled leg (#1180)", () => {
     expect(lines[0]!.closest("[data-party]")!.getAttribute("data-party")).toBe(
       "party-b",
     );
+    // The size band names USDC on Base (#1198).
+    expect(lines[0]!.textContent).toContain(" Size: 1 to under 10 USDC.");
     // The note's "the payment line at the top" holds only while this is the page's one such line (Sherlock2, #1185).
     const payment = host.querySelectorAll('[data-seller-line="payment"]');
     expect(payment).toHaveLength(1);

@@ -592,9 +592,14 @@
   // claimed: no runtime check, a verifier's report given in env, or any answer
   // but PASS or FAIL leaves the proof "sealed here, not checked".
   var SETTLEMENT_CHECKS = typeof WeakMap === "function" ? new WeakMap() : null;
-  // A leg names Bitcoin by its CAIP-19 asset id (evidencebook
-  // deal_settlement_lightning.go, lightningBTC); the band names it BTC.
-  var ASSET_CODES = { "bip122:000000000019d6689c085ae165831e93/slip44:0": "BTC" };
+  // A leg names its asset by CAIP-19 id; the band names the ids known here, any
+  // other by its id. Bitcoin as evidencebook's lightningBTC writes it
+  // (deal_settlement_lightning.go); USDC on Base as capsule-cli names it
+  // (settlement/build.go, knownAssetNames).
+  var ASSET_CODES = {
+    "bip122:000000000019d6689c085ae165831e93/slip44:0": "BTC",
+    "eip155:8453/erc20:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913": "USDC",
+  };
   var BAND_SYMBOLS = { USD: "$", EUR: "€", GBP: "£" };
   var LEG_VALUE = /^(0|[1-9][0-9]*)$/;
 
