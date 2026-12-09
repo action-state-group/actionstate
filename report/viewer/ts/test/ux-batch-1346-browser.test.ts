@@ -15,7 +15,7 @@ afterAll(async () => {
 async function open(id: string, width: number): Promise<Page> {
   const html = await visualPages()
     .find((p) => p.id === id)!
-    .html();
+    .html("light");
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   // A secure origin, so the page runs the strict checks as a reader's does.
   await page.route("http://localhost/p", (r) =>
