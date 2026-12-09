@@ -3408,6 +3408,8 @@
   }
   // The closed list of formatters a value node's text comes from; each is unit-tested (ts/test).
   var FORMATS = {
+    // A digest's first eight characters and an ellipsis (v15's "210dc132…"); the node's title carries the whole value.
+    head: function (v) { var s = String(v); return s.length > 8 ? s.slice(0, 8) + "\u2026" : s; },
     // As recorded.
     text: function (v) { return String(v); },
     // As recorded, with surrounding white space left out.
@@ -5007,15 +5009,26 @@
   // "About this file": the books, the copy's own facts and the notes that are about the file as a whole.
   P.aboutParts = function (model, verdict, checks) {
     var d = this.d, self = this, S = model.sources, failedPage = verdict.line === "failed";
-    var facts = [
-      [w("deal.inventory.log"), model.log_id !== null ? d.el("span", { class: "cv-mono" }, [this.val(model.log_id, S.log_id)]) : w("deal.inventory.not_recorded")],
-      [w("deal.inventory.fingerprint"), model.bundle_digest ? d.el("span", { class: "cv-mono", "data-bundle-digest": "true" }, [this.val(model.bundle_digest, S.bundle_digest)]) : w("deal.inventory.not_recorded")],
-      [w("deal.inventory.profile"), d.el("span", { class: "cv-mono" }, [this.val(EXTENSION_V1, S.profile)])],
-      [w("deal.inventory.producer"), w("deal.inventory.not_recorded")],
-    ];
-    // The two rows every page's "About this file" has, by the name the shared section gives them.
-    var shared = { 1: "fingerprint", 2: "contract" };
-    var out = [this.bookChips(model), d.el("dl", { class: "cv-rcpt-fields", "data-inventory": "facts" }, facts.map(function (f, i) { return d.el("div", own(shared, i) ? { class: "cv-rcpt-field", "data-about": shared[i] } : { class: "cv-rcpt-field" }, [d.el("dt", {}, [f[0]]), d.el("dd", {}, [f[1]])]); }))];
+    // v15's rows, in its order: the books (where this copy keeps them, the holder's carrying the log it was formerly listed as), the two
+    // shared rows, the pair of wording packs and the producer. Each row is [label, value, shared name, book].
+    var books = this.bookRows(model), mine = books.some(function (b) { return b[3] === "holder"; });
+    // The two log-size lines below are said once: a book row that already gives the same count leaves its line out.
+    var holderRow = books.find(function (b) { return b[3] === "holder"; }), otherRow = books.some(function (b) { return b[3] === "other"; });
+    var facts = books.concat(
+      mine ? [] : [[w("deal.inventory.log"), model.log_id !== null ? d.el("span", { class: "cv-mono" }, [this.val(model.log_id, S.log_id)]) : w("deal.inventory.not_recorded"), null, null]],
+      [
+        [w("deal.inventory.fingerprint"), model.bundle_digest ? d.el("span", { class: "cv-mono", "data-bundle-digest": "true" }, [this.val(model.bundle_digest, S.bundle_digest)]) : w("deal.inventory.not_recorded"), "fingerprint", null],
+        [w("deal.inventory.profile"), d.el("span", { class: "cv-mono" }, [this.val(EXTENSION_V1, S.profile)]), "contract", null],
+        [w("deal.inventory.words"), this.joined([this.packWords(PACK, "id", "sha256"), this.packWords(SHARED_PACK, "shared_id", "shared_sha256")], "dot"), null, null],
+        [w("deal.inventory.producer"), w("deal.inventory.not_recorded"), null, null],
+      ]);
+    // The rows every page's "About this file" has, by the name the shared section gives them, and the books it puts first.
+    var out = [d.el("dl", { class: "cv-rcpt-fields", "data-inventory": "facts" }, facts.map(function (f) {
+      var attrs = { class: "cv-rcpt-field" };
+      if (f[2] !== null) attrs["data-about"] = f[2];
+      if (f[3] !== null) attrs["data-about-book"] = f[3];
+      return d.el("div", attrs, [d.el("dt", {}, [f[0]]), d.el("dd", {}, [f[1]])]);
+    }))];
     var notes = [];
     if (failedPage) notes.push(d.el("p", { "data-else": "problems" }, [w("deal.else.problems"), w("deal.sep.list"), this.problemText(model)]));
     // "Only your side's records are here" only where the table lists none of the other side's.
@@ -5025,17 +5038,14 @@
     notes = notes.concat(this.copyNotes(model, false));
     if (model.pack_digest) notes.push(this.note(w("deal.pack_digest"), { "data-pack": "true" }), d.el("p", { class: "cv-mono" }, [this.val(model.pack_digest, S.pack_digest)]));
     var r = model.rests_on;
-    if (r.own_size !== null) notes.push(this.note(w(r.own_size === 1 ? "deal.rests.own.one" : "deal.rests.own", { size: this.val(r.own_size, S.own_size) })));
+    if (r.own_size !== null && !(holderRow && holderRow[4] === r.own_size)) notes.push(this.note(w(r.own_size === 1 ? "deal.rests.own.one" : "deal.rests.own", { size: this.val(r.own_size, S.own_size) })));
     if (r.counterparty !== null) {
-      notes.push(this.note(w(r.counterparty.counted === 1 ? "deal.rests.counterparty.one" : "deal.rests.counterparty", { counted: r.counterparty.counted === null ? this.dash() : this.val(r.counterparty.counted, S.counted) })));
+      if (!(otherRow && r.counterparty.counted !== null)) notes.push(this.note(w(r.counterparty.counted === 1 ? "deal.rests.counterparty.one" : "deal.rests.counterparty", { counted: r.counterparty.counted === null ? this.dash() : this.val(r.counterparty.counted, S.counted) })));
       if (r.counterparty.fork_at) notes.push(this.note(w("deal.rests.fork", { at: this.val(r.counterparty.fork_at, S.fork_at) })));
     }
     // On the holder's own page the "whose records" line above, where it is drawn, already says the other side keeps its own copy.
     if (r.counterparty_layer !== null && !(r.counterparty_layer && ownOnly && this.ownPage(model))) notes.push(this.note(w(r.counterparty_layer ? "deal.rests.layer" : "deal.rests.no_layer")));
     if (r.witnesses !== null) notes.push(this.note(w("deal.rests.witnesses", { count: derivedNode(d, "length", r.witnesses, [S.witnesses]) })));
-    notes.push(this.note(w("wording.provenance", { id: this.val(PACK.id, { pack: "id" }), sha: PACK.sha256 ? this.val(PACK.sha256, { pack: "sha256" }) : this.dash() })));
-    // The shared layer order and status words are a second pack the page draws from (#448): named the same way.
-    notes.push(this.note(w("wording.provenance", { id: this.val(SHARED_PACK.id, { pack: "shared_id" }), sha: SHARED_PACK.sha256 ? this.val(SHARED_PACK.sha256, { pack: "shared_sha256" }) : this.dash() })));
     if (model.audience === "audit") notes = notes.concat(this.auditKeys(model));
     notes.push(d.el("p", { "data-td-closing": "" }, [w(this.closingKey(model, checks, verdict))]));
     out.push(d.el("div", { "data-td-notes": "" }, notes));
@@ -5826,12 +5836,15 @@
     }
     return null;
   };
-  P.bookChips = function (model) {
-    var d = this.d, self = this;
-    if (this.mode(model) !== "keep") return null;
+  // The two books as "About this file" rows (v15's "Your book" and the other side's), where this copy keeps them: the label, the value
+  // (the holder's carries its log id, as the "Log" row did), a null shared name and the book. Few records of the other side are here
+  // and none of them is a step of the deal: the row says how many, and is left out when none are carried.
+  P.bookRows = function (model) {
+    var d = this.d, self = this, S = model.sources;
+    if (this.mode(model) !== "keep") return [];
     var steps = model.sealed_steps;
     var agree = steps.find(function (s) { return s.keys !== null; });
-    var chip = function (book, key, nameWords) {
+    var row = function (book, key, nameWords) {
       var mine = steps.filter(function (s) { return vof(s.book) === book; }).map(function (s) { return idSrc(s.record); });
       // The other side's half is one of its records in this copy, though no step of the deal.
       var half = model.counterparty_half_record;
@@ -5839,19 +5852,22 @@
       if (!mine.length) return null;
       var keyNode = agree && agree.keys ? self.val(agree.keys[key].value, agree.keys[key].src, "tail") : null;
       var count = derivedNode(d, "count", mine.length, mine);
-      return d.el("div", { class: "cv-rcpt-chip cv-rcpt-chip--" + book, "data-book-chip": book }, [
-        d.el("strong", {}, [nameWords]),
-        d.el("span", { class: "cv-rcpt-sub" }, [book === "holder"
-          ? w(mine.length === 1 ? "deal.happened.chip.mine.one" : "deal.happened.chip.mine", { n: count, key: keyNode })
-          : model.rests_on.counterparty !== null && model.rests_on.counterparty.counted !== null
-            ? w(mine.length === 1 ? "deal.happened.chip.other.one" : "deal.happened.chip.other", { n: count, total: self.val(model.rests_on.counterparty.counted, model.sources.counted), key: keyNode })
-            : w("deal.happened.chip.other.nototal", { n: count, key: keyNode })]),
-      ]);
+      var said = d.el("span", { "data-book-chip": book === "holder" ? "holder" : "other" }, [book === "holder"
+        ? w(mine.length === 1 ? "deal.happened.chip.mine.one" : "deal.happened.chip.mine", { n: count, key: keyNode })
+        : model.rests_on.counterparty !== null && model.rests_on.counterparty.counted !== null
+          ? w(mine.length === 1 ? "deal.happened.chip.other.one" : "deal.happened.chip.other", { n: count, total: self.val(model.rests_on.counterparty.counted, model.sources.counted), key: keyNode })
+          : w("deal.happened.chip.other.nototal", { n: count, key: keyNode })]);
+      var log = book === "holder" ? [model.log_id !== null ? d.el("span", { class: "cv-mono" }, [self.val(model.log_id, S.log_id)]) : w("deal.inventory.not_recorded")] : [];
+      return [nameWords, log.length ? self.joined(log.concat([said]), "dot") : said, null, book, mine.length];
     };
     var other = model.role === "buyer" && model.seller !== null
       ? w("deal.happened.book.other.named", { name: this.val(model.seller.name.value, model.seller.name.src, "text") })
       : this.say(model, "deal.happened.book.other");
-    return d.el("div", { class: "cv-rcpt-chips", "data-surface": "books" }, [chip("holder", "holder", w("deal.happened.book.mine")), chip("other", "other", other)].filter(function (c) { return c !== null; }));
+    return [row("holder", "holder", w("deal.happened.book.mine")), row("other", "other", other)].filter(function (c) { return c !== null; });
+  };
+  // One wording pack as the "Words" row names it: its id and its sha256 in short form, each marked with the member it was read from.
+  P.packWords = function (pack, idName, shaName) {
+    return w("deal.words.pack", { id: this.val(pack.id, { pack: idName }), sha: pack.sha256 ? this.val(pack.sha256, { pack: shaName }, "head", { title: pack.sha256 }) : this.dash() });
   };
   // The glyph in a step's who-mark (the v3 target: M for the holder, the other side's initial, a star for the adjudicator): the holder
   // is B or S by role (the page has no name for its own side), the other side its seller's initial when named, else the opposite role's letter,

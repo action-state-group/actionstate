@@ -240,6 +240,10 @@ describe("the formatters a value's text comes from", () => {
     expect(f["price"]!({ price_minor: 6000 })).toBe("-");
     expect(f["price"]!("nope")).toBe("-");
   });
+  it("head: a digest's first eight characters and an ellipsis (v15's Words row, #1293)", () => {
+    expect(f["head"]!("210dc1320123456789")).toBe("210dc132\u2026");
+    expect(f["head"]!("abc")).toBe("abc");
+  });
   it("short: a long id as its head and tail, a short one whole", () => {
     expect(
       f["short"]!(
@@ -308,6 +312,7 @@ describe("the formatters a value's text comes from", () => {
       "amount",
       "asset",
       "disclosure",
+      "head",
       "json",
       "json_timeless",
       "kit",

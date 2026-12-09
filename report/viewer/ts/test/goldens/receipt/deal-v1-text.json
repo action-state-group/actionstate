@@ -2103,6 +2103,30 @@
     "text": "About this file"
    },
    {
+    "at": "data-td-module=",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "deal/46b9971f56680d0fa92fe155f6de09fa"
+   },
+   {
+    "at": "data-td-module=",
+    "text": " · "
+   },
+   {
+    "at": "data-book-chip=holder",
+    "text": "5 records · your key …b112"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "The seller's book"
+   },
+   {
+    "at": "data-book-chip=other data-td-module=",
+    "text": "1 of its 4 records is in your copy · key …8135"
+   },
+   {
     "at": ".td-foot data-about=",
     "text": "FingerprintChecked againstCompletenessclosure depth 2 · records complete · payloads all · suppressed: nothingExtensionsVerified by"
    },
@@ -2136,11 +2160,25 @@
    },
    {
     "at": "data-td-module=",
-    "text": "Log"
+    "text": "Words"
    },
    {
-    "at": ".cv-mono data-td-module=",
-    "text": "deal/46b9971f56680d0fa92fe155f6de09fa"
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
    },
    {
     "at": "data-td-module=",
@@ -2149,22 +2187,6 @@
    {
     "at": "data-td-module=",
     "text": "not recorded"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "5 records · your key …b112"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
-    "text": "The seller's book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 of its 4 records is in your copy · key …8135"
    },
    {
     "at": ".cv-muted data-start-by=acceptor_named",
@@ -2196,27 +2218,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The holder's own log held 5 records."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The other side's log was counted to 4 records."
-   },
-   {
-    "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
    },
    {
     "at": ".cv-muted",
     "text": "Witnesses the agreement names: 1."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -4340,6 +4346,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -4389,14 +4417,6 @@
    {
     "at": ".cv-muted",
     "text": "Witnesses the agreement names: 1."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -6516,6 +6536,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -6565,14 +6607,6 @@
    {
     "at": ".cv-muted",
     "text": "Witnesses the agreement names: 1."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -7878,6 +7912,22 @@
     "text": "About this file"
    },
    {
+    "at": "data-td-module=",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "deal/771f7c97934881b947f1cc0d2cd87074"
+   },
+   {
+    "at": "data-td-module=",
+    "text": " · "
+   },
+   {
+    "at": "data-book-chip=holder",
+    "text": "1 record · your key …ea7d"
+   },
+   {
     "at": ".td-foot data-about=",
     "text": "FingerprintChecked againstCompletenessclosure depth 2 · records complete · payloads all · suppressed: nothingExtensionsWitnessVerified by"
    },
@@ -7911,11 +7961,25 @@
    },
    {
     "at": "data-td-module=",
-    "text": "Log"
+    "text": "Words"
    },
    {
-    "at": ".cv-mono data-td-module=",
-    "text": "deal/771f7c97934881b947f1cc0d2cd87074"
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
    },
    {
     "at": "data-td-module=",
@@ -7924,14 +7988,6 @@
    {
     "at": "data-td-module=",
     "text": "not recorded"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 record · your key …ea7d"
    },
    {
     "at": "data-else=whose",
@@ -7963,19 +8019,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The holder's own log held 1 record."
-   },
-   {
-    "at": ".cv-muted",
     "text": "The other side's log was counted to 1 record."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -9187,6 +9231,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -9232,14 +9298,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -10451,6 +10509,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -10496,14 +10576,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -12262,6 +12334,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -12311,14 +12405,6 @@
    {
     "at": ".cv-muted",
     "text": "Witnesses the agreement names: 1."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -14077,6 +14163,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -14126,14 +14234,6 @@
    {
     "at": ".cv-muted",
     "text": "Witnesses the agreement names: 1."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -15892,6 +15992,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -15941,14 +16063,6 @@
    {
     "at": ".cv-muted",
     "text": "Witnesses the agreement names: 1."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -17318,6 +17432,30 @@
     "text": "About this file"
    },
    {
+    "at": "data-td-module=",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "deal/fc0f2b14290ab000522413e38436fde4"
+   },
+   {
+    "at": "data-td-module=",
+    "text": " · "
+   },
+   {
+    "at": "data-book-chip=holder",
+    "text": "1 record · your key …45ed"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "The seller's book"
+   },
+   {
+    "at": "data-book-chip=other data-td-module=",
+    "text": "1 of its 1 records is in your copy · key …3c38"
+   },
+   {
     "at": ".td-foot data-about=",
     "text": "FingerprintChecked againstCompletenessclosure depth 2 · records complete · payloads all · suppressed: nothingExtensionsWitnessVerified by"
    },
@@ -17355,11 +17493,25 @@
    },
    {
     "at": "data-td-module=",
-    "text": "Log"
+    "text": "Words"
    },
    {
-    "at": ".cv-mono data-td-module=",
-    "text": "deal/fc0f2b14290ab000522413e38436fde4"
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
    },
    {
     "at": "data-td-module=",
@@ -17368,22 +17520,6 @@
    {
     "at": "data-td-module=",
     "text": "not recorded"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 record · your key …45ed"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
-    "text": "The seller's book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 of its 1 records is in your copy · key …3c38"
    },
    {
     "at": ".cv-muted data-local=start",
@@ -17415,23 +17551,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The holder's own log held 1 record."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
-   },
-   {
-    "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -18869,6 +18989,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -18914,14 +19056,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -20355,6 +20489,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -20400,14 +20556,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -21874,6 +22022,30 @@
     "text": "About this file"
    },
    {
+    "at": "data-td-module=",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "deal/fc0f2b14290ab000522413e38436fde4"
+   },
+   {
+    "at": "data-td-module=",
+    "text": " · "
+   },
+   {
+    "at": "data-book-chip=holder",
+    "text": "1 record · your key …45ed"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "The seller's book"
+   },
+   {
+    "at": "data-book-chip=other data-td-module=",
+    "text": "1 of its 1 records is in your copy · key …3c38"
+   },
+   {
     "at": ".td-foot data-about=",
     "text": "FingerprintChecked againstCompletenessclosure depth 2 · records complete · payloads all · suppressed: nothingExtensionsWitnessVerified by"
    },
@@ -21911,11 +22083,25 @@
    },
    {
     "at": "data-td-module=",
-    "text": "Log"
+    "text": "Words"
    },
    {
-    "at": ".cv-mono data-td-module=",
-    "text": "deal/fc0f2b14290ab000522413e38436fde4"
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
    },
    {
     "at": "data-td-module=",
@@ -21924,22 +22110,6 @@
    {
     "at": "data-td-module=",
     "text": "not recorded"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 record · your key …45ed"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
-    "text": "The seller's book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 of its 1 records is in your copy · key …3c38"
    },
    {
     "at": ".cv-muted data-local=start",
@@ -21971,23 +22141,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The holder's own log held 1 record."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
-   },
-   {
-    "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -23425,6 +23579,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -23470,14 +23646,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -24911,6 +25079,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -24956,14 +25146,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -26410,6 +26592,30 @@
     "text": "About this file"
    },
    {
+    "at": "data-td-module=",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "deal/9aa0c8620d66191a663a928b8f1c465c"
+   },
+   {
+    "at": "data-td-module=",
+    "text": " · "
+   },
+   {
+    "at": "data-book-chip=holder",
+    "text": "1 record · your key …62a4"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "The seller's book"
+   },
+   {
+    "at": "data-book-chip=other data-td-module=",
+    "text": "1 of its 1 records is in your copy · key …9a7b"
+   },
+   {
     "at": ".td-foot data-about=",
     "text": "FingerprintChecked againstCompletenessclosure depth 2 · records complete · payloads all · suppressed: nothingExtensionsWitnessVerified by"
    },
@@ -26447,11 +26653,25 @@
    },
    {
     "at": "data-td-module=",
-    "text": "Log"
+    "text": "Words"
    },
    {
-    "at": ".cv-mono data-td-module=",
-    "text": "deal/9aa0c8620d66191a663a928b8f1c465c"
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
    },
    {
     "at": "data-td-module=",
@@ -26460,22 +26680,6 @@
    {
     "at": "data-td-module=",
     "text": "not recorded"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 record · your key …62a4"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
-    "text": "The seller's book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 of its 1 records is in your copy · key …9a7b"
    },
    {
     "at": ".cv-muted data-local=start",
@@ -26507,23 +26711,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The holder's own log held 1 record."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
-   },
-   {
-    "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -27961,6 +28149,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -28006,14 +28216,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -29447,6 +29649,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -29492,14 +29716,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -31063,6 +31279,30 @@
     "text": "About this file"
    },
    {
+    "at": "data-td-module=",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "deal/9aa0c8620d66191a663a928b8f1c465c"
+   },
+   {
+    "at": "data-td-module=",
+    "text": " · "
+   },
+   {
+    "at": "data-book-chip=holder",
+    "text": "2 records · your key …62a4"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "The seller's book"
+   },
+   {
+    "at": "data-book-chip=other data-td-module=",
+    "text": "1 of its 1 records is in your copy · key …9a7b"
+   },
+   {
     "at": ".td-foot data-about=",
     "text": "FingerprintChecked againstCompletenessclosure depth 2 · records complete · payloads all · suppressed: nothingExtensionsWitnessVerified by"
    },
@@ -31100,11 +31340,25 @@
    },
    {
     "at": "data-td-module=",
-    "text": "Log"
+    "text": "Words"
    },
    {
-    "at": ".cv-mono data-td-module=",
-    "text": "deal/9aa0c8620d66191a663a928b8f1c465c"
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
    },
    {
     "at": "data-td-module=",
@@ -31113,22 +31367,6 @@
    {
     "at": "data-td-module=",
     "text": "not recorded"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "2 records · your key …62a4"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
-    "text": "The seller's book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 of its 1 records is in your copy · key …9a7b"
    },
    {
     "at": ".cv-muted data-local=start",
@@ -31160,23 +31398,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The holder's own log held 2 records."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
-   },
-   {
-    "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -32731,6 +32953,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -32776,14 +33020,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -34334,6 +34570,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -34379,14 +34637,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -36186,6 +36436,30 @@
     "text": "About this file"
    },
    {
+    "at": "data-td-module=",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "deal/077defa3c1cd68ed21fbff0c7acbf1cd"
+   },
+   {
+    "at": "data-td-module=",
+    "text": " · "
+   },
+   {
+    "at": "data-book-chip=holder",
+    "text": "3 records · your key …da0e"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "The seller's book"
+   },
+   {
+    "at": "data-book-chip=other data-td-module=",
+    "text": "2 of its 2 records are in your copy · key …554c"
+   },
+   {
     "at": ".td-foot data-about=",
     "text": "FingerprintChecked againstCompletenessclosure depth 2 · records complete · payloads all · suppressed: nothingExtensionsWitnessVerified by"
    },
@@ -36223,11 +36497,25 @@
    },
    {
     "at": "data-td-module=",
-    "text": "Log"
+    "text": "Words"
    },
    {
-    "at": ".cv-mono data-td-module=",
-    "text": "deal/077defa3c1cd68ed21fbff0c7acbf1cd"
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
    },
    {
     "at": "data-td-module=",
@@ -36236,22 +36524,6 @@
    {
     "at": "data-td-module=",
     "text": "not recorded"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "3 records · your key …da0e"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
-    "text": "The seller's book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "2 of its 2 records are in your copy · key …554c"
    },
    {
     "at": ".cv-muted data-start-by=acceptor_named",
@@ -36283,23 +36555,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The holder's own log held 3 records."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The other side's log was counted to 2 records."
-   },
-   {
-    "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -38089,6 +38345,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -38134,14 +38412,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -39927,6 +40197,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -39972,14 +40264,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -41356,6 +41640,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -41405,14 +41711,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -42712,6 +43010,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -42761,14 +43081,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -44068,6 +44380,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -44117,14 +44451,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -45518,6 +45844,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -45563,14 +45911,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -46964,6 +47304,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -47009,14 +47371,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -48410,6 +48764,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -48455,14 +48831,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -50177,6 +50545,30 @@
     "text": "About this file"
    },
    {
+    "at": "data-td-module=",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "deal/077defa3c1cd68ed21fbff0c7acbf1cd"
+   },
+   {
+    "at": "data-td-module=",
+    "text": " · "
+   },
+   {
+    "at": "data-book-chip=holder",
+    "text": "3 records · your key …da0e"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "The seller's book"
+   },
+   {
+    "at": "data-book-chip=other data-td-module=",
+    "text": "2 of its 2 records are in your copy · key …554c"
+   },
+   {
     "at": ".td-foot data-about=",
     "text": "FingerprintChecked againstCompletenessclosure depth 2 · records complete · payloads all · suppressed: nothingExtensionsWitnessVerified by"
    },
@@ -50214,11 +50606,25 @@
    },
    {
     "at": "data-td-module=",
-    "text": "Log"
+    "text": "Words"
    },
    {
-    "at": ".cv-mono data-td-module=",
-    "text": "deal/077defa3c1cd68ed21fbff0c7acbf1cd"
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
    },
    {
     "at": "data-td-module=",
@@ -50227,22 +50633,6 @@
    {
     "at": "data-td-module=",
     "text": "not recorded"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "3 records · your key …da0e"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
-    "text": "The seller's book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "2 of its 2 records are in your copy · key …554c"
    },
    {
     "at": ".cv-muted data-start-by=acceptor_named",
@@ -50274,23 +50664,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The holder's own log held 3 records."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The other side's log was counted to 2 records."
-   },
-   {
-    "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -52072,6 +52446,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -52117,14 +52513,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -53902,6 +54290,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -53947,14 +54357,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -55746,6 +56148,30 @@
     "text": "About this file"
    },
    {
+    "at": "data-td-module=",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "deal/128faf7b23e707107394385088eaae54"
+   },
+   {
+    "at": "data-td-module=",
+    "text": " · "
+   },
+   {
+    "at": "data-book-chip=holder",
+    "text": "3 records · your key …c4ec"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "The seller's book"
+   },
+   {
+    "at": "data-book-chip=other data-td-module=",
+    "text": "2 of its 2 records are in your copy · key …f898"
+   },
+   {
     "at": ".td-foot data-about=",
     "text": "FingerprintChecked againstCompletenessclosure depth 2 · records complete · payloads all · suppressed: nothingExtensionsWitnessVerified by"
    },
@@ -55783,11 +56209,25 @@
    },
    {
     "at": "data-td-module=",
-    "text": "Log"
+    "text": "Words"
    },
    {
-    "at": ".cv-mono data-td-module=",
-    "text": "deal/128faf7b23e707107394385088eaae54"
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
    },
    {
     "at": "data-td-module=",
@@ -55796,22 +56236,6 @@
    {
     "at": "data-td-module=",
     "text": "not recorded"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "3 records · your key …c4ec"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
-    "text": "The seller's book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "2 of its 2 records are in your copy · key …f898"
    },
    {
     "at": ".cv-muted data-start-by=acceptor_named",
@@ -55843,23 +56267,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The holder's own log held 3 records."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The other side's log was counted to 2 records."
-   },
-   {
-    "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -57641,6 +58049,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -57686,14 +58116,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -59471,6 +59893,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -59516,14 +59960,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -61315,6 +61751,30 @@
     "text": "About this file"
    },
    {
+    "at": "data-td-module=",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "deal/e522e9d3a328118fba93ed8ff0662aad"
+   },
+   {
+    "at": "data-td-module=",
+    "text": " · "
+   },
+   {
+    "at": "data-book-chip=holder",
+    "text": "3 records · your key …1718"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "The seller's book"
+   },
+   {
+    "at": "data-book-chip=other data-td-module=",
+    "text": "2 of its 2 records are in your copy · key …bd33"
+   },
+   {
     "at": ".td-foot data-about=",
     "text": "FingerprintChecked againstCompletenessclosure depth 2 · records complete · payloads all · suppressed: nothingExtensionsWitnessVerified by"
    },
@@ -61352,11 +61812,25 @@
    },
    {
     "at": "data-td-module=",
-    "text": "Log"
+    "text": "Words"
    },
    {
-    "at": ".cv-mono data-td-module=",
-    "text": "deal/e522e9d3a328118fba93ed8ff0662aad"
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
    },
    {
     "at": "data-td-module=",
@@ -61365,22 +61839,6 @@
    {
     "at": "data-td-module=",
     "text": "not recorded"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "3 records · your key …1718"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
-    "text": "The seller's book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "2 of its 2 records are in your copy · key …bd33"
    },
    {
     "at": ".cv-muted data-start-by=acceptor_named",
@@ -61412,23 +61870,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The holder's own log held 3 records."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The other side's log was counted to 2 records."
-   },
-   {
-    "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -63210,6 +63652,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -63255,14 +63719,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -65040,6 +65496,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -65085,14 +65563,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -66921,6 +67391,30 @@
     "text": "About this file"
    },
    {
+    "at": "data-td-module=",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "deal/52b5bffaf48c0231ddec488bf2ba6046"
+   },
+   {
+    "at": "data-td-module=",
+    "text": " · "
+   },
+   {
+    "at": "data-book-chip=holder",
+    "text": "3 records · your key …60f6"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "The seller's book"
+   },
+   {
+    "at": "data-book-chip=other data-td-module=",
+    "text": "1 of its 1 records is in your copy · key …c574"
+   },
+   {
     "at": ".td-foot data-about=",
     "text": "FingerprintChecked againstCompletenessclosure depth 2 · records complete · payloads all · suppressed: nothingExtensionsWitnessVerified by"
    },
@@ -66958,11 +67452,25 @@
    },
    {
     "at": "data-td-module=",
-    "text": "Log"
+    "text": "Words"
    },
    {
-    "at": ".cv-mono data-td-module=",
-    "text": "deal/52b5bffaf48c0231ddec488bf2ba6046"
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
    },
    {
     "at": "data-td-module=",
@@ -66971,22 +67479,6 @@
    {
     "at": "data-td-module=",
     "text": "not recorded"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "3 records · your key …60f6"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
-    "text": "The seller's book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 of its 1 records is in your copy · key …c574"
    },
    {
     "at": ".cv-muted data-local=start",
@@ -67018,23 +67510,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The holder's own log held 3 records."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
-   },
-   {
-    "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -68830,6 +69306,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -68875,14 +69373,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -70674,6 +71164,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -70719,14 +71231,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -72555,6 +73059,30 @@
     "text": "About this file"
    },
    {
+    "at": "data-td-module=",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "deal/cd42a5a314ef0a4e74bc63cbf469afd3"
+   },
+   {
+    "at": "data-td-module=",
+    "text": " · "
+   },
+   {
+    "at": "data-book-chip=holder",
+    "text": "3 records · your key …d512"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "The seller's book"
+   },
+   {
+    "at": "data-book-chip=other data-td-module=",
+    "text": "1 of its 1 records is in your copy · key …3cc7"
+   },
+   {
     "at": ".td-foot data-about=",
     "text": "FingerprintChecked againstCompletenessclosure depth 2 · records complete · payloads all · suppressed: nothingExtensionsWitnessVerified by"
    },
@@ -72592,11 +73120,25 @@
    },
    {
     "at": "data-td-module=",
-    "text": "Log"
+    "text": "Words"
    },
    {
-    "at": ".cv-mono data-td-module=",
-    "text": "deal/cd42a5a314ef0a4e74bc63cbf469afd3"
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
    },
    {
     "at": "data-td-module=",
@@ -72605,22 +73147,6 @@
    {
     "at": "data-td-module=",
     "text": "not recorded"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "3 records · your key …d512"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
-    "text": "The seller's book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 of its 1 records is in your copy · key …3cc7"
    },
    {
     "at": ".cv-muted data-local=start",
@@ -72652,23 +73178,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The holder's own log held 3 records."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
-   },
-   {
-    "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -74464,6 +74974,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -74509,14 +75041,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -76308,6 +76832,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -76353,14 +76899,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -78164,6 +78702,30 @@
     "text": "About this file"
    },
    {
+    "at": "data-td-module=",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "deal/1a84cbfa4bbbb07fd5091a867865c999"
+   },
+   {
+    "at": "data-td-module=",
+    "text": " · "
+   },
+   {
+    "at": "data-book-chip=holder",
+    "text": "3 records · your key …f386"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "The seller's book"
+   },
+   {
+    "at": "data-book-chip=other data-td-module=",
+    "text": "2 of its 2 records are in your copy · key …ce67"
+   },
+   {
     "at": ".td-foot data-about=",
     "text": "FingerprintChecked againstCompletenessclosure depth 2 · records complete · payloads all · suppressed: nothingExtensionsWitnessVerified by"
    },
@@ -78201,11 +78763,25 @@
    },
    {
     "at": "data-td-module=",
-    "text": "Log"
+    "text": "Words"
    },
    {
-    "at": ".cv-mono data-td-module=",
-    "text": "deal/1a84cbfa4bbbb07fd5091a867865c999"
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
    },
    {
     "at": "data-td-module=",
@@ -78214,22 +78790,6 @@
    {
     "at": "data-td-module=",
     "text": "not recorded"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "3 records · your key …f386"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
-    "text": "The seller's book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "2 of its 2 records are in your copy · key …ce67"
    },
    {
     "at": ".cv-muted data-start-by=acceptor_named",
@@ -78261,23 +78821,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The holder's own log held 3 records."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The other side's log was counted to 2 records."
-   },
-   {
-    "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -80063,6 +80607,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -80108,14 +80674,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -81897,6 +82455,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -81942,14 +82522,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -83499,6 +84071,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -83540,14 +84134,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": ".cv-section__title",
@@ -85040,6 +85626,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -85081,14 +85689,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": ".cv-section__title",
@@ -86581,6 +87181,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -86622,14 +87244,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": ".cv-section__title",
@@ -88106,6 +88720,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -88147,14 +88783,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": ".cv-section__title",
@@ -89631,6 +90259,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -89672,14 +90322,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": ".cv-section__title",
@@ -91156,6 +91798,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -91197,14 +91861,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": ".cv-section__title",
@@ -92828,6 +93484,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -92873,14 +93551,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": ".cv-section__title",
@@ -94504,6 +95174,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -94549,14 +95241,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": ".cv-section__title",
@@ -96180,6 +96864,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -96225,14 +96931,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": ".cv-section__title",
@@ -98332,6 +99030,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -98373,14 +99093,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": ".cv-section__title",
@@ -100480,6 +101192,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -100521,14 +101255,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": ".cv-section__title",
@@ -102628,6 +103354,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -102669,14 +103417,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": ".cv-section__title",
@@ -104113,6 +104853,30 @@
     "text": "About this file"
    },
    {
+    "at": "data-td-module=",
+    "text": "Your book"
+   },
+   {
+    "at": ".cv-mono",
+    "text": "deal/9aa0c8620d66191a663a928b8f1c465c"
+   },
+   {
+    "at": "data-td-module=",
+    "text": " · "
+   },
+   {
+    "at": "data-book-chip=holder",
+    "text": "1 record · your key …62a4"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "The seller's book"
+   },
+   {
+    "at": "data-book-chip=other data-td-module=",
+    "text": "1 of its 1 records is in your copy · key …9a7b"
+   },
+   {
     "at": ".td-foot data-about=",
     "text": "FingerprintChecked againstCompletenessclosure depth 2 · records complete · payloads all · suppressed: nothingExtensionsWitnessVerified by"
    },
@@ -104150,11 +104914,25 @@
    },
    {
     "at": "data-td-module=",
-    "text": "Log"
+    "text": "Words"
    },
    {
-    "at": ".cv-mono data-td-module=",
-    "text": "deal/9aa0c8620d66191a663a928b8f1c465c"
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
    },
    {
     "at": "data-td-module=",
@@ -104163,22 +104941,6 @@
    {
     "at": "data-td-module=",
     "text": "not recorded"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--holder data-book-chip=holder",
-    "text": "Your book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 record · your key …62a4"
-   },
-   {
-    "at": ".cv-rcpt-chip cv-rcpt-chip--other data-book-chip=other",
-    "text": "The seller's book"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "1 of its 1 records is in your copy · key …9a7b"
    },
    {
     "at": ".cv-muted data-local=start",
@@ -104214,23 +104976,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The holder's own log held 1 record."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "The other side's log was counted to 1 record."
-   },
-   {
-    "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -105680,6 +106426,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -105729,14 +106497,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",
@@ -107182,6 +107942,28 @@
    },
    {
     "at": "data-td-module=",
+    "text": "Words"
+   },
+   {
+    "at": "data-td-module=",
+    "text": "capsuleviewer.receipt.wording.en/v1 263ad0c2… · capsuleviewer.dealing.wording/v0 6fec536c…"
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "<PACK_SHA256>"
+    }
+   },
+   {
+    "at": "span",
+    "text": "",
+    "attrs": {
+     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+    }
+   },
+   {
+    "at": "data-td-module=",
     "text": "Producer version"
    },
    {
@@ -107231,14 +108013,6 @@
    {
     "at": ".cv-muted",
     "text": "The other side keeps its own record of this deal."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.receipt.wording.en/v1, sha256 <PACK_SHA256>."
-   },
-   {
-    "at": ".cv-muted",
-    "text": "This page's words: wording pack capsuleviewer.dealing.wording/v0, sha256 6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878."
    },
    {
     "at": "data-td-closing=",

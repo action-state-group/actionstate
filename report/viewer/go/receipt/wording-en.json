@@ -773,6 +773,8 @@
     "deal.inventory.producer": "Producer version",
     "deal.inventory.not_recorded": "not recorded",
     "deal.inventory.pack": "Wording pack",
+    "deal.inventory.words": "Words",
+    "deal.words.pack": "{id} {sha}",
     "deal.step.perform": "Recorded as done: {act}",
     "deal.step.perform.counted": "Shipped {count}, said {term} was not met",
     "deal.step.perform.not_met": "Said {term} was not met",

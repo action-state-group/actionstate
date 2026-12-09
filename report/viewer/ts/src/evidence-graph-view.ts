@@ -1387,7 +1387,6 @@ function renderDealTechnicalDetails(
   const aboutNodes = content("about");
   const holder = element("div");
   holder.append(...aboutNodes);
-  const books = holder.querySelector('[data-surface="books"]');
   const facts = holder.querySelector('[data-inventory="facts"]');
   const notes = holder.querySelector<HTMLElement>("[data-td-notes]");
   // A v0 module's own records table and verification block: sections 1 and 2 say them. A carried copy's table goes
@@ -1419,14 +1418,18 @@ function renderDealTechnicalDetails(
   // Fingerprint and what it was checked against first, under the names every page gives them; the deal's own rows
   // (its log, producer and wording pack) follow the shared ones.
   const own: (readonly [string | Node, string | Node])[] = [];
+  // The books come first, as v15 has them (#1293); each value is one node, since only the first child is taken.
+  const books: (readonly [string | Node, string | Node])[] = [];
   for (const field of facts?.querySelectorAll<HTMLElement>(".cv-rcpt-field") ??
     []) {
     const value = field.querySelector("dd")!.firstChild ?? "";
     const shared = field.dataset.about;
-    if (shared === undefined)
-      own.push([field.querySelector("dt")!.firstChild ?? "", value]);
+    const label = field.querySelector("dt")!.firstChild ?? "";
+    if (field.dataset.aboutBook !== undefined) books.push([label, value]);
+    else if (shared === undefined) own.push([label, value]);
     else about.push([w.t(`technical.about.${shared}`), value]);
   }
+  about.unshift(...books);
   // Each copy under the name its module gives it ("buyer copy (party-a)"), read before the notes leave the holder.
   const names = new Map(
     core.members.map((m) => [
@@ -1484,7 +1487,9 @@ function renderDealTechnicalDetails(
     ...own,
   );
   const closing = element("div");
-  if (books !== null) closing.append(books);
+  // An older deal module (a host's own copy of it) still draws the books as chips; with no book rows they stay (#1293).
+  const chips = holder.querySelector('[data-surface="books"]');
+  if (chips !== null && books.length === 0) closing.append(chips);
   if (notes !== null) closing.append(notes);
   const failures = element("div");
   core.failures(failures);
