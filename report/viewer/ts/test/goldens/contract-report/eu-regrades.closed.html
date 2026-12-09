@@ -214,6 +214,8 @@ body:has(> .aac-banner[data-case-set]) > #app.cv-shell-chrome .cv-strip .agg-buc
 .cc .sc-name{font-weight:700;color:var(--navy);margin-bottom:4px}
 @media (max-width:820px){.cc .sc-grid{grid-template-columns:minmax(0,1fr)}.cc .sc-col{grid-column:1;grid-row:auto}}
 .cc :is(.sc-col,tr.crit-row,tr[data-crit],.ck)[data-rule-marked],.cc :is(tr[data-crit],.ck):target{box-shadow:inset 3px 0 0 var(--navy);background:var(--hl,#fff8e1)}
+/* A link to a rule's row keeps its case's heading on screen above it. */
+.cc :is(tr[data-crit],.ck){scroll-margin-top:45vh}
 .cc .sc-h{margin:0 0 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--slate)}
 .cc .sc-box{border:1px solid var(--line);border-radius:8px;background:var(--aac-lit-paper,#FAF8F4);padding:8px 10px;margin-bottom:8px}
 .cc .sc-v.ok{background:var(--ok-l)}
