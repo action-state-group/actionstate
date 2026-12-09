@@ -5388,7 +5388,6 @@ export function buildHistoryView(
       ...(sharing?.witnesses ?? []),
     ].map(witnessKey),
   );
-  const witnessSaid = new Set<string>();
   const WITNESS_MARK = "\u0000";
   const witnessMention = (
     raw: string,
@@ -5398,20 +5397,17 @@ export function buildHistoryView(
     domainPtr?: string,
   ): HistoryElement => {
     const key = witnessKey(raw);
-    const full = !witnessSaid.has(key) || witnessNames.size > 1;
-    witnessSaid.add(key);
     return el(
       "span",
       {
         "data-witness-mention": "",
         "data-witness-name": key,
         "data-witness-own": own ? "true" : "false",
-        "data-witness-done": full ? "full" : "short",
+        "data-witness-done": "full",
       },
-      full
-        ? own
-          ? // The key says it is ours, so the page says so in its own words, whatever name the node gave (#638).
-            say("witness.own") +
+      own
+        ? // The key says it is ours, so the page says so in its own words, whatever name the node gave (#638).
+          say("witness.own") +
             (domain === undefined
               ? ""
               : say("witness.domain", {
@@ -5420,16 +5416,15 @@ export function buildHistoryView(
                       ? domain
                       : inputText(domainPtr, domain),
                 }))
-          : // No key marks it, so the name is the node's own words: quoted, unless the whole string is a URL or a
-            // bare hostname, which read as the node's string without help (#659, Sherlock2).
-            !isUrlOrHost(raw)
-            ? say("witness.quoted", {
-                name: ptr === undefined ? raw : inputText(ptr, raw),
-              })
-            : ptr === undefined
-              ? raw
-              : inputText(ptr, raw)
-        : say("witness.short"),
+        : // No key marks it, so the name is the node's own words: quoted, unless the whole string is a URL or a
+          // bare hostname, which read as the node's string without help (#659, Sherlock2).
+          !isUrlOrHost(raw)
+          ? say("witness.quoted", {
+              name: ptr === undefined ? raw : inputText(ptr, raw),
+            })
+          : ptr === undefined
+            ? raw
+            : inputText(ptr, raw),
     );
   };
   // A pack line with each WITNESS_MARK replaced, in order, by a mention.
@@ -7434,50 +7429,48 @@ export function buildHistoryView(
       block("proofs", technical),
     ),
   );
-  return { ok: true, tree: nameWitnessInReadingOrder(tree) };
+  return {
+    ok: true,
+    tree:
+      witnessNames.size > 1
+        ? tree
+        : shortenLaterWitnessMentions(
+            tree,
+            // Built through `el`, which turns the pack's marked words into their elements.
+            () => el("span", null, say("witness.short")).children,
+          ),
+  };
 }
 
 /**
- * The witness's full name goes at its first mention in reading order (#607). The mentions are built in the order
- * the code reaches them, which is no longer the page's order once the trust block comes before the settings list
- * (#1282): when the full form landed on a later mention, it and the earlier short one trade places. With two
- * different witnesses every mention is already full, so nothing is traded.
+ * The witness's full name goes at its first mention in reading order (#607), whatever order the code built the
+ * mentions in (#1282: the trust block comes before the settings list). Every mention is built from its own
+ * source in full; the later ones are shortened here. With two different witnesses every one stays in full,
+ * since "the witness" would not say which.
  */
-function nameWitnessInReadingOrder(root: HistoryElement): HistoryElement {
+function shortenLaterWitnessMentions(
+  root: HistoryElement,
+  short: () => HistoryElement["children"],
+): HistoryElement {
   const attr = (e: HistoryElement, name: string): string | undefined =>
     e.attrs.find(([k]) => k === name)?.[1];
-  const mentions: HistoryElement[] = [];
-  const walk = (n: HistoryElement | string): void => {
-    if (typeof n === "string") return;
-    if (attr(n, "data-witness-mention") !== undefined) mentions.push(n);
-    n.children.forEach(walk);
-  };
-  walk(root);
-  const swap = new Map<HistoryElement, HistoryElement>();
   const seen = new Set<string>();
-  for (const [i, m] of mentions.entries()) {
-    const key = attr(m, "data-witness-name") ?? "";
-    if (seen.has(key)) continue;
-    seen.add(key);
-    if (attr(m, "data-witness-done") === "full") continue;
-    const later = mentions
-      .slice(i + 1)
-      .find(
-        (o) =>
-          attr(o, "data-witness-name") === key &&
-          attr(o, "data-witness-done") === "full",
-      );
-    if (later === undefined) continue;
-    swap.set(m, later);
-    swap.set(later, m);
-  }
-  if (swap.size === 0) return root;
   const rebuild = (n: HistoryElement | string): HistoryElement | string => {
     if (typeof n === "string") return n;
-    const other = swap.get(n);
-    return other === undefined
-      ? { ...n, children: n.children.map(rebuild) }
-      : { ...other };
+    if (attr(n, "data-witness-mention") === undefined)
+      return { ...n, children: n.children.map(rebuild) };
+    const key = attr(n, "data-witness-name") ?? "";
+    if (!seen.has(key)) {
+      seen.add(key);
+      return n;
+    }
+    return {
+      ...n,
+      attrs: n.attrs.map(
+        ([k, v]) => [k, k === "data-witness-done" ? "short" : v] as const,
+      ),
+      children: short(),
+    };
   };
   return rebuild(root) as HistoryElement;
 }

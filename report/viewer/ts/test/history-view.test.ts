@@ -1507,6 +1507,20 @@ describe("the page names the directory's own witness only on a key mark (#638, #
       "true|the witness",
     ]);
   });
+  it("each mention names its own source, whichever comes first (review of #1310)", () => {
+    const input = clone(vectors.cases["mesh-witness-unmarked"]) as Json;
+    const chain = input["chain"] as Json;
+    (chain["witness"] as Json)["by"] = "timestamp.example";
+    (input["sharing"] as Json)["witnesses"] = ["settings.example"];
+    const page = drawn(input);
+    expect(
+      page.querySelector('[data-trust-row="chain"] [data-witness-mention]')
+        ?.textContent,
+    ).toBe("timestamp.example");
+    expect(mentions(page).map((m) => m.split("|")[1])).toContain(
+      "settings.example",
+    );
+  });
   it("an unmarked witness is the node's own words, quoted when they are that very label (#659)", () => {
     expect(mentions(drawn(vectors.cases["mesh-witness-unmarked"]))).toEqual([
       "false|“Action State's witness”",
@@ -1547,6 +1561,9 @@ describe("the page names the directory's own witness only on a key mark (#638, #
     ]);
     expect(none.textContent).not.toContain("agentactioncapsule");
     const other = clone(vectors.cases["mesh-witness-own"]) as Json;
+    // The chain row is read first and names its own source (#1282); the settings entry agrees here.
+    ((other["chain"] as Json)["witness"] as Json)["own_witness_domain"] =
+      "w.example.test";
     (other["sharing"] as Json)["own_witness_domain"] = "w.example.test";
     const page = drawn(other);
     expect(mentions(page)[0]).toBe(
@@ -1598,6 +1615,8 @@ describe("the page names the directory's own witness only on a key mark (#638, #
     (marked["sharing"] as Json)["own_witnesses"] = [0];
     (marked["sharing"] as Json)["own_witness_domain"] = DOMAIN;
     ((marked["chain"] as Json)["witness"] as Json)["own"] = true;
+    ((marked["chain"] as Json)["witness"] as Json)["own_witness_domain"] =
+      DOMAIN;
     // Spelled another way, the node's string is quoted exactly as it wrote it.
     const spelled = clone(bare) as Json;
     (spelled["sharing"] as Json)["witnesses"] = ["action state's witness "];
