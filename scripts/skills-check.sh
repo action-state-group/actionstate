@@ -434,7 +434,7 @@ job_unit() {
   # tests/ on the path, as discover has it: modules import each other by bare name (--light names them so too).
   if ((all)); then # the whole suite on four processes, as fast.yml's unit job runs it (#1072)
     py=$(venv "$req" -r requirements.txt pytest pytest-xdist)
-    AAC_CHECKOUT=$aac PYTHONPATH=tests PATH="$py/bin:$PATH" python -m pytest -q -rs -p no:cacheprovider -n 4 --dist loadscope tests
+    AAC_CHECKOUT=$aac PYTHONPATH=tests PATH="$py/bin:$PATH" env -u PYTEST_ADDOPTS python -m pytest -q -rs -p no:cacheprovider -n 4 --dist loadscope tests
   else
     py=$(venv "$req" -r requirements.txt)
     AAC_CHECKOUT=$aac PYTHONPATH=tests PATH="$py/bin:$PATH" python -m unittest "$@"
@@ -752,7 +752,7 @@ job_report_grades() {
   py=$(venv report pyyaml rfc8785)
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash tests/fresh_env_report.sh
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" bash tests/fresh_env_deals.sh
-  # the sealed Result tests and the contract-validate tests (the unit job has no capsulectl, #1032), a skip failing the job (#851), in the requirements.txt environment job_unit also uses
+  # the sealed Result tests and the contract-validate tests (the unit job has no capsulectl, #1032), a skip failing the job (#851), in a requirements.txt environment (the full unit job's adds pytest)
   py=$(venv "$(req_venv)" -r requirements.txt)
   CAPSULECTL="$ctl" CAPSULECTL_PLUGIN_ROOTS="$roots" PATH="$py/bin:$PATH" \
     python tests/run_no_skip.py tests.test_result_v0.SealedByCapsulectl tests.test_run_case_set_sealed.RegradesSealed \
