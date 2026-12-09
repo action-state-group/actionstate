@@ -291,7 +291,9 @@ then the constant `STATIC_BUILD_TIME_STATEMENT`:
 then the verification result the builder computed at build time ("verified" or "did not
 verify"), which is also on the notice as `data-built-verification` and returned as
 `verification`. That result is the one the rendered content shows; the builder refuses to write a
-page where the two differ.
+page where the two differ. One exception: on a verified bundle whose receipt module cannot check
+the file, the rendered content shows `incomplete`, `data-built-verification` and `verification`
+carry that shown state, and no result sentence is written.
 
 **CSP.** `default-src 'none'; script-src 'none'; style-src <hashes>; img-src data:;
 connect-src 'none'; base-uri 'none'; form-action 'none'`. Every `<style>` element the page carries
