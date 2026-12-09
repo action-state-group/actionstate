@@ -34,7 +34,7 @@ class WorkflowsUseNodeHeaders(unittest.TestCase):
                     nxt = steps[i + 1] if i + 1 < len(steps) else {}
                     self.assertEqual(str(nxt.get("run", "")).strip(), RUN_HELPER,
                                      f"{path.name} job {name}: the step after setup-node must run `{RUN_HELPER}`")
-        self.assertEqual(seen, 3, "the jobs with setup-node: terms-studio-v1, obligations-report, ard-demo")
+        self.assertEqual(seen, 3, "the jobs with setup-node: terms-studio-v1, obligations-report-part, ard-demo")
 
     def test_tests_yml_main_push_filter_names_the_helper(self):
         doc = yaml.safe_load((ROOT / ".github" / "workflows" / "tests.yml").read_text())

@@ -21,7 +21,7 @@ import yaml
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CHECK = ROOT / "scripts" / "check.sh"
 FAST = ["unit", "hosted-unit", "hosted-image", "admission-engine", "live-engine", "report-grades", "obligations-report",
-        "terms-studio-v1", "contracts", "neutrality", "ard-demo-unit", "tau2-live-unit"]
+        "obligations-outcomes", "obligations-guide", "terms-studio-v1", "contracts", "neutrality", "ard-demo-unit", "tau2-live-unit"]
 HOSTED_SKIP = "hosted-image: skipped (no change under demo/ard outside its tests, as in CI)"
 E2E = ["ard-demo", "tau2-live", "viewer-drift"]
 GIT_ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
@@ -51,8 +51,38 @@ class Selection(unittest.TestCase):
         workflow = (ROOT / ".github" / "workflows" / "fast.yml").read_text()
         jobs = re.findall(r"(?m)^  ([a-z0-9-]+):$", workflow.split("\njobs:\n", 1)[1])
         self.assertIn("hosted-image", jobs)
+        # obligations-report-part is checked here as one job per part of its matrix; obligations-report in the workflow
+        # only gathers those parts' results.
+        parts = yaml.safe_load(workflow)["jobs"]["obligations-report-part"]["strategy"]["matrix"]["part"]
+        jobs = [p for j in jobs if j != "obligations-report" for p in (parts if j == "obligations-report-part" else [j])]
         planned = [line.split(":", 1)[0] for line in self.plan()]
         self.assertEqual([j for j in jobs if j != "report"], [j for j in planned if j in jobs])
+
+    def test_the_required_check_gathers_every_part(self):
+        # obligations-report is required on main: it must run even when a part fails or is skipped, and fail then.
+        jobs = yaml.safe_load((ROOT / ".github" / "workflows" / "fast.yml").read_text())["jobs"]
+        gate = jobs["obligations-report"]
+        self.assertEqual((gate["needs"], gate["if"]), (["obligations-report-part"], "always()"))
+        self.assertIn("obligations-report", jobs["report"]["needs"])
+        self.assertFalse(jobs["obligations-report-part"]["strategy"]["fail-fast"])
+        [step] = gate["steps"]
+        self.assertEqual(step["env"], {"PARTS": "${{ needs.obligations-report-part.result }}"})
+        for result in ("success", "failure", "cancelled", "skipped", ""):
+            run = subprocess.run(["bash", "-eo", "pipefail", "-c", step["run"]], env={**os.environ, "PARTS": result},
+                                 capture_output=True, text=True, timeout=60)
+            self.assertEqual(run.returncode, 0 if result == "success" else 1, result)
+
+    def test_each_script_runs_in_one_part_and_one_job(self):
+        workflow = (ROOT / ".github" / "workflows" / "fast.yml").read_text()
+        steps = yaml.safe_load(workflow)["jobs"]["obligations-report-part"]["steps"]
+        in_ci = {s["if"].split("'")[1]: s["run"] for s in steps if s.get("run") and "tests/" in s["run"]}
+        check = CHECK.read_text()
+        for script, part in (("fresh_env_obligations", "obligations-report"), ("fresh_env", "obligations-report"),
+                             ("fresh_env_outcomes", "obligations-outcomes"), ("quickstart_guide", "obligations-guide")):
+            word = rf"\b{script}\b"
+            self.assertEqual([p for p, run in in_ci.items() if re.search(word, run)], [part], script)
+            body = check.split(f"\njob_{part.replace('-', '_')}() {{", 1)[1].split("\n}\n", 1)[0]
+            self.assertIn(f"bash tests/{script}.sh", body)
 
     def test_an_unknown_argument_is_refused(self):
         run = subprocess.run([str(CHECK), "--fast"], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
@@ -551,10 +581,22 @@ class Light(Stubbed):
 
     def test_shared_inputs_take_the_jobs_that_read_them(self):
         self.assertEqual(self.runs("tests/tau2_book.sh"),
-                         self.ALWAYS + ["report-grades: runs", "obligations-report: runs"])
+                         self.ALWAYS + ["report-grades: runs", "obligations-report: runs", "obligations-outcomes: runs"])
         self.assertEqual(self.runs("requirements.txt"),
                          self.ALWAYS + ["unit-touched: runs (every module)", "report-grades: runs",
-                                        "obligations-report: runs"])
+                                        "obligations-report: runs", "obligations-outcomes: runs",
+                                        "obligations-guide: runs"])
+
+    def test_each_obligations_script_takes_its_own_job(self):
+        for path, jobs in (("tests/fresh_env_obligations.sh", ["obligations-report"]),
+                           ("tests/fresh_env.sh", ["obligations-report"]),
+                           ("tests/fresh_env_outcomes.sh", ["obligations-outcomes"]),
+                           ("tests/quickstart_guide.sh", ["obligations-guide"]),
+                           ("tests/stub_judge.py", ["obligations-report"]),
+                           ("tests/stub_rater.py", ["obligations-report", "obligations-guide"])):
+            with self.subTest(path=path):
+                self.setUp()
+                self.assertEqual(self.runs(path), self.ALWAYS + [f"{j}: runs" for j in jobs])
 
     def test_a_non_ascii_name_is_read(self):
         self.write("tests/test_\u00e9.py", "b\n")
