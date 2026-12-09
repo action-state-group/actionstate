@@ -1,0 +1,17 @@
+{
+  "id": "capsule-viewer/page-skeleton@1",
+  "about": "The blocks a page draws, in order, under one marker attribute (capsule-viewer#1282, slice 5). The deal receipt (go/receipt, which reads this file when it generates its scripts) and the static History view (ts/src/history-view.ts) fill it with their own content. A block marks its wrapper with the attribute set to its id; the wrapper adds no box of its own. The verification banner is core chrome outside every block: a deal receipt and History keep it first on the page (presentation contract 6.2, 9.1); a Result page puts the answer ahead of it. The closing line, when a page has one, sits between the body and the proofs.",
+  "attribute": "data-block",
+  "blocks": [
+    { "id": "header", "requires": ["text"] },
+    { "id": "answer", "requires": ["text"] },
+    { "id": "trust", "requires": ["trust-section"] },
+    { "id": "body", "requires": ["text"] },
+    { "id": "proofs", "requires": ["disclosure"] }
+  ],
+  "requirements": {
+    "text": "the block holds words a reader can see",
+    "trust-section": "the block holds the page's [data-section=\"trust\"] section",
+    "disclosure": "the block holds a details element that opens its proofs"
+  }
+}

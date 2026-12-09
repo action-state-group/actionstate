@@ -84,17 +84,19 @@ holds it. **Gap**: nothing sealed holds it today; a producer change fills it.
 ## 3. The hierarchy
 
 The three tiers are [pc] §9.1's three levels. The host creates the regions and
-sets the depth. The core's strip opens L0 (the mock-judge mark, the imported
-line when the Result rests on backfill alone, then the sealed aggregate; capsule-viewer#81); the module fills the rest of L0 and L1
+sets the depth. The core's strip (the mock-judge mark, the imported
+line when the Result rests on backfill alone, then the sealed aggregate; capsule-viewer#81) follows the banner, below the module's one line (#1282); the module fills the rest of L0 and L1
 and appends to L2 after the core.
 
 **L0, what matters.** One screen. Every figure traces to L1.
 
-Page order (capsule-viewer#605, Steven's ruling u1629): header chrome, L0, the
-core's verification banner with its details line and witness notice, L1, L2.
-The banner no longer comes first on a report, so a phone's first screen (393
-px) holds the result before the checks. L0 opens with the core strip, then
-the core's check counts, then the module's items below. The counts are one
+Page order (capsule-viewer#1282, ruled on #1298 from Steven's 8 Dec readability
+review; it replaces #605, Steven's ruling u1629, which put the strip first):
+header chrome, L0 (the module's one line, the answer), the core's verification
+banner with its details line and witness notice, the core strip, then the
+core's check counts, then the module's items below. A phone's first screen
+(393 px) holds the answer and the banner; the sealed aggregate and the counts
+follow. The counts are one
 line, "Checks: N passed · N failed · N not checked" (wording-pack entries `front.counts.*`, locked), read from the same count as the
 folded "How this page was checked" summary, and under it, when the module
 drew any, the Not met label and one link to each requirement row with Not met
@@ -102,11 +104,10 @@ results (a module marks such a row with `markNotMetRow`; Sherlock2 ruled that
 "failed rows" means these rows, not failed checks). A link opens the toggles
 around its row. A refused or failed bundle has no strip and no L0, so its
 banner stays first. The V1 check (`ts/test/helpers/layout-modes.ts`) requires
-the aggregate, the counts and the first link on the first phone screen of
-every report mode.
+the answer and the banner on the first phone screen of every report mode.
 
-1. The sealed aggregate, as is, in the core's strip, first in L0
-   (capsule-viewer#81): "216 evaluations of 9 requirements · 54
+1. The sealed aggregate, as is, in the core's strip, first in its region after the banner
+   (capsule-viewer#81, #1282): "216 evaluations of 9 requirements · 54
    excluded as not applicable · 0 evaluations with an unknown result", then
    the met, not met and not evaluable buckets, each labelled with its unit
    (evaluations). Never recomputed, except that calibration claims
@@ -418,8 +419,11 @@ single Result (`groups` pages) draws six blocks, each from a sealed field and
 - Two reports: the recomputed and judged split, and one sentence from
   `x-case-set-comparison` (`same_members` and the member counts; never a
   shared seal).
-- Four tiles: sessions, requirement evaluations, human agreement from
-  `x-human-regrades` (k of n, never a percentage), sealed records.
+- Three tiles: sessions, human agreement from `x-human-regrades` (k of n,
+  never a percentage), sealed records. The count of requirement evaluations
+  is a figure of the requirements, so it is one line under the By obligation
+  head ("360 requirement evaluations sealed", #1282), shown even when no
+  obligation has a card.
 - One card per in-force obligation with a decided session, one row per test
   and tier with its own counts, a calibration line, and a link to the
   obligation's tests below.

@@ -463,6 +463,48 @@ CONTRACT = Move(
             "agent-action-capsule#750 at `86162f1a` and agent-action-capsule#767 at `5822407c`.",
             "agent-action-capsule#767: section 6.2's requirement-row link",
         ),
+        # Section 9.1: the answer opens a Result page; the strip and the counts
+        # follow the banner (capsule-viewer#1282, ruled on capsule-viewer#1298).
+        (
+            "the core strip (the Result's aggregate with any notice that qualifies it) and the core's check counts with links to the Result's claims whose `verdict` is `not_met` first, then one line from the module that states the Result; when the banner state is verified or incomplete, these come before the banner (below). Then the module's headline over verified content. One screen, no scrolling at a phone's width, every figure on it traceable to L1. | The core (the strip and the counts), then the module. |",
+            "one line from the module that states the Result, in the Result's own unit (for example, conversations), first, then the core strip (the Result's aggregate with any notice that qualifies it) and the core's check counts with links to the Result's claims whose `verdict` is `not_met`; when the banner state is verified or incomplete, the line comes before the banner and the strip and the counts follow it (below). Then the module's headline over verified content. One screen, no scrolling at a phone's width, every figure on it traceable to L1. | The module (the line), the core (the strip and the counts), then the module. |",
+            "capsule-viewer#1282: the answer opens a Result page and the strip follows the banner (Sherlock2's ruling, capsule-viewer#1298)",
+        ),
+        (
+            "On a verified bundle whose root is an Evidence Result, L0 opens with the **core strip**, drawn by\n"
+            "the core and never by a module:",
+            "On a verified bundle whose root is an Evidence Result, the page carries the **core strip**, drawn by\n"
+            "the core and never by a module, in a region of its own after the module's one line (below):",
+            "capsule-viewer#1282: the answer opens a Result page and the strip follows the banner (Sherlock2's ruling, capsule-viewer#1298)",
+        ),
+        (
+            "goes above it: a module that puts any node before the strip or between the header chrome and L0, or that\n"
+            "changes, moves or hides the strip,",
+            "goes above it in its region: a module that puts any node before the strip, between the banner and the\n"
+            "strip's region, or between the header chrome and L0, or that changes, moves, hides or reorders the strip,",
+            "capsule-viewer#1282: the answer opens a Result page and the strip follows the banner (Sherlock2's ruling, capsule-viewer#1298)",
+        ),
+        (
+            "count-mismatch marker) is discarded the same way. A module's own figures in L0 follow the strip\n"
+            "and stay traceable to L1.",
+            "count-mismatch marker) is discarded the same way. A module's own figures in L0 stay traceable to\n"
+            "L1.",
+            "capsule-viewer#1282: the answer opens a Result page and the strip follows the banner (Sherlock2's ruling, capsule-viewer#1298)",
+        ),
+        (
+            "page's order is the header chrome, L0's opening, the verification banner with its details line and\n"
+            "witness notice, the rest of L0, L1, then L2. L0's opening holds the Result's aggregate with any\n"
+            "notice that qualifies it (the core strip, its mock-judge mark included), the page's check counts\n"
+            "with links to the Result's claims whose `verdict` is `not_met`, and one line from the module that\n"
+            "states the Result, which is the module's first node in L0; nothing else comes before the banner. A",
+            "page's order is the header chrome, L0's opening, the verification banner with its details line and\n"
+            "witness notice, the core strip with the core's check counts, the rest of L0, L1, then L2. L0's\n"
+            "opening is one line from the module that states the Result, which is the module's first node in L0;\n"
+            "nothing else comes before the banner. The core strip (the Result's aggregate with any notice that\n"
+            "qualifies it, its mock-judge mark included) and the page's check counts with links to the Result's\n"
+            "claims whose `verdict` is `not_met` follow the banner, in a region of their own. A",
+            "capsule-viewer#1282: the answer opens a Result page and the strip follows the banner (Sherlock2's ruling, capsule-viewer#1298)",
+        ),
     ],
 )
 
@@ -750,6 +792,16 @@ CONTRACT_REPORT_MODULE = Move(
             "| `row.<requirement_ref>.label`, `.detail`, `.not_evaluable` | A row's name, its explanation, and the note shown when its claims are not evaluable. |\n"
             "| `row.<requirement_ref>.reason.<code>` | The pack's sentence for a claim's `reason` token `<code>` (§2). `<code>` is a token ER §4.4 registers, other than `label`, `detail` and `not_evaluable`, which would name another row key. With no sentence for a token, the module shows the core's words for a registered token and the raw token for any other, never nothing. |\n",
             "capsule-viewer#344",
+        ),
+        # Section 'Summary first': the strip follows the banner (capsule-viewer#1282).
+        (
+            "- **Summary first.** The core strip shows the Result's sealed `aggregate` first in L0\n"
+            "  (presentation contract §9.1), before anything the module draws; the module adds no second copy\n"
+            "  of it.",
+            "- **Summary first.** The core strip shows the Result's sealed `aggregate` in its own region after\n"
+            "  the banner, below the module's one line (presentation contract §9.1); the module adds no second\n"
+            "  copy of it.",
+            "capsule-viewer#1282: the answer opens a Result page and the strip follows the banner (Sherlock2's ruling, capsule-viewer#1298)",
         ),
     ],
     rewrites=[

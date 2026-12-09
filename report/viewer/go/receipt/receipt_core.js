@@ -61,6 +61,9 @@
   // The shared layer order and status words (capsule-viewer#448): their entries are in WORDS beside the receipt's own.
   var SHARED_PACK = { id: "", sha256: "" }; // @generated SHARED_PACK
   var ORDER = { layers: [], trust: [], technical: [] }; // @generated ORDER
+  // The page skeleton the deal receipt and History share (ts/src/page-skeleton.json, capsule-viewer#1282): the marker
+  // attribute and the block ids, in order.
+  var SKELETON = { attribute: "", blocks: [] }; // @generated SKELETON
   var KIT_CSS = ""; // @generated KIT_CSS
   var KIT_DARK_CSS = ""; // @generated KIT_DARK_CSS
   var RECEIPT_CSS = ""; // @generated RECEIPT_CSS
@@ -6697,6 +6700,20 @@
     return this.d.el("p", { class: "cv-rcpt-closing", "data-surface": "closing" }, [w(key), this.paymentNote(model), caveat].filter(function (n) { return n; }));
   };
 
+  // One block of the shared page skeleton: a wrapper that takes the marker the description names (receipt.css gives it no box
+  // of its own). A block the description does not list is a template error, not a new block.
+  function blockAttrs(id, attrs) {
+    var known = SKELETON.blocks.some(function (b) { return b.id === id; });
+    if (!known) throw new Error("the page skeleton has no block " + id);
+    var marked = {};
+    for (var k in attrs || {}) if (own(attrs, k)) marked[k] = attrs[k];
+    marked[SKELETON.attribute] = id;
+    return marked;
+  }
+  function block(d, id, kids) {
+    return d.el("div", blockAttrs(id), kids);
+  }
+
   // The x-deal-v1 drawer marks every word it shows with its source (`tagging`, section 5 of the view-model note).
   function drawDeal(doc, depth, model) {
     var dr = new Drawer(doc, depth, false);
@@ -6722,20 +6739,26 @@
     var warnings = checks.filter(function (c) { return c.state === "failed"; }).map(function (c) { return { question: c.key, text: c.text }; });
     var callout = dr.callout(model, verdict);
     var l0 = [d.el("div", { class: "cv-rcpt", "data-receipt-surface": "v1", "data-receipt-mode": dr.mode(model) }, [
-      dr.surfaceHeader(model),
-      dr.asOfBar(model),
+      // The shared skeleton (#1282): header, answer, trust, body; the technical disclosure below is its proofs. The
+      // verification banner is the core's, above the page, as the contract keeps it for a receipt (6.2, 9.1).
+      block(d, "header", [
+        dr.surfaceHeader(model),
+        dr.asOfBar(model),
+      ]),
       // One card, as the v14/v11 mocks draw it: the seller, the verdict, the tiles, the callout and the three status circles.
-      d.el("div", { class: "cv-rcpt-panel cv-rcpt-card-top" }, [
+      block(d, "answer", [d.el("div", { class: "cv-rcpt-panel cv-rcpt-card-top" }, [
         dr.sellerCard(model),
         d.el("div", { class: "cv-rcpt-block cv-rcpt-hero" }, [dr.topLine(model, verdict, warnings)]),
         dr.tiles(model, verdict),
         callout,
         dr.disclosure(model, verdict),
         dr.badges(checks, verdict),
+      ])]),
+      block(d, "trust", [dr.trustSection(model, checks, verdict, [dr.aboutRow(model, verdict)])]),
+      block(d, "body", [
+        dr.timeline(model),
+        dr.nextSection(model, more.next),
       ]),
-      dr.timeline(model),
-      dr.trustSection(model, checks, verdict, [dr.aboutRow(model, verdict)]),
-      dr.nextSection(model, more.next),
     ].concat([
       dr.closing(model, checks, verdict),
     ]))];
@@ -6745,7 +6768,8 @@
     return [
       d.el("div", { "data-level": "L0" }, l0),
       d.el("div", { "data-level": "L1" }, []),
-      d.el("div", { "data-level": "L2" }, [dr.kit.drilldown(w("layer.technical"), technical, open)]),
+      // The level slot itself is the proofs block: its disclosure stays its direct child.
+      d.el("div", blockAttrs("proofs", { "data-level": "L2" }), [dr.kit.drilldown(w("layer.technical"), technical, open)]),
     ];
   }
 

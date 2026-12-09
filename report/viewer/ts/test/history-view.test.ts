@@ -266,8 +266,9 @@ describe("the checkpoint chain is one trust row, never rows (#657)", () => {
     const d = document.createElement("div");
     d.innerHTML = html(clone(vectors.cases["mesh-witness-own"] as Json));
     const row = d.querySelector('[data-trust-row="chain"]');
+    // The trust block comes first, so the chain row is the first mention and carries the full name (#1282, #607).
     expect(row?.textContent).toBe(
-      "◐ reported, not checked here: 127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC by the witness. One entry is one record the node sealed; the count is every entry so far, not a number of deals.",
+      "◐ reported, not checked here: 127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC by your directory's witness (witness.agentactioncapsule.org). One entry is one record the node sealed; the count is every entry so far, not a number of deals.",
     );
     expect(row?.getAttribute("data-state")).toBe("reported");
     expect(d.querySelectorAll('[data-history="rows"]').length).toBe(0);
@@ -1506,6 +1507,20 @@ describe("the page names the directory's own witness only on a key mark (#638, #
       "true|the witness",
     ]);
   });
+  it("each mention names its own source, whichever comes first (review of #1310)", () => {
+    const input = clone(vectors.cases["mesh-witness-unmarked"]) as Json;
+    const chain = input["chain"] as Json;
+    (chain["witness"] as Json)["by"] = "timestamp.example";
+    (input["sharing"] as Json)["witnesses"] = ["settings.example"];
+    const page = drawn(input);
+    expect(
+      page.querySelector('[data-trust-row="chain"] [data-witness-mention]')
+        ?.textContent,
+    ).toBe("timestamp.example");
+    expect(mentions(page).map((m) => m.split("|")[1])).toContain(
+      "settings.example",
+    );
+  });
   it("an unmarked witness is the node's own words, quoted when they are that very label (#659)", () => {
     expect(mentions(drawn(vectors.cases["mesh-witness-unmarked"]))).toEqual([
       "false|“Action State's witness”",
@@ -1546,6 +1561,9 @@ describe("the page names the directory's own witness only on a key mark (#638, #
     ]);
     expect(none.textContent).not.toContain("agentactioncapsule");
     const other = clone(vectors.cases["mesh-witness-own"]) as Json;
+    // The chain row is read first and names its own source (#1282); the settings entry agrees here.
+    ((other["chain"] as Json)["witness"] as Json)["own_witness_domain"] =
+      "w.example.test";
     (other["sharing"] as Json)["own_witness_domain"] = "w.example.test";
     const page = drawn(other);
     expect(mentions(page)[0]).toBe(
@@ -1597,6 +1615,8 @@ describe("the page names the directory's own witness only on a key mark (#638, #
     (marked["sharing"] as Json)["own_witnesses"] = [0];
     (marked["sharing"] as Json)["own_witness_domain"] = DOMAIN;
     ((marked["chain"] as Json)["witness"] as Json)["own"] = true;
+    ((marked["chain"] as Json)["witness"] as Json)["own_witness_domain"] =
+      DOMAIN;
     // Spelled another way, the node's string is quoted exactly as it wrote it.
     const spelled = clone(bare) as Json;
     (spelled["sharing"] as Json)["witnesses"] = ["action state's witness "];

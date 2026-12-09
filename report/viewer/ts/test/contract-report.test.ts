@@ -194,6 +194,8 @@ it("the two default packs are aac.wording-pack/v0, one per grouping, and share e
     "viewset.all",
     "viewset.obligation",
     "viewset.obligation.pick",
+    // Each pack names its own report in the tab title (#1282).
+    "page.title",
     // The legend names each grouping's own unit (Sherlock2, #1044 PR review).
     "calendar.legend.informational",
     // The groups page says it in its calibration section's own line,
@@ -2139,3 +2141,22 @@ it("the calendar legend says what a day holding only informational rules reads a
         : "A case where only informational requirements applied is drawn as could not decide.",
     );
 });
+
+// A stand-in judge's seal says "no model read the evidence" (evidencebook-skills jev_judge.py), not that no
+// conversation was read: a rules backend may read the text (Sherlock2, #965).
+it.each(["outcomes", "eu-ai-act", "generic"])(
+  "the %s pack never says a stand-in judge read no conversation",
+  (name) => {
+    const text = readFileSync(
+      resolve(
+        process.cwd(),
+        "src",
+        "wording",
+        `contract-report-${name}.en.json`,
+      ),
+      "utf8",
+    );
+    expect(text).not.toMatch(/read no conversation|no conversation read/);
+    expect(text).toContain("no model read the evidence");
+  },
+);

@@ -115,6 +115,53 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
       testdata("eu-case-set-week.options.json"),
     );
 
+  it("a mock judge's headline says so; a live judge's does not (evidencebook-skills#965)", async () => {
+    const mocked = await week();
+    expect(text(mocked.querySelector('[data-headline="groups"]'))).toMatch(
+      /^Mock judge: \d+ of 10 sessions met every requirement/u,
+    );
+    // The same Result with no mock in its judge pins reads plainly.
+    const plain = await draw(testdata("compliance-bundle.json"), {});
+    const line = text(plain.querySelector('[data-headline="groups"]'));
+    expect(line).not.toMatch(/^Mock judge:/u);
+  });
+
+  it("every obligation still to come into force: no cards, and the evaluations line stays (review P2 of #1310)", async () => {
+    const source = testdata("compliance-bundle.json");
+    const ext = (source.extensions as Obj)["eu-ai-act-compliance/v1"] as Obj;
+    for (const o of ext.obligations as Obj[])
+      (o.applicability as Obj).status = "future";
+    const { bundle } = await sealEvidenceBundle(source);
+    const root = await draw(bundle, {});
+    expect(root.querySelector("article[data-obligation]")).toBeNull();
+    expect(text(root.querySelector("[data-evaluations]"))).toMatch(
+      /^\d+ requirement evaluations sealed$/u,
+    );
+  });
+
+  it("one period: a calendar whose window is not the case set's period is refused; the matching one is drawn (#1282)", async () => {
+    const bundle = testdata("eu-case-set-week.bundle.json");
+    const options = testdata("eu-case-set-week.options.json");
+    const drawn = await draw(bundle, options);
+    expect(drawn.querySelector("[data-chart-refused]")).toBeNull();
+    expect(drawn.querySelector('figure[data-view="calendar"]')).not.toBeNull();
+    // The same calendar, its window moved one day: the case set's period no
+    // longer matches it.
+    const moved = JSON.parse(JSON.stringify(options)) as Obj;
+    const spec = JSON.stringify(moved.charts).replace(
+      /"date":3,"month":11/gu,
+      '"date":4,"month":11',
+    );
+    expect(spec).not.toBe(JSON.stringify(moved.charts));
+    moved.charts = JSON.parse(spec);
+    const refused = await draw(bundle, moved);
+    expect(
+      refused.querySelector<HTMLElement>("[data-chart-refused]")?.dataset
+        .chartRefused,
+    ).toBe("chart-window-mismatch");
+    expect(refused.querySelector('figure[data-view="calendar"]')).toBeNull();
+  });
+
   it("draws header, reports, tiles, the judge; the cards in By obligation and the calendar in By day / week", async () => {
     const root = await week();
     expect(root.querySelector('[data-page="compliance"]')).not.toBeNull();
@@ -191,18 +238,24 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     expect(text(line)).not.toMatch(/shared seal|one seal/iu);
   });
 
-  it("tiles: 10 sessions, 360 requirement evaluations, no re-grade, the bundle's records", async () => {
+  it("tiles: 10 sessions, no re-grade, the bundle's records; the 360 evaluations sit in the By obligation head, not in a tile (#1282)", async () => {
     const bundle = testdata("eu-case-set-week.bundle.json");
     const root = await draw(bundle, testdata("eu-case-set-week.options.json"));
     expect(tiles(root)).toEqual({
       sessions: "10",
-      evaluations: "360",
       agreement: "no re-grades yet, as the producer states",
       records: String((bundle.records as unknown[]).length),
     });
     expect(text(root.querySelector('[data-section="tiles"]'))).not.toContain(
       "%",
     );
+    expect(
+      text(
+        root.querySelector(
+          '[data-section="obligation-cards"] [data-evaluations]',
+        ),
+      ),
+    ).toBe("360 requirement evaluations sealed");
   });
 
   it("cards: one per in-force obligation decided in a session, each test split by its claims' signed tier", async () => {
@@ -462,7 +515,6 @@ describe("the EU page on a single Result and on a case set built over it (#943)"
       });
       expect(tiles(root)).toEqual({
         sessions: "2",
-        evaluations: "9",
         agreement: "not stated",
         records: String(((bundle as Obj).records as unknown[]).length),
       });

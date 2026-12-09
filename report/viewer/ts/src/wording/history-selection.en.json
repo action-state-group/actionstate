@@ -38,13 +38,13 @@
     "seal.heading": "The holder's pick",
     "seal.text.one": "This receipt is carried in this file exactly as the holder's signed pick sealed it.",
     "seal.text.other": "Each receipt is carried in this file exactly as the holder's signed pick of these {n} sealed it.",
-    "seal.sub": "For checkers, below, says how to check this copy.",
+    "seal.sub": "Technical details, below, says how to check this copy.",
     "refused.heading": "This file does not match what the holder picked",
     "refused.text": "No receipts are shown from it. Ask the holder to send the file again.",
     "proof.chip": "Proof",
     "proof.line": "copy {id}… · as the pick sealed it",
     "unverified.heading": "This page could not confirm this file",
-    "unverified.text": "Its signature or proof did not check on this page, so no receipts are shown from it. For checkers, below, says how to check it yourself.",
+    "unverified.text": "Its signature or proof did not check on this page, so no receipts are shown from it. Technical details, below, says how to check it yourself.",
     "seal.gloss": "Sealed: signed when it was made.",
     "row.date": "{date} UTC"
   }

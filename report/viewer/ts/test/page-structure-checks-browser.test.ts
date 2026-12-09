@@ -21,6 +21,7 @@ import { chromium, type Browser } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchChromium } from "./helpers/hang-ceiling.js";
 import { allPages, type PageCase } from "./helpers/one-viewer-pages.js";
+import SKELETON from "../src/page-skeleton.json" with { type: "json" };
 import {
   ALL_CHECKS,
   applies,
@@ -723,6 +724,75 @@ describe.skipIf(executablePath === undefined)(
         "contract report / eu-groups, shared copy",
         "contract report / result-generic, shared copy",
       ]);
+    });
+
+    // #1282 slice 5: the deal receipt and History draw the five blocks of
+    // src/page-skeleton.json, in its order, at a laptop and a phone width.
+    // The report is not listed: its own regions are changed by the other slices.
+    describe("the page skeleton (#1282): header, answer, trust, body, proofs", () => {
+      const SKELETON_PAGES = [
+        "receipt deal/v1 / keep-copy",
+        "receipt deal/v1 / ruled-dispute",
+        "historyViewHtml / mesh-saved-evidence-service-history",
+      ];
+      for (const name of SKELETON_PAGES)
+        for (const width of [1180, 393])
+          it(`${name} at ${width} px draws every block once, in order`, async () => {
+            const c = (await allPages()).find((p) => p.name === name);
+            if (c === undefined) throw new Error(`no page ${name}`);
+            const file = join(directory, `skeleton-${width}.html`);
+            writeFileSync(file, await c.html());
+            const context = await browser.newContext({
+              viewport: { width, height: 900 },
+            });
+            try {
+              const page = await context.newPage();
+              await page.goto(`file://${file}`);
+              await page.evaluate(
+                () =>
+                  (globalThis as unknown as { __drawn?: Promise<void> })
+                    .__drawn,
+              );
+              const seen = await page.evaluate((attribute) => {
+                return [...document.querySelectorAll(`[${attribute}]`)].map(
+                  (e) => ({
+                    id: e.getAttribute(attribute) ?? "",
+                    text: ((e as HTMLElement).innerText ?? "").trim(),
+                    trust: e.querySelector('[data-section="trust"]') !== null,
+                    disclosure: e.querySelector("details") !== null,
+                    // A wrapper adds no box of its own, so its first child's.
+                    top: (e.firstElementChild ?? e).getBoundingClientRect().top,
+                    right: (e.firstElementChild ?? e).getBoundingClientRect()
+                      .right,
+                  }),
+                );
+              }, SKELETON.attribute);
+              expect(
+                seen.map((b) => b.id),
+                `${name}: the blocks, in document order`,
+              ).toEqual(SKELETON.blocks.map((b) => b.id));
+              for (const want of SKELETON.blocks) {
+                const got = seen.find((b) => b.id === want.id)!;
+                for (const r of want.requires) {
+                  if (r === "text") expect(got.text, want.id).not.toBe("");
+                  if (r === "trust-section")
+                    expect(got.trust, want.id).toBe(true);
+                  if (r === "disclosure")
+                    expect(got.disclosure, want.id).toBe(true);
+                }
+                expect(
+                  got.right,
+                  `${want.id} stays inside the page`,
+                ).toBeLessThanOrEqual(width + 1);
+              }
+              const tops = seen.map((b) => b.top);
+              expect(tops, "each block starts below the one before it").toEqual(
+                [...tops].sort((x, y) => x - y),
+              );
+            } finally {
+              await context.close();
+            }
+          });
     });
 
     it("every complete page: no violation but today's KNOWN ones, its required checks apply, shared copies carry no withheld string", async () => {

@@ -1449,10 +1449,10 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
 
   it("L0 is header, as-of bar, party line, verdict, four tiles, badges, the steps, the checks, the Next section (the main action) and the closing line; Technical details is the one disclosure, collapsed", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep), { depth: "L0" });
-    const top = ["header", "asof", "party", "top", "tiles", "badges", "steps", "trust", "next", "action", "closing", "payment-note"];
+    const top = ["header", "asof", "party", "top", "tiles", "badges", "trust", "steps", "next", "action", "closing", "payment-note"];
     expect(surfaces(host).filter((n) => top.includes(n))).toEqual(top);
-    expect([...host.L0.querySelector(".cv-rcpt").children].map((e) => e.getAttribute("data-surface") || e.className.split(" ")[1])).toEqual(
-      ["header", "asof", "cv-rcpt-card-top", "steps", "trust", "next", "closing"]);
+    expect([...host.L0.querySelector(".cv-rcpt").children].map((e) => e.getAttribute("data-block") || e.getAttribute("data-surface"))).toEqual(
+      ["header", "answer", "trust", "body", "closing"]); // the page skeleton's blocks (#1302)
     // The card holds the seller, the verdict, the tiles and the three circles, in that order (the v14 and v11 mocks, #682).
     expect([...host.L0.querySelector(".cv-rcpt-card-top").children].map((e) => e.getAttribute("data-surface") || e.className.split(" ")[1])).toEqual(["party", "cv-rcpt-hero", "tiles", "badges"]);
     expect(q(host.L0, '[data-surface="trust"] h3').textContent).toBe("Checks");

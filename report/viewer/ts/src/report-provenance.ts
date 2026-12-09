@@ -439,6 +439,27 @@ export async function placeholderNotice(
   return judgedByMock(tally) ? "mock.some" : undefined;
 }
 
+/**
+ * The `front.headline.*` key's tail when every counted judged verdict is a
+ * placeholder's (evidencebook-skills#965): the module's headline then opens
+ * with it, so mock-judge counts never read as findings. Some-but-not-all
+ * stays with the core strip's own "some" mark.
+ */
+export async function headlinePlaceholder(
+  result: ResultRoot,
+): Promise<PlaceholderKind | undefined> {
+  // No counted judged verdict means nothing to qualify: a mock calibration
+  // claim alone must not turn "0 of 2 sessions" into "Mock judge: 0 of 2".
+  if (judgedCounted(result).length === 0) return undefined;
+  const notice = await placeholderNotice(
+    result,
+    await tallyJudges(result.records, result.claims),
+  );
+  return notice === "mock" || notice === "standin" || notice === "both"
+    ? notice
+    : undefined;
+}
+
 /** "Judged by", from the tally alone. */
 export function judgeLine(
   tally: JudgeTally,
