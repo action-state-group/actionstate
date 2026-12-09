@@ -288,7 +288,10 @@ class SellerLink:
                 body = _run(_call, url, "deal_get", {"deal_id": item["deal_id"], "kind": item["kind"], "buyer": self.me}, self.private)
             except Exception:  # noqa: BLE001
                 continue
-            wire.write_atomic(dest, body.encode())
+            data = body.encode()
+            if dest.is_file() and dest.read_bytes() == data:
+                continue  # an overlapping sync wrote it while this one waited: its first arrival time stays (#1092 reads it)
+            wire.write_atomic(dest, data)
             got += 1
         return got
 

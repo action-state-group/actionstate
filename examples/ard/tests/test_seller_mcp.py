@@ -375,6 +375,26 @@ def test_a_file_the_seller_replaces_reaches_the_buyer_again(tmp_path, endpoint):
     assert wire.path(tmp_path, "maya", DEAL, "statement").read_text() == '{"v": 2}'
 
 
+def test_a_slower_overlapping_download_leaves_the_first_arrival_time(tmp_path, endpoint, monkeypatch):
+    lk = _link(tmp_path, endpoint)
+    src = tmp_path / "a.json"
+    src.write_text('{"v": 1}')
+    wire.hand_to_buyer(tmp_path, "alder", "maya", DEAL, "agree", src)
+    dest, run, overlapped = wire.path(tmp_path, "maya", DEAL, "agree"), link._run, []
+
+    def slow(fn, url, tool, *args):  # the first download answers only after a second sync has delivered the file
+        answer = run(fn, url, tool, *args)
+        if tool == "deal_get" and not overlapped:
+            overlapped.append(True)
+            assert lk.sync("alder") == 1
+            os.utime(dest, (1000, 1000))
+        return answer
+
+    monkeypatch.setattr(link, "_run", slow)
+    assert lk.sync("alder") == 0
+    assert overlapped and dest.read_text() == '{"v": 1}' and dest.stat().st_mtime == 1000
+
+
 def test_a_request_over_the_limit_is_refused_before_it_is_read(tmp_path, signed):
     import httpx
     big = b"x" * (seller_mcp.MAX_REQUEST + 1)
