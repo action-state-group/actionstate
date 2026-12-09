@@ -119,7 +119,7 @@
     "lines.pf.h.each-report": "Each rule's sealed report",
     "lines.pf.col.rule": "Rule",
     "lines.pf.col.verdict": "Sealed verdict",
-    "lines.pf.col.p": "P",
+    "lines.pf.col.p": "Judge's probability (P)",
     "lines.pf.col.report": "Report capsule (book record)",
     "lines.pf.col.rationale": "Rationale, as sealed",
     "lines.pf.no-claim": "no claim: Result v0 carries none for a rule that did not apply",
