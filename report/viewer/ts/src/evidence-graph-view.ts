@@ -203,6 +203,7 @@ import {
   judgedCounted,
   tallyJudges,
 } from "./report-provenance.js";
+import { selectionOnly } from "./receipt-selection.js";
 import REPORT_PAGE_PACK from "./wording/report-page.en.json" with { type: "json" };
 import { REPORT_PAGE_CSS } from "./report-page-styles.js";
 import {
@@ -657,6 +658,11 @@ function renderVerificationBanner(
 /** AAC's banner sentence for a log with no witness receipt (verification-page `witnessSentence`); a test holds it to AAC's own words. */
 export const AAC_NO_WITNESS_SENTENCE =
   "No witness receipt covers this log's checkpoint, so only its producer vouches for it.";
+
+const AAC_SELECTION_SENTENCE =
+  "This page did not check interval coverage (selection_not_checkable).";
+const SELECTION_WORDS =
+  "This page did not check whether anything was left out, because the producer chose which records this file holds.";
 
 function bannerWitnessNotice(
   model: VerificationBanner,
@@ -7509,16 +7515,14 @@ async function renderVerifiedContext(
     );
     // The notice below the banner says no witness covers the log, so AAC's
     // own sentence for it is not said again (capsule-viewer#1346).
-    const said =
-      witnessSaid === "not-witnessed"
-        ? {
-            ...bannerModel,
-            detail: bannerModel.detail.replace(
-              ` ${AAC_NO_WITNESS_SENTENCE}`,
-              "",
-            ),
-          }
-        : bannerModel;
+    let detail = bannerModel.detail;
+    if (witnessSaid === "not-witnessed")
+      detail = detail.replace(` ${AAC_NO_WITNESS_SENTENCE}`, "");
+    // A producer's selection with nothing else unchecked is said in words,
+    // not in the verifier's reason code (capsule-viewer#1346).
+    if (selectionOnly(context))
+      detail = detail.replace(AAC_SELECTION_SENTENCE, SELECTION_WORDS);
+    const said = { ...bannerModel, detail };
     bar = renderVerificationBanner(
       root,
       // An Evidence Result page and a count-free receipt draw a trust section: their banner carries no token.
