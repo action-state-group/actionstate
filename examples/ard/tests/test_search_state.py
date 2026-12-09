@@ -627,3 +627,25 @@ def test_a_refused_hosted_deal_prints_no_pick_line_above_its_refusal(s, monkeypa
     monkeypatch.setattr(buyer, "hosted_problem", lambda *a: "This demo seller takes no more deals from you")
     out = ds.ard_pick("kestrel")
     assert out.startswith("REFUSED") and "pick sealed" not in out and s.picked == {}, out
+
+
+@pytest.mark.parametrize("searched", [False, True], ids=["no search", "a search that found no seller"])
+def test_every_step_with_no_sellers_says_so_and_what_to_ask(s, monkeypatch, searched):
+    """#1059: one line, true with no search and after a search that found nobody; it claims no reopened window."""
+    if searched:
+        s.next_search = []
+        ds.ard_find_sellers("200 flyers")
+        assert s.entries == [] and s.ask == "200 flyers"
+    else:
+        s.entries, s.ask, s.picked, s.assessed, s.evidence = [], "", {}, {}, {}
+    monkeypatch.setattr(ds, "ROLE", "maya")
+    for out in (ds.ard_show_history(), ds.ard_assess(), ds.ard_pick("kestrel"), ds.ard_open_card_page("kestrel")):
+        assert ("I have no sellers to work from. Ask me to find the sellers again; after that I can show their History cards "
+                "and assess them, and then you can pick.") in out, out
+
+
+def test_an_assessment_before_the_cards_asks_for_the_cards_not_another_search(s):
+    ds.ard_find_sellers("200 flyers")
+    out = ds.ard_assess()
+    assert "I haven't looked at the sellers' History cards yet. Ask me to show them; then I can assess each seller whose card checks out." in out, out
+    assert s.assessed == {}
