@@ -81,16 +81,45 @@ def shell_root(data: dict) -> str:
     return "".join(out)
 
 
+DARK_PAIRS_RE = re.compile(r"      /\* BEGIN GENERATED DARK PAIRS .*?      /\* END GENERATED DARK PAIRS \*/\n", re.S)
+
+
+def dark_pairs(data: dict) -> str:
+    """The --aac-pal-*, --aac-rpt-* and --aac-lit-* light-dark() pairs the report pages' frames, tokens and styles read (capsule-viewer#1275)."""
+    def pair(name: str, light: str, dark: str) -> str:
+        # Spelt as prettier writes it (the shell is formatted): numbers without a trailing zero, a pair over 80 columns on three lines.
+        light, dark = (re.sub(r"(\d\.\d*?)0+(?=[,)])", r"\1", c) for c in (light, dark))
+        one = f"          --aac-{name}: light-dark({light}, {dark});\n"
+        if len(one) <= 81:
+            return one
+        return f"          --aac-{name}: light-dark(\n            {light},\n            {dark}\n          );\n"
+
+    rows = [pair(f"pal-{k}", data["palette"][k], v) for k, v in data["palette-dark"].items()]
+    rows += [pair(f"rpt-{k}", data["report"][k], v) for k, v in data["report-dark"].items()]
+    rows += [f"          --aac-rpt-band: {data['report']['band']};\n"]
+    rows += [pair(f"lit-{k}", lo, hi) for k, (lo, hi) in data["literal"].items()]
+    return (
+        "      /* BEGIN GENERATED DARK PAIRS (tokens/tokens.json: palette-dark, report-dark, literal) -- do not edit by hand */\n"
+        "      @supports (color: light-dark(#000, #fff)) {\n        :root {\n" + "".join(rows) + "        }\n      }\n"
+        "      /* END GENERATED DARK PAIRS */\n"
+    )
+
+
 def shell_html(src: str, data: dict) -> str:
     if not SHELL_ROOT.search(src):
         raise SystemExit("shell has no :root block")
+    if not DARK_PAIRS_RE.search(src):
+        raise SystemExit("shell has no generated dark-pairs block")
+    src = DARK_PAIRS_RE.sub(lambda _: dark_pairs(data), src, count=1)
     return SHELL_ROOT.sub(lambda _: shell_root(data), src, count=1)
 
 
 def frame_vars(data: dict, frame: str) -> str:
     spec = data["frames"][frame]
     # Frames spell hex upper-case, as they always have, so emitted pages stay byte-identical.
-    decls = [f"--{name}:{data['palette'][name].upper()};" for name in spec["palette"]]
+    # Each colour reads the shell's --aac-pal-<name> pair (light-dark, so the dark value follows the page's scheme); the light value
+    # is the fallback for a page that declares no scheme and a browser without light-dark() (capsule-viewer#1275).
+    decls = [f"--{name}:var(--aac-pal-{name},{data['palette'][name].upper()});" for name in spec["palette"]]
     return "".join(decls) + f"--r:{spec['radius']};"
 
 
@@ -129,7 +158,8 @@ def ts_string(text: str) -> str:
 
 def report_ts(data: dict) -> str:
     """The case-set report tokens: --rpt-* declared on the case-set scope only, with the narrow values under 640 px."""
-    decls = "".join(f"--rpt-{k}:{v};" for k, v in data["report"].items())
+    dark = data["report-dark"]
+    decls = "".join(f"--rpt-{k}:var(--aac-rpt-{k},{v});" if k in dark or k == "band" else f"--rpt-{k}:{v};" for k, v in data["report"].items())
     narrow = "".join(f"--rpt-{k}:{v};" for k, v in data["report-narrow"].items())
     css = f"{REPORT_SCOPE}{{{decls}}}\n@media (max-width:640px){{{REPORT_SCOPE}{{{narrow}}}}}\n"
     return "\n".join([

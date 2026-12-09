@@ -61,7 +61,7 @@ export function renderCaseTiles(
 export function caseTilesCss(scope: string): string {
   return `
 ${scope} .case-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 28px}
-${scope} .case-tile{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:#fff}
+${scope} .case-tile{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:10px;padding:12px 16px;background:var(--aac-lit-surface,#fff)}
 ${scope} .case-tile b{font-family:Georgia,"Iowan Old Style",Cambria,serif;font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--navy)}
 ${scope} .case-tile.resolved b{color:var(--ok)}
 ${scope} .case-tile.missed b{color:var(--bad)}

@@ -12,7 +12,7 @@ import { frontCss } from "./report-front-styles.js";
 export const GENERIC_REPORT_CSS =
   `
 .gr{${COMPLIANCE_FRAME_VARS}
-  font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:var(--ink);background:#fff;display:block;max-width:1080px;margin:26px auto;padding:0 28px}
+  font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--aac-lit-surface,#fff);display:block;max-width:1080px;margin:26px auto;padding:0 28px}
 .gr *{box-sizing:border-box}
 .gr h1,.gr h2,.gr h3{font-family:Georgia,"Iowan Old Style",Cambria,serif;color:var(--navy);margin:0}
 .gr h1{font-size:28px;margin:6px 0 4px}
@@ -26,14 +26,14 @@ export const GENERIC_REPORT_CSS =
 .gr ul.claims{list-style:none;margin:6px 0 0;padding:0}
 .gr .claim{margin:4px 0}
 .gr .claim .pf-b{margin:4px 0 0 22px}
-.gr .rreason,.gr .rflag{font-size:12.5px;border-radius:6px;padding:2px 8px;background:#EEF0F3;color:var(--slate)}
+.gr .rreason,.gr .rflag{font-size:12.5px;border-radius:6px;padding:2px 8px;background:var(--aac-lit-sunken,#EEF0F3);color:var(--slate)}
 .gr .rreason{margin:4px 0 6px 22px}
 .gr .rreason[data-tone="warn"],.gr .rflag[data-tone="warn"]{background:var(--bad-l);color:var(--bad);font-weight:700}
 .gr .tier-note{font-size:12.5px;color:var(--slate)}
 .gr .rcpt{margin:6px 0 6px 22px;font-size:13px}
-.gr .rcpt button{font:inherit;color:var(--navy);background:#fff;border:1px solid var(--navy);border-radius:6px;padding:2px 10px;cursor:pointer}
+.gr .rcpt button{font:inherit;color:var(--navy);background:var(--aac-lit-surface,#fff);border:1px solid var(--navy);border-radius:6px;padding:2px 10px;cursor:pointer}
 .gr .rcpt-note{color:var(--slate);margin:0}
-.gr .rcpt-panel{margin-top:8px;border-top:1px solid #D9DDE3;padding-top:8px}
+.gr .rcpt-panel{margin-top:8px;border-top:1px solid var(--aac-lit-cool-line,#D9DDE3);padding-top:8px}
 ` +
   levelCss("gr") +
   frontCss(".gr") +

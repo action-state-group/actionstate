@@ -27,4 +27,6 @@ table.cv-rows tr[data-row-detail] > td { background: var(--aac-page-bg, #eef0f3)
 [data-report-date] { display: block; margin: 0.25rem 0; text-align: start; }
 [data-report-date] .cv-opens { color: var(--aac-muted, #6b7482); }
 [data-records="listed"] ul { padding-inline-start: 1.25rem; }
+/* A day's tile is a button: in the light scheme the browser's own button face, in the dark one a dark face the muted text reads on (#1275). */
+@supports (color: light-dark(#000, #fff)) { [data-report-date] { background-color: light-dark(ButtonFace, #2c353e); } }
 `;

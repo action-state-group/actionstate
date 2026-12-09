@@ -16,7 +16,8 @@
  * that follow the host's declared scheme, so the dark page is the emitted page
  * under such a host's theme (LIGHT_DARK_HOST). History follows
  * prefers-color-scheme itself.
- * The reports declare no scheme and are drawn light only.
+ * A report page follows prefers-color-scheme itself (capsule-viewer#1275), so it is drawn light and dark
+ * with nothing declared by a host.
  */
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -384,7 +385,7 @@ export function visualPages(): VisualPage[] {
       fixture: "vectors/contract-report-page/cases.json eu-groups",
       host: "emitEvidenceGraphHtml page, no module, capsulectl's verifier hint, depth L0",
       region: REPORT_ROOT.eu,
-      schemes: ["light"],
+      schemes: ["light", "dark"],
       widths: REPORT_WIDTHS,
       gaps: [...REPORT_GAPS],
       probe: "none",
@@ -400,12 +401,86 @@ export function visualPages(): VisualPage[] {
       },
     },
     {
+      id: "report-generic",
+      template: "report",
+      fixture: "vectors/contract-report-page/cases.json result-generic",
+      host: "emitEvidenceGraphHtml page, no module, capsulectl's verifier hint, depth L0",
+      region: '[data-page="contract-report"][data-level="L0"]',
+      schemes: ["light", "dark"],
+      widths: REPORT_WIDTHS,
+      gaps: [],
+      probe: "none",
+      html: async () => {
+        const c = (
+          repoJson("vectors", "contract-report-page", "cases.json") as {
+            cases: { name: string; bundle: Obj }[];
+          }
+        ).cases.find((x) => x.name === "result-generic");
+        if (c === undefined)
+          throw new Error("no contract report case result-generic");
+        return emitted(c.bundle, null, {});
+      },
+    },
+    {
+      id: "report-rows",
+      template: "report",
+      fixture: "ts/test/testdata/report-rows-bundle.json, sealed unsigned",
+      host: "emitEvidenceGraphHtml page, no module, capsulectl's verifier hint, depth L0 (the report/v1 rules page)",
+      region: '[data-page="report-rows"]',
+      schemes: ["light", "dark"],
+      widths: REPORT_WIDTHS,
+      gaps: [],
+      probe: "none",
+      html: async () => {
+        const source = JSON.parse(
+          readFileSync(
+            resolve(
+              process.cwd(),
+              "test",
+              "testdata",
+              "report-rows-bundle.json",
+            ),
+            "utf8",
+          ),
+        ) as Obj;
+        return emitted(
+          (await sealEvidenceBundle(source)).bundle as Obj,
+          null,
+          {},
+        );
+      },
+    },
+    {
+      id: "report-evaluation-summary",
+      template: "report",
+      fixture: "ts/test/testdata/week-bundle.json, sealed unsigned",
+      host: "emitEvidenceGraphHtml page, no module, capsulectl's verifier hint, depth L0 (the evaluation-summary/v1 graph page)",
+      region: "[data-report-date]",
+      schemes: ["light", "dark"],
+      widths: REPORT_WIDTHS,
+      gaps: [],
+      probe: "none",
+      html: async () => {
+        const source = JSON.parse(
+          readFileSync(
+            resolve(process.cwd(), "test", "testdata", "week-bundle.json"),
+            "utf8",
+          ),
+        ) as Obj;
+        return emitted(
+          (await sealEvidenceBundle(source)).bundle as Obj,
+          null,
+          {},
+        );
+      },
+    },
+    {
       id: "report-outcomes",
       template: "report",
       fixture: "ts/test/testdata/outcome-report-bundle.json, sealed unsigned",
       host: "emitEvidenceGraphHtml page, no module, capsulectl's verifier hint, depth L0",
       region: REPORT_ROOT.outcomes,
-      schemes: ["light"],
+      schemes: ["light", "dark"],
       widths: REPORT_WIDTHS,
       gaps: [...REPORT_GAPS],
       probe: "none",
@@ -438,7 +513,7 @@ export function visualPages(): VisualPage[] {
         "ts/test/testdata/outcome-report-bundle.json, sealed with a signed checkpoint (no witness receipt), with evidencebook's case-set notice after #app",
       host: "emitEvidenceGraphHtml page, no module, capsulectl's verifier hint, depth L0, <div class=aac-banner data-case-set> after #app",
       region: REPORT_ROOT.outcomes,
-      schemes: ["light"],
+      schemes: ["light", "dark"],
       widths: REPORT_WIDTHS,
       gaps: [
         pair(".cv-shell-bar", ".cv-banner-detail", "group"),
@@ -488,7 +563,7 @@ export function visualPages(): VisualPage[] {
         "ts/test/testdata/airline-case-set-week.{bundle,options}.json (quickstart airline-week page)",
       host: "emitEvidenceGraphHtml page, no module, capsulectl's verifier hint and the page's caseDays and charts, depth L0",
       region: REPORT_ROOT.outcomes,
-      schemes: ["light"],
+      schemes: ["light", "dark"],
       widths: REPORT_WIDTHS,
       view: "day",
       ready: ['figure[data-view="calendar"] table.cv-cal'],
@@ -508,7 +583,7 @@ export function visualPages(): VisualPage[] {
         "ts/test/testdata/airline-case-set-week.{bundle,options}.json with evidencebook's case-set notice",
       host: "the report-airline-week page with <div class=aac-banner data-case-set> after #app",
       region: REPORT_ROOT.outcomes,
-      schemes: ["light"],
+      schemes: ["light", "dark"],
       widths: REPORT_WIDTHS,
       view: "day",
       ready: ['figure[data-view="calendar"] table.cv-cal'],
@@ -535,7 +610,7 @@ export function visualPages(): VisualPage[] {
         "ts/test/testdata/eu-case-set-week.{bundle,options}.json with evidencebook's case-set notice",
       host: "emitEvidenceGraphHtml page, no module, capsulectl's verifier hint and the page's caseDays and charts, <div class=aac-banner data-case-set> after #app, depth L0",
       region: REPORT_ROOT.eu,
-      schemes: ["light"],
+      schemes: ["light", "dark"],
       widths: REPORT_WIDTHS,
       view: "day",
       ready: [
@@ -558,7 +633,7 @@ export function visualPages(): VisualPage[] {
         "ts/test/testdata/airline-case-set-week.{bundle,options}.json with evidencebook's case-set notice before #app",
       host: "the report-airline-week page with <div class=aac-banner data-case-set> before #app",
       region: REPORT_ROOT.outcomes,
-      schemes: ["light"],
+      schemes: ["light", "dark"],
       widths: REPORT_WIDTHS,
       view: "day",
       ready: ['figure[data-view="calendar"] table.cv-cal'],
@@ -634,6 +709,15 @@ async function caseSetWeek(
   );
 }
 
+/**
+ * The report pages that keep the shell's own column (1rem gutter, 60rem), not the one the redesigned reports draw
+ * (#942): the report/v1 rules page and the evaluation summary. The one-column rule does not apply to them.
+ */
+export const SHELL_COLUMN_REPORTS: readonly string[] = [
+  "report-rows",
+  "report-evaluation-summary",
+];
+
 /** The visible root each report draws. */
 const REPORT_ROOT = {
   eu: '[data-page="compliance"][data-level="L0"]',
@@ -653,7 +737,7 @@ export function euInformationalOnlyPage(): VisualPage {
       "ts/test/testdata/compliance-bundle.json, every requirement informational",
     host: "emitEvidenceGraphHtml page, no module, depth L2",
     region: '[data-page="compliance"]',
-    schemes: ["light"],
+    schemes: ["light", "dark"],
     widths: REPORT_WIDTHS,
     gaps: [],
     probe: "none",

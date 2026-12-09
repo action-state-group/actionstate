@@ -30,7 +30,7 @@ export const CHART_ATTRIBUTE = "data-chart";
 export const CHART_CSS =
   `
 .cv-charts{${OUTCOME_FRAME_VARS}max-width:1080px;margin:0 auto 16px;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-.cv-chart{margin:0 0 16px;padding:14px var(--aac-report-box,18px);border:1px solid var(--line);border-radius:10px;background:#fff}
+.cv-chart{margin:0 0 16px;padding:14px var(--aac-report-box,18px);border:1px solid var(--line);border-radius:10px;background:var(--aac-lit-surface,#fff)}
 .cv-chart svg{display:block;width:100%;height:auto;max-height:280px}
 .cv-chart figcaption{font-size:13px;color:var(--slate);margin:6px 0 8px}
 .cv-chart .cv-chart-derived{display:inline-block;margin:0 0 8px;padding:2px 8px;border:1px solid var(--line);border-radius:8px;background:var(--cream);font-size:12px}
@@ -43,7 +43,7 @@ export const CHART_CSS =
 .cv-chart .cv-ev-label{font-size:12px;color:var(--slate)}
 .cv-chart-refused{margin:0 0 16px;padding:10px 14px;border:1px solid var(--bad);border-radius:10px;background:var(--bad-l);font-size:14px}
 @media print{.cv-chart{break-inside:avoid}}
-.cv-view{margin:0 0 16px;padding:14px var(--aac-report-box,18px);border:1px solid var(--line);border-radius:10px;background:#fff}
+.cv-view{margin:0 0 16px;padding:14px var(--aac-report-box,18px);border:1px solid var(--line);border-radius:10px;background:var(--aac-lit-surface,#fff)}
 .cv-view figcaption{font-size:13px;color:var(--slate);margin:6px 0 8px}
 .cv-view .cv-chart-derived{display:inline-block;margin:0 0 8px;padding:2px 8px;border:1px solid var(--line);border-radius:8px;background:var(--cream);font-size:12px}
 .cv-view .cv-view-legend{margin:0 0 8px;padding:0;list-style:none;font-size:12px;color:var(--slate)}
@@ -56,7 +56,7 @@ export const CHART_CSS =
 .cv-cal .cv-dn{font-weight:600;font-size:12px}
 .cv-cal .cv-lane{margin:2px 0;overflow-wrap:anywhere}
 .cv-cal td[data-outside]{background:var(--cream);color:var(--slate)}
-.cv-cal td[data-not-run],.cv-period td[data-not-run]{color:var(--slate);font-style:italic;background:repeating-linear-gradient(45deg,var(--cream),var(--cream) 4px,#fff 4px,#fff 8px)}
+.cv-cal td[data-not-run],.cv-period td[data-not-run]{color:var(--slate);font-style:italic;background:repeating-linear-gradient(45deg,var(--cream),var(--cream) 4px,var(--aac-lit-surface,#fff) 4px,var(--aac-lit-surface,#fff) 8px)}
 .cv-view .cv-ev-label,.cv-view .cv-nr{font-size:12px;color:var(--slate)}
 .cv-cal td[data-scale]{border-radius:6px}
 .cv-cal td[data-scale=good],.cv-swatch[data-scale=good]{background:var(--ok-l);border-color:var(--ok)}
@@ -80,8 +80,8 @@ export const CHART_CSS =
 .cv-timeline{display:block;width:100%;min-width:560px;height:auto}
 .cv-tl-text{font-size:11px;fill:var(--ink)}
 .cv-tl-lane{font-family:ui-monospace,monospace}
-.cv-tl-axis{stroke:var(--line);stroke-width:1}
-.cv-tl-notrun{fill:var(--cream);fill-opacity:.9}
+.cv-tl-axis{stroke:var(--aac-lit-axis,var(--line));stroke-width:1}
+.cv-tl-notrun{fill:var(--aac-lit-notrun,var(--cream));fill-opacity:.9}
 .cv-tl-mark{stroke-width:2}
 path.cv-tl-mark{stroke:none}
 line.cv-tl-good{stroke:var(--ok)}line.cv-tl-bad{stroke:var(--bad)}line.cv-tl-open{stroke:var(--slate)}
@@ -96,10 +96,10 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
 .cv-view table.cv-cal{border-collapse:separate;border-spacing:6px;margin:0;width:100%}.cv-view .cv-view-table:has(>table.cv-cal){margin:0 -6px 8px}
 .cv-view .cv-cal caption{padding:0 6px}
 .cv-view .cv-cal th{border:0;padding:0 4px;font-size:12px;font-weight:400;color:var(--slate);text-transform:uppercase;letter-spacing:.06em}
-.cv-view .cv-cal td{position:relative;height:84px;padding:8px 9px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.cv-view .cv-cal td{position:relative;height:84px;padding:8px 9px;border:1px solid var(--line);border-radius:10px;background:var(--aac-lit-surface,#fff)}
 .cv-view .cv-cal td.cv-pad{border:0;background:transparent}
 .cv-view .cv-cal td[data-outside]{background:transparent;border-style:dashed;color:var(--slate)}
-.cv-view .cv-cal td[data-not-run]{background:repeating-linear-gradient(45deg,var(--cream),var(--cream) 4px,#fff 4px,#fff 8px)}
+.cv-view .cv-cal td[data-not-run]{background:repeating-linear-gradient(45deg,var(--cream),var(--cream) 4px,var(--aac-lit-surface,#fff) 4px,var(--aac-lit-surface,#fff) 8px)}
 .cv-view .cv-cal td[data-scale=good]{background:var(--ok-l);border-color:var(--ok)}
 .cv-view .cv-cal td[data-scale=some]{background:var(--gold-l);border-color:var(--gold)}
 .cv-view .cv-cal td[data-scale=most]{background:var(--bad-l);border-color:var(--bad)}
@@ -121,12 +121,12 @@ path.cv-tl-good{fill:var(--person)}path.cv-tl-bad{fill:var(--bad)}path.cv-tl-ope
 
 // A fixed palette for series; the chart draws no colour from the spec.
 const SERIES = [
-  "#232F42",
-  "#E8A33D",
-  "#2E7D5B",
-  "#B5462F",
-  "#5B4BA0",
-  "#6B7482",
+  "var(--navy,#232F42)",
+  "var(--gold,#E8A33D)",
+  "var(--ok,#2E7D5B)",
+  "var(--bad,#B5462F)",
+  "var(--person,#5B4BA0)",
+  "var(--aac-lit-slate,#6B7482)",
 ];
 const W = 640;
 const H = 240;
@@ -185,14 +185,16 @@ function drawSvg(chart: CheckedChart, index: number): SVGElement {
     patternUnits: "userSpaceOnUse",
     patternTransform: "rotate(45)",
   });
-  pattern.append(svg("rect", { width: 6, height: 6, fill: "#FAF8F4" }));
+  pattern.append(
+    svg("rect", { width: 6, height: 6, fill: "var(--aac-lit-paper,#FAF8F4)" }),
+  );
   pattern.append(
     svg("line", {
       x1: 0,
       y1: 0,
       x2: 0,
       y2: 6,
-      stroke: "#6B7482",
+      stroke: "var(--aac-lit-slate,#6B7482)",
       "stroke-width": 2,
     }),
   );
@@ -222,7 +224,7 @@ function drawSvg(chart: CheckedChart, index: number): SVGElement {
       y1: zero,
       x2: W - PAD.right,
       y2: zero,
-      stroke: "#6B7482",
+      stroke: "var(--aac-lit-slate,#6B7482)",
     }),
   );
   root.append(
@@ -231,14 +233,18 @@ function drawSvg(chart: CheckedChart, index: number): SVGElement {
       y1: PAD.top,
       x2: PAD.left,
       y2: PAD.top + plotH,
-      stroke: "#6B7482",
+      stroke: "var(--aac-lit-slate,#6B7482)",
     }),
   );
   const label = (
     text: string,
     attrs: Record<string, string | number>,
   ): void => {
-    const t = svg("text", { "font-size": 11, fill: "#1F2733", ...attrs });
+    const t = svg("text", {
+      "font-size": 11,
+      fill: "var(--ink,#1F2733)",
+      ...attrs,
+    });
     t.textContent = text;
     root.append(t);
   };

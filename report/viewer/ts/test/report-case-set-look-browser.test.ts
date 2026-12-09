@@ -232,7 +232,7 @@ describe.skipIf(executablePath === undefined)(
           expect(seen.verify).not.toBe("checking");
           expect(violations).toEqual([]);
           expect(seen.overflow).toBe(false);
-          expect(seen.token).toBe("#232f42");
+          expect(seen.token).toBe("light-dark(#232f42, #dee3e7)");
           expect(seen.label).toBe("Case-set report");
           // the band: brand navy, white title, band-ink label
           expect(seen.header!.background).toBe("rgb(35, 47, 66)");
