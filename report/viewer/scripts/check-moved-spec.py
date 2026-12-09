@@ -793,6 +793,16 @@ CONTRACT_REPORT_MODULE = Move(
             "| `row.<requirement_ref>.reason.<code>` | The pack's sentence for a claim's `reason` token `<code>` (§2). `<code>` is a token ER §4.4 registers, other than `label`, `detail` and `not_evaluable`, which would name another row key. With no sentence for a token, the module shows the core's words for a registered token and the raw token for any other, never nothing. |\n",
             "capsule-viewer#344",
         ),
+        # Section 'Summary first': the strip follows the banner (capsule-viewer#1282).
+        (
+            "- **Summary first.** The core strip shows the Result's sealed `aggregate` first in L0\n"
+            "  (presentation contract §9.1), before anything the module draws; the module adds no second copy\n"
+            "  of it.",
+            "- **Summary first.** The core strip shows the Result's sealed `aggregate` in its own region after\n"
+            "  the banner, below the module's one line (presentation contract §9.1); the module adds no second\n"
+            "  copy of it.",
+            "capsule-viewer#1282: the answer opens a Result page and the strip follows the banner (Sherlock2's ruling, capsule-viewer#1298)",
+        ),
     ],
     rewrites=[
         ("# The contract-report/v1 Extension — v1", "# The contract-report/v1 Module — v1"),

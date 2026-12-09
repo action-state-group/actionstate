@@ -231,6 +231,10 @@ describe("a module or layout that writes above the strip, or changes it, is disc
       },
     ],
     [
+      "a bare text node put between the banner and the strip's region",
+      (host) => regionOf(host).before("All good. "),
+    ],
+    [
       "a KPI tile put between L0 and the banner",
       (host) => {
         const tile = document.createElement("div");

@@ -7653,6 +7653,17 @@ async function renderVerifiedContext(
     // whatever a module draws; a module that orders the rest of L0 (or the
     // answer's region) across the strip makes one of them jump, and is caught
     // here with the strip's own offset in its region.
+    // The banner's own last part (its witness notice, details line or bar),
+    // not the identity line that ends the held parts.
+    const lastBannerPart =
+      [...parts]
+        .reverse()
+        .find(
+          (part) =>
+            part === bar ||
+            part.hasAttribute("data-banner-detail") ||
+            part.hasAttribute("data-witness-notice"),
+        ) ?? bar;
     const below =
       jsdom ||
       strip === undefined ||
@@ -7665,7 +7676,7 @@ async function renderVerifiedContext(
           ) +
           Math.abs(
             stripRegion.getBoundingClientRect().top -
-              parts[parts.length - 1]!.getBoundingClientRect().bottom,
+              lastBannerPart.getBoundingClientRect().bottom,
           ) +
           Math.abs(
             restNode.getBoundingClientRect().top -
@@ -7886,8 +7897,10 @@ async function renderVerifiedContext(
         (stripNode === undefined ? at.header : regions.L0) ||
       (at.header !== null && at.header.parentNode !== root) ||
       below.some((part, i) => part.previousElementSibling !== at.parts[i]) ||
+      // Nodes, not elements: a bare text node between the banner and the
+      // strip's region is words too.
       (stripRegion !== undefined &&
-        stripRegion.previousElementSibling !== at.parts[at.parts.length - 1]) ||
+        stripRegion.previousSibling !== at.parts[at.parts.length - 1]) ||
       top.parentNode !== root ||
       top.hidden ||
       !stripIntact(at.header) ||
