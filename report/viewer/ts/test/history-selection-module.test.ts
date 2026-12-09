@@ -291,7 +291,9 @@ describe("the words that point at the check", () => {
     ) as { entries: Record<string, string> };
     const text = (k: string): string => String(pack.entries[k]);
     for (const k of ["seal.sub", "unverified.text"]) {
-      expect(text(k), k).toContain("Technical details, below, says how to check");
+      expect(text(k), k).toContain(
+        "Technical details, below, says how to check",
+      );
       expect(text(k), k).not.toContain("For checkers");
     }
   });
