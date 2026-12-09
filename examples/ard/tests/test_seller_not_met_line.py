@@ -48,6 +48,13 @@ def seller_record(monkeypatch):
     return say
 
 
+def test_the_lines_days_are_the_demos_dispute_days(monkeypatch):
+    """Sherlock2's note on #1118: the number is read from wording.DISPUTE_DAYS, as the hosted after-deal message reads it."""
+    import wording
+    monkeypatch.setattr(wording, "DISPUTE_DAYS", 3)
+    assert buyer.screens.seller_not_met_line("Kestrel Print").endswith("until its 3-day window ends.")
+
+
 def test_the_sellers_own_not_met_inside_its_window_is_noted(seller_record):
     seller_record(True)
     assert buyer.own_history(Maya([NOT_MET_BY_SELLER]), "k").stated_not_met == ["deal-1"]

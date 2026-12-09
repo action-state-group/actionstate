@@ -454,7 +454,7 @@ def seller_not_met_line(name: str) -> str:
     """Under an assessment, when the seller's own signed delivery record states the delivery not met and the deal is still
     inside its window (#1074; Sherlock2's words and ruling: keep the card's count and the verdict, say this). The card
     counts that deal "not final yet", which is right, and a buyer is not told the seller itself said it fell short."""
-    return f"{name}'s own delivery record says not met. It is not final until its 7-day window ends."
+    return f"{name}'s own delivery record says not met. It is not final until its {wording.DISPUTE_DAYS}-day window ends."
 
 
 def own_ruling(a: Assessment) -> dict | None:
