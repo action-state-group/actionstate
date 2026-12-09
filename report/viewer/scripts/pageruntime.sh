@@ -231,7 +231,7 @@ if [ "$mode" = write ]; then
   rm -f "$source_go.bak"
   grep -q "^const Commit = \"$commit\"$" "$source_go"
   grep -q "^const TsTree = \"$tree\"$" "$source_go"
-  echo "pageruntime: wrote the runtime built at $commit (ts/ tree $tree, sha256 $sum); commit go/pageruntime"
+  echo "pageruntime: wrote the runtime built at $commit (ts/ tree $tree, sha256 $sum); commit go/pageruntime and go/emitter/runtime-style-hashes.txt"
   exit 0
 fi
 
@@ -250,8 +250,10 @@ fi
 if [ -f "$work/tree/ts/dist/runtime-style-hashes.txt" ]; then
   want_hashes="$work/tree/ts/dist/runtime-style-hashes.txt"
 else
+  # The recorded Commit's own list; when a squash dropped it, the build ref's.
   want_hashes="$work/commit-hashes.txt"
-  git -C "$root" show "$build_ref:$hashes_rel" > "$want_hashes" 2>/dev/null || want_hashes=""
+  git -C "$root" show "$commit:$hashes_rel" > "$want_hashes" 2>/dev/null \
+    || git -C "$root" show "$build_ref:$hashes_rel" > "$want_hashes" 2>/dev/null || want_hashes=""
 fi
 if [ -n "$want_hashes" ] && ! cmp -s "$want_hashes" "$hashes"; then
   echo "pageruntime: $hashes_rel is not the style hash list of the runtime built at $commit" >&2

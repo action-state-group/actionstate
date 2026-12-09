@@ -259,51 +259,9 @@ describe.skipIf(executablePath === undefined)(
     }
 
     // The runtime go/pageruntime ships was built at its own commit, so its
-    // stylesheets can drift from the constants in ts/src today; the list
+    // stylesheets can differ from the constants in ts/src today; the list
     // go/emitter embeds is written by that same build and committed with it
-    // (capsule-viewer#946), so the pair stays whole. The stylesheets the
-    // runtime inserts on these pages are each allowed by the page's CSP.
-    it("go/pageruntime's runtime inserts only stylesheets runtime-style-hashes.txt lists", async () => {
-      const runtime = readFileSync(
-        resolve(
-          process.cwd(),
-          "..",
-          "go",
-          "pageruntime",
-          "evidence-graph.iife.js",
-        ),
-        "utf8",
-      );
-      const listed = listedIn(
-        readFileSync(
-          resolve(
-            process.cwd(),
-            "..",
-            "go",
-            "emitter",
-            "runtime-style-hashes.txt",
-          ),
-          "utf8",
-        ),
-      );
-      const inserted = await insertedStyles(
-        (await corePages()).map((p) => [
-          p,
-          emitEvidenceGraphHtml(p.bundle, runtime, {
-            ...(p.bootstrap === undefined ? {} : { bootstrap: p.bootstrap }),
-          }),
-        ]),
-      );
-      // Every stylesheet the shipped runtime inserts is one the CSP lists, and
-      // every listed one is inserted by it.
-      expect([...inserted].filter((h) => !listed.includes(h)).sort()).toEqual(
-        [],
-      );
-      expect(listed.filter((h) => !inserted.has(h)).sort()).toEqual([]);
-    });
-
-    // capsule-viewer#946: main's Go emitter lists the stylesheets of the
-    // runtime it is given. This emits the pages with Go (the go/emitter test
+    // (capsule-viewer#946), so the pair stays whole. This emits the pages with Go (the go/emitter test
     // TestEmitPagesForBrowser), for the runtime and list as committed at HEAD
     // (what a consumer resolving main gets, even when ts/ has moved on since
     // its last refresh) and for the working tree's pair (what CI stages).
@@ -329,6 +287,8 @@ describe.skipIf(executablePath === undefined)(
         async () => {
           const runtime = source(runtimePath);
           const hashes = source(hashesPath);
+          expect(runtime, `${runtimePath} is readable`).toBeDefined();
+          expect(hashes, `${hashesPath} is readable`).toBeDefined();
           if (runtime === undefined || hashes === undefined) return;
           const pages = await corePages();
           const goDir = mkdtempSync(join(directory, "go-pages-"));
@@ -365,12 +325,14 @@ describe.skipIf(executablePath === undefined)(
               readFileSync(join(goDir, `${index}.out.html`), "utf8"),
             ]),
           );
-          // The CSP is the list; the page opened with no violation above, so
-          // each stylesheet the runtime inserted is one the list names.
+          // The page's CSP is the list, and no page opened with a violation, so
+          // every stylesheet the runtime inserted is one the list names; and
+          // every listed one is inserted by the runtime.
           const listed = listedIn(hashes);
           expect(
             [...inserted].filter((h) => !listed.includes(h)).sort(),
           ).toEqual([]);
+          expect(listed.filter((h) => !inserted.has(h)).sort()).toEqual([]);
         },
       );
 

@@ -51,9 +51,9 @@ writes the review record; see the script's header), or by hand
 rejects a push to main past the required checks, a dispatched run's checks do
 not count as required, and a pull request opened with `GITHUB_TOKEN` waits for a
 person to approve its runs (#623, #637). If your branch still carries them and a rebase conflicts
-there, run `scripts/pageruntime.sh --reset`, `git add go/pageruntime`, and
+there, run `scripts/pageruntime.sh --reset`, `git add go/pageruntime go/emitter/runtime-style-hashes.txt`, and
 continue the rebase. Run `scripts/pageruntime.sh --stage` only to test locally,
 and never commit what it writes. Only a refresh pull request, one that
-changes nothing but `go/pageruntime/` (the by-hand refresh above, or the release
+changes nothing but `go/pageruntime/` and `go/emitter/runtime-style-hashes.txt` (the by-hand refresh above, or the release
 refresh in `RELEASING.md`), commits the runtime; a page-code pull request never
 does.
