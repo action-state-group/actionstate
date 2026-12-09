@@ -274,3 +274,25 @@ describe("Technical details carry no 'Where it stands' row (#693 step 5)", () =>
     expect(stands).toBeNull();
   });
 });
+
+describe("the offer's pack digest is named for what it is (#1276)", () => {
+  it("the label says the pack the offer cites, never a 'terms pack', on every fixture that shows one", async () => {
+    let seen = 0;
+    for (const fixture of FIXTURES) {
+      for (const carrier of CARRIERS) {
+        const root = await drawPage(fixture, carrier);
+        for (const note of root.querySelectorAll<HTMLElement>(
+          '[data-pack="true"]',
+        )) {
+          seen += 1;
+          const where = `${fixture.name} / ${carrier}`;
+          expect(note.textContent, where).toBe(
+            "The pack the offer cites, by digest:",
+          );
+          expect(note.textContent, where).not.toMatch(/terms pack/i);
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+});
