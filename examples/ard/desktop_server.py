@@ -2036,7 +2036,7 @@ def _open_card_page(seller: str) -> None:
         opened = pages.open_page(path)
         print(f"{SELLERS[key]['label']}'s History card page " + ("opened in the browser." if opened else f"written (not opened): {path}"))
         if drawn and _predates_a_deal(s.home, drawn[0], [d for d in agreed if d.seller == key]):
-            print(f"It shows {SELLERS[key]['label']}'s records from before your newer deal with them, so that deal is not on it.")
+            print(f"This page is from before your latest deal with {SELLERS[key]['label']}, so that deal may not be on it yet.")
         return
     p, name = _own()
     path = pages.card_page(p, name, rail=_rail_name(), seller=ROLE in SELLERS)
