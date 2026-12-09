@@ -3,7 +3,8 @@
 """Whether a hosted seller runs the release guests install (DESIGN.md 3c). Read-only, no secrets: it asks each seller's public
 ``/build.json`` for the capsulectl version its image was built with and compares it with the latest published capsulectl release
 (the rule of ``scripts/latest_release.sh``). A difference exits 1 with the two versions, so a nightly job can open a ``ci-red``
-issue; an unreachable seller exits 2 (not a difference).
+issue; an unreachable seller or any other failure exits 2 (not a difference). Exit 1 means only a confirmed difference: the
+hosted-skew workflow dispatches the redeploy on it (DEPLOY.md section 6).
 
     check_skew.py https://alder-svc.yzhang.io https://kestrel-svc.yzhang.io"""
 from __future__ import annotations
@@ -33,7 +34,10 @@ def built_with(origin: str) -> str:
         lines = json.load(r)["build"]
     for line in lines:
         if line.startswith("capsulectl: "):
-            return line.split(": ", 1)[1].strip()
+            version = line.split(": ", 1)[1].strip()
+            if not re.fullmatch(r"v\d+\.\d+\.\d+", version):  # printed, and parsed by the workflow: only a version may pass
+                raise ValueError("its /build.json names no capsulectl version")
+            return version
     raise ValueError("its /build.json names no capsulectl version")
 
 
@@ -50,5 +54,15 @@ def main(origins: list[str]) -> int:
     return 1 if bad else 0
 
 
+def run(argv: list[str]) -> int:
+    if not argv:
+        sys.exit("usage: check_skew.py <seller origin>...")
+    try:
+        return main(argv)
+    except Exception as exc:  # noqa: BLE001 -- an uncaught error would exit 1, which dispatches a deploy
+        print(f"the check failed ({exc.__class__.__name__}: {exc})")
+        return 2
+
+
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]) if len(sys.argv) > 1 else sys.exit("usage: check_skew.py <seller origin>..."))
+    sys.exit(run(sys.argv[1:]))

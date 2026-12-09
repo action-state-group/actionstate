@@ -174,7 +174,8 @@ its newest release tag. This repository has no release today (`gh release list` 
 full commit SHA, which the guest README names as the checkout to use; the coordinator cuts a release when the whole flow passes
 (standing rule 3). A scheduled `hosted/check_skew.py` (`.github/workflows/hosted-skew.yml`, read-only, no secrets) compares the latest published release with the
 image's recorded versions (`/etc/ard-hosted-build`, `/build.json`); a difference is a `ci-red` issue, so an image never stays
-behind a release a guest installs.
+behind a release a guest installs; the hourly workflow also dispatches the redeploy workflow on a confirmed difference (one automatic run per
+release, never over an active run), so the `hosted-sellers` environment approval is the only manual step (#1115, DEPLOY.md section 6).
 
 ## Gate: nothing live before Steven's go
 

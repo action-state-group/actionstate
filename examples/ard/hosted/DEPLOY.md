@@ -117,13 +117,21 @@ A CAA record, if the zone has one, must allow `pki.goog` and `letsencrypt.org`. 
   Before approving, read the `resolve` job's summary: the commit, the capsulectl version and the capsule-cli, evidencebook and
   capsule-engine commits the image must contain. The run deploys nothing if the built image's record differs from them. A run that
   fails after deploying switches the seller off, or says in its log that it could not: section 8, step 6, says what to do.
-- The workflow **hosted sellers version** (`.github/workflows/hosted-skew.yml`, scheduled each two hours, GitHub may start it
-  late) runs that check and, when it fails, opens or comments on the `ci-red` issue "hosted ARD sellers lag the capsulectl release
-  or cannot be checked". Guests are refused while the sellers are behind. The cure is **hosted sellers deploy** (above). Then run
-  **hosted sellers version** by hand on main; once it passes, close the issue (also when a network fault cleared by itself: while
-  it stays open, the next lag only adds a comment), and answer any guest's report of the refusal, saying it is done.
+- The workflow **hosted sellers version** (`.github/workflows/hosted-skew.yml`, scheduled each hour, GitHub may start it
+  late or drop a run) runs that check and, when it fails, opens or comments on the `ci-red` issue "hosted ARD sellers lag the
+  capsulectl release or cannot be checked". Guests are refused while the sellers are behind. When the check confirms a
+  difference (its exit 1; an unreachable seller or a crash is exit 2 and dispatches nothing) the workflow itself starts
+  **hosted sellers deploy** on main, named `[skew vX.Y.Z]` for the release it answers. That run waits in the `hosted-sellers`
+  environment like any other: **approving it (after reading its `resolve` summary) is the only manual step**, and the sellers
+  move onto the released build when it finishes. The workflow dispatches nothing while any deploy run is active (a manual one
+  waiting for approval included) or when a second probe right before the dispatch no longer finds the lag, and only one automatic run per release: if that run failed or was rejected, a person decides
+  the next one (the cure is the manual **hosted sellers deploy**, above). A newer release gets its own run. The lag is therefore
+  one hourly probe plus the approval wait; when GitHub drops the scheduled runs, run **hosted sellers version** by hand on main
+  to start it at once. Once the deploy has finished and **hosted sellers version** passes, close the `ci-red` issue (also when a
+  network fault cleared by itself: while it stays open, the next lag only adds a comment), and answer any guest's report of the
+  refusal, saying it is done.
 - Redeploy after a release ships (`hosted/check_skew.py https://alder-svc.yzhang.io https://kestrel-svc.yzhang.io` says whether
-  the image is behind): run **hosted sellers deploy** (the first bullet), not `gcloud run deploy` by hand, which skips the record check and the drain that
+  the image is behind): approve the run the version check started, or run **hosted sellers deploy** (the first bullet), not `gcloud run deploy` by hand, which skips the record check and the drain that
   keeps two revisions from writing one book (state is in the bucket, so keys and base survive; guests' open deals continue
   because their books are bucket objects).
 - Kill switch if the bill climbs: `gcloud run services update SELLER --region us-central1 --scaling=0` on both services.  (a request then gets 503, but a revision change can still start one instance, see section 8)
