@@ -223,7 +223,12 @@ def own_history(maya: pt.Party, seller_key: str) -> Own:
 
 def _stated_after_checkpoint(maya: pt.Party, deal_id: str) -> list[str]:
     """``[deal_id]`` when the report of a deal read after taking a checkpoint (:func:`receipt.read_report`) shows the seller's
-    own "not met" inside its window; ``[]`` when it cannot be read: the line is then left out, never guessed."""
+    own "not met" inside its window; ``[]`` when it cannot be read: the line is then left out, never guessed. A checkpoint
+    is taken (a stamp the witness is told of) only for a deal whose seller's own record states the row not met, so no
+    other deal's book is touched by an assessment."""
+    record = flow.delivery_record(maya, deal_id)
+    if record is None or not record.states_not_met:
+        return []
     try:
         rep = receipt.read_report(maya, deal_id)
     except pt.Refused:

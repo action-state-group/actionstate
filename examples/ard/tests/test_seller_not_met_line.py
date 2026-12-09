@@ -105,6 +105,12 @@ def test_a_buyers_book_with_records_after_its_last_checkpoint_is_noted_after_a_c
     assert (own.deals, own.settled, own.rulings) == (1, 0, [])
 
 
+def test_no_checkpoint_is_taken_for_a_deal_whose_seller_does_not_state_not_met(seller_record):
+    seller_record(False)
+    maya = Maya([NOT_MET_BY_SELLER], refuse_always=True)
+    assert buyer.own_history(maya, "k").stated_not_met == [] and maya.stamps == 0
+
+
 def test_a_checkpoint_that_cannot_be_taken_leaves_the_line_out_without_failing_the_assessment(seller_record):
     seller_record(True)
     own = buyer.own_history(Maya([NOT_MET_BY_SELLER], refuse_always=True, stamp_fails=True), "k")

@@ -247,7 +247,7 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     def stated() -> bool:
         buyer.seller_statements(w["home"], w["maya"])
         return buyer.own_history(w["maya"], w["keys"]["kestrel"]).stated_not_met == [deal.deal_id]
-    _until(stated, 60, 2)
+    assert _until(stated, 60, 2), "own_history never found the seller's own not-met statement"
     # the seller publishes its delivery, then its payment statement: wait for the statement to reach her book
     _until(lambda: "payment: one side has said it was met" in maya_text(), 60, 2)
     before = maya_text()
