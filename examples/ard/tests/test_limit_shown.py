@@ -442,19 +442,33 @@ def test_buy_anyway_on_a_held_order_has_maya_tell_every_reason_too(monkeypatch):
     assert "REFUSED" not in out.split("Tell the person, before")[0]
 
 
+@pytest.mark.parametrize("how", ["no", "no_answer", "not_shown"])
+def test_a_held_order_not_approved_shows_each_reason_once(monkeypatch, how):
+    """#1081: the result showed every reason twice, inside the hold's sentence and again one per line. Don't buy, no
+    reply and a question that could not be shown all list each reason once, as its own line, then the closing sentence."""
+    import desktop_server as ds
+
+    out, held = _held_pay(monkeypatch, getattr(ds, how.upper()))
+    assert len(held.reasons) == 3
+    for reason in held.reasons:
+        assert out.lower().count(reason.lower()) == 1, (reason, out)
+    assert "; " not in out.split("The reasons the Everyday Rules gave")[0]  # no inline list in the hold's sentence
+    assert "\n".join(screens.reason_lines(held.reasons)) in out and out.rstrip().endswith('again, or choose the other seller."')
+
+
 def test_dont_buy_on_a_held_order_tells_maya_the_holds_own_sentence(monkeypatch):
     """evidencebook-skills#412: Don't buy on an order over the limit reached Maya as "this step was refused (the reason
     is in agent.log)", since the refusal ran past the raw-output guard's 400 characters (#327). She
-    reads the hold's own sentence whole: the rule, nothing paid, every reason with the limit; then what to offer
-    next, never a limit change (#414)."""
+    reads the hold's own sentence whole: the rule and that nothing was paid; then every reason with the limit, once, one per
+    line (#1081); then what to offer next, never a limit change (#414)."""
     import desktop_server as ds
 
     out, held = _held_pay(monkeypatch, ds.NO)
     assert "agent.log" not in out
     # #932: her own Don't buy is an answer, not a refusal: the reply starts with the hold's sentence, no status word
-    assert out.startswith(screens.rules_held(held.reasons) + " You chose Don't buy, so nothing was "
+    assert out.startswith(screens.HELD_NOT_APPROVED + " You chose Don't buy, so nothing was "
                           "sent to Alder Print Co. The reasons") and "REFUSED" not in out  # one period after "Co." (the hand run of #415)
-    assert "over your 2,000 msat 7-day limit: 3,000 msat in 7 days with this order" in out
+    assert "over your 2,000 msat 7-day limit: 3,000 msat in 7 days with this order" in out.lower()  # on its own line, capitalised
     # #591: the refusal has Maya say each reason on its own line, as the dialog listed it, then the sentence on its own line
     lines = "\n".join(screens.reason_lines(held.reasons))
     assert ("The reasons the Everyday Rules gave, each on its own line:\n"
@@ -473,7 +487,7 @@ def test_dont_buy_on_a_held_order_tells_maya_the_holds_own_sentence(monkeypatch)
     # the dialog is the one confirmation; before it the next call refused and had the agent ask her)
     again = ds.ard_pay("alder")
     assert ds.session().asked == [screens.HELD_TITLE, screens.HELD_TITLE]
-    assert again.startswith(screens.rules_held(held.reasons)) and "REFUSED" not in again
+    assert again.startswith(screens.HELD_NOT_APPROVED) and "REFUSED" not in again
 
 
 def test_a_declined_payment_no_rule_held_is_told_as_a_statement_and_the_next_call_opens_the_dialog(monkeypatch):
@@ -506,8 +520,8 @@ def test_a_held_order_nobody_answered_is_never_called_a_decline(monkeypatch):
     import desktop_server as ds
 
     out, held = _held_pay(monkeypatch, ds.NO_ANSWER)
-    assert screens.rules_held(held.reasons) in out and "You didn't answer in time" in out
-    assert out.startswith(screens.rules_held(held.reasons)) and "REFUSED" not in out  # #932: a timeout is no refusal either
+    assert screens.HELD_NOT_APPROVED in out and "You didn't answer in time" in out
+    assert out.startswith(screens.HELD_NOT_APPROVED) and "REFUSED" not in out  # #932: a timeout is no refusal either
     assert "\n".join(screens.reason_lines(held.reasons)) in out  # #591: the reasons too, none of it a decline
     assert "Never say she declined it." not in out and "order again" not in out
 
@@ -519,7 +533,7 @@ def test_only_dont_buy_and_a_timeout_on_a_held_order_drop_the_status_word(monkey
     out, _ = _held_pay(monkeypatch, ds.NO, hold=False)  # ordinary Cancel
     assert out.startswith("REFUSED: You chose Cancel, so the order was not placed"), out
     out, held = _held_pay(monkeypatch, ds.NOT_SHOWN)  # a held order whose question never reached her
-    assert out.startswith("REFUSED: " + screens.rules_held(held.reasons) + " the question could not be shown"), out
+    assert out.startswith("REFUSED: " + screens.HELD_NOT_APPROVED + " The question could not be shown"), out
     out, _ = _held_pay(monkeypatch, ds.NO_ANSWER, hold=False)  # ordinary timeout, no hold
     assert out.startswith("REFUSED: no answer in time"), out
     # a real error (here the pick refusing an unknown seller) is still a refusal, and the agent's text is the same Said text

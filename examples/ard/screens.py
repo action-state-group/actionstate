@@ -575,11 +575,11 @@ def rules_approved(reasons: list[str], over_limit: bool = True) -> str:
             "is saved in your own records of this deal.")  # sealed with her answer, before anything is sent or paid (buyer.open_and_pay)
 
 
-def rules_held(reasons: list[str]) -> str:
-    """What the screen says when the deal check holds an order: over the spending limit the person set (Steven's ruling
-    that a failing caps check on a person-set limit escalates, ops u325) or on any other ASK rule (Sherlock2, 2026-11-23)."""
-    return ("The Everyday Rules held this order for your OK, and nothing was paid: "
-            + "; ".join(reasons) + ".")
+#: What the screen says when the deal check holds an order and the person did not approve it: over the spending limit
+#: the person set (Steven's ruling that a failing caps check on a person-set limit escalates, ops u325) or on any other
+#: ASK rule (Sherlock2, 2026-11-23). It names no reason: the reasons follow once, one per line (evidencebook-skills#591),
+#: so none is shown twice (#1081).
+HELD_NOT_APPROVED = "The Everyday Rules held this order for your OK, and nothing was paid."
 
 
 #: The line above capsulectl's card in a dialog: the card is what the person's answer is sealed with, so it is shown in

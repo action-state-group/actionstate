@@ -1147,7 +1147,7 @@ def ard_pick(seller: str, said: str = "") -> None:
 
 #: How a held order's question ended other than Buy anyway, in Maya's terms (evidencebook-skills#412).
 HELD_NOT_YES = {NO: "You chose Don't buy", NO_ANSWER: "You didn't answer in time",
-                NOT_SHOWN: "the question could not be shown"}
+                NOT_SHOWN: "The question could not be shown"}
 
 
 def usable_other(s, key: str) -> bool:
@@ -1165,7 +1165,8 @@ def declined_next(name: str, reasons: list[str] | None = None, other: bool = Tru
     Steven's "Want me to order again?" of #414 to an offer that still lets her order again or choose another seller);
     never a higher limit. The other seller is offered only when ``other`` (:func:`usable_other`): a seller she cannot
     pick is not a choice (#926, Sherlock2's wording). After a held order (``reasons``, the hold's own) the hold's own
-    sentence already says nothing was paid, so the statement starts at "Say if you want"; the agent first says each
+    sentence already says nothing was paid, so the statement starts at "Say if you want"; that sentence names no
+    reason, so each reason is in the result once (#1081). The agent first says each
     reason on its own line, in the hold's own words with a capital (the dialog's reasons layout lists the same lines),
     and the skill asks the same (evidencebook-skills#591: one statement alone left the reasons out)."""
     start = "" if reasons else "Nothing was paid. "
@@ -1237,9 +1238,9 @@ def ard_pay(seller: str) -> None:
         held = getattr(answer.get("q"), "held", None)
         if made is None:
             how = answer.get("how", NOT_SHOWN)
-            if held is not None:  # the hold's own sentence first, whole, for Maya to read (#412)
+            if held is not None:  # the hold's own sentence first for Maya to read (#412); the reasons follow once, in declined_next (#1081)
                 cls = Declined if how in (NO, NO_ANSWER) else Said  # her answer, or none: no status word; not shown: a failure
-                raise cls(screens.rules_held(held.reasons) + f" {not_yes(how, HELD_NOT_YES)}, so nothing was sent to {screens.stop(name)} "
+                raise cls(screens.HELD_NOT_APPROVED + f" {not_yes(how, HELD_NOT_YES)}, so nothing was sent to {screens.stop(name)} "
                            + declined_next(name, held.reasons, usable_other(s, key)))
             raise Said(f"{not_yes(how, NOT_YES)}, so the order was not placed: nothing was sent to the seller and nothing "
                                "was paid. " + declined_next(name, other=usable_other(s, key)))
