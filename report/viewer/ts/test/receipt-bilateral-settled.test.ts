@@ -30,11 +30,9 @@ describe("a bilateral receipt with a carried settled leg (#1180)", () => {
       },
     );
     expect(drawn.kind).toBe("checked");
-    const lines = host.querySelectorAll('[data-rung="settlement"]');
-    expect(lines).toHaveLength(1);
-    expect(lines[0]!.closest("[data-party]")!.getAttribute("data-party")).toBe(
-      "party-b",
-    );
+    // The seller half's one payment line is the headline's: the settlement rung that repeated it (and printed a raw asset id in its size band) is not drawn (#1266).
+    expect(host.querySelectorAll('[data-rung="settlement"]')).toHaveLength(0);
+    expect(host.textContent).not.toMatch(/eip155:/);
     // The note's "the payment line at the top" holds only while this is the page's one such line (Sherlock2, #1185).
     const payment = host.querySelectorAll('[data-seller-line="payment"]');
     expect(payment).toHaveLength(1);

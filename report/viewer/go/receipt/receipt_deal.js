@@ -4025,7 +4025,8 @@
     if (model.countersign_reported) parts = parts.concat(this.countersignReported(model.countersign_reported));
     else parts.push(this.p(this.countersign(model), { "data-rung": "countersign" }));
     if (model.after_yes) parts.push(this.p(this.afterYes(model, model.after_yes), { "data-rung": "after-yes", "data-after-yes": model.after_yes.state }));
-    if (model.settlement) parts.push(this.p(this.settlement(model.settlement), { "data-rung": "settlement", "data-settlement": model.settlement.state }));
+    // A bilateral page's seller half already has the headline Payment line; this rung would be a second one (#1266).
+    if (model.settlement && !this.oneSettlementLine) parts.push(this.p(this.settlement(model.settlement), { "data-rung": "settlement", "data-settlement": model.settlement.state }));
     if (testMoney(model)) parts.push(this.p(w("money.test"), { class: "cv-tone--caution", "data-test-money": "true" }));
     return parts;
   };
@@ -6805,7 +6806,11 @@
     var drawn = model.parties.map(function (p) {
       markScope = p.src && p.src.bundle ? p.src.bundle : null;
       try {
-        if (p.seller !== null) return new Drawer(doc, depth, true).sellerLevels(p.seller);
+        if (p.seller !== null) {
+          var half = new Drawer(doc, depth, true);
+          half.oneSettlementLine = true;
+          return half.sellerLevels(p.seller);
+        }
         return new Drawer(doc, depth, false).levels(p.receipt);
       } finally {
         markScope = null;

@@ -373,8 +373,9 @@ describe("the settlement line (#383)", () => {
     it("says it settled when its proof passes, in the seller receipt's words", async () => {
       const got = await bilateral({ pick, legs: sale, preimage: PREIMAGE });
       expect(got.settlement.state).toBe("proof");
-      expect(got.lines).toBe(1);
-      expect(got.line.textContent).toBe("Payment: settled on Lightning; this page checked its proof against its invoice. Size: $1,000 – $9,999.");
+      // The half's one Payment line is the headline's; the rung that repeated it, with its size band, is not drawn (#1266).
+      expect(got.lines).toBe(0);
+      expect(got.line).toBeNull();
       expect(got.headline).toBe("Payment: Settled on Lightning; this page checked its proof against its invoice");
       expect(got.note).toMatch(/^This copy carries a payment record:/);
       expect(got.legRow).toBe("recorded");
