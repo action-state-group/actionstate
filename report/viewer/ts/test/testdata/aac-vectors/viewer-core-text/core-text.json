@@ -1,6 +1,6 @@
 {
   "description": "The core's fixed text (spec/verification-display-v0.md sections 6.1, 6.2 and 8): one banner line per verification state, the refusal, the unable-to-verify lines, the check lists' headings and lines, and the extension rows. A viewer draws exactly these words; no module, wording pack or bundle supplies them.",
-  "count": 21,
+  "count": 25,
   "banner": [
     {
       "id": "checking",
@@ -12,11 +12,35 @@
     },
     {
       "id": "verified",
-      "description": "Every check the bundle calls for ran here and passed.",
+      "description": "Every check the bundle calls for ran here and passed, and an outside witness has vouched for the whole log.",
       "data_verify": "verified",
       "data_verdict": "valid",
       "records_shown": true,
       "line": "✓ Unchanged since it was sealed"
+    },
+    {
+      "id": "unwitnessed",
+      "description": "Every check the bundle's own checks call for passed, but no witness receipt covers the log (the strict verdict stays valid): the one trust statement names the missing witness and is never the verified state.",
+      "data_verify": "incomplete",
+      "data_verdict": "valid",
+      "records_shown": true,
+      "line": "No outside witness has vouched for this log"
+    },
+    {
+      "id": "witness-unchecked",
+      "description": "As unwitnessed, but a witness receipt is carried that this page could not verify (for example, no trusted directory row for its witness).",
+      "data_verify": "incomplete",
+      "data_verdict": "valid",
+      "records_shown": true,
+      "line": "A witness receipt came with this log, but this page could not check it"
+    },
+    {
+      "id": "witness-partial",
+      "description": "As unwitnessed, but a parent log's witnessed checkpoint covers only some of the log's entries.",
+      "data_verify": "incomplete",
+      "data_verdict": "valid",
+      "records_shown": true,
+      "line": "An outside witness has vouched for only part of this log"
     },
     {
       "id": "incomplete",
@@ -131,6 +155,11 @@
         "id": "witness-receipts",
         "words": "Each witness receipt this file carries.",
         "technical_name": "witness receipts"
+      },
+      {
+        "id": "parent-log-witness",
+        "words": "The chain from this file's log to another log whose checkpoint a witness signed, and that witness's receipt.",
+        "technical_name": "parent-log witness (parent-log-witness/v1)"
       },
       {
         "id": "countersignature-types",

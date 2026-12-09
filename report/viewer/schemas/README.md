@@ -36,7 +36,7 @@ the revision that last changed it there.
 
 | File | Copied at | Last changed | Read by | SHA-256 |
 | --- | --- | --- | --- | --- |
-| `schemas/evidence-result-v0.json` | `b646f94` | `5a0fe18` | enum values of the wording keys | `2776a4441b3ee2e3a9c30fe63c008efdebc5bf6450cdaf0a422ec6b5586352e4` |
+| `schemas/evidence-result-v0.json` | `441ffae` | `81ad085` | enum values of the wording keys | `ee828f07484e54516d16c2ff084f30624e9b084b50139c570f6c483dac787fda` |
 | `schemas/examples/contract-report-v1/rendering-cases.json` | `b646f94` | `b646f94` | the rendering cases | `df3456f1e3d141974baaae9a4b5fb8f55033ee7608a231bb8cbe2a2a2637d3e5` |
 | `vectors/evidence-result/pos-example-org-applicability-boundary-result.json` | `60a5b11` | `e706487` | named by a rendering case | `7a92bb4800f336c4f92cd69edd10f81ab911a3afe875f7046e6cdc3018c60e88` |
 | `vectors/evidence-result/pos-example-org-applicability-in-force-result.json` | `60a5b11` | `e706487` | named by a rendering case | `4be041e36bfe3e852b11f2e5f09d20e767b937c1cd759c00a0a891387507f26c` |

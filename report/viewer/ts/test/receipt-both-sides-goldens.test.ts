@@ -106,6 +106,12 @@ describe("Both sides signed drawn checked, as the v14 mock has it (#701)", () =>
       root.querySelector('[data-badge="countersigned"] [data-fact-words]')
         ?.textContent,
     ).toBe("No countersignature");
+    // One trust statement (AAC 0.18.0, #1320): the unwitnessed log is said once, never as "none failed, but some were not run" beside a full check count.
+    const trust = root.querySelector(".cv-pill")!.textContent;
+    expect(trust).toBe("No outside witness has vouched for this log");
+    expect(root.textContent).not.toContain(
+      "None of the bundle's checks failed, but some were not run",
+    );
   });
 
   it("both-sides-checked.html is what the page draws now", async () => {

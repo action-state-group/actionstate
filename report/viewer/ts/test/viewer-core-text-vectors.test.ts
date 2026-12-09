@@ -200,14 +200,36 @@ describe("the vendored vectors/viewer-core-text", () => {
 });
 
 describe("one page per banner state", () => {
-  it("verified: every signature checked here", async () => {
+  // AAC 0.18.0: "verified" needs an outside witness's receipt as well as every
+  // check; a page has no witness directory, so a fully signed bundle reads as
+  // the vector's unwitnessed state, or witness-unchecked when it carries a
+  // receipt this page cannot check (#1320).
+  it("unwitnessed: every signature checked here, no witness receipt covers the log", async () => {
     const { bundle } = await sealEvidenceBundle(SOURCE(TEST_KEYS.a), {
       signCheckpoint: true,
     });
     const root = await render(bundle);
-    expectState(root, state("verified"));
-    expect(root.querySelector("[data-banner-detail]")).toBeNull();
-    expect(root.firstElementChild!.className).toBe("cv-shell-bar");
+    expectState(root, state("unwitnessed"));
+    expect(root.firstElementChild!.className).toBe(
+      "cv-shell-bar cv-incomplete",
+    );
+  });
+
+  it("witness-unchecked: a witness receipt this page could not check", async () => {
+    const { bundle } = await sealEvidenceBundle(SOURCE(TEST_KEYS.a), {
+      signCheckpoint: true,
+    });
+    (bundle.checkpoint as Obj).witnesses = [
+      {
+        ts_url: "https://witness.example/log",
+        entry_hash: "00",
+        receipt_b64: "AAAA",
+        leaf_index: 0,
+        tree_size: 1234,
+      },
+    ];
+    const root = await render(bundle);
+    expectState(root, state("witness-unchecked"));
   });
 
   it("incomplete, with a not-checked list: one record is not signed", async () => {
@@ -458,7 +480,7 @@ describe("checking", () => {
     expect(root.querySelector('[data-verify="verified"]')).toBeNull();
     release();
     await done;
-    expectState(root, state("verified"));
+    expectState(root, state("unwitnessed"));
     expect(root.querySelector('[data-verify="checking"]')).toBeNull();
   });
 

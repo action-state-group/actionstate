@@ -42,7 +42,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 # agent-action-capsule main at the ts 0.8.0 release (#400's merge, b646f94).
-VENDORED_REV = "b646f94aaad7c9fdabc553c458fabd7e28619c65"
+VENDORED_REV = "441ffae45d9586086ad72c0571ede3240ebd64ad"
 ROW = re.compile(r"^\| `([^`]+)` \|")
 
 

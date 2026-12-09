@@ -421,11 +421,14 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
       expect(
         root.querySelector('[data-cannot-check-reason="report_rule"]'),
       ).not.toBeNull();
-      // The checks ran and passed, but the deal's did not run (#1214).
+      // The checks ran and passed but no witness covers the log, so the banner is AAC's incomplete with its one witness line (AAC 0.18.0, #1320);
+      // the can't-check notice and reason above carry that the deal's checks did not run (#1214).
       expect(state).toBe("incomplete");
       const chip = root.querySelector<HTMLElement>("[data-verify]")!;
-      expect(chip.dataset.verdict).toBe("incomplete");
-      expect(chip.textContent).toBe(VERIFICATION_BANNER_LINES.incompleteNoList);
+      expect(chip.dataset.verdict).toBe("valid");
+      expect(chip.textContent).toBe(
+        "No outside witness has vouched for this log",
+      );
       noPassingClaim(text);
       expect(text).not.toContain(UNBOUND);
       expectNotice(root);
@@ -456,7 +459,10 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
     const root = await page(undefined, copy);
     const chip = root.querySelector<HTMLElement>("[data-verify]")!;
     expect(chip.dataset.verify).toBe("incomplete");
-    expect(chip.textContent).toBe(VERIFICATION_BANNER_LINES.incomplete);
+    // AAC 0.18.0 (#1320): the unwitnessed log's one statement is the banner; the not-checked list is still on the page.
+    expect(chip.textContent).toBe(
+      "No outside witness has vouched for this log",
+    );
     expect(root.textContent).toContain("Not checked on this page");
   });
 
@@ -471,8 +477,17 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
     expect(root.querySelector("[data-cannot-check]")).not.toBeNull();
   });
 
-  it("a report that matches and passes keeps the verified chip (#1135)", async () => {
-    expect(claims(await page(report())).state).toBe("verified");
+  // AAC 0.18.0 (#1320, Sherlock2's ruling on the thread of that issue): the banner is verified only when an outside witness checked out on this page, so a
+  // matching, passing report still reads incomplete (the page's verdict stays valid) and the file and deal rows are what turn green.
+  it("a report that matches and passes reads incomplete with the witness line, never verified (#1135, #1320)", async () => {
+    const root = await page(report());
+    expect(claims(root).state).toBe("incomplete");
+    expect(
+      root.querySelector<HTMLElement>("[data-verify]")?.dataset.verdict,
+    ).toBe("valid");
+    expect(root.querySelector("[data-verify]")?.textContent).toBe(
+      "No outside witness has vouched for this log",
+    );
   });
 
   it("a counterparty half capsulectl verified is said, and the countersign line does not read as unsigned", async () => {
@@ -560,10 +575,13 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
       expect(await rung(w)).toBeUndefined();
   });
 
-  it("an x-deal-v1 page never draws the log line, only the file-scoped one (Sherlock2)", async () => {
+  it("an x-deal-v1 page says the log has no outside witness in AAC's core-text words; the Witnessed row stays file-scoped (#1320)", async () => {
     for (const r of [report(), undefined]) {
       const root = await page(r);
-      expect(root.textContent).not.toContain("has vouched for this log");
+      // Sherlock2 lifted the earlier "never draws the log line" rule on the #1320 thread: AAC verification-display-v0.md 6.2 fixes this line for an unwitnessed log.
+      expect(root.querySelector("[data-verify]")?.textContent).toBe(
+        "No outside witness has vouched for this log",
+      );
       // A receipt page draws no witness notice above the headline (#682): the Witnessed row says it was not checked here.
       expect(root.querySelector("[data-witness-notice]")).toBeNull();
       // With capsulectl's report the Witnessed row says it was not checked here; with none the page draws no row.

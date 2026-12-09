@@ -170,7 +170,8 @@ describe.skipIf(executablePath === undefined)(
         signCheckpoint: true,
       });
       const shown = await open(bundle);
-      expect(shown.verify).toBe("verified");
+      // AAC 0.18.0: every check passes, but no witness receipt covers the log, so the banner is incomplete (#1320).
+      expect(shown.verify).toBe("incomplete");
       // Rung 5 passes only under an authenticated checkpoint.
       expect(shown.rungs["5"]).toBe("PASS");
       expect(shown.failed).toEqual([]);
