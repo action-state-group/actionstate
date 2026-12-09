@@ -9,6 +9,7 @@ import json
 import os
 from unittest import mock
 import pathlib
+import shlex
 import shutil
 import subprocess
 import sys
@@ -309,6 +310,24 @@ class ShelfFixture(unittest.TestCase):
                               capture_output=True, text=True)
         self.stderr = proc.stderr
         return proc.returncode, json.loads(proc.stdout)
+
+
+class DefaultJudgeCommand(unittest.TestCase):
+    def test_a_checkout_path_with_a_space_stays_one_argument_and_runs(self):
+        """#1102: Quickstart accepts a checkout path with a space; the default judge command split it in two."""
+        with tempfile.TemporaryDirectory() as tmp:
+            checkout = pathlib.Path(tmp) / "my checkout"
+            judge = checkout / "scripts" / "judges" / "jev_judge.py"
+            judge.parent.mkdir(parents=True)
+            judge.write_text("import sys\nprint('ran', len(sys.argv))\n")
+            argv = shlex.split(run_case_set.default_judge_cmd(checkout))
+            self.assertEqual(argv, ["python3", str(judge)])
+            out = subprocess.run(argv, capture_output=True, text=True)
+            self.assertEqual((out.returncode, out.stdout.strip()), (0, "ran 1"), out.stderr)
+
+    def test_the_default_for_this_checkout_splits_into_the_interpreter_and_the_script(self):
+        self.assertEqual(shlex.split(run_case_set.DEFAULT_JUDGE_CMD),
+                         ["python3", str(ROOT / "scripts" / "judges" / "jev_judge.py")])
 
 
 class CaseSetRun(ShelfFixture):

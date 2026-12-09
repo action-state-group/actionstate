@@ -71,6 +71,7 @@ import hashlib
 import json
 import pathlib
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -100,7 +101,15 @@ from run_daily import build_report, case_answers, effective_tier, judge_referenc
 from case_shelf import (REPORT_ACTION, ShelfCase, _first_source_times, _utc_day, bundle_of,  # noqa: E402,F401
                         case_day, committed_days, judge_pin_digest, read_case, read_shelf, seal_set, shelf_lock)
 
-DEFAULT_JUDGE_CMD = f"python3 {REPO_ROOT / 'scripts' / 'judges' / 'jev_judge.py'}"
+
+
+def default_judge_cmd(repo_root):
+    """The default judge command. Its consumers split it with shlex (run_daily.py, judge_pin.py), so the script path
+    is quoted: a checkout path with a space stays one argument (#1102)."""
+    return shlex.join(["python3", str(pathlib.Path(repo_root) / "scripts" / "judges" / "jev_judge.py")])
+
+
+DEFAULT_JUDGE_CMD = default_judge_cmd(REPO_ROOT)
 DEVELOPER = "evidencebook-skills/run-case-set"
 # The pack whose Result over the same sessions a report of this pack is compared with (#847, E), kept here
 # beside scripts/pack_compile.py's PACK_TITLES convention, not in the pack source (a field there moves every
