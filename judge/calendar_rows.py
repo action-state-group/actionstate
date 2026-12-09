@@ -13,7 +13,7 @@ writes them, so this module does:
     day_rows(day_result, ...)         -> [("daily_run", at, statement), ("case", at, statement), ...]
     dataset_plan(...)                 -> the Plan IR v0 `book result build --plan` runs over the book
 
-and `append_rows` seals the rows through `capsulectl book record append` (evidencebook#1217).
+and `append_rows` seals the rows in one `capsulectl book record append rows` call (evidencebook#1438).
 The row shapes are the viewer note's; the plan is a population over the three record types and
 a window over `event_time_claim` that is exactly the report's days, so the viewer's "not run"
 covers the days inside the window and never the days after an open period.
@@ -122,37 +122,50 @@ def rows_tag(contract_ref, rows, scope=None):
     return f"{contract_ref}+{hashlib.sha256(body.encode()).hexdigest()[:16]}"
 
 
-def append_rows(run, capsulectl, profile, rows, pack):
-    """Seal each row with `capsulectl book record append` and return every append's printed
-    {book_id, seq, ...} (record_id, event_time_claim, already_recorded), in row order: plan_book reads the
-    book and seq the plan needs from all of them. `run(capsulectl, *args)` is capsulectl_calls.run (the parsed
-    JSON of the command)."""
-    appended = []
+def append_rows(capsulectl, profile, rows, pack):
+    """Seal the rows in one `capsulectl book record append rows` call and return each row's printed
+    {record_type, book_id, seq, record_id, event_time_claim, already_recorded}, in row order: plan_book reads
+    the book and seq the plan needs from all of them. Any other answer stops the run (EvidenceUnavailable),
+    naming the line that failed; the same rows again finish a partial write, adding none twice."""
+    if not rows:
+        return []
+    lines = []
     for record_type, at, statement in rows:
+        row = {"type": record_type.replace("_", "-"), "at": at, "pack": pack}
         if record_type == DAILY_RUN:
-            args = ["daily-run", "--at", at, "--judgment", statement["judgment"], "--pack", pack]
+            row["judgment"] = statement["judgment"]
         elif record_type == ADJUDICATION:
             # No agreement is passed: capsulectl reads both capsules and seals it (evidencebook#1283).
-            args = ["adjudication", "--at", at, "--report-digest", statement["report_digest"],
-                    "--rating-capsule-id", statement["rating_capsule_id"], "--pack", pack]
+            row.update(report_digest=statement["report_digest"], rating_capsule_id=statement["rating_capsule_id"])
         else:
-            args = ["case", "--at", at, "--case-id", statement["case"], "--verdict", statement["verdict"], "--pack", pack]
-        appended.append(run(capsulectl, "book", "record", "append", *args, "--profile", profile))
-    return appended
-
-
-def appends_adjudications(capsulectl):
-    """Whether this capsulectl has `book record append adjudication` (evidencebook#1283). One without it
-    prints the parent's help for `adjudication --help` and exits 0 (capsulectl-book 36ce461), so the
-    probe looks for the kind's own flag in the help's flag list: a parent's help that lists the kind
-    names the flag only inside the kind's one-line description. A probe that fails (a plugin that does
-    not load, say) stops the run (EvidenceUnavailable): it is never read as an older capsulectl."""
-    probe = subprocess.run([capsulectl, "book", "record", "append", "adjudication", "--help"],
-                           capture_output=True, text=True)
-    if probe.returncode != 0:
-        raise capsulectl_calls.EvidenceUnavailable(
-            f"capsulectl book record append adjudication --help exited {probe.returncode}: {probe.stderr.strip()}")
-    return re.search(r"^\s+--rating-capsule-id\s", probe.stdout, re.M) is not None
+            row.update(case_id=statement["case"], verdict=statement["verdict"])
+        lines.append(json.dumps(row))
+    try:
+        proc = subprocess.run([capsulectl, "book", "record", "append", "rows", "--file", "-", "--profile", profile],
+                              input="\n".join(lines) + "\n", capture_output=True, text=True)
+    except OSError as e:
+        raise capsulectl_calls.EvidenceUnavailable(f"capsulectl book record append rows could not run: {e}") from e
+    try:
+        out = json.loads(proc.stdout)
+    except ValueError:
+        out = None
+    out = out if isinstance(out, dict) else {}
+    receipts, failed = out.get("rows"), out.get("failed")
+    if (proc.returncode == 0 and failed is None and isinstance(receipts, list) and len(receipts) == len(rows)
+            and all(isinstance(r, dict) and isinstance(r.get("book_id"), str) and isinstance(r.get("seq"), int)
+                    for r in receipts)):
+        return receipts
+    if isinstance(failed, dict):
+        # line 0: the failure is not about one row (the book would not open, or the checkpoint failed).
+        where = f"line {failed['line']}: " if failed.get("line") else ""
+        receipts = receipts if isinstance(receipts, list) else []
+        held = sum(1 for r in receipts if isinstance(r, dict) and r.get("already_recorded"))
+        why = (f"{where}{failed.get('error')}; of {len(rows)} row(s), {len(receipts) - held} written by this call "
+               f"and {held} held already; a rerun writes any left")
+    else:
+        why = out.get("error") or f"no receipt for each of the {len(rows)} row(s)"
+    raise capsulectl_calls.EvidenceUnavailable(
+        f"capsulectl book record append rows exited {proc.returncode}: {why}: {proc.stderr.strip()}")
 
 
 def current_book(capsulectl, profile):
@@ -215,10 +228,10 @@ def write_charts(spec_path, out):
     return True
 
 
-# The first capsulectl release that draws every calendar a report asks for: `book record append` and a
-# keyed chart that selects no rows filled as an empty list (evidencebook#1217, #1226; v0.1.4), and a viewer
-# that takes a week or a partial month (capsule-viewer#819; v0.1.5's report module pins it).
-CALENDAR_RELEASE = "capsulectl v0.1.5"
+# The first capsulectl release that writes and draws every calendar a report asks for: `book record append
+# rows` (evidencebook#1438; v0.1.7). Its viewer floor is older: a week or a partial month needs v0.1.5
+# (capsule-viewer#819), and an empty lane v0.1.4 (evidencebook#1226).
+CALENDAR_RELEASE = "capsulectl v0.1.7"
 
 # The build's refusals of a calendar that an older capsulectl's viewer cannot draw (capsule-viewer#819,
 # evidencebook#1226). The run stops on them: a page built without its calendar would read "Days not
@@ -257,8 +270,10 @@ def preflight(spec_path, capsulectl):
     decl = calendar_decl(spec_path)
     if decl is None:
         return None
-    if _help(capsulectl, "book", "record", "append") is None:
-        raise unavailable(f"{capsulectl} has no `book record append` (evidencebook#1217)")
+    # A capsulectl without the batch verb prints `append`'s own help and exits 0, so the probe reads for its flag.
+    rows_help = _help(capsulectl, "book", "record", "append", "rows")
+    if rows_help is None or not re.search(r"^\s+--file\s", rows_help, re.M):
+        raise unavailable(f"{capsulectl} has no `book record append rows` (evidencebook#1438)")
     build = _help(capsulectl, "book", "report", "build")
     if build is None or not re.search(r"^\s+--charts\s", build, re.M):
         raise unavailable(f"{capsulectl}'s `book report build` has no --charts")
@@ -332,7 +347,7 @@ def _main(argv):
     # new book rather than finding them held in the old one, which a plan over the new book cannot read.
     current = current_book(args.capsulectl, args.profile)
     tag = rows_tag(contract_ref, rows, current or "")
-    appended = append_rows(capsulectl_calls.run, args.capsulectl, args.profile, rows, tag)
+    appended = append_rows(args.capsulectl, args.profile, rows, tag)
     after = current_book(args.capsulectl, args.profile)
     book_id, through_seq, elsewhere = plan_book(after, appended)
     if after != current and not elsewhere:

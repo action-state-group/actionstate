@@ -32,13 +32,12 @@ them, with a compiled pack contract, through the whole sequence and calls only c
     Result's over the same selection and period (`x-case-set-comparison`), and the human re-grades of its
     judged reports, paired by report digest as calibration claims, or that there are none (`x-human-regrades`).
  5. When the pack declares a calendar view, append the days' `daily_run` and `case` rows (scripts/calendar_rows.py's own
-    functions, each case on the UTC day its conversation says it happened) and, when it has the
-    `adjudication` kind (evidencebook#1283), one row per paired re-grade whose label and verdict are both
+    functions, each case on the UTC day its conversation says it happened) and one row per paired re-grade whose label and verdict are both
     met or not_met, on the UTC day it was rated (#862), and build the Result over the dataset plan that
     selects them, so the page draws the calendar. Such a pack gets its calendar or no page (#916): a
-    capsulectl that cannot append the rows or pass `--charts` is refused before anything is judged or sealed
+    capsulectl that cannot batch-append the rows (`book record append rows`) or pass `--charts` is refused before anything is judged or sealed
     (calendar_rows.preflight), and an older viewer's refusal of the calendar stops the run naming
-    capsulectl v0.1.5; run.json's `calendar` reads "drawn" once the page is built. Then `book result build`, `cll checkpoint create`, `disclose --payloads all`, `verify --bundle`
+    capsulectl v0.1.7; run.json's `calendar` reads "drawn" once the page is built. Then `book result build`, `cll checkpoint create`, `disclose --payloads all`, `verify --bundle`
     (must read VALID), the pack's presentation block wired as report.sh does, `book report
     build --holder-checkpoint-key` and `book report coverage` (the third-party check). A pack whose contract
     is published (contracts/<id>/<version>.json for its contract_ref) has its page built with it
@@ -758,18 +757,14 @@ def calendar(ctl, args, spec, claims, days, work, set_id, regrades, verdict_of, 
     rows = [(kind, f"{day}T00:00:00Z", statement) for day in sorted(by_day)
             for kind, _, statement in calendar_rows.day_rows(day, {"claims": by_day[day]}, good, informational)]
     regrade_rows, counts = adjudication_rows(regrades, verdict_of, first_day, last_day)
-    if regrade_rows and not calendar_rows.appends_adjudications(ctl):
-        counts["skipped"] = (f"{len(regrade_rows)} re-grade row(s) not appended: this capsulectl has no "
-                             "`book record append adjudication` (evidencebook#1283)")
-    else:
-        rows += regrade_rows
+    rows += regrade_rows
     # Rows are tagged with the case set AND a digest of the rows themselves, so the plan selects exactly this
     # run's rows: another selection, another judge pin's verdicts, a case judged otherwise or other re-grades in
     # the same book (the case set can be the same when nothing new was published) never enter this calendar.
     # Dated at the day's start, never its end: capsulectl refuses a row dated in the future, and a case of today
     # is judged before today ends. The same day and verdict give the same row on a re-run.
     pack = calendar_rows.rows_tag(contract_ref, rows, set_id)
-    appended = calendar_rows.append_rows(run, ctl, args.profile, rows, pack)
+    appended = calendar_rows.append_rows(ctl, args.profile, rows, pack)
     regrade_appends = [a for a, row in zip(appended, rows) if row[0] == calendar_rows.ADJUDICATION]
     counts["appended"] = sum(1 for a in regrade_appends if not a.get("already_recorded"))
     counts["already_recorded"] = len(regrade_appends) - counts["appended"]

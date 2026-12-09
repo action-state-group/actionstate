@@ -108,30 +108,34 @@ if verb == ["book", "case", "publish"]:
     if not any(r["capsule_id"] == cid for r in book):
         book.append({"capsule_id": cid, "action_id": req["capsule"]["ActionID"], "body": req["payload"]})
     out({"capsule_id": cid})
-if argv[:3] == ["book", "record", "append"]:
-    if "--help" not in argv:
-        roll_on("append")
-    if "--help" in argv and st.get("no_append"):
-        sys.stderr.write("unknown command \"record\" for \"capsulectl book\"\n")
-        sys.exit(1)
+if argv[:4] == ["book", "record", "append", "rows"]:
     if "--help" in argv:
-        # A capsulectl-book without the adjudication kind prints the parent's help and exits 0 (36ce461).
-        if argv[3:4] == ["adjudication"] and st.get("adjudication"):
-            print("Usage: capsulectl book record append adjudication [flags]\n  --rating-capsule-id string")
-            sys.exit(0)
-        out({})
-    if argv[3] == "adjudication" and opts["--rating-capsule-id"] in st.get("refuse_adjudication", []):
-        sys.stderr.write("the rating's body is withheld\n")
-        save()
-        sys.exit(2)
-    row = {"kind": argv[3], "at": opts["--at"], "case": opts.get("--case-id"), "verdict": opts.get("--verdict"),
-           "report": opts.get("--report-digest"), "rating": opts.get("--rating-capsule-id"), "pack": opts.get("--pack")}
-    held = row in [{k: v for k, v in r.items() if k != "book"} for r in st["rows"]]
-    if not held:
-        st["rows"].append({**row, "book": st.get("current_book", "p")})
-    n = [{k: v for k, v in r.items() if k != "book"} for r in st["rows"]].index(row)
-    # A row already held answers with the book and seq it was written at, as capsulectl does.
-    out({"book_id": st["rows"][n]["book"], "seq": 100 + n, "record_id": h(json.dumps(row)), "already_recorded": held})
+        # A capsulectl without the batch verb prints `append`'s own help and exits 0.
+        print("Usage:\n  capsulectl book record append [command]" if st.get("no_rows_verb")
+              else "Flags:\n      --file string   The rows, JSON Lines")
+        sys.exit(0)
+    lines = [json.loads(l) for l in sys.stdin.read().splitlines()]
+    # Every line is checked before the first row is written, so a refused one writes nothing.
+    for number, line in enumerate(lines, 1):
+        if line.get("rating_capsule_id") in st.get("refuse_adjudication", []):
+            why = f"line {number}: the rating's body is withheld; nothing was written"
+            print(json.dumps({"error": why}))
+            sys.stderr.write(why + "\n")
+            sys.exit(2)
+    receipts = []
+    for line in lines:
+        roll_on("append")
+        row = {"kind": line["type"], "at": line["at"], "case": line.get("case_id"), "verdict": line.get("verdict"),
+               "report": line.get("report_digest"), "rating": line.get("rating_capsule_id"), "pack": line["pack"]}
+        held = row in [{k: v for k, v in r.items() if k != "book"} for r in st["rows"]]
+        if not held:
+            st["rows"].append({**row, "book": st.get("current_book", "p")})
+        n = [{k: v for k, v in r.items() if k != "book"} for r in st["rows"]].index(row)
+        # A row already held answers with the book and seq it was written at, as capsulectl does.
+        receipts.append({"book_id": st["rows"][n]["book"], "seq": 100 + n, "record_id": h(json.dumps(row)),
+                         "already_recorded": held})
+    st["rows_calls"] = st.get("rows_calls", 0) + 1
+    out({"rows": receipts})
 if argv[:3] == ["book", "window", "list"]:
     roll_on("list")  # stands for another process's write just before this read
     st["window_list_calls"] = st.get("window_list_calls", 0) + 1
@@ -674,7 +678,7 @@ class CalendarRows(unittest.TestCase):
 
     def assert_stopped(self, code, log, out, earlier, *parts):
         self.assertEqual(code, 2, log)
-        for part in ("capsulectl v0.1.5", "no page was written or replaced", *parts):
+        for part in ("capsulectl v0.1.7", "no page was written or replaced", *parts):
             self.assertIn(part, log["evidence_unavailable"])
         self.assertIsNone(log["page_of_this_run"])
         page = self.dir / out / "report.html"
@@ -708,24 +712,24 @@ class CalendarRows(unittest.TestCase):
         code, log = self.refused("other", "chart-unsupported-member: /usermeta/capsule/x-other")
         self.assertEqual(code, 2, log)
         self.assertIn("x-other", log["evidence_unavailable"])
-        self.assertNotIn("v0.1.5", log["evidence_unavailable"])
+        self.assertNotIn("v0.1.7", log["evidence_unavailable"])
         self.assertFalse((self.dir / "other" / "report.html").exists())
 
     def assert_refused_before_anything_is_sealed(self, code, log, missing):
         self.assertEqual(code, 2, log)
         self.assertIn("nothing was judged or sealed", log["evidence_unavailable"])
         self.assertIn(missing, log["evidence_unavailable"])
-        self.assertIn("capsulectl v0.1.5", log["evidence_unavailable"])
+        self.assertIn("capsulectl v0.1.7", log["evidence_unavailable"])
         st = self.load()
         self.assertEqual((st["seal_args"], st["results"], st["rows"], st.get("report_builds", [])), ([], [], [], []))
         self.assertEqual(log["calendar"], "none: this capsulectl cannot draw the pack's calendar view")
 
-    def test_a_capsulectl_without_record_append_is_refused_before_anything_is_sealed(self):
+    def test_a_capsulectl_without_the_batch_append_is_refused_before_anything_is_sealed(self):
         st = self.load()
-        st["no_append"] = True
+        st["no_rows_verb"] = True
         self.save(st)
-        code, log = self.run_case_set("noappend")
-        self.assert_refused_before_anything_is_sealed(code, log, "no `book record append`")
+        code, log = self.run_case_set("norows")
+        self.assert_refused_before_anything_is_sealed(code, log, "no `book record append rows`")
 
     def test_a_capsulectl_without_charts_is_refused_before_anything_is_sealed(self):
         st = self.load()
@@ -1247,12 +1251,6 @@ class RegradeRows(ShelfFixture):
     spec = AIRLINE
     _publish_own, _reports = EuOutputGaps._publish_own, EuOutputGaps._reports
 
-    def setUp(self):
-        super().setUp()
-        st = self.load()
-        st["adjudication"] = True
-        self.save(st)
-
     def rate(self, pin, ratings):
         """A week-49 summary and one rating per (report, label, rated_at), as scripts/run_weekly.py seals them."""
         contract = json.loads(AIRLINE.read_text())["contract"]
@@ -1315,20 +1313,6 @@ class RegradeRows(ShelfFixture):
                 run_case_set.adjudication_rows([("judged", "g", {"label": "met", "rated_at": bad})],
                                                {"judged": "met"}, "2026-11-30", "2026-12-01")
 
-    def test_a_capsulectl_without_the_kind_builds_the_case_calendar_and_says_why(self):
-        code, log = self.run_case_set("first")
-        self.assertEqual(code, 0, log)
-        st = self.load()
-        st["adjudication"] = False
-        self.save(st)
-        self.rate(log["judge_pin_digest"], [(self.judged()[0], "not_met", "2026-12-01T09:30:00Z")])
-        code, log = self.run_case_set("second")
-        self.assertEqual(code, 0, log)
-        self.assertEqual(self.regrade_rows(), [])
-        self.assertEqual(log["calendar"], "drawn")
-        self.assertIn("no `book record append adjudication`", log["adjudication_rows"]["skipped"])
-        self.assertIsNotNone(self.load()["plans"][-1], "the case calendar is still built")
-
     def test_an_append_the_capsulectl_refuses_stops_the_run_and_delivers_no_page(self):
         code, log = self.run_case_set("out")
         self.assertEqual(code, 0, log)
@@ -1337,11 +1321,14 @@ class RegradeRows(ShelfFixture):
                                                             (self.judged()[1], "met", "2026-11-30T12:00:00Z")])
         st = self.load()
         st["refuse_adjudication"] = [second]
+        st["rows_calls"] = 0
         self.save(st)
         results = len(st["results"])
         code, log = self.run_case_set("out")
         self.assertEqual(code, 2, log)
         self.assertIn("withheld", log["evidence_unavailable"])
+        self.assertRegex(log["evidence_unavailable"], r"line \d+: ", "the refused line is named")
+        self.assertEqual(self.regrade_rows(), [], "a refused line writes nothing")
         self.assertIsNone(log["page_of_this_run"])
         self.assertEqual((self.dir / "out" / "report.html").read_bytes(), page, "the earlier page stays as it was")
         self.assertEqual(len(self.load()["results"]), results, "no Result is built")
@@ -1351,7 +1338,8 @@ class RegradeRows(ShelfFixture):
         code, log = self.run_case_set("out")
         self.assertEqual(code, 0, log)
         self.assertEqual(sorted(r["rating"] for r in self.regrade_rows()), sorted([first, second]), "no row twice")
-        self.assertEqual((log["adjudication_rows"]["appended"], log["adjudication_rows"]["already_recorded"]), (1, 1))
+        self.assertEqual((log["adjudication_rows"]["appended"], log["adjudication_rows"]["already_recorded"]), (2, 0))
+        self.assertEqual(self.load()["rows_calls"], 1, "one batch call writes the whole calendar")
 
     def test_a_run_after_the_window_rolled_seals_its_rows_afresh_and_draws_the_calendar(self):
         code, log = self.run_case_set("first")

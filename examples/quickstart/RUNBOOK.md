@@ -200,7 +200,7 @@ input tokens in all. Jev's
 price per token is not published (OpenRouter lists `typesafe/jev-router` with a
 variable price), so no dollar figure is stated here, and `run_case_set.py`
 does not record what each call cost: read the spend from your Jev or OpenRouter
-account. For scale, with the mock judge: the airline month took 73 to 109 seconds in three runs on two Macs. The EU month took about 4 minutes on two Macs and about 40 minutes on another Mac ([#1075](https://github.com/action-state-group/evidencebook-skills/issues/1075)), most of it sealing the judgments and writing the month's records one at a time; writing them in one call is tracked in [#1096](https://github.com/action-state-group/evidencebook-skills/issues/1096). Plan on minutes to tens of minutes for the EU month. Do not start a real run before you have accepted its cost.
+account. For scale, with the mock judge: the airline month took 73 to 109 seconds in three runs on two Macs. The EU month took about 3 to 4 minutes in most runs, and about 40 minutes on one Mac, for a reason not yet found ([#1075](https://github.com/action-state-group/evidencebook-skills/issues/1075)). On one Mac (Apple M5 Pro, capsulectl v0.1.7, one run each), writing the month's calendar records in one call took the EU month from 219 to 193 seconds; most of the rest is sealing the judgments. Plan on minutes to tens of minutes for the EU month. Do not start a real run before you have accepted its cost.
 
 ## 6. Set up a book
 
