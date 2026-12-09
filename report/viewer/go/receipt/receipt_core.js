@@ -4808,6 +4808,12 @@
     parts.forEach(function (p, i) { if (i) out.push(w("deal.sep." + kind)); out.push(p); });
     return this.d.el("span", { "data-src": "list" }, out);
   };
+  // Nodes joined in words, as a sentence lists them: "a, b and c".
+  P.sentenceList = function (parts) {
+    var out = [];
+    parts.forEach(function (p, i) { if (i) out.push(w(i === parts.length - 1 ? "deal.sep.and" : "deal.sep.comma")); out.push(p); });
+    return this.d.el("span", { "data-src": "list" }, out);
+  };
   // A word said mid-sentence: its first letter lower-cased, marked so the test reads its template the same way.
   function lowerNode(node) {
     if (node === null || typeof node !== "object") return lowerFirst(node);
@@ -5431,7 +5437,7 @@
     if (verdict.line === "going") {
       var said = verdict.terms.map(function (id) { var r = rowOf(model, id); return self.termWord(id, at(r.src, "/id")); });
       var goingKey = "deal.top.going.sub" + (said.length === 1 ? ".one" : "") + (this.guestRun ? ".nodispute" : untilNode === null ? ".nodate" : "");
-      line.push(this.p(this.say(model, goingKey, { terms: this.joined(said, "list"), until: untilNode }), { class: "cv-rcpt-mood", "data-going": "" }));
+      line.push(this.p(this.say(model, goingKey, { terms: this.sentenceList(said), until: untilNode }), { class: "cv-rcpt-mood", "data-going": "" }));
     }
     if (this.guestRun) line.push(this.p(w("deal.nodispute"), { class: "cv-rcpt-mood", "data-no-dispute": "" }));
     (warnings || []).forEach(function (wr) { line.push(self.p(w("trust.warning", { answer: typeof wr.text === "string" ? wr.text : wr.text.cloneNode(true) }), { class: "cv-rcpt-warn", "data-warning": wr.question })); });

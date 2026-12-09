@@ -417,7 +417,7 @@
       row.appendChild(helpers.el("span", "rv0-bucket-key", BUCKET_LABELS[key]));
       row.appendChild(helpers.el("span", "rv0-bucket-count", String(stated.length)));
       row.appendChild(badge(helpers, ok, ok ? "✓ matches the claims" : "✗ disagrees with the claims"));
-      var idsLine = helpers.el("div", "rv0-mono", stated.length ? stated.join(", ") : "(empty)");
+      var idsLine = helpers.el("div", "rv0-mono rv0-ids", stated.length ? stated.join(", ") : "(empty)");
       row.appendChild(idsLine);
       wrap.appendChild(row);
     });
@@ -737,10 +737,20 @@
       helpers.el(
         "div",
         "rv0-verdict-line",
-        "tier: " + claim.tier + " -- grade: " + claim.grade + " -- sufficiency: " + claim.sufficiency + " -- verdict: " + claim.verdict
+        "tier: " + claim.tier + " · grade: " + claim.grade + " · " + verdictWords(claim)
       )
     );
     return row;
+  }
+
+  // The verdict and how much evidence stood behind it, in words; a value the table does not know is shown as written.
+  var VERDICT_WORDS = { met: "met", not_met: "not met", not_evaluable: "could not be judged", out_of_scope: "did not apply" };
+  var SUFFICIENCY_WORDS = { SATISFIED: "enough", GAP: "something missing", UNKNOWN: "unknown" };
+  function plainWord(table, value) {
+    return Object.prototype.hasOwnProperty.call(table, value) ? table[value] : String(value);
+  }
+  function verdictWords(claim) {
+    return "Verdict: " + plainWord(VERDICT_WORDS, claim.verdict) + " · Evidence: " + plainWord(SUFFICIENCY_WORDS, claim.sufficiency);
   }
 
   function renderClaimRefusal(helpers, claim, issues) {
@@ -781,9 +791,9 @@
     );
     row.appendChild(contractLine);
     row.appendChild(helpers.el("div", "rv0-requirement", "requirement: " + claim.requirement_ref));
-    row.appendChild(
-      helpers.el("div", "rv0-verdict-line", "sufficiency: " + claim.sufficiency + " -- verdict: " + claim.verdict)
-    );
+    var verdictLine = helpers.el("div", "rv0-verdict-line", verdictWords(claim));
+    verdictLine.setAttribute("data-sufficiency", claim.sufficiency);
+    row.appendChild(verdictLine);
     if (retiredSpelling) {
       row.appendChild(
         helpers.el(

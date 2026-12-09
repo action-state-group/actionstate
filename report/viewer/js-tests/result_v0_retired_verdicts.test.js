@@ -60,7 +60,7 @@ describe("result/v0 card -- retired verdict spellings", () => {
       const node = await render(doc);
       expect(node.querySelectorAll(".rv0-claim-refused")).toHaveLength(0);
       const row = claimRow(node, id);
-      expect(row.querySelector(".rv0-verdict-line").textContent).toMatch(/verdict: not_evaluable$/);
+      expect(row.querySelector(".rv0-verdict-line").textContent).toContain("Verdict: could not be judged");
       expect(row.querySelector(".rv0-retired-verdict").textContent).toContain(`"${spelling}"`);
       expect(bucketRow(node, "not_evaluable").querySelector(".rv0-badge").className).toContain("ok");
       expect(node.querySelector(".rv0-diagnostic")).toBeNull();
