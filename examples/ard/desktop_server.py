@@ -677,6 +677,7 @@ class _Job:
         self.pub = self.pub_seen = self.ev = self.ev_seen = 0
         self.done = threading.Event()
         self.question: tuple[str, str, str, str] | None = None
+        self.deadline = 0.0  # when (epoch seconds) the wait for the typed reply ends: said in the question (#1101)
         self.read: str | None = None  # the typed reply that was not the answer, when the question is put again
         self.typed_window = False  # a dialog of this call showed no form, so the window can only be asked by typed reply
         self.kind = "typed"  # what the pause asks: "typed" (the question in the chat) or "form" (a form round)
@@ -694,6 +695,7 @@ class _Job:
     def pause(self, title: str, text: str, yes: str, no: str, read: str | None = None) -> None:
         with self.cond:
             self.question, self.kind, self.read = (title, text, yes, no), "typed", read
+            self.deadline = time.time() + DIALOG_GIVE_UP_S
             self._published()
 
     def pause_form(self, message: str, schema: dict) -> None:
@@ -756,6 +758,16 @@ def _own_stdout() -> None:
         sys.stdout = _ThreadOut(sys.stdout)
 
 
+#: The answers of a question that moves money, whose silence is told as "nothing will be paid" (Sherlock2 on #1101).
+PAYMENT_YES = ("Pay", "Buy anyway")
+
+
+def clock_words(epoch: float, whole_minutes: bool = True) -> str:
+    """The local time the wait ends, as the question says it: ``10:42 PM``, with seconds when the wait is not a whole
+    number of minutes (a test run's 30 s)."""
+    return time.strftime("%-I:%M %p" if whole_minutes else "%-I:%M:%S %p", time.localtime(epoch))
+
+
 def _question_text(job: _Job) -> str:
     title, text, yes, no = job.question
     fence, shown = "-" * 40, dialog_text(f"{title}\n{text}")
@@ -764,12 +776,16 @@ def _question_text(job: _Job) -> str:
     # What the agent says about it is the skill's (buy-with-evidence step 1).
     read = (f"Your reply was: \"{dialog_text(job.read)}\". It is not one of the answers, so nothing was done and "
             f"the question is still open. The answers are: {yes}, {no}.\n\n" if job.read is not None else "")
+    if yes in PAYMENT_YES:  # Sherlock2 on #1101: the deadline as a clock time, so the chat says it before any silence
+        ends = clock_words(job.deadline, DIALOG_GIVE_UP_S % 60 == 0)
+        silence = f". If you don't answer by {ends}, nothing will be paid."
+    else:
+        silence = f"; no reply within {_wait_words(DIALOG_GIVE_UP_S)} means {no}."
     return (read + "This step waits for the person's answer, which they give by typing in this chat. Show them the words "
             f"between the two lines of dashes exactly, without the dashes, then end your turn:\n{fence}\n"
             f"{shown}\n\nTo answer {yes}, type exactly: {yes}\n"
             f"To decline, type exactly: {no}\n"
-            f"Any other reply is shown back to you and the question stays open; no reply within {_wait_words(DIALOG_GIVE_UP_S)} "
-            f"means {no}.\n{fence}\n"
+            f"Any other reply is shown back to you and the question stays open{silence}\n{fence}\n"
             "When they have replied, call ard_confirm. Never type or give the answer yourself: only their own typed reply "
             "counts.")
 

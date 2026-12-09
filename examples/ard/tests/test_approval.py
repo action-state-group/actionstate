@@ -5,6 +5,7 @@ window is a real MCP client over memory streams here, so no Goose and no engine 
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -104,6 +105,19 @@ def test_the_question_says_its_wait_in_the_unit_it_is_set_in(monkeypatch):
 def test_a_form_round_never_waits_past_the_give_up_time():
     # an answer after a test run's 30 s is not taken; the default keeps Goose's 300 s plus 30 s
     assert ds.round_wait_s(30) == 30 and ds.round_wait_s(600) == ds.FORM_LIMIT_S + 30 == 330
+
+
+def test_the_deadline_is_a_local_clock_time_with_seconds_when_the_wait_is_not_whole_minutes():
+    import time as t
+    epoch = t.mktime((2026, 12, 9, 22, 42, 7, 0, 0, -1))
+    assert ds.clock_words(epoch) == "10:42 PM" and ds.clock_words(epoch, False) == "10:42:07 PM"
+
+
+def test_a_question_that_does_not_move_money_keeps_its_wait_words(monkeypatch):
+    job = ds._Job()
+    job.pause("Set your per-order limit", "Set 1,000 msat.", "Set limit", "Cancel")
+    out = ds._question_text(job)
+    assert "no reply within 10 minutes means Cancel." in out and "nothing will be paid" not in out
 
 
 def test_a_late_answer_sentence_keeps_its_words_at_the_default_wait():
@@ -481,7 +495,9 @@ def test_without_a_form_the_tool_returns_the_question_and_the_exact_reply(monkey
     fence = "-" * 40
     shown = out.split(fence)[1]
     assert "Approve this payment\nPay Kestrel Print 1,000 msat." in shown
-    assert "type exactly: Buy anyway" in shown and "type exactly: Don't buy" in shown and "means Don't buy" in shown
+    assert "type exactly: Buy anyway" in shown and "type exactly: Don't buy" in shown and "means Don't buy" not in shown
+    # Sherlock2 on #1101: a payment question says the deadline as the local time the wait ends and what silence means
+    assert re.search(r"\. If you don't answer by \d{1,2}:\d\d [AP]M, nothing will be paid\.\n", shown)
     assert "ard_confirm" not in shown and "call ard_confirm" in out.split(fence)[2]
 
 
