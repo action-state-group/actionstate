@@ -7354,6 +7354,18 @@
     }).filter(function (part) { return part !== ""; });
   }
 
+  // The plugin's name never breaks at its hyphen (#1227): its run of a
+  // line's text gets its own span, words unchanged.
+  var PLUGIN_NAME = /(capsulectl-deal)/;
+  function keepPluginName(d, parts) {
+    return parts.reduce(function (out, part) {
+      if (typeof part !== "string") return out.concat(part);
+      return out.concat(part.split(PLUGIN_NAME).map(function (run, i) {
+        return i % 2 ? d.el("span", { class: "cv-rcpt-nowrap" }, [run]) : run;
+      }).filter(function (run) { return run !== ""; }));
+    }, []);
+  }
+
   // The page could not check the receipt here: no receipt, only the line
   // and where to check it, in the pack's words. Without Ed25519 the browser
   // checks nothing (row.cannot_check, row.cannot_check_pointer; Sherlock2,
@@ -7374,7 +7386,7 @@
     var line = reason === "downgraded"
       ? d.el("div", attrs, [d.el("p", {}, [w("row.cannot_check.downgraded")]), d.el("p", {}, withCode(d, w("row.cannot_check.downgraded_verdict")))])
       : d.el("p", attrs, reason === "report_rule"
-        ? withCode(d, w("row.cannot_check.report_rule") + " " + w("row.cannot_check.report_rule_pointer"))
+        ? keepPluginName(d, withCode(d, w("row.cannot_check.report_rule") + " " + w("row.cannot_check.report_rule_pointer")))
         : [w("row.cannot_check") + ". " + w("row.cannot_check_pointer")]);
     return [d.el("div", { "data-level": "L0" }, [line]), d.el("div", { "data-level": "L1" }, []), d.el("div", { "data-level": "L2" }, [])];
   }
