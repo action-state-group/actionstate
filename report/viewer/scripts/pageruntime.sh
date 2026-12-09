@@ -4,25 +4,16 @@
 # Rebuild the page runtime go/pageruntime ships and compare it byte for byte:
 #
 #   scripts/pageruntime.sh           # check the shipped file against a rebuild at pageruntime.Commit
-#   scripts/pageruntime.sh --write   # rebuild at HEAD and refresh the file, its .sha256, pageruntime.Commit and pageruntime.TsTree,
-#                                    # and go/emitter/runtime-style-hashes.txt (the CSP hashes of the styles it inserts)
+#   scripts/pageruntime.sh --write   # rebuild at HEAD and refresh the file, its .sha256, pageruntime.Commit and pageruntime.TsTree
 #   scripts/pageruntime.sh --main    # the check, and the record must also be for HEAD's ts/ (what main must satisfy)
 #   scripts/pageruntime.sh --pr      # a pull request head: the check only when the diff against its base changes the
-#                                    # runtime, its .sha256, its style hash list or the Commit and TsTree lines (PAGERUNTIME_BASE, default
+#                                    # runtime, its .sha256 or the Commit and TsTree lines (PAGERUNTIME_BASE, default
 #                                    # origin/main); otherwise nothing
 #                                    # to check, since a PR that changes ts/ carries no runtime for its ts/ to match
 #   scripts/pageruntime.sh --stage   # for tests: if the shipped runtime is not fresh for HEAD's ts/, build one
 #                                    # from the working tree into go/pageruntime, uncommitted (never commit it)
-#   scripts/pageruntime.sh --reset   # drop the runtime from a branch's diff: restore the file, its .sha256, the style
-#                                    # hash list and the Commit and TsTree lines to origin/main's (PAGERUNTIME_BASE overrides)
-#
-# The runtime build also writes ts/dist/runtime-style-hashes.txt, the CSP hash
-# list of the stylesheets the runtime inserts, which go/emitter embeds as
-# go/emitter/runtime-style-hashes.txt. It is generated with the runtime and
-# committed only with it, so the Go emitter's CSP always matches the committed
-# runtime (capsule-viewer#946). A runtime built at a commit before that build
-# step has no list: the check then compares the committed list with the one
-# that commit itself committed.
+#   scripts/pageruntime.sh --reset   # drop the runtime from a branch's diff: restore the file, its .sha256 and
+#                                    # the Commit and TsTree lines to origin/main's (PAGERUNTIME_BASE overrides)
 #
 # Page-code pull requests do not commit the runtime: CI stages one for their
 # tests, and main's copy is refreshed by a pull request (--write on a clean
@@ -51,8 +42,6 @@ root="$(git rev-parse --show-toplevel)"
 dir="$root/go/pageruntime"
 asset="$dir/evidence-graph.iife.js"
 source_go="$dir/pageruntime.go"
-hashes_rel=go/emitter/runtime-style-hashes.txt
-hashes="$root/$hashes_rel"
 
 # Only the squash branch below pins the build's commit; a value inherited from
 # the caller would make --write and the ancestor check build a different page.
@@ -87,7 +76,7 @@ if [ "$mode" = pr ]; then
   base="${PAGERUNTIME_BASE:-origin/main}"
   if ! git -C "$root" rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
     echo "pageruntime: no $base to diff against; running the full check" >&2
-  elif ! files="$(git -C "$root" diff --name-only "$base...HEAD" -- go/pageruntime/evidence-graph.iife.js go/pageruntime/evidence-graph.iife.js.sha256 "$hashes_rel")" \
+  elif ! files="$(git -C "$root" diff --name-only "$base...HEAD" -- go/pageruntime/evidence-graph.iife.js go/pageruntime/evidence-graph.iife.js.sha256)" \
     || ! record="$(git -C "$root" diff -U0 "$base...HEAD" -- go/pageruntime/pageruntime.go)"; then
     # No merge base (a shallow clone) is not proof that nothing changed.
     echo "pageruntime: cannot diff $base...HEAD; running the full check" >&2
@@ -102,7 +91,7 @@ if [ "$mode" = reset ]; then
   base="${PAGERUNTIME_BASE:-origin/main}"
   git -C "$root" rev-parse --verify --quiet "$base^{commit}" >/dev/null \
     || { echo "pageruntime: no $base to restore from; git fetch origin main" >&2; exit 1; }
-  git -C "$root" checkout "$base" -- go/pageruntime/evidence-graph.iife.js go/pageruntime/evidence-graph.iife.js.sha256 "$hashes_rel"
+  git -C "$root" checkout "$base" -- go/pageruntime/evidence-graph.iife.js go/pageruntime/evidence-graph.iife.js.sha256
   want_commit="$(git -C "$root" show "$base:go/pageruntime/pageruntime.go" | sed -n 's/^const Commit = "\([0-9a-f]\{40\}\)"$/\1/p')"
   want_tree="$(git -C "$root" show "$base:go/pageruntime/pageruntime.go" | sed -n 's/^const TsTree = "\([0-9a-f]\{40\}\)"$/\1/p')"
   [ -n "$want_commit" ] && [ -n "$want_tree" ] || { echo "pageruntime: $base's pageruntime.go has no Commit and TsTree lines" >&2; exit 1; }
@@ -140,7 +129,7 @@ PY
   sed -i.bak -e "s/^const Commit = \"[0-9a-f]*\"$/const Commit = \"$want_commit\"/" \
     -e "s/^const TsTree = \"[0-9a-f]*\"$/const TsTree = \"$want_tree\"/" "$source_go"
   rm -f "$source_go.bak"
-  echo "pageruntime: the runtime, its .sha256, its style hash list, Commit and TsTree are $base's; git add them and continue"
+  echo "pageruntime: the runtime, its .sha256, Commit and TsTree are $base's; git add them and continue"
   exit 0
 fi
 
@@ -161,7 +150,6 @@ if [ "$mode" = stage ]; then
   commit="$(git -C "$root" rev-parse HEAD)"
   (cd "$root/ts" && CAPSULE_VIEWER_PIN_COMMIT="$commit" npm run --silent emitter:iife)
   cp "$root/ts/dist/evidence-graph.iife.js" "$asset"
-  cp "$root/ts/dist/runtime-style-hashes.txt" "$hashes"
   shasum -a 256 "$asset" | cut -d' ' -f1 > "$asset.sha256"
   tree="$(git -C "$root" rev-parse HEAD:ts)"
   sed -i.bak -e "s/^const Commit = \"[0-9a-f]*\"$/const Commit = \"$commit\"/" \
@@ -224,14 +212,13 @@ sum="$(shasum -a 256 "$built" | cut -d' ' -f1)"
 if [ "$mode" = write ]; then
   cp "$built" "$asset"
   echo "$sum" > "$asset.sha256"
-  cp "$work/tree/ts/dist/runtime-style-hashes.txt" "$hashes"
   tree="$(git -C "$root" rev-parse HEAD:ts)"
   sed -i.bak -e "s/^const Commit = \"[0-9a-f]*\"$/const Commit = \"$commit\"/" \
     -e "s/^const TsTree = \"[0-9a-f]*\"$/const TsTree = \"$tree\"/" "$source_go"
   rm -f "$source_go.bak"
   grep -q "^const Commit = \"$commit\"$" "$source_go"
   grep -q "^const TsTree = \"$tree\"$" "$source_go"
-  echo "pageruntime: wrote the runtime built at $commit (ts/ tree $tree, sha256 $sum); commit go/pageruntime and go/emitter/runtime-style-hashes.txt"
+  echo "pageruntime: wrote the runtime built at $commit (ts/ tree $tree, sha256 $sum); commit go/pageruntime"
   exit 0
 fi
 
@@ -243,21 +230,6 @@ if ! cmp -s "$built" "$asset"; then
 fi
 if [ "$(cat "$asset.sha256")" != "$sum" ]; then
   echo "pageruntime: evidence-graph.iife.js.sha256 does not hold $sum" >&2
-  exit 1
-fi
-# The CSP hash list the Go emitter embeds must be the build's. A build from
-# before the list existed has none, so the list that commit committed stands in.
-if [ -f "$work/tree/ts/dist/runtime-style-hashes.txt" ]; then
-  want_hashes="$work/tree/ts/dist/runtime-style-hashes.txt"
-else
-  # The recorded Commit's own list; when a squash dropped it, the build ref's.
-  want_hashes="$work/commit-hashes.txt"
-  git -C "$root" show "$commit:$hashes_rel" > "$want_hashes" 2>/dev/null \
-    || git -C "$root" show "$build_ref:$hashes_rel" > "$want_hashes" 2>/dev/null || want_hashes=""
-fi
-if [ -n "$want_hashes" ] && ! cmp -s "$want_hashes" "$hashes"; then
-  echo "pageruntime: $hashes_rel is not the style hash list of the runtime built at $commit" >&2
-  echo "  (scripts/pageruntime.sh --write on a clean main refreshes it with the runtime)" >&2
   exit 1
 fi
 echo "pageruntime: the shipped runtime is the one built at $commit (sha256 $sum)${CAPSULE_VIEWER_PIN_COMMIT:+, rebuilt from ts/ tree $tree}"

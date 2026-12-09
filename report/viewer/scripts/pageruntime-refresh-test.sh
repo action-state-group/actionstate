@@ -28,7 +28,6 @@ trap 'rm -rf "$work"' EXIT
 fail() { echo "pageruntime-refresh-test: $*" >&2; exit 1; }
 
 head="$(git -C "$root" rev-parse HEAD)"
-head0="$head"
 # --no-local: a local clone copies the source's object directory, multi-pack-index
 # included, and that index does not list the packs the test then pushes (#663).
 # A transport clone builds its own packs and no index.
@@ -116,7 +115,7 @@ seed="$work/seed"
 clone "$seed"
 if ! (cd "$seed" && scripts/pageruntime.sh --main) >/dev/null 2>&1; then
   (cd "$seed" && scripts/pageruntime.sh --write) >/dev/null
-  git -C "$seed" add go/pageruntime/evidence-graph.iife.js go/pageruntime/evidence-graph.iife.js.sha256 go/emitter/runtime-style-hashes.txt go/pageruntime/pageruntime.go
+  git -C "$seed" add go/pageruntime/evidence-graph.iife.js go/pageruntime/evidence-graph.iife.js.sha256 go/pageruntime/pageruntime.go
   git -C "$seed" commit --quiet -s -m "seed: a fresh runtime"
   git -C "$seed" push --quiet origin main
 fi
@@ -167,35 +166,6 @@ echo "// uncommitted" >> "$fresh/ts/src/browser.ts"
 (cd "$fresh" && scripts/pageruntime.sh --stage) >/dev/null
 [ "$(sum_of "$fresh")" != "$fresh_sum" ] || fail "--stage ignored an uncommitted ts/ edit"
 git -C "$fresh" checkout --quiet -- .
-
-# The CSP hash list go/emitter embeds is generated with the runtime and
-# committed only with it (capsule-viewer#946). A stylesheet change: --stage
-# writes the build's list, --reset puts the committed one back.
-hashes=go/emitter/runtime-style-hashes.txt
-css="$work/css"
-clone "$css"
-sed -i.bak -e '/^export const COMPOSED_CSS = `$/a\
-/* a stylesheet change */' "$css/ts/src/composed-styles.ts"
-rm -f "$css/ts/src/composed-styles.ts.bak"
-git -C "$css" commit --quiet -am "change a stylesheet"
-(cd "$css" && scripts/pageruntime.sh --stage) >/dev/null
-[ -n "$(git -C "$css" status --porcelain -- "$hashes")" ] || fail "--stage left the hash list of a changed stylesheet as it was"
-cmp -s "$css/ts/dist/runtime-style-hashes.txt" "$css/$hashes" || fail "--stage did not write the build's hash list"
-(cd "$css" && PAGERUNTIME_BASE=HEAD scripts/pageruntime.sh --reset) >/dev/null
-[ -z "$(git -C "$css" status --porcelain -- go)" ] || fail "--reset did not restore the hash list"
-
-# The check compares the committed list with the build's, and --pr runs it for
-# a head that changes only the list. HEAD's own runtime is from a build before
-# the list existed, so the list that commit committed is the baseline.
-old="$work/old"
-git clone --quiet --no-local "$root" "$old"
-git -C "$old" checkout --quiet "$head0"
-awk 'done == 0 && /^sha256-/ { sub(/^sha256-./, "sha256-X"); done = 1 } { print }' "$old/$hashes" > "$old/$hashes.new"
-mv "$old/$hashes.new" "$old/$hashes"
-git -C "$old" diff --quiet -- "$hashes" && fail "the fixture did not change the hash list"
-git -C "$old" commit --quiet -am "a wrong hash list"
-if (cd "$old" && PAGERUNTIME_BASE=HEAD~1 scripts/pageruntime.sh --pr) >/dev/null 2>"$work/err"; then fail "--pr passed a head that changed only the style hash list to a wrong one"; fi
-grep -q "style hash list" "$work/err" || { cat "$work/err" >&2; fail "--pr refused a wrong hash list for another reason"; }
 
 # --reset in a conflicting rebase: a branch that rebuilt the runtime and also
 # edited pageruntime.go, rebased onto a main that refreshed it.

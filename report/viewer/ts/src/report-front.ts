@@ -381,8 +381,8 @@ export function viewSwitcher(
 
 /**
  * The switcher's stylesheet: inserted once per report beside the frame's,
- * and listed in the page's CSP (core-runtime-styles.ts, which the runtime
- * build turns into go/emitter/runtime-style-hashes.txt). The checked choice's look is a
+ * and listed in the page's CSP (emitter.ts CORE_RUNTIME_STYLES and
+ * go/emitter/runtime-style-hashes.txt). The checked choice's look is a
  * `:has()` rule; the page with script hides every pane but the checked one.
  */
 export const VIEWSET_CSS = `

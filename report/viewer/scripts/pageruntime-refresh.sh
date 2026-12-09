@@ -114,7 +114,7 @@ for attempt in $(seq 1 "$attempts"); do
     exit 0
   fi
   scripts/pageruntime.sh --write
-  git add go/pageruntime/evidence-graph.iife.js go/pageruntime/evidence-graph.iife.js.sha256 go/emitter/runtime-style-hashes.txt "$source_go"
+  git add go/pageruntime/evidence-graph.iife.js go/pageruntime/evidence-graph.iife.js.sha256 "$source_go"
   git commit --quiet -s -m "build(pageruntime): refresh the shipped runtime at ${base:0:8}" \
     -m "Rebuilt by scripts/pageruntime-refresh.sh; page-code pull requests do not commit it (#623)."
   sha="$(git rev-parse HEAD)"

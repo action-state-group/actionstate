@@ -20,8 +20,8 @@
 // Commit and TsTree, with --write. Pull requests do not commit them: main's
 // copy is refreshed by a by-hand pull request (capsule-viewer#623, RELEASING.md). When a squash merge has dropped Commit, the
 // check rebuilds from the merged tree instead, if its ts/ is TsTree. The stylesheets the runtime inserts are listed for the page's CSP
-// in go/emitter/runtime-style-hashes.txt, which the same build writes and the
-// same refresh commits (scripts/pageruntime.sh checks it, capsule-viewer#946). NOTICE and THIRD_PARTY_NOTICES.md beside it
+// in go/emitter/runtime-style-hashes.txt, which the TypeScript tests check
+// against this file's styles. NOTICE and THIRD_PARTY_NOTICES.md beside it
 // carry the bundled components' licenses.
 package pageruntime
 

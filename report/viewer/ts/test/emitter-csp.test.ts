@@ -9,10 +9,6 @@ import {
   cspHashSourceFromHex,
   emitEvidenceGraphHtml,
 } from "../src/emitter.js";
-import {
-  CORE_RUNTIME_STYLE_ENTRIES,
-  runtimeStyleHashesText,
-} from "../src/core-runtime-styles.js";
 
 const bundle = JSON.parse(
   readFileSync(
@@ -158,23 +154,51 @@ describe("emitter Content-Security-Policy", () => {
       );
   });
 
-  // go/emitter/runtime-style-hashes.txt is the runtime build's output
-  // (scripts/build-iife.mjs writes this text), committed only with the runtime,
-  // so no test compares the committed copy with these constants: that pair
-  // differs between a style change and the runtime refresh by design
-  // (capsule-viewer#946). scripts/pageruntime.sh checks the committed copy
-  // against the build, and the browser test against the committed runtime.
-  it("the runtime build's hash list names every core runtime stylesheet, in order", () => {
-    const lines = runtimeStyleHashesText()
+  it("go/emitter/runtime-style-hashes.txt matches the core runtime stylesheets", () => {
+    const hashesFile = resolve(
+      process.cwd(),
+      "..",
+      "go",
+      "emitter",
+      "runtime-style-hashes.txt",
+    );
+    // Regenerate with AAC_WRITE_GOLDEN=1 (scripts/regen-goldens.sh): the file's
+    // header stays, each line is recomputed from CORE_RUNTIME_STYLES, named by
+    // the constant the array lists at that place in src/emitter.ts, so a
+    // stylesheet added, dropped or reordered on either side of a rebase needs
+    // no hand edit here.
+    if (process.env.AAC_WRITE_GOLDEN === "1") {
+      const header = readFileSync(hashesFile, "utf8")
+        .split("\n")
+        .filter((l) => l.startsWith("#"));
+      const list =
+        /export const CORE_RUNTIME_STYLES[^=]*=\s*\[([^\]]*)\]/u.exec(
+          readFileSync(resolve(process.cwd(), "src", "emitter.ts"), "utf8"),
+        );
+      const names = (list?.[1] ?? "")
+        .split(",")
+        .map((n) => n.trim())
+        .filter((n) => n !== "");
+      if (names.length !== CORE_RUNTIME_STYLES.length)
+        throw new Error(
+          "CORE_RUNTIME_STYLES in src/emitter.ts is not a plain list of constant names",
+        );
+      writeFileSync(
+        hashesFile,
+        [
+          ...header,
+          ...CORE_RUNTIME_STYLES.map(
+            (css, i) => `${source(css).slice(1, -1)} ${names[i]!}`,
+          ),
+          "",
+        ].join("\n"),
+      );
+    }
+    const listed = readFileSync(hashesFile, "utf8")
       .split("\n")
-      .filter((line) => line.trim() !== "" && !line.startsWith("#"));
-    expect(lines.map((line) => `'${line.split(" ")[0]!}'`)).toEqual(
-      CORE_RUNTIME_STYLES.map(source),
-    );
-    expect(lines.map((line) => line.split(" ")[1])).toEqual(
-      CORE_RUNTIME_STYLE_ENTRIES.map(([name]) => name),
-    );
-    expect(lines).toHaveLength(11);
+      .filter((line) => line.trim() !== "" && !line.startsWith("#"))
+      .map((line) => `'${line.split(" ")[0]!}'`);
+    expect(listed).toEqual(CORE_RUNTIME_STYLES.map(source));
   });
 });
 

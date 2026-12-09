@@ -2,15 +2,9 @@
 // Bundles src/browser.ts as dist/evidence-graph.iife.js, the in-browser
 // renderer an emitted page runs (`npm run emitter:iife`).
 import { createHash } from "node:crypto";
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import {
   builtCommitSha,
@@ -35,28 +29,6 @@ function bundledPackagesComment(metafile) {
     if (m) names.add(m[1]);
   }
   return `/* bundled-packages: ${[...names].sort().join(", ")} */\n`;
-}
-
-/** The text of runtime-style-hashes.txt, from this tree's stylesheets. */
-async function runtimeStyleHashes() {
-  // Inside ts/ so the bundle's external packages resolve from ts/node_modules.
-  mkdirSync(join(tsRoot, "dist"), { recursive: true });
-  const dir = mkdtempSync(join(tsRoot, "dist", ".style-hashes-"));
-  try {
-    const out = join(dir, "core-runtime-styles.mjs");
-    await build({
-      entryPoints: [join(tsRoot, "src", "core-runtime-styles.ts")],
-      bundle: true,
-      format: "esm",
-      platform: "node",
-      packages: "external",
-      outfile: out,
-      logLevel: "silent",
-    });
-    return (await import(pathToFileURL(out).href)).runtimeStyleHashesText();
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
 }
 
 async function main() {
@@ -116,15 +88,6 @@ async function main() {
   writeFileSync(
     join(tsRoot, "dist", "evidence-graph.iife.js"),
     `${page.outputFiles[0].text}${bundledPackagesComment(page.metafile)}`,
-  );
-
-  // The CSP hash list of the stylesheets this runtime inserts, beside it.
-  // go/emitter embeds the committed copy, and only a refresh commits it with
-  // the runtime, so the Go emitter's CSP always matches the committed runtime
-  // (capsule-viewer#946).
-  writeFileSync(
-    join(tsRoot, "dist", "runtime-style-hashes.txt"),
-    await runtimeStyleHashes(),
   );
 
   // The History view alone (docs/design/history-view.md section 7): a page
