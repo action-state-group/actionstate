@@ -34,6 +34,8 @@ case $DIR in /*) ;; *) DIR="$PWD/$DIR" ;; esac  # the printed cd line must work 
 SKILLS="$DIR/evidencebook-skills"
 PACKAGES=(pyyaml rfc8785 jsonschema jevals==0.1.4)  # what the runbook's scripts import (tests/quickstart_guide.sh installs the same)
 CONTINUED=0
+RETRY_ENV=  # QUICKSTART_REF, QUICKSTART_DIR and QUICKSTART_SETUP_MAIN as set now, each "NAME=value " to put before the command
+RETRY=  # this script's path and options as a shell reads them back: what the older-Python stop tells a person to run again
 
 say() { printf '%s\n' "$*"; }
 # repo_id <url>: github.com/<owner>/<name> for the HTTPS and SSH spellings of a GitHub repository, so they compare
@@ -57,7 +59,7 @@ prerequisites() {
   done
   # jevals 0.1.4 needs Python 3.10 or later
   python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' >/dev/null 2>&1 \
-    || stop "python3 is older than 3.10, which the runbook's packages need. Install a newer Python 3, then run this again."
+    || stop "python3 is older than 3.10, which the runbook's packages need. Install a newer Python 3 and put its folder first on PATH, then run this again. On a Mac with Homebrew: brew install python@3.12, then run: PATH=\"\$(brew --prefix python@3.12)/libexec/bin:\$PATH\" $RETRY_ENV/bin/bash $RETRY"
   python3 -c 'import venv, ensurepip' >/dev/null 2>&1 \
     || stop "python3 cannot make a virtual environment (its venv module is missing). Install it, then run this again."
   gh auth status >/dev/null 2>&1 || stop "gh is not signed in to GitHub. Run: gh auth login, then run this again."
@@ -176,6 +178,11 @@ venv_step() {
 main() {
   set -euo pipefail
   local arg
+  RETRY=$(printf '%q ' "$0" ${1+"$@"})
+  RETRY=${RETRY% }
+  for arg in QUICKSTART_REF QUICKSTART_DIR QUICKSTART_SETUP_MAIN; do
+    [ -z "${!arg+x}" ] || RETRY_ENV+=$(printf '%s=%q ' "$arg" "${!arg}")
+  done
   for arg in ${1+"$@"}; do
     case "$arg" in
       --main) MAIN_MODE=1 ;;

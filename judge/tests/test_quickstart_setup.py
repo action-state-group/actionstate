@@ -242,8 +242,44 @@ class SetUp(unittest.TestCase):
 
     def test_python_older_than_3_10_stops_before_anything_is_done(self):
         (self.t / "old-python").write_text("")
-        self.assert_stopped(self.run_setup(), "older than 3.10")
+        script = self.t / "a folder" / "setup.sh"  # the path is as downloaded to a mktemp folder: it may hold a space
+        script.parent.mkdir()
+        shutil.copy(SETUP, script)
+        run = self.run_setup(script, args=("--continue",))
+        self.assert_stopped(run, "older than 3.10")
+        # the message names the retry (#1075): a newer Python's folder first on PATH, the Homebrew form written out,
+        # the script and its options as a shell reads them back
+        self.assertIn("brew install python@3.12", run.stderr)
+        self.assertIn('PATH="$(brew --prefix python@3.12)/libexec/bin:$PATH" /bin/bash ' + str(script).replace(" ", "\\ ") + " --continue\n", run.stderr)  # bash's %q writes a space as backslash space
         self.assertFalse(self.checkout.exists())
+
+    def test_the_older_python_retry_line_keeps_the_variables_set_for_this_run(self):
+        # a QUICKSTART_REF given to this run is not in the script's own arguments, so the line names it (#1075)
+        (self.t / "old-python").write_text("")
+        run = self.run_setup(QUICKSTART_REF="a branch", QUICKSTART_DIR=str(self.t / "my dir"))
+        self.assert_stopped(run, "older than 3.10")
+        self.assertIn(f"/libexec/bin:$PATH\" QUICKSTART_REF=a\\ branch QUICKSTART_DIR={str(self.t / 'my dir').replace(' ', chr(92) + ' ')} /bin/bash ", run.stderr)
+
+    def test_the_retry_the_python_message_gives_makes_the_environment_with_the_newer_python(self):
+        (self.t / "old-python").write_text("")
+        script = self.t / "a folder" / "setup.sh"
+        script.parent.mkdir()
+        shutil.copy(SETUP, script)
+        stopped = self.run_setup(script)
+        self.assert_stopped(stopped, "older than 3.10")
+        # what `brew --prefix python@3.12`/libexec/bin holds: a python3 that is 3.10 or later
+        brew = self.t / "brew-python" / "libexec" / "bin"
+        brew.mkdir(parents=True)
+        newer = (self.bin / "python3").read_text().replace(f'[ ! -f "{self.t}/old-python" ]', "true")
+        write_exe(brew / "python3", newer)
+        write_exe(self.bin / "brew", f'[ "$1 $2" = "--prefix python@3.12" ] && echo "{self.t}/brew-python"')
+        # the line the message gives, run as a person pastes it
+        line = stopped.stderr.split("then run: ", 1)[1].strip()  # the message ends with the line
+        run = subprocess.run(["/bin/bash", "-c", line],
+                             env={"PATH": str(self.bin), "HOME": str(self.home), "QUICKSTART_REPO_URL": str(self.origin)},
+                             capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertTrue((self.checkout / ".venv" / "bin" / "python").exists())
 
     def test_an_ssh_clone_of_this_repository_is_accepted(self):
         url = "https://github.com/action-state-group/evidencebook-skills"
