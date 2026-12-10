@@ -168,6 +168,10 @@ export interface HistoryViewInput {
     | { readonly kind: "refused"; readonly reason: string }
     | { readonly kind: "unreadable" };
   readonly picked?: boolean;
+  /** What the file covers, as its producer states it; `holder_selected` is the one value (#1350). */
+  readonly coverage?: "holder_selected";
+  /** The tool that made the file, as it states it (#1350). */
+  readonly producer?: string;
   readonly rows: readonly DealRow[];
   /** A node page names its checkpoint chain here; a person's own store has none. */
   readonly chain?: HistoryChain;
@@ -4121,7 +4125,9 @@ function drawCardParts(f: CardFrame): CardParts {
                   el(
                     "span",
                     { class: "cvh-deal-ids" },
-                    ...deals.map((d) =>
+                    // A separator between ids, so they never copy out as one (#1352).
+                    ...deals.flatMap((d, i) => [
+                      ...(i === 0 ? [] : [", "]),
                       el(
                         "code",
                         { class: "cvh-id" },
@@ -4129,7 +4135,7 @@ function drawCardParts(f: CardFrame): CardParts {
                           ? d.id
                           : markedDerived("text", [`${d.at}/deal`], d.id),
                       ),
-                    ),
+                    ]),
                   ),
                 ] as const,
               ]),
@@ -4688,6 +4694,8 @@ const TOP = [
   "checked",
   "outcome",
   "picked",
+  "coverage",
+  "producer",
   "rows",
   "rows_shared",
   "chain",
@@ -4952,6 +4960,14 @@ export function buildHistoryView(
   const picked =
     "picked" in o ? r.bool(o["picked"], "input.picked") === true : false;
   if (picked && isNode) r.refuse("input.picked", "is not for a node page");
+  const statedCoverage =
+    "coverage" in o
+      ? r.oneOf(o["coverage"], "input.coverage", ["holder_selected"] as const)
+      : undefined;
+  const producer =
+    "producer" in o
+      ? r.string(o["producer"], "input.producer", 200)
+      : undefined;
   if (!isNode && reader === "recipient" && name === undefined)
     r.refuse(
       "input.holder.name",
@@ -7452,7 +7468,11 @@ export function buildHistoryView(
         ] as const,
         [
           say("technical.about.completeness"),
-          say("technical.about.unstated"),
+          say(
+            statedCoverage === "holder_selected" || picked
+              ? "technical.about.completeness.holder_selected"
+              : "technical.about.unstated",
+          ),
         ] as const,
         [
           say("technical.about.extensions"),
@@ -7464,7 +7484,9 @@ export function buildHistoryView(
         ] as const,
         [
           say("technical.about.producer"),
-          say("technical.about.unstated"),
+          producer === undefined || producer === null
+            ? say("technical.about.unstated")
+            : inputText("/producer", producer),
         ] as const,
         [
           say("technical.about.checked_by"),

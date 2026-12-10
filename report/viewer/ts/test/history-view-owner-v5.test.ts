@@ -512,3 +512,18 @@ describe("the Checks strip is one tally with no tick on a zero (#825 item 1)", (
     );
   });
 });
+
+describe("About this file states coverage and producer when the input gives them (#1350)", () => {
+  const about = (page: HTMLElement): string =>
+    textOf(page.querySelector("[data-technical-details]"));
+  it("draws both, and says they are not stated otherwise", () => {
+    const given = v5();
+    given["coverage"] = "holder_selected";
+    given["producer"] = "capsulectl 0.1.7";
+    const text = about(pageOf(given));
+    expect(text).toContain("Records the holder selected");
+    expect(text).toContain("capsulectl 0.1.7");
+    expect(about(pageOf(v5()))).toContain("Not stated by this file");
+    expect(about(pageOf(v5()))).not.toContain("Records the holder selected");
+  });
+});

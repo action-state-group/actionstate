@@ -46,6 +46,7 @@
     "technical.about.contract": "Checked against",
     "technical.about.contract.none": "None. A History is not checked against a contract.",
     "technical.about.completeness": "Completeness",
+    "technical.about.completeness.holder_selected": "Records the holder selected",
     "technical.about.extensions": "Extensions",
     "technical.about.extensions.none": "None",
     "technical.about.words": "Words",
