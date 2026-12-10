@@ -92,7 +92,7 @@ import {
 } from "./report-trust.js";
 import { installScrollCues } from "./report-view-render.js";
 import {
-  allWordingWithheld,
+  allWordingWithheld as everyRuleWithheld,
   spotCheckEmpty,
   spotCheckToggle,
   type SpotCheck,
@@ -1026,7 +1026,7 @@ function conversationBody(
     !anyWording &&
     judgedCriteria.length > 0 &&
     // The spot check says it once above its first box.
-    !allWordingWithheld(spotInput.rules)
+    !everyRuleWithheld(spotInput.rules)
   )
     gaps.push(
       w.t(
