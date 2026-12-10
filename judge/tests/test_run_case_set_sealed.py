@@ -451,9 +451,10 @@ class InformationalPageStepB(_InformationalPack):
         self.assertEqual(self.line(card, 'class="cwhy"'), "only informational rules applied; they never decide the result")
         self.assertEqual(self.line(card, 'data-why="none-counted"'),
                          "Only informational rules applied to this conversation, so it counts as neither resolved nor missed.")
-        for words in ("1 Informational only · Mock judge · of 3 conversations", "1 had only informational rules that applied.",
-                      "A case where only informational rules applied is drawn as could not decide."):
+        for words in ("1 Informational only · Mock judge · of 3 conversations", "1 had only informational rules that applied."):
             self.assertIn(words, text)
+        # capsule-viewer#1365 renames the legend's "case" to "conversation"; the pinned viewer may be on either side
+        self.assertRegex(text, r"A (case|conversation) where only informational rules applied is drawn as could not decide\.")
         self.assertNotIn("Nothing applied", text)
         card, text = self.case_card(doms["0.2.0"], CASE_C), _text(doms["0.2.0"])
         self.assertIn('data-status="nothing-applied"', card)
