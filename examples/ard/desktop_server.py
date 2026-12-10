@@ -382,18 +382,64 @@ def last_record_id() -> int:
 def typed_reply(chat: str, after_id: int) -> tuple[int, str] | None:
     """The person's first message typed in ``chat`` after the record's message ``after_id``, with its id, or None yet.
     A tool's result and the turn context Goose adds are recorded as the user's too, so only a plain typed text counts."""
-    import json
     for mid, content in _read_db("SELECT id, content_json FROM messages WHERE session_id = ? AND role = 'user' AND "
                                  "id > ? ORDER BY id", (chat, after_id)):
-        try:
-            parts = json.loads(content)
-        except ValueError:
-            continue
-        texts = [c.get("text", "") for c in parts if isinstance(c, dict) and c.get("type") == "text"]
-        if not texts or len(texts) != len(parts) or texts[0].lstrip().startswith("<turn-context>"):
-            continue
-        return int(mid), "\n".join(texts)
+        if (text := _typed_text(content)) is not None:
+            return int(mid), text
     return None
+
+
+def _typed_text(content: str) -> str | None:
+    """The text of a user message's ``content_json`` when the person typed it, else None."""
+    import json
+    try:
+        parts = json.loads(content)
+    except ValueError:
+        return None
+    texts = [c.get("text", "") for c in parts if isinstance(c, dict) and c.get("type") == "text"]
+    if not texts or len(texts) != len(parts) or texts[0].lstrip().startswith("<turn-context>"):
+        return None
+    return "\n".join(texts)
+
+
+#: The whole of a message that picks a seller, as the RUNBOOK's do ("Pick Alder Print Co.", "Pick Kestrel Print, the
+#: cheaper one."): a pick verb, the seller's name, and at most ", the cheaper one" or the like. Anything else is no pick of the
+#: person's: capsulectl's card then says the agent picked (evidencebook-skills#1134).
+_PICKS = re.compile(r"\s*(?:(?:ok(?:ay)?|yes)[,.!]?\s+)?(?:please\s+)?(?:pick|choose|go with|order from|buy from)\s+"
+                    r"(?:the\s+)?(?P<name>[a-z]+)(?:\s+print(?:\s+co)?)?(?:\s*,\s*the\s+(?:cheaper|cheapest|other|first|second)\s+one)?\s*[.!]*\s*", re.IGNORECASE)
+_NEGATES = re.compile(r"\b(?:not|no|never|don['’]?t|cannot|can['’]?t)\b", re.IGNORECASE)
+
+
+def _call_meta() -> dict:
+    ctx = getattr(_call, "ctx", None)
+    raw = (ctx.request_context.meta or {}) if ctx is not None else {}
+    return raw if isinstance(raw, dict) else raw.model_dump(by_alias=True)
+
+
+def typed_pick(earlier: dict, key: str) -> str:
+    """The person's latest typed message in this window's chat, when it picks the seller ``key`` and no other, else "":
+    a pick they typed is theirs even when the agent left its words out of ``ard_pick`` (evidencebook-skills#1134).
+    ``earlier`` is the meta of an earlier call of this chat (the assessment): Goose records Claude Code's own call only
+    once it has returned, so the current call may not name its chat yet."""
+    import sqlite3
+    try:
+        chat, now = chat_of(earlier), chat_of(_call_meta())
+        if not chat or (now and now != chat):  # another chat's words are never this pick's
+            return ""
+        for (content,) in _read_db("SELECT content_json FROM messages WHERE session_id = ? AND role = 'user' "
+                                   "ORDER BY id DESC", (chat,)):
+            text = _typed_text(content)
+            if text is not None:
+                break
+        else:
+            return ""
+    except sqlite3.Error as exc:
+        _log(f"the typed pick could not be looked for: {exc}")
+        return ""
+    pick = _PICKS.fullmatch(text)
+    if pick and not _NEGATES.search(text) and buyer.named_how(pick["name"], key) and buyer.named_how(text, key):
+        return text.strip()
+    return ""
 
 
 def reply_matches(reply: str, yes: str) -> bool:
@@ -1093,6 +1139,7 @@ def ard_assess() -> None:
     s.pack = s.pack or packs.starting()
     p = s.pack
     limit = limits.sealed(s.maya)  # the limits she confirmed (ard_set_limit), or none
+    meta = _call_meta()
     print(f"The assessment rules: {screens.PACK_NOTE}")  # its version and digest are in the buyer's assessment records
     print(screens.limit_line(limit, _ceilings(p)))
     print(f"({screens.ASSESSMENT_NOTE})")
@@ -1111,6 +1158,7 @@ def ard_assess() -> None:
         with _state_lock:  # the evidence this assessment read is still the search's (another step may have fetched it again)
             _still(s, gen, e["id"], evidence=ev, assessed=before.get(e["id"]))
             s.assessed[e["id"]] = a
+            s.assess_meta = {**getattr(s, "assess_meta", {}), e["id"]: meta}  # this chat, once recorded (typed_pick)
             s.picked.pop(e["id"], None)  # a pick cites the assessment it was made on, not its replacement
         ceiling = p.ceiling_msat(a.tier) if a.tier else None
         # the limit words only for a seller that can be paid: a pick that is not GO pays nothing (ard_pick)
@@ -1219,22 +1267,22 @@ def ard_show_limit() -> None:
 
 @_tool("maya")
 def ard_pick(seller: str, said: str = "") -> None:
-    """Step 5: seal the pick of ``seller`` ("alder" or "kestrel"), citing every assessment. When Maya named the seller
-    herself, pass her words that named it as ``said``, word for word ("Pick Kestrel Print, the cheaper one."): the pick
-    is sealed as hers. Leave ``said`` out only when she left the choice to you: the pick is then sealed as yours, and
-    her payment question says you picked. A seller that is not GO ends here: no deal opens and nothing is paid. For a GO
-    seller, ard_pay opens the deal and pays it next: when this answers for a seller that can be paid, say its line, then
-    call ard_pay for the same seller in this same turn, without waiting for the person to type anything. That is not a
-    step of your own: the payment's dialog is the person's one confirmation, and ending the turn here leaves her
-    with no dialog and nothing to answer."""
+    """Step 5: seal the pick of ``seller`` ("alder" or "kestrel"), citing every assessment, and open its payment. When
+    Maya named the seller herself, pass her words that named it as ``said``, word for word ("Pick Kestrel Print, the
+    cheaper one."): the pick is sealed as hers. Leave ``said`` out only when she left the choice to you: the pick is then
+    sealed as yours, and her payment question says you picked. A seller that is not GO ends here: no deal opens and
+    nothing is paid. For a GO seller this same call then goes on to the payment, exactly as ard_pay does: the person's
+    dialog is their one confirmation, so call no ard_pay after it, and handle every outcome as ard_pay's description
+    says."""
     s = session()
     key = _seller_key(seller)
     with _state_lock:
         gen, assessed, keys, dropped = _generation, dict(s.assessed), s.keys, s.picked.get(key)
+        meta = getattr(s, "assess_meta", {}).get(key, {})
     if key not in assessed:
         with _state_lock:  # a search ran: the missing step is the assessment, whichever seller this is
             raise RuntimeError(screens.NOT_ASSESSED if s.entries else screens.REOPENED)
-    said = said.strip()
+    said = said.strip() or typed_pick(meta, key)
     how_named = buyer.named_how(said, key) if said else 2
     if said and not how_named:
         sellers = " and ".join(v["label"] for v in SELLERS.values())
@@ -1263,10 +1311,14 @@ def ard_pick(seller: str, said: str = "") -> None:
     with _state_lock:  # the assessment this pick cites is still the search's
         _still(s, gen, key, assessed=a, picked=dropped)
         s.picked[key] = said
+        request, seller_key = s.ask, keys[key]
     # One line, one plain statement and no question: the payment's own dialog is the one confirmation, never a chat
     # question first (evidencebook-skills#584; Sherlock2's what answer, buzz event 6b761ae6a5b6498665a7d5d49a2ba49bea1f32e1d2a7080774bab258353f1e4e, which also merge the misspelling's "Going with X." of
     # #572 into it). No tool name (#362) and no rail: that lives only in the dialog.
-    print(f"Going with {SELLERS[key]['label']} at {screens.msat(a.price_msat)}. The payment question comes next.")
+    print(f"Going with {SELLERS[key]['label']} at {screens.msat(a.price_msat)}.")
+    # The payment is asked in this call: a question that waited for a second tool call never appeared when the agent
+    # ended its turn after the pick (evidencebook-skills#1133). It pays exactly what this call read and sealed.
+    _pay(s, key, gen, a, seller_key, request, said)
 
 
 #: How a held order's question ended other than Buy anyway, in Maya's terms (evidencebook-skills#412).
@@ -1309,7 +1361,7 @@ def declined_next(name: str, reasons: list[str] | None = None, other: bool = Tru
 
 
 _RAIL_WORDS = ("over Lightning: this moves real money, to a wallet {shared} share", "on the simulated rail: no money moves")
-_PAY = ("Step 6: pay the picked seller on the {rail}. A dialog appears in this window first and this call "
+_PAY = ("Step 6: pay the picked seller on the {rail}. ard_pick already does this for the seller it picks, so call this only when Maya asks to order from the same seller again. A dialog appears in this window first and this call "
         "blocks, for up to 5 minutes, until Maya answers it (Pay or Cancel; Buy anyway or Don't buy when the "
         "Everyday Rules hold the order; with Claude Code ACP it returns the question to show instead): do not retry or "
         "call it again while it waits. You cannot answer the dialog. If the step hands you a question to show, show it "
@@ -1320,8 +1372,8 @@ _PAY = ("Step 6: pay the picked seller on the {rail}. A dialog appears in this w
         "record says it shipped. If this call instead ends in an error that the dialog timed out (an error that lists no reasons, unlike "
         "a held order's answer, which lists them and says what to tell the person), nothing was paid and "
         "nothing was sent: say \"The approval timed out, so nothing was paid. Say if you want to order from <the seller> "
-        "again.\" and, only when the most recent ard_assess line for the other seller said GO, end it \"again, or choose "
-        "the other seller.\" instead (a seller that was not GO cannot be picked), no question; if she asks for the same "
+        "again.\" and, only when the most recent ard_assess line for the other seller said Good to buy, end it \"again, or choose "
+        "the other seller.\" instead (a seller that was not Good to buy cannot be picked), no question; if she asks for the same "
         "seller again, call ard_pay again: its dialog asks her; if she chooses the other seller, call ard_pick for it first. "
         "If it ends instead with the held order's answer (the hold's sentence, then that she chose Don't buy or did not answer in "
         f"time) or that her answer came after the {_wait_words(DIALOG_GIVE_UP_S)}, or in an error saying the order was not placed or was held, "
@@ -1334,7 +1386,9 @@ _PAY = ("Step 6: pay the picked seller on the {rail}. A dialog appears in this w
 
 
 @_tool("maya", description=_PAY.format(rail="real Lightning rail: THIS MOVES REAL MONEY" if _real() else "SIMULATED rail: no money moves"))
-def ard_pay(seller: str) -> None:
+def ard_pay(seller: str = "") -> None:
+    if not seller.strip():  # a call with no seller reads as a plain line, not the framework's error (#1136)
+        raise RuntimeError("Say which seller to pay, Alder or Kestrel. Nothing was paid.")
     s = session()
     key = _seller_key(seller)
     with _state_lock:  # the pick, its assessment and its words as of the search this call started under (#929)
@@ -1343,6 +1397,11 @@ def ard_pay(seller: str) -> None:
             # said to the person as it stands, so it names no tool (Sherlock2 on #702)
             raise RuntimeError(f"No pick of {SELLERS[key]['label']} can be paid now, so nothing was paid. Pick a seller first.")
         a, seller_key, request, picked = s.assessed[key], s.keys[key], s.ask, s.picked[key]
+    _pay(s, key, gen, a, seller_key, request, picked)
+
+
+def _pay(s, key: str, gen: int, a, seller_key: str, request: str, picked: str) -> None:
+    """Pay the seller ``key``: the question, then the deal, from the search, assessment and pick the caller read."""
     name = SELLERS[key]["label"]
     shared = f"{SELLERS['alder']['label']} and {SELLERS['kestrel']['label']}"
     words = _RAIL_WORDS[0].format(shared=shared) if _real() else _RAIL_WORDS[1]
@@ -1611,32 +1670,11 @@ def ard_help() -> None:
     print(screens.SELLER_HELP)
 
 
-def _later(stamp: str, checkpoint: str) -> bool:
-    """Whether a record time is after a checkpoint time (both ISO); "" or unreadable is not later."""
-    from datetime import datetime
-    try:
-        return datetime.fromisoformat(stamp.replace("Z", "+00:00")) > datetime.fromisoformat(checkpoint.replace("Z", "+00:00"))
-    except (ValueError, AttributeError, TypeError):  # TypeError: one time with a zone, one without
-        return False
-
-
-def _card_lags(card: dict, rulings: int) -> bool:
-    """Whether the card still counts a dispute open that a ruling entered has decided: it shows an open dispute about
-    the holder and fewer decided ones than the rulings entered (each ruling is one received dispute; one whose report
-    could not be read counts too, so it cannot hide another's lag)."""
-    received = card.get("disputes", {}).get("received", {}).get("by_outcome", {})
-    decided = sum(received.get(k, 0) for k in ("for", "against", "split", "no_finding"))
-    return bool(rulings) and received.get("open", 0) > 0 and decided < rulings
+_later, _card_lags = flow.later, flow.card_lags
 
 
 def _await_ruling_stamps(p: pt.Party, stop: float) -> dict:
-    """The rulings this party entered with each one's stamp, once every stamp is in (the adjudicator sends the
-    stamped ruling on its own, after the party's checkpoint): waited for until ``stop``, then as they are."""
-    while True:
-        entered = flow.rulings_entered(p)
-        if all(entered.values()) or time.monotonic() >= stop:
-            return entered
-        time.sleep(ENTRY_EVERY_S)
+    return flow.await_ruling_stamps(p, stop, ENTRY_EVERY_S)
 
 
 @_tool("alder", "kestrel", plain=True)
@@ -1645,9 +1683,13 @@ def ard_seller_activity() -> None:
     payment, their delivery, a dispute and a ruling, then each ruling entered as their records hold it now (the
     outcome, when Action State's witness stamped it, and any refund), and their own History card now."""
     sel = seller()
-    stop = time.monotonic() + ENTRY_WAIT_S  # one bound for the checkpoint and the ruling's stamp together
+    stop = time.monotonic() + ENTRY_WAIT_S  # one bound for the entry, the checkpoint and the ruling's stamp together
+    # a ruling that has already arrived is waited for until this window's agent has entered it, so a first answer after
+    # a reopen does not miss one a second behind (evidencebook-skills#1127)
+    flow.await_entry(sel.home, sel.party, stop, ENTRY_EVERY_S)
     try:  # the witness's stamp is taken before any line below is read, so none of them is a stamp behind (#630)
-        sel.party.wait_checkpoint(pt.STAMP_WAIT_S)
+        if (left := stop - time.monotonic()) >= pt.STAMP_TRY_S:  # an entry wait that used the bound leaves no stamp wait
+            sel.party.wait_checkpoint(min(pt.STAMP_WAIT_S, left))
     except pt.Refused as exc:  # what the card or a ruling cannot show yet says so below; the cause goes to the log
         sel.party.log(f"stamp for the activity: {exc!r}")
     entered = _await_ruling_stamps(sel.party, stop)

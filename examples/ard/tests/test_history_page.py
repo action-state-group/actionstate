@@ -538,9 +538,15 @@ def test_the_sealed_price_must_be_a_non_negative_whole_number_674():
         assert _owner_rows([live_listed(1)], sealed={deal(1)["deal"]: bad})[0]["money"] == "100 sat or more"
 
 
-def test_a_page_that_is_not_the_owners_sends_no_counterparty_and_keeps_the_band_674():
+def test_the_owners_page_says_the_deals_own_price_with_the_released_viewer_too_1136():
+    """evidencebook-skills#1136: no v5 is the released viewer's page, still the owner's own, so the price is exact."""
     rows = view([deal(1)], listing=[live_listed(1)], sealed={deal(1)["deal"]: {"name": "Alder Print Co.", "msat": 2000}})["rows"]
-    assert "counterparty" not in rows[0] and rows[0]["money"] == "100 sat or more"  # no v5: the released viewer's page
+    assert "counterparty" not in rows[0] and rows[0]["money"] == "2,000 msat"
+
+
+def test_a_page_given_no_sealed_price_keeps_the_band_674():
+    rows = view([deal(1)], listing=[live_listed(1)])["rows"]
+    assert rows[0]["money"] == "100 sat or more"
 
 
 def test_a_sample_row_never_carries_the_other_side_or_the_deals_price_even_when_its_book_has_them_674():

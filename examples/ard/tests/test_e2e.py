@@ -428,7 +428,7 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     ev, a = made["kestrel"]
     assert a.verdict == "NO" and "adverse-adjudication" in a.reasons and "disputes-against" in a.reasons
     line = screens.decision_line(a, ev)
-    assert line.startswith("NO: you hold a ruling against this seller") and "Its card also says" not in line
+    assert line.startswith("Not from this seller: you hold a ruling against it") and "Its card also says" not in line
     assert made["alder"][1].verdict == "GO", (made["alder"][1].tier, made["alder"][1].reasons, made["alder"][0].card)
 
     # a buyer who holds no ruling: LIMIT from the card alone (Steven's #280 rule)
@@ -438,7 +438,7 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     ev2, a2 = _assess(w, second)["kestrel"]
     assert a2.verdict == "LIMIT" and a2.reasons == ["disputes-against"], a2.reasons
     assert screens.decision_line(a2, ev2).startswith(
-        "LIMIT: a dispute about this seller was decided against them. Its card says: Disputes received from other parties, "
+        "Small orders only: a dispute about this seller was decided against them. Its card says: Disputes received from other parties, "
         "across all counted deals: 1 (1 ruled against them).")
 
     # Alder is paid, delivers all 200, and Maya says she received it. The person answers the payment dialog late, after

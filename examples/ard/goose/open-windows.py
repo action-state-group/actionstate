@@ -335,7 +335,10 @@ def _tile_once() -> tuple[bool, str, bool]:
     read again every :data:`SETTLE_S` seconds :data:`SETTLE_READS` times while the windows move; else the cause on one
     line (what the last read showed), and whether it is a permission (or a timeout). Never raises."""
     out, why, grant = _osascript(TILE)
-    if out is None:
+    if out is None:  # the click can fail (no menu bar yet) while the windows already stand in quarters: read them first
+        seen = _read_layout()
+        if seen is not None and not layout_problem(seen):
+            return True, tile_note(seen) or "", False
         return False, why, grant
     for _ in range(SETTLE_READS):
         time.sleep(SETTLE_S)
@@ -350,6 +353,15 @@ def _tile_once() -> tuple[bool, str, bool]:
         if not why:
             return True, tile_note(seen) or "", False
     return False, why, False
+
+
+def _read_layout() -> list[tuple[int, int, int, int]] | None:
+    """The windows' frames as they stand, or None when they cannot be read."""
+    out, _, _ = _osascript(LAYOUT)
+    try:
+        return frames(out) if out is not None else None
+    except ValueError:
+        return None
 
 
 def screen_locked() -> bool:

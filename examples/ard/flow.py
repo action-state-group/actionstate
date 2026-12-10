@@ -700,6 +700,45 @@ def rulings_entered(p: pt.Party) -> dict[str, str]:
     return out
 
 
+def await_ruling_stamps(p: pt.Party, stop: float, every: float = 2) -> dict:
+    """The rulings this party entered with each one's stamp, once every stamp is in (the adjudicator sends the
+    stamped ruling on its own, after the party's checkpoint): waited for until ``stop``, then as they are."""
+    while True:
+        entered = rulings_entered(p)
+        if all(entered.values()) or not pt.witnessed() or time.monotonic() >= stop:  # with no witness no stamp comes
+            return entered
+        time.sleep(every)
+
+
+def arrived_rulings(home: Path, p: pt.Party) -> set[str]:
+    """The deals whose ruling file has reached this party, entered or not."""
+    name = getattr(p, "name", "")  # a stand-in party with no name has received nothing
+    return {deal_id for deal_id, _ in wire.pending(home, name, "ruling")} if name else set()
+
+
+def await_entry(home: Path, p: pt.Party, stop: float, every: float = 2) -> None:
+    """Until every ruling that has arrived is entered (the window's agent does that on its own), or ``stop``."""
+    while (here := arrived_rulings(home, p)) and here - set(rulings_entered(p)) and time.monotonic() < stop:
+        time.sleep(every)
+
+
+def later(stamp: str, checkpoint: str) -> bool:
+    """Whether a record time is after a checkpoint time (both ISO); "" or unreadable is not later."""
+    try:
+        return datetime.fromisoformat(stamp.replace("Z", "+00:00")) > datetime.fromisoformat(checkpoint.replace("Z", "+00:00"))
+    except (ValueError, AttributeError, TypeError):  # TypeError: one time with a zone, one without
+        return False
+
+
+def card_lags(card: dict, rulings: int) -> bool:
+    """Whether the card still counts a dispute open that a ruling entered has decided: it shows an open dispute about
+    the holder and fewer decided ones than the rulings entered (each ruling is one received dispute; one whose report
+    could not be read counts too, so it cannot hide another's lag)."""
+    received = card.get("disputes", {}).get("received", {}).get("by_outcome", {})
+    decided = sum(received.get(k, 0) for k in ("for", "against", "split", "no_finding"))
+    return bool(rulings) and received.get("open", 0) > 0 and decided < rulings
+
+
 def _stamped(received: dict) -> str:
     """The ruling's witnessed time as ``deal receive`` reports it, or "" while no receipt is held."""
     when = received.get("stamped_at", "")

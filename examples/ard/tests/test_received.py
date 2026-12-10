@@ -202,12 +202,13 @@ def test_the_pick_result_names_no_tool(monkeypatch):
     # Steven's 2fa6abe run (#362): the pick said "Call ard_pay" and the agent repeated the tool name to the person
     import types
     s = types.SimpleNamespace(assessed={"alder": types.SimpleNamespace(price_msat=2000, verdict="GO")}, keys={"alder": "k"},
-                              maya=FakeMaya(), picked={}, home=None)
+                              maya=FakeMaya(), picked={}, home=None, ask="200 badges")
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(buyer, "seal_pick", lambda *a, **k: None)
+    monkeypatch.setattr(ds, "_pay", lambda *a: None)  # the payment ard_pick goes on to is not what this reads
     out = ds.ard_pick("alder")
     assert "REFUSED" not in out and s.picked == {"alder": ""}, out
-    assert "ard_" not in out and "Going with Alder Print Co. at 2,000 msat. The payment question comes next." in out, out
+    assert "ard_" not in out and "Going with Alder Print Co. at 2,000 msat." in out, out
     assert "?" not in out and "Ask Maya" not in out, out  # #584: the dialog is the one confirmation, no chat question
 
 
@@ -216,21 +217,22 @@ def test_a_hosted_refusal_replaces_the_pick_line_and_drops_an_earlier_pick(monke
     # seller's refusal came at once and no question ever did. The refusal now stands in place of the pick line.
     import types
     s = types.SimpleNamespace(assessed={"kestrel": types.SimpleNamespace(price_msat=1000, verdict="GO")},
-                              keys={"kestrel": "k"}, maya=FakeMaya(), picked={}, home=None)
+                              keys={"kestrel": "k"}, maya=FakeMaya(), picked={}, home=None, ask="200 badges")
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(buyer, "seal_pick", lambda *a, **k: None)
     refusal = "This demo seller takes 3 deals in 24 hours from one buyer"
     problem = {"now": None}
     asked = []
+    monkeypatch.setattr(ds, "_pay", lambda *a: None)
 
     def hosted_problem(home, maya, seller, seller_key=""):
         asked.append((seller, seller_key))
         return problem["now"]
     monkeypatch.setattr(buyer, "hosted_problem", hosted_problem)
-    assert "The payment question comes next." in ds.ard_pick("kestrel") and s.picked == {"kestrel": ""}
+    assert "Going with Kestrel Print" in ds.ard_pick("kestrel") and s.picked == {"kestrel": ""}
     problem["now"] = refusal  # the same pick again, once the seller's allowance is used up
     out = ds.ard_pick("kestrel", said="Pick Kestrel Print.")
-    assert "REFUSED: " + refusal in out and "payment question" not in out and "Going with" not in out, out
+    assert "REFUSED: " + refusal in out and "Going with" not in out, out
     assert s.picked == {}, s.picked  # the earlier pick is gone, so a payment cannot follow it
     assert asked == [("kestrel", "k"), ("kestrel", "k")]
     paid = ds.ard_pay("kestrel")

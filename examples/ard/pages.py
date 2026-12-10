@@ -36,6 +36,7 @@ import math
 import os
 import re
 import subprocess
+import time
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -375,15 +376,14 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
                "money": _money(d["amount"]), "opened_at": opened, "last_at": last,
                "record": d["deal"][:16], "witness": ({"state": "passed", **witnessed} if witnessed else {"state": "none"}),
                "both_sides_signed": both, "second_signature": countersign_slot(countersigns.get(d["deal"]))}
+        details = (sealed or {}).get(d["deal"])
+        # The owner's own page says the deal's own price, not the card's band floor, and never a ``value_band``: the
+        # band is for pages other people see (Sherlock2, capsule-viewer#713 step 8, evidencebook-skills#674, #1136).
+        if d["deal"] not in sampled and (exact := _exact_money(details)):
+            row["money"] = exact
         if d["deal"] in sampled:
             row["sample"] = True
         elif v5 is not None:  # a sample deal's line draws neither (the viewer refuses them there)
-            # The owner's own page says the deal's own price, not the card's band floor, and never a ``value_band``: the
-            # band is for pages other people see (Sherlock2, capsule-viewer#713 step 8, evidencebook-skills#674).
-            details = (sealed or {}).get(d["deal"])
-            exact = _exact_money(details)
-            if exact:
-                row["money"] = exact
             who = _counterparty(joined.get(d["deal"]), details)
             if who:
                 row["counterparty"] = who
@@ -900,7 +900,12 @@ def received_card_page(maya: pt.Party, read, seller: str, deals: list, sample_de
 def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
     """Write the party's History card page from its own card, as of a checkpoint taken now, and return its path.
 
-    ``rail`` is not read here any more (the page says nothing about the run's rail); callers still pass it."""
+    ``rail`` is not read here any more (the page says nothing about the run's rail); callers still pass it.
+
+    A ruling just entered is on the card only once Action State's witness has stamped it and a later checkpoint covers
+    it, so the page waits for the stamps before cutting its checkpoint, and says so when the card still lacks a ruling
+    (evidencebook-skills#1135)."""
+    ruled = _rulings_here(p)
     try:
         p.wait_checkpoint(pt.STAMP_WAIT_S)
     except pt.Refused as exc:  # drawn from its last checkpoint: the card says which deals still wait for a time-stamp
@@ -926,13 +931,51 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
                          countersigns=_countersigns(p, entries, listing, before, joined),
                          deal_reports=_deal_reports(p, entries, listing, before, joined),
                          live=_live_own_rows(p, entries, before, joined),
-                         sealed=_sealed_details(p, entries, listing, before, joined) if main_viewer_dir() is not None else None,
+                         sealed=_sealed_details(p, entries, listing, before, joined),
                          v5=_v5(p, doc, seller) if main_viewer_dir() is not None else None)
     made = sum(1 for r in view["rows"] if r.get("sample"))
     if seller and made != SAMPLE_DEALS.get(p.name, 0):  # the seed's count is only a cross-check: a false row is worse
         raise pt.Refused(f"Your History card counts {made} sample deals from before this run, but the seed made "
                          f"{SAMPLE_DEALS.get(p.name, 0)}: run `demo.py reset`, then `demo.py seed` again.")
-    return write(p.name, "history", history_page(view, f"History · {label}"))
+    page = history_page(view, f"History · {label}")
+    if ruled and _lacks_a_ruling(doc, ruled, ext["as_of"].get("anchor_time", ""), joined):
+        page = page.replace('<div id="history"></div>', f'<p id="ard-lag">{html.escape(LAG_LINE)}</p><div id="history"></div>')
+    return write(p.name, "history", page)
+
+
+#: The line on the own card page when a ruling entered is not on the card it draws (evidencebook-skills#1135).
+LAG_LINE = "A ruling has arrived but is not on this card yet. Open your History card again in a minute."
+
+
+def _rulings_here(p: pt.Party) -> dict[str, str]:
+    """Each deal with a ruling that reached this party, and when it was noted entered ("" not yet): waited for first
+    ({} with none, or for a stand-in party with no notes)."""
+    import flow
+    if not hasattr(p, "notes"):
+        return {}
+    stop = time.monotonic() + RULING_WAIT_S
+    flow.await_entry(p.dir.parent, p, stop)
+    flow.await_ruling_stamps(p, stop)
+    entered = {n["statement"]["deal_id"]: n.get("committed_at", "") for n in p.notes(flow.RULING_ENTERED)}
+    return {**{deal: "" for deal in flow.arrived_rulings(p.dir.parent, p)}, **entered}
+
+
+#: How long the own card page waits for a ruling to be entered and stamped before it draws without it.
+RULING_WAIT_S = 60
+
+
+def _lacks_a_ruling(doc: dict, ruled: dict[str, str], anchor_time: str, joined: dict[str, dict]) -> bool:
+    """Whether the card in ``doc`` was cut before a ruling in ``ruled``, or does not count one yet: one not entered,
+    noted after its checkpoint, or on a deal it still shows in dispute; either way it was raised or received."""
+    import flow
+    rec = doc["records"][0]
+    card = doc["disclosures"][rec["capsule_id"]]["agent_input"]
+    entries = doc["extensions"]["x-standard-history/v0"].get("deals") or []
+    # a card entry names its deal by its book's id, a ruling by the deal id: ``joined`` pairs them
+    disputed = {joined.get(d.get("deal"), {}).get("deal_id") for d in entries
+                if any(r.get("status") == "in_dispute" for r in d.get("rows", []))}
+    return any(not at or flow.later(at, anchor_time) or deal in disputed for deal, at in ruled.items()) \
+        or flow.card_lags(card, len(ruled))
 
 
 def open_page(path: Path) -> bool:
