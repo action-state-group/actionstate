@@ -27,6 +27,7 @@ import { tagSource } from "./report-legend.js";
 import { OUTCOME_FRAME_VARS } from "./frame-tokens.generated.js";
 import {
   placeholderNotice,
+  headlinePlaceholder,
   registerStatedJudgePins,
   tallyJudges,
 } from "./report-provenance.js";
@@ -677,6 +678,8 @@ export interface CoreStripModel {
   /** Whether the Result rests on backfill alone (`backfillOnly`). */
   readonly imported: boolean;
   readonly words: Words;
+  /** The placeholder judge every counted judged verdict is from, which each tile names; undefined where some or none are. */
+  readonly judge: Awaited<ReturnType<typeof headlinePlaceholder>>;
   /** The placeholder-verdict notice, as the `front.*` key's tail (#1150). */
   readonly notice: Awaited<ReturnType<typeof placeholderNotice>>;
   /** The distinct judge pins the cited reports name, in `tallyJudges` order. */
@@ -712,6 +715,7 @@ export async function coreStripModel(
     result,
     imported: backfillOnly(document),
     words,
+    judge: await headlinePlaceholder(result),
     notice: await placeholderNotice(result, tally),
     pins: tally.pins.map((pin) => pin.digest),
     ...(tally.pins.some((pin) => (pin.producerStated ?? 0) > 0)
@@ -748,16 +752,12 @@ export function renderCoreStrip(model: CoreStripModel): HTMLElement {
     note.dataset.imported = "";
     strip.append(note);
   }
-  const { notice } = model;
+  const { judge } = model;
   strip.append(
     renderAggregate(
       model.result,
       model.words,
-      notice === undefined || notice.endsWith(".some")
-        ? undefined
-        : model.words.t(
-            notice === "standin" ? "front.chip.standin" : "front.chip.mock",
-          ),
+      judge === undefined ? undefined : model.words.t(`front.chip.${judge}`),
     ),
   );
   if (model.sealedNote !== undefined) {

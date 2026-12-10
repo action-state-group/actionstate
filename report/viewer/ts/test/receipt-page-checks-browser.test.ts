@@ -368,6 +368,17 @@ describe.skipIf(executablePath === undefined)(
                 )
                   problems.push("a circle leaves its row");
               }
+              // The discs never overlap one another.
+              const discs = Array.from(
+                document.querySelectorAll(".cv-rcpt-circle__disc"),
+                (d) => d.getBoundingClientRect(),
+              );
+              for (let i = 1; i < discs.length; i++)
+                if (
+                  Math.abs(discs[i]!.top - discs[i - 1]!.top) < 2 &&
+                  discs[i]!.left < discs[i - 1]!.right - 0.5
+                )
+                  problems.push("two discs overlap");
               // The row stays inside the window: it must never widen the card (#1314).
               if (row !== undefined && row.right > window.innerWidth + 0.5)
                 problems.push("the circle row runs past the window");

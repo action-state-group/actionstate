@@ -3404,11 +3404,10 @@ async function renderVerificationPage(
   return {
     // Where the withheld signature is counted, the banner says the same three
     // figures as the Checks line, never "10 of 10" beside "1 not checked".
-    line:
-      styled && pageCounts === undefined
-        ? unlisted
-          ? pageCountsLine(shownCounts())
-          : checkedSummaryLine(passed, { ...counted, omitRecords: true })
+    line: unlisted
+      ? pageCountsLine(shownCounts())
+      : styled && pageCounts === undefined
+        ? checkedSummaryLine(passed, { ...counted, omitRecords: true })
         : line,
     counts: shownCounts(),
     ...(explain && passed

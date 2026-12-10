@@ -2194,13 +2194,7 @@ function renderLinesTiles(
       ],
       "conversations",
       model.totalCount,
-      placeholder === undefined
-        ? undefined
-        : w.t(
-            placeholder === "standin"
-              ? "front.chip.standin"
-              : "front.chip.mock",
-          ),
+      placeholder === undefined ? undefined : w.t(`front.chip.${placeholder}`),
     ),
   );
 }

@@ -384,6 +384,7 @@
     "front.standin": "Verdicts are from a stand-in judge; no model read the evidence, so they are placeholders.",
     "front.standin.some": "Some verdicts are placeholders from a stand-in judge; for those, no model read the evidence.",
     "front.both": "Verdicts are from a mock judge or a stand-in judge; no model read the evidence, so they are placeholders.",
+    "front.chip.both": "Mock and stand-in judges",
     "front.chip.mock": "Mock judge",
     "front.chip.standin": "Stand-in judge",
     "front.chip.mock.part": "{n} by a mock judge",

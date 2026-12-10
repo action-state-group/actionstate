@@ -793,6 +793,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   // aggregate's unknown count is, what the page and the bundle carry, and
   // the producer's findings label.
   "front.mock",
+  "front.chip.both",
   "front.chip.mock",
   "front.chip.standin",
   "front.chip.mock.part",
@@ -1706,9 +1707,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "5b5805904f726d57084b4f6ba97c5639048664d777efd704ac56da569151db89",
-  groups: "68fd85d9fdcf40cdfc2027b136ff100c389b96a36685002bbcffbce6acb9d932",
-  generic: "4620ea8c4f53fb198293dff6a1c6e5f905bfb89767f9323944bb4c3e12acff09",
+  lines: "e832dd8c8dc57966a9d0a205a3b146d48a32a35ee61779acad6042acde434122",
+  groups: "590a627192e8e28f46f9393642c03475dc3c7c8f8e8c766de8a2867014d94805",
+  generic: "12add13ec7bdf43bec852cce07cb550b628b48c5bf35c25845b1ebe6b3f098be",
 });
 
 export interface Words {
