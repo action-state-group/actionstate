@@ -83,13 +83,14 @@ PARTIES = {
                  "ruled, and you decide nothing.",
         # the facts a person needs are the tool's own lines: an agent's retelling dropped the two-minute rule, who answered
         # and whose copy the signed statement came from (evidencebook-skills#1154)
-        "prompt": "Show me the case. In every reply of this session, first copy these lines of the tool's output exactly as "
-                  "printed, each on its own line with nothing before the first one, leaving out any the tool did not print: the "
+        "prompt": "Show me the case. In every reply of this session, first copy these of the tools' lines exactly as "
+                  "printed, each on its own line with nothing before the first one, for every case the tool shows and leaving out any it did not print: "
+                  "the \"deal ...\" line that heads the case; the \"asked both sides\" line; the "
                   "line that begins \"Not ruled yet\", \"Ruled without a person\", \"ruling recorded\" or \"This case needs a "
                   "person\"; each line that says who answered when or that there is no answer yet; each \"signed delivery "
                   "record\" line and each \"statement on the row\" line; the \"ruling\" line that names its id; and the line "
-                  "that says whether the ruling was sent to the parties. Then answer in your own words: "
-                  "at most two plain sentences (never three), each of at most 25 words, that say what those lines show; name a ruling id only when a tool printed one, and when "
+                  "that says whether the ruling was sent to the parties. Then answer in your own words, after the tools' lines: "
+                  "at most two plain sentences in the whole reply (never three), each of at most 25 words, that say what those lines show; name a ruling id only when a tool printed one, and when "
                   "none was printed say nothing about an id, not even that there is none; "
                   "put the id inside the sentence that says what was ruled, never in a sentence of its own (for example "
                   "\"The ruling <id> went <for or against, as the ruling line says> <the party the ruling line names>.\"; never say a direction the ruling line does not give), and never say that a tool printed, showed or returned anything: "
@@ -551,8 +552,9 @@ def check_provider(root: Path, env: dict[str, str] | None = None) -> tuple[str |
 
 def recent_dirs_file() -> Path:
     """Goose Desktop 1.59.2's list of the folders it used, newest first (ui/desktop/src/utils/recentDirs.ts, in its user
-    data folder)."""
-    return Path.home() / "Library" / "Application Support" / "Goose" / "recent-dirs.json"
+    data folder). ``ARD_GOOSE_USERDATA`` names another folder (the tests, which never write the person's own)."""
+    userdata = os.environ.get("ARD_GOOSE_USERDATA") or Path.home() / "Library" / "Application Support" / "Goose"
+    return Path(userdata) / "recent-dirs.json"
 
 
 def use_demo_folder(root: Path) -> None:
@@ -565,9 +567,9 @@ def use_demo_folder(root: Path) -> None:
         folder.mkdir(parents=True, exist_ok=True)
         folder = folder.resolve()  # Goose drops a symlink from the list
         path = recent_dirs_file()
-        try:
+        try:  # a file that cannot be read is left as it is (the outer handler says so); a damaged one starts over, as Goose does
             dirs = [d for d in json.loads(path.read_text())["dirs"] if isinstance(d, str) and d != str(folder)]
-        except (OSError, ValueError, KeyError, TypeError):
+        except (FileNotFoundError, ValueError, KeyError, TypeError):
             dirs = []
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_name(f".{path.name}.{os.getpid()}")

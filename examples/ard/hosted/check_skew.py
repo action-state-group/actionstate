@@ -22,9 +22,9 @@ from pathlib import Path
 ARD = Path(__file__).resolve().parents[1]
 
 
-def pinned_set() -> tuple[str, str]:
-    """The pinned set as a seller records it ("<number> <manifest digest>") and the ``capsule-engine:`` line an image built
-    from it records (hosted/install_release.sh): the linux-amd64 asset (Cloud Run runs amd64) and its digest."""
+def pinned_set() -> tuple[str, str, str]:
+    """The pinned set as a seller records it ("<number> <manifest digest>"), its capsulectl version and the ``capsule-engine:``
+    line an image built from it records (hosted/install_release.sh): the linux-amd64 asset (Cloud Run runs amd64) and its digest."""
     pin = (ARD.parents[1] / "release-set.pin").read_text()
     number = re.search(r"^release_set=(\d+)$", pin, re.M)
     digest = re.search(r"^manifest_sha256=([0-9a-f]{64})$", pin, re.M)
@@ -38,25 +38,34 @@ def pinned_set() -> tuple[str, str]:
             print(f"could not read release set {number.group(1)} ({run.stderr.strip()[-200:]})")
             sys.exit(2)
         capsulectl = json.loads(out.read_text())["components"]["capsulectl"]
-    asset = f"capsule-engine-{capsulectl['tag'].removeprefix('capsulectl/')}-linux-amd64"
+    version = capsulectl["tag"].removeprefix("capsulectl/")
+    asset = f"capsule-engine-{version}-linux-amd64"
     if asset not in capsulectl["assets"]:
         print(f"release set {number.group(1)} lists no {asset}")
         sys.exit(2)
-    return f"{number.group(1)} {digest.group(1)}", f"capsule-engine: {asset} {capsulectl['assets'][asset]}"
+    return f"{number.group(1)} {digest.group(1)}", version, f"capsule-engine: {asset} {capsulectl['assets'][asset]}"
 
 
 # the two forms of the engine line an image records: the release asset and its digest, and (older images) the go/ tag and commit
 ENGINE_LINE = re.compile(r"capsule-engine: (capsule-engine-v\d+\.\d+\.\d+-linux-(amd64|arm64) [0-9a-f]{64}|go/v\d+\.\d+\.\d+ [0-9a-f]{40})")
 
 
-def built_with(origin: str) -> tuple[str | None, str]:
-    """The ``release-set:`` value (None from an image built before it was recorded) and the ``capsule-engine:`` line of the
-    seller's /build.json."""
+def built_with(origin: str) -> tuple[str | None, str, str]:
+    """The ``release-set:`` value (None from an image built before it was recorded), the capsulectl version and the
+    ``capsule-engine:`` line of the seller's /build.json; a repeated or malformed line is a read failure."""
     with urllib.request.urlopen(origin.rstrip("/") + "/build.json", timeout=15) as r:  # a public page of our own service
         lines = json.load(r)["build"]
-    release_set = engine = None
+    release_set = engine = version = None
     for line in lines:
-        if line.startswith("release-set: "):
+        if line.startswith("capsulectl: "):
+            if version is not None:
+                raise ValueError("its /build.json repeats the capsulectl line")
+            version = line.split(": ", 1)[1].strip()
+            if not re.fullmatch(r"v\d+\.\d+\.\d+", version):  # printed: only a version may pass
+                raise ValueError("its /build.json names no capsulectl version")
+        elif line.startswith("release-set: "):
+            if release_set is not None:
+                raise ValueError("its /build.json repeats the release-set line")
             release_set = line.split(": ", 1)[1].strip()
             if not re.fullmatch(r"\d+ [0-9a-f]{64}", release_set):  # printed: only a set and a digest may pass
                 raise ValueError("its /build.json has a damaged release-set line")
@@ -64,24 +73,24 @@ def built_with(origin: str) -> tuple[str | None, str]:
             if engine is not None or not ENGINE_LINE.fullmatch(line.strip()):  # a damaged record is not a lag: exit 2, no deploy
                 raise ValueError("its /build.json has a damaged capsule-engine line")
             engine = line.strip()
-    if not any(line.startswith("capsulectl: ") for line in lines):
+    if version is None:
         raise ValueError("its /build.json names no capsulectl version")
     if engine is None:
         raise ValueError("its /build.json names no capsule-engine")
-    return release_set, engine
+    return release_set, version, engine
 
 
 def main(origins: list[str]) -> int:
-    (want, want_engine), bad = pinned_set(), 0
+    (want, want_version, want_engine), bad = pinned_set(), 0
     for o in origins:
         try:
-            have, engine = built_with(o)
+            have, version, engine = built_with(o)
         except Exception as exc:  # noqa: BLE001
             print(f"{o}: could not read /build.json ({exc.__class__.__name__})")
             return 2
-        verdict = "same" if have == want and engine == want_engine else "DIFFERENT"
+        verdict = "same" if (have, version, engine) == (want, want_version, want_engine) else "DIFFERENT"
         if verdict == "DIFFERENT" and have == want:
-            verdict += " (same release set, capsule-engine differs)"
+            verdict += " (same release set, capsulectl or capsule-engine differs)"
         shown = f"release set {have.split()[0]}" if have else "no release set"
         print(f"{o}: image {shown}, pinned release set {want.split()[0]}: {verdict}")
         bad += verdict != "same"

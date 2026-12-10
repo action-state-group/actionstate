@@ -284,12 +284,13 @@ class DemoHomes(Stubbed):
     leaves none behind (evidencebook-skills#357): what a job sees does not depend on whether the person has a seeded
     demo home."""
 
-    VARS = ("ARD_HOME", "ARD_GOOSE_ROOT", "ARD_TESTBED", "ARD_ACP_PREFIX", "ARD_CAPSULE_ANCHOR", "ARD_DEMO_DIR")
+    VARS = ("ARD_HOME", "ARD_GOOSE_ROOT", "ARD_TESTBED", "ARD_ACP_PREFIX", "ARD_CAPSULE_ANCHOR", "ARD_DEMO_DIR",
+            "ARD_GOOSE_USERDATA")
     STUBS = r"""
 for j in "${jobs[@]}"; do
   eval "job_${j//-/_}() {
     env | grep '^ARD_' | sort >\"\$OUT/$j.env\"
-    for v in ARD_HOME ARD_GOOSE_ROOT ARD_TESTBED ARD_ACP_PREFIX ARD_CAPSULE_ANCHOR ARD_DEMO_DIR; do
+    for v in ARD_HOME ARD_GOOSE_ROOT ARD_TESTBED ARD_ACP_PREFIX ARD_CAPSULE_ANCHOR ARD_DEMO_DIR ARD_GOOSE_USERDATA; do
       [[ -d \"\${!v}\" && -z \"\$(ls -A \"\${!v}\")\" ]] || { echo \"\$v not a fresh empty folder\"; exit 1; }
       echo seeded >\"\${!v}/left-by-$j\"
     done

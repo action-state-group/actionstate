@@ -645,6 +645,18 @@ def test_a_release_set_up_takes_the_sets_history_script(mac):
     assert mac.run().returncode == 0 and npm() and script.read_bytes() == _viewer_body(CORE_V)
 
 
+def test_a_history_script_that_cannot_be_downloaded_leaves_the_old_set_up(mac):
+    """The set's History script is downloaded before anything is installed: when npm cannot give it, the old capsulectl
+    and plugins stay."""
+    _old_pins(mac)
+    shutil.rmtree(mac.stubs / "npm-registry")
+    (mac.demo / "viewer-set" / "set").write_text("1\n")  # an earlier set's copy
+    before = _installed(mac)
+    run = mac.run()
+    assert run.returncode == 1 and "History page's script" in run.stderr, run.stdout + run.stderr
+    assert _installed(mac) == before and not [c for c in mac.calls() if c.startswith("capsulectl plugin install")]
+
+
 def test_a_checkout_with_changes_of_its_own_is_not_moved(mac):
     (mac.demo / "evidencebook" / ".git" / "HEAD-stub").write_text("b" * 40 + "\n")
     (mac.demo / "evidencebook" / ".git" / "dirty").write_text(" M README.md\n")

@@ -439,10 +439,15 @@ _LISTED_OVERLAY = {"id": "ard-demo.listed-name",
                    "entries": {"card.title.listed": LISTED_TITLE, "card.module.signer.listed": LISTED_SIGNER}}
 
 
-def history_page(view_input: dict, title: str) -> str:
+def history_page(view_input: dict, title: str, lag: str | None = None) -> str:
     """A self-contained page: capsule-viewer's History view drawn by its own script, and nothing above it. The body has no
-    margin, as in capsule-viewer's own page template, so the view's paper reaches the window's edges (no white frame)."""
+    margin, as in capsule-viewer's own page template, so the view's paper reaches the window's edges (no white frame).
+    ``lag`` is a line put at the top of the drawn view itself, so it takes the view's font, colours, margins and column in
+    whichever layout the view draws (evidencebook-skills#1160)."""
     overlay = "," + _script_json(_LISTED_OVERLAY) if view_input.get("holder", {}).get("listed_name") else ""
+    note = ("var root=document.getElementById('history').firstElementChild,p=document.createElement('p');"
+            f"p.id='ard-lag';p.style.margin='0';p.textContent={_script_json(lag)};"
+            "(root||document.getElementById('history')).prepend(p);") if lag else ""
     return (
         "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'\">"
@@ -454,7 +459,7 @@ def history_page(view_input: dict, title: str) -> str:
         f"<script type=\"application/json\" id=\"history-input\">{_script_json(view_input)}</script>"
         "<script>(function(){var s=document.createElement('style');s.textContent=HistoryView.historyViewStyles;"
         "document.head.appendChild(s);HistoryView.renderHistoryView(JSON.parse("
-        f"document.getElementById('history-input').textContent),document.getElementById('history'){overlay});}})();</script>"
+        f"document.getElementById('history-input').textContent),document.getElementById('history'){overlay});{note}}})();</script>"
         "</body></html>\n")
 
 
@@ -939,22 +944,13 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
     if seller and made != SAMPLE_DEALS.get(p.name, 0):  # the seed's count is only a cross-check: a false row is worse
         raise pt.Refused(f"Your History card counts {made} sample deals from before this run, but the seed made "
                          f"{SAMPLE_DEALS.get(p.name, 0)}: run `demo.py reset`, then `demo.py seed` again.")
-    page = history_page(view, f"History · {label}")
-    if ruled and _lacks_a_ruling(doc, ruled, ext["as_of"].get("anchor_time", ""), joined):
-        page = page.replace('<div id="history"></div>', f'{_lag_block()}<div id="history"></div>')
+    lag = LAG_LINE if ruled and _lacks_a_ruling(doc, ruled, ext["as_of"].get("anchor_time", ""), joined) else None
+    page = history_page(view, f"History · {label}", lag)
     return write(p.name, "history", page)
 
 
 #: The line on the own card page when a ruling entered is not on the card it draws (evidencebook-skills#1135).
 LAG_LINE = "A ruling has arrived but is not on this card yet. Open your History card again in a minute."
-
-
-def _lag_block() -> str:
-    """The lag line as a block of the History view itself (evidencebook-skills#1160): with the view's ``cv-history`` class and
-    its card layout, the view's own stylesheet gives it the page's font, colours (light and dark), paper and column. It
-    stays outside the mount the view replaces."""
-    return (f'<div class="cv-history" data-layout="card" id="ard-lag" style="min-height:0;padding-bottom:0">'
-            f'<p style="margin:0">{html.escape(LAG_LINE)}</p></div>')
 
 
 def _rulings_here(p: pt.Party) -> dict[str, str]:

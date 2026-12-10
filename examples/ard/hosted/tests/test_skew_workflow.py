@@ -82,6 +82,7 @@ def test_only_a_confirmed_difference_on_main_dispatches_with_no_more_power_than_
 
 SET = "2 " + "a" * 64
 ENGINE = "capsule-engine: capsule-engine-v0.1.10-linux-amd64 " + "d" * 64
+V = "v0.1.10"
 
 
 def _check_skew():
@@ -95,21 +96,21 @@ def test_a_crash_of_the_check_is_not_a_difference(monkeypatch, capsys):
     check_skew = _check_skew()
     monkeypatch.setattr(check_skew, "pinned_set", lambda: (_ for _ in ()).throw(OSError("no bash")))
     assert check_skew.run(["https://a"]) == 2 and "failed" in capsys.readouterr().out
-    monkeypatch.setattr(check_skew, "pinned_set", lambda: (SET, ENGINE))
-    monkeypatch.setattr(check_skew, "built_with", lambda o: ("1 " + "b" * 64, ENGINE))
+    monkeypatch.setattr(check_skew, "pinned_set", lambda: (SET, V, ENGINE))
+    monkeypatch.setattr(check_skew, "built_with", lambda o: ("1 " + "b" * 64, V, ENGINE))
     assert check_skew.run(["https://a"]) == 1  # a confirmed difference stays exit 1
 
 
 def _skew(monkeypatch, capsys, built):
     check_skew = _check_skew()
-    monkeypatch.setattr(check_skew, "pinned_set", lambda: (SET, ENGINE))
+    monkeypatch.setattr(check_skew, "pinned_set", lambda: (SET, V, ENGINE))
     monkeypatch.setattr(check_skew, "built_with", lambda o: built)
     code = check_skew.run(["https://a"])
     return code, capsys.readouterr().out
 
 
 def test_a_seller_on_the_pinned_set_with_its_engine_asset_is_the_same(monkeypatch, capsys):
-    code, out = _skew(monkeypatch, capsys, (SET, ENGINE))
+    code, out = _skew(monkeypatch, capsys, (SET, V, ENGINE))
     assert code == 0 and "pinned release set 2: same" in out
 
 
@@ -117,8 +118,8 @@ def test_an_older_image_or_another_digest_or_engine_is_a_difference_the_workflow
     """An image built before the set was recorded, one on the same set number with another digest, and one with another
     engine are all behind: exit 1, with the line the redeploy step reads the set from."""
     import re
-    for built in ((None, ENGINE), ("2 " + "b" * 64, ENGINE), (SET, ENGINE.replace("d" * 64, "e" * 64)),
-                  (SET, "capsule-engine: go/v0.9.0 " + "a" * 40)):
+    for built in ((None, V, ENGINE), ("2 " + "b" * 64, V, ENGINE), (SET, V, ENGINE.replace("d" * 64, "e" * 64)),
+                  (SET, "v0.1.9", ENGINE), (SET, V, "capsule-engine: go/v0.9.0 " + "a" * 40)):
         code, out = _skew(monkeypatch, capsys, built)
         assert code == 1 and "pinned release set 2: DIFFERENT" in out, built
         assert re.search(r"pinned release set ([0-9][0-9]*): ", out).group(1) == "2"  # hosted-skew.yml's own sed
@@ -126,8 +127,8 @@ def test_an_older_image_or_another_digest_or_engine_is_a_difference_the_workflow
 
 def test_one_seller_on_an_old_image_is_enough(monkeypatch, capsys):
     check_skew = _check_skew()
-    monkeypatch.setattr(check_skew, "pinned_set", lambda: (SET, ENGINE))
-    monkeypatch.setattr(check_skew, "built_with", lambda o: ((None if o == "https://b" else SET), ENGINE))
+    monkeypatch.setattr(check_skew, "pinned_set", lambda: (SET, V, ENGINE))
+    monkeypatch.setattr(check_skew, "built_with", lambda o: ((None if o == "https://b" else SET), V, ENGINE))
     assert check_skew.run(["https://a", "https://b"]) == 1
 
 
@@ -137,13 +138,14 @@ def test_a_damaged_record_is_not_a_difference(monkeypatch, capsys):
     import io
     import json
     check_skew = _check_skew()
-    monkeypatch.setattr(check_skew, "pinned_set", lambda: (SET, ENGINE))
+    monkeypatch.setattr(check_skew, "pinned_set", lambda: (SET, V, ENGINE))
 
     def seller(*lines):
         body = json.dumps({"build": ["capsulectl: v0.1.10", f"release-set: {SET}", *lines]}).encode()
         monkeypatch.setattr(check_skew.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(body))
     for lines in (["capsule-engine: "], ["capsule-engine: go/v0.9.0"], ["capsule-engine: capsule-engine-v0.1.8-linux-amd64 abc"],
-                  ["capsule-engine: go/vbroken " + "a" * 40], [ENGINE, ENGINE], [], [ENGINE, "release-set: two"]):
+                  ["capsule-engine: go/vbroken " + "a" * 40], [ENGINE, ENGINE], [], [ENGINE, "release-set: two"], [ENGINE, f"release-set: {SET}"],
+                  [ENGINE, "capsulectl: v0.1.10"], [ENGINE, "capsulectl: "]):
         seller(*lines)
         assert check_skew.run(["https://a"]) == 2, lines
         assert "could not read /build.json" in capsys.readouterr().out

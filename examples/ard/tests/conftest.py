@@ -21,7 +21,8 @@ _paths.setup()
 # taken from its variable when that is set (scripts/check.sh gives every job fresh, empty ones) and is otherwise a fresh,
 # empty one of this test process's own, so a laptop and CI test the same thing. The real folders are those of the user
 # this process runs as, from the password database: a test that changes $HOME (test_reset.py's ``mac``) never moves them.
-DEMO_HOMES = ("ARD_HOME", "ARD_GOOSE_ROOT", "ARD_TESTBED", "ARD_ACP_PREFIX", "ARD_CAPSULE_ANCHOR", "ARD_DEMO_DIR")
+DEMO_HOMES = ("ARD_HOME", "ARD_GOOSE_ROOT", "ARD_TESTBED", "ARD_ACP_PREFIX", "ARD_CAPSULE_ANCHOR", "ARD_DEMO_DIR",
+              "ARD_GOOSE_USERDATA")
 _USER = Path(pwd.getpwuid(os.getuid()).pw_dir)
 #: The person's own folders the demo's code reaches by default: the demo home (demo.DEFAULT_HOME), its Goose root
 #: (reset.GOOSE_ROOT_DEFAULT), the testbed, its capsule-anchor checkout, the ACP prefix and the main-mode record and History script under ~/ard-demo (not
@@ -225,14 +226,17 @@ def _no_links_between_tests(request):
 @pytest.fixture(scope="session", autouse=True)
 def release_set_viewer(tmp_path_factory):
     """The History script of the pinned release set, fetched once per test process into ARD_VIEWER_SET, unless a run
-    already names one (ARD_VIEWER_SET) or draws with capsule-viewer main (ARD_VIEWER_MAIN)."""
-    if os.environ.get("ARD_VIEWER_SET") or os.environ.get("ARD_VIEWER_MAIN"):
+    already names one. A main run (ARD_VIEWER_MAIN) fetches it too: the tests that unset that variable draw with it."""
+    if os.environ.get("ARD_VIEWER_SET"):
         yield
         return
     folder = tmp_path_factory.mktemp("viewer-set")
     rs = HERE / "release_set.sh"
-    subprocess.run(["bash", str(rs), "pinned", str(folder / "release-set.json")], check=True)
-    subprocess.run(["bash", str(rs), "viewer", str(folder / "release-set.json"), str(folder)], check=True)
+    got = subprocess.run(["bash", str(rs), "pinned", str(folder / "release-set.json")]).returncode == 0 \
+        and subprocess.run(["bash", str(rs), "viewer", str(folder / "release-set.json"), str(folder)]).returncode == 0
+    if not got:  # only the tests that draw a page need it, and they fail saying the script is not there
+        yield
+        return
     os.environ["ARD_VIEWER_SET"] = str(folder)
     yield
     del os.environ["ARD_VIEWER_SET"]

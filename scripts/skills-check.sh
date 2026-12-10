@@ -595,6 +595,12 @@ local_witness() {
 # caches below, keyed by this commit, never serve an older main), printed to stderr as well.
 main_sha() {
   local sha
+  if [[ -f "$tmp/main-sha/$1" ]]; then
+    sha=$(<"$tmp/main-sha/$1")
+    echo "check.sh: $1 main at $sha" >&2
+    printf '%s\n' "$sha"
+    return 0
+  fi
   # `|| sha=`: a failed ls-remote reaches the message below instead of ending the job at once (errexit, pipefail).
   sha=$(git ls-remote "https://github.com/action-state-group/$1.git" refs/heads/main | cut -f1) || sha=
   [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "check.sh: could not resolve $1's main (git ls-remote)" >&2; return 1; }
@@ -871,7 +877,7 @@ job_tau2_live() {
 # seeded one on a laptop, never on CI; ~/ard-demo) are never read or written by a job (evidencebook-skills#357).
 demo_homes() {
   local var d
-  for var in ARD_HOME ARD_GOOSE_ROOT ARD_TESTBED ARD_ACP_PREFIX ARD_CAPSULE_ANCHOR ARD_DEMO_DIR; do
+  for var in ARD_HOME ARD_GOOSE_ROOT ARD_TESTBED ARD_ACP_PREFIX ARD_CAPSULE_ANCHOR ARD_DEMO_DIR ARD_GOOSE_USERDATA; do
     d=$tmp/homes/$1/$var
     mkdir -p "$d"
     export "$var=$d"

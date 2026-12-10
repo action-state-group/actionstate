@@ -181,16 +181,26 @@ set_digest() {
   "$PY" -I -c 'import json,sys
 print(json.load(open(sys.argv[1]))["components"][sys.argv[2]]["assets"][sys.argv[3]])' "$SET_FILE" "$1" "$2" 2>/dev/null
 }
-# viewer_set_at_pin / viewer_set_step: the History page's script of the set's capsule-viewer release, in $VIEWER_SET
+# viewer_set_at_pin, viewer_stage, viewer_publish: the History page's script of the set's capsule-viewer release, in
+# $VIEWER_SET. It is downloaded and checked before capsulectl and its plugins are installed and put in place after, so a
+# download that fails leaves the old set-up as it was.
 viewer_set_at_pin() {
   [ "$(cat "$VIEWER_SET/set" 2>/dev/null)" = "$RELEASE_SET" ] \
     && (cd "$VIEWER_SET" && shasum -a 256 -c history-view.iife.js.sha256 >/dev/null 2>&1)
 }
-viewer_set_step() {
+viewer_stage() {
   if viewer_set_at_pin; then return 0; fi
-  rm -f "$VIEWER_SET/set"
-  DOING="downloading the History page's script of release set $RELEASE_SET"; run rs_viewer "$SET_FILE" "$VIEWER_SET"
-  printf '%s\n' "$RELEASE_SET" >"$VIEWER_SET/set"
+  DOING="downloading the History page's script of release set $RELEASE_SET"
+  run rs_viewer "$SET_FILE" "$DEMO/dist/viewer-set"
+}
+viewer_publish() {
+  rm -rf "$VIEWER_MAIN"  # a release run draws the History page with the set's script, never an earlier main's
+  if viewer_set_at_pin; then return 0; fi
+  if ! { mkdir -p "$VIEWER_SET" && rm -f "$VIEWER_SET/set" \
+      && mv -f "$DEMO/dist/viewer-set/history-view.iife.js" "$DEMO/dist/viewer-set/history-view.iife.js.sha256" "$VIEWER_SET/" \
+      && printf '%s\n' "$RELEASE_SET" >"$VIEWER_SET/set"; }; then
+    stop "the History page's script could not be put in $VIEWER_SET."
+  fi
 }
 engine_label() {  # what this run's capsule-engine is, for the lines that name versions: a release's asset, or main's commit
   if [ "$MAIN_MODE" = 1 ]; then printf 'capsule-engine %s' "${CAPSULE_ENGINE_COMMIT:0:7}"
@@ -686,10 +696,9 @@ main() {
     say "Finding the newest release set ..."
     resolve_release_set
     at_commit evidencebook "$EVIDENCEBOOK_COMMIT"
-    rm -rf "$VIEWER_MAIN"  # a release run draws the History page with the set's script, never an earlier main's
   fi
   export GOTOOLCHAIN=auto PATH="$LOCAL_BIN:$PATH"
-  if [ "$MAIN_MODE" = 1 ]; then capsulectl_main_step; else capsulectl_step; viewer_set_step; fi
+  if [ "$MAIN_MODE" = 1 ]; then capsulectl_main_step; else viewer_stage; capsulectl_step; viewer_publish; fi
   engine_and_venv_step
   record_resolved  # before Goose and the witness, which need a person: the commits are on record whatever stops later
   if [ "$UPDATE_ONLY" = 1 ]; then say "Main is followed: the demo is built from the commits above."; return 0; fi

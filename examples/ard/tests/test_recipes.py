@@ -175,7 +175,11 @@ def test_the_reply_rule_is_in_the_first_message_of_every_agent_but_maya():
     sell = (ROOT / "skills" / "sell-with-evidence" / "SKILL.md").read_text()
     assert "say so when you speak of it" not in sell and "you add nothing of your own about the witness" in sell  # #466
     assert "with no ruling, say\n   nothing about an id" in skill and "never restate the witness's\n  time-stamp" in skill
-    assert "never type any of the tools' lines yourself, not in a code block and not quoted" in adj
+    # evidencebook-skills#1154: the case's facts are the tool's own lines, copied; no other line of a tool's is
+    assert "first copy these of the tools' lines exactly as printed" in adj and "copy no other line of a tool's" in adj
+    for line in ('the "deal ..." line', "asked both sides", "answered when", "signed delivery record", "statement on the row",
+                 "whether the ruling was sent"):
+        assert line in adj, line
     assert "no list, no bold, no heading and no mention of these instructions" in adj
     assert "Give no reason for the ruling beyond what a tool printed" in adj
     assert "add nothing of your own after the tools' lines" not in adj

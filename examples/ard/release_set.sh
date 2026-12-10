@@ -26,11 +26,20 @@ rs_tool() {
   [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "release-set.pin names no tool_commit" >&2; return 1; }
   dir="${RS_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/ard-release-set}/$commit"
   if [ ! -f "$dir/scripts/release_set_drift.py" ]; then
-    rm -rf "$dir.partial" && mkdir -p "$dir.partial/scripts" "$dir.partial/release-set" || return 1
+    # each process stages in a folder of its own, so two fetching at once never touch each other's files; a folder
+    # already published is kept
+    local stage
+    mkdir -p "$(dirname "$dir")" && stage=$(mktemp -d "$dir.XXXXXX") && mkdir -p "$stage/scripts" "$stage/release-set" || return 1
     for f in scripts/release_set_drift.py release-set/schema.json; do
-      curl -fsSL -o "$dir.partial/$f" "$RS_RAW/$repo/$commit/$f" || { echo "could not download $f from $repo" >&2; return 1; }
+      curl -fsSL -o "$stage/$f" "$RS_RAW/$repo/$commit/$f" \
+        || { echo "could not download $f from $repo" >&2; rm -rf "$stage"; return 1; }
     done
-    rm -rf "$dir" && mv "$dir.partial" "$dir" || return 1
+    if [ ! -f "$dir/scripts/release_set_drift.py" ]; then
+      rm -rf "$dir"
+      mv "$stage" "$dir" 2>/dev/null  # another process may publish it first: what counts is that the script is there
+    fi
+    rm -rf "$stage"
+    [ -f "$dir/scripts/release_set_drift.py" ] || return 1
   fi
   printf '%s\n' "$dir"
 }
