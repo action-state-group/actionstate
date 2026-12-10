@@ -99,7 +99,7 @@ it("a claim not yet in force is shown in its own section, after the in-force buc
   const copied = root.querySelector<HTMLElement>("[data-copied-facts]")!;
   expect(copied.dataset.asOf).toBe("2026-09-16");
   expect(copied.textContent).toBe(
-    "In force as of 2026-09-16. Which dates each rule applies from, and which rules may be judged out of scope, come from the producer's copy of the contract; this page does not re-check them.",
+    "In force as of Sep 16, 2026. Which dates each rule applies from, and which rules may be judged out of scope, come from the producer's copy of the contract; this page does not re-check them.",
   );
   // Dates alone, no out-of-scope count: the note labels only the date (#995).
   expect(

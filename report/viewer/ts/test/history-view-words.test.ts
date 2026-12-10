@@ -63,13 +63,17 @@ describe("'Not checked here' is explained once per page (#601)", () => {
     }
   });
 
-  it("a page with no stamp or check in the not-checked state carries no note", () => {
+  it("a page with no stamp in the not-checked state carries the note only where its strip says so", () => {
     const p = page("card-yours-partial-stamps");
     expect(p.querySelector('.cvh-stamp[data-state="not_checked"]')).toBeNull();
     expect(
       p.querySelector('.cvh-trust-rows > li[data-state="not-checked"]'),
     ).toBeNull();
-    expect(p.querySelector('[data-history="unchecked-note"]')).toBeNull();
+    // The strip counts a reported row as "not checked here" (Sherlock2, #872).
+    const strip = p.querySelector('[data-history="ran"]')!.textContent!;
+    expect(p.querySelectorAll('[data-history="unchecked-note"]').length).toBe(
+      strip.includes("not checked here") ? 1 : 0,
+    );
   });
 
   it("a deal row's not-checked stamp keeps its ring and name and says its state to a screen reader only", () => {

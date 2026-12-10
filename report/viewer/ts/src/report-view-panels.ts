@@ -11,6 +11,7 @@
  * compact row that links to the case's one card in the view's own
  * conversation list, at the panel's foot.
  */
+import { derivedText } from "./report-marks.js";
 import type { Words } from "./contract-report-wording.js";
 import { choiceGroup, type ViewName } from "./report-front.js";
 import { byCaseNumber, caseAddress, caseHref } from "./report-levels.js";
@@ -292,7 +293,11 @@ export function conversationList(
     el(
       "h3",
       "",
-      w.t("viewset.conversations", { n: String(source.cases.length) }),
+      w.t("viewset.conversations", {
+        n: w.marked
+          ? derivedText("casecards", ["bundle:"], String(source.cases.length))
+          : String(source.cases.length),
+      }),
     ),
   );
   // The order the Proofs list uses (capsule-viewer#1346): by task and trial

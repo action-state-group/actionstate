@@ -4317,7 +4317,8 @@ function drawCardParts(f: CardFrame): CardParts {
             ),
           ),
           // What "not checked here" means, said once for the rows above and every deal's stamps below (#601).
-          checkRows.some((r) => r.state === "not-checked") ||
+          // The strip counts every row this page did not pass as "not checked here".
+          checkRows.some((r) => r.state !== "passed") ||
             hasUncheckedStamp(rowList)
             ? el(
                 "p",

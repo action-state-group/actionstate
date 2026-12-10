@@ -77,7 +77,7 @@ function openAll(root: HTMLElement): HTMLElement {
 }
 
 const SPLIT =
-  /This copy shows ([\d,]+) of these records\. The other ([\d,]+) are included sealed, with nothing of them shown, so that the book's membership can be proved\. The count follows what the bundle carries, not the report's period, so a report of a shorter period can show more records\./u;
+  /This copy shows ([\d,]+) of these records\. The other ([\d,]+) are included sealed, with nothing of them shown, so that the book's membership can be proved\./u;
 
 describe("the records footnote of a week and a month from one shelf (#906)", () => {
   for (const [page, file] of [
@@ -169,7 +169,7 @@ describe("a --payloads none session on the EU AI Act card (#889)", () => {
     expect(text).not.toContain("not stated by the reports");
     // The requirement's wording is in the withheld reports, not missing.
     expect(text).toContain(
-      "This copy withholds the judge's reports, so it cannot show the rule's wording the judge was given.",
+      "This copy withholds the judge's reports, so it cannot show the wording of any rule the judge was given.",
     );
     expect(text).not.toContain("no cited report states it");
   });

@@ -83,7 +83,8 @@ describe("the EU Proofs block", () => {
     expect(sessions.length).toBe(10);
     for (const session of sessions) {
       expect(times(session, DATES)).toBe(1);
-      expect(times(session, NOT_STATED)).toBe(1);
+      // Every dated row states its conditions in the default pack (#1339).
+      expect(times(session, NOT_STATED)).toBe(0);
       const caveat = session.querySelector("[data-later-caveat]")!;
       // every row under the caveat is one it covers
       const rows = [...session.querySelectorAll("[data-proof-crit]")];
@@ -105,7 +106,7 @@ describe("the EU Proofs block", () => {
     }
   });
 
-  it("keeps a row's stated conditions, and says 'not stated' on the other rows", async () => {
+  it("keeps a row's stated conditions, over the default pack's", async () => {
     const first = await proofs();
     const ids = [
       ...first.block
@@ -123,9 +124,7 @@ describe("the EU Proofs block", () => {
     expect(times(session, DATES)).toBe(1);
     expect(times(session, NOT_STATED)).toBe(0);
     expect(times(session, "Only for high-risk systems.")).toBe(1);
-    expect(times(session, "The conditions on when and to whom this")).toBe(
-      ids.length - 1,
-    );
+    expect(times(session, "The conditions on when and to whom this")).toBe(0);
   });
 
   it.each([

@@ -7107,7 +7107,7 @@ function linkTrustRows(root: HTMLElement, slot: HTMLElement): void {
         .closest("li")!
         .querySelector(".td-t")!.firstChild!.textContent;
       link.addEventListener("click", () => openWithAncestors(body));
-      if (linked++ > 0) more.append(" · ");
+      if (linked++ > 0) more.append(" ");
       more.append(link);
     }
   }
