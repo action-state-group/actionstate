@@ -907,7 +907,6 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   // The CORE line and the headline state what the Result is and what its
   // sessions did, so a pack cannot reword them ("generated" must not become
   // "closed").
-  "front.core.label",
   "front.core.pack",
   "front.core.packs",
   "front.core.generated",
@@ -1715,9 +1714,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "c9fff131ad5a842ca28061c2c04da8cdda5bbbb75e677d1875a00b2c3558cf74",
-  groups: "572dc7dd185ed244d7577bca7b055e69966d259c0c3d4578d2b403ac0e4c83ec",
-  generic: "3f5abc74e660ff87a057ef43de6ecde4db1fa3348cbb5375480b37e37beeb331",
+  lines: "3dc515b0799ea4a27a1930f89df2471f463ba49e0ef199440616836e0e7ae1ff",
+  groups: "b924abbf8afa6d2a2a36a7fab8ea9e0c7f99243154bc0cac97706c06233bb284",
+  generic: "56e8cc49b0cc39d4f0beeb5bd7501ef3004dd7d2715ef1e8bb4d62b97eb3fd09",
 });
 
 export interface Words {

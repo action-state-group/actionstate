@@ -600,7 +600,7 @@ export function packRefs(claims: readonly Claim[]): string[] {
 export function renderCoreIdentity(model: CoreStripModel): HTMLElement {
   const { result, words: w } = model;
   const refs = packRefs(result.claims);
-  const kicker: string[] = [w.t("front.core.label")];
+  const kicker: string[] = [];
   if (refs.length === 1) {
     const at = refs[0]!.lastIndexOf("@");
     kicker.push(
