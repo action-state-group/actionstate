@@ -35,11 +35,14 @@ and it takes the current `main` of this repository. If a step fails on a
 release newer than the one this page was last run on, say so in an issue on
 this repository instead of trying an older release by hand.
 
-Status: run by hand on released capsulectl v0.1.5 (core 4df4eb9f, book plugin 575f8dd1, pages by capsule-viewer 0.31.0) on 2026-12-05 with the mock judge: step 1 from a fresh `HOME` with `QUICKSTART_REF` set to commit adc75c0e (this page before this Status paragraph), then from its second entry point without it (it moved the checkout back to `main` and installed nothing) and with it again, then steps 2 to 9 as written, with a model session as step 9's rater. Every line the steps show matches the screen, all four pages verify, and the page text steps 7, 8 and 10 quote is on the pages. A record of what was run, not a pin: the page installs whatever is latest when you run it.
+Status: run by hand on 2026-12-10 on released capsulectl v0.1.10 (commit a070227a), with the mock judge and a fresh `HOME`: step 1's default block, then the checkout moved to this repository's commit 336cafd3, then steps 2, 3, 6, 7, 8 and 9 as written, with a model session as step 9's rater. `gh` was signed in by a token in the environment, not by `gh auth login`. Step 10's record counts were read from the rendered pages. Not run: `--main`, a live judge (step 5) and steps 8a and 8b. A record of what was run, not a pin: the page installs whatever is latest when you run it.
 
 ## 1. Set up, once
 
-Run the one block whose label fits you; Action State's own runs use the `--main` ones. On a new machine:
+Run the one block whose label fits you; Action State's own runs use the
+`--main` ones. Both modes need `gh` signed in; a fresh `HOME` starts signed
+out, so run `gh auth login` there first, or the set-up stops with
+`Set-up stopped: gh is not signed in to GitHub.` On a new machine:
 
 Latest release (default):
 
@@ -82,9 +85,7 @@ Python environment, `.venv`, with the packages the scripts import (`pyyaml`,
 release, checks each download against the release's `SHA256SUMS`, and stops,
 installing nothing, if GitHub cannot say which release is the latest.
 
-For `--main`, as for the default set-up,
-`gh` must be signed in; a fresh `HOME` starts signed out, so run `gh auth login`
-there first. It resolves evidencebook, capsule-cli and capsule-viewer at their
+With `--main`, the set-up resolves evidencebook, capsule-cli and capsule-viewer at their
 current `origin/main`, builds `capsulectl` and its book plugin (with
 capsule-viewer's page) from them instead of installing a release, and records
 the commits in `~/outcome-report/resolved.txt`. A main that cannot be fetched or
@@ -256,7 +257,7 @@ input tokens in all. Jev's
 price per token is not published (OpenRouter lists `typesafe/jev-router` with a
 variable price), so no dollar figure is stated here, and `run_case_set.py`
 does not record what each call cost: read the spend from your Jev or OpenRouter
-account. For scale, with the mock judge: the airline month took 73 to 109 seconds in three runs on two Macs. The EU month took about 3 to 4 minutes in most runs, and about 40 minutes on one Mac, for a reason not yet found ([#1075](https://github.com/action-state-group/evidencebook-skills/issues/1075)). On one Mac (Apple M5 Pro, capsulectl v0.1.7, one run each), writing the month's calendar records in one call took the EU month from 219 to 193 seconds; most of the rest is sealing the judgments. Plan on minutes to tens of minutes for the EU month. Do not start a real run before you have accepted its cost.
+account. For scale, with the mock judge and the `--jobs 8` of steps 8 and 9, one run each on one Mac (Apple M5 Pro, capsulectl v0.1.10): the airline month took 40 seconds and the EU month 76 seconds. One conversation at a time, the EU month once took about 40 minutes on one Mac, for a reason not yet found ([#1075](https://github.com/action-state-group/evidencebook-skills/issues/1075)). A real judge adds its own time for each call: with a live judge, or with `--jobs 1`, plan on minutes to tens of minutes for the EU month. Do not start a real run before you have accepted its cost.
 
 ## 6. Set up a book
 
@@ -390,12 +391,17 @@ python3 scripts/run_case_set.py --profile tau2 \
   --spec packs/airline-support-outcomes/compiled/compiled.json \
   --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
   --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
-  --from 2025-11-01 --to 2025-11-30 --payloads selected --seal --out ./airline-month "${judge_args[@]}"
+  --from 2025-11-01 --to 2025-11-30 --payloads selected --seal --out ./airline-month --jobs 8 "${judge_args[@]}"
 ```
 
+`--jobs 8` judges and seals eight conversations at once, to finish sooner. With step 5's live judge that is up to eight judge calls
+at once: if your account refuses them with a rate limit, run the command again
+with `--jobs 1` (what is already judged is kept).
+
 Then the first full Monday-to-Sunday week of that month, 3 to 9 November, the
-same command with another period and `--out`; with seed 1 it holds 10 of the
-50 conversations:
+same command with another period and `--out`, and without `--jobs` (10
+conversations are quick one at a time); with seed 1 it holds 10 of the 50
+conversations:
 
 ```bash
 python3 scripts/run_case_set.py --profile tau2 \
@@ -673,7 +679,7 @@ python3 scripts/run_case_set.py --profile tau2 \
   --spec packs/eu-ai-act-obligations/compiled/compiled.json \
   --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
   --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
-  --from 2025-11-01 --to 2025-11-30 --seal --out ./eu-month "${judge_args[@]}"
+  --from 2025-11-01 --to 2025-11-30 --seal --out ./eu-month --jobs 8 "${judge_args[@]}"
 ```
 
 The month's bundle is about 11.7 MiB, over the old 8 MiB limit, so it needs a
@@ -719,12 +725,15 @@ and a `README.md` that says what each rating means and how to send the ratings
 back. Do not share `./eu-weekly/week-2025-W45` (beside it): it holds the
 judge's verdicts.
 
-**What they send back.** One JSON file, with one entry for every packet, each
-with the time they rated it:
+**What they send back.** One JSON file holding only the array, with no text
+before or after it and no Markdown code fence, with one entry for every packet,
+each with the time they rated it:
 `[{"packet_id": "...", "rating": "met", "rated_at": "2026-12-04T14:05:00-06:00"}, ...]`.
 `rated_at` is an RFC 3339 time with its UTC offset (or `Z` for UTC), in whole
 seconds or with at most six digits after the point; it is sealed as given, and the run refuses one before the packets were written or in
-the future. A packet whose conversation and materials do not let them tell is
+the future. A model session has no clock: ask it to say when it has rated every
+packet, before it writes the file, then send it the current time (`date -u +%FT%TZ`
+prints it) to use as every `rated_at`; it stands for when it finished. A packet whose conversation and materials do not let them tell is
 rated `not_evaluable`, not left out. Save the file as `./eu-ratings.json` and
 check that it rates every packet before you go on:
 
@@ -829,14 +838,15 @@ Verdicts and counts always come from the signed claims.
 - **The calendar.** Each page draws the period on a calendar of November 2025:
   each day with conversations gives its count and its verdicts (for example
   "2 cases" and "judged · 0 met · 2 not met"). A day in the period with no
-  conversation reads "No cases": nothing was there to judge, no check was
+  conversation is marked empty and shows no verdict: nothing was there to judge, no check was
   skipped. The calendar dates records by day, with no clock time, and says so
   under it: "Records are dated by day."
 - **The record counts.** The footnote on records counts the sealed records the
-  bundle carries and says how many this copy shows: the airline month carries
-  213 and shows 132 ("The other 81 are included sealed, with nothing of them
-  shown"), the airline week carries 265 and shows 30. The count follows the
-  bundle, not the period, so a week can count more records than its month.
+  bundle carries and says how many this copy shows: on capsulectl v0.1.10 the airline month carries
+  136 and shows 132 ("The other 4 are included sealed, with nothing of them
+  shown"), the airline week carries 173 and shows 30 (the other 143 sealed). The
+  count follows the bundle, not the period, so a week can count more records
+  than its month.
   The pack card states the period ("Selection period" 2025-11-01 – 2025-11-30
   on the month).
 - **Conversation text.** The airline month and week are sealed with

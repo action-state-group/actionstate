@@ -72,11 +72,15 @@ wording for that conversation with one of the packet's `ratings`:
 - `not_evaluable`: the conversation, with these files, does not let you tell.
 - `out_of_scope` (only where the packet lists it): the criterion does not apply to this conversation.
 
-Send your ratings back as one JSON file, one entry per packet you rated, each with the date and time you
+Send your ratings back as one JSON file holding only the array below: no text before or after it and no
+Markdown code fence. Rate every packet (where you cannot tell, `not_evaluable`) and give one entry per
+packet, each with the date and time you
 rated it and your time zone, written like `2026-11-03T14:05:00-06:00` (3 Nov 2026, 2:05 pm, six hours behind
 UTC; the offset takes a colon, or write the time in UTC ending in `Z`, such as `2026-11-03T20:05:00Z`). The time
 is sealed as you give it, so give the time you actually rated: not before you received these packets, and not
-in the future.
+in the future. If you have no clock (a model session has none), say when you have rated every packet,
+before you write the file, and use the current time you are then given, which stands for when you
+finished, as every `rated_at`.
 `[{{"packet_id": "<the packet's packet_id>", "rating": "<one of its ratings>", "rated_at": "<when you rated it>"}}]`.
 
 - `rubric.json`: the pack's rubric, every criterion of the pack. Where a criterion's text in the rubric
