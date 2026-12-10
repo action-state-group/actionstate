@@ -1709,7 +1709,7 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
     expect(q(unchecked.host.L0, "[data-trust-disclaimer]").textContent).toBe("Intact, not true: the seal says the records are unchanged, not that what they say is true.");
     expect(q(host.L0, '[data-surface="closing"]').textContent).toContain("Not that what they say is true");
     expect(trust.querySelector("[data-trust-sub]")).toBeNull();
-    expect(q(trust, "[data-trust-legend]").textContent).toBe("✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed");
+    expect(q(trust, "[data-trust-legend]").textContent).toBe("✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed");
     // The legend says a ✓ is checked by this page or by the holder's own capsulectl (#790): every passed row is the page's own,
     // or the witness row, which the holder's own capsulectl checked on the holder's own book.
     for (const r of trust.querySelectorAll('[data-check-state="passed"]')) expect(r.getAttribute("data-by") === "page" || r.hasAttribute("data-page-ran") || (r.getAttribute("data-trust-row") === "witnesses" && r.getAttribute("data-by") === "capsulectl"), r.getAttribute("data-trust-row")).toBe(true);

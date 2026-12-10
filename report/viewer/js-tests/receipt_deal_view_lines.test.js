@@ -326,7 +326,7 @@ describe("line 4: each act came after the holder's yes (#383)", () => {
     const { yes: model, text, state } = await yes({ payloads: { f2f75311: () => undefined } });
     expect(model).toEqual({ state: "withheld", approvers: ["user"] });
     expect(state).toBe("withheld");
-    expect(text).toBe(`Each act came after your yes: not checked; steps are withheld from this copy. ${OWN_YES}`);
+    expect(text).toBe(`Each act came after your yes: not checked here; steps are withheld from this copy. ${OWN_YES}`);
   });
 
   it("is not drawn when the log holds no act and withholds nothing", async () => {
@@ -373,14 +373,14 @@ describe("line 4: each act came after the holder's yes (#383)", () => {
     const theirs = await yes({}, { name: "main-standalone-counterparty", audience: "counterparty" });
     // The counterparty's copy withholds the act itself: no act is read, and none is approved.
     expect(theirs.yes).toEqual({ state: "withheld", approvers: [] });
-    expect(theirs.text).toBe("Each act came after the holder's yes: not checked; steps are withheld from this copy.");
+    expect(theirs.text).toBe("Each act came after the holder's yes: not checked here; steps are withheld from this copy.");
   });
 
   it("is not checked on a copy whose steps have no place in a book, on either module", async () => {
     for (const [name, kind] of [["keep", "unilateral"], ["seller-keep", "seller"]]) {
       const { yes: model, text } = await yes({}, { name, kind });
       expect(model, name).toEqual({ state: "unplaced", approvers: [] });
-      expect(text, name).toBe("Each act came after your yes: not checked; this copy's steps are not placed in a book's log, so their order can't be checked.");
+      expect(text, name).toBe("Each act came after your yes: not checked here; this copy's steps are not placed in a book's log, so their order can't be checked.");
     }
   });
 });
