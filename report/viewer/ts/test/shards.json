@@ -25,6 +25,7 @@
     "test/presentation-builder-browser.test.ts",
     "test/presentation-builder-refused-receipt.test.ts",
     "test/presentation-builder.test.ts",
+    "test/presentation-builder-goldens.test.ts",
     "test/presentation-resolution-vectors.test.ts",
     "test/proof-ladder-widths-browser.test.ts",
     "test/receipt-card-proof-parity.test.ts",
