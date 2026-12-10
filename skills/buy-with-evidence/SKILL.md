@@ -212,9 +212,8 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
 - `ard_pick` seals the pick and asks the payment question itself, in the same call: call no `ard_pay` after it.
   Say the pick line word for word, then show the question's words when the answer hands you one; add no sentence of your
   own between them, such as "your pick is sealed" or "before paying ...", and none before the pick line.
-- Call `ard_pay` only when the person asks to order from the same seller again after the question ended without a yes.
-  Ask them nothing first: the host's payment question is the one confirmation, for a repeat order to a seller already
-  paid too. Never write a question of your own about the payment (seller, amount, rail or "shall I pay?").
+- Call `ard_pay` only when the person asks to order from the same seller again, after a payment or after a question
+  that ended without a yes. Ask them nothing first: the host's payment question is the one confirmation. Never write a question of your own about the payment (seller, amount, rail or "shall I pay?").
 - When the answer of `ard_pick` or `ard_pay` names the reasons the Everyday Rules held the order, whether the person then
   declined or approved it, tell the person every reason it lists, each on its own line in the
   words the answer gives: leave none out, and never guess at a cause it does not give. This is the one answer that may run past two

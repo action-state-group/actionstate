@@ -944,7 +944,7 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
 
 
 #: The line on the own card page when a ruling entered is not on the card it draws (evidencebook-skills#1135).
-LAG_LINE = "A ruling is not counted on this page yet. Open your History card again in a moment."
+LAG_LINE = "A ruling has arrived but is not on this card yet. Open your History card again in a minute."
 
 
 def _rulings_here(p: pt.Party) -> dict[str, str]:
