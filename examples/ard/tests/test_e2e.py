@@ -825,7 +825,8 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
     assert over in q.held.reasons and "per_order" in q.held.limits
     assert f"{screens.CARD_HEAD}\nPAUSED FOR YOU" in q.text  # capsulectl's card, in full, under the question
     assert f"{limit:,} msat per-order limit" in q.text  # the card reads the limit her sealed intent carries (#361)
-    assert "I picked item " in q.text and ", not you." in q.text  # no words of hers named the seller: the agent's pick
+    # no words of hers named the order, so the card says it is the agent's pick (evidencebook#1480's words)
+    assert "I picked 200 conference badges, delivered by Friday, which you didn't name." in q.text
     assert len(seller.deals()) == deals and wire.pending(w["home"], "alder", "offer") == offers
 
     made = buyer.open_and_pay(w["home"], w["maya"], "alder", w["keys"]["alder"], a, w["adj"].named(), pay.FakeRail(),
