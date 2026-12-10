@@ -83,9 +83,9 @@ describe("the page shell", () => {
       root.querySelector<HTMLDetailsElement>("details.cv-checked")!;
     expect(
       bar.querySelector<HTMLElement>("[data-verify-summary]")!.textContent,
-    ).toBe("✓ 4 passed · 0 failed · 3 not checked");
+    ).toBe("4 passed · 0 failed · 3 not checked");
     expect(folded.querySelector(":scope > summary")!.textContent).toContain(
-      "✓ 4 passed · 0 failed · 3 not checked",
+      "4 passed · 0 failed · 3 not checked",
     );
     // Never "N of M" (u672 item 1).
     expect(folded.querySelector(":scope > summary")!.textContent).not.toContain(
@@ -111,7 +111,7 @@ describe("the page shell", () => {
       folded.querySelector(':scope > [data-page="verification"]'),
     ).not.toBeNull();
     expect(folded.querySelector(":scope > summary")!.textContent).toBe(
-      `Technical details · ✓ 4 passed · 0 failed · 3 not checked`,
+      `Technical details · 4 passed · 0 failed · 3 not checked`,
     );
   });
 

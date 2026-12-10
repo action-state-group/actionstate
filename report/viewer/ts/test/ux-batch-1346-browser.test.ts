@@ -50,8 +50,10 @@ describe("capsule-viewer#1346", () => {
     expect(counts).toContain("1 not checked");
     // The banner says the same figures, never "10 of 10" beside them.
     expect(await page.locator("[data-verify-summary]").textContent()).toBe(
-      "✓ 10 passed · 0 failed · 1 not checked",
+      "10 passed · 0 failed · 1 not checked",
     );
+    // No pass mark beside a check that did not run, on either line.
+    expect(counts).not.toContain("✓");
     await page.close();
   }, 120000);
 

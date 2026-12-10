@@ -928,8 +928,9 @@ export function rungCounts(
   return counts;
 }
 
+// The pass mark only where nothing failed and nothing went unchecked.
 const pageCountsLine = (counts: ReturnType<typeof checkCounts>): string =>
-  `✓ ${counts.passed} passed · ${counts.failed} failed · ${counts.notChecked} not checked`;
+  `${counts.failed === 0 && counts.notChecked === 0 ? "✓ " : ""}${counts.passed} passed · ${counts.failed} failed · ${counts.notChecked} not checked`;
 
 /** The status of a check that ran and passed, but only against a checkpoint the page could not authenticate (#542). */
 export const UNANCHORED = "unanchored";
