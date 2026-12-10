@@ -10,7 +10,6 @@
     "lines.verdict.not_evaluable.unjudged": "not evaluable",
     "lines.verdict.not_evaluable.withheld": "not evaluable",
     "lines.verdict.not_evaluable.unavailable": "not evaluable",
-    "lines.verdict.not_evaluable.recomputed": "not evaluable",
     "lines.verdict.unsupported": "unsupported",
     "lines.verdict.not_applicable": "not applicable"
   }
