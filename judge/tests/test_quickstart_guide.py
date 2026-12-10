@@ -5,11 +5,21 @@ and a flag the script uses and the guide lacks is a step a reader cannot follow 
 
     python3 -m unittest tests.test_quickstart_guide
 """
+import json
 import pathlib
 import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import textwrap
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tests"))
+
+from test_quickstart_setup import git  # noqa: E402
+
 GUIDE = (ROOT / "demo" / "quickstart" / "RUNBOOK.md").read_text()
 SCRIPT = (ROOT / "tests" / "quickstart_guide.sh").read_text()
 SETUP = (ROOT / "demo" / "quickstart" / "setup.sh").read_text()
@@ -32,17 +42,29 @@ SHARED = [
 ]
 
 
-def guide_runs():
-    """Each `scripts/run_case_set.py` command of the guide as (spec, from, to, seal, out, payloads)."""
+MY_PACK = "packs/my-airline-outcomes/compiled/compiled.json"  # step 8a's own pack, which the script does not draft
+
+
+def bash_blocks(text=None):
+    """The command blocks of the guide: what a reader pastes."""
+    found = re.findall(r"^([ \t]*)```bash\n(.*?)^\1```$", GUIDE if text is None else text, flags=re.S | re.M)
+    return [textwrap.dedent(b).rstrip("\n") for _, b in found]
+
+
+def guide_runs(spec_is_mine=False):
+    """Each `scripts/run_case_set.py` command of the guide as (spec, from, to, seal, out, payloads): those of the
+    shipped packs, or with SPEC_IS_MINE step 8a's."""
     runs = []
-    for block in re.findall(r"```console\n(.*?)```", GUIDE, flags=re.S):
-        for command in re.split(r"\n\$ ", "\n" + block):
-            command = re.sub(r"\\\n\s*", " ", command)
+    for block in bash_blocks():
+        for command in re.sub(r"\\\n\s*", " ", block).split("\n"):
             if "scripts/run_case_set.py" not in command:
                 continue
             flag = lambda name: (re.search(rf"--{name} (\S+)", command) or [None, None])[1]
-            runs.append((flag("spec"), flag("from"), flag("to"), "--seal" in command, flag("out"),
-                         flag("payloads") or "none"))
+            if flag("out") == "./tfr-month":  # step 8b's live change, run by its own test below
+                continue
+            if (flag("spec") == MY_PACK) == spec_is_mine:
+                runs.append((flag("spec"), flag("from"), flag("to"), "--seal" in command, flag("out"),
+                             flag("payloads") or "none"))
     return runs
 
 
@@ -112,7 +134,7 @@ class GuideAndScript(unittest.TestCase):
         """The month judges the week's reports before the sample is drawn; the week, run once, after the ratings are
         sealed, pairs them. A second week run would be a second sealed Result of one week."""
         for name, text, month, week in (
-                ("guide", GUIDE, "--out ./eu-month", "--out ./eu-week\n"),
+                ("guide", GUIDE, "--out ./eu-month ", "--out ./eu-week "),
                 ("script", SCRIPT, "run_pack eu-month ", "run_pack eu-week ")):
             with self.subTest(text=name):
                 first, last = text.index("scripts/run_weekly.py"), text.rindex("scripts/run_weekly.py")
@@ -184,6 +206,116 @@ class GuideAndScript(unittest.TestCase):
 
     def test_the_guide_credits_the_benchmark(self):
         self.assertRegex(GUIDE, r"tau2-bench.{0,80}Sierra|Sierra.{0,80}tau2-bench")
+
+    def test_step_8a_judges_the_readers_own_pack_over_the_month_then_the_week(self):
+        self.assertEqual(guide_runs(spec_is_mine=True),
+                         [(MY_PACK, "2025-11-01", "2025-11-30", True, "./my-month", "selected"),
+                          (MY_PACK, "2025-11-03", "2025-11-09", True, "./my-week", "selected")])
+
+    def test_every_set_up_command_is_there_for_both_modes_next_to_each_other(self):
+        """A fresh machine, an existing checkout and QUICKSTART_REF: each a default block and the same with --main,
+        labelled, so neither reader edits a command."""
+        step = GUIDE[GUIDE.index("## 1. "):GUIDE.index("## 2. ")]
+        blocks = bash_blocks(step)
+        self.assertEqual(len(blocks), 6)
+        for default, main, what in zip(blocks[::2], blocks[1::2], ("fresh", "existing", "ref")):
+            with self.subTest(pair=what):
+                self.assertEqual(main, f"{default} --main")
+                self.assertNotIn("--main", default)
+                self.assertIn(f"Latest release (default):\n\n```bash\n{default}\n```\n\n"
+                              f"Built from main (`--main`, needs Go, Node and npm):\n\n```bash\n{main}\n```", step)
+        self.assertEqual([b.count("QUICKSTART_REF=") for b in blocks], [0, 0, 0, 0, 1, 1])
+
+    def test_a_step_with_one_command_for_both_modes_says_so_before_its_first_block(self):
+        sections = re.split(r"^## (\d+[ab]?)\. .*$", GUIDE, flags=re.M)[1:]
+        with_blocks = []
+        for number, body in zip(sections[::2], sections[1::2]):
+            if number == "1" or "```bash" not in body:
+                continue
+            with_blocks.append(number)
+            with self.subTest(step=number):
+                self.assertRegex(body[:body.index("```bash")], r"(?s)the same for the default\s+set-up and `--main`")
+        self.assertEqual(with_blocks, ["2", "3", "5", "6", "7", "8", "8a", "8b", "9"])
+
+    def test_a_command_block_holds_only_what_is_pasted(self):
+        self.assertNotIn("```console", GUIDE)
+        for block in bash_blocks():
+            with self.subTest(block=block[:60]):
+                self.assertNotRegex(block, r"(?m)^\$ |<[a-z][a-z -]*>|\A\s*--")
+        self.assertNotIn("add `--main`", GUIDE)
+
+    def test_every_judged_command_takes_step_5s_judge(self):
+        commands = [c for b in bash_blocks() for c in re.sub(r"\\\n\s*", " ", b).split("\n")]
+        judged = [c for c in commands if "scripts/run_case_set.py" in c]
+        self.assertEqual(len(judged), 7)
+        for command in judged:
+            self.assertTrue(command.removesuffix(" &&").endswith(' "${judge_args[@]}"'), command)
+        for command in (c for c in commands if "scripts/run_weekly.py" in c):
+            self.assertNotIn("judge", command)
+
+    def test_step_5s_blocks_hand_run_case_set_the_flags_it_reads(self):
+        """Step 2's empty array, each judge block, then every word a step 8 command receives, an empty one included
+        (zsh passes one for an array never set, which run_case_set.py refuses), in bash and in zsh."""
+        start = next(b for b in bash_blocks() if "judge_args=()" in b).splitlines()[-1]
+        self.assertEqual(start, "judge_args=()")
+        blocks = [b for b in bash_blocks() if b.startswith("judge_args=")]
+        cli = "python3 scripts/judges/cli_judge.py --cli"
+        want = [["--judge-backend", "live", "--judge-cmd", f"{cli} claude --model claude-sonnet-5-5",
+                 "--judge-model-id", "claude-cli:claude-sonnet-5-5"],
+                ["--judge-backend", "live", "--judge-cmd", f"{cli} codex --model m1",
+                 "--judge-model-id", "codex-cli:m1"],
+                ["--judge-backend", "live"]]
+        self.assertEqual(len(blocks), len(want))
+        for shell in filter(None, (shutil.which("bash"), shutil.which("zsh"))):
+            for block, words in zip([""] + blocks, [[]] + want):
+                with self.subTest(shell=shell, block=block[:80]):
+                    typed = f'codex_model=m1\n{start}\n{block}\ncount() {{ echo $#; printf "%s\\n" "$@"; }}\ncount "${{judge_args[@]}}"\n'
+                    run = subprocess.run([shell, "-c", typed], capture_output=True, text=True, check=True, timeout=60)
+                    lines = run.stdout.splitlines()
+                    self.assertEqual((int(lines[0]), [w for w in lines[1:] if w]), (len(words), words))
+
+    def test_step_8b_adds_its_rule_to_the_pack_as_it_is_today_and_the_run_accepts_it(self):
+        """The rule block, run on a copy of the repository's own pack: it compiles to one more clause under a version
+        with no published contract, so run_case_set.py does not refuse it; a second paste changes nothing."""
+        step = GUIDE[GUIDE.index("## 8b. "):GUIDE.index("## 9. ")]
+        block = next(b for b in bash_blocks(step) if b.startswith("python3 - <<'PY'"))
+        code = block.split("\n", 1)[1].rsplit("\nPY", 1)[0]
+        pack = pathlib.Path("packs") / "airline-support-outcomes"
+        with tempfile.TemporaryDirectory() as t:
+            tree = pathlib.Path(t)
+            for name in ("scripts", "contracts", str(pack)):
+                shutil.copytree(ROOT / name, tree / name)
+            for argv in (["init", "-q"], ["add", "."], ["commit", "-qm", "t"]):
+                git(*argv, cwd=tree)  # the helper that leaves the developer's git config (commit signing) out
+
+            def run(*argv):
+                return subprocess.run([sys.executable, *argv], cwd=tree, capture_output=True, text=True, timeout=120)
+            before = (tree / pack / "pack-source.yaml").read_text()
+            added = run("-c", code)
+            self.assertEqual(added.returncode, 0, added.stderr)
+            version = re.search(r'^pack_version: "(.*)"$', added.stdout.strip(), flags=re.M).group(1)
+            self.assertNotIn(f'pack_version: "{version}"', before)
+            compiled = run("scripts/pack_compile.py", "compile", str(pack / "pack-source.yaml"), "--out", str(pack / "compiled"))
+            self.assertEqual(compiled.returncode, 0, compiled.stdout + compiled.stderr)
+            self.assertEqual(json.loads(compiled.stdout)["clauses"], 10)
+            handoff = run("scripts/published_contracts.py", "handoff", "--spec", str(pack / "compiled" / "compiled.json"),
+                          "--snapshot-dir", "snap")
+            self.assertEqual(handoff.returncode, 0, handoff.stderr)
+            self.assertIsNone(json.loads(handoff.stdout)["sha256"])
+            # the compile only rewrites files the repository has, so the step's `git checkout` puts all of it back
+            self.assertEqual(git("status", "--porcelain", "--untracked-files=all", "--", str(pack), cwd=tree).count("??"), 0)
+            again = run("-c", code)
+            self.assertNotEqual(again.returncode, 0)
+            self.assertIn("changes of your own", again.stderr)
+        self.assertIn("git checkout -- packs/airline-support-outcomes\n", step)
+        # compile, the month and the check, each only if the one before it passed, so a stale page is never checked
+        joined = next(re.sub(r"\\\n\s*", " ", b) for b in bash_blocks(step) if "run_case_set.py" in b)
+        first, month, check = joined.split(" &&\n")
+        self.assertIn(f"pack_compile.py compile {pack}/pack-source.yaml", first)
+        for words in (f"--spec {pack}/compiled/compiled.json", "--from 2025-11-01 --to 2025-11-30",
+                      "--payloads selected --seal --out ./tfr-month"):
+            self.assertIn(words, month)
+        self.assertEqual(check, "capsulectl book report check --profile tau2 --page ./tfr-month/report.html")
 
     def test_the_guide_steps_are_numbered_in_order(self):
         steps = [int(n) for n in re.findall(r"^## (\d+)\. ", GUIDE, flags=re.M)]
