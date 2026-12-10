@@ -20,7 +20,8 @@
 #
 # Under the machine gate (asg-gate) ASG_GATE_CPUS holds this run's CPU share,
 # and each vitest run gets that many workers; unset, vitest keeps its default.
-# Each phase starts with a "== <UTC time>" line.
+# Each phase starts with a "== <UTC time>" line. With a share of 4 CPUs or more,
+# the regen script's test runs beside the ts/ tests on a quarter of it.
 #
 # Needs python3, Node and npm, Go, Google Chrome (the browser tests skip
 # without one; CI fails instead, and so does this), network access to
@@ -40,7 +41,20 @@ while [ $# -gt 0 ]; do
 done
 
 tmp="$(mktemp -d)"
+# The regen script's own test, when it runs beside the ts/ tests (below).
+regen_pid=
+kill_tree() { # pid: it and every process under it
+  local child
+  for child in $(pgrep -P "$1"); do kill_tree "$child"; done
+  kill "$1" 2>/dev/null || true
+}
 cleanup() {
+  # An early exit stops that test before anything it reads is removed.
+  if [ -n "$regen_pid" ]; then
+    kill_tree "$regen_pid"
+    wait "$regen_pid" 2>/dev/null || true
+    cat "$tmp/regen.log" || true
+  fi
   # Put back the runtime and record the staging step below replaced, with
   # whatever uncommitted edits they carried.
   if [ -f "$tmp/pageruntime.go" ]; then
@@ -200,8 +214,34 @@ fi
 # ci.yml: ts, on one Node version
 phase "ts/ npm ci"
 (cd ts && npx -y -p node@24 -- npm ci --no-audit --no-fund)
-# The regen script's own test runs on the ts/ install above (a clone linked to it).
+# vitest starts its longest files first, by the times its last run recorded
+# under node_modules, which `npm ci` has just removed (capsule-viewer#1368).
+# They are kept in the clone, shared by its worktrees. Losing them only changes
+# the order the files run in, so no error here fails the check.
+timings="$(git rev-parse --git-common-dir)/ci-local/vitest"
+vitest_cache=ts/node_modules/.vite/vitest
+copy_timings() { # from to: each results.json, replaced whole
+  local f dest
+  for f in "$1"/*/results.json; do
+    [ -f "$f" ] || continue
+    dest="$2/$(basename "$(dirname "$f")")"
+    mkdir -p "$dest" && cp "$f" "$dest/results.json.$$" \
+      && mv "$dest/results.json.$$" "$dest/results.json" \
+      || echo "warning: could not copy vitest's file times to $dest" >&2
+  done
+}
+copy_timings "$timings" "$vitest_cache"
+# The regen script's own test runs on the ts/ install above (a clone linked to
+# it). With a CPU share of 4 or more and ts/ tests to run, it runs beside them
+# on a quarter of the share; otherwise by itself, here.
+regen=false
 if touched '^(scripts/(tests/)?regen-(goldens|receipt)|ts/scripts/write-pack-digests|ts/test/emitter-csp)'; then
+  regen=true
+fi
+regen_cpus=0
+if $regen && [ -s "$tmp/ts-tests" ] && [ "${ASG_GATE_CPUS:-0}" -ge 4 ]; then
+  regen_cpus=$((ASG_GATE_CPUS / 4))
+elif $regen; then
   phase "regen-goldens-test.sh"
   (cd ts && npx -y -p node@24 -- ../scripts/tests/regen-goldens-test.sh)
 fi
@@ -231,16 +271,34 @@ fi
 
 # ci.yml: ts, on one Node version
 vitest_env=(-u VITEST_MAX_WORKERS)
-[ -z "${ASG_GATE_CPUS+set}" ] || vitest_env=(VITEST_MAX_WORKERS="$ASG_GATE_CPUS")
+[ -z "${ASG_GATE_CPUS+set}" ] || vitest_env=(VITEST_MAX_WORKERS="$((ASG_GATE_CPUS - regen_cpus))")
+if [ "$regen_cpus" -gt 0 ]; then
+  phase "regen-goldens-test.sh, beside the ts/ tests (output after them)"
+  (cd ts && exec env VITEST_MAX_WORKERS="$regen_cpus" GOMAXPROCS="$regen_cpus" \
+    GOFLAGS="${GOFLAGS:-} -p=$regen_cpus" \
+    npx -y -p node@24 -- ../scripts/tests/regen-goldens-test.sh) > "$tmp/regen.log" 2>&1 &
+  regen_pid=$!
+fi
+ts_status=0
 if [ ! -s "$tmp/ts-tests" ]; then
   phase "ts/ tests: the change touches none"
 elif [ "$(cat "$tmp/ts-tests")" = ALL ]; then
   phase "ts/ tests: all"
-  (cd ts && env "${vitest_env[@]}" npx -y -p node@24 -- npx vitest run)
+  (cd ts && env "${vitest_env[@]}" npx -y -p node@24 -- npx vitest run) || ts_status=$?
 else
   selected ts
   phase "ts/ tests related to: ${files[*]}"
-  (cd ts && env "${vitest_env[@]}" npx -y -p node@24 -- npx vitest related --run --passWithNoTests "${files[@]}")
+  (cd ts && env "${vitest_env[@]}" npx -y -p node@24 -- npx vitest related --run --passWithNoTests "${files[@]}") || ts_status=$?
+fi
+copy_timings "$vitest_cache" "$timings"
+[ "$ts_status" -eq 0 ] || exit "$ts_status"
+if [ -n "$regen_pid" ]; then
+  regen_status=0
+  wait "$regen_pid" || regen_status=$?
+  regen_pid=
+  phase "regen-goldens-test.sh output (exit $regen_status)"
+  cat "$tmp/regen.log"
+  [ "$regen_status" -eq 0 ] || exit "$regen_status"
 fi
 if $full; then
   phase "ts/ build and check:package"
