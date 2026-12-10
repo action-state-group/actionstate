@@ -45,7 +45,7 @@ export const EMOJI_DROPPED = ["asked.mismatch", "statement.mismatch", "seller.as
 const FROZEN_ENTRIES = JSON.parse(FROZEN_PACK.toString("utf8")).entries;
 // The keys whose words the current pack rewrote after the twin froze (capsule-viewer#1276: the offer's pack digest
 // was called "the terms pack"). The oracle's pages are read with the current word in place of the frozen one.
-export const REWORDED = ["deal.pack_digest"];
+export const REWORDED = ["deal.pack_digest", "deal.local"];
 const CURRENT_ENTRIES = JSON.parse(CURRENT_PACK.toString("utf8")).entries;
 // The other change (capsule-viewer#1290): a step whose sealed line is only an internal kind name is said in the
 // viewer's own words, so the twin's "The receipt's line: <kind>" is read as the viewer's line for that kind.

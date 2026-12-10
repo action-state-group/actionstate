@@ -103,8 +103,11 @@ it("explains an unknown result against Could not decide beside the coverage line
     expect(entries["front.agg.unknown.other"]).toContain(
       "the producer marked its evidence as unknown; not the same as Could not decide",
     );
+    // Each grouping counts its own unit: rule checks on the Outcomes page.
     expect(entries["front.agg.unknown.none"]).toBe(
-      "{n} evaluations with an unknown result",
+      grouping === "lines"
+        ? "{n} rule checks with an unknown result"
+        : "{n} evaluations with an unknown result",
     );
   }
 });

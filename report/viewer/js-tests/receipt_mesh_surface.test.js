@@ -95,6 +95,8 @@ describe("the fixtures are the copies the modes name (#556)", () => {
     expect(text).toContain("Payment type");
     expect(text).toContain("Where this payment stands");
     expect(text).toContain("this payment's log");
+    expect(text).toContain("The seal key is on the node that made them");
+    expect(text).not.toContain("agent host's own store");
     expect(text).not.toMatch(/Deal type|this deal stands|this deal's log|The deal's opening step/u);
   });
 

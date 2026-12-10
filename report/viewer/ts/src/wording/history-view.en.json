@@ -182,6 +182,7 @@
     "card.badge.state.fail": "✗ failed",
     "card.badge.state.not_checked": "○ not checked here",
     "card.stamp.state.reported": "◐ Reported",
+    "card.stamp.state.yours": "◐ Your verifier's answer",
     "card.stamp.state.fail": "✗ Failed",
     "card.stamp.state.not_checked": "○ Not checked here",
     "card.checks.passed": "✓ {n} passed",

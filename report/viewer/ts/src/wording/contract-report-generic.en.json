@@ -9,7 +9,7 @@
     "judge.note.sure": "The judge gave this verdict a probability of {p}%.",
     "judge.note.mock": "Mock judge: no model read this conversation.",
     "proofs.terms.case_book": "Case book: the signed records of one conversation.",
-    "proofs.terms.not_applicable": "Did not apply, or not applicable: the requirement was left out before judging, so it has no sealed verdict and is not among the judged totals. Out of scope (did not arise): it was judged, and the situation it covers never came up; it is counted on its own.",
+    "proofs.terms.not_applicable": "Did not apply, or not applicable: the Result has no verdict for the requirement in that conversation and does not say why, so it is not among the totals. Out of scope (did not arise): the result says the situation it covers never came up; it is counted on its own.",
     "case.label": "Conversation {task}",
     "case.label.trial": "Conversation {task}, trial {trial}",
     "chat.role.user": "User",

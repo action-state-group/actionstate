@@ -201,6 +201,14 @@ it("the two default packs are aac.wording-pack/v0, one per grouping, and share e
     // The groups page says it in its calibration section's own line,
     // `groups.eu.cal.awaiting` (Sherlock2, #1225).
     "calendar.awaiting",
+    // The coverage line counts each grouping's own unit: rule checks of rules, or evaluations of requirements.
+    "front.agg.evaluations.one",
+    "front.agg.evaluations.other",
+    "front.agg.requirements.one",
+    "front.agg.requirements.other",
+    "front.agg.unknown.one",
+    "front.agg.unknown.other",
+    "front.agg.unknown.none",
   ]);
   for (const [k, v] of Object.entries(DEFAULT_PACKS.lines.entries))
     if (
@@ -296,6 +304,7 @@ it("every locked line is a default entry, and every default line that states wha
     "groups.verdict.not_evaluable.unjudged",
     "groups.verdict.not_evaluable.withheld",
     "groups.verdict.unsupported",
+    "lines.line.undecided",
     "lines.pf.verdict.failed",
     "lines.pf.verdict.not_evaluable",
     "lines.rules.col.undecided",

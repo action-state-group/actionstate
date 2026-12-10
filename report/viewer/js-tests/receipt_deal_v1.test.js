@@ -149,7 +149,7 @@ describe("the deal/v1 receipt", () => {
 
   it("marks a local row and shows not_set dates and the ruling", async () => {
     const p = await page(content({ rows: [{ ...ROW, status: "ruled", local: true, due: "not_set", remedy: "none", ruling: { record: "r", value: "not_met", against: "seller", final: true, remedy_due: null } }] }));
-    expect(p.text).toMatch(/Holder's time only: this result rests on a record with no time from a named witness/);
+    expect(p.text).toMatch(/Holder's time only: this result rests on a record with no time of its own from a named witness/);
     expect(p.text).toMatch(/not set/);
     expect(p.text).toMatch(/Ruling: not met, against the seller/);
     const bare = await page(content({ rows: [{ ...ROW, status: "ruled", remedy: "none", ruling: { record: "r", value: "not_met", against: null, final: true, remedy_due: null } }] }));
