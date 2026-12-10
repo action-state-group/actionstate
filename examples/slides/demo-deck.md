@@ -241,7 +241,7 @@ Expected: `50` case books, each conversation carrying `provenance_mode: backfill
 `import_batch`. Capsule IDs are content-addressed and include that `imported_at`, so they belong to this import.
 
 **One day.** tau2 recorded all fifty conversations on one day, 5 June 2025, and the reader states those
-times unchanged, so every case book falls on that day.
+times unchanged, so every case falls on that day.
 
 ---
 
