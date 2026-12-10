@@ -1797,7 +1797,6 @@ function whyMissed(
     tbody.append(tr);
   }
   table.append(tbody);
-  box.append(table);
   const anyStructured = groups.some((g) => g.structured);
   box.append(
     el(
@@ -1810,6 +1809,7 @@ function whyMissed(
       ),
     ),
   );
+  box.append(table);
   for (const group of groups) {
     const head = el(
       "div",

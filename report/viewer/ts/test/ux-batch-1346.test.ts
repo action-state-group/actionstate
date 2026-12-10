@@ -71,20 +71,23 @@ describe("countersign, blind check and case order", () => {
       d.textContent = name;
       return d;
     };
-    const list = conversationList({
-      requirements: [],
-      claims: [],
-      cases: ["d:task 10", "d:task 2", "d:task 6"].map((id) => ({
-        id,
-        name: id,
-        card: card(id),
-      })),
-    } as never)!;
-    expect([...list.children].map((c) => c.textContent)).toEqual([
-      "d:task 2",
-      "d:task 6",
-      "d:task 10",
-    ]);
+    const list = conversationList(
+      {
+        requirements: [],
+        claims: [],
+        cases: ["d:task 10", "d:task 2", "d:task 6"].map((id) => ({
+          id,
+          name: id,
+          card: card(id),
+        })),
+      } as never,
+      DEFAULT_WORDS.lines,
+    )!;
+    expect(
+      [...list.children]
+        .filter((c) => c.tagName !== "H3")
+        .map((c) => c.textContent),
+    ).toEqual(["d:task 2", "d:task 6", "d:task 10"]);
   });
 });
 

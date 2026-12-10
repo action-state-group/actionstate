@@ -777,7 +777,7 @@ export async function renderContractReport(
       contactLabel: shortHandle,
     };
   }
-  const list = conversationList(source);
+  const list = conversationList(source, w);
   if (list !== undefined)
     switcher.panels.all.append(
       spotCheckGaps(w, source.regraded === true),
