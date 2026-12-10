@@ -979,7 +979,7 @@ body.cv-kit { margin: 0; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-circle__name { font-size: min(clamp(0.625rem, 3.1vw, 0.75rem), 11cqw); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-circle__name::after { font-size: min(1.25rem, 16cqw); }
 /* The Due and dispute dates sit side by side only while each has room for a date. */
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-tiles[data-surface="tiles"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-tiles[data-surface="tiles"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(7.5rem, 40%)), 1fr)); }
 /* The fact line under a circle ("No countersignature", #1292): its longest word stays whole, at any width, like the label above it (#689). It may use the button's side padding, and its size follows the window so the word fits a third-width cell at 320 px; it wraps only between words. */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr[data-fact-words] { overflow-wrap: normal; word-break: normal; hyphens: manual; margin-inline: -0.25rem; max-width: calc(100% + 0.5rem); font-size: min(0.6875rem, 2.7vw, 11.5cqw); }
 
