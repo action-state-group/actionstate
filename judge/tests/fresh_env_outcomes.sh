@@ -112,7 +112,8 @@ RESULTS=$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-20
 
 step "a tau2 profile: all $CASES trial-0 claude-3-7-sonnet airline tickets, one case book each, on $day"
 profile tau2
-tau2_pass "$CTL" tau2 "$RESULTS" "$work" --tasks "$(tau2_tasks "$RESULTS" "$CASES")" --replay-from "$day" --replay-step-days 0
+tasks=$(tau2_tasks "$RESULTS" "$CASES")
+tau2_pass "$CTL" tau2 "$(tau2_retime "$RESULTS" "$tasks" "$day" 0 "$work/retimed.json")" "$work" --tasks "$tasks"
 [[ $(jq '.conversations | length' "$work/tau2/plan.json") -eq "$CASES" ]] || fail "the reader planned fewer than CASES=$CASES tickets (the file's trial-0 count is the ceiling)"
 tau2_publish "$CTL" tau2 "$work"
 
@@ -225,7 +226,8 @@ first=$(python3 -c 'import datetime as d, sys; print(d.date.fromisoformat(sys.ar
 step "report.sh over $first to $day, a ticket on $first and on $day and none on $prev"
 profile range
 mkdir -p "$work/range-import"
-tau2_pass "$CTL" range "$RESULTS" "$work/range-import" --tasks "$(tau2_tasks "$RESULTS" 2)" --replay-from "$first" --replay-step-days 2
+tasks=$(tau2_tasks "$RESULTS" 2)
+tau2_pass "$CTL" range "$(tau2_retime "$RESULTS" "$tasks" "$first" 2 "$work/range-import/retimed.json")" "$work/range-import" --tasks "$tasks"
 tau2_publish "$CTL" range "$work/range-import"
 # First with a key that is not the holder's: the daily runs judge and close both days, and capsulectl refuses the
 # set under that key.
@@ -289,7 +291,8 @@ a_reports=$((AIRLINE_CASES * CRITERIA))
 step "an airline-support-outcomes profile: $AIRLINE_CASES of the same tickets on $day"
 profile airline
 mkdir -p "$work/airline-import"
-tau2_pass "$CTL" airline "$RESULTS" "$work/airline-import" --tasks "$(tau2_tasks "$RESULTS" "$AIRLINE_CASES")" --replay-from "$day" --replay-step-days 0
+tasks=$(tau2_tasks "$RESULTS" "$AIRLINE_CASES")
+tau2_pass "$CTL" airline "$(tau2_retime "$RESULTS" "$tasks" "$day" 0 "$work/airline-import/retimed.json")" "$work/airline-import" --tasks "$tasks"
 tau2_publish "$CTL" airline "$work/airline-import"
 
 step "daily-judge-and-close, airline pack: out_of_scope on, two clauses never_out_of_scope"

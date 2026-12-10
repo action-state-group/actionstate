@@ -110,7 +110,8 @@ step "import $CASES recorded tau2 airline tickets, one case book each, their con
 source "$REPO/tests/tau2_book.sh"
 TAU2_REPO=$REPO
 RESULTS=$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json
-tau2_pass "$CTL" tau2 "$RESULTS" "$work" --tasks "$(tau2_tasks "$RESULTS" "$CASES")" --replay-from "$day" --replay-step-days 0
+tasks=$(tau2_tasks "$RESULTS" "$CASES")
+tau2_pass "$CTL" tau2 "$(tau2_retime "$RESULTS" "$tasks" "$day" 0 "$work/retimed.json")" "$work" --tasks "$tasks"
 tau2_publish "$CTL" tau2 "$work"
 listed=$("$CTL" book case list --profile tau2 | jq '.cases | length')
 [[ "$listed" -eq "$CASES" ]] || fail "capsulectl lists $listed case books, not $CASES"
@@ -176,7 +177,7 @@ RESULTS2=$REPO/airline-data/gpt-4.1-2025-04-14_airline_default_gpt-4.1-2025-04-1
 step "import $CASES2 more tickets (other tasks, another agent's results file) onto $day2, then judge $day2"
 tasks2=$(jq -r --argjson n "$CASES" --argjson m "$CASES2" '[.simulations[] | select(.trial == 0) | .task_id | tostring] | unique | sort | .[$n:$n + $m] | join(",")' "$RESULTS2")
 mkdir -p "$work/second"
-tau2_pass "$CTL" tau2 "$RESULTS2" "$work/second" --tasks "$tasks2" --replay-from "$day2" --replay-step-days 0
+tau2_pass "$CTL" tau2 "$(tau2_retime "$RESULTS2" "$tasks2" "$day2" 0 "$work/second/retimed.json")" "$work/second" --tasks "$tasks2"
 jq -e '.rows_read > 0 and ((.anomalies // []) | length) == 0 and (.late // "") == ""' "$work/second/tau2/pass.json" >/dev/null \
   || fail "the second import read no rows or reported anomalies: $(jq -c '{rows_read, anomalies}' "$work/second/tau2/pass.json")"
 tau2_publish "$CTL" tau2 "$work/second"

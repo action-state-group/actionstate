@@ -72,18 +72,19 @@ python3 -m venv "$work/venv" >/dev/null
 "$work/venv/bin/pip" install --quiet -r "$REPO/requirements.txt"
 export PATH="$work/venv/bin:$PATH"
 
-# The cases are spread over last month, which has ended (the reader refuses a month that has not), one case
-# book each; the report covers that month.
-read -r month from to < <(python3 -c '
+# The cases are put one a day through last month, which has ended (wrapping at its end), one case book each (a test
+# copy of the results file, tests/tau2_retime.py); the report covers that month.
+read -r from to < <(python3 -c '
 import datetime as d
 last = d.datetime.now(d.timezone.utc).date().replace(day=1) - d.timedelta(days=1)
-print(last.strftime("%Y-%m"), last.replace(day=1).isoformat(), last.isoformat())')
-step "import $CASES recorded tau2 airline runs over $month, one case book each"
+print(last.replace(day=1).isoformat(), last.isoformat())')
+step "import $CASES recorded tau2 airline runs from $from, one case book each"
 # shellcheck source=tests/tau2_book.sh
 source "$REPO/tests/tau2_book.sh"
 TAU2_REPO=$REPO
 RESULTS=$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json
-tau2_pass "$CTL" eu "$RESULTS" "$work" --tasks "$(tau2_tasks "$RESULTS" "$CASES")" --spread-month "$month" --seed 1
+tasks=$(tau2_tasks "$RESULTS" "$CASES")
+tau2_pass "$CTL" eu "$(tau2_retime "$RESULTS" "$tasks" "$from" 1 "$work/retimed.json" "${to##*-}")" "$work" --tasks "$tasks"
 tau2_publish "$CTL" eu "$work"
 
 step "run_case_set.py over $from to $to: the eu-ai-act-obligations pack, mock judge"

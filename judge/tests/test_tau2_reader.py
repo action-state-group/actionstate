@@ -373,72 +373,77 @@ class CaseBooks(unittest.TestCase):
         return [json.loads(l) for l in (d / "rows.jsonl").read_text().splitlines()], None
 
 
-class Spread(unittest.TestCase):
-    """--spread-month MONTH --seed N: the shipped file's 50 conversations over one ended month, 0 to 3 a day,
-    the same days for the same seed; --replay-from keeps working for its other callers."""
+class RecordedTimes(unittest.TestCase):
+    """evidencebook-skills#1167: every time the reader states is the results file's own, never a replay day."""
 
     AIRLINE = ROOT / "airline-data" / "claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json"
 
-    def _plan(self, *extra):
+    def _run(self, results_file, *extra):
         d = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
         with contextlib.redirect_stdout(io.StringIO()):
-            tau2_reader.main(["rows", "--results", str(self.AIRLINE), "--out", str(d), *extra])
-        return json.loads((d / "plan.json").read_text())
+            tau2_reader.main(["rows", "--results", str(results_file), "--out", str(d), *extra])
+            plan = json.loads((d / "plan.json").read_text())
+            tau2_reader.main(["cases", "--plan", str(d), "--pass", str(write_pass(d, plan))])
+        rows = [json.loads(l) for l in (d / "rows.jsonl").read_text().splitlines()]
+        return d, plan, [r for r in rows if r["kind"] == "row"]
 
-    def _days(self, plan):
-        return [c["host_time"][:10] for c in plan["conversations"]]
+    @staticmethod
+    def _utc(text):
+        t = dt.datetime.fromisoformat(text.replace("Z", "+00:00"))
+        return t.replace(tzinfo=dt.timezone.utc) if t.tzinfo is None else t
 
-    def test_fifty_conversations_fall_in_the_month_at_most_three_a_day(self):
-        plan = self._plan("--spread-month", "2025-11", "--seed", "1")
-        days = self._days(plan)
-        self.assertEqual(len(days), 50)
-        self.assertTrue(all(d.startswith("2025-11-") for d in days))
-        per_day = {d: days.count(d) for d in set(days)}
-        self.assertLessEqual(max(per_day.values()), 3)
-        self.assertGreater(len(per_day), 16)  # 50 at most 3 a day takes 17 days at the least
-        self.assertEqual(plan["replay"], {"spread_month": "2025-11", "seed": 1})
+    def test_source_asserted_at_and_every_row_are_the_shipped_files_own_times(self):
+        data = json.loads(self.AIRLINE.read_text())
+        sims = {str(s["task_id"]): s for s in data["simulations"] if s["trial"] == 0}
+        d, plan, rows = self._run(self.AIRLINE)
+        self.assertEqual(len(plan["conversations"]), 50)
+        for conv in plan["conversations"]:
+            req = json.loads((d / "requests" / f"task-{conv['task_id']}.json").read_text())
+            asserted = req["provenance_mode"]["source_asserted_at"]
+            self.assertTrue(asserted.endswith("Z"), asserted)
+            self.assertEqual(self._utc(asserted), self._utc(sims[conv["task_id"]]["timestamp"]))
+            self.assertEqual(set(req["payload"]["provenance"]) & {"replay", "original_recorded_at"}, set())
+        called = {c["id"]: m["timestamp"] for s in sims.values() for m in s["messages"]
+                  for c in m.get("tool_calls") or []}
+        self.assertTrue(rows)
+        for row in rows:
+            self.assertEqual(self._utc(row["at"]), self._utc(called[row["id"]]))
 
-    def test_some_day_of_the_month_gets_none(self):
-        self.assertLess(len(set(self._days(self._plan("--spread-month", "2025-11", "--seed", "1")))), 30)
+    def test_a_zoned_time_with_a_fraction_keeps_its_instant_and_a_messages_time_is_not_the_conversations(self):
+        results = json.loads(json.dumps(RESULTS))
+        results["simulations"] = [results["simulations"][0]]
+        sim = results["simulations"][0]
+        sim["timestamp"] = "2025-06-05T23:30:00.250000-05:00"
+        sim["messages"] = [{"role": "assistant", "timestamp": "2025-06-07T01:02:03.5", "tool_calls": [
+            {"id": "c1", "name": "get_user_details", "arguments": {}, "requestor": "assistant"}]}]
+        path = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory())) / "results.json"
+        path.write_text(json.dumps(results))
+        d, plan, rows = self._run(path, "--tasks", "1")
+        req = json.loads((d / "requests" / "task-1.json").read_text())
+        self.assertEqual(req["provenance_mode"]["source_asserted_at"], "2025-06-06T04:30:00.250000Z")
+        self.assertEqual([r["at"] for r in rows], ["2025-06-07T01:02:03.500000Z"])
 
-    def test_the_same_seed_gives_the_same_days_and_another_seed_other_days(self):
-        a = self._plan("--spread-month", "2025-11", "--seed", "7")
-        self.assertEqual(self._days(a), self._days(self._plan("--spread-month", "2025-11", "--seed", "7")))
-        self.assertNotEqual(self._days(a), self._days(self._plan("--spread-month", "2025-11", "--seed", "8")))
+    def test_a_time_finer_than_a_microsecond_is_refused_never_truncated(self):
+        for ts in ("2025-06-05T16:06:20.485639999", "2025-06-05T16:06:20,485639999"):
+            with self.subTest(ts=ts), self.assertRaisesRegex(SystemExit, "six fraction digits"):
+                tau2_reader.utc(ts)
 
-    def test_clock_time_is_kept_and_the_original_time_recorded(self):
-        for c in self._plan("--spread-month", "2025-11", "--seed", "1")["conversations"]:
-            self.assertEqual(c["host_time"][10:19], c["original_recorded_at"][10:19])
-            self.assertEqual(c["original_recorded_at"][:10], "2025-06-05")
-
-    def test_host_time_follows_the_original_order(self):
-        times = [c["host_time"] for c in sorted(self._plan("--spread-month", "2025-11", "--seed", "1")["conversations"],
-                                                key=lambda c: c["original_recorded_at"])]
-        self.assertEqual(times, sorted(times))
-
-    def test_a_month_that_has_not_ended_is_refused(self):
-        with self.assertRaisesRegex(SystemExit, "has not ended"):
-            tau2_reader.spread_days(5, "2026-12", 1, today=dt.date(2026, 12, 15))
-        self.assertEqual(len(tau2_reader.spread_days(5, "2026-11", 1, today=dt.date(2026, 12, 1))), 5)
-
-    def test_too_many_for_the_month_is_refused(self):
-        with self.assertRaisesRegex(SystemExit, "do not fit"):
-            tau2_reader.spread_days(85, "2025-02", 1)
-
-    def test_a_malformed_month_is_refused(self):
-        with self.assertRaisesRegex(SystemExit, "not YYYY-MM"):
-            tau2_reader.spread_days(5, "2025-13", 1)
-
-    def test_the_flags_need_each_other_and_exclude_replay(self):
-        for extra in (["--spread-month", "2025-11"], ["--seed", "1"],
-                      ["--spread-month", "2025-11", "--seed", "1", "--replay-from", "2025-07-01"]):
+    def test_the_replay_flags_are_gone(self):
+        for extra in (["--spread-month", "2025-11"], ["--seed", "1"], ["--replay-from", "2025-07-01"],
+                      ["--replay-step-days", "18"]):
             with self.subTest(extra=extra), contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
-                self._plan(*extra)
+                self._run(self.AIRLINE, *extra)
 
-    def test_replay_from_still_moves_each_conversation_by_whole_days(self):
-        plan = self._plan("--replay-from", "2025-07-01", "--replay-step-days", "18")
-        self.assertEqual(plan["replay"], {"from": "2025-07-01", "step_days": 18})
-        self.assertEqual(self._days(plan)[:3], ["2025-07-01", "2025-07-19", "2025-08-06"])
+    def test_a_plan_with_replayed_days_is_neither_rewritten_nor_published_from(self):
+        for old in ({"replay": {"from": "2025-11-03", "step_days": 1}, "conversations": []},
+                    {"conversations": [{"shift_days": 3}]}):
+            d = pathlib.Path(self.enterContext(tempfile.TemporaryDirectory()))
+            (d / "plan.json").write_text(json.dumps(old))
+            for argv in (["rows", "--results", str(self.AIRLINE), "--out", str(d)],
+                         ["cases", "--plan", str(d), "--pass", str(d / "pass.json")]):
+                with self.subTest(old=old, command=argv[0]), self.assertRaisesRegex(SystemExit, "new profile"):
+                    tau2_reader.main(argv)
+            self.assertEqual(json.loads((d / "plan.json").read_text()), old)
 
 
 if __name__ == "__main__":

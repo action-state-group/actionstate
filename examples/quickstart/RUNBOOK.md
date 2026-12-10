@@ -35,7 +35,7 @@ and it takes the current `main` of this repository. If a step fails on a
 release newer than the one this page was last run on, say so in an issue on
 this repository instead of trying an older release by hand.
 
-Status: run by hand on 2026-12-10 on released capsulectl v0.1.10 (commit a070227a), with the mock judge and a fresh `HOME`: step 1's default block, then the checkout moved to this repository's commit 336cafd3, then steps 2, 3, 6, 7, 8 and 9 as written, with a model session as step 9's rater. `gh` was signed in by a token in the environment, not by `gh auth login`. Step 10's record counts were read from the rendered pages. Not run: `--main`, a live judge (step 5) and steps 8a and 8b. A record of what was run, not a pin: the page installs whatever is latest when you run it.
+Status: run by hand on 2026-12-10 on released capsulectl v0.1.10 (commit a070227a), with the mock judge and a fresh `HOME`: step 1's block for another commit, at this repository's commit a1335e1a, then steps 2, 3, 6, 7, 8, 8a, 8b and 9, with Codex drafting step 8a's pack and a model session as step 9's rater. `gh` was signed in by a token in the environment, not by `gh auth login`. Step 10's record counts and calendar were read from the rendered pages. Not run: `--main`, a live judge (step 5) and 8b's `open`. A record of what was run, not a pin: the page installs whatever is latest when you run it.
 
 ## 1. Set up, once
 
@@ -249,15 +249,15 @@ read -rs OPENROUTER_API_KEY && export OPENROUTER_API_KEY
 
 **What a real run costs.** (Step 8b, optional, adds 50 calls.) Both packs batch all their judged criteria into one
 judge request per conversation, so a real run of this page makes 100 judge
-calls: each month (50 conversations) judges all of them for its pack, and each
-week reuses its month's judgments. The 50 transcripts are about 1.6 MB,
+calls: each pack's first report (50 conversations) judges all of them, and the EU
+report with the re-grades reuses those judgments. The 50 transcripts are about 1.6 MB,
 roughly 0.4 million input tokens by the rule of thumb of four characters a
 token, plus each pack's prompt, and both packs read them: about 0.8 million
 input tokens in all. Jev's
 price per token is not published (OpenRouter lists `typesafe/jev-router` with a
 variable price), so no dollar figure is stated here, and `run_case_set.py`
 does not record what each call cost: read the spend from your Jev or OpenRouter
-account. For scale, with the mock judge and the `--jobs 8` of steps 8 and 9, one run each on one Mac (Apple M5 Pro, capsulectl v0.1.10): the airline month took 40 seconds and the EU month 76 seconds. One conversation at a time, the EU month once took about 40 minutes on one Mac, for a reason not yet found ([#1075](https://github.com/action-state-group/evidencebook-skills/issues/1075)). A real judge adds its own time for each call: with a live judge, or with `--jobs 1`, plan on minutes to tens of minutes for the EU month. Do not start a real run before you have accepted its cost.
+account. For scale, with the mock judge and the `--jobs 8` of steps 8 and 9, one run each on one Mac (Apple M5 Pro, capsulectl v0.1.10): judging the 50 conversations took 40 seconds for the airline pack and 76 seconds for the EU pack (measured on an earlier run of the same 50 conversations). One conversation at a time, the EU report once took about 40 minutes on one Mac, for a reason not yet found ([#1075](https://github.com/action-state-group/evidencebook-skills/issues/1075)). A real judge adds its own time for each call: with a live judge, or with `--jobs 1`, plan on minutes to tens of minutes for the EU report. Do not start a real run before you have accepted its cost.
 
 ## 6. Set up a book
 
@@ -326,7 +326,7 @@ book.
 ```bash
 python3 demo/quickstart/tau2_reader.py rows \
   --results airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json \
-  --no-handoff --spread-month 2025-11 --seed 1 --out ./tau2 &&
+  --no-handoff --out ./tau2 &&
 capsulectl book backfill run --profile tau2 --case-books --source ./tau2/rows.jsonl > ./tau2/pass.json &&
 python3 demo/quickstart/tau2_reader.py cases --plan ./tau2 --pass ./tau2/pass.json &&
 jq -r '.conversations[] | "\(.task_id) \(.book_id)"' ./tau2/plan.json | while read -r task case; do
@@ -347,13 +347,13 @@ it. `capsulectl book backfill run` makes the books with import records only
 (which tools were called, as digests); the loop's `book case publish` then seals
 the conversation itself (what the judge reads) into its case book.
 
-The shipped file recorded all 50 conversations on one day. `--spread-month
-2025-11 --seed 1` gives each day of November 2025 (an ended month) a random 0 to
-3 of them, 50 in all, so the week and month reports below have days to show;
-the same seed gives the same days on every run, and another seed gives another
-spread. Each conversation keeps its clock time, and its case record states the
-replay and keeps the original time. The replayed time is the host time the
-backfill records, self-attested.
+The shipped file recorded all 50 conversations on one day, 5 June 2025, and
+the reader moves none of them: every time it states is the results file's own
+(read as UTC, since tau2 writes no zone). So the demo shows one day because the
+source recorded one day, and the reports below cover that day. If you booked a
+profile with an earlier version of this guide, which spread the conversations
+over other days, start again with a new profile and a new `--out`: the reader
+refuses a `./tau2` folder it wrote that way.
 
 `--no-handoff` marks no row as a handoff, so the pass retains no Capsule of
 its own.
@@ -362,7 +362,7 @@ its own.
 copy of the book: the person is stored as a commitment, so a copy given to
 anyone else carries the commitment only.
 
-## 8. Judge the airline conversations: the month, then a week
+## 8. Judge the airline conversations
 
 `scripts/run_case_set.py` takes the case books on the shelf through the whole
 sequence and calls only `capsulectl` verbs: it seals the case set, judges each
@@ -377,42 +377,29 @@ page states the period. The holder's checkpoint key is the public key of
 does not come from the bundle. `--payloads selected` seals each conversation's
 text into its case bundle, so the sealed bundle carries the conversation
 text; the default, `--payloads none`, withholds the text by digest. The
-airline month and week both use `selected`. The month's bundle, with the text
+airline report uses `selected`. Its bundle, with the text
 of 50 conversations, is about 9 MiB, over the old 8 MiB limit; it needs a
 `capsulectl` that carries the raised limit (64 MiB,
 [evidencebook#1224](https://github.com/action-state-group/evidencebook/issues/1224)),
 which every `capsulectl` built from evidencebook#1225 on has; an older
-release refuses the month. The mock backend needs no key and makes no
+release refuses it. The mock backend needs no key and makes no
 network call. These commands are the same for the default set-up and `--main`.
-First the whole of November 2025, all 50 conversations:
+All 50 conversations, over the one day they were recorded:
 
 ```bash
 python3 scripts/run_case_set.py --profile tau2 \
   --spec packs/airline-support-outcomes/compiled/compiled.json \
   --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
   --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
-  --from 2025-11-01 --to 2025-11-30 --payloads selected --seal --out ./airline-month --jobs 8 "${judge_args[@]}"
+  --from 2025-06-05 --to 2025-06-05 --payloads selected --seal --out ./airline-report --jobs 8 "${judge_args[@]}"
 ```
 
 `--jobs 8` judges and seals eight conversations at once, to finish sooner. With step 5's live judge that is up to eight judge calls
 at once: if your account refuses them with a rate limit, run the command again
 with `--jobs 1` (what is already judged is kept).
 
-Then the first full Monday-to-Sunday week of that month, 3 to 9 November, the
-same command with another period and `--out`, and without `--jobs` (10
-conversations are quick one at a time); with seed 1 it holds 10 of the 50
-conversations:
-
-```bash
-python3 scripts/run_case_set.py --profile tau2 \
-  --spec packs/airline-support-outcomes/compiled/compiled.json \
-  --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
-  --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
-  --from 2025-11-03 --to 2025-11-09 --payloads selected --seal --out ./airline-week "${judge_args[@]}"
-```
-
-The week judges nothing again: a clause is judged again only when its
-conversation, the judge pin or the pack changed. Each run prints its summary
+A clause is judged again only when its conversation, the judge pin or the pack
+changed, so running the command again judges nothing new. The run prints its summary
 as JSON (a long `coverage` part comes last); in its `report_build` part look
 for `"verification": "pass"`, `"verdict": "VALID"` and
 `"unsupported_claims": 0`.
@@ -422,13 +409,10 @@ numbers are placeholders and resolve no conversation. The page says so under
 its title, "Verdicts are from a mock judge and are placeholders.", and the
 judge's model id in its proofs reads "jev-1.13.0 (mock backend, no model read
 the conversation)". **The page lands at
-`./airline-month/report.html`** (and `./airline-week/report.html`); open it in
+`./airline-report/report.html`**; open it in
 any browser. It is self-contained (the viewer runtime, including its WebCrypto
 verification, is embedded) and it **verifies offline**, with no server and no
 network call.
-
-Run the whole-month report first: every judgment goes into its case book, and
-the week reuses them.
 
 ### Two checks: the evidence, and the page
 
@@ -438,7 +422,7 @@ them with two commands:
 - **`capsulectl verify --bundle`** checks the evidence: the records, their
   signatures and the checkpoint all verify, so the claims on the page rest on
   what the book holds. `run_case_set.py` runs it and stops unless it reads
-  `VALID`; you can run it again on `./airline-month/work/bundle-wired.json`.
+  `VALID`; you can run it again on `./airline-report/work/bundle-wired.json`.
 - **`capsulectl book report check`** checks the page: that this file is the
   exact page the book issued. `--seal` makes `run_case_set.py` build the page
   with `book report build --seal`, which writes the page's SHA-256, with the
@@ -448,8 +432,8 @@ them with two commands:
 Run the second check yourself, then on a copy you changed:
 
 ```bash
-capsulectl book report check --profile tau2 --page ./airline-month/report.html
-cp ./airline-month/report.html edited.html && printf '\n<!-- edited -->' >> edited.html
+capsulectl book report check --profile tau2 --page ./airline-report/report.html
+cp ./airline-report/report.html edited.html && printf '\n<!-- edited -->' >> edited.html
 capsulectl book report check --profile tau2 --page edited.html
 ```
 
@@ -522,41 +506,35 @@ python3 scripts/pack_compile.py compile packs/my-airline-outcomes/pack-source.ya
 It prints `"valid": true` and the files it wrote. If it lists issues instead,
 nothing was written: fix the source and run it again.
 
-Then judge with it, the month first. The pages land in `./my-month` and
-`./my-week`, so the airline pages stay:
+Then judge with it. The page lands in `./my-report`, so the airline page
+stays:
 
 ```bash
 python3 scripts/run_case_set.py --profile tau2 \
   --spec packs/my-airline-outcomes/compiled/compiled.json \
   --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
   --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
-  --from 2025-11-01 --to 2025-11-30 --payloads selected --seal --out ./my-month "${judge_args[@]}"
-python3 scripts/run_case_set.py --profile tau2 \
-  --spec packs/my-airline-outcomes/compiled/compiled.json \
-  --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
-  --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
-  --from 2025-11-03 --to 2025-11-09 --payloads selected --seal --out ./my-week "${judge_args[@]}"
+  --from 2025-06-05 --to 2025-06-05 --payloads selected --seal --out ./my-report "${judge_args[@]}"
 ```
 
-Check each new page:
+Check the new page:
 
 ```bash
-capsulectl book report check --profile tau2 --page ./my-month/report.html
-capsulectl book report check --profile tau2 --page ./my-week/report.html
+capsulectl book report check --profile tau2 --page ./my-report/report.html
 ```
 
-Each prints `"page":"match"` and `"verification":"VALID"`.
-A new page's title starts `my-airline-outcomes/v1`, and it says "These totals
+It prints `"page":"match"` and `"verification":"VALID"`.
+The new page's title starts `my-airline-outcomes/v1`, and it says "These totals
 count every rule in force: no contract was given to separate the must-have
 ones." On the mock backend its verdicts are placeholders too, so they say
 nothing about your criteria or the agent. With step 5's live judge, the new
-pack's month adds judge calls: at most 50 when its source says `judge_batch:
+pack's run adds judge calls: at most 50 when its source says `judge_batch:
 true`, and otherwise up to one for each judged criterion of each conversation.
 
 ## 8b. Optional: add a rule while you show it
 
 A live change for a demonstration: add one rule to the airline pack, compile,
-judge the month again and show the new row, then put the pack back. The rule
+judge the conversations again and show the new row, then put the pack back. The rule
 asks that a transfer of funds inside the EU carry the payer's and payee's
 account numbers. That is what Article 5(1) of Regulation (EU) 2023/1113 on
 transfers of funds requires of the payer's payment service provider (with a
@@ -613,7 +591,7 @@ It prints:
 pack_version: "1.6.2"
 ```
 
-Compile, judge the month and check the page. A changed pack is judged afresh,
+Compile, judge the conversations and check the page. A changed pack is judged afresh,
 so with step 5's live judge this is 50 more judge calls:
 
 ```bash
@@ -623,8 +601,8 @@ python3 scripts/run_case_set.py --profile tau2 \
   --spec packs/airline-support-outcomes/compiled/compiled.json \
   --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
   --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
-  --from 2025-11-01 --to 2025-11-30 --payloads selected --seal --out ./tfr-month "${judge_args[@]}" &&
-capsulectl book report check --profile tau2 --page ./tfr-month/report.html
+  --from 2025-06-05 --to 2025-06-05 --payloads selected --seal --out ./tfr-report "${judge_args[@]}" &&
+capsulectl book report check --profile tau2 --page ./tfr-report/report.html
 ```
 
 The compile summary says `"clauses": 10`, and the check prints
@@ -634,10 +612,10 @@ after it do not run.
 Open the page, on a Mac:
 
 ```bash
-open ./tfr-month/report.html
+open ./tfr-report/report.html
 ```
 
-On another system, open `tfr-month/report.html` in any browser.
+On another system, open `tfr-report/report.html` in any browser.
 
 **Expect:** "10 rules in 4 groups", the fourth "Funds transfers", and in
 "Results rule by rule" the row "Transfer carries payer and payee". The page
@@ -660,17 +638,17 @@ The second command prints nothing when the checkout is as it was.
 
 Same shelf, same command, the shipped pack (an example pack, not a supported
 one). The EU pages keep the default
-`--payloads none`, so the conversation text stays out of them. Between the
-month and the week, the rater re-grades a sample of the week's judged
-requirements without seeing the judge's verdicts, and the week's report then
-pairs each of those re-grades with the verdict it re-grades.
+`--payloads none`, so the conversation text stays out of them. After the first
+report, the rater re-grades a sample of its judged requirements without seeing
+the judge's verdicts, and a second report of the same day then pairs each of
+those re-grades with the verdict it re-grades.
 
 These pages check imported benchmark conversations against an example pack. A
 met or not-met line is the judge's reading of one requirement for one
 conversation, not a finding that any agent complies, or does not comply, with
 the EU AI Act.
 
-### The month
+### The first report
 
 These commands are the same for the default set-up and `--main`.
 
@@ -679,29 +657,28 @@ python3 scripts/run_case_set.py --profile tau2 \
   --spec packs/eu-ai-act-obligations/compiled/compiled.json \
   --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
   --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
-  --from 2025-11-01 --to 2025-11-30 --seal --out ./eu-month --jobs 8 "${judge_args[@]}"
+  --from 2025-06-05 --to 2025-06-05 --seal --out ./eu-report --jobs 8 "${judge_args[@]}"
 ```
 
-The month's bundle is about 11.7 MiB, over the old 8 MiB limit, so it needs a
-`capsulectl` built from evidencebook#1225 on, as the airline month does. The
-month judges every conversation of the week below, so the week judges nothing
-again.
+The report's bundle is about 11.7 MiB, over the old 8 MiB limit, so it needs a
+`capsulectl` built from evidencebook#1225 on, as the airline report does.
 
-### The rater re-grades a sample of the week
+### The rater re-grades a sample
 
-The weekly blind check (`skills/weekly-blind-expert`) draws a sample of the
-week's judged requirements and seals the draw before anyone sees a case, writes
+The weekly blind check (`skills/weekly-blind-expert`) draws a sample of one
+calendar week's judged requirements (here the week of 2 to 8 June 2025, whose
+only day with conversations is 5 June) and seals the draw before anyone sees a case, writes
 one blind packet for each, and stops until the rater has rated them:
 
 ```bash
 python3 scripts/run_weekly.py --profile tau2 \
   --spec packs/eu-ai-act-obligations/compiled/compiled.json \
-  --date 2025-11-03 --out ./eu-weekly
+  --date 2025-06-05 --out ./eu-weekly
 ```
 
 It prints its log as JSON and exits with code 3. Check the line `"status":
 "awaiting the designated rater's blind ratings for N packet(s) in
-eu-weekly/week-2025-W45-blind-packets"`, where N is the log's `"drawn"`. The
+eu-weekly/week-2025-W23-blind-packets"`, where N is the log's `"drawn"`. The
 sample takes up to 3 reports for each verdict the judge gave, by a fixed seed:
 the mock path draws 12 on every run, and a real judge may give another number.
 Run the same command again and it draws nothing new: it reads the sample it
@@ -717,12 +694,12 @@ that rater, and neither is the CLI judge of step 5. In the quickstart demo the
 rater is a dedicated model session given the packets folder alone.
 
 **What they are given.** The folder
-`./eu-weekly/week-2025-W45-blind-packets` and nothing else. Each packet in it
+`./eu-weekly/week-2025-W23-blind-packets` and nothing else. Each packet in it
 holds one conversation, the requirement's wording exactly as it was judged
 (`clause_claim`), and the ratings it accepts. The folder's `materials/` holds the
 pack's rubric, the policy text and the booking database the judge was given,
 and a `README.md` that says what each rating means and how to send the ratings
-back. Do not share `./eu-weekly/week-2025-W45` (beside it): it holds the
+back. Do not share `./eu-weekly/week-2025-W23` (beside it): it holds the
 judge's verdicts.
 
 **What they send back.** One JSON file holding only the array, with no text
@@ -754,14 +731,14 @@ reference (its own `rater_ref` or the one you pass as `--rater-ref`, never a nam
 and the rater's role and qualification, as stated and never verified, with who
 stated them: `rater`, or `designator`, the person who designated the rater. Never
 put a name, email, licence or registration number in either. The run refuses a new
-rating without them. When you share the week's report, take the role and
-qualification from the `raters` (or, for step "The week", `graders`) lines the
+rating without them. When you share the second report, take the role and
+qualification from the `raters` (or, for step "The report with the re-grades", `graders`) lines the
 run prints from the sealed ratings, and say who stated them; where a line reads
 `"rater": null` (a rating sealed before statements were), say there is no sealed
 statement for it. In the quickstart demo
 these ratings are sealed as human ratings (`human-rating/v1`, and the Result's
 `x-human-regrades`) although a model session made them, and each sealed rating's
-`rater_ref` says `demo-model-session`: say so whenever you show the week's report.
+`rater_ref` says `demo-model-session`: say so whenever you show the second report.
 
 Then seal the ratings, the week's calibration summary and the week's Close.
 `demo-model-session` is the rater reference this demo seals, since its rater is a
@@ -771,7 +748,7 @@ rater of your own, pass an opaque reference, role and qualification of your own:
 ```bash
 python3 scripts/run_weekly.py --profile tau2 \
   --spec packs/eu-ai-act-obligations/compiled/compiled.json \
-  --date 2025-11-03 --out ./eu-weekly --ratings ./eu-ratings.json --rater-ref demo-model-session \
+  --date 2025-06-05 --out ./eu-weekly --ratings ./eu-ratings.json --rater-ref demo-model-session \
   --rater-role "demo rater (a model session)" \
   --rater-qualification "none: a model session given the blind packets alone" --stated-by designator
 ```
@@ -789,28 +766,28 @@ agreement is a finding that the agent complies, or does not comply, with the
 EU AI Act. They record
 one rater's reading of a sample of the judge's work.
 
-### The week
+### The report with the re-grades
 
 ```bash
 python3 scripts/run_case_set.py --profile tau2 \
   --spec packs/eu-ai-act-obligations/compiled/compiled.json \
   --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
   --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
-  --from 2025-11-03 --to 2025-11-09 --seal --out ./eu-week "${judge_args[@]}"
-capsulectl book report check --profile tau2 --page ./eu-week/report.html
-jq '."x-human-regrades" | {state, pairs: (.pairs | length)}' ./eu-week/work/result-sealed.json
+  --from 2025-06-05 --to 2025-06-05 --seal --out ./eu-rated "${judge_args[@]}"
+capsulectl book report check --profile tau2 --page ./eu-rated/report.html
+jq '."x-human-regrades" | {state, pairs: (.pairs | length)}' ./eu-rated/work/result-sealed.json
 ```
 
 The last command shows `"state": "rated"`, and `"pairs"` is N, the number of
 packets the rater rated. Each pair is one of
-the week's judged claims and the rater's re-grade of the report it rests on,
-and the week's sealed Result cites the re-grades as calibration claims. The
-month, sealed before any rating, states `"state": "none"`.
+the report's judged claims and the rater's re-grade of the report it rests on,
+and this sealed Result cites the re-grades as calibration claims. The first
+report, sealed before any rating, states `"state": "none"`.
 
 The calendar draws a re-grade on the UTC day it was rated, and only one where
 both the rater and the judge said met or not met. Ratings given now fall
-long after November 2025, outside this page's calendar, so the page draws
-none; `./eu-week/run.json` counts them under `adjudication_rows`
+long after 5 June 2025, outside this page's calendar, so the page draws
+none; `./eu-rated/run.json` counts them under `adjudication_rows`
 (`outside_window`, and `left_out` for the rest).
 
 ## 10. What the pages show
@@ -835,23 +812,19 @@ Verdicts and counts always come from the signed claims.
   requirement whose date is after the page's date is listed under "Not yet in
   force" (the pack's README says which). The EU page's finding texts are the pack's sample placeholders:
   presentation text, not evidence.
-- **The calendar.** Each page draws the period on a calendar of November 2025:
-  each day with conversations gives its count and its verdicts (for example
-  "2 cases" and "judged · 0 met · 2 not met"). A day in the period with no
-  conversation is marked empty and shows no verdict: nothing was there to judge, no check was
-  skipped. The calendar dates records by day, with no clock time, and says so
-  under it: "Records are dated by day."
+- **The calendar.** Each page covers one day, 5 June 2025, because the source
+  recorded every conversation on that day. Its calendar entry reads "Thursday,
+  June 5 · 50 cases" with the day's verdict counts. The calendar dates records
+  by day, with no clock time, and says so above it: "Records are dated by day."
+  The dates are the results file's own timestamps, self-attested.
 - **The record counts.** The footnote on records counts the sealed records the
-  bundle carries and says how many this copy shows: on capsulectl v0.1.10 the airline month carries
-  136 and shows 132 ("The other 4 are included sealed, with nothing of them
-  shown"), the airline week carries 173 and shows 30 (the other 143 sealed). The
-  count follows the bundle, not the period, so a week can count more records
-  than its month.
-  The pack card states the period ("Selection period" 2025-11-01 – 2025-11-30
-  on the month).
-- **Conversation text.** The airline month and week are sealed with
-  `--payloads selected`, so their bundles carry each conversation's text: share
-  them only where you may share the conversations. Open a conversation on the
+  bundle carries and says how many this copy shows: on capsulectl v0.1.10 the
+  airline report carries 109 and shows 105 ("The other 4 are included sealed,
+  with nothing of them shown"). The pack card states the period ("Selection
+  period" 2025-06-05).
+- **Conversation text.** The airline report is sealed with
+  `--payloads selected`, so its bundle carries each conversation's text: share
+  it only where you may share the conversations. Open a conversation on the
   page (a task line under the results) and it shows the text, "The exact
   conversation the judge read, checked on this page (see the proofs)." The EU
   pages use the

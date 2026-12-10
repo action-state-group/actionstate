@@ -17,9 +17,12 @@
 # them in), as the reader's --tasks takes them.
 tau2_tasks() { jq -r --argjson n "$2" '[.simulations[] | select(.trial == 0) | .task_id | tostring] | unique | sort | .[:$n] | join(",")' "$1"; }
 
+# tau2_retime RESULTS TASKS DAY STEP OUT [DAYS]: a test copy of RESULTS with TASKS on DAY, DAY+STEP, ... (tests/tau2_retime.py);
+# prints OUT, the results file to pass on.
+tau2_retime() { mkdir -p "$(dirname "$5")" && python3 "${TAU2_REPO:-.}/tests/tau2_retime.py" "$1" "$5" "$2" "$3" "$4" "${@:6}" && printf '%s\n' "$5"; }
+
 # tau2_pass CTL PROFILE RESULTS WORK [READER ARGS...]: the pass runs in PROFILE (a profile whose store is initialised),
-# at the wall clock, as an agent host's does; READER ARGS go to `tau2_reader.py rows` (--tasks, --spread-month and
-# --seed, ...; without --tasks every ticket of the file). Seal requests: WORK/tau2/requests/task-*.json, each for the
+# at the wall clock, as an agent host's does; READER ARGS go to `tau2_reader.py rows` (--tasks, ...; without --tasks every ticket of the file). Seal requests: WORK/tau2/requests/task-*.json, each for the
 # book its plan line names (WORK/tau2/plan.json).
 tau2_pass() {
   local ctl=$1 profile=$2 results=$3 work=$4 rc=0
