@@ -2,7 +2,11 @@
 /** The behaviours capsule-viewer#1346 added, each at the unit that draws it. */
 import { describe, expect, it } from "vitest";
 import { DEFAULT_WORDS } from "../src/contract-report-wording.js";
-import { fillCoreCounts, renderCoreCounts } from "../src/core-strip.js";
+import {
+  fillCoreCounts,
+  renderCoreCounts,
+  renderCoreStrip,
+} from "../src/core-strip.js";
 import { conversationList } from "../src/report-view-panels.js";
 import { spotCheckGaps } from "../src/spot-check.js";
 import { countersignedWhole } from "../src/record-page.js";
@@ -126,5 +130,35 @@ describe("a withheld producer signature is never counted as passed", () => {
     expect(
       rungCounts(section(["1", "PASS"], ["3", "PASS NOT_PRESENT"]), "3"),
     ).toEqual({ passed: 1, failed: 0, notChecked: 1 });
+  });
+});
+
+describe("mock and stand-in judges together are named as both", () => {
+  it("never calls a stand-in's verdicts the mock's on a tile", () => {
+    const result = {
+      buckets: { met: [], notMet: [], notEvaluable: [], outOfScope: [] },
+      claims: [],
+      records: new Map(),
+      statedCoverage: {
+        evaluatedPopulation: 0,
+        unknownCount: 0,
+        excludedNotApplicable: 0,
+        notYetInForce: 0,
+      },
+      countMismatches: [],
+    };
+    const strip = renderCoreStrip({
+      result,
+      imported: false,
+      words: DEFAULT_WORDS.groups,
+      judge: "both",
+      notice: "both",
+      pins: [],
+      copy: "private",
+    } as never);
+    const tiles = [...strip.querySelectorAll(".agg-bucket")];
+    expect(tiles.length).toBeGreaterThan(0);
+    for (const tile of tiles)
+      expect(tile.textContent).toContain("Mock and stand-in judges");
   });
 });
