@@ -7067,18 +7067,19 @@ async function openReceipt(
 }
 
 /** Which rung of the ladder each of the deal receipt's trust rows is about (#693: the rows open there). */
-const TRUST_ROW_RUNG: Readonly<Record<string, number>> = {
-  words_sealed: 2,
-  producer_signatures: 3,
-  checkpoint: 5,
-  interval_coverage: 5,
-  per_record_membership: 5,
-  history: 6,
-  witnesses: 7,
-  key_owner: 8,
-  graph_closure: 9,
-  counterparty_half: 9,
-  countersigned: 11,
+const TRUST_ROW_RUNG: Readonly<Record<string, readonly number[]>> = {
+  words_sealed: [1, 2],
+  producer_signatures: [3],
+  checkpoint: [5],
+  interval_coverage: [5],
+  per_record_membership: [5],
+  history: [6],
+  witnesses: [7],
+  key_owner: [8],
+  // "Each step links to the one before" is the chain (rung 4) and also covers the records referred to (#1107).
+  graph_closure: [4, 9],
+  counterparty_half: [9],
+  countersigned: [11],
 };
 
 /**
@@ -7090,21 +7091,25 @@ function linkTrustRows(root: HTMLElement, slot: HTMLElement): void {
     slot.querySelector("details.td-rec[name]")?.getAttribute("name") ??
     CHECKED_SECTION_ID;
   for (const row of root.querySelectorAll<HTMLElement>("[data-trust-row]")) {
-    const n = TRUST_ROW_RUNG[row.dataset.trustRow!];
-    const body = slot.querySelector<HTMLElement>(
-      `[data-technical-details] li[data-rung="${n}"] .td-rb`,
-    );
     const more = row.querySelector<HTMLElement>(".cv-rcpt-proof__more");
-    if (body === null || more === null) continue;
-    body.id = `${base}-rung-${n}`;
-    const link = document.createElement("a");
-    link.href = `#${body.id}`;
-    link.dataset.opensRung = String(n);
-    link.textContent = body
-      .closest("li")!
-      .querySelector(".td-t")!.firstChild!.textContent;
-    link.addEventListener("click", () => openWithAncestors(body));
-    more.append(link);
+    if (more === null) continue;
+    let linked = 0;
+    for (const n of TRUST_ROW_RUNG[row.dataset.trustRow!] ?? []) {
+      const body = slot.querySelector<HTMLElement>(
+        `[data-technical-details] li[data-rung="${n}"] .td-rb`,
+      );
+      if (body === null) continue;
+      body.id = `${base}-rung-${n}`;
+      const link = document.createElement("a");
+      link.href = `#${body.id}`;
+      link.dataset.opensRung = String(n);
+      link.textContent = body
+        .closest("li")!
+        .querySelector(".td-t")!.firstChild!.textContent;
+      link.addEventListener("click", () => openWithAncestors(body));
+      if (linked++ > 0) more.append(" ");
+      more.append(link);
+    }
   }
 }
 
@@ -7569,7 +7574,12 @@ async function renderVerifiedContext(
         ? said
         : { ...said, detail: plainBannerDetail(said.detail) },
       coverage,
-      witnessSaid,
+      // The banner's own line already names the missing witness: one
+      // statement, not two (#1298, presentation contract 6.2).
+      said.line === VERIFICATION_BANNER_LINES.noWitness &&
+        witnessSaid === "not-witnessed"
+        ? undefined
+        : witnessSaid,
       bannerBook,
       copyOf(options) === "shared",
       receiptQuiet,

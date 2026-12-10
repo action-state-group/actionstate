@@ -198,6 +198,20 @@ describe.skipIf(executablePath === undefined)(
       expect(await term.locator(".td-rb").isVisible()).toBe(true);
       await tab.close();
     });
+
+    it.each([
+      ["words_sealed", ["1", "2"]],
+      ["graph_closure", ["4", "9"]],
+    ])("links the %s row to its rungs (#1107)", async (key, rungs) => {
+      const tab = await open(1280);
+      const links = tab.locator(`[data-trust-row=${key}] a[data-opens-rung]`);
+      expect(
+        await links.evaluateAll((all) =>
+          all.map((a) => (a as HTMLElement).dataset.opensRung),
+        ),
+      ).toEqual(rungs);
+      await tab.close();
+    });
   },
 );
 

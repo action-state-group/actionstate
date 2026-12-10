@@ -350,6 +350,7 @@ const DISTINCT: readonly (readonly (string | readonly string[])[])[] = [
       "lines.verdict.not_evaluable.unjudged",
       "lines.verdict.not_evaluable.withheld",
       "lines.verdict.not_evaluable.unavailable",
+      "lines.verdict.not_evaluable.recomputed",
     ],
   ],
   [
@@ -365,6 +366,7 @@ const DISTINCT: readonly (readonly (string | readonly string[])[])[] = [
       "groups.verdict.not_evaluable.unjudged",
       "groups.verdict.not_evaluable.withheld",
       "groups.verdict.not_evaluable.unavailable",
+      "groups.verdict.not_evaluable.recomputed",
     ],
   ],
   [
@@ -551,10 +553,14 @@ const GUARDED_CATEGORY: Readonly<Record<string, GuardedCategory>> = {
   "lines.verdict.not_evaluable.unjudged": "undecided",
   "lines.verdict.not_evaluable.withheld": "undecided",
   "lines.verdict.not_evaluable.unavailable": "undecided",
+  // The recomputed row reads as "could not be checked": not the same as nobody deciding (#1353).
+  "lines.verdict.not_evaluable.recomputed": "unchecked",
   "groups.verdict.not_evaluable.judged": "undecided",
   "groups.verdict.not_evaluable.unjudged": "undecided",
   "groups.verdict.not_evaluable.withheld": "undecided",
   "groups.verdict.not_evaluable.unavailable": "undecided",
+  // The recomputed row reads as "could not be checked": not the same as nobody deciding (#1353).
+  "groups.verdict.not_evaluable.recomputed": "unchecked",
   "groups.session.undecided": "undecided",
   "groups.row.undecided-note": "undecided",
 
@@ -815,6 +821,8 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   // switch copied from the contract read as checked here, and cannot
   // make a later claim read as in force.
   "applicability.as_of",
+  "applicability.as_of.stated",
+  "applicability.generated_on",
   "applicability.not_yet_in_force.note",
   "contract_fact.note",
   // The record page, the lowest level (record-page.ts): what each proof
@@ -905,7 +913,6 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   // The CORE line and the headline state what the Result is and what its
   // sessions did, so a pack cannot reword them ("generated" must not become
   // "closed").
-  "front.core.label",
   "front.core.pack",
   "front.core.packs",
   "front.core.generated",
@@ -995,6 +1002,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "spot.term.unstated",
   "spot.empty",
   "spot.term.withheld",
+  "spot.term.withheld-all",
   "spot.term.mixed",
   "spot.gap.produced",
   "spot.gap.when",
@@ -1282,6 +1290,14 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.summary.basis.v2",
   "groups.summary.basis.pack-titles.v2",
   "groups.summary.lede",
+  "groups.ob.worst.unchecked",
+  "groups.eu.tile.agreement.mock.some",
+  "groups.eu.cards.lede.stated",
+  "groups.eu.tile.agreement.rater",
+  "groups.eu.tile.agreement.mock",
+  "judge.note.mock",
+  "groups.summary.lede.in-force",
+  "groups.eu.tile.evaluations.with-later",
   "groups.pf.case-record.from-claims",
   "groups.pf.no-claim",
   "groups.pf.rationale",
@@ -1707,14 +1723,18 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "e832dd8c8dc57966a9d0a205a3b146d48a32a35ee61779acad6042acde434122",
-  groups: "590a627192e8e28f46f9393642c03475dc3c7c8f8e8c766de8a2867014d94805",
-  generic: "12add13ec7bdf43bec852cce07cb550b628b48c5bf35c25845b1ebe6b3f098be",
+  lines: "86abd32f507de389550f756d4d0008a9b6ad0b1cc3657852d260a7a165585b73",
+  groups: "2e7f5e17cb4a00f9d58d1f00b8d551f849d4447f119d49ba8098a7df95a9b943",
+  generic: "d2027b932eafb71613aef4938578d856093cc2b604b0c1165d7811177a412213",
 });
 
 export interface Words {
   /** The contract's own texts on this page are the pack's, not a producer block's (capsule-viewer#97). */
   readonly contractText?: "pack";
+  /** The judge pins that name a mock backend: their verdicts read nothing (#1353). */
+  readonly mockPins?: ReadonlySet<string>;
+  /** The sealed `rater_ref`s of the page's blind checks, in the order first seen (#1353). */
+  readonly blindRaters?: readonly string[];
   /** On that page, each text taken from the pack. */
   readonly packTexts?: ReadonlySet<string>;
   /**

@@ -225,8 +225,13 @@ rules bind it:
   in-force rows and never merged with them, titled `applicability.not_yet_in_force.title` with the
   note `applicability.not_yet_in_force.note`. Every tally in it carries the readiness label, so a
   later `not_met` never reads as a violation, and none of it counts in the summary's buckets.
-  Whenever any claim carries `applies_from`, later or not, the summary shows the as-of date, the
-  `YYYY-MM-DD` UTC date of `generated_at`, through `applicability.as_of`.
+  Whenever any claim carries `applies_from`, later or not, or the Result carries
+  `applicability_as_of`, the summary shows the as-of date. A Result that carries the member shows it
+  through `applicability.as_of.stated`, labelled as stated by the producer, and shows the
+  UTC date of `generated_at` beside it through `applicability.generated_on`, never one
+  in place of the other; without the member the as-of date is the UTC date of `generated_at`, through
+  `applicability.as_of`. The date is written as "Nov 28, 2026", with English month names, never the
+  reader's locale.
 - **Requirements not covered** (ER §3, `requirements_covered`). When the Result lists what it covered
   and a cited contract record names other requirements, a module that draws the rules (the Outcomes
   card) MAY show each of those in a group of its own as a row marked not covered. Such a row has no
@@ -263,7 +268,8 @@ lowercased:
 | `row.<requirement_ref>.reason.<code>` | The pack's sentence for a claim's `reason` token `<code>` (§2). `<code>` is a token ER §4.4 registers, other than `label`, `detail` and `not_evaluable`, which would name another row key. With no sentence for a token, the module shows the core's words for a registered token and the raw token for any other, never nothing. |
 | `verdict.<value>` | `met`, `not_met`, `not_evaluable`, `out_of_scope`. |
 | `applicability.not_yet_in_force.title`, `.note` | The heading and note of the section for rows not yet in force (§2). |
-| `applicability.as_of` | The as-of phrase, with exactly one `{date}` slot that the module fills with the `YYYY-MM-DD` UTC date of `generated_at`, with no locale formatting. A word without exactly one `{date}` is treated as missing. When it is missing, the module shows the bare date, never nothing. |
+| `applicability.as_of` | The as-of phrase, with exactly one `{date}` slot that the module fills with the UTC date of `generated_at` written as "Nov 28, 2026", with no locale formatting. A word without exactly one `{date}` is treated as missing. When it is missing, the module shows the bare date, never nothing. |
+| `applicability.as_of.stated`, `applicability.generated_on` | The as-of phrase for a stated `applicability_as_of` (labelled as the producer's) and the phrase for the UTC date of `generated_at` beside it; each with exactly one `{date}` slot, else the bare date. |
 | `contract_fact.note` | The label that says the dates and the `out_of_scope` switch are copied from the contract, not re-checked here. |
 | `sufficiency.<value>` | `satisfied`, `gap`, `insufficient`, `unknown`. |
 | `tier.<value>` | `recomputed`, `judged`. |

@@ -762,6 +762,12 @@ export function deriveReport(
       );
       return keys.size.toLocaleString();
     }
+    case "casecards":
+      return String(
+        [...(el?.closest("[data-view-conversations]")?.children ?? [])].filter(
+          (c) => c.tagName !== "H3",
+        ).length,
+      );
     case "len":
       return Array.isArray(v) ? v.length.toLocaleString() : null;
     case "disclosed":

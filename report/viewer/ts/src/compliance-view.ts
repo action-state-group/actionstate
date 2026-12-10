@@ -53,7 +53,11 @@ import {
   spotCheckToggle,
   type SpotCheck,
 } from "./spot-check.js";
-import { DEFAULT_WORDS, type Words } from "./contract-report-wording.js";
+import {
+  DEFAULT_PACKS,
+  DEFAULT_WORDS,
+  type Words,
+} from "./contract-report-wording.js";
 import { ROW_TIERS, type RowTier, type TierOf } from "./evidence-contract.js";
 import {
   caseHref,
@@ -501,9 +505,13 @@ export function obligationWorst(
       "notEvaluableCount",
     ],
   ];
-  for (const [kind, key, countOf, field] of picks) {
+  for (const [kind, picked, countOf, field] of picks) {
     const row = most(countOf);
     if (row === undefined) continue;
+    const key =
+      kind === "undecided" && row.tier === "recomputed"
+        ? "groups.ob.worst.unchecked"
+        : picked;
     const pop = population(row, totalSessions);
     return {
       kind,
@@ -895,7 +903,15 @@ function rowResult(
   // zero gets its own Show-evidence action, named by what it counts.
   const what: readonly [Bucket, string][] = [
     ["not_met", w.t("groups.verdict.not_met")],
-    ["not_evaluable", w.t("groups.verdict.not_evaluable.judged")],
+    // A recomputed test has no judge: its undecided results "could not be checked" (#1353).
+    [
+      "not_evaluable",
+      w.t(
+        row.tier === "recomputed"
+          ? "groups.verdict.not_evaluable.recomputed"
+          : "groups.verdict.not_evaluable.judged",
+      ),
+    ],
     [
       "unverified",
       `${w.t("groups.verdict.failed")} / ${w.t("groups.verdict.unsupported")}`,
@@ -970,17 +986,41 @@ function renderSummary(
   regulation.dataset.regulation = "";
   if (model.regulation !== "") section.append(regulation);
   section.append(el("h2", "", w.t("groups.summary.h")));
-  const tests = model.obligations.reduce((n, o) => n + o.rows.length, 0);
+  // With a requirement not yet in force, the lede names both figures, counted
+  // the same way (#1315); a custom pack's own lede stays as it wrote it.
+  const { total, inForce } = model.requirements;
+  // The default lede counts requirements as the headline does (contract and
+  // requirement); a custom pack's own lede keeps its row count.
+  const ownLede =
+    w.entries["groups.summary.lede"] !==
+    DEFAULT_PACKS.groups.entries["groups.summary.lede"];
+  const later = inForce < total && !ownLede;
+  const tests = ownLede
+    ? model.obligations.reduce((n, o) => n + o.rows.length, 0)
+    : total;
   section.append(
     el(
       "p",
       "lede",
-      w.t("groups.summary.lede", {
+      w.t(later ? "groups.summary.lede.in-force" : "groups.summary.lede", {
+        ...(later
+          ? {
+              inForce: modelText(
+                w,
+                model.requirements,
+                "inForce",
+                fmt(inForce),
+                "number",
+              ),
+            }
+          : {}),
         tests: count(
           w,
           "test",
           tests,
-          modelDerived(w, "rowcount", [[model.obligations]], fmt(tests)),
+          ownLede
+            ? modelDerived(w, "rowcount", [[model.obligations]], fmt(tests))
+            : modelText(w, model.requirements, "total", fmt(tests), "number"),
         ),
         obligations: count(
           w,
@@ -1585,7 +1625,11 @@ function sessionRow(
     row.dataset.ruleResult = own.criterionId;
     row.append(
       wordPill(
-        ruleWord(own.verdict, judgedOf(own.reportState, own.judgePinDigest), w),
+        ruleWord(
+          own.verdict,
+          judgedOf(own.reportState, own.judgePinDigest, own.tier),
+          w,
+        ),
         own.verdict,
       ),
     );
@@ -1775,7 +1819,7 @@ function sessionBody(
       wordPill(
         ruleWord(
           test.verdict,
-          judgedOf(test.reportState, test.judgePinDigest),
+          judgedOf(test.reportState, test.judgePinDigest, test.tier),
           w,
         ),
         test.verdict,
@@ -1825,7 +1869,7 @@ function sessionBody(
           ref: test.criterionId,
           worded: ruleWord(
             test.verdict,
-            judgedOf(test.reportState, test.judgePinDigest),
+            judgedOf(test.reportState, test.judgePinDigest, test.tier),
             w,
           ),
           verdict: test.verdict,
@@ -1836,7 +1880,9 @@ function sessionBody(
           },
           rationale: test.rationale,
           rationaleFrom: test,
-          noNote: notesGap([test.reportState], w),
+          noNote:
+            test.tier === "recomputed" ? "" : notesGap([test.reportState], w),
+          ...(test.tier === "recomputed" ? { recomputed: true } : {}),
           judgePinDigest: test.judgePinDigest,
           reportState: test.reportState,
           wordingWithheld: caseTextWithheld(test.claim),
@@ -1846,14 +1892,19 @@ function sessionBody(
   };
   // A session with nothing to draw says so once (#1281).
   const empty = spotCheckEmpty(spotInput);
-  if (session.tests.every((t) => t.rationale === undefined)) {
+  // Only a judged rule can be missing a judge's notes (#1353).
+  const judged = session.tests.filter((t) => t.tier !== "recomputed");
+  if (
+    judged.length > 0 &&
+    session.tests.every((t) => t.rationale === undefined)
+  ) {
     const gap = el(
       "p",
       "small",
       empty
         ? w.t("spot.empty")
         : notesGap(
-            session.tests.flatMap((t) =>
+            judged.flatMap((t) =>
               t.claim === undefined ? [] : [t.reportState],
             ),
             w,
@@ -2046,7 +2097,7 @@ function pinText(model: ComplianceModel, w: Words): string {
       ? w.t("groups.pin.producer-stated", { digest })
       : digest;
   }
-  if (!model.runInfo.pinned) return w.t("groups.pin.differs");
+  if (model.runInfo.pinDiffers) return w.t("groups.pin.differs");
   return (
     pinAbsence(model.runInfo, w) ??
     w.t(model.runInfo.judged ? "groups.pin.not-stated" : "groups.pin.none")
@@ -2310,9 +2361,9 @@ function renderWhatRan(
         ? undefined
         : modelText(w, model.runInfo, "contract", model.runInfo.contract)) ??
         w.t(
-          model.runInfo.pinned
-            ? "groups.ran.contract.none"
-            : "groups.ran.contract.differs",
+          model.runInfo.contractDiffers
+            ? "groups.ran.contract.differs"
+            : "groups.ran.contract.none",
         ),
     ],
     [
@@ -2615,15 +2666,41 @@ function agreementTile(
   w: Words,
 ): { value: string; label: string } {
   const label = w.t("groups.eu.tile.agreement");
+  // Who rated, and against what: a mock judge's verdicts are placeholders (#1353).
+  const named = (text: string): string => {
+    let out = text;
+    // Only the pairs that make the figure name its rater and its judge; with
+    // none compared, the page's own judge is what a later figure is against.
+    const compared = (r?.pairs ?? []).filter((p) => p.uncompared === undefined);
+    const raters = new Set(
+      compared.flatMap((p) => (p.rater === undefined ? [] : [p.rater])),
+    );
+    for (const rater of compared.length === 0 ? (w.blindRaters ?? []) : raters)
+      out = w.t("groups.eu.tile.agreement.rater", { label: out, rater });
+    const placeholder = compared.filter(
+      (p) => p.judgePin !== undefined && w.mockPins?.has(p.judgePin),
+    ).length;
+    if (compared.length === 0)
+      return (w.mockPins?.size ?? 0) > 0
+        ? w.t("groups.eu.tile.agreement.mock", { label: out })
+        : out;
+    if (placeholder === 0) return out;
+    return w.t(
+      placeholder === compared.length
+        ? "groups.eu.tile.agreement.mock"
+        : "groups.eu.tile.agreement.mock.some",
+      { label: out },
+    );
+  };
   // The producer's own statement: the tile's label says so, so its value stays
   // short (#1267).
   const stated = (value: string): { value: string; label: string } => ({
     value,
-    label: w.t("groups.eu.tile.agreement.stated", { label }),
+    label: named(w.t("groups.eu.tile.agreement.stated", { label })),
   });
   const plain = (value: string): { value: string; label: string } => ({
     value,
-    label,
+    label: named(label),
   });
   if (r === undefined) return plain(w.t("groups.eu.not-stated"));
   if (r.compared > 0) {
@@ -2771,7 +2848,13 @@ function evaluationsLine(model: ComplianceModel, w: Words): HTMLElement {
   line.append(
     modelText(w, model, "evaluations", fmt(model.evaluations), "number"),
     " ",
-    w.t("groups.eu.tile.evaluations"),
+    w.t(
+      model.laterEvaluations &&
+        w.entries["groups.eu.tile.evaluations"] ===
+          DEFAULT_PACKS.groups.entries["groups.eu.tile.evaluations"]
+        ? "groups.eu.tile.evaluations.with-later"
+        : "groups.eu.tile.evaluations",
+    ),
   );
   return line;
 }
@@ -2795,14 +2878,19 @@ function obligationCardsHead(
     el(
       "p",
       "lede",
-      w.t("groups.eu.cards.lede", {
-        date: modelText(
-          w,
-          model.statements,
-          "inEffectOn",
-          model.statements.inEffectOn,
-        ),
-      }),
+      w.t(
+        model.statements.inEffectStated
+          ? "groups.eu.cards.lede.stated"
+          : "groups.eu.cards.lede",
+        {
+          date: modelText(
+            w,
+            model.statements,
+            "inEffectOn",
+            model.statements.inEffectOn,
+          ),
+        },
+      ),
     ),
     // The tiles count sessions, like the headline sentence; the count of
     // evaluations is a figure of the requirements, so it sits here (#1282).

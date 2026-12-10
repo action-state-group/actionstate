@@ -56,8 +56,7 @@ const local = (iso: string): string =>
 
 const BOOK_LINE = `Time-stamped by witness.example at ${local("2026-10-27T22:10:00Z")} (22:10:00 UTC), as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.`;
 // The header's witness notice on these copies, which the u219 line replaces (#424).
-const HEADER_WITNESS =
-  "No witness this verifier trusts has vouched for this log";
+const HEADER_WITNESS = "No outside witness has vouched for this log";
 const PAGE_CHECKED =
   "This report's text is carried in the file outside the log. This page checked it itself";
 
@@ -433,6 +432,9 @@ describe("capsulectl's failures on an x-deal-v0 page say which", () => {
     expect(
       root.querySelector('[data-witness-notice="book-witnessed"]')?.textContent,
     ).toBe(BOOK_LINE);
-    expect(root.textContent).not.toContain(HEADER_WITNESS);
+    // The banner's own line stays; no second notice repeats it (#1298).
+    expect(
+      root.querySelector('[data-witness-notice="not-witnessed"]'),
+    ).toBeNull();
   });
 });

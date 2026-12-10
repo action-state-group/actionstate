@@ -118,7 +118,9 @@ describe("the first screen's check counts", () => {
         (row) =>
           (JSON.parse(row.dataset.notMetClaims ?? "[]") as unknown[]).length,
       );
-      expect(links.map((a) => a.textContent)).toEqual(
+      expect(
+        links.map((a) => a.textContent!.replaceAll("\u00a0", " ")),
+      ).toEqual(
         rows.map((r, i) => `${r.dataset.rowName} · ${owned[i]} Not met`),
       );
       links.forEach((link, i) => {
@@ -213,7 +215,7 @@ describe("the first screen's check counts", () => {
       ...root.querySelectorAll<HTMLAnchorElement>(
         "[data-core-counts] [data-failed-rows] > li > a",
       ),
-    ].map((a) => Number(/· (\d+) Not met$/u.exec(a.textContent!)![1]));
+    ].map((a) => Number(/· (\d+)\sNot\smet$/u.exec(a.textContent!)![1]));
     expect(counted.reduce((a, b) => a + b, 0)).toBe(eligible);
     // A row whose only not_met claim is the calibration check has no entry.
     for (const row of root.querySelectorAll<HTMLElement>("[data-not-met-row]"))

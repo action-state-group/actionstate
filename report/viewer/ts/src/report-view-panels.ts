@@ -11,6 +11,7 @@
  * compact row that links to the case's one card in the view's own
  * conversation list, at the panel's foot.
  */
+import { derivedText } from "./report-marks.js";
 import type { Words } from "./contract-report-wording.js";
 import { choiceGroup, type ViewName } from "./report-front.js";
 import { byCaseNumber, caseAddress, caseHref } from "./report-levels.js";
@@ -276,11 +277,29 @@ export function claimGroup(
   return group;
 }
 
-/** All obligations' conversation list, at its panel's foot: every case's card, once on the page. */
-export function conversationList(source: ViewSource): HTMLElement | undefined {
+/**
+ * All obligations' conversation list, at its panel's foot: every case's card,
+ * once on the page, under its heading and count (#1353). Not a fold: each
+ * card is a toggle already, and no toggle sits inside more than one.
+ */
+export function conversationList(
+  source: ViewSource,
+  w: Words,
+): HTMLElement | undefined {
   if (source.cases.length === 0) return undefined;
   const list = el("div", "vs-convs");
   list.dataset.viewConversations = "";
+  list.append(
+    el(
+      "h3",
+      "",
+      w.t("viewset.conversations", {
+        n: w.marked
+          ? derivedText("casecards", ["bundle:"], String(source.cases.length))
+          : String(source.cases.length),
+      }),
+    ),
+  );
   // The order the Proofs list uses (capsule-viewer#1346): by task and trial
   // number, whatever order the grouping lists them in.
   for (const c of [...source.cases].sort((x, y) => byCaseNumber(x.id, y.id)))

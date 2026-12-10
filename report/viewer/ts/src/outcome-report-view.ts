@@ -92,6 +92,7 @@ import {
 } from "./report-trust.js";
 import { installScrollCues } from "./report-view-render.js";
 import {
+  allWordingWithheld as everyRuleWithheld,
   spotCheckEmpty,
   spotCheckToggle,
   type SpotCheck,
@@ -580,8 +581,9 @@ export function statusWord(
     .map((c) =>
       c.verdict === "no_claim"
         ? "no"
-        : judgedOf(c.reportState, c.judgePinDigest),
-    );
+        : judgedOf(c.reportState, c.judgePinDigest, c.claim?.tier),
+    )
+    .filter((j) => j !== "recomputed");
   if (judged.includes("yes"))
     return { word: w.t("lines.status.undecided.judged", {}, when), tone: "ne" };
   if (judged.length > 0 && judged.every((j) => j === "no"))
@@ -609,11 +611,17 @@ function criterionWord(c: DrawnCriterion, w: Words): Worded {
   // no judge ran on it, which is not_evaluable's unjudged word.
   return c.verdict === "no_claim"
     ? ruleWord("not_evaluable", "no", w)
-    : ruleWord(c.verdict, judgedOf(c.reportState, c.judgePinDigest), w);
+    : ruleWord(
+        c.verdict,
+        judgedOf(c.reportState, c.judgePinDigest, c.claim?.tier),
+        w,
+      );
 }
 
 /** The plain note for a rule whose report carries no rationale: why there is none. */
 function noNoteText(c: DrawnCriterion, w: Words): string {
+  // A recomputed rule has no judge whose notes could be missing (#1353).
+  if (c.claim?.tier === "recomputed") return "";
   switch (c.reportState) {
     case "withheld":
     case "mismatch":
@@ -995,6 +1003,9 @@ function conversationBody(
           judgePinDigest: criterion.judgePinDigest,
           reportState: criterion.reportState,
           wordingWithheld: caseTextWithheld(criterion.claim),
+          ...(criterion.claim.tier === "recomputed"
+            ? { recomputed: true, noNote: "" }
+            : {}),
         },
       ];
     }),
@@ -1006,8 +1017,17 @@ function conversationBody(
     !wordings.includes("mixed") &&
     !hasNotes;
   const gaps: string[] = [];
+  // A recomputed rule has no judge wording or notes to be missing (#1353).
+  const judgedCriteria = conversation.criteria.filter(
+    (c) => c.claim?.tier !== "recomputed",
+  );
   if (empty) gaps.push(w.t("spot.empty"));
-  else if (!anyWording)
+  else if (
+    !anyWording &&
+    judgedCriteria.length > 0 &&
+    // The spot check says it once above its first box.
+    !everyRuleWithheld(spotInput.rules)
+  )
     gaps.push(
       w.t(
         wordings.includes("mixed")
@@ -1022,10 +1042,10 @@ function conversationBody(
             : "lines.gap.wording.none",
       ),
     );
-  if (!hasNotes && !empty)
+  if (!hasNotes && !empty && judgedCriteria.length > 0)
     gaps.push(
       notesGap(
-        conversation.criteria.flatMap((c) =>
+        judgedCriteria.flatMap((c) =>
           c.claim === undefined ? [] : [c.reportState],
         ),
         w,
@@ -1785,7 +1805,6 @@ function whyMissed(
     tbody.append(tr);
   }
   table.append(tbody);
-  box.append(table);
   const anyStructured = groups.some((g) => g.structured);
   box.append(
     el(
@@ -1798,6 +1817,7 @@ function whyMissed(
       ),
     ),
   );
+  box.append(table);
   for (const group of groups) {
     const head = el(
       "div",

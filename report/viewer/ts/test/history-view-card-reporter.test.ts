@@ -44,7 +44,11 @@ describe("who reported a sent card's witness check", () => {
       expect(
         witnessed.querySelector('[data-ptr="input:/checked/by"]')?.textContent,
       ).toBe(name);
-      expect(row(p, "signed").textContent).not.toContain(name);
+      // The signature answer is the builder's too, and the deal-only row is left out (#872).
+      expect(row(p, "signature").textContent).toBe(
+        `reported by ${name}, not checked here`,
+      );
+      expect(p.querySelector('[data-check-row="signed"]')).toBeNull();
     });
 
   for (const [label, checked] of [
@@ -81,7 +85,7 @@ describe("who reported a sent card's witness check", () => {
 
   it("leaves the holder's own card as it was", () => {
     const p = page(input("card-yours", by("checker-x")));
-    expect(row(p, "witnessed").textContent).toBe("reported, not checked here");
+    expect(row(p, "witnessed").textContent).toBe("your verifier's answer");
   });
 
   it("draws no Checks row on a failed card, even with a passing witness check", () => {

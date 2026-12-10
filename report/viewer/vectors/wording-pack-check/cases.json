@@ -1,0 +1,14 @@
+{
+  "about": "Wording packs the Go check (emitter.CheckWordingPack) and the TypeScript check (readWordingPack) answer alike (capsule-viewer#851).",
+  "packs": [
+    {"name": "plain", "valid": true, "pack": {"wording_pack_version": "aac.wording-pack/v0", "id": "org.example.pack/v1", "locale": "en", "entries": {"report.title": "Report"}}},
+    {"name": "zero-width space in id", "valid": false, "pack": {"wording_pack_version": "aac.wording-pack/v0", "id": "org.exam​ple/v1", "locale": "en", "entries": {"report.title": "Report"}}},
+    {"name": "right-to-left override in id", "valid": false, "pack": {"wording_pack_version": "aac.wording-pack/v0", "id": "org.‮example/v1", "locale": "en", "entries": {"report.title": "Report"}}},
+    {"name": "variation selector in id", "valid": false, "pack": {"wording_pack_version": "aac.wording-pack/v0", "id": "org.example️/v1", "locale": "en", "entries": {"report.title": "Report"}}},
+    {"name": "hangul filler in id", "valid": false, "pack": {"wording_pack_version": "aac.wording-pack/v0", "id": "org.exampleㅤ/v1", "locale": "en", "entries": {"report.title": "Report"}}},
+    {"name": "key with a newline", "valid": false, "pack": {"wording_pack_version": "aac.wording-pack/v0", "id": "p", "locale": "en", "entries": {"a.b\n": "x"}}},
+    {"name": "empty word", "valid": false, "pack": {"wording_pack_version": "aac.wording-pack/v0", "id": "p", "locale": "en", "entries": {"a.b": ""}}},
+    {"name": "bad locale", "valid": false, "pack": {"wording_pack_version": "aac.wording-pack/v0", "id": "p", "locale": "e", "entries": {"a.b": "x"}}},
+    {"name": "unknown member", "valid": false, "pack": {"wording_pack_version": "aac.wording-pack/v0", "id": "p", "locale": "en", "entries": {"a.b": "x"}, "extra": 1}}
+  ]
+}

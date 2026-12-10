@@ -20,7 +20,10 @@ const link = (mock: number, standIn: number): string => {
   fillCoreCounts(node, { passed: 1, failed: 0, notChecked: 0 }, [
     { text: "Rule", id: "r", count: 22, mock, standIn, open: () => {} },
   ]);
-  return node.querySelector(".counts-failed a")!.textContent!;
+  // The count and its word are held together with no-break spaces (#1353).
+  return node
+    .querySelector(".counts-failed a")!
+    .textContent!.replaceAll("\u00a0", " ");
 };
 
 describe("a placeholder judge's counts say so (evidencebook-skills#965)", () => {
@@ -71,20 +74,23 @@ describe("countersign, blind check and case order", () => {
       d.textContent = name;
       return d;
     };
-    const list = conversationList({
-      requirements: [],
-      claims: [],
-      cases: ["d:task 10", "d:task 2", "d:task 6"].map((id) => ({
-        id,
-        name: id,
-        card: card(id),
-      })),
-    } as never)!;
-    expect([...list.children].map((c) => c.textContent)).toEqual([
-      "d:task 2",
-      "d:task 6",
-      "d:task 10",
-    ]);
+    const list = conversationList(
+      {
+        requirements: [],
+        claims: [],
+        cases: ["d:task 10", "d:task 2", "d:task 6"].map((id) => ({
+          id,
+          name: id,
+          card: card(id),
+        })),
+      } as never,
+      DEFAULT_WORDS.lines,
+    )!;
+    expect(
+      [...list.children]
+        .filter((c) => c.tagName !== "H3")
+        .map((c) => c.textContent),
+    ).toEqual(["d:task 2", "d:task 6", "d:task 10"]);
   });
 });
 

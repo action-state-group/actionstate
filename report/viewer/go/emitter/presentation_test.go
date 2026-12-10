@@ -380,3 +380,22 @@ func TestCheckWordingPackCoreKeyCases(t *testing.T) {
 	}
 	require.NotZero(t, refused)
 }
+
+// The shared cases the TypeScript check answers alike (capsule-viewer#851).
+func TestCheckWordingPackSharedCases(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "wording-pack-check", "cases.json"))
+	require.NoError(t, err)
+	var doc struct {
+		Packs []struct {
+			Name  string          `json:"name"`
+			Valid bool            `json:"valid"`
+			Pack  json.RawMessage `json:"pack"`
+		} `json:"packs"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &doc))
+	require.NotEmpty(t, doc.Packs)
+	for _, c := range doc.Packs {
+		_, err := CheckWordingPack(*wordingOf(string(c.Pack)))
+		require.Equal(t, c.Valid, err == nil, "%s: %v", c.Name, err)
+	}
+}

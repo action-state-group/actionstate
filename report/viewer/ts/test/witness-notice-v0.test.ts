@@ -61,7 +61,12 @@ describe("an x-deal-v0 copy's page", () => {
     expect(Object.keys(bundle["extensions"] as Obj)).toContain(
       "x-cadence-witness/v0",
     );
-    expect(await notices(bundle)).toEqual(["not-witnessed"]);
+    // The banner's own line names the missing witness, so no second notice
+    // says it (#1298: one statement).
+    expect(await notices(bundle)).toEqual([]);
+    expect(document.body.textContent).toContain(
+      "No outside witness has vouched for this log",
+    );
   });
 });
 

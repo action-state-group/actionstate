@@ -39,6 +39,7 @@ import { anchorCases, refusedWordingNotice } from "./report-levels.js";
 import { caseContactsOf } from "./case-nested.js";
 import { shortHandle } from "./subject-history.js";
 import {
+  blindChecksOf,
   CHARTS_PLACED_EVENT,
   type ChartsPlaced,
 } from "./report-view-render.js";
@@ -443,6 +444,17 @@ export async function renderContractReport(
       ? { packTexts: input.presentation.packTexts }
       : {}),
   };
+  // Which judge pins are mocks, and who rated blind: the cards say both (#1353).
+  registerStatedJudgePins(result, resultDoc);
+  const mockPins = new Set(
+    (await tallyJudges(result.records, judgedCounted(result))).pins
+      .filter((pin) => pin.mock === true)
+      .map((pin) => pin.digest),
+  );
+  const blindRaters = [
+    ...new Set([...(blindChecksOf(result)?.values() ?? [])].flat()),
+  ];
+  Object.assign(w, { mockPins, blindRaters });
   // Each claim's place in the bundle, so a value the card reads from one names its source (#533).
   registerClaims(result.claims, bundle, result);
   const frame = FRAMES[input.grouping];
@@ -777,10 +789,15 @@ export async function renderContractReport(
       contactLabel: shortHandle,
     };
   }
-  const list = conversationList(source);
+  const list = conversationList(source, w);
   if (list !== undefined)
     switcher.panels.all.append(
-      spotCheckGaps(w, source.regraded === true),
+      // The Outcomes and EU pages say what was re-graded in their own
+      // line or tile, so the card does not say it again (#1352).
+      spotCheckGaps(
+        w,
+        source.regraded === true || input.grouping !== "generic",
+      ),
       list,
     );
   // At the head of L1, before the trust section: the views are the

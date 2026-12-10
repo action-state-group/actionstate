@@ -292,7 +292,9 @@ describe.each([
       if (rows === 0) expect(pill).toBeNull();
       else {
         const [mark, ...word] = STATE_WORDS[state]!.split(" ");
-        expect(pill!.textContent).toBe(`${mark} ${rows} ${word.join(" ")}`);
+        expect(pill!.textContent).toBe(
+          `${mark} ${rows} ${word.join(" ")} (rows)`,
+        );
       }
     }
     // The four state words are the issue's, nothing else marks a state.

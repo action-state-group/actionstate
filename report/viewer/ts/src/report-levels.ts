@@ -494,12 +494,15 @@ export interface Worded {
  * read or does not check out, or is not carried at all. In every case but
  * `yes` and `no` the bundle cannot say.
  */
-export type Judged = "yes" | "no" | "withheld" | "unknown";
+export type Judged = "yes" | "no" | "withheld" | "unknown" | "recomputed";
 
 export function judgedOf(
   reportState: ReportState | undefined,
   judgePinDigest: string | undefined,
+  /** A recomputed rule has no judge: its own words, whatever a report says (#1353). */
+  tier?: string,
 ): Judged {
+  if (tier === "recomputed") return "recomputed";
   if (reportState === "withheld") return "withheld";
   if (reportState !== "disclosed") return "unknown";
   return judgePinDigest === undefined ? "no" : "yes";
@@ -548,7 +551,9 @@ export function ruleWord(
               ? "not_evaluable.unjudged"
               : judged === "withheld"
                 ? "not_evaluable.withheld"
-                : "not_evaluable.unavailable",
+                : judged === "recomputed"
+                  ? "not_evaluable.recomputed"
+                  : "not_evaluable.unavailable",
         ),
         tone: "ne",
       };
@@ -569,6 +574,10 @@ export function judgeNote(
   /** The model object holding `rationale`, where the card registered its model: the note names it (#533). */
   from?: object,
 ): string {
+  const pin = (from as { judgePinDigest?: string } | undefined)?.judgePinDigest;
+  // A mock judge's synthesized line is not a reading of the conversation (#1353).
+  if (pin !== undefined && w.mockPins?.has(pin) === true)
+    return w.t("judge.note.mock");
   if (!/^jev choice:/u.test(rationale))
     return from === undefined
       ? rationale

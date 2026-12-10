@@ -784,3 +784,30 @@ describe("the strip says imported for a backfill-only Result", () => {
       expect(imported(root)).toBeNull();
     });
 });
+
+// ER 4.3's reader paragraph (capsule-viewer#1022): both dates, each labelled,
+// never one in place of the other.
+describe("the as-of line", () => {
+  const asOfLine = async (
+    stated: string | undefined,
+  ): Promise<string | undefined> => {
+    const source = fixture("compliance-bundle.json");
+    const doc = resultDoc(source);
+    if (stated !== undefined) doc.applicability_as_of = stated;
+    const root = await render(source);
+    return root.querySelector<HTMLElement>("[data-copied-facts]")?.textContent;
+  };
+
+  it("shows the producer's date as stated, with the generated date beside it, also with no dated claim", async () => {
+    const line = await asOfLine("2026-01-15");
+    expect(line).toContain(
+      "In force as of Jan 15, 2026, as stated by the producer.",
+    );
+    expect(line).toMatch(/Result generated [A-Z][a-z]{2} \d{1,2}, \d{4}\./);
+    expect(line).not.toContain("Result generated Jan 15, 2026");
+  });
+
+  it("is not drawn for an undated Result with no applicability_as_of", async () => {
+    expect(await asOfLine(undefined)).toBeUndefined();
+  });
+});

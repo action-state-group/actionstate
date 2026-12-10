@@ -1186,7 +1186,7 @@ it("the CORE identity line states only what the Result carries", async () => {
   const root = await render(bundle);
   const kicker = root.querySelector<HTMLElement>("[data-core-kicker]")!;
   const facts = root.querySelector<HTMLElement>("[data-core-facts]")!;
-  expect(kicker.textContent).toMatch(/^CORE · eu-ai-act-obligations v0\.1\.0/u);
+  expect(kicker.textContent).toMatch(/^Pack eu-ai-act-obligations v0\.1\.0/u);
   expect(facts.textContent).toMatch(/^Result [0-9a-f]{4}…[0-9a-f]{4}/u);
   // Nothing the Result does not carry is drawn.
   for (const absent of ["controller", "epoch", "countersign", "closed"])

@@ -441,7 +441,7 @@ export const VIEWSET_CSS = `
 details.vs-view{margin:8px 0}
 details.vs-view>summary{cursor:pointer;font-weight:700;padding:8px 0}
 .vs-choice .vs-pick{margin:8px 0}
-.vs-row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.vs-row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;position:relative}.vs-row>.vs-at{position:absolute}
 .vs-group{margin:12px 0}
 .vs-group>h3{margin:0 0 6px;font-size:1em;overflow-wrap:anywhere}
 @media print{.vs-pick{display:none}.vs-view[data-view-choice="all"]:not([open])::details-content{content-visibility:visible;display:block}.vs-view[data-view-choice="all"]:not([open])>summary{display:none}.vs-view[data-view-choice="all"]:not([open]) .vs-pane>:not([data-view-conversations]):not([data-spot-gaps]){display:none}.vs-pane[data-print-cards-only]>:not([data-view-conversations]):not([data-spot-gaps]){display:none}}
@@ -488,7 +488,7 @@ export const DEPTH_CONTROL_CSS = `
 .cv-depth button{font:inherit;padding:6px 14px;border:1px solid #C9CED6;border-radius:8px;background:#fff;color:#1F2933;cursor:pointer;min-height:32px}
 .cv-depth button[aria-pressed="true"]{background:#1F5C99;border-color:#1F5C99;color:#fff}
 .cv-depth button:focus-visible{outline:2px solid #1F5C99;outline-offset:2px}
-@media(max-width:520px){.cv-depth{margin-bottom:6px;gap:4px 6px}.cv-depth-label{display:none}.cv-depth button{padding:3px 12px;min-height:26px}.cv-depth-hint[data-depth-hint]{display:none}}
+@media(max-width:520px){.cv-depth{margin-bottom:6px;gap:4px 6px}.cv-depth-label{display:none}.cv-depth button{padding:3px 12px;min-height:26px}.cv-depth-hint[data-depth-hint]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;margin:0;padding:0}}
 .cv-depth[data-depth-receipt]{box-sizing:border-box;width:100%;max-width:var(--cv-rcpt-card-width,37.5rem);margin-inline:auto}
 @media print{.cv-depth{display:none}}
 `;

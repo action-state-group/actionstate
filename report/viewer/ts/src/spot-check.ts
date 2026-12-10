@@ -65,6 +65,8 @@ export interface SpotCheckRule {
   readonly reportState?: ReportState | undefined;
   /** The claim was judged on text this copy withholds (case-text-withheld.ts): a wording no report states is in reports this copy does not carry (#889). */
   readonly wordingWithheld?: boolean;
+  /** A rule the verifier recomputed: no judge, so no judge wording or notes (#1353). */
+  readonly recomputed?: boolean;
 }
 
 export interface SpotCheck {
@@ -133,7 +135,12 @@ function happened(s: SpotCheck, w: Words): HTMLElement {
   return col;
 }
 
-function criterion(r: SpotCheckRule, w: Words, first: boolean): HTMLElement {
+function criterion(
+  r: SpotCheckRule,
+  w: Words,
+  first: boolean,
+  allWithheld: boolean,
+): HTMLElement {
   const col = cell("criterion", w.t("spot.col.criterion"), r.ref);
   col.append(el("div", "sc-name", r.name));
   const term = el("div", "sc-box");
@@ -146,7 +153,7 @@ function criterion(r: SpotCheckRule, w: Words, first: boolean): HTMLElement {
     term.append(
       el("blockquote", "sc-q", modelText(w, r.wording, "text", r.wording.text)),
     );
-  } else
+  } else if (!allWithheld && r.recomputed !== true)
     term.append(
       el(
         "p",
@@ -169,7 +176,9 @@ function verdictCell(r: SpotCheckRule, w: Words): HTMLElement {
   const head = el("div", `sc-box sc-v ${r.worded.tone}`);
   head.append(wordPill(r.worded, r.verdict));
   if (r.rationale !== undefined) {
-    head.append(tagSource(el("div", "sc-k", w.t("spot.says")), "pack"));
+    // A recomputed rule's reason is the verifier's, not a judge's words (#1353).
+    if (r.recomputed !== true)
+      head.append(tagSource(el("div", "sc-k", w.t("spot.says")), "pack"));
     head.append(
       el(
         "p",
@@ -177,10 +186,14 @@ function verdictCell(r: SpotCheckRule, w: Words): HTMLElement {
         judgeNote(r.rationale, r.drawnVerdict, w, r.rationaleFrom),
       ),
     );
-  } else head.append(el("p", "sc-gap", r.noNote));
+  } else if (r.noNote !== "") head.append(el("p", "sc-gap", r.noNote));
   col.append(head);
+  // A mock judge's confidence is not a reading either (#1353).
   const parsed =
-    r.rationale === undefined ? {} : parseJudgeProbabilities(r.rationale);
+    r.rationale === undefined ||
+    (r.judgePinDigest !== undefined && w.mockPins?.has(r.judgePinDigest))
+      ? {}
+      : parseJudgeProbabilities(r.rationale);
   // The judge pin's digest is not drawn here: a digest is printed only in the
   // trust section's "Judged by" row and the proofs below it (#594, V5).
   const facts: HTMLElement[] = [];
@@ -261,15 +274,34 @@ export function spotCheckGaps(w: Words, regraded = false): HTMLElement {
   return gaps;
 }
 
+/** Every judged rule these rows open has its wording withheld by this copy: said once for them all (#1332). */
+export function allWordingWithheld(rules: readonly SpotCheckRule[]): boolean {
+  const judged = rules.filter((r) => r.recomputed !== true);
+  return (
+    judged.length > 0 &&
+    judged.every(
+      (r) => r.wording.source === "unstated" && r.wordingWithheld === true,
+    )
+  );
+}
+
 /** The card: the conversation once, and one row of criterion and verdict per rule. */
 export function spotCheckCard(s: SpotCheck, w: Words): HTMLElement {
   const card = el("article", "sc-card");
   card.dataset.spotCheck = "";
   const grid = el("div", "sc-grid");
+  // Every rule this card opens has its wording withheld: say it once, above
+  // the first box, not in each (capsule-viewer#1332).
+  const allWithheld = allWordingWithheld(s.rules);
+  if (allWithheld) {
+    const line = el("p", "sc-gap", w.t("spot.term.withheld-all"));
+    line.dataset.withheldAll = "";
+    card.append(line);
+  }
   grid.append(happened(s, w));
   s.rules.forEach((rule, index) => {
     const row = index + 1;
-    const c = criterion(rule, w, index === 0);
+    const c = criterion(rule, w, index === 0, allWithheld);
     const v = verdictCell(rule, w);
     c.style.setProperty("--row", String(row));
     v.style.setProperty("--row", String(row));

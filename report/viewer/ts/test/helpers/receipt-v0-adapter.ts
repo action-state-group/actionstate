@@ -308,6 +308,19 @@ function derive(
         : null;
     case "count":
       return Array.isArray(got[0]) ? String(got[0].length) : null;
+    // A mesh payment receipt's strip: the checks of one outcome, the witness aside.
+    case "checks_verified":
+    case "checks_not_checked":
+      return Array.isArray(got[0])
+        ? String(
+            got[0].filter(
+              (c) =>
+                isObj(c) &&
+                c["name"] !== "witnesses" &&
+                c["outcome"] === how.slice("checks_".length),
+            ).length,
+          )
+        : null;
     case "joined":
       return got.every((g) => typeof g === "string")
         ? (got as string[]).join(", ")

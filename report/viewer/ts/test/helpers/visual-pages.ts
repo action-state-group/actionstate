@@ -162,8 +162,8 @@ const RECEIPT_GAPS: Record<string, readonly GapPair[]> = {
     pair(".cv-shell-bar", L0),
   ],
   "receipt-seller": [
-    pair(".cv-shell-bar", ".cv-witness-notice"),
-    pair(".cv-witness-notice", L0),
+    // The banner's line names the missing witness; no second notice (#1298).
+    pair(".cv-shell-bar", L0),
     pair(L0, '[data-region="L1"]'),
     pair(".cv-half--missing", "details.cv-drilldown"),
   ],
@@ -174,13 +174,13 @@ const RECEIPT_GAPS: Record<string, readonly GapPair[]> = {
     pair("details.cv-drilldown", ".cv-rcpt-check"),
   ],
   "receipt-bilateral": [
-    pair(".cv-shell-bar", ".cv-witness-notice"),
-    pair(".cv-witness-notice", L0),
+    // The banner's line names the missing witness; no second notice (#1298).
+    pair(".cv-shell-bar", L0),
     pair(".cv-half--ours", ".cv-half--theirs"),
   ],
   "receipt-unilateral": [
-    pair(".cv-shell-bar", ".cv-witness-notice"),
-    pair(".cv-witness-notice", L0),
+    // The banner's line names the missing witness; no second notice (#1298).
+    pair(".cv-shell-bar", L0),
     pair(".cv-half--missing", "details.cv-drilldown"),
   ],
 };
@@ -223,13 +223,12 @@ const CASE_CARD_STACK: GapPair = {
 /** The case-set look's blocks and the lines of its groups (docs/design/report-visual-redesign.md section 4). */
 const CASE_SET_GAPS: readonly GapPair[] = [
   pair('header[data-presentation="header"]', ".cv-strip"),
-  // The answer comes first, then the banner, then the strip (#1282): the strip follows the witness notice.
-  pair(".cv-witness-notice", ".cv-strip"),
+  // The answer comes first, then the banner, then the strip (#1282): the banner's own line names the missing witness (#1298).
+  pair(".cv-shell-bar", ".cv-strip"),
   pair(".cv-counts .counts-line", ".cv-counts .counts-notmet", "group"),
   pair(".cv-counts .counts-notmet", ".cv-counts .counts-failed", "group"),
   pair(L0, ".cv-shell-bar"),
-  pair(".cv-shell-bar", ".cv-banner-detail", "group"),
-  pair(".cv-witness-notice", ".cv-core-id", "group"),
+  pair(".cv-shell-bar", ".cv-core-id", "group"),
   pair(".cv-core-id .core-kicker", ".cv-core-id .core-facts", "group"),
   // The legend waits in the proofs drawer (#1282), closed on first view, so it is not measured here.
   // Each summary tile's number and caption never touch: side by side on a phone.

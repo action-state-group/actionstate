@@ -505,6 +505,26 @@ CONTRACT = Move(
             "claims whose `verdict` is `not_met` follow the banner, in a region of their own. A",
             "capsule-viewer#1282: the answer opens a Result page and the strip follows the banner (Sherlock2's ruling, capsule-viewer#1298)",
         ),
+        # Section 6.2 and 9.1: the banner line and the witness notice are one
+        # trust statement (capsule-viewer#1298).
+        (
+            "check passed draws none, and a failed one already says the bundle failed.",
+            "check passed draws none, and a failed one already says the bundle failed.\n\n"
+            "The banner's line and the witness notice are one trust statement\n"
+            "(agent-action-capsule's `spec/verification-display-v0.md` §6.2, agent-action-capsule#854): where\n"
+            "the line already names the missing witness, no notice repeats it. A bundle whose checks all passed\n"
+            "while no outside witness has vouched for its log is `incomplete` (`data-verdict=\"valid\"`), never\n"
+            "verified: the statement draws no green tick and never \"Unchanged since it was sealed\" alone, and no\n"
+            "module changes, moves or hides it.",
+            "capsule-viewer#1298: one trust statement",
+        ),
+        (
+            "page's order is the header chrome, L0's opening, the verification banner with its details line and\n"
+            "witness notice,",
+            "page's order is the header chrome, L0's opening, the trust statement (the verification banner with\n"
+            "its details line and any witness notice),",
+            "capsule-viewer#1298: the trust statement in the page order",
+        ),
     ],
 )
 
@@ -802,6 +822,31 @@ CONTRACT_REPORT_MODULE = Move(
             "  the banner, below the module's one line (presentation contract §9.1); the module adds no second\n"
             "  copy of it.",
             "capsule-viewer#1282: the answer opens a Result page and the strip follows the banner (Sherlock2's ruling, capsule-viewer#1298)",
+        ),
+        # Sections 2 and 3: a Result's stated applicability_as_of is shown
+        # beside the generated date (capsule-viewer#1022, ER 4.3).
+        (
+            "  Whenever any claim carries `applies_from`, later or not, the summary shows the as-of date, the\n"
+            "  `YYYY-MM-DD` UTC date of `generated_at`, through `applicability.as_of`.",
+            "  Whenever any claim carries `applies_from`, later or not, or the Result carries\n"
+            "  `applicability_as_of`, the summary shows the as-of date. A Result that carries the member shows it\n"
+            "  through `applicability.as_of.stated`, labelled as stated by the producer, and shows the\n"
+            "  UTC date of `generated_at` beside it through `applicability.generated_on`, never one\n"
+            "  in place of the other; without the member the as-of date is the UTC date of `generated_at`, through\n"
+            "  `applicability.as_of`. The date is written as \"Nov 28, 2026\", with English month names, never the\n"
+            "  reader's locale.",
+            "capsule-viewer#1022: both dates of an Evidence Result",
+        ),
+        (
+            "fills with the `YYYY-MM-DD` UTC date of `generated_at`, with no locale formatting.",
+            "fills with the UTC date of `generated_at` written as \"Nov 28, 2026\", with no locale formatting.",
+            "capsule-viewer#1022: the product's date form",
+        ),
+        (
+            "| `contract_fact.note` | The label",
+            "| `applicability.as_of.stated`, `applicability.generated_on` | The as-of phrase for a stated `applicability_as_of` (labelled as the producer's) and the phrase for the UTC date of `generated_at` beside it; each with exactly one `{date}` slot, else the bare date. |\n"
+            "| `contract_fact.note` | The label",
+            "capsule-viewer#1022: the words for the two dates",
         ),
     ],
     rewrites=[

@@ -94,12 +94,25 @@ describe.skipIf(executablePath === undefined)(
       return { page, close: () => context.close() };
     }
 
-    it("on a phone the level's hint line is not shown, and the findings line on Summary still is", async () => {
+    it("on a phone the level's hint takes no room but stays in the accessibility tree, and the findings line on Summary is shown", async () => {
       const { page, close } = await open("eu-case-set-week");
       try {
         await page.setViewportSize({ width: 393, height: 852 });
         await page.getByRole("button", { name: "Summary" }).click();
-        expect(await page.locator("[data-depth-hint]").isVisible()).toBe(false);
+        const hint = page.locator("[data-depth-hint]");
+        const box = (await hint.boundingBox())!;
+        expect(box.width).toBeLessThanOrEqual(1);
+        expect(box.height).toBeLessThanOrEqual(1);
+        // Not display:none and not hidden: assistive tech still reads it (#1362).
+        expect(
+          await hint.evaluate((node) => {
+            const style = getComputedStyle(node);
+            return [style.display, style.visibility, node.textContent !== ""];
+          }),
+        ).toEqual(["block", "visible", true]);
+        expect(await page.locator("body").ariaSnapshot()).toContain(
+          (await hint.textContent())!.trim().slice(0, 20),
+        );
         expect(await page.locator("[data-findings-line]").isVisible()).toBe(
           true,
         );

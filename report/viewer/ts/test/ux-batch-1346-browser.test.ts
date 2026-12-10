@@ -78,4 +78,40 @@ describe("capsule-viewer#1346", () => {
     expect(seen).not.toContain("For checkers");
     await page.close();
   }, 120000);
+
+  it("at a 24px root font on 480px the date tiles stack, so no date wraps to four lines (#1361)", async () => {
+    const page = await open("receipt-deal", 480);
+    await page.evaluate(
+      () => (document.documentElement.style.fontSize = "24px"),
+    );
+    const tops = await page
+      .locator(
+        ".cv-rcpt-tiles[data-surface=tiles] > .cv-rcpt-card[data-tile=state], .cv-rcpt-tiles[data-surface=tiles] > .cv-rcpt-card[data-tile=challenge]",
+      )
+      .evaluateAll((cards) =>
+        cards.map((c) => Math.round(c.getBoundingClientRect().left)),
+      );
+    // Both date tiles are there, one under the other.
+    expect(tops.length).toBe(2);
+    expect(new Set(tops).size).toBe(1);
+    await page.close();
+  }, 120000);
+
+  it("at 393px the date tiles sit side by side with their values on one line (#1361)", async () => {
+    const page = await open("receipt-deal", 393);
+    const boxes = await page
+      .locator(
+        ".cv-rcpt-tiles[data-surface=tiles] > .cv-rcpt-card[data-tile=state] .cv-rcpt-card__value, .cv-rcpt-tiles[data-surface=tiles] > .cv-rcpt-card[data-tile=challenge] .cv-rcpt-card__value",
+      )
+      .evaluateAll((values) =>
+        values.map((v) => {
+          const r = v.getBoundingClientRect();
+          return [Math.round(r.left), Math.round(r.top)];
+        }),
+      );
+    expect(boxes.length).toBe(2);
+    expect(boxes[0]![0]).not.toBe(boxes[1]![0]);
+    expect(boxes[0]![1]).toBe(boxes[1]![1]);
+    await page.close();
+  }, 120000);
 });
