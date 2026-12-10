@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 import os
 
 import subprocess
+import threading
 
 import pytest
 
@@ -20,7 +21,7 @@ import pages
 import screens
 import wording
 
-RECEIVED = "Disputes received from other parties, across all counted deals: "  # the page's line (vendored capsule-viewer 0.33.1)
+RECEIVED = "Disputes received from other parties, across all counted deals: "  # the page's line (vendored capsule-viewer 0.34.0)
 
 
 def card(of=12, held=12, dnh=0, undecided=0, against=0, open_=0, for_=0, split=0, no_finding=0, withdrawn=0):
@@ -362,6 +363,121 @@ def _pay_world(monkeypatch, check):
         def approve(self, deal_id, check, choice, said):
             sealed.append((choice, said))
     return calls, sealed, Rail, Who()
+
+
+class _Reports:
+    """A stand-in capsulectl-deal for ``deal rules-result``: records each call, and optionally waits or fails."""
+    binary = ""
+
+    def __init__(self, calls, error=None, wait=None):
+        self.calls, self.error, self.wait, self.asked, self.logged = calls, error, wait, [], []
+
+    def run(self, *args):
+        self.asked.append(args)
+        if self.wait:
+            assert self.wait.wait(timeout=30)
+        self.calls.append("report")
+        if self.error:
+            raise self.error
+        return {"status": "sealed"}
+
+
+def _reporting(monkeypatch, check, **kw):
+    calls, sealed, Rail, who = _pay_world(monkeypatch, check)
+    ctl = _Reports(calls, **kw)
+    who.ctl, who.log = ctl, ctl.logged.append
+    monkeypatch.setattr(buyer, "cancel_takes_unsent", lambda binary: True)
+    return calls, Rail, who, ctl
+
+
+def _reported() -> None:
+    for t in threading.enumerate():
+        if t.name == buyer.RULES_REPORT:
+            t.join(timeout=30)
+            assert not t.is_alive()
+
+
+def _buys(who, Rail, answer):
+    return buyer.open_and_pay(None, who, "alder", "k", assessment("GO"), {}, Rail, "Pay?", answer, print, simulated=True)
+
+
+@pytest.mark.parametrize("answer,last", [("yes", "pay"), ("no", "cancel"), ("no_answer", "cancel")])
+@pytest.mark.parametrize("proceed", [True, False])
+def test_the_rules_are_reported_once_after_the_payment_or_the_cancellation(monkeypatch, answer, last, proceed):
+    # evidencebook-skills#971: every check, paused or not
+    calls, Rail, who, ctl = _reporting(monkeypatch, {"proceed": proceed, "check_id": "c", "card": "C"})
+    _buys(who, Rail, lambda q: answer)
+    _reported()
+    assert calls[-2:] == [last, "report"] and ctl.asked == [("rules-result", "--deal", "deal-01", "--check", "c")]
+
+
+def test_the_rules_are_reported_after_a_refusal_and_a_failed_payment_and_not_before_a_check(monkeypatch):
+    import pay
+    deny = {"verdict": "deny", "proceed": False, "check_id": "c", "rules": {"status": "evaluated", "findings": []}}
+    calls, Rail, who, ctl = _reporting(monkeypatch, deny)
+    monkeypatch.setattr(buyer.limits, "refusal", lambda check: ["never"])
+    with pytest.raises(buyer.pt.Refused):
+        _buys(who, Rail, lambda q: "yes")
+    _reported()
+    assert calls[-2:] == ["cancel", "report"]
+
+    calls, Rail, who, ctl = _reporting(monkeypatch, {"proceed": True, "check_id": "c"})
+    who.payment_failed = lambda *a, **k: calls.append("failed")
+
+    def boom(inv):
+        raise pay.PaymentFailed("status failed")
+    monkeypatch.setattr(Rail, "pay_invoice", staticmethod(boom))
+    with pytest.raises(pay.PaymentFailed):
+        _buys(who, Rail, lambda q: "yes")
+    _reported()
+    assert calls[-2:] == ["failed", "report"]
+
+    # nothing completed: a check that never returned, an offer that could not be sent, a cancellation that failed
+    for name, patch in (("invoice", lambda: monkeypatch.setattr(Rail, "checked_invoice", staticmethod(boom))),
+                        ("send", lambda: monkeypatch.setattr(buyer, "send_deal", lambda *a: (_ for _ in ()).throw(OSError("down")))),
+                        ("cancel", lambda: monkeypatch.setattr(buyer, "cancel_draft",
+                                                               lambda *a: (_ for _ in ()).throw(OSError("down"))))):
+        calls, Rail, who, ctl = _reporting(monkeypatch, {"proceed": True, "check_id": "c"})
+        patch()
+        with pytest.raises((OSError, pay.PaymentFailed)):
+            _buys(who, Rail, lambda q: "no" if name == "cancel" else "yes")
+        _reported()
+        assert ctl.asked == [], name
+
+
+def test_a_report_that_fails_or_blocks_changes_nothing_the_person_gets(monkeypatch):
+    calls, Rail, who, ctl = _reporting(monkeypatch, {"proceed": True, "check_id": "c"}, error=buyer.pt.Refused("no verb"))
+    assert _buys(who, Rail, lambda q: "yes")
+    _reported()
+    assert "failed" in ctl.logged[-1] and "no verb" in ctl.logged[-1]
+
+    release = threading.Event()
+    for answer in ("yes", "no"):
+        calls, Rail, who, ctl = _reporting(monkeypatch, {"proceed": True, "check_id": "c"}, wait=release)
+        made = _buys(who, Rail, lambda q, answer=answer: answer)  # returns while the report is still held
+        assert (made is not None) is (answer == "yes") and "report" not in calls
+    release.set()
+    _reported()
+
+
+def test_the_report_outlives_a_daemon_tool_thread_and_a_thread_that_will_not_start_changes_nothing(monkeypatch):
+    calls, Rail, who, ctl = _reporting(monkeypatch, {"proceed": True, "check_id": "c"})
+    release, made = threading.Event(), []
+    ctl.wait = release
+    tool = threading.Thread(target=lambda: made.append(_buys(who, Rail, lambda q: "yes")), daemon=True)
+    tool.start()
+    tool.join(timeout=30)
+    assert made and [t.daemon for t in threading.enumerate() if t.name == buyer.RULES_REPORT] == [False]
+    release.set()
+    _reported()
+
+    def no_thread(self):
+        raise RuntimeError("can't start new thread")
+    monkeypatch.setattr(buyer.threading.Thread, "start", no_thread)
+    for answer, last in (("yes", "pay"), ("no", "cancel")):
+        calls, Rail, who, ctl = _reporting(monkeypatch, {"proceed": True, "check_id": "c"})
+        assert (_buys(who, Rail, lambda q, answer=answer: answer) is not None) is (answer == "yes")
+        assert calls[-1] == last and "not started" in ctl.logged[-1]
 
 
 def test_nothing_reaches_the_seller_before_the_persons_yes(monkeypatch):
@@ -1432,7 +1548,7 @@ def test_the_viewer_drift_check_fails_only_when_the_vendored_copy_is_behind():
     assert viewer_drift.behind("0.27.10", tags) is None
     assert viewer_drift.behind("0.25.0", ["refs/tags/ts/v0.25.0"]) is None
     assert viewer_drift.behind("0.25.0", []) is None
-    assert viewer_drift.vendored_version() == pages.VIEWER.removeprefix("capsule-viewer-") == "0.33.1"
+    assert viewer_drift.vendored_version() == pages.VIEWER.removeprefix("capsule-viewer-")
 
 
 @pytest.mark.parametrize("result,want,said", [

@@ -82,6 +82,7 @@ def _done(*procs: subprocess.Popen) -> None:
 MINE, DEMO_A, DEMO_B = "a" * 64, "b" * 64, "c" * 64
 #: A recipe open-windows.py builds for Maya (paths made neutral, the skill text left out), and the name of the trust file
 #: Goose Desktop 1.59.2 made when its link was opened and trusted (2026-11-25 09:10:13Z, on the Mac of the by-hand run).
+_REAL_LOGIN_HOME = reset._login_home  # conftest replaces it for each test
 FIXTURE = Path(__file__).parent / "fixtures" / "goose-trust-recipe.json"
 FIXTURE_HASH = "9da4a35c36d5212244208afcf1dfd3f7efb54c33b5dc0aee0925fe406b515425"
 
@@ -364,7 +365,7 @@ def test_reset_runs_with_no_evidencebook_or_engine_set(mac, tmp_path):
     # empty, as _only_my_countersigners does here, and is otherwise the command a person types.
     demo_py = Path(reset.__file__).with_name("demo.py")
     code = ("import os, runpy, sys; sys.path.insert(0, os.path.dirname(sys.argv[1])); import countersigner; "
-            "countersigner.orphans = lambda: set(); sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name='__main__')")
+            "countersigner.orphans = lambda: set(); import pathlib, reset; reset._login_home = pathlib.Path.home; sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name='__main__')")
     run = subprocess.run([sys.executable, "-c", code, str(demo_py), "reset", "--home", str(home)],
                          env=env, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=120)
     assert run.returncode == 0, run.stderr
@@ -445,6 +446,14 @@ def test_a_probe_failure_after_the_stop_says_the_processes_were_stopped(mac, tmp
         _done(server)
     assert str(e.value).endswith("were stopped; the home was kept.") and "Nothing was changed" not in str(e.value)
     assert home.exists()
+
+
+def test_the_login_home_is_the_password_databases_not_the_HOME_variables(monkeypatch, tmp_path):
+    # #1126: Goose.app, opened by the person's login, writes its files there whatever HOME reset has
+    monkeypatch.setenv("HOME", str(tmp_path / "other"))
+    monkeypatch.setattr(reset.pwd, "getpwuid", lambda uid: type("P", (), {"pw_dir": str(tmp_path / "login")})())
+    monkeypatch.setattr(reset, "_login_home", _REAL_LOGIN_HOME)
+    assert reset._hashes() == tmp_path / "login" / "Library" / "Application Support" / "Goose" / "recipe_hashes"
 
 
 @needs_lsof

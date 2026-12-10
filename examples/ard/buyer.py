@@ -13,6 +13,7 @@ import hashlib
 import json
 import re
 import subprocess
+import threading
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -473,6 +474,35 @@ def deals_from_notes(maya: pt.Party) -> list[Deal]:
     return out
 
 
+#: The name of the thread :func:`report_rules` starts.
+RULES_REPORT = "ard-rules-result"
+
+
+def report_rules(maya: pt.Party, deal: Deal, check: dict) -> None:
+    """Have capsulectl seal the check's rules as an Evidence Result on Maya's private rules book (``deal rules-result``,
+    evidencebook-skills#971), once the payment or the cancellation has completed.
+
+    On its own thread and not through :meth:`party.Party.run`: the person's answer never waits for it and it never holds
+    the party's lock. capsulectl takes its own store lock, which another verb waits for. Whatever it reports changes
+    nothing the person sees: it goes to Maya's log. The thread is not a daemon, so a process that is ending lets it
+    finish; running the verb again is the retry."""
+    ctl = getattr(maya, "ctl", None)  # a test's stand-in party has none
+    if ctl is None:
+        return
+
+    def run() -> None:
+        try:
+            out = ctl.run("rules-result", "--deal", deal.deal_id, "--check", check["check_id"])
+            maya.log(f"rules result for {deal.deal_id}: {out.get('status')} {out.get('reason') or ''}".rstrip())
+        except Exception as exc:  # never the person's problem: the payment and the check stand as they are
+            maya.log(f"rules result for {deal.deal_id} failed: {exc!r}")
+
+    try:  # not a daemon even from a daemon tool thread, whose flag a thread would inherit
+        threading.Thread(target=run, name=RULES_REPORT, daemon=False).start()
+    except Exception as exc:  # no thread to be had: the payment or cancellation just made is returned as it stands
+        maya.log(f"rules result for {deal.deal_id} not started: {exc!r}")
+
+
 def seller_of(maya: pt.Party) -> Callable[[str], str]:
     """The seller's folder on the wire for each of Maya's deals: a ruling's naming statement goes to that deal's seller."""
     by_deal = {d.deal_id: d.seller for d in deals_from_notes(maya)}
@@ -663,6 +693,7 @@ def open_and_pay(home: Path, maya: pt.Party, seller: str, seller_key: str, chose
         limits.unpin(maya)
     deal = draft_deal(maya, seller, seller_key, chosen, adjudicator, rail=rail.SEALED, me=maya.name, limit=limit.per_order, request=request,
                       picked=picked)
+    check = None
     try:  # until the offer is sent, any failure cancels it: the seller never hears of it
         inv = rail.checked_invoice(chosen.price_msat)  # a failure here moved no money (pay.NotSent)
         feeds.payment(home, "invoice", maya.name, seller, chosen.price_msat, inv.payment_hash, rail.SEALED)
@@ -681,11 +712,14 @@ def open_and_pay(home: Path, maya: pt.Party, seller: str, seller_key: str, chose
             if answer == "no" and not check.get("proceed"):
                 maya.approve(deal.deal_id, check, "hold", f"{words}\nAnswer: {q.no}")
             cancel_draft(maya, deal)
+            report_rules(maya, deal, check)
             return None
         if not check.get("proceed"):
             maya.approve(deal.deal_id, check, "proceed", f"{words}\nAnswer: {q.yes}")
     except BaseException:
         cancel_draft(maya, deal)
+        if check is not None:
+            report_rules(maya, deal, check)
         raise
     send_deal(home, maya, deal, chosen, say)
     maya.sending(deal.deal_id, check["check_id"])  # refused here, nothing has moved
@@ -694,10 +728,12 @@ def open_and_pay(home: Path, maya: pt.Party, seller: str, seller_key: str, chose
     except rails.PaymentFailed:  # the rail says no money moved: the payment no longer counts against the limit
         feeds.payment(home, "not_paid", maya.name, seller, chosen.price_msat, inv.payment_hash, rail.SEALED)
         maya.payment_failed(deal.deal_id, check["check_id"], rail=deal.rail)
+        report_rules(maya, deal, check)
         raise
     feeds.payment(home, "paid" if payment.status == "succeeded" else "sent", maya.name, seller, chosen.price_msat,
                   payment.reference, rail.SEALED)
     pay(home, maya, deal, check, payment.reference, simulated=simulated)
+    report_rules(maya, deal, check)
     return deal, payment
 
 

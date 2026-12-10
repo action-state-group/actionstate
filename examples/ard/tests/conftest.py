@@ -139,6 +139,15 @@ def _no_real_folder_lookup(monkeypatch):
     monkeypatch.setattr(countersigner, "_cwd", cwd)
 
 
+@pytest.fixture(autouse=True)
+def _login_home_is_home(monkeypatch):
+    """reset finds Goose's own files under the login user's home from the password database (#1126), which a test's ``HOME``
+    does not move: here it follows ``HOME``, so a test that moves ``HOME`` keeps reset out of the person's own Goose."""
+    import reset
+
+    monkeypatch.setattr(reset, "_login_home", lambda: Path.home())
+
+
 def pytest_sessionfinish(session):
     # What a fixture's teardown touched after the last test.
     touched = GUARD.take()

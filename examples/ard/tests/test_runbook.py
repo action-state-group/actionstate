@@ -83,6 +83,14 @@ def test_the_dark_seller_variant_closes_kestrels_window_before_the_dispute():
     assert cited and max(cited) <= last
 
 
+def test_the_dark_seller_variant_says_what_to_do_when_the_card_lacks_the_ruling():
+    """#869: the card page's own line, quoted, and what to type then."""
+    import pages
+    section = RUNBOOK.split("\n## Variant: the seller who goes dark\n", 1)[1].split("\n## ", 1)[0]
+    step = section.split("\n5. ", 1)[1]
+    assert f'"{pages.LAG_LINE}"' in step and "type `Show my History card.` again" in step
+
+
 def _leftover_check() -> str:
     """The "nothing of the demo is left running" line of the RUNBOOK's end of run (evidencebook-skills#660)."""
     lines = re.findall(r"^ps -axo .*$", RUNBOOK, re.M)

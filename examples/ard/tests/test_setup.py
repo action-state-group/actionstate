@@ -68,6 +68,7 @@ echo "curl: (6) Could not resolve host" >&2; exit 6''',
 if [ "$1 $2" = "run build" ] && [ -d ../.git ]; then mkdir -p dist
   printf 'script-%s' "$(cat ../.git/HEAD-stub)" >dist/history-view.iife.js
   (cd dist && shasum -a 256 history-view.iife.js >history-view.iife.js.sha256); fi''',
+    "security": '[ ! -f "$STUB_DIR/no-keychain" ]',
     "plutil": 'cat "$STUB_DIR/goose-version" 2>/dev/null || exit 1',
     "claude": 'echo "claude $*" >>"$STUB_LOG"; [ "$1 $2" = "auth status" ] && echo \'{"loggedIn": true}\'',
     "python3": f'''[ "$1 $2" != "-m venv" ] || {{ echo "python3 $*" >>"$STUB_LOG"; exit 0; }}
@@ -701,6 +702,23 @@ def test_claude_code_gets_the_pinned_adapter_and_a_sign_in_check(mac):
     assert not [c for c in mac.calls() if c.startswith("npm") and " -g" in c]
     assert "claude auth status" in mac.calls()
     assert run.returncode == 1 and "Claude Code adapter is not installed" in run.stderr
+
+
+@pytest.mark.parametrize("keychain", [True, False])
+@pytest.mark.parametrize("failing", ["login", "status"])
+def test_a_sign_in_that_cannot_be_saved_says_so(mac, keychain, failing):
+    # #1126: a HOME with no login keychain: another try cannot help, and the message names the keychain
+    mac.goose_config.write_text(_config("claude-acp", on=False))
+    login = "exit 1" if failing == "login" else "exit 0"
+    _exe(mac.stubs / "claude", f'case "$1 $2" in "auth login") {login} ;; "auth status") echo \'{{"loggedIn": false}}\' ;; esac')
+    if not keychain:
+        (mac.stubs / "no-keychain").touch()
+    run = mac.run()
+    assert run.returncode == 1
+    want = "sign-in did not finish." if failing == "login" else "still not signed in."
+    assert want in run.stderr
+    assert ("Run this again to try once more." in run.stderr) is keychain
+    assert ("cannot read a login keychain" in run.stderr) is not keychain
 
 
 def test_a_failed_download_names_the_step_and_keeps_the_details(mac):

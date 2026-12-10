@@ -458,6 +458,12 @@ install_acp() {  # step 6: the demo's own Claude Code adapter, pinned, under ~/a
   fi
 }
 claude_signed_in() { claude auth status 2>/dev/null | jq -e '.loggedIn == true' >/dev/null 2>&1; }
+claude_sign_in_failed() {  # a sign-in that cannot be saved (a HOME with no login keychain) never succeeds on a retry (#1126)
+  if ! security login-keychain >/dev/null 2>&1; then
+    stop "$1 This macOS session cannot read a login keychain, where Claude Code saves the sign-in (HOME is $HOME). Run the set-up from your own macOS account, with HOME set to your user folder, then run it again."
+  fi
+  stop "$1 Run this again to try once more."
+}
 claude_code() {  # the claude CLI and its sign-in, for Claude Code ACP
   if command -v claude >/dev/null 2>&1; then already "Claude Code: already installed"
   else
@@ -467,8 +473,8 @@ claude_code() {  # the claude CLI and its sign-in, for Claude Code ACP
   fi
   if claude_signed_in; then already "Claude Code: already signed in"; return 0; fi
   say "  Sign in to Claude Code: a browser page opens; sign in there with your Claude account, then come back here."
-  claude auth login || stop "the Claude Code sign-in did not finish. Run this again to try once more."
-  claude_signed_in || stop "Claude Code is still not signed in. Run this again to try once more."
+  claude auth login || claude_sign_in_failed "the Claude Code sign-in did not finish."
+  claude_signed_in || claude_sign_in_failed "Claude Code is still not signed in."
 }
 
 start_demo_goose() {
