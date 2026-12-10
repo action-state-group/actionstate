@@ -309,3 +309,29 @@ it("clicking the spot check's record link opens the record's entry (#1079)", () 
   expect(records.open).toBe(true);
   page.remove();
 });
+
+it("says the withheld wording once, above the first box, when every rule the card opens is withheld (#1332)", () => {
+  const withheld = {
+    wording: { text: "NOT_STATED", source: "unstated" as const },
+    wordingWithheld: true,
+  };
+  const card = spotCheckCard(
+    spot({ rules: [rule(withheld), rule({ ...withheld, ref: "x.y" })] }),
+    DEFAULT_WORDS.lines,
+  );
+  const line = DEFAULT_WORDS.lines.t("spot.term.withheld-all");
+  expect(card.textContent!.split(line)).toHaveLength(2);
+  expect(card.querySelector("[data-withheld-all] ~ .sc-grid")).not.toBeNull();
+  expect(card.textContent).not.toContain(
+    DEFAULT_WORDS.lines.t("spot.term.withheld"),
+  );
+  // One shown wording keeps the per-box line.
+  const mixed = spotCheckCard(
+    spot({ rules: [rule(), rule({ ...withheld, ref: "x.y" })] }),
+    DEFAULT_WORDS.lines,
+  );
+  expect(mixed.querySelector("[data-withheld-all]")).toBeNull();
+  expect(mixed.textContent).toContain(
+    DEFAULT_WORDS.lines.t("spot.term.withheld"),
+  );
+});

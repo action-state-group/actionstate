@@ -304,6 +304,7 @@
     "spot.term.unstated": "The rule's wording is not in this bundle: no report in it states the wording.",
     "spot.empty": "No rule wording, judge notes or transcript in this bundle.",
     "spot.term.withheld": "This copy withholds the judge's reports, so it cannot show the rule's wording the judge was given.",
+    "spot.term.withheld-all": "This copy withholds the judge's reports, so it cannot show the wording of any rule the judge was given.",
     "spot.term.mixed": "The rule's wording is not shown: the reports in this bundle state different wordings.",
     "spot.says": "The judge's words",
     "spot.confidence": "confidence {c}",

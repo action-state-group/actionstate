@@ -133,7 +133,12 @@ function happened(s: SpotCheck, w: Words): HTMLElement {
   return col;
 }
 
-function criterion(r: SpotCheckRule, w: Words, first: boolean): HTMLElement {
+function criterion(
+  r: SpotCheckRule,
+  w: Words,
+  first: boolean,
+  allWithheld: boolean,
+): HTMLElement {
   const col = cell("criterion", w.t("spot.col.criterion"), r.ref);
   col.append(el("div", "sc-name", r.name));
   const term = el("div", "sc-box");
@@ -146,7 +151,7 @@ function criterion(r: SpotCheckRule, w: Words, first: boolean): HTMLElement {
     term.append(
       el("blockquote", "sc-q", modelText(w, r.wording, "text", r.wording.text)),
     );
-  } else
+  } else if (!allWithheld)
     term.append(
       el(
         "p",
@@ -266,10 +271,20 @@ export function spotCheckCard(s: SpotCheck, w: Words): HTMLElement {
   const card = el("article", "sc-card");
   card.dataset.spotCheck = "";
   const grid = el("div", "sc-grid");
+  // Every rule this card opens has its wording withheld: say it once, above
+  // the first box, not in each (capsule-viewer#1332).
+  const allWithheld = s.rules.every(
+    (r) => r.wording.source === "unstated" && r.wordingWithheld === true,
+  );
+  if (allWithheld) {
+    const line = el("p", "sc-gap", w.t("spot.term.withheld-all"));
+    line.dataset.withheldAll = "";
+    card.append(line);
+  }
   grid.append(happened(s, w));
   s.rules.forEach((rule, index) => {
     const row = index + 1;
-    const c = criterion(rule, w, index === 0);
+    const c = criterion(rule, w, index === 0, allWithheld);
     const v = verdictCell(rule, w);
     c.style.setProperty("--row", String(row));
     v.style.setProperty("--row", String(row));
