@@ -2046,7 +2046,7 @@ function pinText(model: ComplianceModel, w: Words): string {
       ? w.t("groups.pin.producer-stated", { digest })
       : digest;
   }
-  if (!model.runInfo.pinned) return w.t("groups.pin.differs");
+  if (model.runInfo.pinDiffers) return w.t("groups.pin.differs");
   return (
     pinAbsence(model.runInfo, w) ??
     w.t(model.runInfo.judged ? "groups.pin.not-stated" : "groups.pin.none")
@@ -2310,9 +2310,9 @@ function renderWhatRan(
         ? undefined
         : modelText(w, model.runInfo, "contract", model.runInfo.contract)) ??
         w.t(
-          model.runInfo.pinned
-            ? "groups.ran.contract.none"
-            : "groups.ran.contract.differs",
+          model.runInfo.contractDiffers
+            ? "groups.ran.contract.differs"
+            : "groups.ran.contract.none",
         ),
     ],
     [

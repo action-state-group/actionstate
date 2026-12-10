@@ -198,6 +198,9 @@ export interface ComplianceRunInfo {
   /** Some session test reads tier judged. */
   readonly judged?: boolean;
   readonly pinned: boolean;
+  /** The two ways `pinned` fails, said apart: each line names only its own difference (#1238). */
+  readonly contractDiffers: boolean;
+  readonly pinDiffers: boolean;
   /** Claims whose cited report the bundle carries but does not disclose, of `reportsCited` (see outcome-report.ts `withheldReports`). Mismatched or unreadable reports are counted apart, never as withheld. */
   readonly reportsWithheld?: number;
   readonly reportsMismatched?: number;
@@ -807,6 +810,8 @@ function buildRunInfo(
     ...(pins.size === 1 && !fromReport ? { judgePinProducerStated: true } : {}),
     ...(judged ? { judged: true } : {}),
     pinned: contracts.size <= 1 && pins.size <= 1,
+    contractDiffers: contracts.size > 1,
+    pinDiffers: pins.size > 1,
     ...withheldOf(result, sessions),
   };
 }

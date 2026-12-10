@@ -519,6 +519,7 @@ it("several claim pins: none is picked, and they read as disagreeing", async () 
   const info = await withClaimPins((i) => `pin-${i}`);
   expect(info.judgePinDigest).toBeUndefined();
   expect(info.pinned).toBe(false);
+  expect([info.pinDiffers, info.contractDiffers]).toEqual([true, false]);
 });
 
 it("a blank claim pin is no pin, so it does not disagree with a stated one", async () => {
