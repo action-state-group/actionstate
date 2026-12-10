@@ -86,7 +86,7 @@ describe("the fixtures are the copies the modes name (#556)", () => {
     expect(verify).toContain("selection_not_checkable");
     const { model, host } = await draw(PAGES[1]);
     // The page's own headline is Incomplete, never Verified; "(verified)" appears only as capsulectl's per-check answers.
-    expect(host.L0.textContent.startsWith("Deal reportIncomplete")).toBe(true);
+    expect(host.L0.textContent.startsWith("Payment receiptIncomplete")).toBe(true);
     expect(host.L0.textContent).toContain("interval coverage (not checked)");
     expect(model.headline.amount).toBe("not_present");
   });

@@ -4,6 +4,7 @@
   "locale": "en",
   "entries": {
     "page.title": "Deal report",
+    "page.title.payment": "Payment receipt",
     "badge.demo": "DEMO",
     "banner.private.label": "PRIVATE",
     "banner.private.text": "This is your own copy of this deal report, with everything this page shows. Do not forward this file; to show this deal to someone else, send the copy made for them.",

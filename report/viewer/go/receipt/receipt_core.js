@@ -1767,6 +1767,8 @@
     });
     var model = {
       deal_id: or(str(get(raw, "deal_id")), ""),
+      // A mesh exchange is a payment, not a deal (#1356): a record came over the mesh's own channel.
+      mesh_payment: payloads.some(function (p) { return String(str(get(map(get(p, "x-deal-v0")), "channel"))).indexOf("org.mesh.") === 0; }),
       demo: demo,
       headline: headlineOf(steps, v.root, rep),
       asked: askedOf(reader, raw, reportId),
@@ -4726,7 +4728,7 @@
     var levels = dr.levels(model);
     var l0 = [];
     if (model.demo) l0.push(dr.d.el("p", { "data-demo": "true" }, [w("badge.demo")]));
-    l0.push(dr.d.el("h2", {}, [w("page.title")].concat(dr.dealId(model))));
+    l0.push(dr.d.el("h2", {}, [w(model.mesh_payment ? "page.title.payment" : "page.title")].concat(dr.dealId(model))));
     l0.push(dr.checkedNote(model.verification));
     var keep = model.report.audience === "keep";
     if (keep) l0.push(dr.privateBanner());
