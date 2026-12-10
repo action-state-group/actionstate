@@ -326,7 +326,7 @@ func CheckWordingPack(w Wording) (map[string]string, error) {
 		}
 	}
 	id, idOK := pack["id"].(string)
-	idOK = idOK && strings.IndexFunc(id, invisible) < 0
+	idOK = idOK && id != "" && strings.IndexFunc(id, invisible) < 0
 	tag, tagOK := pack["locale"].(string)
 	raw, entriesOK := pack["entries"].(map[string]interface{})
 	if pack["wording_pack_version"] != wordingPackVersion || !idOK ||
@@ -336,7 +336,7 @@ func CheckWordingPack(w Wording) (map[string]string, error) {
 	entries := map[string]string{}
 	for key, value := range raw {
 		text, ok := value.(string)
-		if !ok || text == "" || !wordingKey.MatchString(key) {
+		if !ok || text == "" || strings.IndexFunc(text, invisible) >= 0 || !wordingKey.MatchString(key) {
 			return nil, bad
 		}
 		// The core. prefix is reserved for the core's own text (contract

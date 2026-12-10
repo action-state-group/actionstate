@@ -294,6 +294,7 @@ it("every locked line is a default entry, and every default line that states wha
   expect(unlocked.sort()).toEqual([
     "calendar.legend.informational",
     "card.dating.sealed",
+    "front.agg.bucket.not_checked",
     "generic.tier.recomputed",
     "generic.verdict.failed",
     "groups.eu.day.not_evaluable",
@@ -303,15 +304,10 @@ it("every locked line is a default entry, and every default line that states wha
     "groups.session.undecided",
     "groups.tier.recomputed",
     "groups.verdict.failed",
-    "groups.verdict.not_evaluable.judged",
     "groups.verdict.not_evaluable.recomputed",
-    "groups.verdict.not_evaluable.unavailable",
-    "groups.verdict.not_evaluable.unjudged",
-    "groups.verdict.not_evaluable.withheld",
     "groups.verdict.unsupported",
     "lines.line.undecided",
     "lines.pf.verdict.failed",
-    "lines.pf.verdict.not_evaluable",
     "lines.rules.col.undecided",
     "lines.rules.col.unverified",
     "lines.sentence.unverified.undecided-note",
@@ -326,11 +322,7 @@ it("every locked line is a default entry, and every default line that states wha
     "lines.subject.tile.undecided",
     "lines.tier.recomputed",
     "lines.verdict.failed",
-    "lines.verdict.not_evaluable.judged",
     "lines.verdict.not_evaluable.recomputed",
-    "lines.verdict.not_evaluable.unavailable",
-    "lines.verdict.not_evaluable.unjudged",
-    "lines.verdict.not_evaluable.withheld",
     "lines.verdict.unsupported",
     "lines.why.undecided",
   ]);
@@ -2007,7 +1999,7 @@ it("a date not yet in force is never drawn without its conditions (D3)", async (
   document.body.append(root);
   root.querySelector<HTMLInputElement>('input[value="obligation"]')!.click();
   expect(root.querySelector("[data-evaluations]")!.textContent).toContain(
-    "requirement evaluations sealed, including requirements not yet in force",
+    "rule checks sealed, including requirements not yet in force",
   );
   // the wholly later test is in its own section after every in-force test,
   // under the pack's applicability title and note, never among them

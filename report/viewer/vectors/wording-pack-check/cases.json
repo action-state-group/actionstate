@@ -9,6 +9,54 @@
     {"name": "key with a newline", "valid": false, "pack": {"wording_pack_version": "aac.wording-pack/v0", "id": "p", "locale": "en", "entries": {"a.b\n": "x"}}},
     {"name": "empty word", "valid": false, "pack": {"wording_pack_version": "aac.wording-pack/v0", "id": "p", "locale": "en", "entries": {"a.b": ""}}},
     {"name": "bad locale", "valid": false, "pack": {"wording_pack_version": "aac.wording-pack/v0", "id": "p", "locale": "e", "entries": {"a.b": "x"}}},
-    {"name": "unknown member", "valid": false, "pack": {"wording_pack_version": "aac.wording-pack/v0", "id": "p", "locale": "en", "entries": {"a.b": "x"}, "extra": 1}}
+    {"name": "unknown member", "valid": false, "pack": {"wording_pack_version": "aac.wording-pack/v0", "id": "p", "locale": "en", "entries": {"a.b": "x"}, "extra": 1}},
+    {
+      "name": "empty id",
+      "valid": false,
+      "pack": {
+        "wording_pack_version": "aac.wording-pack/v0",
+        "id": "",
+        "locale": "en",
+        "entries": {
+          "a.b": "x"
+        }
+      }
+    },
+    {
+      "name": "zero-width space in a value",
+      "valid": false,
+      "pack": {
+        "wording_pack_version": "aac.wording-pack/v0",
+        "id": "p",
+        "locale": "en",
+        "entries": {
+          "a.b": "x\u200by"
+        }
+      }
+    },
+    {
+      "name": "right-to-left override in a value",
+      "valid": false,
+      "pack": {
+        "wording_pack_version": "aac.wording-pack/v0",
+        "id": "p",
+        "locale": "en",
+        "entries": {
+          "a.b": "x\u202ey"
+        }
+      }
+    },
+    {
+      "name": "variation selector in a value",
+      "valid": false,
+      "pack": {
+        "wording_pack_version": "aac.wording-pack/v0",
+        "id": "p",
+        "locale": "en",
+        "entries": {
+          "a.b": "x\ufe0f"
+        }
+      }
+    }
   ]
 }

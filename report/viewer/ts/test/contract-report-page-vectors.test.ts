@@ -87,7 +87,9 @@ it("a not-evaluable claim is shown as not evaluable, never omitted or upgraded",
   const c = committed.cases.find((x) => x.name === "result-generic")!;
   const tile = (b: string) =>
     c.expected.core_strip.tiles.find((t) => t.bucket === b)!;
-  expect(tile("not_evaluable").count).toBe("1");
+  // A recomputed row has no judge: it has its own tile, "Could not be checked" (#1383).
+  expect(tile("not_checked").count).toBe("1");
+  expect(tile("not_evaluable").count).toBe("0");
   expect(tile("met").count).toBe("1");
   const row = c.expected.module_rows.rows.find((r) => r.claim === "claim-3")!;
   expect(row.verdict).toBe("not_evaluable");

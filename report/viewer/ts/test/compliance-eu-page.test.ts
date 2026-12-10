@@ -136,7 +136,7 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     const root = await draw(bundle, {});
     expect(root.querySelector("article[data-obligation]")).toBeNull();
     expect(text(root.querySelector("[data-evaluations]"))).toMatch(
-      /^\d+ requirement evaluations sealed$/u,
+      /^\d+ rule checks sealed$/u,
     );
   });
 
@@ -275,9 +275,7 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
           '[data-section="obligation-cards"] [data-evaluations]',
         ),
       ),
-    ).toBe(
-      "360 requirement evaluations sealed, including requirements not yet in force",
-    );
+    ).toBe("360 rule checks sealed, including requirements not yet in force");
   });
 
   it("cards: one per in-force obligation decided in a session, each test split by its claims' signed tier", async () => {
@@ -388,8 +386,8 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     const top = text(
       (await week()).querySelector('[data-section="aggregate"] .agg-line'),
     );
-    expect(top).toContain("190 evaluations of 19 requirements in force");
-    expect(top).toContain("170 evaluations not yet in force");
+    expect(top).toContain("190 rule checks of 19 requirements in force");
+    expect(top).toContain("170 rule checks not yet in force");
   });
 
   // capsule-viewer#801: the list sits at the head of By obligation, above
@@ -416,7 +414,7 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     )!;
     expect(pane.querySelector("article[data-obligation]")).toBeNull();
     const counts = pane.querySelector<HTMLElement>(".vs-counts")!;
-    expect(text(counts)).toMatch(/^Could not decide \d+$/u);
+    expect(text(counts)).toMatch(/^Not decided \d+$/u);
     const href = counts.querySelector("a")!.getAttribute("href")!;
     expect(root.querySelector(href), href).not.toBeNull();
   });

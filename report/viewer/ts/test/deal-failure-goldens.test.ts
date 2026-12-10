@@ -196,7 +196,7 @@ describe("a deal receipt that does not verify, as the real page draws it (#557)"
       [...root.querySelectorAll("[data-failure-cause]")].map(
         (e) => e.textContent,
       ),
-    ).toEqual(["The witness time stamp didn't verify."]);
+    ).toEqual(["The witness time-stamp didn't verify."]);
   });
 
   it("a deal receipt does not carry a notice another kind of bundle would: a verified copy has none", async () => {

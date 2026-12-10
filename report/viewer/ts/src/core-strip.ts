@@ -26,6 +26,7 @@ import type { Words } from "./contract-report-wording.js";
 import { tagSource } from "./report-legend.js";
 import { OUTCOME_FRAME_VARS } from "./frame-tokens.generated.js";
 import {
+  countedClaims,
   placeholderNotice,
   headlinePlaceholder,
   registerStatedJudgePins,
@@ -275,6 +276,34 @@ type Claim = ResultRoot["claims"][number];
 const isCalibration = (claim: Claim): boolean =>
   claim.type === CALIBRATION_CLAIM;
 
+/** Whether every counted claim of a bucket that this page did not recompute is a judge's. */
+const onlyJudged = (result: ResultRoot, ids: readonly string[]): boolean =>
+  countedClaims(result)(ids).every(
+    (c) => c.tier === "judged" || c.tier === "recomputed",
+  );
+
+/** The tile of recomputed rows the page could not check: no judge label. */
+function uncheckedTile(
+  count: number,
+  stated: { readonly evaluatedPopulation: number },
+  w: Words,
+  of: string,
+): HTMLElement {
+  const box = el("div", "agg-bucket not_evaluable");
+  box.dataset.bucket = "not_checked";
+  box.dataset.count = String(count);
+  box.dataset.of = String(stated.evaluatedPopulation);
+  box.append(el("b", "", fmt(count)));
+  const caption = el("div", "agg-cap");
+  caption.append(
+    tagSource(el("span", "", w.t("front.agg.bucket.not_checked")), "pack"),
+    document.createTextNode(" · "),
+    el("span", "agg-of", of),
+  );
+  box.append(caption);
+  return box;
+}
+
 /** One field of the aggregate: the figure drawn and what the claims give, both without calibration claims. */
 interface FieldCount {
   readonly drawn: number;
@@ -480,7 +509,18 @@ function renderAggregate(
   let fact: HTMLElement | undefined;
   for (const [verdict, ids, field] of entries) {
     if (ids === undefined) continue;
-    const figure = fieldCount(result, field, ids.length, ids);
+    let figure = fieldCount(result, field, ids.length, ids);
+    // Undecided rows this page recomputed and could not check have no judge:
+    // they get their own tile, so no judge label covers them (#1383). The two
+    // tiles add up to the sealed figure.
+    const unchecked =
+      verdict === "not_evaluable"
+        ? countedClaims(result)(ids).filter((c) => c.tier === "recomputed")
+            .length
+        : 0;
+    const split = unchecked > 0 && unchecked <= figure.drawn;
+    const judgeHere = split && !onlyJudged(result, ids) ? undefined : judge;
+    if (split) figure = { ...figure, drawn: figure.drawn - unchecked };
     const box = el("div", `agg-bucket ${verdict}`);
     box.dataset.bucket = verdict;
     box.dataset.count = String(figure.drawn);
@@ -492,9 +532,9 @@ function renderAggregate(
       tagSource(el("span", "", w.t(`front.agg.bucket.${verdict}`)), "pack"),
       // Where every judged verdict is a placeholder judge's, each count says
       // so (evidencebook-skills#965).
-      ...(judge === undefined
+      ...(judgeHere === undefined
         ? []
-        : [document.createTextNode(" · "), el("span", "agg-judge", judge)]),
+        : [document.createTextNode(" · "), el("span", "agg-judge", judgeHere)]),
       document.createTextNode(" · "),
       el("span", "agg-of", of),
     );
@@ -512,6 +552,7 @@ function renderAggregate(
       fact.dataset.contractFact = "out-of-scope";
     }
     buckets.append(box);
+    if (split) buckets.append(uncheckedTile(unchecked, stated, w, of));
   }
   out.append(buckets);
   if (fact !== undefined) out.append(fact);
