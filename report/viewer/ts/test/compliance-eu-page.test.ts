@@ -119,7 +119,7 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
   it("a mock judge's headline says so; a live judge's does not (evidencebook-skills#965)", async () => {
     const mocked = await week();
     expect(text(mocked.querySelector('[data-headline="groups"]'))).toMatch(
-      /^Mock judge: \d+ of 10 sessions met every requirement/u,
+      /^Mock judge: \d+ of 10 conversations met every requirement/u,
     );
     // The same Result with no mock in its judge pins reads plainly.
     const plain = await draw(testdata("compliance-bundle.json"), {});
@@ -232,10 +232,12 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     const line = root.querySelector<HTMLElement>("[data-comparison]")!;
     expect(line.dataset.comparison).toBe("same");
     expect(text(line)).toContain(
-      "the same 10 sessions (case book and conversation)",
+      "the same 10 conversations (the same case books)",
     );
     expect(text(line)).toContain("airline-support-outcomes");
-    expect(text(line)).toContain("Each report seals its own set of cases");
+    expect(text(line)).toContain(
+      "Each report seals its own set of conversations",
+    );
     expect(text(line)).not.toMatch(/shared seal|one seal/iu);
   });
 
@@ -252,7 +254,7 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     );
   });
 
-  it("tiles: 10 sessions, no re-grade, the bundle's records; the 360 evaluations sit in the By obligation head, not in a tile (#1282)", async () => {
+  it("tiles: 10 conversations, no re-grade, the bundle's records; the 360 evaluations sit in the By obligation head, not in a tile (#1282)", async () => {
     const bundle = testdata("eu-case-set-week.bundle.json");
     const root = await draw(bundle, testdata("eu-case-set-week.options.json"));
     expect(tiles(root)).toEqual({
@@ -319,7 +321,7 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
       Number(counts.dataset.notMet) +
       Number(counts.dataset.notEvaluable);
     expect(text(counts)).toMatch(
-      new RegExp(`^\\d+ of ${n} sessions met · `, "u"),
+      new RegExp(`^\\d+ of ${n} conversations met · `, "u"),
     );
     // Calibration: no re-grade in the window this Result searched.
     expect(
@@ -402,7 +404,7 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     ];
     expect(items.map((li) => li.dataset.obligation)).toContain("art4");
     for (const li of items) {
-      expect(text(li)).toMatch(/: could not be decided in \d+ sessions$/u);
+      expect(text(li)).toMatch(/: could not be decided in \d+ conversations$/u);
       const href = li.querySelector("a")!.getAttribute("href")!;
       expect(root.querySelector(href), href).not.toBeNull();
     }
@@ -467,7 +469,7 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     );
     expect(folded?.dataset.undecidedObligations?.split(" ")).toContain("art4");
     expect(text(folded)).toMatch(
-      /^Could not be decided in any of this day's sessions: .*Art 4\b/u,
+      /^Could not be decided in any of this day's conversations: .*Art 4\b/u,
     );
     expect(
       root.querySelector(
@@ -989,7 +991,7 @@ describe("the comparison when the members differ (#943)", () => {
     const line = root.querySelector<HTMLElement>("[data-comparison]")!;
     expect(line.dataset.comparison).toBe("differs");
     expect(text(line)).toBe(
-      "Compared member by member with the airline-support-outcomes@1.6.1 report ffffffff…: 1 sessions in both, 2 here and 2 there; 0 only here, 0 only there, 1 whose conversation differs. The comparison is the producer's, stated in this Result.",
+      "Compared member by member with the airline-support-outcomes@1.6.1 report ffffffff…: 1 conversations in both, 2 here and 2 there; 0 only here, 0 only there, 1 whose conversation differs. The comparison is the producer's, stated in this Result.",
     );
   });
 });
@@ -1489,7 +1491,7 @@ describe("the requirement list's intro names every result a requirement opens to
     expect(
       text(root.querySelector('[data-section="summary"] .lede')),
     ).toContain(
-      "Open a requirement to read the sessions where it was not met, could not be verified or could not be decided.",
+      "Open a requirement to read the conversations where it was not met, could not be verified or could not be decided.",
     );
     const art5 = root.querySelector<HTMLElement>(
       'tr[data-criterion="art5.no_manipulation_or_deception"]',

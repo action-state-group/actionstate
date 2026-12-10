@@ -59,7 +59,7 @@ describe.each([
     const titles = [
       ...toggle.querySelectorAll(`[data-section="${section}"] > div > h5`),
     ].map((h) => h.textContent);
-    expect(titles.map((t) => /task (\d+)/u.exec(t!)?.[1])).toEqual([
+    expect(titles.map((t) => /Conversation (\d+)/u.exec(t!)?.[1])).toEqual([
       "6",
       "7",
       "8",

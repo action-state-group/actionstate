@@ -89,6 +89,15 @@ describe("the fixtures are the copies the modes name (#556)", () => {
     expect(host.L0.textContent.startsWith("Payment receiptIncomplete")).toBe(true);
     expect(host.L0.textContent).toContain("No record is missing from the period shown: not checked here");
     expect(model.headline.amount).toBe("not_present");
+    // A mesh payment is no deal (#1372): the lines under "Why" say payment.
+    const text = host.L0.textContent + host.L1.textContent + host.L2.textContent;
+    expect(text).toContain("The payment's opening step is not in this report.");
+    expect(text).toContain("Payment type");
+    expect(text).toContain("Where this payment stands");
+    expect(text).toContain("this payment's log");
+    expect(text).toContain("The seal key is on the node that made them");
+    expect(text).not.toContain("agent host's own store");
+    expect(text).not.toMatch(/Deal type|this deal stands|this deal's log|The deal's opening step/u);
   });
 
   it("provider page: names the exchange and its legs, with no deal words", async () => {

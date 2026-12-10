@@ -265,10 +265,10 @@ describe("Show evidence, a number with no evidence to show", () => {
     );
     // A record is named by its session, never by its digest (#594, V5).
     expect(node.querySelector(`li[data-cited] a`)!.textContent).toBe(
-      "task 3, trial 0",
+      "Conversation 3",
     );
     expect(node.querySelector("li[data-missing]")!.textContent).toBe(
-      `task 3, trial 0 (2) ${w.t("evidence.not-in-bundle")}`,
+      `Conversation 3 (2) ${w.t("evidence.not-in-bundle")}`,
     );
     expect(node.textContent).not.toMatch(/[0-9a-f]{16}/u);
     expect(node.querySelector("li[data-missing]")!.textContent).toContain(
@@ -317,7 +317,7 @@ describe("Show evidence names a record without a digest", () => {
     )!;
     expect(
       [...node.querySelectorAll("li[data-cited] a")].map((a) => a.textContent),
-    ).toEqual(["record 1", "task 1, trial 0", "task 1, trial 0 (2)"]);
+    ).toEqual(["record 1", "Conversation 1", "Conversation 1 (2)"]);
   });
 });
 

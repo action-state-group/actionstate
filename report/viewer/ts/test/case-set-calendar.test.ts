@@ -124,7 +124,7 @@ const timeHeads = (figure: HTMLElement): number =>
   ).length;
 
 describe("the calendar over a case set (#905)", () => {
-  it("a day with no run, no case and no row reads No cases; a day that did not run but has a case still reads Not run", async () => {
+  it("a day with no run, no case and no row reads None; a day that did not run but has a case still reads Not run", async () => {
     const headers = viewHeaders();
     const figure = await draw(
       cellsCalendar(headers),
@@ -132,7 +132,7 @@ describe("the calendar over a case set (#905)", () => {
       caseDays(headers),
     );
     expect(cell(figure, "2026-09-29").dataset.noCases).toBe("");
-    expect(cell(figure, "2026-09-29").textContent).toContain("No cases");
+    expect(cell(figure, "2026-09-29").textContent).toContain("None");
     expect(cell(figure, "2026-09-29").textContent).not.toContain("Not run");
     // The 10th did not run and holds a case: still a missing run.
     expect(cell(figure, "2026-09-10").dataset.notRun).toBe("");
@@ -142,7 +142,7 @@ describe("the calendar over a case set (#905)", () => {
   it("the legend says a case with only informational rules is drawn as could not decide, only on a page whose contract marks a rule informational (#1044)", async () => {
     const headers = viewHeaders();
     const sentence =
-      "A case where only informational rules applied is drawn as could not decide.";
+      "A conversation where only informational rules applied is drawn as could not decide.";
     const plain = await draw(
       cellsCalendar(headers),
       headers,
@@ -166,7 +166,7 @@ describe("the calendar over a case set (#905)", () => {
     const figure = await draw(cellsCalendar(headers), headers);
     expect(cell(figure, "2026-09-29").dataset.notRun).toBe("");
     expect(cell(figure, "2026-09-29").textContent).toContain("Not run");
-    expect(figure.textContent).not.toContain("No cases");
+    expect(figure.textContent).not.toContain("None");
   });
 
   it("a day with no run and no row, but one of the Result's case days, still reads Not run", async () => {
@@ -191,7 +191,9 @@ describe("the calendar over a case set (#905)", () => {
     expect(notes(before, "data-no-case-days")).toEqual([]);
     expect(notes(after, "data-not-run-days")).not.toContain("4 days not run");
     expect(notes(after, "data-not-run-days")).toContain("3 days not run");
-    expect(notes(after, "data-no-case-days")).toContain("1 day with no cases");
+    expect(notes(after, "data-no-case-days")).toContain(
+      "1 day with no conversations",
+    );
     // The last week (28th to 30th) ran on none of its days, two of which had
     // cases: still Not run.
     expect(after.querySelector("[data-no-cases]")).toBeNull();
@@ -205,7 +207,7 @@ describe("the calendar over a case set (#905)", () => {
     expect(before.querySelector("[data-no-cases]")).toBeNull();
     expect(after.querySelector('[data-no-cases="2026-09-29"]')).not.toBeNull();
     expect(after.querySelector('[data-not-run="2026-09-29"]')).toBeNull();
-    expect(after.textContent).toContain("1 day with no cases");
+    expect(after.textContent).toContain("1 day with no conversations");
     expect(after.textContent).toContain("3 days not run");
     expect(before.textContent).toContain("4 days not run");
   });
@@ -347,7 +349,7 @@ describe("the calendar's day links and day cases (#942)", () => {
       "#case-case-2026-09-02-1",
     ]);
     expect(section.querySelector(".cv-day-cases .cv-k")!.textContent).toBe(
-      "Case this day",
+      "Conversation this day",
     );
   });
 
@@ -390,7 +392,7 @@ describe("the calendar's day links and day cases (#942)", () => {
     const note = figure.querySelector<HTMLElement>("[data-cases-outside]")!;
     expect(note.dataset.casesOutside).toBe("2");
     expect(note.querySelector(".cv-k")!.textContent).toBe(
-      `2 of the ${String(total)} dated cases fall outside this calendar's window:`,
+      `2 of the ${String(total)} dated conversations fall outside this calendar's window:`,
     );
     // Each is listed, so it still opens its card.
     expect(
@@ -514,9 +516,9 @@ describe("the calendar's day links and day cases (#942)", () => {
       ),
     ].map((a) => [a.textContent, a.title]);
     expect(names).toEqual([
-      ["task 6, trial 0 model-a", "tau2:airline:model-a:task-6:trial-0"],
-      ["task 6, trial 0 model-b", "tau2:airline:model-b:task-6:trial-0"],
-      ["task 7, trial 1", "tau2:airline:task-7:trial-1"],
+      ["Conversation 6 model-a", "tau2:airline:model-a:task-6:trial-0"],
+      ["Conversation 6 model-b", "tau2:airline:model-b:task-6:trial-0"],
+      ["Conversation 7, trial 1", "tau2:airline:task-7:trial-1"],
     ]);
   });
   it("a day link is named by the heading of the section it opens, not by its bare number", async () => {

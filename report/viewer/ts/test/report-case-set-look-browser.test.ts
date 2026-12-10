@@ -243,9 +243,9 @@ describe.skipIf(executablePath === undefined)(
           expect(seen.title!.color).toBe("rgb(255, 255, 255)");
           expect(seen.bandLabel!.color).toBe("rgb(201, 206, 214)");
           expect(seen.bandLabel!.display).toBe("block");
-          // the summary on cream, the page white, the notice a white card
+          // the summary on cream, the page cream too (#1375), the notice a white card
           expect(seen.l0!.background).toBe("rgb(246, 242, 234)");
-          expect(seen.body!.background).toBe("rgb(255, 255, 255)");
+          expect(seen.body!.background).toBe("rgb(246, 242, 234)");
           expect(seen.notice!.background).toBe("rgb(255, 255, 255)");
           expect(seen.notice!.border).toBe("rgb(227, 222, 211)");
           // the seal bar keeps the core's look and is drawn

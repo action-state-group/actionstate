@@ -74,7 +74,7 @@ describe.each(FIXTURES)("depth control on %s", (fixture) => {
     expect(region(root, "L1").hidden).toBe(true);
     expect(region(root, "L2").hidden).toBe(true);
     expect(region(root, "L1").isConnected).toBe(true);
-    // The sheet of rules and cases a module draws after the strip is Review's, so Summary closes it too.
+    // The sheet of rules and conversations a module draws after the strip is Review's, so Summary closes it too.
     const sheet = root.querySelector<HTMLElement>('[data-region="L0-sheet"]')!;
     expect(sheet.hidden).toBe(true);
     // The strip, its counts and the banner are never closed.
@@ -96,7 +96,7 @@ describe.each(FIXTURES)("depth control on %s", (fixture) => {
     const hint = (): string =>
       control(root).querySelector("[data-depth-hint]")!.textContent!;
     button(root, "Summary").click();
-    expect(hint()).toMatch(/Review adds the rules and cases/u);
+    expect(hint()).toMatch(/Review adds the rules and conversations/u);
     button(root, "Review").click();
     expect(hint()).toMatch(/Audit adds the records and proofs/u);
   });

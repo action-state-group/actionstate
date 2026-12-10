@@ -97,7 +97,7 @@ for (const c of CASES)
 // record, so every conversation is in this state.
 it("the Outcomes golden: each absent conversation's note points to a case record Proofs lists, once in its spot check and once in its fold", () => {
   const ABSENT =
-    "This report ties no conversation to this case. Its case record is listed under Proofs.";
+    "This report has no transcript for this conversation. Its conversation record is listed under Proofs.";
   const page = document.createElement("div");
   page.innerHTML = readFileSync(resolve(GOLDENS, "outcome.open.html"), "utf8");
   type Obj = Record<string, unknown>;
@@ -151,7 +151,7 @@ it("the Outcomes golden: each absent conversation's note points to a case record
     // Proofs (L2) lists this conversation's case record.
     const proofs = page.querySelector(`[data-proofs-for="${id}"]`);
     const row = [...(proofs?.querySelectorAll("dt") ?? [])].find(
-      (dt) => dt.textContent === "Case record",
+      (dt) => dt.textContent === "Conversation record",
     );
     // The record the reports name for this case, read from the fixture, not
     // from the page: the id renderChat is given (sourceCapsuleId).

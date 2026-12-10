@@ -466,10 +466,11 @@ export const DEPTH_WORDS = {
 /** What the chosen view shows, said under the control so a closed level is never silent. */
 const DEPTH_HINTS: Readonly<Record<DepthView, string>> = {
   summary:
-    "The answer and how it was checked. Review adds the rules and cases; Audit adds the records and proofs.",
+    "The answer and how it was checked. Review adds the rules and conversations; Audit adds the records and proofs.",
   review:
-    "The answer, the rules and the cases. Audit adds the records and proofs.",
-  audit: "Everything: the answer, the rules and cases, the records and proofs.",
+    "The answer, the rules and the conversations. Audit adds the records and proofs.",
+  audit:
+    "Everything: the answer, the rules and conversations, the records and proofs.",
 };
 
 /** The same hints on a receipt, whose levels hold other things (capsule-viewer#1346). */

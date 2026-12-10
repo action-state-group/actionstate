@@ -97,7 +97,7 @@ describe("the first screen's check counts", () => {
       // The three counts are the page's own, as data and as words.
       const { passed, failed, notChecked } = node.dataset;
       expect(node.querySelector(".counts-line")!.textContent).toBe(
-        `Checks: ${passed} passed · ${failed} failed · ${notChecked} not checked`,
+        `Checks: ${passed} passed · ${failed} failed · ${notChecked} not checked here`,
       );
       const summary = root.querySelector("[data-verify-summary]")!.textContent!;
       expect(summary).toContain(`${passed} of `);

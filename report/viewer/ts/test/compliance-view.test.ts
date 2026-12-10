@@ -181,7 +181,7 @@ it("each test row carries its population, exceptions and not-evaluable counts, i
   expect(art50f.dataset.notEvaluable).toBe("2");
   expect(
     art50f.querySelectorAll("td")[1]!.querySelector(".nv")!.textContent,
-  ).toBe("2 sessions");
+  ).toBe("2 conversations");
 });
 
 it("two levels: a test opens (toggle 1) into its sessions, each naming every test with its result and tier; toggle 2 holds the proofs; nothing deeper", async () => {
@@ -365,7 +365,7 @@ it("every producer-supplied field is set in italics as the producer's, and no se
   const section = detail.closest('[data-section="obligation-detail"]')!;
   const note = section.querySelector(":scope > .na")!;
   expect(note.textContent).toBe(
-    "Title, article, summary, method, requirement names and the note on sessions that could not be decided: the producer's mapping, in italics, not a sealed record.",
+    "Title, article, summary, method, requirement names and the note on conversations that could not be decided: the producer's mapping, in italics, not a sealed record.",
   );
   expect(note.nextElementSibling!.matches(".obd")).toBe(true);
   expect(
@@ -930,7 +930,7 @@ it("opens with one sentence of whole-number session counts, and each obligation 
   expect(headline).not.toBeNull();
   // Two sessions in the fixture, each with a not-met test.
   expect(headline.textContent).toBe(
-    "0 of 2 sessions met every requirement that applied to them. 2 did not meet at least one.",
+    "0 of 2 conversations met every requirement that applied to them. 2 did not meet at least one.",
   );
   expect(headline.textContent).not.toMatch(/%|percent/u);
   const worst = [...root.querySelectorAll<HTMLElement>("[data-worst]")];
@@ -939,7 +939,9 @@ it("opens with one sentence of whole-number session counts, and each obligation 
   );
   const first = worst[0]!;
   expect(first.dataset.worst).toBe("not_met");
-  expect(first.textContent).toBe("worst: not met, 1 of 2 sessions · derived");
+  expect(first.textContent).toBe(
+    "worst: not met, 1 of 2 conversations · derived",
+  );
 });
 
 it("a session's status: not met beats unverified beats undecided, and no test that applied is its own count", () => {
@@ -1021,7 +1023,7 @@ it("the groups headline counts a none-counted session on its own, in Sherlock2's
     "1 had only informational requirements that applied.",
   );
   expect(sentence).toContain("1 had no requirement that applied.");
-  expect(sentence).toMatch(/^1 of 3 sessions met every requirement/u);
+  expect(sentence).toMatch(/^1 of 3 conversations met every requirement/u);
 });
 
 // #1059: the card's pill reads the session as the headline does.
@@ -1202,7 +1204,7 @@ it("an obligation's worst line: not met, then could not be verified, then could 
     worst([met, row({ criterionId: "x.b", notMetCount: 2, metCount: 8 })]),
   ).toEqual({
     kind: "not_met",
-    text: "worst: not met, 2 of 10 sessions · derived",
+    text: "worst: not met, 2 of 10 conversations · derived",
   });
   expect(
     worst([
@@ -1212,7 +1214,7 @@ it("an obligation's worst line: not met, then could not be verified, then could 
     ]),
   ).toEqual({
     kind: "unverified",
-    text: "worst: could not be verified, 1 of 10 sessions · derived",
+    text: "worst: could not be verified, 1 of 10 conversations · derived",
   });
   expect(
     worst([
@@ -1221,11 +1223,11 @@ it("an obligation's worst line: not met, then could not be verified, then could 
     ]),
   ).toEqual({
     kind: "undecided",
-    text: "worst: could not be decided, 4 of 10 sessions · derived",
+    text: "worst: could not be decided, 4 of 10 conversations · derived",
   });
   expect(worst([met])).toEqual({
     kind: "clean",
-    text: "worst: met in every session it applied to · derived",
+    text: "worst: met in every conversation it applied to · derived",
   });
   // A test every session judged out of scope was never met: no "met" line.
   expect(
@@ -1276,12 +1278,12 @@ it("draws the canvas's footnotes 1-3 on the groups page, in the groups pack's ow
   expect(notes.map(([k]) => k)).toEqual(["records", "resolved", "readonly"]);
   expect(notes[0]![1]).toMatch(
     new RegExp(
-      `^¹ Records are the ${records} sealed items in this bundle\\. A session `,
+      `^¹ Records are the ${records} sealed items in this bundle\\. A conversation `,
       "u",
     ),
   );
   expect(notes[1]![1]).toBe(
-    "² A session is met when every requirement that applied to it was satisfied and at least one applied.",
+    "² A conversation is met when every requirement that applied to it was satisfied and at least one applied.",
   );
   expect(notes[2]![1]).toMatch(/^³ This page is read-only/u);
 });

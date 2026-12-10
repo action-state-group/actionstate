@@ -171,6 +171,12 @@ describe("the one witness line is the core's", () => {
     );
     // No witness notice above the headline on a receipt (#682): the Witnessed circle's tip and the list's row say it.
     expect(root.querySelector("[data-witness-notice]")).toBeNull();
+    // The file's own log and the holder's book are two things: the banner's details say which is which (#1374).
+    const detail = root.querySelector("[data-banner-detail]")!.textContent;
+    expect(detail).toContain(
+      "No witness receipt in this file covers its own log. \u201cWitnessed\u201d below is your own book's time-stamp, as your verifier reported it.",
+    );
+    expect(detail).not.toContain("only its producer vouches for it");
     // The ball and its words stand before the trust line, and no trust seal character is drawn beside the receipt's own (#1285).
     expect(root.querySelectorAll("[data-trust-glyph]")).toHaveLength(1);
     expect(root.querySelector("[data-trust-word]")).not.toBeNull();
@@ -575,5 +581,43 @@ describe("a failed producer-signature answer on a receipt (#913)", () => {
       /^Each step is signed by the key that made it: failed, as the verifier reported it\. /u,
     );
     expect(row?.textContent).not.toContain("agent's device");
+  });
+});
+
+describe("the record words on a mesh payment receipt (#1372)", () => {
+  it("rung 10 says the payment's records, and a deal receipt keeps the deal's", async () => {
+    const mesh = async (name: string): Promise<Obj> =>
+      JSON.parse(
+        readFileSync(
+          resolve(import.meta.dirname, "../../tests/testdata/receipt", name),
+          "utf8",
+        ),
+      ) as Obj;
+    const registry = createPresentationRegistry();
+    for (const module of receiptModules()) registry.register(module);
+    const root = document.createElement("main");
+    document.body.append(root);
+    await renderEvidenceGraph(
+      await mesh("mesh-payer-selected.bundle.json"),
+      root,
+      undefined,
+      {
+        depth: "L2",
+        registry,
+        verifierReport: await mesh("mesh-payer-selected.verify.json"),
+      },
+    );
+    for (const d of root.querySelectorAll("details")) {
+      d.open = true;
+      d.dispatchEvent(new Event("toggle"));
+    }
+    expect(root.textContent).toContain("this payment's own records");
+    expect(root.textContent).not.toContain("the deal's own records");
+    const deal = await page("keep-copy", json("keep-copy.verify.json"));
+    for (const d of deal.querySelectorAll("details")) {
+      d.open = true;
+      d.dispatchEvent(new Event("toggle"));
+    }
+    expect(deal.textContent).not.toContain("this payment's own records");
   });
 });

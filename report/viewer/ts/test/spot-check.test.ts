@@ -153,7 +153,7 @@ it("a conversation the report does not tie says so in the first column and draws
   const happened = card.querySelector('[data-column="happened"]')!;
   expect(happened.querySelector("li.turn")).toBeNull();
   expect(happened.querySelector(".absent")!.textContent).toBe(
-    "This report ties no conversation to this case. Its case record is listed under Proofs.",
+    "This report has no transcript for this conversation. Its conversation record is listed under Proofs.",
   );
   expect(happened.querySelector(".sc-gap")).toBeNull();
   expect(happened.querySelector(".sc-h")!.textContent).toBe("What happened");

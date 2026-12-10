@@ -805,7 +805,7 @@ function caseSetCoreCss(): string {
   const B = REPORT_SCOPE;
   const S = REPORT_ROOT;
   return `
-${B}{background: var(--rpt-page); font-family: var(--rpt-font); color: var(--rpt-ink);}
+${B}{background: var(--rpt-cream); font-family: var(--rpt-font); color: var(--rpt-ink);}
 ${S}{font-family: var(--rpt-font); font-size: var(--rpt-fs-base); line-height: var(--rpt-lh); padding-bottom: 48px;}
 ${S}:has(~ .aac-banner[data-case-set]){padding-bottom: 0;}
 ${S} ~ .aac-banner[data-case-set]{margin-bottom: 48px;}

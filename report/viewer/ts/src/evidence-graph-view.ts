@@ -660,6 +660,15 @@ function renderVerificationBanner(
 export const AAC_NO_WITNESS_SENTENCE =
   "No witness receipt covers this log's checkpoint, so only its producer vouches for it.";
 
+/**
+ * On the holder's own receipt, whose Witnessed check is the holder's book's
+ * time-stamp, kept beside the file (#1374): the same two facts, each with
+ * what it is about.
+ */
+const BOOK_WITNESS_SCOPE_WORDS =
+  "No witness receipt in this file covers its own log. \u201cWitnessed\u201d below is your own book's time-stamp, as your verifier reported it.";
+const scopedWitnessDetail = (detail: string): string =>
+  detail.replace(AAC_NO_WITNESS_SENTENCE, BOOK_WITNESS_SCOPE_WORDS);
 const AAC_SELECTION_SENTENCE =
   "This page did not check interval coverage (selection_not_checkable).";
 const SELECTION_WORDS =
@@ -3368,7 +3377,14 @@ async function renderVerificationPage(
       : undefined;
   if (verifierDetail !== undefined) {
     // The reader gets words; the verifier's own line, tokens included, stays on the attribute for checkers.
-    const said = element("p", plainBannerDetail(verifierDetail));
+    const said = element(
+      "p",
+      plainBannerDetail(
+        receipt?.bookWitness?.status === "verified"
+          ? scopedWitnessDetail(verifierDetail)
+          : verifierDetail,
+      ),
+    );
     said.dataset.checkedDetail = verifierDetail;
     // On a v0 receipt it is a line of section 1, under its heading (#1170).
     const first =
@@ -6998,9 +7014,20 @@ function reportedRows(
 const RECEIPT_RECORD_WORDS_PACK = readWordingPack(
   JSON.parse(RECEIPT_RECORD_PACK.pack),
 );
-function receiptRecordWords(grouping: ContractReportGrouping): Words {
+function receiptRecordWords(
+  grouping: ContractReportGrouping,
+  root: HTMLElement,
+): Words {
+  // The receipt module marks a mesh payment's title (#1372): rung 10's words
+  // that say "deal" have a ".payment" wording.
+  const entries = { ...RECEIPT_RECORD_WORDS_PACK.entries };
+  if (root.querySelector("[data-payment]") !== null)
+    for (const side of ["own", "shared"]) {
+      entries[`record.rung.10.proves.${side}`] =
+        RECEIPT_PAGE_WORDS[`receipt_page.payment.rung10.${side}`]!;
+    }
   return wordsOf(DEFAULT_PACKS[grouping], {
-    pack: RECEIPT_RECORD_WORDS_PACK,
+    pack: { ...RECEIPT_RECORD_WORDS_PACK, entries },
     sha256: RECEIPT_RECORD_PACK.sha256,
   });
 }
@@ -7204,7 +7231,7 @@ export async function renderReceiptTechnicalDetails(
     [],
     {},
     {
-      words: receiptRecordWords(contractReportGroupingOf(context.bundle)),
+      words: receiptRecordWords(contractReportGroupingOf(context.bundle), root),
       voice: "shared",
     },
     CHECKED_SECTION_ID,
@@ -7562,6 +7589,8 @@ async function renderVerifiedContext(
       (witnessSaid === "not-witnessed" || witnessSaid === "file-no-receipt")
     )
       detail = detail.replace(AAC_NO_WITNESS_SENTENCE, "").trim();
+    if (receipt !== undefined && bannerBook?.status === "verified")
+      detail = scopedWitnessDetail(detail);
     // A producer's selection with nothing else unchecked is said in words,
     // not in the verifier's reason code (capsule-viewer#1346).
     if (selectionOnly(context))
@@ -8306,7 +8335,7 @@ async function renderVerifiedContext(
           words:
             receipt === undefined
               ? await contractReportWords(groupingOf(bundle), options.wording)
-              : receiptRecordWords(groupingOf(bundle)),
+              : receiptRecordWords(groupingOf(bundle), root),
           voice: options.voice ?? "shared",
         }
       : undefined,

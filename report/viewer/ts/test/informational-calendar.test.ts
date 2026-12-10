@@ -67,7 +67,7 @@ async function draw(informational: string[]): Promise<HTMLElement> {
 }
 
 const SENTENCE =
-  "A case where only informational rules applied is drawn as could not decide.";
+  "A conversation where only informational rules applied is drawn as could not decide.";
 
 it("the calendar legend carries the informational sentence when the contract marks a cited rule informational, and not when every rule is must-have", async () => {
   const withInfo = await draw([REFS[0]!]);

@@ -295,7 +295,7 @@ describe.skipIf(executablePath === undefined)(
             await titles.first().waitFor();
             expect(await titles.allTextContents()).toEqual(
               [6, 7, 8, 9, 10, 11, 13, 14, 15, 16].map(
-                (task) => `task ${task}, trial 0`,
+                (task) => `Conversation ${task}`,
               ),
             );
           } finally {

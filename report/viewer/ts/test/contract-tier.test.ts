@@ -386,7 +386,7 @@ describe("the Outcomes report (lines)", () => {
     );
     expect(root.querySelector("[data-must-have-totals]")?.textContent).toMatch(
       new RegExp(
-        `: 0 Met · 0 Not met · 0 Could not decide, of 0 must-have evaluations\\. 0 informational evaluations are reported apart\\. Evaluations this contract gives no tier, in neither count: ${evaluated}\\.$`,
+        `: 0 Met · 0 Not met · 0 Could not decide, of 0 must-have rule checks\\. 0 informational rule checks are reported apart\\. Rule checks this contract gives no tier, in neither count: ${evaluated}\\.$`,
         "u",
       ),
     );
@@ -455,10 +455,10 @@ describe("the EU AI Act Results (groups)", () => {
     const note = (root: HTMLElement) =>
       root.querySelector('[data-footnote="resolved"]')?.textContent;
     expect(note(await render(bundle, contract))).toBe(
-      "² A session is met when every requirement that applied to it was satisfied and at least one applied. A requirement the contract marks informational never changes the answer.",
+      "² A conversation is met when every requirement that applied to it was satisfied and at least one applied. A requirement the contract marks informational never changes the answer.",
     );
     expect(note(await render(bundle))).toBe(
-      "² A session is met when every requirement that applied to it was satisfied and at least one applied.",
+      "² A conversation is met when every requirement that applied to it was satisfied and at least one applied.",
     );
   });
 
@@ -621,8 +621,8 @@ describe("the EU AI Act Results (groups)", () => {
     const without = headline(await render(bundle));
     const withIt = headline(await render(bundle, contract));
     // Session 3 missed only on art50.disclosure_before_first_turn.
-    expect(without).toMatch(/^1 of 4 sessions met every requirement/u);
-    expect(withIt).toMatch(/^2 of 4 sessions met every requirement/u);
+    expect(without).toMatch(/^1 of 4 conversations met every requirement/u);
+    expect(withIt).toMatch(/^2 of 4 conversations met every requirement/u);
   });
 });
 
@@ -1032,7 +1032,7 @@ describe("a requirement row whose claims read different tiers (groups)", () => {
       // The answer still reads each claim's own tier: only the other
       // contract's session is missed.
       expect(root.querySelector('[data-headline="groups"]')?.textContent).toBe(
-        "0 of 2 sessions met every requirement that applied to them. 1 did not meet at least one. 1 had only informational requirements that applied.",
+        "0 of 2 conversations met every requirement that applied to them. 1 did not meet at least one. 1 had only informational requirements that applied.",
       );
     },
   );

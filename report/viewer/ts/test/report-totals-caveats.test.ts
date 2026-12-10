@@ -59,7 +59,7 @@ it("draws no later note when no obligation is marked as applying later (#541.1)"
 it("separates recomputed Met results from judged ones, in the singular for one, and says the same rule can read Met or did not apply (#541.3)", async () => {
   const root = await page();
   expect(caveat(root, "recomputed")).toBe(
-    '1 of the 5 Met in the sealed totals is a recomputed rule result, not judged: it states in its own rationale what it checked. A requirement with no claim for a session reads "did not apply" there, and the Result gives no reason for it. So the same rule can read Met in one session and "did not apply" in another; which one is the producer\'s choice.',
+    '1 of the 5 Met in the sealed totals is a recomputed rule result, not judged: it states in its own rationale what it checked. A requirement with no claim for a conversation reads "did not apply" there, and the Result gives no reason for it. So the same rule can read Met in one conversation and "did not apply" in another; which one is the producer\'s choice.',
   );
 });
 
@@ -103,8 +103,11 @@ it("explains an unknown result against Could not decide beside the coverage line
     expect(entries["front.agg.unknown.other"]).toContain(
       "the producer marked its evidence as unknown; not the same as Could not decide",
     );
+    // Each grouping counts its own unit: rule checks on the Outcomes page.
     expect(entries["front.agg.unknown.none"]).toBe(
-      "{n} evaluations with an unknown result",
+      grouping === "lines"
+        ? "{n} rule checks with an unknown result"
+        : "{n} evaluations with an unknown result",
     );
   }
 });

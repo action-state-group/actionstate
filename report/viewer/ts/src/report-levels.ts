@@ -642,9 +642,9 @@ export function byCaseNumber(a: string, b: string): number {
 }
 
 /**
- * `tau2:airline:<model>:task-20:trial-1` reads "task 20, trial 1" with the
- * model beside it; the older `tau2:airline:task-20:trial-0` reads "task 20,
- * trial 0"; any other id is shown whole.
+ * `tau2:airline:<model>:task-20:trial-1` reads "Conversation 20, trial 1" with
+ * the model beside it; the older `tau2:airline:task-20:trial-0` reads
+ * "Conversation 20"; any other id is shown whole. Proofs keeps the whole id.
  */
 export function caseParts(
   conversationId: string,
@@ -664,7 +664,8 @@ export function caseParts(
     src === undefined ? text : sourcedDerived(w, how, [src], text);
   return {
     label:
-      trial === undefined
+      // Trial 0 is the first run of its task, so only a later one says which.
+      trial === undefined || trial === "0"
         ? w.t("case.label", { task: part("casetask", task) })
         : w.t("case.label.trial", {
             task: part("casetask", task),

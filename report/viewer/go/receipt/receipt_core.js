@@ -4218,8 +4218,10 @@
       var worded = word("seller.fact." + name);
       if (truthy(worded)) return w("seller.fact." + name);
     }
-    return w("fact." + name);
+    return name === "deal_type" ? this.dealWord("fact.deal_type") : w("fact." + name);
   };
+  // A mesh payment is no deal (#1372): the lines that would call it one have a ".payment" wording.
+  P.dealWord = function (key) { return w(this.meshPayment ? key + ".payment" : key); };
   P.step = function (step, testMoneyOnly) {
     var d = this.d, self = this;
     var S = step.sources || {};
@@ -4308,7 +4310,7 @@
       return [this.kit.disclosureBadge("committed", classifiedSrc(c.step)), this.note(w(prefix + ".committed"), { "data-committed": prefix, "data-state": "committed" })];
     }
     if (c.state === "withheld" || c.state === "not_present") {
-      return [this.kit.disclosureBadge(c.state, classifiedSrc(c.step)), this.note(w(prefix + "." + c.state), { "data-committed": prefix, "data-state": c.state })];
+      return [this.kit.disclosureBadge(c.state, classifiedSrc(c.step)), this.note(prefix === "asked" && c.state === "not_present" ? this.dealWord("asked.not_present") : w(prefix + "." + c.state), { "data-committed": prefix, "data-state": c.state })];
     }
     return this.p(w(prefix + ".mismatch"), { "data-committed": prefix, "data-state": "mismatch" });
   };
@@ -4316,7 +4318,7 @@
     var d = this.d;
     return [
       d.el("ul", {}, keys.map(function (k) { return d.el("li", { "data-claim": k }, [w(k)]); })),
-      this.note(w("claims.scope")),
+      this.note(this.dealWord("claims.scope")),
     ];
   };
   P.deadlineList = function (deadlines) {
@@ -4421,7 +4423,7 @@
         life.push(self.item(model, later));
       });
       if (r.may_change && r.as_of) life.push(this.note(this.timed("lifecycle.as_of", r.as_of, { text: VS(r.may_change, r.sources && r.sources.may_change) }, r.sources && r.sources.as_of), { "data-sealed-text": "may-change" }));
-      out.push(kit.section(w("section.lifecycle"), life));
+      out.push(kit.section(this.dealWord("section.lifecycle"), life));
     }
 
     if (model.statements.length) {
@@ -4768,10 +4770,11 @@
 
   function drawUnilateral(doc, depth, model) {
     var dr = new Drawer(doc, depth, false);
+    dr.meshPayment = !!model.mesh_payment;
     var levels = dr.levels(model);
     var l0 = [];
     if (model.demo) l0.push(dr.d.el("p", { "data-demo": "true" }, [w("badge.demo")]));
-    l0.push(dr.d.el("h2", {}, [w(model.mesh_payment ? "page.title.payment" : "page.title")].concat(dr.dealId(model))));
+    l0.push(dr.d.el("h2", model.mesh_payment ? { "data-payment": "true" } : {}, [w(model.mesh_payment ? "page.title.payment" : "page.title")].concat(dr.dealId(model))));
     l0.push(dr.checkedNote(model.verification, model.mesh_payment));
     var keep = model.report.audience === "keep";
     if (keep) l0.push(dr.privateBanner(model.mesh_payment));
@@ -4939,7 +4942,13 @@
   P.dash = function () { return w("deal.dash"); };
   // The "holder's time only" line: an audit copy withholds the witness time by its audience (u219), so it says the
   // copy leaves it out, never that the record has none.
-  P.localKey = function (model) { return model.audience === "audit" ? "deal.local.audit" : "deal.local"; };
+  // With the holder's own book time-stamp verified (it covers the copy's checkpoint), the record existed by then; only
+  // how much earlier is the holder's word, so the line does not read against "Witnessed" (#1374, Sherlock2 on #1376).
+  P.localKey = function (model) {
+    if (model.audience === "audit") return "deal.local.audit";
+    var book = this.ownPage(model) ? model.book_witnessed : null;
+    return book !== null && book !== undefined && book.status === "verified" ? "deal.local.stamped" : "deal.local";
+  };
   P.rowDetail = function (row, model) {
     var bits = [];
     // A ruled term shows the ruling's value, not a statement value: a statement's value is not the ruling's.

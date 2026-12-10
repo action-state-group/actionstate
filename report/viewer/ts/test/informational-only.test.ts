@@ -240,7 +240,7 @@ describe("a conversation with only informational rules that applied", () => {
       (c) => c.requirement_ref === "resolution.right_change",
     ).length;
     expect(note.textContent).toContain(
-      `${n} informational evaluations are reported apart`,
+      `${n} informational rule checks are reported apart`,
     );
   });
 });
@@ -358,14 +358,16 @@ describe("the totals line and the banner's text", () => {
         DEFAULT_WORDS[grouping].p(`${grouping}.rtier.totals.${kind}`, n, {
           n: String(n),
         });
-      expect(say("must-have", 1)).toBe("1 must-have evaluation");
+      // Each grouping counts its own unit.
+      const unit = grouping === "lines" ? "rule check" : "evaluation";
+      expect(say("must-have", 1)).toBe(`1 must-have ${unit}`);
       expect(say("informational", 1)).toBe(
-        "1 informational evaluation is reported apart.",
+        `1 informational ${unit} is reported apart.`,
       );
       for (const n of [0, 2]) {
-        expect(say("must-have", n)).toBe(`${n} must-have evaluations`);
+        expect(say("must-have", n)).toBe(`${n} must-have ${unit}s`);
         expect(say("informational", n)).toBe(
-          `${n} informational evaluations are reported apart.`,
+          `${n} informational ${unit}s are reported apart.`,
         );
       }
     },
@@ -403,7 +405,9 @@ describe("the totals line and the banner's text", () => {
       expect(
         root.querySelector("[data-must-have-totals]")?.textContent,
       ).toMatch(
-        /, of \d+ must-have evaluations\. 1 informational evaluation is reported apart\./u,
+        name === "example-support-outcomes"
+          ? /, of \d+ must-have rule checks\. 1 informational rule check is reported apart\./u
+          : /, of \d+ must-have evaluations\. 1 informational evaluation is reported apart\./u,
       );
     },
   );

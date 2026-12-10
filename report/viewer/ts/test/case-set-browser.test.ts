@@ -628,7 +628,7 @@ describe.skipIf(executablePath === undefined)(
     const times = (text: string, part: string): number =>
       text.split(part).length - 1;
     const WITHHELD_CHAT =
-      "The conversation is not in this copy: this copy withholds the contents of its case record, listed under Proofs.";
+      "The conversation is not in this copy: this copy withholds the contents of its conversation record, listed under Proofs.";
     const UNSTATED_CHAT =
       "The conversation is not in this bundle, and the reports do not say which record holds it.";
     const WITHHELD_WORDING =
@@ -882,7 +882,7 @@ describe.skipIf(executablePath === undefined)(
         // second label for the same record (capsule-viewer#888).
         expect(has(seen.proofs[c], "(holds the transcript)")).toBe(true);
         expect(has(seen.proofs[c], "Transcript record")).toBe(false);
-        expect(has(seen.proofs[c], "Case input digest")).toBe(true);
+        expect(has(seen.proofs[c], "Conversation input digest")).toBe(true);
         expect(has(seen.proofs[c], "not stated by the reports")).toBe(false);
       }
       // A case with no nested bundle (its header sealed --payloads none)
@@ -943,7 +943,7 @@ describe.skipIf(executablePath === undefined)(
         expect(
           has(
             seen.proofs[c],
-            "2025-07-01: the day the case record was sealed. The judging itself is not dated here, because this copy withholds the judge's reports.",
+            "2025-07-01: the day the conversation record was sealed. The judging itself is not dated here, because this copy withholds the judge's reports.",
           ),
         ).toBe(true);
         expect(
@@ -986,7 +986,7 @@ describe.skipIf(executablePath === undefined)(
         expect(
           has(
             seen.proofs[c],
-            `${days[i]!}: the day the case record was sealed`,
+            `${days[i]!}: the day the conversation record was sealed`,
           ),
         ).toBe(true);
         for (const [j, other] of cases.slice(0, 3).entries()) {
@@ -1014,7 +1014,10 @@ describe.skipIf(executablePath === undefined)(
         true,
       );
       expect(
-        has(seen.proofs[cases[0]!], "the day the case record was sealed"),
+        has(
+          seen.proofs[cases[0]!],
+          "the day the conversation record was sealed",
+        ),
       ).toBe(false);
       expect(
         has(seen.proofs[cases[1]!], "(its contents are withheld in this copy)"),
@@ -1027,7 +1030,9 @@ describe.skipIf(executablePath === undefined)(
         payloads: "none",
       });
       const seen = await openDeep(bundle, options);
-      expect(has(seen.text, "the day the case record was sealed")).toBe(false);
+      expect(has(seen.text, "the day the conversation record was sealed")).toBe(
+        false,
+      );
       expect(
         has(seen.proofs[cases[0]!], "(its contents are withheld in this copy)"),
       ).toBe(true);
@@ -1040,9 +1045,9 @@ describe.skipIf(executablePath === undefined)(
       );
       const seen = await openDeep(bundle, options);
       for (const c of cases.slice(0, 2)) {
-        expect(has(seen.proofs[c], "the day the case record was sealed")).toBe(
-          false,
-        );
+        expect(
+          has(seen.proofs[c], "the day the conversation record was sealed"),
+        ).toBe(false);
         expect(has(seen.proofs[c], "(holds the transcript)")).toBe(true);
       }
     });
