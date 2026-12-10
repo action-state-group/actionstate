@@ -31,7 +31,7 @@
     "technical.reported.witness.by": "(reported by {by}).",
     "technical.reported.deal_report": "Whether each deal was read from its own report",
     "technical.reported.verifier": "the verifier",
-    "technical.record.checkpoint": "checkpoint not checked",
+    "technical.record.checkpoint": "checkpoint not checked here",
     "technical.inclusion": "each record's place in the log",
     "technical.records.lede.one": "{n} record, listed by its id. This page did not check it. Open it for the full id.",
     "technical.records.lede.other": "{n} records, listed by id. This page did not check them. Open one at a time for its full id.",

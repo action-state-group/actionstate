@@ -2234,12 +2234,12 @@ it("the default EU pack states the conditions of every dated row", () => {
   expect(DATED_EU_ROWS.filter((id) => !entries[`row.${id}.detail`])).toEqual(
     [],
   );
-  // D3: these two conditions are named in so many words.
+  // D3's narrowing conditions, in Sherlock2's words (#1339).
   expect(entries["row.art26_5.eu_26_5.detail"]).toContain(
-    "Annex III high-risk systems only",
+    "High-risk systems (this pack covers Annex III only)",
   );
   expect(entries["row.art86.explanation_on_request.detail"]).toContain(
-    "Contested",
+    "Annex III high-risk systems only",
   );
 });
 

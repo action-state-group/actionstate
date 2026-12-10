@@ -801,10 +801,10 @@ describe("the as-of line", () => {
   it("shows the producer's date as stated, with the generated date beside it, also with no dated claim", async () => {
     const line = await asOfLine("2026-01-15");
     expect(line).toContain(
-      "In force as of 2026-01-15, as stated by the producer.",
+      "In force as of Jan 15, 2026, as stated by the producer.",
     );
-    expect(line).toMatch(/Result generated \d{4}-\d{2}-\d{2}\./);
-    expect(line).not.toContain("Result generated 2026-01-15");
+    expect(line).toMatch(/Result generated [A-Z][a-z]{2} \d{1,2}, \d{4}\./);
+    expect(line).not.toContain("Result generated Jan 15, 2026");
   });
 
   it("is not drawn for an undated Result with no applicability_as_of", async () => {

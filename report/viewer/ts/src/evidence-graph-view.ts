@@ -7574,7 +7574,12 @@ async function renderVerifiedContext(
         ? said
         : { ...said, detail: plainBannerDetail(said.detail) },
       coverage,
-      witnessSaid,
+      // The banner's own line already names the missing witness: one
+      // statement, not two (#1298, presentation contract 6.2).
+      said.line === VERIFICATION_BANNER_LINES.noWitness &&
+        witnessSaid === "not-witnessed"
+        ? undefined
+        : witnessSaid,
       bannerBook,
       copyOf(options) === "shared",
       receiptQuiet,

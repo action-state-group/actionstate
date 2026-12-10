@@ -589,6 +589,13 @@ bundle then checks only against its holder's own signatures, so it could be a pr
 the log. Like the details line, the notice is the core's own fixed text. A banner whose witness
 check passed draws none, and a failed one already says the bundle failed.
 
+The banner's line and the witness notice are one trust statement
+(agent-action-capsule's `spec/verification-display-v0.md` §6.2, agent-action-capsule#854): where
+the line already names the missing witness, no notice repeats it. A bundle whose checks all passed
+while no outside witness has vouched for its log is `incomplete` (`data-verdict="valid"`), never
+verified: the statement draws no green tick and never "Unchanged since it was sealed" alone, and no
+module changes, moves or hides it.
+
 A viewer discards a module that changes, moves or hides the banner, its details line or its
 witness notice while it renders, as it discards one whose `render` fails.
 
@@ -728,8 +735,8 @@ count-mismatch marker) is discarded the same way. A module's own figures in L0 s
 L1.
 
 On a page whose root is an Evidence Result and whose banner state is verified or incomplete, the
-page's order is the header chrome, L0's opening, the verification banner with its details line and
-witness notice, the core strip with the core's check counts, the rest of L0, L1, then L2. L0's
+page's order is the header chrome, L0's opening, the trust statement (the verification banner with
+its details line and any witness notice), the core strip with the core's check counts, the rest of L0, L1, then L2. L0's
 opening is one line from the module that states the Result, which is the module's first node in L0;
 nothing else comes before the banner. The core strip (the Result's aggregate with any notice that
 qualifies it, its mock-judge mark included) and the page's check counts with links to the Result's

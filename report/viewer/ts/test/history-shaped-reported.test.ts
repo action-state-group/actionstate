@@ -89,7 +89,7 @@ describe("a shaped History's reported checks (#693)", () => {
       named,
     );
     expect(rows.map((r) => r.querySelector(".td-cov")?.textContent)).toEqual(
-      named.map(() => "checkpoint not checked"),
+      named.map(() => "checkpoint not checked here"),
     );
   });
 

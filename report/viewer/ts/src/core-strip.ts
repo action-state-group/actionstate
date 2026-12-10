@@ -262,6 +262,8 @@ function el(tag: string, className: string, text?: string): HTMLElement {
 
 const fmt = (n: number): string => n.toLocaleString("en-US");
 
+const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+
 // A calibration claim (`type: "calibration"`) is a weekly check of the judge,
 // not an evaluation of a requirement. capsulectl and evidence-result-v0
 // section 4.1 count it in the sealed aggregate like a requirement, so the
@@ -531,9 +533,12 @@ function renderAggregate(
     const generated = utcDateOf(result.generatedAt) ?? result.generatedAt;
     const dated = (key: string, date: string): string => {
       const word = w.section3(key);
+      // The product's date form (R6), month names fixed, never the reader's locale.
+      const at = new Date(`${date}T00:00:00Z`);
+      const shown = `${MONTHS[at.getUTCMonth()]!} ${at.getUTCDate()}, ${at.getUTCFullYear()}`;
       return word !== undefined && word.split("{date}").length === 2
-        ? word.replace("{date}", date)
-        : date;
+        ? word.replace("{date}", shown)
+        : shown;
     };
     const stated = result.applicabilityAsOf;
     if (stated === undefined)
