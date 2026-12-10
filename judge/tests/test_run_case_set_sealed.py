@@ -49,8 +49,9 @@ def _has_jevals():
 
 
 class _Shelf(unittest.TestCase):
-    """A profile whose shelf holds the tau2 conversations of TASKS as case books, replayed one a day from
-    3 November 2025, as demo/quickstart/RUNBOOK.md steps 6 and 7 put them."""
+    """A profile whose shelf holds the tau2 conversations of TASKS as case books, as demo/quickstart/RUNBOOK.md
+    steps 6 and 7 put them, from a test copy of the results file that records them one a day from 3 November 2025
+    (tests/tau2_retime.py)."""
     TASKS = "0,1"
 
     def setUp(self):
@@ -71,8 +72,10 @@ class _Shelf(unittest.TestCase):
                 "--checkpoint-signing-key-file", "checkpoint.seed", "--checkpoint-trusted-key", keys["checkpoint"])
         self.sh(self.ctl, "store", "init", "--profile", "t")
         reader = str(ROOT / "demo" / "quickstart" / "tau2_reader.py")
-        self.sh(sys.executable, reader, "rows", "--results", str(RESULTS), "--tasks", self.TASKS, "--no-handoff",
-                "--replay-from", "2025-11-03", "--out", "tau2")
+        self.sh(sys.executable, str(ROOT / "tests" / "tau2_retime.py"), str(RESULTS), "results.json", self.TASKS,
+                "2025-11-03", "1")
+        self.sh(sys.executable, reader, "rows", "--results", "results.json", "--tasks", self.TASKS, "--no-handoff",
+                "--out", "tau2")
         (self.tmp / "tau2" / "pass.json").write_text(self.sh(
             self.ctl, "book", "backfill", "run", "--profile", "t", "--case-books", "--source", "tau2/rows.jsonl"))
         self.sh(sys.executable, reader, "cases", "--plan", "tau2", "--pass", "tau2/pass.json")

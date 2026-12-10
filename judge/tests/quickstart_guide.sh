@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # demo/quickstart/RUNBOOK.md, run as it is written, for both packs (evidencebook-skills#748): a book and its
-# one-book store (no window, #842), the 50 tau2 conversations spread over an ended month with a fixed seed and backfilled
+# one-book store (no window, #842), the 50 tau2 conversations on the day they were recorded, backfilled
 # into one case book each, the airline pack compiled from its source, then scripts/run_case_set.py over the case
 # shelf for the airline outcomes pack (all 50) and the EU AI Act obligations pack (one person's five, until
 # evidencebook#1216), mock judge. Each page must verify (VALID, 0 unsupported claims) and is read in a headless
@@ -119,9 +119,9 @@ jq -e '.period == "none"' "$work/window-init.json" >/dev/null || fail "book wind
 "$CTL" store init --profile tau2 2>"$work/store-init.err" >/dev/null
 if grep -q "window:" "$work/store-init.err"; then fail "store init split the store into windows: $(cat "$work/store-init.err")"; fi
 
-step "step 7: backfill the 50 conversations over 2025-11 (seed 1), one case book each"
+step "step 7: backfill the 50 conversations at their recorded day, one case book each"
 python3 "$REPO/demo/quickstart/tau2_reader.py" rows --results "$RESULTS" \
-  --no-handoff --spread-month 2025-11 --seed 1 --out ./tau2 >/dev/null
+  --no-handoff --out ./tau2 >/dev/null
 "$CTL" book backfill run --profile tau2 --case-books --source ./tau2/rows.jsonl >./tau2/pass.json
 n=$("$CTL" book case list --profile tau2 | jq '.cases | length')
 [[ "$n" -eq 50 ]] || fail "book case list shows $n case books, not 50"
@@ -129,8 +129,8 @@ python3 "$REPO/demo/quickstart/tau2_reader.py" cases --plan ./tau2 --pass ./tau2
 jq -r '.conversations[] | "\(.task_id) \(.book_id)"' ./tau2/plan.json | while read -r task case; do
   "$CTL" book case publish --profile tau2 --case "$case" --request "./tau2/requests/task-$task.json" >/dev/null
 done
-days=$(jq -r '.conversations[].host_time[:10]' ./tau2/plan.json | sort | uniq -c | awk '{print $1}' | sort -n | tail -1)
-[[ "$days" -le 3 ]] || fail "a day holds $days conversations, more than 3"
+days=$(jq -r '.conversations[].host_time[:10]' ./tau2/plan.json | sort -u | tr '\n' ' ')
+[[ "$days" == "2025-06-05 " ]] || fail "the conversations are on $days, not on the one day the results file records"
 n=$("$CTL" book case list --profile tau2 --person "$PERSON" | jq '.cases | length')
 [[ "$n" -eq 5 ]] || fail "$PERSON has $n case books, not 5"
 
@@ -145,10 +145,10 @@ done
 run_pack() {
   local name=$1 spec=$2 from=$3 to=$4 count=$5 payloads=$6
   step "$name: run_case_set.py over $count cases ($from to $to), mock judge, sealed page"
-  # The two months judge and seal eight cases at once and the weeks one at a time, as the runbook's commands do, so both paths
+  # The first report of each pack judges and seals eight cases at once and the second EU report one at a time, as the runbook's commands do, so both paths
   # run here. The job's time is mostly one `capsulectl book case publish`
   # process per clause report (#1080, #817, #830).
-  local jobs=1; [[ "$name" == *-month ]] && jobs=8
+  local jobs=1; [[ "$name" == *-report ]] && jobs=8
   RUN_CASE_SET_JOBS=$jobs python3 "$REPO/scripts/run_case_set.py" --profile tau2 --spec "$spec" \
     --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
     --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" --from "$from" --to "$to" --payloads "$payloads" --seal --capsulectl "$CTL" --out "./$name" \
@@ -338,33 +338,28 @@ print(re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", t))))
 PYEOF
 }
 
-# the first full Monday-to-Sunday week of the backfilled month: 2025-11-03 to 2025-11-09
-WEEK_FROM=2025-11-03 WEEK_TO=2025-11-09
-week=$(jq -r --arg a "$WEEK_FROM" --arg b "$WEEK_TO" '[.conversations[] | select(.host_time[:10] >= $a and .host_time[:10] <= $b)] | length' ./tau2/plan.json)
-[[ "$week" -gt 0 ]] || fail "no conversation falls in the week $WEEK_FROM to $WEEK_TO: the seed's spread changed"
+# every conversation is on the one day the results file records
+DAY=2025-06-05
 
 AIRLINE=$REPO/packs/airline-support-outcomes/compiled/compiled.json
 EU=$REPO/packs/eu-ai-act-obligations/compiled/compiled.json
-run_pack airline-month "$AIRLINE" 2025-11-01 2025-11-30 50 selected
-grep -q "Could not decide" "$work/airline-month.txt" || fail "airline month: the page has no could-not-decide tally"
-grep -q "0 evaluations with an unknown result" "$work/airline-month.txt" || fail "airline month: the page does not say how many evaluations are unknown"
-grep -q "of 50" "$work/airline-month.txt" || fail "airline month: the page does not count its 50 conversations"
-echo "airline month page: 50 case lines, tallies drawn"
+run_pack airline-report "$AIRLINE" "$DAY" "$DAY" 50 selected
+grep -q "Could not decide" "$work/airline-report.txt" || fail "airline report: the page has no could-not-decide tally"
+grep -q "0 evaluations with an unknown result" "$work/airline-report.txt" || fail "airline report: the page does not say how many evaluations are unknown"
+grep -q "of 50" "$work/airline-report.txt" || fail "airline report: the page does not count its 50 conversations"
+echo "airline report page: 50 case lines, tallies drawn"
 
-run_pack airline-week "$AIRLINE" "$WEEK_FROM" "$WEEK_TO" "$week" selected
-echo "airline week page: $week case lines"
-
-run_pack eu-month "$EU" 2025-11-01 2025-11-30 50 none
+run_pack eu-report "$EU" "$DAY" "$DAY" 50 none
 # regrades DIR: the sealed Result's x-human-regrades as "<state> <pairs>"
 regrades() { jq -r '."x-human-regrades" | "\(.state) \(.pairs | length)"' "$1/work/result-sealed.json"; }
-[[ "$(regrades ./eu-month)" == "none 0" ]] || fail "eu month, sealed before any rating: x-human-regrades is $(regrades ./eu-month), not none"
+[[ "$(regrades ./eu-report)" == "none 0" ]] || fail "eu report, sealed before any rating: x-human-regrades is $(regrades ./eu-report), not none"
 
-step "step 9: the weekly blind check on the EU week: the sample, then the pause for the person"
+step "step 9: the weekly blind check on the EU report's week: the sample, then the pause for the person"
 rc=0
 python3 "$REPO/scripts/run_weekly.py" --profile tau2 --spec "$EU" --capsulectl "$CTL" \
-  --date 2025-11-03 --out ./eu-weekly >"$work/weekly-sample.json" || rc=$?
+  --date 2025-06-05 --out ./eu-weekly >"$work/weekly-sample.json" || rc=$?
 [[ "$rc" -eq 3 ]] || { cat "$work/weekly-sample.json"; fail "the weekly sample exited $rc, not 3 (awaiting the person's ratings)"; }
-PACKETS=./eu-weekly/week-2025-W45-blind-packets
+PACKETS=./eu-weekly/week-2025-W23-blind-packets
 drawn=$(jq '.drawn' "$work/weekly-sample.json")
 n=$(find "$PACKETS" -maxdepth 1 -name '*.json' | wc -l | tr -d ' ')
 [[ "$drawn" -gt 0 && "$n" -eq "$drawn" ]] || fail "the sample drew $drawn reports, and $PACKETS holds $n packets"
@@ -390,7 +385,7 @@ PYEOF2
 before=$(cd "$PACKETS" && find . -type f | sort | xargs shasum -a 256)
 rc=0
 python3 "$REPO/scripts/run_weekly.py" --profile tau2 --spec "$EU" --capsulectl "$CTL" \
-  --date 2025-11-03 --out ./eu-weekly >"$work/weekly-again.json" || rc=$?
+  --date 2025-06-05 --out ./eu-weekly >"$work/weekly-again.json" || rc=$?
 [[ "$rc" -eq 3 ]] || { cat "$work/weekly-again.json"; fail "the weekly sample run again exited $rc, not 3"; }
 jq -e --slurpfile a "$work/weekly-sample.json" '.sample_manifest == $a[0].sample_manifest and .sample_manifest_reused' \
   "$work/weekly-again.json" >/dev/null || fail "the weekly sample run again did not reuse the sealed sample"
@@ -399,27 +394,27 @@ jq -e --slurpfile a "$work/weekly-sample.json" '.sample_manifest == $a[0].sample
 python3 "$REPO/tests/stub_rater.py" "$PACKETS" >./eu-ratings.json
 [[ "$(jq length ./eu-ratings.json)" -eq "$drawn" ]] || fail "the ratings file rates $(jq length ./eu-ratings.json) packets, not $drawn"
 python3 "$REPO/scripts/run_weekly.py" --profile tau2 --spec "$EU" --capsulectl "$CTL" \
-  --date 2025-11-03 --out ./eu-weekly --ratings ./eu-ratings.json --rater-ref demo-model-session \
+  --date 2025-06-05 --out ./eu-weekly --ratings ./eu-ratings.json --rater-ref demo-model-session \
   --rater-role "demo rater (a model session)" \
   --rater-qualification "none: a model session given the blind packets alone" --stated-by designator >"$work/weekly-rated.json" \
   || { cat "$work/weekly-rated.json"; fail "the weekly run given the ratings did not seal them"; }
 rated=$(jq '.rated' "$work/weekly-rated.json")
 [[ "$rated" -eq "$drawn" ]] || fail "the weekly run sealed $rated ratings of $drawn drawn"
 
-run_pack eu-week "$EU" "$WEEK_FROM" "$WEEK_TO" "$week" none
-[[ "$(regrades ./eu-week)" == "rated $rated" ]] \
-  || fail "eu week: x-human-regrades is $(regrades ./eu-week), not rated with the $rated ratings sealed in this run"
+run_pack eu-rated "$EU" "$DAY" "$DAY" 50 none
+[[ "$(regrades ./eu-rated)" == "rated $rated" ]] \
+  || fail "eu rated report: x-human-regrades is $(regrades ./eu-rated), not rated with the $rated ratings sealed in this run"
 # One pair per sealed rating: no rating unpaired, each pair a different rating and a different sampled report.
 jq -e --argjson n "$rated" '."x-human-regrades" | .unpaired_ratings == 0
   and ([.pairs[].rating] | unique | length) == $n and ([.pairs[].report] | unique | length) == $n' \
-  ./eu-week/work/result-sealed.json >/dev/null || fail "eu week: the pairs are not one per sealed rating and sampled report"
+  ./eu-rated/work/result-sealed.json >/dev/null || fail "eu rated report: the pairs are not one per sealed rating and sampled report"
 python3 - "$CTL" "$(jq -r .sample_manifest "$work/weekly-sample.json")" "$REPO/scripts" <<'PYEOF2' \
-  || fail "eu week: the pairs are not the sealed sample's reports, each with its own sealed rating"
+  || fail "eu rated report: the pairs are not the sealed sample's reports, each with its own sealed rating"
 import json, sys
 sys.path.insert(0, sys.argv[3])
 from capsulectl_calls import payload
 selected = set(payload(sys.argv[1], "tau2", sys.argv[2])["selected"])
-pairs = json.load(open("eu-week/work/result-sealed.json"))["x-human-regrades"]["pairs"]
+pairs = json.load(open("eu-rated/work/result-sealed.json"))["x-human-regrades"]["pairs"]
 paired = {p["report"] for p in pairs}
 if paired != selected:
     sys.exit(f"paired {sorted(paired)}; selected {sorted(selected)}")
@@ -432,11 +427,11 @@ for p in pairs:
     if rating.get("rater_ref") != "demo-model-session":
         sys.exit(f"pair {p}: its rating's rater_ref is {rating.get('rater_ref')!r}, not demo-model-session")
 PYEOF2
-echo "eu week: x-human-regrades rated, $rated pairs"
-grep -q "Could not be checked Not evaluable against the agent on tau2 data" "$work/eu-week.txt" \
-  || fail "eu week: the recomputed requirements do not read could-not-be-checked"
+echo "eu rated report: x-human-regrades rated, $rated pairs"
+grep -q "Could not be checked Not evaluable against the agent on tau2 data" "$work/eu-rated.txt" \
+  || fail "eu rated report: the recomputed requirements do not read could-not-be-checked"
 n=$(jq '.clauses | length' "$EU")
-grep -q "checked against $n requirements" "$work/eu-week.txt" || fail "eu week: the page does not state the pack's $n requirements"
-echo "eu week page: $week case lines, could-not-be-checked rows drawn"
+grep -q "checked against $n requirements" "$work/eu-rated.txt" || fail "eu rated report: the page does not state the pack's $n requirements"
+echo "eu rated report page: 50 case lines, could-not-be-checked rows drawn"
 
 printf '\nQUICKSTART-GUIDE: PASS (log: %s; capsulectl %s)\n' "$log" "$("$CTL" --version)"

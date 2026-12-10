@@ -217,13 +217,12 @@ cat "${XDG_CONFIG_HOME:-$HOME/.config}/capsule/profiles/airlinedemo.yaml"
 TAU2=~/GitHub/tau2-bench
 EC=~/GitHub/evidencebook-skills
 RES="$TAU2/data/tau2/results/final/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json"
-MONTH=$(python3 -c 'import datetime as d; print((d.datetime.now(d.timezone.utc).date().replace(day=1) - d.timedelta(days=1)).strftime("%Y-%m"))')
 
 (   # stops at the first failure
 set -euo pipefail
 # import the recorded runs the way an agent host's logs go in: reader → one backfill pass, one case book
-# per conversation (spread over last month, 0 to 3 a day) → seal requests
-python3 "$EC/demo/quickstart/tau2_reader.py" rows --results "$RES" --no-handoff --spread-month "$MONTH" --seed 1 --out "$DEMO/tau2"
+# per conversation (each at the time tau2 recorded) → seal requests
+python3 "$EC/demo/quickstart/tau2_reader.py" rows --results "$RES" --no-handoff --out "$DEMO/tau2"
 capsulectl book backfill run --profile airlinedemo --case-books --source "$DEMO/tau2/rows.jsonl" > "$DEMO/tau2/pass.json"
 python3 "$EC/demo/quickstart/tau2_reader.py" cases --plan "$DEMO/tau2" --pass "$DEMO/tau2/pass.json"
 
@@ -241,9 +240,8 @@ capsulectl book case list --profile airlinedemo | jq '.cases | length'
 Expected: `50` case books, each conversation carrying `provenance_mode: backfilled` and its own book's
 `import_batch`. Capsule IDs are content-addressed and include that `imported_at`, so they belong to this import.
 
-**The dates are moved.** tau2 recorded all fifty conversations on one day; the reader moves each by whole
-days onto last month, clock time kept. Each Capsule says so in `provenance.replay` and keeps the original
-time in `provenance.original_recorded_at`.
+**One day.** tau2 recorded all fifty conversations on one day, 5 June 2025, and the reader states those
+times unchanged, so every case book falls on that day.
 
 ---
 

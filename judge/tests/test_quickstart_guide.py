@@ -28,7 +28,7 @@ SETUP = (ROOT / "demo" / "quickstart" / "setup.sh").read_text()
 SHARED = [
     "book window init --profile tau2 --period none",
     "store init --profile tau2",
-    "--no-handoff --spread-month 2025-11 --seed 1 --out ./tau2",
+    "--no-handoff --out ./tau2",
     "book backfill run --profile tau2 --case-books --source ./tau2/rows.jsonl",
     "cases --plan ./tau2 --pass ./tau2/pass.json",
     "book case publish --profile tau2 --case",
@@ -60,7 +60,7 @@ def guide_runs(spec_is_mine=False):
             if "scripts/run_case_set.py" not in command:
                 continue
             flag = lambda name: (re.search(rf"--{name} (\S+)", command) or [None, None])[1]
-            if flag("out") == "./tfr-month":  # step 8b's live change, run by its own test below
+            if flag("out") == "./tfr-report":  # step 8b's live change, run by its own test below
                 continue
             if (flag("spec") == MY_PACK) == spec_is_mine:
                 runs.append((flag("spec"), flag("from"), flag("to"), "--seal" in command, flag("out"),
@@ -76,10 +76,9 @@ def script_runs(script=None):
     command = re.sub(r"\\\n\s*", " ", re.search(r"python3 \"\$REPO/scripts/run_case_set\.py\".*", body, flags=re.S).group(0))
     command = command.split("\n")[0]
     assigned = dict(re.findall(r"^([A-Z_]+)=\$REPO/(\S+)$", script, flags=re.M))
-    assigned.update({k: v for line in re.findall(r"^(WEEK_FROM=\S+ WEEK_TO=\S+)$", script, flags=re.M)
-                     for k, v in (kv.split("=") for kv in line.split())})
-    week_jobs = re.search(r"^  local jobs=(\d+);", body, flags=re.M)
-    month_jobs = re.search(r'\[\[ "\$name" == \*-month \]\] && jobs=(\d+)', body)
+    assigned.update(re.findall(r"^(DAY)=(\S+)$", script, flags=re.M))
+    one_job = re.search(r"^  local jobs=(\d+);", body, flags=re.M)
+    many_jobs = re.search(r'\[\[ "\$name" == \*-report \]\] && jobs=(\d+)', body)
     on_line = re.search(r"--jobs (\d+)", command)  # a flag on the command beats the environment
     runs = []
     for name, sp, a, b, payloads in re.findall(r'^run_pack (\S+) "\$(\w+)" (\S+) (\S+) \S+ (\w+)$', script, flags=re.M):
@@ -88,8 +87,8 @@ def script_runs(script=None):
                      '--from "$from" --to "$to"' in command and "--seal" in command.split(), f"./{name}"
                      if '--out "./$name"' in command else None,
                      payloads if '--payloads "$payloads"' in command else None,
-                     int(on_line[1]) if on_line else int(month_jobs[1]) if month_jobs and name.endswith("-month")
-                     and 'RUN_CASE_SET_JOBS=$jobs ' in body else int(week_jobs[1])))
+                     int(on_line[1]) if on_line else int(many_jobs[1]) if many_jobs and name.endswith("-report")
+                     and 'RUN_CASE_SET_JOBS=$jobs ' in body else int(one_job[1])))
     return runs
 
 
@@ -112,53 +111,53 @@ def weekly_runs(text):
 class GuideAndScript(unittest.TestCase):
     def test_the_guide_runs_what_the_script_runs(self):
         self.assertEqual(guide_runs(), script_runs())
-        self.assertEqual(len(guide_runs()), 4)
+        self.assertEqual(len(guide_runs()), 3)
 
     def test_the_comparison_sees_a_change_on_either_side(self):
         base = script_runs()
         self.assertEqual(base, guide_runs())
         for old, new in (('--seal --capsulectl', '--capsulectl'), ('AIRLINE=$REPO/packs/airline-support-outcomes',
                          'AIRLINE=$REPO/packs/other'), ('--from "$from" --to "$to"', '--from "$from"'),
-                         ('run_pack airline-week', 'run_pack airline-wk'), ('&& jobs=8', '&& jobs=4'), ('local jobs=1;', 'local jobs=6;'),
+                         ('run_pack airline-report', 'run_pack airline-rpt'), ('&& jobs=8', '&& jobs=4'), ('local jobs=1;', 'local jobs=6;'),
                          ('--seal --capsulectl', '--seal --jobs 2 --capsulectl'),
-                         ('eu-week "$EU" "$WEEK_FROM" "$WEEK_TO" "$week" none', 'eu-week "$EU" "$WEEK_FROM" "$WEEK_TO" "$week" selected'), ('--payloads "$payloads" ', '')):
+                         ('eu-rated "$EU" "$DAY" "$DAY" 50 none', 'eu-rated "$EU" "$DAY" "$DAY" 50 selected'), ('--payloads "$payloads" ', '')):
             with self.subTest(change=old):
                 self.assertNotEqual(script_runs(SCRIPT.replace(old, new)), base)
 
     def test_the_weekly_blind_check_is_the_same_in_both(self):
         """#857: the sample (paused for the person), then the same command given their ratings; EU pack, one week."""
         eu = "packs/eu-ai-act-obligations/compiled/compiled.json"
-        want = [("tau2", eu, "2025-11-03", "./eu-weekly", None, None, None, None, None),
-                ("tau2", eu, "2025-11-03", "./eu-weekly", "./eu-ratings.json", "demo-model-session",
+        want = [("tau2", eu, "2025-06-05", "./eu-weekly", None, None, None, None, None),
+                ("tau2", eu, "2025-06-05", "./eu-weekly", "./eu-ratings.json", "demo-model-session",
                  '"demo rater (a model session)"', '"none: a model session given the blind packets alone"', "designator")]
         self.assertEqual(weekly_runs(GUIDE), want)
         # The script also runs the sample a second time, to check what the guide says of a repeat.
         self.assertEqual(weekly_runs(SCRIPT), want[:1] + want)
         self.assertIn('EU=$REPO/packs/eu-ai-act-obligations/compiled/compiled.json', SCRIPT)
 
-    def test_the_weekly_check_comes_after_the_eu_month_and_before_the_eu_week_in_both(self):
-        """The month judges the week's reports before the sample is drawn; the week, run once, after the ratings are
-        sealed, pairs them. A second week run would be a second sealed Result of one week."""
-        for name, text, month, week in (
-                ("guide", GUIDE, "--out ./eu-month ", "--out ./eu-week "),
-                ("script", SCRIPT, "run_pack eu-month ", "run_pack eu-week ")):
+    def test_the_weekly_check_comes_after_the_first_eu_report_and_before_the_rated_one_in_both(self):
+        """The first report judges what the sample is drawn from; the rated report, built once, after the ratings are
+        sealed, pairs them."""
+        for name, text, first_report, rated in (
+                ("guide", GUIDE, "--out ./eu-report ", "--out ./eu-rated "),
+                ("script", SCRIPT, "run_pack eu-report ", "run_pack eu-rated ")):
             with self.subTest(text=name):
                 first, last = text.index("scripts/run_weekly.py"), text.rindex("scripts/run_weekly.py")
-                self.assertLess(text.index(month), first)
-                self.assertLess(last, text.index(week))
-                self.assertLess(text.index("--ratings ./eu-ratings.json"), text.index(week))
-                self.assertEqual(text.count(week), 1)
+                self.assertLess(text.index(first_report), first)
+                self.assertLess(last, text.index(rated))
+                self.assertLess(text.index("--ratings ./eu-ratings.json"), text.index(rated))
+                self.assertEqual(text.count(rated), 1)
 
     def test_the_script_checks_the_regrades_state(self):
         """Without ratings the sealed Result states none; with them, rated with one pair per rating sealed."""
         self.assertIn('[[ "$rc" -eq 3 ]]', SCRIPT)
-        self.assertIn('"$(regrades ./eu-month)" == "none 0"', SCRIPT)
-        self.assertIn('"$(regrades ./eu-week)" == "rated $rated"', SCRIPT)
+        self.assertIn('"$(regrades ./eu-report)" == "none 0"', SCRIPT)
+        self.assertIn('"$(regrades ./eu-rated)" == "rated $rated"', SCRIPT)
         self.assertIn('stub_rater.py', SCRIPT)
         self.assertNotIn("stub_rater", GUIDE)
 
     def test_the_guide_says_who_rates_and_where_the_qualification_is_stated(self):
-        for words in ("**Who rates.**", "who the rater is, and why they are qualified, stays your responsibility", "In the quickstart demo the rater is a dedicated model session given the packets folder alone", "although a model session made them, and each sealed rating's `rater_ref` says `demo-model-session`", "**What they are given.**", "./eu-weekly/week-2025-W45-blind-packets",
+        for words in ("**Who rates.**", "who the rater is, and why they are qualified, stays your responsibility", "In the quickstart demo the rater is a dedicated model session given the packets folder alone", "although a model session made them, and each sealed rating's `rater_ref` says `demo-model-session`", "**What they are given.**", "./eu-weekly/week-2025-W23-blind-packets",
                       "**Where the rater's qualification is stated.**", "as stated and never verified",
                       '"state": "rated"', "is a finding that the agent complies, or does not comply, with the EU AI Act",
                       "not a finding that any agent complies, or does not comply, with the EU AI Act",
@@ -203,13 +202,11 @@ class GuideAndScript(unittest.TestCase):
             with self.subTest(typed=typed):
                 self.assertNotIn(typed, GUIDE)
 
-    def test_the_month_is_the_same_in_both(self):
-        self.assertIn("--from 2025-11-01 --to 2025-11-30", GUIDE)
-        self.assertIn("2025-11-01 2025-11-30", SCRIPT)
-
-    def test_the_week_is_the_same_in_both(self):
-        self.assertIn("--from 2025-11-03 --to 2025-11-09", GUIDE)
-        self.assertIn("WEEK_FROM=2025-11-03 WEEK_TO=2025-11-09", SCRIPT)
+    def test_the_period_is_the_one_recorded_day_in_both(self):
+        self.assertIn("--from 2025-06-05 --to 2025-06-05", GUIDE)
+        self.assertIn("DAY=2025-06-05\n", SCRIPT)
+        for text in (GUIDE, SCRIPT):
+            self.assertNotIn("2025-11", text)
 
     def test_the_guide_names_both_packs_and_both_checks(self):
         for word in ("airline support outcomes pack", "EU AI Act", "verify --bundle", "book report check"):
@@ -224,10 +221,9 @@ class GuideAndScript(unittest.TestCase):
     def test_the_guide_credits_the_benchmark(self):
         self.assertRegex(GUIDE, r"tau2-bench.{0,80}Sierra|Sierra.{0,80}tau2-bench")
 
-    def test_step_8a_judges_the_readers_own_pack_over_the_month_then_the_week(self):
+    def test_step_8a_judges_the_readers_own_pack_over_the_recorded_day(self):
         self.assertEqual(guide_runs(spec_is_mine=True),
-                         [(MY_PACK, "2025-11-01", "2025-11-30", True, "./my-month", "selected", 1),
-                          (MY_PACK, "2025-11-03", "2025-11-09", True, "./my-week", "selected", 1)])
+                         [(MY_PACK, "2025-06-05", "2025-06-05", True, "./my-report", "selected", 1)])
 
     def test_every_set_up_command_is_there_for_both_modes_next_to_each_other(self):
         """A fresh machine, an existing checkout and QUICKSTART_REF: each a default block and the same with --main,
@@ -264,7 +260,7 @@ class GuideAndScript(unittest.TestCase):
     def test_every_judged_command_takes_step_5s_judge(self):
         commands = [c for b in bash_blocks() for c in re.sub(r"\\\n\s*", " ", b).split("\n")]
         judged = [c for c in commands if "scripts/run_case_set.py" in c]
-        self.assertEqual(len(judged), 7)
+        self.assertEqual(len(judged), 5)
         for command in judged:
             self.assertTrue(command.removesuffix(" &&").endswith(' "${judge_args[@]}"'), command)
         for command in (c for c in commands if "scripts/run_weekly.py" in c):
@@ -329,10 +325,10 @@ class GuideAndScript(unittest.TestCase):
         joined = next(re.sub(r"\\\n\s*", " ", b) for b in bash_blocks(step) if "run_case_set.py" in b)
         first, month, check = joined.split(" &&\n")
         self.assertIn(f"pack_compile.py compile {pack}/pack-source.yaml", first)
-        for words in (f"--spec {pack}/compiled/compiled.json", "--from 2025-11-01 --to 2025-11-30",
-                      "--payloads selected --seal --out ./tfr-month"):
+        for words in (f"--spec {pack}/compiled/compiled.json", "--from 2025-06-05 --to 2025-06-05",
+                      "--payloads selected --seal --out ./tfr-report"):
             self.assertIn(words, month)
-        self.assertEqual(check, "capsulectl book report check --profile tau2 --page ./tfr-month/report.html")
+        self.assertEqual(check, "capsulectl book report check --profile tau2 --page ./tfr-report/report.html")
 
     def test_the_guide_steps_are_numbered_in_order(self):
         steps = [int(n) for n in re.findall(r"^## (\d+)\. ", GUIDE, flags=re.M)]
