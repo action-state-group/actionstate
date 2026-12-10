@@ -2152,6 +2152,7 @@ function renderLinesTiles(
   host: HTMLElement,
   model: LinesModel,
   w: Words,
+  placeholder?: Awaited<ReturnType<typeof headlinePlaceholder>>,
 ): void {
   const count = (status: ConversationStatus): number =>
     model.conversations.filter(
@@ -2193,6 +2194,13 @@ function renderLinesTiles(
       ],
       "conversations",
       model.totalCount,
+      placeholder === undefined
+        ? undefined
+        : w.t(
+            placeholder === "standin"
+              ? "front.chip.standin"
+              : "front.chip.mock",
+          ),
     ),
   );
 }
@@ -3636,6 +3644,7 @@ export async function drawLines(
   // L0, what matters, after the core's strip (the mock-judge mark and the
   // sealed aggregate, core-strip.ts): the header, then the per-conversation
   // lines, each opening its list.
+  const placeholder = await headlinePlaceholder(result);
   const caseSet = isCaseSet(result);
   // The toggle legend and the source strip are in the proofs drawer (#1282).
   const sheet = el("div", "sheet");
@@ -3649,7 +3658,7 @@ export async function drawLines(
   // then Day by day as the sample's step 4 (capsule-viewer#862, #887); a
   // report.sh page is drawn as before, its calendar among the details.
   if (caseSet) {
-    renderLinesTiles(pad, model, w);
+    renderLinesTiles(pad, model, w, placeholder);
     renderTitle(pad, model, w, casePeriodOf(result), coreTitle);
   }
   renderMeta(
@@ -3672,7 +3681,7 @@ export async function drawLines(
     notes,
     levels.L0open,
     caseSet,
-    await headlinePlaceholder(result),
+    placeholder,
   );
   renderCanvasNotes(notes, model, bundle, w);
   if (notes.childElementCount > 0) pad.append(notes);

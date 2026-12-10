@@ -353,7 +353,11 @@ function mismatchMarker(
  * "in force" is relative to and that these are the producer's copy of the
  * contract (ER sections 4.2 and 4.3).
  */
-function renderAggregate(result: ResultRoot, w: Words): DocumentFragment {
+function renderAggregate(
+  result: ResultRoot,
+  w: Words,
+  judge?: string,
+): DocumentFragment {
   const out = document.createDocumentFragment();
   const sealed = result.statedCoverage;
   const calibrationInForce = result.claims.filter(
@@ -476,6 +480,11 @@ function renderAggregate(result: ResultRoot, w: Words): DocumentFragment {
     const caption = el("div", "agg-cap");
     caption.append(
       tagSource(el("span", "", w.t(`front.agg.bucket.${verdict}`)), "pack"),
+      // Where every judged verdict is a placeholder judge's, each count says
+      // so (evidencebook-skills#965).
+      ...(judge === undefined
+        ? []
+        : [document.createTextNode(" · "), el("span", "agg-judge", judge)]),
       document.createTextNode(" · "),
       el("span", "agg-of", of),
     );
@@ -739,7 +748,18 @@ export function renderCoreStrip(model: CoreStripModel): HTMLElement {
     note.dataset.imported = "";
     strip.append(note);
   }
-  strip.append(renderAggregate(model.result, model.words));
+  const { notice } = model;
+  strip.append(
+    renderAggregate(
+      model.result,
+      model.words,
+      notice === undefined || notice.endsWith(".some")
+        ? undefined
+        : model.words.t(
+            notice === "standin" ? "front.chip.standin" : "front.chip.mock",
+          ),
+    ),
+  );
   if (model.sealedNote !== undefined) {
     const note = el("p", "agg-note", model.sealedNote);
     note.dataset.sealedCounts = "informational";

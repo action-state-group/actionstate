@@ -220,6 +220,7 @@ _SHELL = r"""<!DOCTYPE html>
   .rv0-refs-label { font-size:11px; color:#8A8A80; text-transform:uppercase; letter-spacing:0.4px; }
   .rv0-mono { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11.5px; color:#5C6573; word-break:break-all; }
   .rv0-mono.rv0-ids { word-break:normal; overflow-wrap:anywhere; }
+  .rv0-id { display:inline-block; max-width:100%; }
   .rv0-claim-refused { border-color:#F0C4C0; background:#FBEAE8; }
   .rv0-claim-refused-title { font-size:13px; font-weight:600; color:#B3261E; margin-bottom:6px; }
   .rv0-claim-refused-reason { font-size:12.5px; color:#B3261E; line-height:1.6; }

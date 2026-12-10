@@ -46,9 +46,22 @@ describe("capsule-viewer#1346", () => {
 
   it("the checks line counts the unchecked producer signature the banner names", async () => {
     const page = await open("report-outcomes-witnessed", 1280);
-    expect(await page.locator(".counts-line").textContent()).toContain(
-      "1 not checked",
+    const counts = await page.locator(".counts-line").textContent();
+    expect(counts).toContain("1 not checked");
+    // The banner says the same figures, never "10 of 10" beside them.
+    expect(await page.locator("[data-verify-summary]").textContent()).toBe(
+      "✓ 10 passed · 0 failed · 1 not checked",
     );
+    await page.close();
+  }, 120000);
+
+  it("every tile of a mock-judged page says whose verdicts it counts", async () => {
+    const page = await open("report-airline-week", 393);
+    const tiles = await page
+      .locator(".agg-bucket, .case-tile")
+      .allTextContents();
+    expect(tiles.length).toBeGreaterThan(4);
+    for (const text of tiles) expect(text).toMatch(/Mock judge/u);
     await page.close();
   }, 120000);
 

@@ -417,7 +417,12 @@
       row.appendChild(helpers.el("span", "rv0-bucket-key", BUCKET_LABELS[key]));
       row.appendChild(helpers.el("span", "rv0-bucket-count", String(stated.length)));
       row.appendChild(badge(helpers, ok, ok ? "✓ matches the claims" : "✗ disagrees with the claims"));
-      var idsLine = helpers.el("div", "rv0-mono rv0-ids", stated.length ? stated.join(", ") : "(empty)");
+      // Each id is a box of its own, so a line breaks between ids and not at a hyphen inside one.
+      var idsLine = helpers.el("div", "rv0-mono rv0-ids", stated.length ? "" : "(empty)");
+      stated.forEach(function (id, i) {
+        if (i) idsLine.appendChild(document.createTextNode(", "));
+        idsLine.appendChild(helpers.el("span", "rv0-id", id));
+      });
       row.appendChild(idsLine);
       wrap.appendChild(row);
     });

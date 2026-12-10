@@ -34,6 +34,8 @@ export function renderCaseTiles(
   tiles: readonly CaseTile[],
   unit: "conversations" | "sessions",
   total: number,
+  /** A placeholder judge's name, said on each tile its verdicts counted. */
+  judge?: string,
 ): HTMLElement {
   const row = el("div", "case-tiles");
   row.dataset.surface = "case-tiles";
@@ -48,6 +50,12 @@ export function renderCaseTiles(
     const caption = el("div", "case-tile-cap");
     caption.append(
       el("span", "", tile.label),
+      ...(judge === undefined
+        ? []
+        : [
+            document.createTextNode(" · "),
+            el("span", "case-tile-judge", judge),
+          ]),
       document.createTextNode(" · "),
       el("span", "case-tile-of", tile.of),
     );

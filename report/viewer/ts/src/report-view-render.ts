@@ -103,7 +103,10 @@ function frame(
   for (const { id, chart } of parts) {
     const item = el("li");
     item.dataset.viewChart = id;
-    item.append(code(id), ` ${w.p("chart.population", chart.population)}`);
+    item.append(
+      laneLabel(id, w),
+      ` ${w.p("chart.population", chart.population)}`,
+    );
     legend.append(item);
   }
   figure.append(legend);

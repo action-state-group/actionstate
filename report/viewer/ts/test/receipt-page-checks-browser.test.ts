@@ -368,6 +368,9 @@ describe.skipIf(executablePath === undefined)(
                 )
                   problems.push("a circle leaves its row");
               }
+              // The row stays inside the window: it must never widen the card (#1314).
+              if (row !== undefined && row.right > window.innerWidth + 0.5)
+                problems.push("the circle row runs past the window");
               return {
                 count: nodes.length,
                 problems,
