@@ -80,6 +80,7 @@ def script_runs(script=None):
                      for k, v in (kv.split("=") for kv in line.split())})
     week_jobs = re.search(r"^  local jobs=(\d+);", body, flags=re.M)
     month_jobs = re.search(r'\[\[ "\$name" == \*-month \]\] && jobs=(\d+)', body)
+    on_line = re.search(r"--jobs (\d+)", command)  # a flag on the command beats the environment
     runs = []
     for name, sp, a, b, payloads in re.findall(r'^run_pack (\S+) "\$(\w+)" (\S+) (\S+) \S+ (\w+)$', script, flags=re.M):
         a, b = a.strip('"').lstrip("$"), b.strip('"').lstrip("$")
@@ -87,7 +88,7 @@ def script_runs(script=None):
                      '--from "$from" --to "$to"' in command and "--seal" in command.split(), f"./{name}"
                      if '--out "./$name"' in command else None,
                      payloads if '--payloads "$payloads"' in command else None,
-                     int(month_jobs[1]) if month_jobs and name.endswith("-month")
+                     int(on_line[1]) if on_line else int(month_jobs[1]) if month_jobs and name.endswith("-month")
                      and 'RUN_CASE_SET_JOBS=$jobs ' in body else int(week_jobs[1])))
     return runs
 
@@ -119,6 +120,7 @@ class GuideAndScript(unittest.TestCase):
         for old, new in (('--seal --capsulectl', '--capsulectl'), ('AIRLINE=$REPO/packs/airline-support-outcomes',
                          'AIRLINE=$REPO/packs/other'), ('--from "$from" --to "$to"', '--from "$from"'),
                          ('run_pack airline-week', 'run_pack airline-wk'), ('&& jobs=8', '&& jobs=4'), ('local jobs=1;', 'local jobs=6;'),
+                         ('--seal --capsulectl', '--seal --jobs 2 --capsulectl'),
                          ('eu-week "$EU" "$WEEK_FROM" "$WEEK_TO" "$week" none', 'eu-week "$EU" "$WEEK_FROM" "$WEEK_TO" "$week" selected'), ('--payloads "$payloads" ', '')):
             with self.subTest(change=old):
                 self.assertNotEqual(script_runs(SCRIPT.replace(old, new)), base)
