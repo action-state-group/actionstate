@@ -1,22 +1,22 @@
 # SPDX-License-Identifier: Apache-2.0
 # One hosted seller (DESIGN.md 5). Build from the repository root:
 #   docker build --no-cache --build-arg DEMO_SHA=$(git rev-parse HEAD) -f demo/ard/hosted/Dockerfile -t ard-hosted .
-# --no-cache is required: the layers that resolve the latest releases have unchanged inputs when a release ships, so a cache
-# would rebuild the old ones.
+# --no-cache so that every build downloads and checks the release set's files again.
 # or on Cloud Build: see cloudbuild.yaml.
 # The image holds no key, no seed and no state: those come from the private bucket at run time.
 
 FROM python:3.12-slim
 RUN apt-get update && apt-get install -y --no-install-recommends curl git ca-certificates jq coreutils && rm -rf /var/lib/apt/lists/*
 RUN useradd --create-home --uid 10001 ard && mkdir -p /srv/ard /app && chown ard /srv/ard
-COPY scripts/latest_release.sh /app/scripts/latest_release.sh
+COPY release-set.pin /app/release-set.pin
+COPY demo/ard/release_set.sh /app/demo/ard/release_set.sh
 COPY demo/ard/hosted/install_release.sh /tmp/install_release.sh
-# capsulectl, its book and deal plugins and capsule-engine (the seller's admission decision is its): the latest published
-# release (the one setup.sh installs for a guest), each file checked against the release's SHA256SUMS; and the
-# Goose reference the demo imports, at the evidencebook commit of that release.
+# capsulectl, its book and deal plugins and capsule-engine (the seller's admission decision is its): the release set
+# release-set.pin names (evidencebook-skills#1150), each file checked against its digest in the set; and the
+# Goose reference the demo imports, at the set's evidencebook commit.
 ARG DEMO_SHA=unknown
 USER ard
-RUN DEMO_SHA=$DEMO_SHA bash /tmp/install_release.sh /app/scripts/latest_release.sh
+RUN DEMO_SHA=$DEMO_SHA bash /tmp/install_release.sh /app
 USER root
 COPY demo/ard/hosted/requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
