@@ -106,6 +106,8 @@ describe("a mixed row, the record page's rung 11 and the receipt's pointers", ()
     const entries = JSON.stringify(PACK);
     expect(entries).toContain("How: under Technical details.");
     expect(entries).toContain("(see Technical details).");
+    // A settled payment never reaches the going sentence, so its short name is held in the pack.
+    expect(entries).toContain('"deal.term.short.paid_as_agreed":"Payment"');
   });
 });
 
