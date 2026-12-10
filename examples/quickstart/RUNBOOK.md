@@ -837,7 +837,7 @@ Verdicts and counts always come from the signed claims.
 - **The calendar.** Each page draws the period on a calendar of November 2025:
   each day with conversations gives its count and its verdicts (for example
   "2 cases" and "judged · 0 met · 2 not met"). A day in the period with no
-  conversation reads "No cases": nothing was there to judge, no check was
+  conversation is marked empty and shows no verdict: nothing was there to judge, no check was
   skipped. The calendar dates records by day, with no clock time, and says so
   under it: "Records are dated by day."
 - **The record counts.** The footnote on records counts the sealed records the
