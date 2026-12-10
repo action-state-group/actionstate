@@ -771,3 +771,11 @@ describe("Codex round 1 (#478): the signature claim, accepted entries, sources a
     expect(untimed).toContain("Registered with service-a");
   });
 });
+
+describe("the reader's root font size (#1370)", () => {
+  it("sizes no History text in px", () => {
+    expect(
+      historyViewStyles.match(/font(?:-size)?:\s*(?:\d{3}\s+)?[\d.]+px/gu),
+    ).toBeNull();
+  });
+});

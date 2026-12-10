@@ -258,6 +258,7 @@
     "row.amount.none": "No amount recorded",
     "card.row.agreed": "Agreed",
     "card.row.not_counted": "Not counted.",
+    "card.row.not_counted.waiting": "Not counted yet: waiting for a time-stamp.",
     "card.row.not_counted.v5": "Not counted: outside the window.",
     "card.row.both_halves": "Their signed agreement is in your records.",
     "card.row.receipt": "Open this deal's receipt",

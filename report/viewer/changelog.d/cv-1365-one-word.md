@@ -5,3 +5,5 @@
 - History pages follow the reader's root font size (#1370).
 - A mesh payment receipt says "payment" in its "Why" section (#1372).
 - "not checked" reads "not checked here" (#1371).
+- On your own receipt, the banner says the file carries no witness receipt for its log and that "Witnessed" is your own book's time-stamp (#1374).
+- A History row left out only until its time-stamp comes says so (#1371).

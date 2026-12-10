@@ -1381,6 +1381,8 @@ interface CardDeal {
   readonly bothHalves: boolean;
   /** Whether the card counts this deal (its window and left-out rules); false rows say "Not counted". */
   readonly counted: boolean;
+  /** Left out only until its time-stamp comes (SH 12): the row says so, as the header's count does (#1371). */
+  readonly waiting?: boolean;
 }
 
 interface DealExtra {
@@ -1884,6 +1886,7 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
         terms,
         bothHalves: d["happened"] === "stamped_by_both",
         counted: countedBy(d),
+        ...(d["left_out"] === "no_witness_time" ? { waiting: true } : {}),
       });
     }
   }
@@ -3541,9 +3544,11 @@ function drawCardParts(f: CardFrame): CardParts {
               "p",
               { class: "cvh-row-detail", "data-history": "not-counted" },
               say(
-                obj.shopPreauth === undefined
-                  ? "card.row.not_counted"
-                  : "card.row.not_counted.v5",
+                d.waiting === true
+                  ? "card.row.not_counted.waiting"
+                  : obj.shopPreauth === undefined
+                    ? "card.row.not_counted"
+                    : "card.row.not_counted.v5",
               ),
             ),
         el(
@@ -7857,7 +7862,7 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TEC
 .cvh-stamp[data-shape=filled] .cvh-stamp-disc{border-style:solid;border-color:var(--cvh-ok);background:var(--cv-color-positive-bg);color:var(--cvh-ok)}
 .cvh-stamp[data-shape=partial] .cvh-stamp-disc,.cvh-stamp[data-shape=reported] .cvh-stamp-disc{border-style:solid;border-color:var(--cvh-ok);color:var(--cvh-ok)}
 .cvh-stamp[data-shape=failed] .cvh-stamp-disc{border-style:solid;border-color:var(--cvh-bad);background:var(--cv-color-negative-bg);color:var(--cvh-bad)}
-.cvh-stamp-mark{font-size:1.25rem;font-weight:700;line-height:1;min-height:20px}.cvh-stamp[data-shape=filled] .cvh-stamp-mark::before{content:"\\2713"}.cvh-stamp[data-shape=partial] .cvh-stamp-mark::before,.cvh-stamp[data-shape=reported] .cvh-stamp-mark::before{content:"\\25D0"}.cvh-stamp[data-shape=failed] .cvh-stamp-mark::before{content:"\\2717"}.cvh-stamp-name{font-weight:800;font-size:0.75rem;line-height:1.2;overflow-wrap:normal;word-break:normal;hyphens:none}.cvh-stamp-line{margin:0;overflow-wrap:anywhere}
+.cvh-stamp-mark{font-size:1.25rem;font-weight:700;line-height:1;min-height:20px}.cvh-stamp[data-shape=filled] .cvh-stamp-mark::before{content:"\\2713"}.cvh-stamp[data-shape=partial] .cvh-stamp-mark::before,.cvh-stamp[data-shape=reported] .cvh-stamp-mark::before{content:"\\25D0"}.cvh-stamp[data-shape=failed] .cvh-stamp-mark::before{content:"\\2717"}.cvh-stamp-name{font-weight:800;font-size:min(0.75rem,3.75vw);line-height:1.2;overflow-wrap:normal;word-break:normal;hyphens:none}.cvh-stamp-line{margin:0;overflow-wrap:anywhere}
 .cvh-shared-stamp{display:inline-flex;align-items:center;justify-content:center;width:104px;height:104px;box-sizing:border-box;border:3px solid var(--cvh-navy);border-radius:50%;color:var(--cvh-navy);transform:rotate(-8deg);font-size:0.75rem;font-weight:800;letter-spacing:.4px}
 .cvh-callout,.cvh-shares,.cvh-seal,.cvh-periods{border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:12px}
 .cvh-callout{background:var(--cvh-cream)}.cvh-callout p,.cvh-seal p{margin:0 0 6px}.cvh-shares ul,.cvh-periods ul{margin:0;padding-left:18px}
