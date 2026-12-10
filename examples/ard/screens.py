@@ -66,8 +66,8 @@ def own_sample_note(seller: str, made: int, real: bool, counted: bool = False) -
     which the deal's own lines report.
 
     ``counted``: the card's count line above already names the sample deals (screens.card_line's ``samples``), so this
-    line says only the deals made in this run; "Your first 15 deals are sample history" after "No deals yet (plus the
-    operator's 15 sample deals, not counted)" said them twice, in two framings (PR 825's hand run, P3 2)."""
+    line says only the deals made in this run; "Your first 15 deals are sample history" after "No deals in the window (plus
+    the operator's 15 sample deals, not counted)" said them twice, in two framings (PR 825's hand run, P3 2)."""
     n = SAMPLE_DEALS[seller]
     rail = "on the real Lightning rail" if real else "simulated payment, no money moved"
     if counted:  # Sherlock2's words (PR 825 round 2): the note says only where the real deals came from and how paid
@@ -187,7 +187,7 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
     if unsplit:  # the dispute counts mix sample and real deals too: withheld, or nothing when none was received (u571)
         return f"{wording.outcomes_not_shown(unsplit)}." + (f" {line}" if line else "")
     elif not o["of"]:  # Sherlock2 on #362: never "0 deals, every one went as agreed", nor "no disputes" over one
-        counted = "No deals yet"
+        counted = "No deals in the window"  # a /5 card can have deals outside its window, so never "yet" (u746)
         ds = card.get("disputes")
         ds = ds if isinstance(ds, dict) else {}
         tallies = [t if isinstance(t, dict) else {} for t in (ds.get("received"), ds.get("raised"))]

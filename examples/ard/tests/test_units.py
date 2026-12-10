@@ -100,7 +100,7 @@ def test_a_partys_own_card_says_its_own_side():
     for c in (card(of=2, held=0, undecided=2), card(of=3, held=1, dnh=1, undecided=1), card()):
         mine = screens.card_line(c, own=True)
         assert f"{wording.NOT_FINAL_YET}" not in mine and "went as agreed" not in mine and "about it" not in mine, mine
-    assert screens.card_line(card(of=0, held=0), own=True) == "No deals yet, and no disputes."
+    assert screens.card_line(card(of=0, held=0), own=True) == "No deals in the window, and no disputes."
     five = card(of=2, held=0, undecided=2)
     five["derivation"] = "standard_history/5"
     assert screens.card_line(five, own=True) == open_
@@ -111,13 +111,13 @@ def test_a_partys_own_card_says_its_own_side():
 def test_a_card_with_no_deals_has_its_own_sentence():
     # Steven's 2fa6abe run (#362): never "0 deals, every one went as agreed"
     line = screens.card_line(card(of=0, held=0))
-    assert line == "No deals yet, and no disputes."
+    assert line == "No deals in the window, and no disputes."
     # Sherlock2's guard: never "no disputes" when the record holds one
-    assert screens.card_line(card(of=0, held=0, open_=1)) == f"No deals yet. {RECEIVED}1 (1 still open)."
+    assert screens.card_line(card(of=0, held=0, open_=1)) == f"No deals in the window. {RECEIVED}1 (1 still open)."
     assert f"{wording.EVERY_ONE_WENT_AS_AGREED}" not in screens.card_line(card(of=0, held=0, open_=1))
     raised = card(of=0, held=0)
     raised["disputes"]["raised"] = {"by_outcome": {"open": 1}, "of": 1}  # one the holder raised, none about it
-    assert screens.card_line(raised) == "No deals yet."  # none received: the page draws no line, and says nothing of raised ones
+    assert screens.card_line(raised) == "No deals in the window."  # none received: the page draws no line, and says nothing of raised ones
 
 
 def test_a_name_ending_in_a_period_gets_no_second_one():
@@ -1757,7 +1757,7 @@ def test_a_received_tally_the_page_refuses_is_not_counted_in_the_chat_829():
     assert wording.received_disputes(good, None, unsplit=True) == wording.DISPUTES_NOT_SHOWN
     zero = card(of=0, held=0)
     zero["disputes"]["received"] = [1]  # no deals counted and a received member of another shape: no crash, no count
-    assert screens.card_line(zero) == "No deals yet, and no disputes."
+    assert screens.card_line(zero) == "No deals in the window, and no disputes."
 
 
 def test_the_limit_line_names_the_seller_as_the_card_line_does_where_she_dealt_with_it_and_the_no_line_has_no_counts():

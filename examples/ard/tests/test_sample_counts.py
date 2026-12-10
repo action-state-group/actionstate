@@ -95,7 +95,7 @@ def test_an_older_card_with_a_sample_count_and_no_outcome_counts_says_no_count()
 def test_a_card_of_samples_only_says_no_deals_yet_and_the_samples():
     c = card(of=10, held=10, dnh=0, against=0)
     assert screens.card_line(c, samples=(10, pages.real_counts(c, AS_OF, 10, T))) == (
-        "No deals yet (plus the operator's 10 sample deals, not counted), and no disputes.")
+        "No deals in the window (plus the operator's 10 sample deals, not counted), and no disputes.")
 
 
 def test_a_sellers_own_count_names_its_samples_and_who_made_them():
@@ -262,7 +262,7 @@ def test_a_sellers_activity_card_line_names_its_sample_deals(monkeypatch, tmp_pa
     monkeypatch.setattr(flow, "read_card", lambda b: (card(of=10, held=10, dnh=0, against=0), {"anchor_time": AS_OF}, None))
     out = ds.ard_seller_activity()
     line = next(x for x in out.splitlines() if x.startswith("your History card"))
-    assert line.endswith(": No deals yet (plus the operator's 10 sample deals, not counted), and no "
+    assert line.endswith(": No deals in the window (plus the operator's 10 sample deals, not counted), and no "
                          "disputes."), line
 
 
