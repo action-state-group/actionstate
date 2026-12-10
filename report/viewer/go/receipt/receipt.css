@@ -273,7 +273,7 @@
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; clip-path: none; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: manual; font-size: 0.6875rem; line-height: 1.2; color: var(--cv-color-text-muted); font-weight: 400; max-width: 100%; }
 /* The Due and dispute dates sit side by side only while each has room for a date (#1361: at a 24px root font two across left
    a date four lines). Side by side, label, value and note share rows, so a label that wraps does not drop one value (#1361). */
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-tiles[data-surface="tiles"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(11rem, 40%)), 1fr)); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-tiles[data-surface="tiles"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8.5rem, 40%)), 1fr)); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-tiles[data-surface="tiles"] > .cv-rcpt-card { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
 /* The fact line under a circle ("No countersignature", #1292): its longest word stays whole, at any width, like the label above it (#689). It may use the button's side padding, and its size follows the window so the word fits a third-width cell at 320 px; it wraps only between words. */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr[data-fact-words] { overflow-wrap: normal; word-break: normal; hyphens: manual; margin-inline: -0.25rem; max-width: calc(100% + 0.5rem); font-size: min(0.6875rem, 2.7vw); }

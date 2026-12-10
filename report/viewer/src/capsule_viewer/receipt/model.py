@@ -228,6 +228,8 @@ class ReceiptModel:
     verification: VerificationResult
     # The report is the standalone record in x-deal-report/v0, and capsulectl's reported status of its check.
     report_checked: str | None = None
+    # A mesh exchange is a payment, not a deal (capsule-viewer#1356).
+    mesh_payment: bool = False
 
     def step(self, capsule_id: str) -> Step | None:
         return next((s for s in self.steps if s.capsule_id == capsule_id), None)
@@ -740,6 +742,7 @@ def build_receipt(context: VerifiedBundleContext, bind: Binder, assurance: Assur
         statements=_statements(reader, raw, bind),
         steps=steps_t,
         report=report,
+        mesh_payment=any(str(_map(p.get("x-deal-v0")).get("channel")).startswith("org.mesh.") for p in payloads),
         producers=tuple(dict.fromkeys(_producer(p) for p in payloads)),
         producer_names=tuple(dict.fromkeys(_producer_name(p) for p in payloads)),
         bundle_digest=assurance.bundle_digest,
