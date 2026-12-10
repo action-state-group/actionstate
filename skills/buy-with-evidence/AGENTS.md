@@ -115,7 +115,7 @@ step, to the demo host's tool and to the capsule host's existing command.
 | record | 1 Spending limit | `ard_find_sellers` with the amount their ask named, for the limit it names (or `ard_set_limit`, when they ask for one): a dialog asks them for each amount, and only their own answer there sets that limit | the confirmed limits (one per order, one over 7 days), set by the operator as the profile's rules checker (capsule-engine's `guard check --limits`) |
 | ask | 2 Search | `ard_find_sellers`, given the person's ask word for word (kept for each deal's intent; the registry gets the item only) | an ARD search verb (capsule-cli#572) |
 | verify | 2 Check entries and commitments | `ard_find_sellers` checks each one; `ard_show_listing` shows one seller's listing as the search checked it | `capsulectl commitment find`, which checks the commitment's signature, key and staples |
-| ask | 3 History cards | `ard_show_history`: each seller's shared `standard_history/3` card | `request` / `respond` over the mailbox (capsule-cli#573) |
+| ask | 3 History cards | `ard_show_history`: each seller's shared `standard_history/5` card | `request` / `respond` over the mailbox (capsule-cli#573) |
 | verify | 3 History cards | `ard_show_history` checks each card with `verify --bundle` | `capsulectl verify --bundle` |
 | check | 4 Assess | `ard_assess` | `capsule-engine admission evaluate` |
 | record | 5 Record the pick | `ard_pick` (it goes on to the payment of step 6) | `deal note --kind intent` |
@@ -150,7 +150,8 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
 - A dispute decided against a seller, on its card, limits it (LIMIT). A ruling the person holds against a seller, in
   their own records, blocks that seller for 180 days (NO): when both apply, say it is the same lost dispute only if the
   tool says so; the card does not say which deal.
-- After the payment (`ard_pick` or `ard_pay`), say what the seller's delivery record says it shipped. If it is short of what the person ordered,
+- After the payment (`ard_pick` or `ard_pay`), say what the seller's delivery record says it shipped (the
+  record says shipped, never that it arrived; only the person can say what arrived). If it is short of what the person ordered,
   say the tool's line that follows the delivery record (it says they can dispute) and nothing more about it; call
   `ard_dispute` only after they ask to dispute. If all of it came, nothing
   is said in the person's name until they say they received it: then call `ard_confirm_received`, whose dialog they

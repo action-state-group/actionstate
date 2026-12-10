@@ -529,7 +529,7 @@ def test_without_a_form_the_tool_returns_the_question_and_the_exact_reply(monkey
     assert "Approve this payment\nPay Kestrel Print 1,000 msat." in shown
     assert "type exactly: Buy anyway" in shown and "type exactly: Don't buy" in shown and "means Don't buy" not in shown
     # Sherlock2 on #1101: a payment question says the deadline as the local time the wait ends and what silence means
-    assert re.search(r"\. If you don't answer by \d{1,2}:\d\d [AP]M, nothing will be paid\.\n", shown)
+    assert re.search(r"\. If you don't answer by \d{1,2}:\d\d [AP]M [A-Z+0-9-]+, nothing will be paid\.\n", shown)
     assert "ard_confirm" not in shown and "call ard_confirm" in out.split(fence)[2]
 
 
@@ -574,7 +574,7 @@ def test_a_payment_by_typed_reply_is_one_question_asked_by_the_step_and_a_no_is_
     assert ("Nothing was paid. Say if" in done) == (not hold)  # a held order's hold sentence already says it
     if hold:  # #591: the typed-reply path carries the reason line too, on its own line before the sentence
         assert ("\n" + ds.HELD_REASONS + "\nNo earlier payment to this merchant from this profile\n"
-                "The payment is not refundable") in done, done
+                "Say if you want to order from Alder Print Co. again") in done, done
     assert "confirm with her first" not in done and "Want me to order again" not in done
     again = call_typed_tool(monkeypatch, lambda: ds.ard_pay("alder"))  # no refusal first: the dialog is asked again
     assert f"type exactly: {yes}" in again and "opens no dialog" not in again, again

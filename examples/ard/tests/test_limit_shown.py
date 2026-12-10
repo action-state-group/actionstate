@@ -468,7 +468,7 @@ def test_dont_buy_on_a_held_order_tells_maya_the_holds_own_sentence(monkeypatch)
     assert "agent.log" not in out
     # #932: her own Don't buy is an answer, not a refusal: the reply starts with the hold's sentence, no status word
     assert out.startswith(screens.HELD_NOT_APPROVED + " You chose Don't buy, so nothing was "
-                          "sent to Alder Print Co. The reasons") and "REFUSED" not in out  # one period after "Co." (the hand run of #415)
+                          "sent to Alder Print Co.\n" + ds.HELD_REASONS) and "REFUSED" not in out  # one period after "Co." (the hand run of #415)
     assert "over your 2,000 msat 7-day limit: 3,000 msat in 7 days with this order" in out.lower()  # on its own line, capitalised
     # #591: the refusal has Maya say each reason on its own line, as the dialog listed it, then the sentence on its own line
     lines = "\n".join([ds.HELD_REASONS] + screens.reason_lines(held.reasons))
@@ -595,8 +595,8 @@ def test_the_other_seller_is_offered_after_a_declined_payment_only_when_it_is_a_
 
     out, _ = _held_pay(monkeypatch, getattr(ds, how), hold=hold, other=other)
     again = "Say if you want to order from Alder Print Co. again"
-    assert (f'{again}, or choose the other seller."' in out) == offered
-    assert (f'{again}."' in out) == (not offered)
+    assert (f"{again}, or choose the other seller." in out) == offered
+    assert (f"{again}." in out) == (not offered)
     assert "other seller" not in out.replace(", or choose the other seller", "") or offered
     assert ("Nothing was paid. Say if" in out) == (not hold)
 
