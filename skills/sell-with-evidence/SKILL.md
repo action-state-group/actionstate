@@ -62,7 +62,7 @@ step, to the demo host's tool and to the capsule host's existing command.
 | Verb | Step | On the demo host (step A) | On a capsule host |
 |---|---|---|---|
 | record | 1 Commitment and listing | done by the demo operator in advance, served from your owner's own origin | a publish verb (capsule-cli#571) |
-| show | 2 Share the History card | done by the demo's selling process: its shared `standard_history/3` card, as of each checkpoint | `deal standard-history card --shared` |
+| show | 2 Share the History card | done by the demo's selling process: its shared `standard_history/5` card, as of each checkpoint | `deal standard-history card --shared` |
 | ask (answer) | 2 Answer evidence requests | done by the demo's selling process | `respond` over the mailbox (capsule-cli#573) |
 | check | 3 Take the sale | done by the demo's selling process | `deal admit`, `deal check` with `"action":"commit"` |
 | record | 3 Record the sale | done by the demo's selling process | `deal receive`, `deal agree`, `deal perform` |
@@ -91,6 +91,8 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
   output: call the tool again. Your owner already sees the tools' lines, so never say them again (the card's counts alone are said, as the
   card-counts rule below says): after them write
   one or two plain sentences in all, with no bullet, no bold and no heading, in place of the line per event above.
+  When your owner asks what happened, those sentences say what the tools' lines show happened (agreed, paid, what was
+  delivered, a dispute, a ruling), not the card's counts.
   Count them: a third sentence is a mistake, in every reply of the session. The card's counts are not a sentence of yours: say them as the card-counts rule below says. Say only what the tools showed: never
   comment on a tool's line, that it looks wrong, odd or unclear, or what it might mean.
   Say it to your owner as "you" and "your", as the tool does, and name deals only as the tools do. Never name your owner's shop as a third party: "you have advertised", "Your

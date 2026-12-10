@@ -183,29 +183,20 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
         went = wording.own_counts(o)
     else:
         went = wording.third_party_counts(o)  # Steven's words (#272 item 4)
-    # A /3 card leaves out a deal no named witness has timed and tallies it in not_counted.no_witness_time (AAC SH
-    # §11.6; the shared copy carries it too); Sherlock2's words (evidencebook#979). A /4 card has no such member.
-    waiting = card.get("not_counted", {}).get("no_witness_time", 0)
     line = wording.received_disputes(card, "you" if own else holder, unsplit=bool(unsplit))
     if unsplit:  # the dispute counts mix sample and real deals too: withheld, or nothing when none was received (u571)
-        left = f" {plural(waiting, 'more deal')} not counted yet: waiting for a time-stamp." if waiting else ""
-        return f"{wording.outcomes_not_shown(unsplit)}.{left}" + (f" {line}" if line else "")
+        return f"{wording.outcomes_not_shown(unsplit)}." + (f" {line}" if line else "")
     elif not o["of"]:  # Sherlock2 on #362: never "0 deals, every one went as agreed", nor "no disputes" over one
-        # Sherlock2 on #394: none counted but some waiting reads "No deals counted yet: N deal(s) waiting for a
-        # time-stamp", ending like #362's sentence when there is no dispute
-        counted = (f"No deals counted yet: {plural(waiting, 'deal')} waiting for a time-stamp" if waiting
-                   else "No deals yet")
+        counted = "No deals yet"
         ds = card.get("disputes")
         ds = ds if isinstance(ds, dict) else {}
         tallies = [t if isinstance(t, dict) else {} for t in (ds.get("received"), ds.get("raised"))]
         if not any(t.get("of", 0) or any((t.get("by_outcome") if isinstance(t.get("by_outcome"), dict) else {}).values())
                    for t in tallies):
             return f"{counted}{plus}, and no disputes."
-        left = ""
     else:
         counted = f"{plural(o['of'], 'deal')}{' · ' if own else ', '}{went}"
-        left = f" {plural(waiting, 'more deal')} not counted yet: waiting for a time-stamp." if waiting else ""
-    return f"{counted}{plus}.{left}" + (f" {line}" if line else "")  # no received dispute, no sentence (the page's rule)
+    return f"{counted}{plus}." + (f" {line}" if line else "")  # no received dispute, no sentence (the page's rule)
 
 
 #: The remedy a ruling against the seller carries here: none, since every deal is agreed as not refundable (each side's
@@ -580,6 +571,11 @@ def reason_lines(reasons: list[str]) -> list[str]:
     lines after Don't buy (evidencebook-skills#591). Each is capsulectl's words for its finding, never reworded here
     (Sherlock2's ruling (A) on evidencebook-skills#783)."""
     return [r[:1].upper() + r[1:] for r in reasons]
+
+
+def picked_line(name: str, price_msat: int) -> str:
+    """What the screen says once the person's pick is sealed, with the assessments, before any payment."""
+    return f"Your pick of {name} at {msat(price_msat)} is saved, with your checks of the sellers, before any payment."
 
 
 def rules_approved(reasons: list[str], over_limit: bool = True) -> str:

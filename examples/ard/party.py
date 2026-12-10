@@ -65,8 +65,8 @@ WITNESS_URL, WITNESS_KEY, WITNESS_NAME = _witness()
 #: records stamped does not wait for it: it stamps on demand (:meth:`Party.stamp`).
 CADENCE_INTERVAL = "1m"
 CADENCE = f"cadence:\n  interval: {CADENCE_INTERVAL}\n  jitter: 0s\n"
-#: The History card's derivation every party makes and every buyer accepts: the one constant a move to
-#: ``standard_history/4`` changes (AAC standard-history §12: /3 with one rule changed).
+#: The History card's derivation every party makes and every buyer accepts (capsulectl's own default: /4's rules,
+#: plus shop purchases paid up front).
 #: How long one stamp takes the hosted witness to take, at most, when it is well (measured 3 to 6 s): a stamp is tried
 #: again only with this long left of its wait.
 STAMP_TRY_S = 6
@@ -74,7 +74,7 @@ STAMP_TRY_S = 6
 #: witness under load took 13 to 46 s (evidencebook-skills#370), so a card or page is drawn from a stamp the witness took,
 #: not from the previous one, and nobody is told to ask again.
 STAMP_WAIT_S = 30
-CARD_DERIVATION = "standard_history/3"
+CARD_DERIVATION = "standard_history/5"
 #: The one forum the demo's agreements accept: the demo adjudicator, an outside party to the deal.
 FORUM = "external:ard-demo"
 #: The two rows of every demo deal (the Goose reference's own, ``goose_node.ROW`` and ``DELIVERED``).

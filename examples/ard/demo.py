@@ -206,7 +206,7 @@ class Script:
             print(f"REFUSED: {problem}")
             return None
         rule(f"Maya picks {name}")
-        print(f"pick sealed before any payment: {name} at {screens.msat(a.price_msat)}")
+        print(screens.picked_line(name, a.price_msat))
         if a.verdict != "GO":
             print(screens.limit_outcome(a))
             return None

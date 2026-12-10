@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Maya's side: read each seller's History card, assess each seller under her pack, pick, deal, pay, and dispute.
 
-The card is the seller's shared ``standard_history/3`` bundle (:func:`flow.fetch_card`), checked with ``capsulectl
+The card is the seller's shared ``standard_history/5`` bundle (:func:`flow.fetch_card`), checked with ``capsulectl
 verify --bundle``. The assessment is ``capsule-engine admission evaluate`` under the demo pack; its inputs are what
 Maya verified (the card) and what her own book holds about the seller, read from capsulectl's own report of each of
 her deals with it (``deal report --read-only``): a ruling she holds against the seller is a verdict, adverse when it
@@ -146,7 +146,7 @@ def record_search(maya: pt.Party, registry_url: str, query: str, entries: list[d
 
 def gather(home: Path, maya: pt.Party, entry: dict, deals: Sequence = ()) -> Evidence:
     """Fetch one seller's shared History card and check it: VALID under ``verify --bundle``, signed by the key the
-    seller's verified commitment names, a ``standard_history/3`` card, its time-stamp receipt checked. ``deals`` are those
+    seller's verified commitment names, a ``standard_history/5`` card, its time-stamp receipt checked. ``deals`` are those
     the seller agreed (:func:`agreed_deals`): without one with this seller under that key, her chat says the name is only the listing's."""
     ev = Evidence(entry["id"])
     if entry.get("problem") or "commitment" not in entry:
