@@ -379,6 +379,91 @@ describe.skipIf(executablePath === undefined)(
                   discs[i]!.left < discs[i - 1]!.right - 0.5
                 )
                   problems.push("two discs overlap");
+              // At the large root font (#1314, G1): circle words stay whole,
+              // labels keep apart, and no date breaks onto a comma of its own.
+              if (document.documentElement.style.fontSize !== "") {
+                const labels = Array.from(
+                  document.querySelectorAll(
+                    ".cv-rcpt-circle__name, .cv-rcpt-circle__name + .cv-rcpt-sr",
+                  ),
+                );
+                const boxes: { text: string; r: DOMRect }[] = [];
+                const range = document.createRange();
+                for (const label of [
+                  ...labels,
+                  ...document.querySelectorAll('[data-surface="tiles"]'),
+                ]) {
+                  const tile = label.matches('[data-surface="tiles"]');
+                  const walker = document.createTreeWalker(
+                    label,
+                    NodeFilter.SHOW_TEXT,
+                  );
+                  for (
+                    let n = walker.nextNode() as Text | null;
+                    n !== null;
+                    n = walker.nextNode() as Text | null
+                  )
+                    for (const m of (n.textContent ?? "").matchAll(/\S+/gu)) {
+                      range.setStart(n, m.index);
+                      range.setEnd(n, m.index + m[0].length);
+                      const rects = Array.from(range.getClientRects());
+                      if (
+                        !tile &&
+                        new Set(rects.map((r) => Math.round(r.top))).size > 1
+                      )
+                        problems.push(`${m[0]}: breaks inside the word`);
+                    }
+                  if (tile) {
+                    const lines = new Map<number, string>();
+                    const chars = document.createTreeWalker(
+                      label,
+                      NodeFilter.SHOW_TEXT,
+                    );
+                    for (
+                      let n = chars.nextNode() as Text | null;
+                      n !== null;
+                      n = chars.nextNode() as Text | null
+                    )
+                      for (const m of (n.textContent ?? "").matchAll(/\S/gu)) {
+                        range.setStart(n, m.index);
+                        range.setEnd(n, m.index + 1);
+                        const r = range.getBoundingClientRect();
+                        const key =
+                          Math.round(r.top) * 10000 +
+                          Math.round(
+                            n
+                              .parentElement!.closest("[class*=card]")
+                              ?.getBoundingClientRect().left ?? 0,
+                          );
+                        lines.set(key, (lines.get(key) ?? "") + m[0]);
+                      }
+                    for (const line of lines.values())
+                      if (/^[,.;:]+$/u.test(line))
+                        problems.push("a line holds only punctuation");
+                  } else {
+                    const r = document.createRange();
+                    r.selectNodeContents(label);
+                    boxes.push({
+                      text: label.textContent ?? "",
+                      r: r.getBoundingClientRect(),
+                    });
+                  }
+                }
+                for (let i = 0; i < boxes.length; i++)
+                  for (let j = i + 1; j < boxes.length; j++) {
+                    const a = boxes[i]!.r;
+                    const b = boxes[j]!.r;
+                    if (
+                      a.left < b.right - 0.5 &&
+                      b.left < a.right - 0.5 &&
+                      a.top < b.bottom - 0.5 &&
+                      b.top < a.bottom - 0.5
+                    )
+                      problems.push(
+                        `${boxes[i]!.text} overlaps ${boxes[j]!.text}`,
+                      );
+                  }
+              }
               // The row stays inside the window: it must never widen the card (#1314).
               if (row !== undefined && row.right > window.innerWidth + 0.5)
                 problems.push("the circle row runs past the window");
