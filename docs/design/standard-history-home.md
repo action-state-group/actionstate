@@ -119,17 +119,17 @@ That checker does not yet carry the reader's coverage. Its parity test reads `ve
 `2` from `2.0` under strict JSON and covers ordering and reading past the safe-integer range
 (`ts/test/standard-history-reader.test.ts:103-131,205-253,256-399` here). So the viewer's issue
 is done only when its TypeScript entry passes every case of `standard-history-v0` (all five
-files) and `standard-history-reader`, on both the plain and the strict JSON path, and its
+files) and `standard-history-reader`, with each path's own expectation (the plain path reads `2.0` as `2`, so `deal-asset-scale-spelled-2.0` is expected to pass there and fail under strict JSON, as the reader test has it at `:120-131`), keeps the exact-number ordering tests that sit outside the vectors (`:219-242,351-399`), and its
 shipped JavaScript module (`src/capsule_viewer/static/standard_history_card.js`) still agrees
 with it. If it cannot, the fallback is to move the reader into an unpublished `ts/` package
-here.
+here, run directly by this repository's CI. Either way the new runner is in CI before the old one is removed (§6, item 8).
 
 ### 3.4 Rust: same problem, outside #1503's languages
 
 The Rust store's port and responder cross the layering the same way as Go's and Python's. The
 recommendation is the same shape: the store takes the card through the seams of §4 and the port
 moves to this repository's `evidencebook-deal` crate (which already maps the deal entry,
-`rust/evidencebook-deal/src/standard_history.rs`). #1503 names Go, Python and TypeScript, so
+`rust/evidencebook-deal/src/standard_history.rs`); the Rust staple receiver, which checks `/1` and `/3` card members itself (`rust/capsule-emit-store/src/staple.rs:191-217`), takes the checker of §4.2. #1503 names Go, Python and TypeScript, so
 whether it joins step 2 is the coordinator's call (§6, item 9).
 
 ## 4. The neutral seams (shape, not code)
@@ -144,14 +144,16 @@ opens the book or shelf: today evidencebook's root package and `capsulectl/inter
 | The store derives the card from `StandardHistorySource.Inputs`, which returns AAC's `Policy` and `[]Deal` (`go/store/interop_standard_history.go:26-46,67-124`; Python `book.py:470-509`) | The host registers, per derivation token, a function from the derivation input to the card's bytes: the anchor checkpoint (digest and time), the time of the same snapshot's first checkpoint (the card's `since`, SH §5.1, `spec/standard-history-v0.md:227`; today `view.checkpoints[0]`, `interop_standard_history.go:80`), and the servable records the anchor covers. The host returns the card's JCS bytes, already checked by its own checker. The rules stay: the result depends on its arguments only, so the card does not depend on who asks; Go calls it without the book's lock (`interop_standard_history.go:39-46`), and Python calls it under the lock, so it must not call back into the book (`book.py:474-475`). The store keeps the gate (`interop_respond.go`), the anchor, the reply envelope and the seal; a token with no function stays `derivation_unsupported`. |
 | `doctor` builds the card and compares it with the policy in force through `StandardPolicy()` and `StandardHistorySource.HolderKind` (`go/store/doctor.go:240-254,606-628`) | The same registration carries a second host function, from (the built card, the policy bytes in force) to a mismatch text or none; the store keeps the probe and the report line. |
 | The cadence anchor gives `standardhistory.AsOf` beside the tick and its extents (`go/store/cadence_standard_history.go:24-92`), and the bundle path runs a disclosure precheck over those extents (`standard_history_material.go:120-164`) | The store keeps the tick, the extents and the precheck, and gives the as-of as plain fields (the cadence checkpoint's digest and time, the first checkpoint's time); the host maps them into its `AsOf`. |
-| `CheckStandardHistoryMaterial` (`standard_history_material.go:240`), `DisclosurePolicy.StandardPolicy` (`disclosure_policy.go:187-200`), `DeriveStandardHistory`, the `DerivationStandardHistory*` constants | Move to evidencebook. They read only public store values. |
+| `CheckStandardHistoryMaterial` (`standard_history_material.go:240`) verifies a handed bundle with private store code (`verifyHandedBundle`, `checkpointFromStatement`, `MaterialRecord.payloads`; `:176-189,289-417`), pinning the checkpoint key and checking witness receipts, then checks and recounts the card | The store keeps the bundle verification and record extraction and gives evidencebook the verified coverage and records through a neutral call; evidencebook checks the card and recounts. |
+| `DisclosurePolicy.StandardPolicy` (`disclosure_policy.go:187-200`), `DeriveStandardHistory` | Move to evidencebook; they read only public store values. |
+| The token strings route requests: the responder gate and manifest special-case `/1` (`interop_respond.go:449-469`, `interop_manifest.go:67-77`); a staple's producer allows `/1` and its receiver `/1` and `/3` over `full_history` (`staple.go:45-60`, `staple.py:41-55`) | The store keeps these protocol identifiers and their allow-sets (producer and receiver differ) as plain strings; only the card's meaning moves. A derivation registered for a token takes the gate's place for it (§4.1, first row). |
 
 ### 4.2 Cards someone else made
 
 | Use today | After the move |
 |---|---|
-| `CheckStaple(s, holder)` (`go/store/staple.go:197`) and `check_staple(s, holder)` (`python-store/capsule_emit_store/staple.py:104`) are free functions a receiver calls with no Book; on a `/1` or `/3` card they refuse any FAIL property (`staple.go:251-262`, `staple.py:146-154`) | The caller passes a card checker (bytes and token in, the six statuses out). evidencebook's `CheckStaple` and Python `evidence.history` (`python/evidencebook/evidence.py:237-248`) pass the company one, so their callers see today's results and property output. With no checker, the result says the card was not checked, as its own state: a NOT_CHECKED status is never read as a pass by the FAIL test. |
-| `verify history` routes `standard_history/1`, `/3`, `/4` and `/5` (not `/2`) and checks the card with AAC's `CheckAs` and `IsStandard` (`cli/verify_history_frame.go:29-44,292-313`) | The core hands the reply's card bytes and token to a checker a plugin declares, and keeps its signature, binding and verdict logic. The presentation handshake (`cli/plugin.go:415-430`, `cli/plugin_presentations.go`) carries assets only, so the capsule-cli issue defines the contract first: the declaration in the handshake, the request and result, which plugins are trusted to declare, a token two plugins declare, a checker that fails or answers invalidly, and the report and exit code when none is declared. The book plugin declares the four routed tokens; routing `/2` would be a behavior change needing its own confirmation. Release checks run a core and a book plugin of matching versions. |
+| `CheckStaple(s, holder)` (`go/store/staple.go:197`) and `check_staple(s, holder)` (`python-store/capsule_emit_store/staple.py:104`) are free functions a receiver calls with no Book; on a `/1` or `/3` card they refuse any FAIL property (`staple.go:251-262`, `staple.py:146-154`) | The caller passes a card checker (bytes and token in, the six statuses out). evidencebook's `CheckStaple` and Python `evidence.history` (`python/evidencebook/evidence.py:237-248`) pass the company one, so their callers see today's results and property output. The result has distinct states: checked and passing, checked and failing, checker error, and no checker. Only a complete result (all six statuses) with no FAIL passes; an empty or partial result, an error or a missing checker never returns success. The company entry points keep today's results: evidencebook's Go `CheckStaple`, and Python `evidencebook.check_staple` and `evidencebook.staple.check_staple` (re-exported from the store today, `python/evidencebook/__init__.py:16-29`), which evidencebook must then define itself. Regression cases: signed staples whose `/1` and `/3` cards are malformed. |
+| `verify history` routes `standard_history/1`, `/3`, `/4` and `/5` (not `/2`) and checks the card with AAC's `CheckAs` and `IsStandard` (`cli/verify_history_frame.go:29-44,292-313`) | The core hands the reply's card bytes and token to a checker a plugin declares, and keeps its signature, binding and verdict logic. The presentation handshake (`cli/plugin.go:415-430`, `cli/plugin_presentations.go`) carries assets only, so the capsule-cli issue defines the contract first, inside these rules: a checker loads only from the built-in trusted roots, as presentations do, never from `CAPSULECTL_PLUGIN_ROOTS` (`cli/plugin_presentations.go:40-44`), since its answer decides ACCEPTED; a token two plugins declare is a load error; a checker that fails or answers invalidly makes the card not checked; and the core applies today's acceptance to the returned statuses itself (all six present and the structural properties PASS, `cli/verify_history_frame.go:269-312`, AAC `standardhistory.go:1311-1319`). The issue sets the report and exit code when none is declared, and the built-in check is removed only after the new plugin has passed all four tokens and the missing, conflicting and invalid cases. The book plugin declares the four routed tokens; routing `/2` would be a behavior change needing its own confirmation. Release checks run a core and a book plugin of matching versions. |
 
 What a staple check and `verify history` report when no checker is present is a product
 question, asked of Sherlock2 (§7). The recommendation: the card is reported as not checked and
@@ -189,7 +191,12 @@ Each item is one issue in its repository, in merge order: every API is added bef
 switch and removed only after. A later item may be built and reviewed before an earlier one
 merges; only its merge follows. Each merge that moves a pin is checked at the pin it lands on:
 the root module, the nested `capsulectl` module (`capsulectl/go.mod` pins the root) and a fresh
-Python install.
+Python install. Python pins are exact: `capsule-evidencebook-deal` requires
+`capsule-evidencebook==0.1.0` (`python/deal/pyproject.toml:22`) and CI installs
+`capsule-emit-store==0.0.2` (`.github/workflows/ci.yml:1163,1201-1204`), so item 1 moves the deal
+pin to the version holding the module and item 4 to a store version holding the seams, each pinned
+by commit until the next release. Each issue's own plan review settles its code-level detail;
+this note fixes the owners, the seams and the order.
 
 1. **evidencebook: receive the code.** The Go package and Python module of §3, with the vector
    tests here switched to them, a temporary parity test against AAC's copy on every vector, and
@@ -208,12 +215,17 @@ Python install.
    rest, through `python/evidencebook/__init__.py:16-29`) come from evidencebook's own module.
 5. **capsule-cli: remove the built-in check** and the AAC `standardhistory` import.
 6. **capsule-evidence: remove the old Standard History API** and its AAC `standardhistory`
-   import; evidencebook bumps its pin.
+   import; evidencebook bumps its pin. The store's tests keep the gate, anchor, seal and refusal
+   behavior with a fixed card from a registered function, and the reply vectors the Go responder
+   test writes and Python and Rust read (`interop_standard_history_vectors_test.go:69-79,112-139`,
+   `python-store/tests/test_standard_history_respond.py`,
+   `rust/capsule-emit-store-interop/tests/standard_history.rs`) stay byte for byte, written from
+   that fixed card; evidencebook keeps the end-to-end and material tests with the real checker.
 7. **capsule-viewer:** the TypeScript coverage of §3.3; the two fixture cutters
    (`examples/standard-history/cut_fixtures.sh:34-46`, `cut_witness_fixtures.sh:24-31`, which
    run `python3 -I` over an AAC checkout's `python/`) install `capsule-evidencebook` at a commit
-   or release holding the module instead, and the regenerated fixtures equal the committed ones.
-8. **evidencebook: CI** stops copying and running `standard-history-reader.test.ts` in the AAC
+   or release holding the module instead, and on regeneration the deterministic parts (the cases, cards and blocks) are byte-equal while the re-signed bundles verify with the same visible fields; `cut.json` records the evidencebook version used.
+8. **evidencebook: the book plugin's vendored card module** (`capsulectl/internal/book/assets/standard-history/`, from viewer `go/v0.32.0` per `SOURCE.txt`, packed by `capsulectl/scripts/release-build.sh:96-104`) is refreshed from the viewer release that carries item 7, and the packed plugin's pages are checked. In the same PR, CI stops copying and running `standard-history-reader.test.ts` in the AAC
    checkout (`.github/workflows/ci.yml:1350-1362`; the other moved sets stay until their own
    moves) and drops item 1's temporary parity test. After item 7.
 9. **(coordinator's call) capsule-evidence and evidencebook, Rust:** §3.4.
