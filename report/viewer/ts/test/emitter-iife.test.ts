@@ -159,6 +159,20 @@ describe("the History view's own build", () => {
     ])
       expect(typeof view[name], name).toBe("function");
     expect(typeof view.historyViewStyles).toBe("string");
+    // A History still draws with nothing to encode UTF-8 (the fingerprint says so).
+    const cases = JSON.parse(
+      await readFile(
+        new URL("../../vectors/history-view/cases.json", import.meta.url),
+        "utf8",
+      ),
+    ) as { cases: Record<string, unknown> };
+    const html = (view.historyViewHtml as (input: unknown) => string)(
+      runInNewContext(
+        `(${JSON.stringify(cases.cases["mesh-peers"])})`,
+        context,
+      ),
+    );
+    expect(html).toContain("Fingerprint");
   });
 });
 

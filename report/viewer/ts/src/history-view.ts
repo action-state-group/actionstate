@@ -4731,11 +4731,13 @@ function canonicalJson(value: unknown): string | undefined {
 
 /**
  * The input's fingerprint, the SHA-256 of its canonical JSON; undefined for an
- * input with no canonical form (a lone surrogate), which still draws.
+ * input with no canonical form (a lone surrogate) or where nothing can encode
+ * UTF-8. The page draws without it.
  */
 function fingerprintValue(input: unknown): HistoryElement | undefined {
   const canonical = canonicalJson(input);
-  if (canonical === undefined) return undefined;
+  if (canonical === undefined || typeof TextEncoder === "undefined")
+    return undefined;
   return el(
     "code",
     null,
