@@ -24,7 +24,7 @@ rs_tool() {
   if [ -n "${RS_TOOL:-}" ]; then printf '%s\n' "$RS_TOOL"; return 0; fi
   commit=$(rs_pin tool_commit) && repo=$(rs_pin repo) || return 1
   [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "release-set.pin names no tool_commit" >&2; return 1; }
-  dir="${RS_CACHE:-${TMPDIR:-/tmp}/ard-release-set}/$commit"
+  dir="${RS_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/ard-release-set}/$commit"
   if [ ! -f "$dir/scripts/release_set_drift.py" ]; then
     rm -rf "$dir.partial" && mkdir -p "$dir.partial/scripts" "$dir.partial/release-set" || return 1
     for f in scripts/release_set_drift.py release-set/schema.json; do
