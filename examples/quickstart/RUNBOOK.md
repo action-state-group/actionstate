@@ -35,7 +35,7 @@ and it takes the current `main` of this repository. If a step fails on a
 release newer than the one this page was last run on, say so in an issue on
 this repository instead of trying an older release by hand.
 
-Status: run by hand on 2026-12-10 on released capsulectl v0.1.10 (commit a070227a), with the mock judge and a fresh `HOME`: step 1's default block, then the checkout moved to this repository's commit d841b511, then steps 2, 3, 6, 7, 8 and 9 as written, with a model session as step 9's rater. `gh` was signed in by a token in the environment, not by `gh auth login`. Step 10's record counts were read from the rendered pages. Not run: `--main`, a live judge (step 5) and steps 8a and 8b. A record of what was run, not a pin: the page installs whatever is latest when you run it.
+Status: run by hand on 2026-12-10 on released capsulectl v0.1.10 (commit a070227a), with the mock judge and a fresh `HOME`: step 1's default block, then the checkout moved to this repository's commit 336cafd3, then steps 2, 3, 6, 7, 8 and 9 as written, with a model session as step 9's rater. `gh` was signed in by a token in the environment, not by `gh auth login`. Step 10's record counts were read from the rendered pages. Not run: `--main`, a live judge (step 5) and steps 8a and 8b. A record of what was run, not a pin: the page installs whatever is latest when you run it.
 
 ## 1. Set up, once
 
