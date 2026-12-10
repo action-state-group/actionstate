@@ -938,13 +938,13 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
         raise pt.Refused(f"Your History card counts {made} sample deals from before this run, but the seed made "
                          f"{SAMPLE_DEALS.get(p.name, 0)}: run `demo.py reset`, then `demo.py seed` again.")
     page = history_page(view, f"History · {label}")
-    if ruled and _lacks_a_ruling(doc, ruled, ext["as_of"].get("anchor_time", "")):
+    if ruled and _lacks_a_ruling(doc, ruled, ext["as_of"].get("anchor_time", ""), joined):
         page = page.replace('<div id="history"></div>', f'<p id="ard-lag">{html.escape(LAG_LINE)}</p><div id="history"></div>')
     return write(p.name, "history", page)
 
 
 #: The line on the own card page when a ruling entered is not on the card it draws (evidencebook-skills#1135).
-LAG_LINE = "A ruling was entered that this page does not count yet. Open your History card again in a moment."
+LAG_LINE = "A ruling is not counted on this page yet. Open your History card again in a moment."
 
 
 def _rulings_here(p: pt.Party) -> dict[str, str]:
@@ -964,14 +964,16 @@ def _rulings_here(p: pt.Party) -> dict[str, str]:
 RULING_WAIT_S = 60
 
 
-def _lacks_a_ruling(doc: dict, ruled: dict[str, str], anchor_time: str) -> bool:
+def _lacks_a_ruling(doc: dict, ruled: dict[str, str], anchor_time: str, joined: dict[str, dict]) -> bool:
     """Whether the card in ``doc`` was cut before a ruling in ``ruled``, or does not count one yet: one not entered,
     noted after its checkpoint, or on a deal it still shows in dispute; either way it was raised or received."""
     import flow
     rec = doc["records"][0]
     card = doc["disclosures"][rec["capsule_id"]]["agent_input"]
     entries = doc["extensions"]["x-standard-history/v0"].get("deals") or []
-    disputed = {d.get("deal") for d in entries if any(r.get("status") == "in_dispute" for r in d.get("rows", []))}
+    # a card entry names its deal by its book's id, a ruling by the deal id: ``joined`` pairs them
+    disputed = {joined.get(d.get("deal"), {}).get("deal_id") for d in entries
+                if any(r.get("status") == "in_dispute" for r in d.get("rows", []))}
     return any(not at or flow.later(at, anchor_time) or deal in disputed for deal, at in ruled.items()) \
         or flow.card_lags(card, len(ruled))
 

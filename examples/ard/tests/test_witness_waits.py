@@ -261,3 +261,21 @@ def test_the_seller_activity_waits_for_a_ruling_that_arrived_to_be_entered(monke
         {"outcomes": {"of": 10, "held": 10, "did_not_hold": 0, "undecided": 0}}, {"anchor_time": AT}, None))
     out = ds.ard_seller_activity()
     assert len(reads) >= 3 and "ruling on deal fedcba98: ruled" in out, out
+
+
+def test_the_activity_skips_the_stamp_wait_when_an_arrived_ruling_never_enters(monkeypatch):
+    """The wait for entry and the checkpoint share one bound (#1127)."""
+    import threading
+    sel = flow.SellerAgent.__new__(flow.SellerAgent)
+    sel.log, sel._lock, sel.label, sel.name, sel.home = [], threading.Lock(), "Kestrel Print", "kestrel", Path("/x")
+    sel.party = SellerParty()
+    sel.party.name = "kestrel"
+    monkeypatch.setattr(flow.wire, "pending", lambda home, name, kind: [("deal-fedcba9876543210", Path("/x/r"))])
+    monkeypatch.setattr(ds, "seller", lambda: sel)
+    monkeypatch.setattr(ds, "ENTRY_EVERY_S", 0)
+    monkeypatch.setattr(ds, "ENTRY_WAIT_S", 0.01)
+    monkeypatch.setattr(flow, "rulings_entered", lambda p: {})
+    monkeypatch.setattr(flow, "read_card", lambda b: (
+        {"outcomes": {"of": 10, "held": 10, "did_not_hold": 0, "undecided": 0}}, {"anchor_time": AT}, None))
+    out = ds.ard_seller_activity()
+    assert sel.party.calls == [] and "your History card" in out, out

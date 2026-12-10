@@ -184,6 +184,8 @@ def test_a_typed_pick_the_agent_left_out_of_said_is_sealed_as_hers(session, monk
     ("Which is cheaper, Kestrel?", "kestrel", False),
     ("Pick whichever of Alder or Kestrel is cheaper", "kestrel", False),
     ("Pick whichever seller you recommend. How much is Kestrel?", "kestrel", False),
+    ("Pick a seller like Kestrel.", "kestrel", False),
+    ("Okay, pick Kestrel Print.", "kestrel", True),
 ])
 def test_only_a_pick_naming_that_seller_alone_is_taken_from_the_chat(tmp_path, monkeypatch, typed, key, hers):
     """The latest typed message of the chat the assessment ran in; another chat's and an older message never count."""
