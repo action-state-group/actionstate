@@ -803,6 +803,25 @@ CONTRACT_REPORT_MODULE = Move(
             "  copy of it.",
             "capsule-viewer#1282: the answer opens a Result page and the strip follows the banner (Sherlock2's ruling, capsule-viewer#1298)",
         ),
+        # Sections 2 and 3: a Result's stated applicability_as_of is shown
+        # beside the generated date (capsule-viewer#1022, ER 4.3).
+        (
+            "  Whenever any claim carries `applies_from`, later or not, the summary shows the as-of date, the\n"
+            "  `YYYY-MM-DD` UTC date of `generated_at`, through `applicability.as_of`.",
+            "  Whenever any claim carries `applies_from`, later or not, or the Result carries\n"
+            "  `applicability_as_of`, the summary shows the as-of date. A Result that carries the member shows it\n"
+            "  through `applicability.as_of.stated`, labelled as stated by the producer, and shows the\n"
+            "  `YYYY-MM-DD` UTC date of `generated_at` beside it through `applicability.generated_on`, never one\n"
+            "  in place of the other; without the member the as-of date is the UTC date of `generated_at`, through\n"
+            "  `applicability.as_of`.",
+            "capsule-viewer#1022: both dates of an Evidence Result",
+        ),
+        (
+            "| `contract_fact.note` | The label",
+            "| `applicability.as_of.stated`, `applicability.generated_on` | The as-of phrase for a stated `applicability_as_of` (labelled as the producer's) and the phrase for the UTC date of `generated_at` beside it; each with exactly one `{date}` slot, else the bare date. |\n"
+            "| `contract_fact.note` | The label",
+            "capsule-viewer#1022: the words for the two dates",
+        ),
     ],
     rewrites=[
         ("# The contract-report/v1 Extension — v1", "# The contract-report/v1 Module — v1"),

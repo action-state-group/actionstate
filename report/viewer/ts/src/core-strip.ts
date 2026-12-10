@@ -467,7 +467,11 @@ function renderAggregate(
     ["not_evaluable", result.buckets.notEvaluable, "buckets.not_evaluable"],
     ["out_of_scope", result.buckets.outOfScope, "buckets.out_of_scope"],
   ];
-  const dated = result.claims.some((claim) => claim.appliesFrom !== undefined);
+  // The as-of line is drawn for a dated claim or for a Result that states
+  // `applicability_as_of` (ER 4.3, capsule-viewer#1022).
+  const asOfShown =
+    result.applicabilityAsOf !== undefined ||
+    result.claims.some((claim) => claim.appliesFrom !== undefined);
   let fact: HTMLElement | undefined;
   for (const [verdict, ids, field] of entries) {
     if (ids === undefined) continue;
@@ -492,7 +496,7 @@ function renderAggregate(
     box.append(caption);
     const marker = mismatchMarker(figure, field, w);
     if (marker !== undefined) box.append(marker);
-    if (verdict === "out_of_scope" && !dated) {
+    if (verdict === "out_of_scope" && !asOfShown) {
       // Beside its count (module spec section 2, "Copied facts"), right
       // under the tile row, never inside a tile: a note in the tile set the
       // whole row's height (capsule-viewer#942), and one under the last
@@ -507,10 +511,13 @@ function renderAggregate(
   out.append(buckets);
   if (fact !== undefined) out.append(fact);
 
-  if (dated) {
-    // Module spec section 2, "Copied facts": the as-of date (the UTC date of
-    // generated_at, through `applicability.as_of`, the bare date when the
-    // pack's word lacks exactly one {date}) and `contract_fact.note`. This
+  if (asOfShown) {
+    // Module spec section 2, "Copied facts": the as-of date and
+    // `contract_fact.note`. A Result that states `applicability_as_of` shows
+    // it labelled as the producer's, with the UTC date of `generated_at`
+    // beside it, never one in place of the other; without the member the
+    // as-of date is that UTC date, through `applicability.as_of`. Each word
+    // is the bare date when it lacks exactly one {date}. This
     // line is drawn only with a date: a Result with the switch alone states
     // the note once, beside the count. One with both draws the out-of-scope
     // count as the buckets' last tile, right before this line, so the two
@@ -518,15 +525,24 @@ function renderAggregate(
     // (the spec's adjacent case; capsule-viewer#995).
     const copied = el("p", "agg-note");
     // A dated Result passed validation, so generated_at parses.
-    const date = utcDateOf(result.generatedAt) ?? result.generatedAt;
-    const word = w.section3("applicability.as_of");
-    copied.append(
-      word !== undefined && word.split("{date}").length === 2
+    const generated = utcDateOf(result.generatedAt) ?? result.generatedAt;
+    const dated = (key: string, date: string): string => {
+      const word = w.section3(key);
+      return word !== undefined && word.split("{date}").length === 2
         ? word.replace("{date}", date)
-        : date,
-      " ",
-    );
-    copied.dataset.asOf = date;
+        : date;
+    };
+    const stated = result.applicabilityAsOf;
+    if (stated === undefined)
+      copied.append(dated("applicability.as_of", generated), " ");
+    else
+      copied.append(
+        dated("applicability.as_of.stated", stated),
+        " ",
+        dated("applicability.generated_on", generated),
+        " ",
+      );
+    copied.dataset.asOf = stated ?? generated;
     copied.append(contractFactNote(w));
     copied.dataset.copiedFacts = "contract";
     if (result.buckets.outOfScope !== undefined)

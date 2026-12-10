@@ -1186,7 +1186,9 @@ function buildStatements(
   const comparison = readComparison(doc);
   const regrades = readRegrades(doc, result, claims);
   return {
-    inEffectOn: utcDateOf(result.generatedAt) ?? NOT_STATED,
+    // The producer's stated as-of date when the Result carries one (ER 4.3, #1022).
+    inEffectOn:
+      result.applicabilityAsOf ?? utcDateOf(result.generatedAt) ?? NOT_STATED,
     ...(suite === undefined ? {} : { suite }),
     ...(given.judgeModel === undefined ? {} : { judgeModel: given.judgeModel }),
     ...(given.judgeModel !== undefined && given.judgeModelStated === true

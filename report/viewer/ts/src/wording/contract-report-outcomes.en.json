@@ -486,6 +486,8 @@
     "front.agg.mismatch": "count mismatch: the claims give {recomputed}",
     "lines.later.readiness": "readiness only",
     "applicability.as_of": "In force as of {date}.",
+    "applicability.as_of.stated": "In force as of {date}, as stated by the producer.",
+    "applicability.generated_on": "Result generated {date}.",
     "applicability.not_yet_in_force.title": "Not yet in force",
     "applicability.not_yet_in_force.note": "Readiness only: these requirements apply from a later date, which the producer copied from the contract. They are in none of the met, not met or could not decide counts above, and a result here is never a violation.",
     "contract_fact.note": "Which dates each rule applies from, and which rules may be judged out of scope, come from the producer's copy of the contract; this page does not re-check them.",

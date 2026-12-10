@@ -1479,6 +1479,8 @@ it("every default-pack key either is an exact section 3 key or starts with none 
   // The exact keys the kind defines beyond the enums (module spec section 3).
   for (const key of [
     "applicability.as_of",
+    "applicability.as_of.stated",
+    "applicability.generated_on",
     "applicability.not_yet_in_force.title",
     "applicability.not_yet_in_force.note",
     "contract_fact.note",

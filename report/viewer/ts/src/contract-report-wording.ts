@@ -815,6 +815,8 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   // switch copied from the contract read as checked here, and cannot
   // make a later claim read as in force.
   "applicability.as_of",
+  "applicability.as_of.stated",
+  "applicability.generated_on",
   "applicability.not_yet_in_force.note",
   "contract_fact.note",
   // The record page, the lowest level (record-page.ts): what each proof
@@ -1707,9 +1709,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "e832dd8c8dc57966a9d0a205a3b146d48a32a35ee61779acad6042acde434122",
-  groups: "e2440b6fccdc338a73c339b1905e8d87e637936bd81aab7b9237c1a678ce953e",
-  generic: "12add13ec7bdf43bec852cce07cb550b628b48c5bf35c25845b1ebe6b3f098be",
+  lines: "a88c0a1e8c5a1e0b55963511fb7b921b13472949da691dd1f70a689b5216d2f3",
+  groups: "6e4fd66f47f10fa4756b3a56ee6acfe9587b68d623ad73d3358393c8dba23d26",
+  generic: "90176f3b66d20c41cd2cd652174be546680fa0633c33cb28483ab47006f4c6fa",
 });
 
 export interface Words {
