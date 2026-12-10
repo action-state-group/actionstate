@@ -185,7 +185,7 @@ def test_deal_2_reads_no_from_her_own_ruling_and_the_card_is_not_a_second_strike
     ev = buyer.Evidence("kestrel", card=card(of=13, dnh=1, against=1))
     ruled = {"deal_id": "deal-0123456789abcdef", "at": "2026-11-25T10:00:00Z", "adverse": True}
     line = screens.decision_line(assessment("NO", ["adverse-adjudication", "disputes-against"], [ruled]), ev)
-    assert line.startswith("Not from this seller: you hold a ruling against this seller (deal 01234567, delivery not met, ruled 2026-11-25).")
+    assert line.startswith("Not from this seller: you hold a ruling against it (deal 01234567, delivery not met, ruled 2026-11-25).")
     assert "Your rules block a seller you hold a ruling against for 180 days." in line
     assert line.endswith("for 180 days.")  # #1095: the card's dispute counts are on its page, not in the NO line
     assert "Its card also says" not in line and RECEIVED not in line and "does not say which deal" not in line

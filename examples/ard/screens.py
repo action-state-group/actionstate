@@ -492,7 +492,7 @@ def decision_line(a: Assessment, ev: Evidence, ceiling_msat_for_tier: int | None
     ruled = own_ruling(a)
     if a.verdict == "NO" and ruled:
         when = local_time(ruled.get("at") or "", date=True).split(" ")[0] if ruled.get("at") else ""
-        line = (f"Not from this seller: you hold a ruling against this seller (deal {ruled['deal_id'][5:13]}, delivery not met, ruled {when}). "
+        line = (f"Not from this seller: you hold a ruling against it (deal {ruled['deal_id'][5:13]}, delivery not met, ruled {when}). "
                 "Your rules block a seller you hold a ruling against for 180 days.")
         return line  # the card's dispute counts are on its page, not in this line (#1095)
     if a.verdict == "LIMIT" and "disputes-against" in a.reasons:
