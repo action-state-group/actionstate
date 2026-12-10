@@ -1,0 +1,6 @@
+# The release set the ARD demo and its hosted sellers install (docs: evidencebook docs/RELEASE-SET.md).
+# demo/ard/release_set.sh reads this file; the drift check compares the manifest it names with release-set-pins.json.
+repo=action-state-group/evidencebook
+release_set=2
+manifest_sha256=44f33f4c7417a64f13334abd96ed58e650f9d12104a4f702a69703dbfa194498
+tool_commit=8800be306d06b994330fc809ea6f5eaea87231de

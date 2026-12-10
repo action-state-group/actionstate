@@ -46,11 +46,6 @@ import party as pt
 from cast import BUYER, HELD_FROM, SAMPLE_DEALS, label as seller_label
 
 HERE = Path(__file__).resolve().parent
-VIEWER = "capsule-viewer-0.34.0"
-VIEWER_DIR = HERE / "vendor" / VIEWER
-VIEWER_SCRIPT = VIEWER_DIR / "history-view.iife.js"
-#: The package's own digest of the script (``dist/history-view.iife.js.sha256``).
-VIEWER_SHA256 = "6c62c5fc5b2222e1a378fbc200b191dc4e802011a9cbe1c0fdbb634cb92911ca"
 DEFAULT_HOME = "~/.config/ard-commerce-demo"
 
 
@@ -67,7 +62,7 @@ def main_viewer_dir() -> Path | None:
 
     ``ARD_VIEWER_MAIN`` names it (CI); unset, it is ``viewer-main`` under the demo's folder (``ARD_DEMO_DIR``, default
     ``~/ard-demo``) when that exists: ``setup.sh --main`` builds it and a release set-up removes it. A main run whose folder
-    has no script fails in :func:`viewer_script`; it never draws the page with the vendored release script."""
+    has no script fails in :func:`viewer_script`; it never draws the page with a release set's script."""
     env = os.environ.get("ARD_VIEWER_MAIN")
     if env:
         return Path(env).expanduser()
@@ -75,23 +70,27 @@ def main_viewer_dir() -> Path | None:
     return default if default.is_dir() else None
 
 
+def set_viewer_dir() -> Path:
+    """The folder holding the History script of the release set's capsule-viewer (evidencebook-skills#1150):
+    ``ARD_VIEWER_SET``, else ``viewer-set`` under the demo's folder, where ``setup.sh`` puts it (release_set.sh ``viewer``)."""
+    env = os.environ.get("ARD_VIEWER_SET")
+    return Path(env).expanduser() if env else Path(os.environ.get("ARD_DEMO_DIR", "~/ard-demo")).expanduser() / "viewer-set"
+
+
 def viewer_script() -> str:
+    """capsule-viewer's History script, checked against the .sha256 file beside it, which main mode's build writes and a
+    release set-up writes from the release set's digest."""
     main = main_viewer_dir()
-    if main is not None:
-        script, sums = main / "history-view.iife.js", main / "history-view.iife.js.sha256"
-        try:
-            data, want = script.read_bytes(), sums.read_text().split()[0]
-        except (OSError, IndexError) as exc:
-            raise PageError(f"main mode: capsule-viewer main's History script is not at {main} ({exc}); run "
-                            "setup.sh --main --update") from None
-        got = hashlib.sha256(data).hexdigest()
-        if got != want:
-            raise PageError(f"{script} is not the script its {sums.name} names (sha256 {got}); run setup.sh --main --update")
-        return data.decode()
-    data = VIEWER_SCRIPT.read_bytes()
+    folder, kind = (main, "capsule-viewer main's") if main is not None else (set_viewer_dir(), "the release set's")
+    again = "run setup.sh --main --update" if main is not None else "run setup.sh again"
+    script, sums = folder / "history-view.iife.js", folder / "history-view.iife.js.sha256"
+    try:
+        data, want = script.read_bytes(), sums.read_text().split()[0]
+    except (OSError, IndexError) as exc:
+        raise PageError(f"{kind} History script is not at {folder} ({exc}); {again}") from None
     got = hashlib.sha256(data).hexdigest()
-    if got != VIEWER_SHA256:
-        raise PageError(f"{VIEWER_SCRIPT} is not the pinned capsule-viewer script (sha256 {got})")
+    if got != want:
+        raise PageError(f"{script} is not the script its {sums.name} names (sha256 {got}); {again}")
     return data.decode()
 
 

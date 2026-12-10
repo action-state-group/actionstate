@@ -25,15 +25,14 @@
 # the checkout this file lives in (step 2) cannot change the code that is running, and a download cut short runs
 # nothing.
 
-# What this run builds from or installs, resolved when it runs (evidencebook-skills#513), never fixed here, so no
-# release or main of ours needs a re-pin: for a person outside Action State, the latest published capsulectl release
-# (capsule-cli vX.Y.Z and evidencebook capsulectl/vX.Y.Z, the same version, whose assets include capsule-engine) with the
-# commits its tags name; in --main mode, the commit each repository's main is at. The commits are what the checkouts are
-# moved to and what each built binary's version output is checked against; the engine of a release is the release's own
-# asset, named by its file and checked by its digest in the release's SHA256SUMS.
-CAPSULECTL_VERSION=""
-# release mode: the engine asset (capsule-engine-<capsulectl version>-<platform>) and its SHA-256 in evidencebook's SHA256SUMS
+# What this run builds from or installs, resolved when it runs (evidencebook-skills#513, #1150), never fixed here, so no
+# release or main of ours needs a re-pin: for a person outside Action State, the newest published release set (its
+# capsulectl, capsule-cli, evidencebook commit, capsule-engine and capsule-viewer, each with the digest it names); in
+# --main mode, the commit each repository's main is at. The commits are what the checkouts are moved to and what each
+# built binary's version output is checked against; a release set-up checks every downloaded file against the set.
+# release mode: the engine asset (capsule-engine-<capsulectl version>-<platform>) and its SHA-256 in the release set
 ENGINE_ASSET=""
+RELEASE_SET=""
 ENGINE_DIGEST=""
 ENGINE_FRESH=0  # 1: this run's capsulectl update also installed the engine, so the engine step says installed, not already installed
 EVIDENCEBOOK_COMMIT=""
@@ -46,6 +45,7 @@ ACP_VERSION=0.108.0
 
 ORG=https://github.com/action-state-group
 DEMO="${ARD_DEMO_DIR:-$HOME/ard-demo}"  # ARD_DEMO_DIR: another folder, which reset.py and pages.py read as well
+VIEWER_SET="$DEMO/viewer-set"
 VIEWER_MAIN="$DEMO/viewer-main"  # --main only: the History page script built from capsule-viewer main (pages.py reads it)
 SKILLS="$DEMO/evidencebook-skills"
 VPY="$SKILLS/.venv/bin/python"
@@ -147,24 +147,50 @@ prerequisites() {
   QUIET_STEP=0
 }
 
-# ---- Step 1b: which releases (everyone but --main) -------------------------------------------------------------------
-# The rule (newest capsulectl that both capsule-cli and evidencebook have published, a failed lookup stops, nothing falls
-# back to an older release) is scripts/latest_release.sh's, shared with tests/fresh_env*.sh (evidencebook-skills#515). It
-# is sourced here, from the checkout this copy of the script runs in (step 2 moved it already), so a copy fetched by curl
-# never reads it before the hand-over.
-latest_fail() { stop "$@"; }
-resolve_latest_release() {
+# ---- Step 1b: which release set (everyone but --main) ----------------------------------------------------------------
+# The newest published release set, resolved once (evidencebook-skills#1150; evidencebook's docs/RELEASE-SET.md): its
+# capsulectl, capsule-cli, evidencebook commit, engine and capsule-viewer are the ones installed, each checked against the
+# digest the set names. release_set.sh is sourced from the checkout this copy runs in (step 2 moved it already).
+SET_FILE=""
+resolve_release_set() {
   # shellcheck disable=SC1091  # the helper is checked on its own (demo/ard/tests/test_setup.py, test_shellcheck)
-  . "$SKILLS/scripts/latest_release.sh"
-  resolve_latest_capsulectl
-  CORE_V=$CAPSULECTL_VERSION
+  . "$SKILLS/demo/ard/release_set.sh"
+  # read by release_set.sh's functions
+  # shellcheck disable=SC2034
+  RS_ROOT=$SKILLS RS_CACHE="$DEMO/release-set" PYTHON3=$PY
+  mkdir -p "$DEMO"
+  SET_FILE="$DEMO/release-set.json"
+  rs_release "$SET_FILE" >"$LOG" 2>&1 \
+    || stop "could not resolve the newest release set from evidencebook. Check the network, then run this again. ($(tail -n 1 "$LOG"))"
+  local tag
+  # shellcheck disable=SC2015  # `stop` ends the script, so it runs only when one of the reads fails
+  tag=$(rs_get "$SET_FILE" components.capsulectl.tag) && CORE_V=${tag#capsulectl/} \
+    && CAPSULE_CLI_COMMIT=$(rs_get "$SET_FILE" components.capsule-cli.commit) \
+    && EVIDENCEBOOK_COMMIT=$(rs_get "$SET_FILE" components.capsulectl.commit) \
+    || stop "$SET_FILE does not name capsulectl and capsule-cli."
   PLUGIN_V=$CORE_V
-  # capsule-engine is an asset of that release: the asset name and its digest in the release's SHA256SUMS are its version
+  RELEASE_SET=$(rs_get "$SET_FILE" release_set) || stop "$SET_FILE names no release set number."
   ENGINE_ASSET="capsule-engine-$CORE_V-$PLATFORM"
-  ENGINE_DIGEST=$(curl -fsSL "$ORG/evidencebook/releases/download/capsulectl/$CORE_V/SHA256SUMS" \
-    | awk -v f="$ENGINE_ASSET" '$2 == f && $1 ~ /^[0-9a-f]+$/ && length($1) == 64 {print $1}') || ENGINE_DIGEST=""
-  [ -n "$ENGINE_DIGEST" ] || latest_fail "evidencebook's capsulectl $CORE_V release lists no $ENGINE_ASSET in its SHA256SUMS, or it could not be read."
-  say "  Latest published: capsulectl $CORE_V (capsule-cli ${CAPSULE_CLI_COMMIT:0:7}, evidencebook ${EVIDENCEBOOK_COMMIT:0:7}), $(engine_label)."
+  ENGINE_DIGEST=$(set_digest capsulectl "$ENGINE_ASSET") || stop "release set $RELEASE_SET lists no $ENGINE_ASSET."
+  say "  Release set $RELEASE_SET: capsulectl $CORE_V (capsule-cli ${CAPSULE_CLI_COMMIT:0:7}, evidencebook ${EVIDENCEBOOK_COMMIT:0:7}), $(engine_label)."
+}
+# set_digest COMPONENT FILE: the sha256 the resolved set lists for that release file
+set_digest() {
+  local d
+  d=$(rs_get "$SET_FILE" "components.$1.assets" 2>/dev/null) || return 1
+  "$PY" -I -c 'import json,sys
+print(json.load(open(sys.argv[1]))["components"][sys.argv[2]]["assets"][sys.argv[3]])' "$SET_FILE" "$1" "$2" 2>/dev/null
+}
+# viewer_set_at_pin / viewer_set_step: the History page's script of the set's capsule-viewer release, in $VIEWER_SET
+viewer_set_at_pin() {
+  [ "$(cat "$VIEWER_SET/set" 2>/dev/null)" = "$RELEASE_SET" ] \
+    && (cd "$VIEWER_SET" && shasum -a 256 -c history-view.iife.js.sha256 >/dev/null 2>&1)
+}
+viewer_set_step() {
+  if viewer_set_at_pin; then return 0; fi
+  rm -f "$VIEWER_SET/set"
+  DOING="downloading the History page's script of release set $RELEASE_SET"; run rs_viewer "$SET_FILE" "$VIEWER_SET"
+  printf '%s\n' "$RELEASE_SET" >"$VIEWER_SET/set"
 }
 engine_label() {  # what this run's capsule-engine is, for the lines that name versions: a release's asset, or main's commit
   if [ "$MAIN_MODE" = 1 ]; then printf 'capsule-engine %s' "${CAPSULE_ENGINE_COMMIT:0:7}"
@@ -215,23 +241,23 @@ capsulectl_at_pin() {
   "$LOCAL_BIN/capsulectl" plugin ls 2>/dev/null | jq -e '.refused == []' >/dev/null 2>&1 || return 1
   [ -d "$PLUGINS/standard-history-module" ] && [ -d "$PLUGINS/capsulectl-deal.d" ]
 }
-# fetch_release <url> <folder> <file>...: each file and the release's SHA256SUMS into the folder, each file checked
-# against its own SHA256SUMS line (a file the list does not name fails)
+# fetch_release <url> <folder> <component> <file>...: each file into the folder, checked against the digest the release set
+# lists for it under that component (a file the set does not list fails)
 fetch_release() {
-  local url=$1 dir=$2 f line
-  shift 2
-  rm -rf "$dir" && mkdir -p "$dir" && curl -fsSL -o "$dir/SHA256SUMS" "$url/SHA256SUMS" || return 1
+  local url=$1 dir=$2 component=$3 f want got
+  shift 3
+  rm -rf "$dir" && mkdir -p "$dir" || return 1
   for f in "$@"; do
     curl -fsSL -o "$dir/$f" "$url/$f" || return 1
-    line=$(awk -v f="$f" '$2 == f && $1 ~ /^[0-9a-f]+$/ && length($1) == 64' "$dir/SHA256SUMS")
-    [ -n "$line" ] || { echo "$f is not in $url/SHA256SUMS"; return 1; }
-    (cd "$dir" && printf '%s\n' "$line" | shasum -a 256 -c -) || return 1
+    want=$(set_digest "$component" "$f") || { echo "release set $RELEASE_SET does not list $f"; return 1; }
+    got=$(shasum -a 256 "$dir/$f") || return 1
+    [ "${got%% *}" = "$want" ] || { echo "$f: FAILED (sha256 ${got%% *}, release set $RELEASE_SET lists $want)"; return 1; }
   done
 }
 download_release() {  # capsulectl from capsule-cli's release, its plugins and their views from evidencebook's
-  fetch_release "$ORG/capsule-cli/releases/download/$CORE_V" "$DEMO/dist/$CORE_V/capsule-cli" \
+  fetch_release "$ORG/capsule-cli/releases/download/$CORE_V" "$DEMO/dist/$CORE_V/capsule-cli" capsule-cli \
     "capsulectl-$CORE_V-$PLATFORM" \
-    && fetch_release "$ORG/evidencebook/releases/download/capsulectl/$CORE_V" "$DEMO/dist/$CORE_V/evidencebook" \
+    && fetch_release "$ORG/evidencebook/releases/download/capsulectl/$CORE_V" "$DEMO/dist/$CORE_V/evidencebook" capsulectl \
       "capsulectl-book-$CORE_V-$PLATFORM" "capsulectl-deal-$CORE_V-$PLATFORM" \
       "standard-history-$CORE_V.tar.gz" "deal-view-$CORE_V.tar.gz" \
     && { engine_at_pin || stage_engine; }  # everything this update needs is downloaded and checked before anything is installed
@@ -308,7 +334,7 @@ capsulectl_main_step() {
 # ---- Step 4: capsule-engine and the Python environment -------------------------------------------------------------
 engine_at_pin() {
   local info
-  if [ "$MAIN_MODE" = 0 ]; then  # a release's engine is its asset: the installed file is the one the release's SHA256SUMS names
+  if [ "$MAIN_MODE" = 0 ]; then  # a release's engine is its asset: the installed file is the one the release set names
     [ -x "$DEMO/bin/capsule-engine" ] && [ "$(shasum -a 256 "$DEMO/bin/capsule-engine" | awk '{print $1}')" = "$ENGINE_DIGEST" ]
     return
   fi
@@ -318,12 +344,9 @@ engine_at_pin() {
 build_engine() {
   mkdir -p "$DEMO/bin" && (cd "$DEMO/capsule-engine/go" && go build -o "$DEMO/bin/capsule-engine" ./cmd/capsule-engine)
 }
-stage_engine() {  # the asset into $DEMO/dist/<version>/engine, checked against its line of the release's SHA256SUMS and against the
-  # digest this run resolved (a second read of the list must not differ from the first), nothing installed
+stage_engine() {  # the asset into $DEMO/dist/<version>/engine, checked against the release set's digest, nothing installed
   local d="$DEMO/dist/$CORE_V/engine"
-  fetch_release "$ORG/evidencebook/releases/download/capsulectl/$CORE_V" "$d" "$ENGINE_ASSET" \
-    && [ "$(shasum -a 256 "$d/$ENGINE_ASSET" | awk '{print $1}')" = "$ENGINE_DIGEST" ] \
-    || { echo "$ENGINE_ASSET is not the file $ORG/evidencebook/releases/download/capsulectl/$CORE_V/SHA256SUMS named when this run began"; return 1; }
+  fetch_release "$ORG/evidencebook/releases/download/capsulectl/$CORE_V" "$d" capsulectl "$ENGINE_ASSET"
 }
 install_engine() {  # the staged asset put in place whole (a stop midway keeps the old one)
   mkdir -p "$DEMO/bin" && install -m 0755 "$DEMO/dist/$CORE_V/engine/$ENGINE_ASSET" "$DEMO/bin/capsule-engine"
@@ -593,7 +616,7 @@ record_resolved() {
   tmp=$(mktemp "$DEMO/resolved.XXXXXX") || stop "$DEMO/resolved.txt could not be written."
   {
     printf 'mode: %s\n' "$mode"
-    [ "$MAIN_MODE" = 1 ] || printf 'capsulectl: %s\ncapsule-engine-asset: %s\ncapsule-engine-sha256: %s\n' "$CORE_V" "$ENGINE_ASSET" "$ENGINE_DIGEST"
+    [ "$MAIN_MODE" = 1 ] || printf 'release-set: %s\ncapsulectl: %s\ncapsule-engine-asset: %s\ncapsule-engine-sha256: %s\n' "$RELEASE_SET" "$CORE_V" "$ENGINE_ASSET" "$ENGINE_DIGEST"
     # the full commit of a tried evidencebook-skills ref (ARD_SKILLS_REF), so a later --update stays on it even if the branch moves
     [ "$MAIN_MODE" = 0 ] || [ -z "${ARD_SKILLS_REF:-}" ] || printf 'evidencebook-skills-ref: %s\n' "$(git -C "$SKILLS" rev-parse HEAD)"
     printf 'evidencebook: %s\ncapsule-cli: %s\n' "$EVIDENCEBOOK_COMMIT" "$CAPSULE_CLI_COMMIT"
@@ -660,13 +683,13 @@ main() {
     CORE_V="main-${CAPSULE_CLI_COMMIT:0:7}"
     PLUGIN_V="main-${EVIDENCEBOOK_COMMIT:0:7}"
   else
-    say "Finding the latest releases ..."
-    resolve_latest_release
+    say "Finding the newest release set ..."
+    resolve_release_set
     at_commit evidencebook "$EVIDENCEBOOK_COMMIT"
-    rm -rf "$VIEWER_MAIN"  # a release run draws the History page with the vendored script, never an earlier main's
+    rm -rf "$VIEWER_MAIN"  # a release run draws the History page with the set's script, never an earlier main's
   fi
   export GOTOOLCHAIN=auto PATH="$LOCAL_BIN:$PATH"
-  if [ "$MAIN_MODE" = 1 ]; then capsulectl_main_step; else capsulectl_step; fi
+  if [ "$MAIN_MODE" = 1 ]; then capsulectl_main_step; else capsulectl_step; viewer_set_step; fi
   engine_and_venv_step
   record_resolved  # before Goose and the witness, which need a person: the commits are on record whatever stops later
   if [ "$UPDATE_ONLY" = 1 ]; then say "Main is followed: the demo is built from the commits above."; return 0; fi
