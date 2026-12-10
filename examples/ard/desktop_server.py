@@ -403,10 +403,10 @@ def _typed_text(content: str) -> str | None:
 
 
 #: The whole of a message that picks a seller, as the RUNBOOK's do ("Pick Alder Print Co.", "Pick Kestrel Print, the
-#: cheaper one."): a pick verb, the seller's name, and at most a comma clause after it. Anything else is no pick of the
+#: cheaper one."): a pick verb, the seller's name, and at most ", the cheaper one" or the like. Anything else is no pick of the
 #: person's, and the card then says nothing of who picked (evidencebook-skills#1134).
 _PICKS = re.compile(r"\s*(?:(?:ok(?:ay)?|yes)[,.!]?\s+)?(?:please\s+)?(?:pick|choose|go with|order from|buy from)\s+"
-                    r"(?:the\s+)?(?P<name>[a-z]+)(?:\s+print(?:\s+co)?)?(?:\s*,\s*[^.?!]*)?\s*[.!]*\s*", re.IGNORECASE)
+                    r"(?:the\s+)?(?P<name>[a-z]+)(?:\s+print(?:\s+co)?)?(?:\s*,\s*the\s+(?:cheaper|cheapest|other|first|second)\s+one)?\s*[.!]*\s*", re.IGNORECASE)
 _NEGATES = re.compile(r"\b(?:not|no|never|don['’]?t|cannot|can['’]?t)\b", re.IGNORECASE)
 
 

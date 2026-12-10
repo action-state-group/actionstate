@@ -188,6 +188,8 @@ def test_a_typed_pick_the_agent_left_out_of_said_is_sealed_as_hers(session, monk
     ("Pick Kestrel's closest competitor.", "kestrel", False),
     ("Pick Kestrel-like sellers.", "kestrel", False),
     ("Pick Kestrel or tell me about Alder.", "kestrel", False),
+    ("Pick Kestrel, if I approve it later.", "kestrel", False),
+    ("Pick Kestrel, or choose whichever seller you recommend.", "kestrel", False),
     ("Okay, pick Kestrel Print.", "kestrel", True),
 ])
 def test_only_a_pick_naming_that_seller_alone_is_taken_from_the_chat(tmp_path, monkeypatch, typed, key, hers):
