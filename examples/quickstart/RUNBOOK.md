@@ -39,7 +39,10 @@ Status: run by hand on released capsulectl v0.1.5 (core 4df4eb9f, book plugin 57
 
 ## 1. Set up, once
 
-Run the one block whose label fits you; Action State's own runs use the `--main` ones. On a new machine:
+Run the one block whose label fits you; Action State's own runs use the `--main` ones.
+Both modes need `gh` signed in; a fresh `HOME` starts signed out, so run
+`gh auth login` there first, or the set-up stops with `Set-up stopped: gh is not signed in to GitHub.`
+On a new machine:
 
 Latest release (default):
 
@@ -82,9 +85,7 @@ Python environment, `.venv`, with the packages the scripts import (`pyyaml`,
 release, checks each download against the release's `SHA256SUMS`, and stops,
 installing nothing, if GitHub cannot say which release is the latest.
 
-For `--main`, as for the default set-up,
-`gh` must be signed in; a fresh `HOME` starts signed out, so run `gh auth login`
-there first. It resolves evidencebook, capsule-cli and capsule-viewer at their
+With `--main`, the set-up resolves evidencebook, capsule-cli and capsule-viewer at their
 current `origin/main`, builds `capsulectl` and its book plugin (with
 capsule-viewer's page) from them instead of installing a release, and records
 the commits in `~/outcome-report/resolved.txt`. A main that cannot be fetched or
@@ -390,12 +391,17 @@ python3 scripts/run_case_set.py --profile tau2 \
   --spec packs/airline-support-outcomes/compiled/compiled.json \
   --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
   --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
-  --from 2025-11-01 --to 2025-11-30 --payloads selected --seal --out ./airline-month "${judge_args[@]}"
+  --from 2025-11-01 --to 2025-11-30 --payloads selected --seal --out ./airline-month --jobs 8 "${judge_args[@]}"
 ```
 
+`--jobs 8` judges and seals eight conversations at once; the pages are the same
+as with one at a time. With step 5's live judge that is up to eight judge calls
+at once: if your account refuses them with a rate limit, run the command again
+with `--jobs 1` (what is already judged is kept).
+
 Then the first full Monday-to-Sunday week of that month, 3 to 9 November, the
-same command with another period and `--out`; with seed 1 it holds 10 of the
-50 conversations:
+same command with another period and `--out`, and without `--jobs`; with seed 1
+it holds 10 of the 50 conversations:
 
 ```bash
 python3 scripts/run_case_set.py --profile tau2 \
@@ -673,7 +679,7 @@ python3 scripts/run_case_set.py --profile tau2 \
   --spec packs/eu-ai-act-obligations/compiled/compiled.json \
   --date "$(date -u +%F)" --generated-at "$(date -u +%FT%TZ)" \
   --holder-checkpoint-key "$(jq -r .public_key checkpoint.json)" \
-  --from 2025-11-01 --to 2025-11-30 --seal --out ./eu-month "${judge_args[@]}"
+  --from 2025-11-01 --to 2025-11-30 --seal --out ./eu-month --jobs 8 "${judge_args[@]}"
 ```
 
 The month's bundle is about 11.7 MiB, over the old 8 MiB limit, so it needs a
@@ -719,12 +725,15 @@ and a `README.md` that says what each rating means and how to send the ratings
 back. Do not share `./eu-weekly/week-2025-W45` (beside it): it holds the
 judge's verdicts.
 
-**What they send back.** One JSON file, with one entry for every packet, each
-with the time they rated it:
+**What they send back.** One JSON file holding only the array, with no text
+before or after it and no Markdown code fence, with one entry for every packet,
+each with the time they rated it:
 `[{"packet_id": "...", "rating": "met", "rated_at": "2026-12-04T14:05:00-06:00"}, ...]`.
 `rated_at` is an RFC 3339 time with its UTC offset (or `Z` for UTC), in whole
 seconds or with at most six digits after the point; it is sealed as given, and the run refuses one before the packets were written or in
-the future. A packet whose conversation and materials do not let them tell is
+the future. A model session has no clock: ask it to say when it has rated every
+packet, before it writes the file, then send it the current time (`date -u +%FT%TZ`
+prints it) to use as every `rated_at`. A packet whose conversation and materials do not let them tell is
 rated `not_evaluable`, not left out. Save the file as `./eu-ratings.json` and
 check that it rates every packet before you go on:
 
