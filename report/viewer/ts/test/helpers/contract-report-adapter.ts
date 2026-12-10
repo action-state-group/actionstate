@@ -764,9 +764,9 @@ export function deriveReport(
     }
     case "casecards":
       return String(
-        [
-          ...(el?.closest("[data-view-conversations]")?.children ?? []),
-        ].filter((c) => c.tagName !== "H3").length,
+        [...(el?.closest("[data-view-conversations]")?.children ?? [])].filter(
+          (c) => c.tagName !== "H3",
+        ).length,
       );
     case "len":
       return Array.isArray(v) ? v.length.toLocaleString() : null;
