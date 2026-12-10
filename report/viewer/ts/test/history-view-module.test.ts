@@ -26,6 +26,7 @@ import {
 import {
   HISTORY_VIEW_WORDING,
   historyViewStyles,
+  waitsForTimeStamp,
 } from "../src/history-view.js";
 import {
   manifestProblems,
@@ -777,5 +778,27 @@ describe("the reader's root font size (#1370)", () => {
     expect(
       historyViewStyles.match(/font(?:-size)?:\s*(?:\d{3}\s+)?[\d.]+px/gu),
     ).toBeNull();
+  });
+});
+
+describe("a row waiting for its time-stamp (#1371)", () => {
+  const deal = {
+    agreed_at: "2026-11-20T10:00:00Z",
+    left_out: "no_witness_time",
+  };
+  const anchor = "2026-11-25T10:00:00Z";
+  const waits = (more: object, window: object = { months: 3 }): boolean =>
+    waitsForTimeStamp(
+      { ...deal, ...more },
+      "standard_history/3",
+      window,
+      anchor,
+    );
+
+  it("says it only when the missing time is all that leaves the deal out", () => {
+    expect(waits({})).toBe(true);
+    expect(waits({ agreed_at: "2025-01-01T10:00:00Z" })).toBe(false);
+    expect(waits({ counterparty_class: "shop_preauth" })).toBe(false);
+    expect(waits({ left_out: undefined })).toBe(false);
   });
 });

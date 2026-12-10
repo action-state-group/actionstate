@@ -255,10 +255,10 @@ counts nothing and lists the case (capsule-viewer#942).
 link to its day's section, the day number stretched over the tile, so a click
 anywhere on it or Enter on its focused number opens the section; only a day
 whose section lists something (a case, or a record of the activity lane) is a
-link, and a day with no data, a No cases day and an outside-period day link
+link, and a day with no data, a None day and an outside-period day link
 nowhere. A calendar with no lane role keeps its counts and Show evidence
 controls in its tiles and no tile is a link. On a case-set page each day's
-section lists that day's cases first ("Cases this day"), each a link to its
+section lists that day's cases first ("Conversations this day"), each a link to its
 card on the report (`#case-<id>`, the id the Result's claims carry before
 `::`); where the page draws no card for a case, the click opens its record.
 Under the grid the page says once how its days are dated (the report's own
@@ -326,8 +326,7 @@ percent-encodes it (`caseHref`); the page decodes it. No record, pack or book
 carries the address, so it names nothing a bundle does not already name.
 
 **What it names.** The case's card on the report page: the Outcomes page's
-per-conversation card (the one holding the spot check, headed "task 29,
-trial 0") and the EU AI Act page's per-session card. Each carries
+per-conversation card (the one holding the spot check, headed "Conversation 29") and the EU AI Act page's per-session card. Each carries
 `data-case` with its case id. Matching is on the whole id, so `task-2` never
 opens `task-29`, and a judge's `<root>/<capsule>` id never opens `<root>`.
 
@@ -811,7 +810,7 @@ Sherlock2 reviewed these words (below).
 - **Measure:** `report-views-measure.test.ts` selects each view and reports,
   per fixture and view, words and names with every drawer closed and again
   with every drawer opened, each name occurrence counted by the name the
-  page prints ("task N, trial M", one case each in the measured fixtures,
+  page prints ("Conversation N", with ", trial M" after a first run, one case each in the measured fixtures,
   whose cases are one model's); the PR body gives before
   and after, and the airline spot check counted once in the selected view.
 - **Contacts:** a test-only fixture whose conversations carry contact keys

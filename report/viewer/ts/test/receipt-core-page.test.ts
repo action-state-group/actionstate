@@ -583,3 +583,41 @@ describe("a failed producer-signature answer on a receipt (#913)", () => {
     expect(row?.textContent).not.toContain("agent's device");
   });
 });
+
+describe("the record words on a mesh payment receipt (#1372)", () => {
+  it("rung 10 says the payment's records, and a deal receipt keeps the deal's", async () => {
+    const mesh = async (name: string): Promise<Obj> =>
+      JSON.parse(
+        readFileSync(
+          resolve(import.meta.dirname, "../../tests/testdata/receipt", name),
+          "utf8",
+        ),
+      ) as Obj;
+    const registry = createPresentationRegistry();
+    for (const module of receiptModules()) registry.register(module);
+    const root = document.createElement("main");
+    document.body.append(root);
+    await renderEvidenceGraph(
+      await mesh("mesh-payer-selected.bundle.json"),
+      root,
+      undefined,
+      {
+        depth: "L2",
+        registry,
+        verifierReport: await mesh("mesh-payer-selected.verify.json"),
+      },
+    );
+    for (const d of root.querySelectorAll("details")) {
+      d.open = true;
+      d.dispatchEvent(new Event("toggle"));
+    }
+    expect(root.textContent).toContain("this payment's own records");
+    expect(root.textContent).not.toContain("the deal's own records");
+    const deal = await page("keep-copy", json("keep-copy.verify.json"));
+    for (const d of deal.querySelectorAll("details")) {
+      d.open = true;
+      d.dispatchEvent(new Event("toggle"));
+    }
+    expect(deal.textContent).not.toContain("this payment's own records");
+  });
+});

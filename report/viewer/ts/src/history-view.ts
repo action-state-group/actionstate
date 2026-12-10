@@ -1790,13 +1790,6 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
     derivation === "standard_history/1" ? policyWindow : card["window"];
   const anchorTime =
     isObj(ext) && isObj(ext["as_of"]) ? ext["as_of"]["anchor_time"] : undefined;
-  const without = (
-    d: Record<string, Json>,
-    key: string,
-  ): Record<string, Json> => {
-    const { [key]: _, ...rest } = d;
-    return rest;
-  };
   const countedBy = (d: Record<string, Json>): boolean => {
     if (!isObj(windowFrom) || typeof anchorTime !== "string") return true;
     try {
@@ -1894,9 +1887,7 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
         bothHalves: d["happened"] === "stamped_by_both",
         counted: countedBy(d),
         // Only when the missing time is all that leaves it out: without it the deal would count.
-        ...(d["left_out"] === "no_witness_time" &&
-        !countedBy(d) &&
-        countedBy(without(d, "left_out"))
+        ...(waitsForTimeStamp(d, derivation, windowFrom, anchorTime)
           ? { waiting: true }
           : {}),
       });
@@ -4497,6 +4488,38 @@ function moduleChecks(
   );
 }
 
+/**
+ * Whether a missing time is all that leaves `deal` out (SH 12): without it the card would count it. A deal also
+ * outside the window, or a shop purchase the derivation leaves out, waits for nothing. An unreadable window or time
+ * says nothing: the card's own check is what refuses such a card.
+ */
+export function waitsForTimeStamp(
+  deal: Record<string, unknown>,
+  derivation: string,
+  window: unknown,
+  anchorTime: unknown,
+): boolean {
+  const { left_out: left, ...rest } = deal;
+  if (left !== "no_witness_time" || typeof anchorTime !== "string")
+    return false;
+  if (typeof window !== "object" || window === null) return false;
+  const from = window as { all?: unknown; months?: unknown };
+  try {
+    return (
+      !dealCounted(deal as Json, derivation, window as Json, anchorTime) &&
+      dealCounted(
+        rest as Json,
+        derivation,
+        from.all === true ? { all: true } : { months: from.months as Json },
+        anchorTime,
+      )
+    );
+  } catch (e) {
+    if (e instanceof StandardHistoryInputError) return false;
+    throw e;
+  }
+}
+
 /** The module page's card, read for the drawer from the module's view model. */
 export interface ModuleCard {
   readonly frame: ModuleFrame;
@@ -4548,8 +4571,14 @@ function moduleCardObject(mc: ModuleCard): CardObject {
             role: d["role"] === "bought" ? "bought" : "provided",
             // The module page draws no headline count to hold against its rows; one still waiting for its
             // time-stamp says so, as the header's count does (#1371).
-            counted: d["left_out"] !== "no_witness_time",
-            ...(d["left_out"] === "no_witness_time" ? { waiting: true } : {}),
+            ...(waitsForTimeStamp(
+              d,
+              String(card["derivation"]),
+              card["window"],
+              asOf,
+            )
+              ? { counted: false, waiting: true }
+              : { counted: true }),
             amount:
               amount === undefined
                 ? undefined
