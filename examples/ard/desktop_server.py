@@ -1435,8 +1435,7 @@ def _pay(s, key: str, gen: int, a, seller_key: str, request: str, picked: str) -
                     job.late = (job.buf.getvalue(), HELD_LATE + declined_next(name, held.reasons, usable_other(s, key)))
                 raise cls(screens.HELD_NOT_APPROVED + f" {not_yes(how, HELD_NOT_YES)}, so nothing was sent to {screens.stop(name)}"
                            + declined_next(name, held.reasons, usable_other(s, key)))
-            raise Said(f"{not_yes(how, NOT_YES)}, so the order was not placed: nothing was sent to the seller and nothing "
-                               "was paid." + declined_next(name, other=usable_other(s, key)))
+            raise Said(f"{not_yes(how, NOT_YES)}, so the order was not placed: nothing was sent to the seller." + declined_next(name, other=usable_other(s, key)))
         if held is not None:
             print(screens.rules_approved(held.over_limit))
             # the skill asks for the reasons after an approval too, and without these lines the agent left them out (#591);

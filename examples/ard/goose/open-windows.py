@@ -47,7 +47,7 @@ SELLER_PROMPT = ("Call ard_seller_activity to show me what has happened; its lin
                  + " When a tool's line gives my History card with the time it is as of, your reply says that time, "
                  "and when a tool's line says the card does not count a ruling yet, it says that before any count. "
                  "When, after your first reply, I ask what happened, reply in at most two sentences with what the deal's lines show happened (agreed, "
-                 "paid, what was delivered, a dispute, a ruling), with no card time and no card counts: for that reply this "
+                 "paid, what was shipped, a dispute, a ruling), with no card time and no card counts: for that reply this "
                  "overrides every card rule in this prompt, above and below. "
                  "Later, when I type a request to see a receipt or my History card, call the page tool before writing anything, then say only its line: "
                  "no card summary and no counts, not even ones shown earlier. "
