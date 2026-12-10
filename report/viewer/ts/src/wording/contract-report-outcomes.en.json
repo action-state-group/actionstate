@@ -261,6 +261,7 @@
     "lines.verdict.not_evaluable.unjudged": "could not decide",
     "lines.verdict.not_evaluable.withheld": "could not decide",
     "lines.verdict.not_evaluable.unavailable": "could not decide",
+    "lines.verdict.not_evaluable.recomputed": "could not be checked",
     "lines.status.resolved": "resolved",
     "lines.status.missed": "missed",
     "lines.status.nothing-applied": "no rule applied",

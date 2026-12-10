@@ -189,6 +189,7 @@
     "groups.verdict.not_evaluable.unjudged": "could not decide",
     "groups.verdict.not_evaluable.withheld": "could not decide",
     "groups.verdict.not_evaluable.unavailable": "could not decide",
+    "groups.verdict.not_evaluable.recomputed": "could not be checked",
     "judge.note.sure": "The judge gave this verdict a probability of {p}%.",
     "case.label": "task {task}",
     "case.label.trial": "task {task}, trial {trial}",

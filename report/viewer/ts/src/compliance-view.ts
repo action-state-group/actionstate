@@ -1611,7 +1611,11 @@ function sessionRow(
     row.dataset.ruleResult = own.criterionId;
     row.append(
       wordPill(
-        ruleWord(own.verdict, judgedOf(own.reportState, own.judgePinDigest), w),
+        ruleWord(
+          own.verdict,
+          judgedOf(own.reportState, own.judgePinDigest, own.tier),
+          w,
+        ),
         own.verdict,
       ),
     );
@@ -1801,7 +1805,7 @@ function sessionBody(
       wordPill(
         ruleWord(
           test.verdict,
-          judgedOf(test.reportState, test.judgePinDigest),
+          judgedOf(test.reportState, test.judgePinDigest, test.tier),
           w,
         ),
         test.verdict,
@@ -1851,7 +1855,7 @@ function sessionBody(
           ref: test.criterionId,
           worded: ruleWord(
             test.verdict,
-            judgedOf(test.reportState, test.judgePinDigest),
+            judgedOf(test.reportState, test.judgePinDigest, test.tier),
             w,
           ),
           verdict: test.verdict,
@@ -1862,7 +1866,9 @@ function sessionBody(
           },
           rationale: test.rationale,
           rationaleFrom: test,
-          noNote: notesGap([test.reportState], w),
+          noNote:
+            test.tier === "recomputed" ? "" : notesGap([test.reportState], w),
+          ...(test.tier === "recomputed" ? { recomputed: true } : {}),
           judgePinDigest: test.judgePinDigest,
           reportState: test.reportState,
           wordingWithheld: caseTextWithheld(test.claim),
@@ -1872,14 +1878,19 @@ function sessionBody(
   };
   // A session with nothing to draw says so once (#1281).
   const empty = spotCheckEmpty(spotInput);
-  if (session.tests.every((t) => t.rationale === undefined)) {
+  // Only a judged rule can be missing a judge's notes (#1353).
+  const judged = session.tests.filter((t) => t.tier !== "recomputed");
+  if (
+    judged.length > 0 &&
+    session.tests.every((t) => t.rationale === undefined)
+  ) {
     const gap = el(
       "p",
       "small",
       empty
         ? w.t("spot.empty")
         : notesGap(
-            session.tests.flatMap((t) =>
+            judged.flatMap((t) =>
               t.claim === undefined ? [] : [t.reportState],
             ),
             w,

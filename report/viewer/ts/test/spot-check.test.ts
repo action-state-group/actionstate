@@ -335,3 +335,26 @@ it("says the withheld wording once, above the first box, when every rule the car
     DEFAULT_WORDS.lines.t("spot.term.withheld"),
   );
 });
+
+it("a recomputed rule carries no judge wording or notes (#1353)", () => {
+  const card = spotCheckCard(
+    spot({
+      rules: [
+        rule({
+          worded: ruleWord("not_evaluable", "recomputed", DEFAULT_WORDS.lines),
+          verdict: "not_evaluable",
+          drawnVerdict: "not_evaluable",
+          wording: { text: "", source: "unstated" },
+          wordingWithheld: true,
+          rationale: undefined,
+          noNote: "",
+          recomputed: true,
+        }),
+      ],
+    }),
+    DEFAULT_WORDS.lines,
+  );
+  expect(card.querySelector(".pill")!.textContent).toBe("could not be checked");
+  expect(card.textContent).not.toContain("withholds");
+  expect(card.textContent).not.toContain("left no notes");
+});

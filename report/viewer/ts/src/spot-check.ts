@@ -65,6 +65,8 @@ export interface SpotCheckRule {
   readonly reportState?: ReportState | undefined;
   /** The claim was judged on text this copy withholds (case-text-withheld.ts): a wording no report states is in reports this copy does not carry (#889). */
   readonly wordingWithheld?: boolean;
+  /** A rule the verifier recomputed: no judge, so no judge wording or notes (#1353). */
+  readonly recomputed?: boolean;
 }
 
 export interface SpotCheck {
@@ -151,7 +153,7 @@ function criterion(
     term.append(
       el("blockquote", "sc-q", modelText(w, r.wording, "text", r.wording.text)),
     );
-  } else if (!allWithheld)
+  } else if (!allWithheld && r.recomputed !== true)
     term.append(
       el(
         "p",
@@ -182,7 +184,7 @@ function verdictCell(r: SpotCheckRule, w: Words): HTMLElement {
         judgeNote(r.rationale, r.drawnVerdict, w, r.rationaleFrom),
       ),
     );
-  } else head.append(el("p", "sc-gap", r.noNote));
+  } else if (r.noNote !== "") head.append(el("p", "sc-gap", r.noNote));
   col.append(head);
   const parsed =
     r.rationale === undefined ? {} : parseJudgeProbabilities(r.rationale);
@@ -273,9 +275,12 @@ export function spotCheckCard(s: SpotCheck, w: Words): HTMLElement {
   const grid = el("div", "sc-grid");
   // Every rule this card opens has its wording withheld: say it once, above
   // the first box, not in each (capsule-viewer#1332).
-  const allWithheld = s.rules.every(
-    (r) => r.wording.source === "unstated" && r.wordingWithheld === true,
-  );
+  const judgedRules = s.rules.filter((r) => r.recomputed !== true);
+  const allWithheld =
+    judgedRules.length > 0 &&
+    judgedRules.every(
+      (r) => r.wording.source === "unstated" && r.wordingWithheld === true,
+    );
   if (allWithheld) {
     const line = el("p", "sc-gap", w.t("spot.term.withheld-all"));
     line.dataset.withheldAll = "";
