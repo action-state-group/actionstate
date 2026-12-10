@@ -977,13 +977,15 @@ function renderSummary(
   // With a requirement not yet in force, the lede names both figures, counted
   // the same way (#1315); a custom pack's own lede stays as it wrote it.
   const { total, inForce } = model.requirements;
-  const later =
-    inForce < total &&
-    w.entries["groups.summary.lede"] ===
-      DEFAULT_PACKS.groups.entries["groups.summary.lede"];
-  const tests = later
-    ? total
-    : model.obligations.reduce((n, o) => n + o.rows.length, 0);
+  // The default lede counts requirements as the headline does (contract and
+  // requirement); a custom pack's own lede keeps its row count.
+  const ownLede =
+    w.entries["groups.summary.lede"] !==
+    DEFAULT_PACKS.groups.entries["groups.summary.lede"];
+  const later = inForce < total && !ownLede;
+  const tests = ownLede
+    ? model.obligations.reduce((n, o) => n + o.rows.length, 0)
+    : total;
   section.append(
     el(
       "p",
@@ -1004,9 +1006,9 @@ function renderSummary(
           w,
           "test",
           tests,
-          later
-            ? modelText(w, model.requirements, "total", fmt(tests), "number")
-            : modelDerived(w, "rowcount", [[model.obligations]], fmt(tests)),
+          ownLede
+            ? modelDerived(w, "rowcount", [[model.obligations]], fmt(tests))
+            : modelText(w, model.requirements, "total", fmt(tests), "number"),
         ),
         obligations: count(
           w,
@@ -2663,13 +2665,20 @@ function agreementTile(
     );
     for (const rater of compared.length === 0 ? (w.blindRaters ?? []) : raters)
       out = w.t("groups.eu.tile.agreement.rater", { label: out, rater });
-    const mock =
-      compared.length === 0
-        ? (w.mockPins?.size ?? 0) > 0
-        : compared.every(
-            (p) => p.judgePin !== undefined && w.mockPins?.has(p.judgePin),
-          );
-    return mock ? w.t("groups.eu.tile.agreement.mock", { label: out }) : out;
+    const placeholder = compared.filter(
+      (p) => p.judgePin !== undefined && w.mockPins?.has(p.judgePin),
+    ).length;
+    if (compared.length === 0)
+      return (w.mockPins?.size ?? 0) > 0
+        ? w.t("groups.eu.tile.agreement.mock", { label: out })
+        : out;
+    if (placeholder === 0) return out;
+    return w.t(
+      placeholder === compared.length
+        ? "groups.eu.tile.agreement.mock"
+        : "groups.eu.tile.agreement.mock.some",
+      { label: out },
+    );
   };
   // The producer's own statement: the tile's label says so, so its value stays
   // short (#1267).

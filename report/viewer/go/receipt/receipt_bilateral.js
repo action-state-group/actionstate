@@ -1766,8 +1766,6 @@
     });
     var model = {
       deal_id: or(str(get(raw, "deal_id")), ""),
-      // A mesh exchange is a payment, not a deal (#1356): a record came over the mesh's own channel.
-      mesh_payment: payloads.some(function (p) { return String(str(get(map(get(p, "x-deal-v0")), "channel"))).indexOf("org.mesh.") === 0; }),
       demo: demo,
       headline: headlineOf(steps, v.root, rep),
       asked: askedOf(reader, raw, reportId),
@@ -1784,6 +1782,8 @@
     };
     // capsulectl's report, when the page was given one (CV3b): the holder's
     // own book's witness time (u219) and the countersign rung (line 9).
+    // A mesh exchange is a payment, not a deal (#1356): a record came over the mesh's own channel.
+    if (payloads.some(function (p) { return String(str(get(map(get(p, "x-deal-v0")), "channel"))).indexOf("org.mesh.") === 0; })) model.mesh_payment = true;
     if (v.assurance.book_witnessed) model.book_witnessed = v.assurance.book_witnessed;
     if (v.assurance.countersign_reported) model.countersign_reported = v.assurance.countersign_reported;
     if (reader.standalone() && v.assurance.report_checked_here === true) model.report_checked_here = true;
@@ -3938,7 +3938,8 @@
     };
     var named = function (r) {
       var key = "verify.mesh." + String(r.c.name).replace(/ /g, "_"); // reports write "graph closure"
-      return plain && word(key) !== null ? w(key) : V(r.c.name, nameSrc(r), "text");
+      // The plain name states what a passed check showed; a check not passed keeps its neutral name.
+      return plain && r.c.outcome === "verified" && word(key) !== null ? w(key) : V(r.c.name, nameSrc(r), "text");
     };
     var same = function (r) { return r.c.outcome === ran[0].c.outcome; };
     var tested;

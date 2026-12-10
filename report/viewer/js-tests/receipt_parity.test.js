@@ -60,6 +60,9 @@ const VIEWER_LINES_DRAWN = {
   },
   counterparty_named: {},
   referee: {},
+  // A mesh exchange's page is titled as a payment and names its checks plainly (#1356): the twin draws neither, so
+  // its render is not compared (js-tests/receipt_mesh_surface.test.js holds the page).
+  mesh_payment: { "mesh-payer-selected @keep unilateral": true },
   deal_id_title: {
     "adjudicator @adjudicator unilateral": " · deal-9afcfc8782fedcca",
     "buyer-producer-counterparty @counterparty unilateral": " · deal-9ad7aeb443087ea7",
@@ -118,6 +121,7 @@ const SUMMARY = {
   settlement: (line) => line.state,
   counterparty_named: (named) => named,
   referee: (r) => r,
+  mesh_payment: (yes) => yes,
   authority_sealed: (a) => `${a.blocks.length} blocks, ${a.blocks.filter((b) => !b.covered).length} uncovered`,
   after_yes: (yes) => [yes.state, yes.why, yes.act && yes.act.step.slice(0, 8), ...yes.approvers].filter((x) => x !== undefined).join(" "),
 };
@@ -207,6 +211,7 @@ describe("receipt scripts vs the Python modules (the oracle)", () => {
         }
         for (const [depth, html] of Object.entries(py.html)) {
           compared.renders += 1;
+          if (model.mesh_payment) continue;
           const nodes = levelNodes(renderInto(lib, module, model, depth));
           const title = nodes[0].querySelector("h2 [data-deal-id]");
           if (title) drawn.deal_id_title[`${c.name} @${c.audience} ${kind}`] = title.textContent;
@@ -245,6 +250,7 @@ describe("receipt scripts vs the Python modules (the oracle)", () => {
         if (!py.can_render) continue;
         const model = await module.buildModel(context);
         expect(withoutViewerFields(model)).toEqual(py.model);
+        if (model.mesh_payment) continue;
         const js = canonNodes(lib.document, withoutViewerLines(levelNodes(renderInto(lib, module, model, "L2"))));
         const py2 = withAddedWords(lib.document, withCurrentPack(py.html.L2));
         expect(js).toBe(canonHtml(lib.document, model.headline && model.headline.amount === "not_present" ? withoutAmountCard(lib.document, py2) : py2));

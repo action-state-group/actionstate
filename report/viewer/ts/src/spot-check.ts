@@ -176,7 +176,9 @@ function verdictCell(r: SpotCheckRule, w: Words): HTMLElement {
   const head = el("div", `sc-box sc-v ${r.worded.tone}`);
   head.append(wordPill(r.worded, r.verdict));
   if (r.rationale !== undefined) {
-    head.append(tagSource(el("div", "sc-k", w.t("spot.says")), "pack"));
+    // A recomputed rule's reason is the verifier's, not a judge's words (#1353).
+    if (r.recomputed !== true)
+      head.append(tagSource(el("div", "sc-k", w.t("spot.says")), "pack"));
     head.append(
       el(
         "p",

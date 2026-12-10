@@ -1290,6 +1290,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.summary.basis.v2",
   "groups.summary.basis.pack-titles.v2",
   "groups.summary.lede",
+  "groups.eu.tile.agreement.mock.some",
   "groups.eu.cards.lede.stated",
   "groups.eu.tile.agreement.rater",
   "groups.eu.tile.agreement.mock",
@@ -1722,7 +1723,7 @@ export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
   lines: "86abd32f507de389550f756d4d0008a9b6ad0b1cc3657852d260a7a165585b73",
-  groups: "a5eaee5ff107323408fdc7c9d3eed95c123300757a79b895adf1df06f00f00e4",
+  groups: "4de130b9f20e78011b5606de7e2ac638a96f6dab27cd9c5b73c889080e1524a5",
   generic: "d2027b932eafb71613aef4938578d856093cc2b604b0c1165d7811177a412213",
 });
 

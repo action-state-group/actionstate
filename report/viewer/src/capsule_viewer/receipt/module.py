@@ -289,8 +289,8 @@ class UnilateralReceiptModule:
         l0: list[str] = []
         if model.demo:
             l0.append(_el("p", self.w("badge.demo"), data_demo="true"))
-        l0.append(_el("h2", self.w("page.title.payment" if model.mesh_payment else "page.title")))
-        l0.append(self.checked_note(model.verification, model.mesh_payment))
+        l0.append(_el("h2", self.w("page.title")))
+        l0.append(self.checked_note(model.verification))
         keep = model.report.audience == "keep"
         if keep:
             l0.append(self.private_banner())
@@ -445,26 +445,18 @@ class UnilateralReceiptModule:
             parts.append(self._p(self.w("money.test"), class_="cv-tone--caution", data_test_money="true"))
         return parts
 
-    def checked_note(self, result: VerificationResult, plain: bool = False) -> Markup:
+    def checked_note(self, result: VerificationResult) -> Markup:
         """The verifier's outcome with what it tested and that this page checked none of it:
         the page's top line, in place of the shell's bare outcome badge."""
         wording, tone = VERIFICATION_OUTCOMES[result.outcome]
         pill = _el("span", wording, class_=f"cv-verification__outcome cv-pill cv-tone--{tone}", data_outcome=result.outcome)
         ran = [c for c in result.checks if c.name != WITNESS_CHECK]
-        # A mesh payment receipt names each check by what it shows (capsule-viewer#1356).
-        def named(name: str) -> object:
-            key = f"verify.mesh.{name.replace(' ', '_')}"  # reports write "graph closure"
-            return self.w(key) if plain and self.pack.get(key) is not None else name
-
         # One outcome for every check is said once ("..., all verified"): the phone's L0 stays one screen.
         if ran and len({c.outcome for c in ran}) == 1:
             outcome = VERIFICATION_OUTCOMES[ran[0].outcome][0].lower()
-            tested = self.w("verify.checks_all", checks=", ".join(str(named(c.name)) for c in ran), outcome=outcome) if len(ran) > 1 else self.w("verify.check_one", name=named(ran[0].name), outcome=outcome)
+            tested = self.w("verify.checks_all", checks=", ".join(c.name for c in ran), outcome=outcome) if len(ran) > 1 else self.w("verify.check_one", name=ran[0].name, outcome=outcome)
         else:
-            tested = ", ".join(
-                self.w("verify.check_one", name=named(c.name), outcome=self.w("verify.mesh.not_checked") if plain and c.outcome == "not_checked" else VERIFICATION_OUTCOMES[c.outcome][0].lower())
-                for c in ran
-            )
+            tested = ", ".join(self.w("verify.check_one", name=c.name, outcome=VERIFICATION_OUTCOMES[c.outcome][0].lower()) for c in ran)
         if tested:
             text = self.w("verify.tested", verifier=result.verifier, checks=tested)
         else:

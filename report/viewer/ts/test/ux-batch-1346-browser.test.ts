@@ -85,12 +85,14 @@ describe("capsule-viewer#1346", () => {
       () => (document.documentElement.style.fontSize = "24px"),
     );
     const tops = await page
-      .locator(".cv-rcpt-tiles[data-surface=tiles] > .cv-rcpt-card")
+      .locator(
+        ".cv-rcpt-tiles[data-surface=tiles] > .cv-rcpt-card[data-tile=state], .cv-rcpt-tiles[data-surface=tiles] > .cv-rcpt-card[data-tile=challenge]",
+      )
       .evaluateAll((cards) =>
         cards.map((c) => Math.round(c.getBoundingClientRect().left)),
       );
     // Both date tiles are there, one under the other.
-    expect(tops.length).toBeGreaterThanOrEqual(2);
+    expect(tops.length).toBe(2);
     expect(new Set(tops).size).toBe(1);
     await page.close();
   }, 120000);

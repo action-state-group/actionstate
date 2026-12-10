@@ -1770,8 +1770,6 @@ const root = {};
     });
     var model = {
       deal_id: or(str(get(raw, "deal_id")), ""),
-      // A mesh exchange is a payment, not a deal (#1356): a record came over the mesh's own channel.
-      mesh_payment: payloads.some(function (p) { return String(str(get(map(get(p, "x-deal-v0")), "channel"))).indexOf("org.mesh.") === 0; }),
       demo: demo,
       headline: headlineOf(steps, v.root, rep),
       asked: askedOf(reader, raw, reportId),
@@ -1788,6 +1786,8 @@ const root = {};
     };
     // capsulectl's report, when the page was given one (CV3b): the holder's
     // own book's witness time (u219) and the countersign rung (line 9).
+    // A mesh exchange is a payment, not a deal (#1356): a record came over the mesh's own channel.
+    if (payloads.some(function (p) { return String(str(get(map(get(p, "x-deal-v0")), "channel"))).indexOf("org.mesh.") === 0; })) model.mesh_payment = true;
     if (v.assurance.book_witnessed) model.book_witnessed = v.assurance.book_witnessed;
     if (v.assurance.countersign_reported) model.countersign_reported = v.assurance.countersign_reported;
     if (reader.standalone() && v.assurance.report_checked_here === true) model.report_checked_here = true;
@@ -3942,7 +3942,8 @@ const root = {};
     };
     var named = function (r) {
       var key = "verify.mesh." + String(r.c.name).replace(/ /g, "_"); // reports write "graph closure"
-      return plain && word(key) !== null ? w(key) : V(r.c.name, nameSrc(r), "text");
+      // The plain name states what a passed check showed; a check not passed keeps its neutral name.
+      return plain && r.c.outcome === "verified" && word(key) !== null ? w(key) : V(r.c.name, nameSrc(r), "text");
     };
     var same = function (r) { return r.c.outcome === ran[0].c.outcome; };
     var tested;
@@ -7835,7 +7836,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a459b706ee76f767208fa68d5d5fa00f89a7351f589a110d3af33caa51bebd37",
+      "script_sha256": "10327f4a543af1524eef7a28570b04b42d1d40cfc884fa3f2695ac2bb325e48d",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7882,7 +7883,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "72d77a84a5e19fbad0865577f1f81245f58d51f221e98e566232707c8d9b9e01",
+      "script_sha256": "5e7b4c8b10a38d9c60834d44203b811cd0273135ec6d637fba22b019563056f1",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7928,7 +7929,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "9c2ee42777459fd364b28c52b3d0d1139aefb8ab04e32e9ccafb12edec776550",
+      "script_sha256": "85f718527e59baafdc46b5f8fc7e162a19a50b267b99d618f08cbe19874b2969",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7976,7 +7977,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "dfccaddc30becaa04c1e1cd33829c88ef9413ea563c16495d23a853cd39de68d",
+      "script_sha256": "e78a13e134a292bb7c1d7a67f6380f386d29260942682ea3a1933194b562de1c",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8018,7 +8019,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "6a8de1f9ee31e7a373224745efd27197dd263ae201fd7974f609cf6866016c96",
+      "script_sha256": "9c28ca639e891ac1b13d3105c9cf0b649ea192964956b76cf01fe61516ca9b4f",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

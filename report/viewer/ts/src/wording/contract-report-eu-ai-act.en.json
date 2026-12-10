@@ -746,6 +746,7 @@
     "groups.eu.tile.agreement": "Blind-check agreement (judged rows)",
     "groups.eu.tile.agreement.rater": "{label} · blind check by {rater}",
     "groups.eu.tile.agreement.mock": "{label} · against placeholder verdicts",
+    "groups.eu.tile.agreement.mock.some": "{label} · partly against placeholder verdicts",
     "groups.eu.tile.agreement.value": "{k} of {n}",
     "groups.eu.tile.agreement.stated": "{label}, as the producer states",
     "groups.eu.tile.agreement.value.stated": "{k} of {n}",
