@@ -153,7 +153,7 @@ def test_the_reply_rule_is_in_the_first_message_of_every_agent_but_maya():
         assert facts.endswith("as your tools do: sample history, or made in this run."), facts
         assert "real" not in prompt.lower(), prompt  # the first message itself never uses the word
     # the adjudicator answers in its own words after the tools' lines (Ethan's ruling on #643, replacing #613's
-    # no-sentence rule): at most two sentences, the ruling id, no pasted lines; and still nothing of its own about its
+    # no-sentence rule): at most two sentences, the ruling id, no pasted line but the ones #1154 names; and still nothing of its own about its
     # independence
     adj = _recipe(ow.link("adjudicator", "fake"))["prompt"]
     assert "answer in your own words, after the tools' lines: at most two plain sentences of your own in the whole reply (never three), each of at most 25 words, not counting the copied lines" in adj
