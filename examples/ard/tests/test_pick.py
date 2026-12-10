@@ -75,7 +75,7 @@ def test_the_sealed_pick_names_who_picked(said, by):
     maya = FakeMaya()
     buyer.seal_pick(maya, "k" * 64, _assessment(), [], said)
     (kind, st), = maya.notes
-    assert kind == buyer.PICKED and st.get("by") == (by if said else None)
+    assert kind == buyer.PICKED and st["by"] == by
     assert st.get("said") == (said or None)
 
 
@@ -124,7 +124,7 @@ def test_the_pick_travels_from_ard_pick_to_the_payment(session, said):
     out = ds.ard_pick("kestrel", said)
     assert "REFUSED" not in out and "Going with Kestrel Print" in out, out
     assert session.picked == {"kestrel": said}
-    assert session.maya.notes[-1][1].get("by") == ("maya" if said else None)
+    assert session.maya.notes[-1][1]["by"] == ("maya" if said else "agent")
     assert session.paid == [("kestrel", said)]  # ard_pick alone asks the payment (#1133)
     ds.ard_pay("kestrel")
     assert session.paid == [("kestrel", said), ("kestrel", said)]
@@ -212,15 +212,3 @@ def test_only_a_pick_naming_that_seller_alone_is_taken_from_the_chat(tmp_path, m
     got = ds.typed_pick({"claudecode/toolUseId": "assess-1"}, key)
     assert got == (typed if hers else ""), got
 
-
-@pytest.mark.parametrize("card,want", [
-    ("Why I'm asking: I picked item 200 conference badges, delivered by Friday, not you.", "Why I'm asking: this item needs your OK."),
-    ("Why I'm asking: I picked item 200 conference badges, delivered by Friday, not you; first time dealing with this seller.",
-     "Why I'm asking: this item needs your OK; first time dealing with this seller."),
-    ("I picked item 200 conference badges; you didn't choose it", "this item needs your OK")])
-def test_a_card_for_a_pick_nobody_is_known_to_have_made_says_no_one_picked(card, want):
-    """evidencebook-skills#1134: without the person's own words the card never says the agent picked."""
-    deal = types.SimpleNamespace(seller="kestrel", price_msat=1000)
-    q = buyer.question(deal, {"proceed": False, "card": card}, None, "Pay.", "", "")
-    assert want in q.text and "I picked" not in q.text, q.text
-    assert "I picked" in buyer.question(deal, {"proceed": False, "card": card}, None, "Pay.", "", "Pick Kestrel Print.").text

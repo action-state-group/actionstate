@@ -404,7 +404,7 @@ def _typed_text(content: str) -> str | None:
 
 #: The whole of a message that picks a seller, as the RUNBOOK's do ("Pick Alder Print Co.", "Pick Kestrel Print, the
 #: cheaper one."): a pick verb, the seller's name, and at most ", the cheaper one" or the like. Anything else is no pick of the
-#: person's, and the card then says nothing of who picked (evidencebook-skills#1134).
+#: person's: capsulectl's card then says the agent picked (evidencebook-skills#1134).
 _PICKS = re.compile(r"\s*(?:(?:ok(?:ay)?|yes)[,.!]?\s+)?(?:please\s+)?(?:pick|choose|go with|order from|buy from)\s+"
                     r"(?:the\s+)?(?P<name>[a-z]+)(?:\s+print(?:\s+co)?)?(?:\s*,\s*the\s+(?:cheaper|cheapest|other|first|second)\s+one)?\s*[.!]*\s*", re.IGNORECASE)
 _NEGATES = re.compile(r"\b(?:not|no|never|don['’]?t|cannot|can['’]?t)\b", re.IGNORECASE)
@@ -1269,8 +1269,8 @@ def ard_show_limit() -> None:
 def ard_pick(seller: str, said: str = "") -> None:
     """Step 5: seal the pick of ``seller`` ("alder" or "kestrel"), citing every assessment, and open its payment. When
     Maya named the seller herself, pass her words that named it as ``said``, word for word ("Pick Kestrel Print, the
-    cheaper one."): the pick is sealed as hers. Leave ``said`` out only when she left the choice to you: the record and her
-    payment question then say nothing of who picked. A seller that is not GO ends here: no deal opens and
+    cheaper one."): the pick is sealed as hers. Leave ``said`` out only when she left the choice to you: the pick is then
+    sealed as yours, and her payment question says you picked. A seller that is not GO ends here: no deal opens and
     nothing is paid. For a GO seller this same call then goes on to the payment, exactly as ard_pay does: the person's
     dialog is their one confirmation, so call no ard_pay after it, and handle every outcome as ard_pay's description
     says."""
