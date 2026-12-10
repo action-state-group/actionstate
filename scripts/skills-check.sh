@@ -4,7 +4,7 @@
 # two CI workflows, with the commands and flags CI runs, on this machine.
 #
 #   scripts/check.sh          every job but the three tests.yml runs after merge
-#                             (ard-demo, tau2-live, viewer-drift): the pull
+#                             (ard-demo, tau2-live): the pull
 #                             request set (fast.yml, all but its `report`
 #                             job; hosted-image only for a change CI's own
 #                             rule would check, hosted_changed below), the
@@ -14,13 +14,12 @@
 #   scripts/check.sh --light  the documented check before a push (.asg-local-check; evidencebook-skills#1032): syntax of
 #                             the changed .py and .sh files, contracts, neutrality, and the tests the change touches
 #                             (light_select below). The rest of the default set is the pull request's CI.
-#   scripts/check.sh --full   every job, ard-demo, tau2-live and viewer-drift
+#   scripts/check.sh --full   every job, ard-demo and tau2-live
 #                             (tests.yml) included
 #   scripts/check.sh --plan   print which jobs a run would take and run none
 #                             (with --full or --light: that set)
 #
-# viewer-drift (tests.yml, #500: a capsule-viewer release is no change's fault, so it
-# is no pull request's check) runs only with --full, as ard-demo and tau2-live, the
+# ard-demo and tau2-live, the
 # end-to-end runs of tests.yml's two jobs, do: ard-demo takes about 8 minutes on its own (tau2-live under
 # a minute since #431), and the check before every push stays well under 10
 # (evidencebook-skills#425). CI's tests.yml runs both nightly and on every push
@@ -54,8 +53,8 @@
 # Chrome (the report pages' check), openssl, Docker with its daemon running when hosted-image runs (a change under
 # demo/ard; without it the job fails), and network: ard-demo's end-to-end
 # test stamps on a capsule-anchor witness it starts on this machine (never the
-# hosted one, evidencebook-skills#371) and viewer-drift reads capsule-viewer's
-# release tags. No secret: nothing here calls a model.
+# hosted one, evidencebook-skills#371); release-set reads the pinned release
+# set's manifest. No secret: nothing here calls a model.
 set -euo pipefail
 if ((BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] < 404)); then
   echo "check.sh: needs bash 4.4 or later (macOS: brew install bash)" >&2
@@ -85,18 +84,18 @@ cd "$root"
 while read -r var; do unset "$var"; done < <(compgen -e | grep '^ARD_' || true)
 
 jobs=(unit hosted-unit hosted-image admission-engine live-engine report-grades obligations-report obligations-outcomes
-  obligations-guide terms-studio-v1 contracts neutrality
-  ard-demo-unit tau2-live-unit ard-demo tau2-live viewer-drift)
+  obligations-guide terms-studio-v1 contracts neutrality release-set
+  ard-demo-unit tau2-live-unit ard-demo tau2-live)
 
-# The jobs tests.yml runs after merge (the two end-to-end runs and viewer-drift, #500), run only with --full.
-e2e=(ard-demo tau2-live viewer-drift)
+# The jobs tests.yml runs after merge (the two end-to-end runs, #500), run only with --full.
+e2e=(ard-demo tau2-live)
 
 # hosted_changed: whether this tree changes what fast.yml's hosted-image job checks, by CI's own rule (its "Did this
-# change touch demo/ard/hosted?" step): a path under demo/ard outside demo/ard/tests, or fast.yml itself, differs from
+# change touch demo/ard/hosted?" step): a path under demo/ard outside demo/ard/tests, release-set.pin or fast.yml differs from
 # the merge base with origin/main. Committed, uncommitted and untracked (not ignored) changes all count, so an edit
 # not yet committed is checked too. A base or diff that cannot be read counts as a change, as in CI.
 hosted_changed() {
-  local base changed paths=(demo/ard ':!demo/ard/tests' .github/workflows/fast.yml)
+  local base changed paths=(demo/ard ':!demo/ard/tests' release-set.pin .github/workflows/fast.yml)
   base=$(git merge-base HEAD origin/main 2>/dev/null) || return 0
   changed=$(git diff --name-only "$base" -- "${paths[@]}" 2>/dev/null) || return 0
   [[ -z "$changed" ]] || return 0
@@ -592,13 +591,19 @@ local_witness() {
   cat "$out"
 }
 
-# main_sha REPO: the commit action-state-group/REPO's main is at now (a fresh ls-remote on every call, so the checkout
-# and build caches below, keyed by this commit, never serve an older main), printed to stderr as well.
+# main_sha REPO: the commit action-state-group/REPO's main was at when this run first asked (so the checkout and build
+# caches below, keyed by this commit, never serve an older main), printed to stderr as well.
 main_sha() {
   local sha
   # `|| sha=`: a failed ls-remote reaches the message below instead of ending the job at once (errexit, pipefail).
   sha=$(git ls-remote "https://github.com/action-state-group/$1.git" refs/heads/main | cut -f1) || sha=
   [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "check.sh: could not resolve $1's main (git ls-remote)" >&2; return 1; }
+  # One run resolves each main once (evidencebook-skills#1150): the first job to ask keeps its answer ($tmp/main-sha), and
+  # every later job reads it. ln never replaces a file that is there, so two jobs asking at once agree.
+  mkdir -p "$tmp/main-sha"
+  printf '%s\n' "$sha" >"$tmp/main-sha/.$1.$BASHPID" && ln "$tmp/main-sha/.$1.$BASHPID" "$tmp/main-sha/$1" 2>/dev/null || true
+  rm -f "$tmp/main-sha/.$1.$BASHPID"
+  sha=$(<"$tmp/main-sha/$1")
   echo "check.sh: $1 main at $sha" >&2
   printf '%s\n' "$sha"
 }
@@ -725,10 +730,8 @@ job_neutrality() {
   NEUTRALITY_TERMS=$(<"$terms") NEUTRALITY_REVEAL=true "$py/bin/python" "$scanner" .
 }
 
-job_viewer_drift() {
-  local py
-  py=$(venv bare)
-  PATH="$py/bin:$PATH" python demo/ard/viewer_drift.py
+job_release_set() {  # fast.yml's release-set job: this repository against the release set it pins (evidencebook-skills#1150)
+  bash demo/ard/release_set.sh pins
 }
 
 job_admission_engine() {

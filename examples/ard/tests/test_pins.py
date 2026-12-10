@@ -29,12 +29,12 @@ def test_setup_resolves_what_is_ours_when_it_runs_and_the_header_pins_none_of_it
     runs (the latest published releases, or main with --main), so neither setup.sh nor the header holds a pin of them;
     only third-party versions stay fixed, and the header is where they are. A release's capsule-engine is an asset of the
     capsulectl release: its name and digest are resolved too (ENGINE_ASSET, ENGINE_DIGEST), and no engine tag is."""
-    for name in ("CAPSULECTL_VERSION", "ENGINE_ASSET", "ENGINE_DIGEST", "EVIDENCEBOOK_COMMIT", "CAPSULE_CLI_COMMIT", "CAPSULE_ENGINE_COMMIT"):
+    for name in ("RELEASE_SET", "ENGINE_ASSET", "ENGINE_DIGEST", "EVIDENCEBOOK_COMMIT", "CAPSULE_CLI_COMMIT", "CAPSULE_ENGINE_COMMIT"):
         assert re.search(rf'^{name}=""$', SETUP, re.M), f"setup.sh fixes {name}"
     assert not re.search(r"\b[0-9a-f]{40}\b", SETUP), "setup.sh holds a commit"
-    assert "resolve_latest_release" in SETUP and "scripts/latest_release.sh" in SETUP
+    assert "resolve_release_set" in SETUP and "demo/ard/release_set.sh" in SETUP
     assert "CAPSULE_ENGINE_TAG" not in SETUP, "a release's engine is its asset, not a go/ tag"
-    assert "not pinned here" in HEADER and "latest published capsulectl release" in HEADER
+    assert "not pinned here" in HEADER and "newest published release set" in HEADER
     assert not re.search(r"capsulectl v\d+\.\d+\.\d+, installed from", HEADER)
 
 
@@ -44,8 +44,11 @@ def test_ci_runs_main_of_the_four_dependencies():
     the header's pins are the release set a person outside Action State installs. The ard-demo job therefore carries no
     pin of those four, and no binary cache that a pin-shaped key could keep."""
     job = CI.split("  ard-demo:", 1)[1].split("\n  tau2-live:", 1)[0]
+    resolve = CI.split("\n  capsule-anchor:\n", 1)[1].split("\n  ard-demo:", 1)[0]
+    assert "evidencebook capsule-cli capsule-engine capsule-viewer" in resolve and "ls-remote" in resolve
     for repo in ("evidencebook", "capsule-cli", "capsule-engine", "capsule-viewer"):
-        assert re.search(rf"repository: action-state-group/{repo}\n\s+ref: main\n", job), f"ard-demo does not check out {repo} at main"
+        ref = re.escape("${{ needs.capsule-anchor.outputs.%s || 'unresolved-by-the-run' }}" % repo)  # the commit the run resolved once (#1150)
+        assert re.search(rf"repository: action-state-group/{repo}\n\s+ref: {ref}\n", job), f"ard-demo does not check out the run's {repo}"
     assert not re.search(r"(EVIDENCEBOOK_REF|CAPSULE_ENGINE_TAG|CAPSULECTL_VERSION):", job)
     assert "actions/cache" not in job.split("steps:", 1)[1], "a binary cache would serve an older main"
     assert "rev-parse HEAD" in job and "GITHUB_STEP_SUMMARY" in job, "the job must record the commits it built"
@@ -56,9 +59,9 @@ def test_ci_runs_main_of_the_four_dependencies():
 
 
 def test_setup_main_mode_is_the_internal_path_and_never_falls_back():
-    """setup.sh --main resolves the three repositories at origin/main and records them; the default resolves the latest published releases."""
+    """setup.sh --main resolves the three repositories at origin/main and records them; the default resolves the newest published release set."""
     assert re.search(r"--main\) MAIN_MODE=1", SETUP) and "ARD_SETUP_MAIN" in SETUP
-    assert "if [ \"$MAIN_MODE\" = 1 ]; then capsulectl_main_step; else capsulectl_step; fi" in SETUP
+    assert "if [ \"$MAIN_MODE\" = 1 ]; then capsulectl_main_step; else capsulectl_step; viewer_set_step; fi" in SETUP
     for repo in ("evidencebook", "capsule-cli", "capsule-engine", "capsule-viewer"):
         assert f"at_commit {repo} origin/main built" in SETUP
     assert "--main" in RUNBOOK and "resolved.txt" in RUNBOOK and "never falls back" in RUNBOOK
@@ -122,9 +125,10 @@ def test_ci_and_the_local_check_follow_capsule_anchor_main_and_the_testbed_keeps
 def test_tau2_live_follows_the_latest_release_for_readers_and_main_for_ci():
     """tau2-live's README resolves the latest published capsulectl release when run, for a person outside Action State;
     its CI job and ard-demo's build main instead (#513, test above and below)."""
-    job = CI.split("\n  tau2-live:", 1)[1]
+    job = CI.split("\n  tau2-live:", 1)[1].split("\n  macos-bash3:", 1)[0]
     for repo in ("evidencebook", "capsule-cli", "capsule-engine"):
-        assert re.search(rf"repository: action-state-group/{repo}\n\s+ref: main\n", job), repo
+        ref = re.escape("${{ needs.capsule-anchor.outputs.%s || 'unresolved-by-the-run' }}" % repo)
+        assert re.search(rf"repository: action-state-group/{repo}\n\s+ref: {ref}\n", job), repo
     assert not re.search(r"(CAPSULECTL_VERSION|CAPSULE_ENGINE_REF):", job)
     tau2 = (HERE.parent / "tau2-live" / "README.md").read_text()
     assert "sort -V -r" in tau2 and "capsule-engine@$E" in tau2 and "@latest" not in tau2 and not re.search(r"V=v\d", tau2), \

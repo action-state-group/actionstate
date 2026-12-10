@@ -152,9 +152,9 @@ seller is refused by the buyer with one plain line that says disputes are not in
 
 ## 5. Image and entrypoint
 
-`hosted/Dockerfile` (python slim, non-root) installs the Python dependencies, the latest published capsulectl release with its
-book and deal plugins (capsule-cli and evidencebook releases, as `setup.sh` resolves them; the resolved versions and SHAs are
-printed by the build and written to `/etc/ard-hosted-build`), and the evidencebook Goose reference the demo's `_paths.py` needs,
+`hosted/Dockerfile` (python slim, non-root) installs the Python dependencies, the release set `release-set.pin` names (capsulectl with its
+book and deal plugins and capsule-engine, each file checked against the set's digest; the set, versions and SHAs are
+printed by the build and written to `/home/ard/ard-hosted-build`), and the evidencebook Goose reference the demo's `_paths.py` needs,
 then copies `demo/ard`. `hosted/server.py` is the entrypoint: `serve <seller>` (start the ASGI app on `$PORT`), `seed <seller>`
 (the seed job). The ASGI app wraps `SellerEndpoint.app()` with the limits layer, `/health` (no state; not `/healthz`: Cloud Run reserves URL paths ending in `z`, so a request to `/healthz` never reaches the container and gets Google's own 404, found on the first deploy), `/build.json`, and
 `/.well-known/ard.json` and `/commitments/...` from the base. The MCP transport's host check accepts the configured public hosts (`ARD_HOSTED_ORIGIN`'s host and `ARD_HOSTED_HOSTS`: the `*.run.app`
@@ -165,16 +165,16 @@ name and `SELLER-svc.yzhang.io`), and a request to one of them is signed and che
 This was the fallback and is now the design: see 3d (why, the limits, what a guest can read). The reset it first described (weekly, or at 50 deals,
 by replacing `live/` with `base/`) is NOT built and must not be: a book behind what the witness already accepted is refused (409) for ever.
 
-## 3c. Version: the sellers run the release guests install
+## 3c. Version: the sellers run the pinned release set
 
 Sherlock2's ruling (same thread): guests only ever see released code, so the hosted sellers run that, and the pin moves when a
-release ships; main is for internal runs (#525). No compatibility statement is made or tested. The image is built from the latest
-published capsulectl release (capsule-cli and evidencebook, the version `setup.sh` installs for a guest) and this repository at
+release ships; main is for internal runs (#525). No compatibility statement is made or tested. The image is built from the release
+set `release-set.pin` names (evidencebook-skills#1150; `setup.sh` gives a guest the newest published set) and this repository at
 its newest release tag. This repository has no release today (`gh release list` is empty), so until one exists the image pins one
 full commit SHA, which the guest README names as the checkout to use; the coordinator cuts a release when the whole flow passes
-(standing rule 3). A scheduled `hosted/check_skew.py` (`.github/workflows/hosted-skew.yml`, read-only, no secrets) compares the latest published release with the
-image's recorded versions and capsule-engine asset (`/etc/ard-hosted-build`, `/build.json`; a seller on the same capsulectl version with another engine is a difference too); a difference is a `ci-red` issue, so an image never stays
-behind a release a guest installs; the hourly workflow also dispatches the redeploy workflow on a confirmed difference (one automatic run per
+(standing rule 3). A scheduled `hosted/check_skew.py` (`.github/workflows/hosted-skew.yml`, read-only, no secrets) compares the pinned set with the
+image's recorded set and capsule-engine asset (`/build.json`; a seller on the same set with another engine is a difference too); a difference is a `ci-red` issue, so an image never stays
+behind the pin; the hourly workflow also dispatches the redeploy workflow on a confirmed difference (one automatic run per
 release, never over an active run), so the `hosted-sellers` environment approval is the only manual step (#1115, DEPLOY.md section 6).
 
 ## Gate: nothing live before Steven's go
@@ -272,16 +272,16 @@ record, no shortened window, no demo-only setting. This needs the witness, so it
 
 Ethan (2026-11-29): "evidencebook-skill 那个 mcp 应该弄一个手动触发的 action 用来 re-deploy". `.github/workflows/hosted-sellers-deploy.yml`
 is one `workflow_dispatch` workflow (no schedule, no push trigger) with inputs `ref` (default `main`) and `sellers` (both, alder,
-kestrel). It builds the image from that ref on the runner (no layer cache, the latest published releases, the commit in
+kestrel). It builds the image from that ref on the runner (no layer cache, the pinned release set, the commit in
 `/build.json`), pushes it to Artifact Registry, checks the pushed image's build record against the one approved, redeploys each service that already exists with the flags of DEPLOY.md section 4 except the invoker-IAM one (a redeploy keeps
 it from the first deploy; adding it would break the path where Steven grants `allUsers` instead)
 (it refuses a service that is not deployed: the first deploy, the seed jobs and the mappings stay DEPLOY.md's, after Steven's go),
 and checks `/health` and that `/build.json` names the deployed commit, service by service in the same loop (so a later service's
 failure never leaves an earlier one's new revision unchecked). The commit is resolved by a first job before the environment approval
-and shown in its summary, and the deploy job builds exactly that commit. The same job resolves the capsulectl version, the
-capsule-cli and evidencebook commits (`scripts/latest_release.sh`) and the capsule-engine asset of that release (its name and its digest in the release's `SHA256SUMS`) and shows them; the build still resolves for
+and shown in its summary, and the deploy job builds exactly that commit. The same job reads the pinned set (`release-set.pin`): the capsulectl version, the
+capsule-cli and evidencebook commits and the capsule-engine asset (its name and digest) and shows them; the build reads the same pin for
 itself, and after the push the run compares the image's `/home/ard/ard-hosted-build` with what was approved, deploying nothing on
-a difference. This catches a release published between the approval and the build; it is no check on the chosen commit, whose own
+a difference. This catches a build that differs from what was approved; it is no check on the chosen commit, whose own
 code writes the record, so approving a run is trusting that commit. The image is built before the auth step runs, and the
 auth action's credential file is excluded from the image context. Its existence is not a go to deploy, and this lane never
 dispatches it without the coordinator's relay of Steven's go.

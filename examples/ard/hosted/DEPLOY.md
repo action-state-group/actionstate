@@ -35,7 +35,7 @@ gcloud storage buckets create gs://fluxxom-ard-demo-state --location=us-central1
 The bucket is private. The first design kept each guest's book as a `fork/` object with a one-day lifecycle rule; the shared-book design writes only
 `base/SELLER.tar` and `live/SELLER.tar`, so no lifecycle rule is needed (an existing one on `fork/` is harmless).
 
-## 2. Build the image (the release guests install)
+## 2. Build the image (the pinned release set)
 
 From the repository root, at the commit the guest README names:
 
@@ -44,8 +44,8 @@ IMAGE=us-central1-docker.pkg.dev/fluxxom/ard-demo/seller:$(git rev-parse --short
 gcloud builds submit --config demo/ard/hosted/cloudbuild.yaml --substitutions _IMAGE=$IMAGE,_DEMO_SHA=$(git rev-parse HEAD) .
 ```
 
-The build always runs without the layer cache (`--no-cache`: a cached resolution layer would rebuild an old release) and installs the latest published capsulectl release (`scripts/latest_release.sh`) with its capsule-engine asset, each file checked against the release's `SHA256SUMS`, and writes the
-versions and commits, the engine asset and its digest, and the demo commit, into the image (`/build.json` reports them). Record the image digest you deploy.
+The build always runs without the layer cache (`--no-cache`) and installs the release set `release-set.pin` names, with its capsule-engine asset, each file checked against the set's digest, and writes the
+set, versions and commits, the engine asset and its digest, and the demo commit, into the image (`/build.json` reports them). Record the image digest you deploy.
 
 ## 3. Seed each seller (once; the key is made inside GCP and never printed)
 
@@ -119,18 +119,18 @@ A CAA record, if the zone has one, must allow `pki.goog` and `letsencrypt.org`. 
   fails after deploying switches the seller off, or says in its log that it could not: section 8, step 6, says what to do.
 - The workflow **hosted sellers version** (`.github/workflows/hosted-skew.yml`, scheduled each hour, GitHub may start it
   late or drop a run) runs that check and, when it fails, opens or comments on the `ci-red` issue "hosted ARD sellers lag the
-  capsulectl release or cannot be checked". Guests are refused while the sellers are behind. When the check confirms a
+  release set or cannot be checked". A guest may be refused while the sellers are behind. When the check confirms a
   difference (its exit 1; an unreachable seller or a crash is exit 2 and dispatches nothing) the workflow itself starts
-  **hosted sellers deploy** on main, named `[skew vX.Y.Z]` for the release it answers. That run waits in the `hosted-sellers`
+  **hosted sellers deploy** on main, named `[skew release-set/vN]` for the set it answers. That run waits in the `hosted-sellers`
   environment like any other: **approving it (after reading its `resolve` summary) is the only manual step**, and the sellers
-  move onto the released build when it finishes. The workflow dispatches nothing while any deploy run is active (a manual one
-  waiting for approval included) or when a second probe right before the dispatch no longer finds the lag, and only one automatic run per release: if that run failed or was rejected, a person decides
-  the next one (the cure is the manual **hosted sellers deploy**, above). A newer release gets its own run. The lag is therefore
+  move onto the pinned set's build when it finishes. The workflow dispatches nothing while any deploy run is active (a manual one
+  waiting for approval included) or when a second probe right before the dispatch no longer finds the lag, and only one automatic run per set: if that run failed or was rejected, a person decides
+  the next one (the cure is the manual **hosted sellers deploy**, above). A newer set gets its own run. The lag is therefore
   one hourly probe plus the approval wait; when GitHub drops the scheduled runs, run **hosted sellers version** by hand on main
   to start it at once. Once the deploy has finished and **hosted sellers version** passes, close the `ci-red` issue (also when a
   network fault cleared by itself: while it stays open, the next lag only adds a comment), and answer any guest's report of the
   refusal, saying it is done.
-- Redeploy after a release ships (`hosted/check_skew.py https://alder-svc.yzhang.io https://kestrel-svc.yzhang.io` says whether
+- Redeploy after the pinned release set moves (`hosted/check_skew.py https://alder-svc.yzhang.io https://kestrel-svc.yzhang.io` says whether
   the image is behind): approve the run the version check started, or run **hosted sellers deploy** (the first bullet), not `gcloud run deploy` by hand, which skips the record check and the drain that
   keeps two revisions from writing one book (state is in the bucket, so keys and base survive; guests' open deals continue
   because their books are bucket objects).
@@ -160,8 +160,8 @@ seed is not possible (the witness refuses checkpoints that do not continue its l
 3. Scale the service to 0 (`gcloud run services update SELLER --region us-central1 --scaling=0`), then wait 180 s so no request is still writing state.
 4. Delete `base/SELLER.tar` and `live/SELLER.tar` in `gs://fluxxom-ard-demo-state` (and any `fork/SELLER/` objects, which only the first design wrote).
 5. Execute the seed job (the second command of section 3; do not create it again): a new key, a new chain, a new base.
-6. Run the redeploy workflow, choosing this seller only, not `both`, and approve what its `resolve` job shows (section 6). A release
-   published between that job and the build fails the run before any Cloud Run change: start a new run. The workflow never lets two revisions run at once: it scales the service to 0, waits 180 s (a request is bounded to 100 s by the code, 120 s by Cloud Run, then the instance exits), deploys
+6. Run the redeploy workflow, choosing this seller only, not `both`, and approve what its `resolve` job shows (section 6). A build
+   that differs from what that job showed fails the run before any Cloud Run change: start a new run. The workflow never lets two revisions run at once: it scales the service to 0, waits 180 s (a request is bounded to 100 s by the code, 120 s by Cloud Run, then the instance exits), deploys
    the new revision with no traffic, gives it all traffic while nothing runs, and only then restores `--scaling=auto` (so the first instance that
    starts is the new revision's). The service is therefore OFF for about 3 minutes per seller during a run. Manual scaling 0 keeps requests from reaching an instance but does NOT keep a revision from starting one: Cloud Run starts an instance at a traffic shift anyway (seen in run 46318518909: `Starting new instance. Reason: DEPLOYMENT_ROLLOUT` for alder-00004-pjm at 22:39:58Z, and for alder-00003-rf9 again at the rollback). That is why the order matters: the old revision is drained first, so the only instance that starts is the new revision's. A service at scaling 0 can therefore still answer `/health` 200 right after a rollback.
    - If a run fails after deploying, the workflow scales each service it deployed to 0, waits 180 s and moves its traffic back to the
