@@ -696,6 +696,8 @@ class BlindPacketMaterials(WeeklyRun):
         self.assertEqual(files["materials/policy.md"], (ROOT / "airline-data" / "policy.md").read_bytes())
         self.assertEqual(files["materials/booking_db.json"], (ROOT / "airline-data" / "db.json").read_bytes())
         readme = files["materials/README.md"].decode()
+        for said in ("no text before or after it", "no\nMarkdown code fence", "If you have no clock"):
+            self.assertIn(said, readme)
         self.assertIn("clause_claim", readme)
         for rating in ("`met`", "`not_met`", "`not_evaluable`", "`out_of_scope`"):
             self.assertIn(rating, readme, "what each rating means")

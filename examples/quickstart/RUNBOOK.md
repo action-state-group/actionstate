@@ -35,7 +35,7 @@ and it takes the current `main` of this repository. If a step fails on a
 release newer than the one this page was last run on, say so in an issue on
 this repository instead of trying an older release by hand.
 
-Status: run by hand on released capsulectl v0.1.5 (core 4df4eb9f, book plugin 575f8dd1, pages by capsule-viewer 0.31.0) on 2026-12-05 with the mock judge: step 1 from a fresh `HOME` with `QUICKSTART_REF` set to commit adc75c0e (this page before this Status paragraph), then from its second entry point without it (it moved the checkout back to `main` and installed nothing) and with it again, then steps 2 to 9 as written, with a model session as step 9's rater. Every line the steps show matches the screen, all four pages verify, and the page text steps 7, 8 and 10 quote is on the pages. A record of what was run, not a pin: the page installs whatever is latest when you run it.
+Status: run by hand on 2026-12-10 on released capsulectl v0.1.10 (commit a070227a), with the mock judge and a fresh `HOME`: step 1's default block, then the checkout moved to this repository's commit d841b511, then steps 2, 3, 6, 7, 8 and 9 as written, with a model session as step 9's rater. `gh` was signed in by a token in the environment, not by `gh auth login`. Step 10's record counts were read from the rendered pages. Not run: `--main`, a live judge (step 5) and steps 8a and 8b. A record of what was run, not a pin: the page installs whatever is latest when you run it.
 
 ## 1. Set up, once
 
@@ -257,7 +257,7 @@ input tokens in all. Jev's
 price per token is not published (OpenRouter lists `typesafe/jev-router` with a
 variable price), so no dollar figure is stated here, and `run_case_set.py`
 does not record what each call cost: read the spend from your Jev or OpenRouter
-account. For scale, with the mock judge: the airline month took 73 to 109 seconds in three runs on two Macs. The EU month took about 3 to 4 minutes in most runs, and about 40 minutes on one Mac, for a reason not yet found ([#1075](https://github.com/action-state-group/evidencebook-skills/issues/1075)). On one Mac (Apple M5 Pro, capsulectl v0.1.7, one run each), writing the month's calendar records in one call took the EU month from 219 to 193 seconds; most of the rest is sealing the judgments. Plan on minutes to tens of minutes for the EU month. Do not start a real run before you have accepted its cost.
+account. For scale, with the mock judge and the `--jobs 8` of steps 8 and 9, one run each on one Mac (Apple M5 Pro, capsulectl v0.1.10): the airline month took 40 seconds and the EU month 76 seconds. At one case at a time, the EU month once took about 40 minutes on one Mac, for a reason not yet found ([#1075](https://github.com/action-state-group/evidencebook-skills/issues/1075)). A real judge adds its own time for each call. Do not start a real run before you have accepted its cost.
 
 ## 6. Set up a book
 
@@ -843,9 +843,10 @@ Verdicts and counts always come from the signed claims.
   under it: "Records are dated by day."
 - **The record counts.** The footnote on records counts the sealed records the
   bundle carries and says how many this copy shows: the airline month carries
-  213 and shows 132 ("The other 81 are included sealed, with nothing of them
-  shown"), the airline week carries 265 and shows 30. The count follows the
-  bundle, not the period, so a week can count more records than its month.
+  136 and shows 132 ("The other 4 are included sealed, with nothing of them
+  shown"), the airline week carries 173 and shows 30 (the other 143 sealed). The
+  count follows the bundle, not the period, so a week can count more records
+  than its month.
   The pack card states the period ("Selection period" 2025-11-01 – 2025-11-30
   on the month).
 - **Conversation text.** The airline month and week are sealed with

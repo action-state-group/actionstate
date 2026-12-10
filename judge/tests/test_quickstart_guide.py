@@ -52,7 +52,7 @@ def bash_blocks(text=None):
 
 
 def guide_runs(spec_is_mine=False):
-    """Each `scripts/run_case_set.py` command of the guide as (spec, from, to, seal, out, payloads): those of the
+    """Each `scripts/run_case_set.py` command of the guide as (spec, from, to, seal, out, payloads, jobs): those of the
     shipped packs, or with SPEC_IS_MINE step 8a's."""
     runs = []
     for block in bash_blocks():
@@ -64,7 +64,7 @@ def guide_runs(spec_is_mine=False):
                 continue
             if (flag("spec") == MY_PACK) == spec_is_mine:
                 runs.append((flag("spec"), flag("from"), flag("to"), "--seal" in command, flag("out"),
-                             flag("payloads") or "none"))
+                             flag("payloads") or "none", int(flag("jobs") or 1)))
     return runs
 
 
@@ -78,13 +78,16 @@ def script_runs(script=None):
     assigned = dict(re.findall(r"^([A-Z_]+)=\$REPO/(\S+)$", script, flags=re.M))
     assigned.update({k: v for line in re.findall(r"^(WEEK_FROM=\S+ WEEK_TO=\S+)$", script, flags=re.M)
                      for k, v in (kv.split("=") for kv in line.split())})
+    month_jobs = re.search(r'\[\[ "\$name" == \*-month \]\] && jobs=(\d+)', body)
     runs = []
     for name, sp, a, b, payloads in re.findall(r'^run_pack (\S+) "\$(\w+)" (\S+) (\S+) \S+ (\w+)$', script, flags=re.M):
         a, b = a.strip('"').lstrip("$"), b.strip('"').lstrip("$")
         runs.append((assigned[sp], assigned.get(a, a), assigned.get(b, b),
                      '--from "$from" --to "$to"' in command and "--seal" in command.split(), f"./{name}"
                      if '--out "./$name"' in command else None,
-                     payloads if '--payloads "$payloads"' in command else None))
+                     payloads if '--payloads "$payloads"' in command else None,
+                     int(month_jobs[1]) if month_jobs and name.endswith("-month")
+                     and 'RUN_CASE_SET_JOBS=$jobs ' in body else 1))
     return runs
 
 
@@ -114,7 +117,7 @@ class GuideAndScript(unittest.TestCase):
         self.assertEqual(base, guide_runs())
         for old, new in (('--seal --capsulectl', '--capsulectl'), ('AIRLINE=$REPO/packs/airline-support-outcomes',
                          'AIRLINE=$REPO/packs/other'), ('--from "$from" --to "$to"', '--from "$from"'),
-                         ('run_pack airline-week', 'run_pack airline-wk'),
+                         ('run_pack airline-week', 'run_pack airline-wk'), ('&& jobs=8', '&& jobs=4'),
                          ('eu-week "$EU" "$WEEK_FROM" "$WEEK_TO" "$week" none', 'eu-week "$EU" "$WEEK_FROM" "$WEEK_TO" "$week" selected'), ('--payloads "$payloads" ', '')):
             with self.subTest(change=old):
                 self.assertNotEqual(script_runs(SCRIPT.replace(old, new)), base)
@@ -161,6 +164,17 @@ class GuideAndScript(unittest.TestCase):
             with self.subTest(words=words):
                 self.assertIn(words, " ".join(GUIDE.split()))
         self.assertNotIn("does not run the weekly blind check", GUIDE)
+
+    def test_the_set_up_step_says_a_fresh_home_is_signed_out_before_its_blocks(self):
+        step = GUIDE[GUIDE.index("## 1. Set up, once"):GUIDE.index("```bash", GUIDE.index("## 1. Set up, once"))]
+        self.assertIn("a fresh `HOME` starts signed out, so run `gh auth login` there first", " ".join(step.split()))
+
+    def test_the_rater_returns_bare_json_and_a_clockless_one_is_given_the_time(self):
+        words = " ".join(GUIDE.split())
+        for said in ("with no text before or after it and no Markdown code fence", "A model session has no clock",
+                     "send it the current time (`date -u +%FT%TZ` prints it)"):
+            with self.subTest(words=said):
+                self.assertIn(said, words)
 
     def test_every_shared_command_is_in_both(self):
         for fragment in SHARED:
@@ -209,8 +223,8 @@ class GuideAndScript(unittest.TestCase):
 
     def test_step_8a_judges_the_readers_own_pack_over_the_month_then_the_week(self):
         self.assertEqual(guide_runs(spec_is_mine=True),
-                         [(MY_PACK, "2025-11-01", "2025-11-30", True, "./my-month", "selected"),
-                          (MY_PACK, "2025-11-03", "2025-11-09", True, "./my-week", "selected")])
+                         [(MY_PACK, "2025-11-01", "2025-11-30", True, "./my-month", "selected", 1),
+                          (MY_PACK, "2025-11-03", "2025-11-09", True, "./my-week", "selected", 1)])
 
     def test_every_set_up_command_is_there_for_both_modes_next_to_each_other(self):
         """A fresh machine, an existing checkout and QUICKSTART_REF: each a default block and the same with --main,
