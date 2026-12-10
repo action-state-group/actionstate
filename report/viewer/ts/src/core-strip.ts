@@ -563,7 +563,7 @@ function contractFactNote(w: Words): string {
   );
 }
 
-const shortDigest = (digest: string): string =>
+export const shortDigest = (digest: string): string =>
   digest.length > 12 ? `${digest.slice(0, 4)}…${digest.slice(-4)}` : digest;
 
 /**

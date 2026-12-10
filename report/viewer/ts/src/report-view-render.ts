@@ -15,6 +15,7 @@ import type {
 } from "@action-state-group/agent-action-capsule";
 import { utcDateOf } from "@action-state-group/agent-action-capsule";
 import type { Words } from "./contract-report-wording.js";
+import { shortDigest } from "./core-strip.js";
 import { calibrationOf } from "./report-calibration.js";
 import { compareScalar, resolveField } from "./chart-spec.js";
 import type {
@@ -721,7 +722,10 @@ function daySection(
       else {
         const a = el("a");
         a.setAttribute("href", `#${recordAddress(row.recordId)}`);
-        a.append(code(row.recordId));
+        // A short id with the whole one on hover, never 64 hex characters in a list (#1356).
+        const shown = code(shortDigest(row.recordId));
+        shown.title = row.recordId;
+        a.append(shown);
         td.append(a);
       }
       tr.append(td);

@@ -441,7 +441,7 @@ export const VIEWSET_CSS = `
 details.vs-view{margin:8px 0}
 details.vs-view>summary{cursor:pointer;font-weight:700;padding:8px 0}
 .vs-choice .vs-pick{margin:8px 0}
-.vs-row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.vs-row{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;position:relative}.vs-row>.vs-at{position:absolute}
 .vs-group{margin:12px 0}
 .vs-group>h3{margin:0 0 6px;font-size:1em;overflow-wrap:anywhere}
 @media print{.vs-pick{display:none}.vs-view[data-view-choice="all"]:not([open])::details-content{content-visibility:visible;display:block}.vs-view[data-view-choice="all"]:not([open])>summary{display:none}.vs-view[data-view-choice="all"]:not([open]) .vs-pane>:not([data-view-conversations]):not([data-spot-gaps]){display:none}.vs-pane[data-print-cards-only]>:not([data-view-conversations]):not([data-spot-gaps]){display:none}}
