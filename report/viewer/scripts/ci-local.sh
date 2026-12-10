@@ -41,22 +41,13 @@ while [ $# -gt 0 ]; do
 done
 
 tmp="$(mktemp -d)"
-# The regen script's own test, when it runs beside the ts/ tests (below), in a
-# process group of its own so that all of it can be stopped.
+# The regen script's own test, when it runs beside the ts/ tests (below). It
+# stays in this script's process group, so a signal to the group (the gate's,
+# a terminal's) reaches it; the script only ever waits for it.
 regen_pid=
-stop_group() { # pgid: TERM until the group is empty, KILL after 10 seconds
-  local _
-  for _ in $(seq 50); do
-    kill -TERM -- "-$1" 2>/dev/null || return 0
-    sleep 0.2
-  done
-  kill -KILL -- "-$1" 2>/dev/null || true
-}
 cleanup() {
-  trap '' INT TERM # a second signal must not cut the cleanup short
-  # An early exit stops that test before anything it reads is removed.
+  # An early exit lets that test finish before anything it reads is removed.
   if [ -n "$regen_pid" ]; then
-    stop_group "$regen_pid"
     wait "$regen_pid" 2>/dev/null || true
     cat "$tmp/regen.log" || true
   fi
@@ -276,21 +267,15 @@ fi
 # ci.yml: ts, on one Node version
 vitest_env=(-u VITEST_MAX_WORKERS)
 [ -z "${ASG_GATE_CPUS+set}" ] || vitest_env=(VITEST_MAX_WORKERS="$((ASG_GATE_CPUS - regen_cpus))")
-# Restored here, over whatever a regen test that ran by itself recorded.
+# Restored here, in place of whatever a regen test that ran by itself recorded.
+rm -rf "$vitest_cache"
 copy_timings "$timings" "$vitest_cache"
 if [ "$regen_cpus" -gt 0 ]; then
   phase "regen-goldens-test.sh, beside the ts/ tests (output after them)"
-  # A signal between the start and $! would leave the group unknown to cleanup.
-  signalled=
-  trap 'signalled=1' INT TERM
-  set -m # job control: the job below leads its own process group
   (cd ts && exec env VITEST_MAX_WORKERS="$regen_cpus" GOMAXPROCS="$regen_cpus" \
     GOFLAGS="${GOFLAGS:-} -p=$regen_cpus" \
     npx -y -p node@24 -- ../scripts/tests/regen-goldens-test.sh) > "$tmp/regen.log" 2>&1 < /dev/null &
   regen_pid=$!
-  set +m
-  trap 'exit 130' INT TERM
-  [ -z "$signalled" ] || exit 130
 fi
 ts_status=0
 if [ ! -s "$tmp/ts-tests" ]; then
@@ -304,15 +289,15 @@ else
   (cd ts && env "${vitest_env[@]}" npx -y -p node@24 -- npx vitest related --run --passWithNoTests "${files[@]}") || ts_status=$?
 fi
 [ ! -s "$tmp/ts-tests" ] || copy_timings "$vitest_cache" "$timings"
-[ "$ts_status" -eq 0 ] || exit "$ts_status"
+regen_status=0
 if [ -n "$regen_pid" ]; then
-  regen_status=0
   wait "$regen_pid" || regen_status=$?
   regen_pid=
   phase "regen-goldens-test.sh output (exit $regen_status)"
   cat "$tmp/regen.log"
-  [ "$regen_status" -eq 0 ] || exit "$regen_status"
 fi
+[ "$ts_status" -eq 0 ] || exit "$ts_status"
+[ "$regen_status" -eq 0 ] || exit "$regen_status"
 if $full; then
   phase "ts/ build and check:package"
   (cd ts && npx -y -p node@24 -- npm run build && npx -y -p node@24 -- npm run check:package)
