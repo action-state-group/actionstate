@@ -377,6 +377,12 @@ export interface ComplianceModel {
   readonly calibrationClaims: number;
   /** The Result's requirement claims this card counts (the tile "requirement evaluations sealed"). */
   readonly evaluations: number;
+  /**
+   * The requirements the rows are drawn from, counted as the headline counts
+   * them (contract and requirement): all of them, and those with a claim in
+   * force. The lede names both when they differ (#1315).
+   */
+  readonly requirements: { readonly total: number; readonly inForce: number };
   readonly statements: ComplianceStatements;
 }
 
@@ -782,6 +788,18 @@ function buildObligation(
     applicability: { ...mapping.applicability },
     method: mapping.method,
     rows,
+  };
+}
+
+function requirementCounts(
+  claims: readonly ResultClaim[],
+): ComplianceModel["requirements"] {
+  const key = (c: ResultClaim) =>
+    JSON.stringify([c.contractRef, c.requirementRef]);
+  const counted = claims.filter((c) => c.type !== CALIBRATION_CLAIM);
+  return {
+    total: new Set(counted.map(key)).size,
+    inForce: new Set(counted.filter((c) => !c.later).map(key)).size,
   };
 }
 
@@ -1310,6 +1328,7 @@ export function buildComplianceModel(
     calibrationClaims: result.claims.filter((c) => c.type === CALIBRATION_CLAIM)
       .length,
     evaluations: claims.length,
+    requirements: requirementCounts(claims.map((p) => p.claim)),
     statements: buildStatements(result, presentation, claims, given),
   };
 }

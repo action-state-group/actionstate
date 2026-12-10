@@ -53,7 +53,11 @@ import {
   spotCheckToggle,
   type SpotCheck,
 } from "./spot-check.js";
-import { DEFAULT_WORDS, type Words } from "./contract-report-wording.js";
+import {
+  DEFAULT_PACKS,
+  DEFAULT_WORDS,
+  type Words,
+} from "./contract-report-wording.js";
 import { ROW_TIERS, type RowTier, type TierOf } from "./evidence-contract.js";
 import {
   caseHref,
@@ -970,17 +974,39 @@ function renderSummary(
   regulation.dataset.regulation = "";
   if (model.regulation !== "") section.append(regulation);
   section.append(el("h2", "", w.t("groups.summary.h")));
-  const tests = model.obligations.reduce((n, o) => n + o.rows.length, 0);
+  // With a requirement not yet in force, the lede names both figures, counted
+  // the same way (#1315); a custom pack's own lede stays as it wrote it.
+  const { total, inForce } = model.requirements;
+  const later =
+    inForce < total &&
+    w.entries["groups.summary.lede"] ===
+      DEFAULT_PACKS.groups.entries["groups.summary.lede"];
+  const tests = later
+    ? total
+    : model.obligations.reduce((n, o) => n + o.rows.length, 0);
   section.append(
     el(
       "p",
       "lede",
-      w.t("groups.summary.lede", {
+      w.t(later ? "groups.summary.lede.in-force" : "groups.summary.lede", {
+        ...(later
+          ? {
+              inForce: modelText(
+                w,
+                model.requirements,
+                "inForce",
+                fmt(inForce),
+                "number",
+              ),
+            }
+          : {}),
         tests: count(
           w,
           "test",
           tests,
-          modelDerived(w, "rowcount", [[model.obligations]], fmt(tests)),
+          later
+            ? modelText(w, model.requirements, "total", fmt(tests), "number")
+            : modelDerived(w, "rowcount", [[model.obligations]], fmt(tests)),
         ),
         obligations: count(
           w,
@@ -2771,7 +2797,13 @@ function evaluationsLine(model: ComplianceModel, w: Words): HTMLElement {
   line.append(
     modelText(w, model, "evaluations", fmt(model.evaluations), "number"),
     " ",
-    w.t("groups.eu.tile.evaluations"),
+    w.t(
+      model.requirements.inForce < model.requirements.total &&
+        w.entries["groups.eu.tile.evaluations"] ===
+          DEFAULT_PACKS.groups.entries["groups.eu.tile.evaluations"]
+        ? "groups.eu.tile.evaluations.with-later"
+        : "groups.eu.tile.evaluations",
+    ),
   );
   return line;
 }

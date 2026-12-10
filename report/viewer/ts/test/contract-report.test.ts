@@ -1973,6 +1973,25 @@ it("a date not yet in force is never drawn without its conditions (D3)", async (
     expect(note.textContent).not.toContain("are not stated in this report");
     expect(note.textContent).not.toContain("2 Dec 2027");
   }
+  // The lede names all requirements and those in force, counted from the
+  // claims as the headline counts them (#1315).
+  const key = (c: Obj) => JSON.stringify([c.contract_ref, c.requirement_ref]);
+  const business = claims.filter((c) => c.type !== "calibration");
+  const total = new Set(business.map(key)).size;
+  const inForce = new Set(business.filter((c) => !laterIds.has(c.id)).map(key))
+    .size;
+  expect(inForce).toBeLessThan(total);
+  const lede = root.querySelector('[data-section="summary"] .lede')!;
+  expect(lede.textContent).toContain(
+    `checked against ${total} requirements (${inForce} in force) under`,
+  );
+  document.body.append(root);
+  root
+    .querySelector<HTMLInputElement>('input[value="obligation"]')!
+    .click();
+  expect(root.querySelector("[data-evaluations]")!.textContent).toContain(
+    "requirement evaluations sealed, including requirements not yet in force",
+  );
   // the wholly later test is in its own section after every in-force test,
   // under the pack's applicability title and note, never among them
   const section = root.querySelector<HTMLElement>(
