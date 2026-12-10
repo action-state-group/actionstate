@@ -31,7 +31,7 @@ rs_tool() {
     local stage
     mkdir -p "$(dirname "$dir")" && stage=$(mktemp -d "$dir.XXXXXX") && mkdir -p "$stage/scripts" "$stage/release-set" || return 1
     for f in scripts/release_set_drift.py release-set/schema.json; do
-      curl -fsSL -o "$stage/$f" "$RS_RAW/$repo/$commit/$f" \
+      curl -fsSL --connect-timeout 20 --max-time 120 -o "$stage/$f" "$RS_RAW/$repo/$commit/$f" \
         || { echo "could not download $f from $repo" >&2; rm -rf "$stage"; return 1; }
     done
     "${PYTHON3:-python3}" -I -c 'import os,sys
@@ -67,7 +67,7 @@ rs_pinned() {  # rs_pinned OUT
   local out=$1 n repo want got
   n=$(rs_pin release_set) && repo=$(rs_pin repo) && want=$(rs_pin manifest_sha256)
   [ -n "$n" ] && [ -n "$repo" ] && [ -n "$want" ] || { echo "release-set.pin names no release set" >&2; return 1; }
-  curl -fsSL -o "$out.partial" "${RS_GITHUB:-https://github.com}/$repo/releases/download/release-set/v$n/release-set.json" \
+  curl -fsSL --connect-timeout 20 --max-time 120 -o "$out.partial" "${RS_GITHUB:-https://github.com}/$repo/releases/download/release-set/v$n/release-set.json" \
     || { echo "could not download release-set/v$n" >&2; return 1; }
   got=$(rs_digest "$out.partial") || return 1
   [ "$got" = "$want" ] || { echo "release-set/v$n has manifest digest $got, release-set.pin names $want" >&2; rm -f "$out.partial"; return 1; }
@@ -95,7 +95,7 @@ rs_viewer() {
 print(json.load(open(sys.argv[1]))["components"]["capsule-viewer-ts"]["npm"]["files"]["dist/history-view.iife.js"])' "$set") || return 1
   mkdir -p "$dir" && stage=$(mktemp -d "$dir/.stage.XXXXXX") || return 1
   # shellcheck disable=SC2015  # the block runs when either the download or the unpacking fails
-  curl -fsSL -o "$stage/viewer.tgz" "${RS_NPM:-https://registry.npmjs.org}/$pkg/-/${pkg##*/}-$ver.tgz" \
+  curl -fsSL --connect-timeout 20 --max-time 120 -o "$stage/viewer.tgz" "${RS_NPM:-https://registry.npmjs.org}/$pkg/-/${pkg##*/}-$ver.tgz" \
     && tar -xzf "$stage/viewer.tgz" -C "$stage" package/dist/history-view.iife.js \
     || { echo "could not download $pkg $ver from npm" >&2; rm -rf "$stage"; return 1; }
   got=$(shasum -a 256 "$stage/package/dist/history-view.iife.js" 2>/dev/null || sha256sum "$stage/package/dist/history-view.iife.js")

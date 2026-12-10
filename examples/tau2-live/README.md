@@ -118,13 +118,16 @@ uv sync
 uv run python roleplay.py --task 40          # one live case; prints the case directory
 CASE=$(ls -dt state/cases/* | head -1)
 uv run python evaluate.py "$CASE"            # the evaluator's signed verdict
-mkdir -p state/viewer && bash ../ard/release_set.sh pinned state/viewer/set.json \
-  && bash ../ard/release_set.sh viewer state/viewer/set.json state/viewer \
-  && ARD_VIEWER_SET="$PWD/state/viewer" uv run python report.py "$CASE"   # words statuses with the release set's page script, stamps, seals, verifies
-capsulectl deal verify --bundle "$CASE/report/bundle-keep.json"          # one JSON line; its top-level "verdict":"VALID" sits near the end
-capsulectl deal verify --bundle "$CASE/report/bundle-adjudicator.json"   # one JSON line; its top-level "verdict":"VALID" sits near the end
-open "$CASE/report/report.html"
-uv run python export_walkthrough.py "$CASE"  # then open walkthrough/index.html
+(set -e   # one failure stops the rest, so an earlier report is never verified or opened as this one
+  mkdir -p state/viewer
+  bash ../ard/release_set.sh pinned state/viewer/set.json
+  bash ../ard/release_set.sh viewer state/viewer/set.json state/viewer   # the script that words the report's statuses
+  ARD_VIEWER_SET="$PWD/state/viewer" uv run python report.py "$CASE"     # stamps the store, then seals and verifies the report
+  capsulectl deal verify --bundle "$CASE/report/bundle-keep.json"        # one JSON line; its top-level "verdict":"VALID" sits near the end
+  capsulectl deal verify --bundle "$CASE/report/bundle-adjudicator.json" # one JSON line; its top-level "verdict":"VALID" sits near the end
+  open "$CASE/report/report.html"
+  uv run python export_walkthrough.py "$CASE"  # then open walkthrough/index.html
+)
 ```
 
 `--task` takes any tau² airline task id from 0 to 49. Task 40 (a passenger name change) has

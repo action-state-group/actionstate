@@ -598,15 +598,21 @@ main_sha() {
   # One run resolves each main once (evidencebook-skills#1150): the first job to ask keeps its answer ($tmp/main-sha)
   # while every other job asking for it waits on the folder lock, then reads it.
   mkdir -p "$tmp/main-sha"
-  until mkdir "$tmp/main-sha/$1.lock" 2>/dev/null; do sleep 0.1; done
+  local waited=0
+  until mkdir "$tmp/main-sha/$1.lock" 2>/dev/null; do
+    sleep 0.1
+    ((++waited < 1200)) || { echo "check.sh: waited 120 s for another job to resolve $1's main" >&2; return 1; }
+  done
+  # released however this call ends (it runs in a command substitution, so the trap is its own)
+  # shellcheck disable=SC2064  # the folder is the one just taken
+  trap "rmdir '$tmp/main-sha/$1.lock' 2>/dev/null" EXIT
   if [[ ! -f "$tmp/main-sha/$1" ]]; then
     # `|| sha=`: a failed ls-remote reaches the message below instead of ending the job at once (errexit, pipefail).
-    sha=$(git ls-remote "https://github.com/action-state-group/$1.git" refs/heads/main | cut -f1) || sha=
+    sha=$(git -c http.lowSpeedLimit=1 -c http.lowSpeedTime=30 ls-remote "https://github.com/action-state-group/$1.git" refs/heads/main | cut -f1) || sha=
     if [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then printf '%s\n' "$sha" >"$tmp/main-sha/$1"; fi
   fi
   sha=
   [[ ! -f "$tmp/main-sha/$1" ]] || sha=$(<"$tmp/main-sha/$1")
-  rmdir "$tmp/main-sha/$1.lock"
   [[ -n "$sha" ]] || { echo "check.sh: could not resolve $1's main (git ls-remote)" >&2; return 1; }
   echo "check.sh: $1 main at $sha" >&2
   printf '%s\n' "$sha"
