@@ -394,8 +394,7 @@ python3 scripts/run_case_set.py --profile tau2 \
   --from 2025-11-01 --to 2025-11-30 --payloads selected --seal --out ./airline-month --jobs 8 "${judge_args[@]}"
 ```
 
-`--jobs 8` judges and seals eight conversations at once; the pages are the same
-as with one at a time. With step 5's live judge that is up to eight judge calls
+`--jobs 8` judges and seals eight conversations at once, to finish sooner. With step 5's live judge that is up to eight judge calls
 at once: if your account refuses them with a rate limit, run the command again
 with `--jobs 1` (what is already judged is kept).
 
@@ -842,7 +841,7 @@ Verdicts and counts always come from the signed claims.
   skipped. The calendar dates records by day, with no clock time, and says so
   under it: "Records are dated by day."
 - **The record counts.** The footnote on records counts the sealed records the
-  bundle carries and says how many this copy shows: the airline month carries
+  bundle carries and says how many this copy shows: on capsulectl v0.1.10 the airline month carries
   136 and shows 132 ("The other 4 are included sealed, with nothing of them
   shown"), the airline week carries 173 and shows 30 (the other 143 sealed). The
   count follows the bundle, not the period, so a week can count more records

@@ -73,7 +73,8 @@ wording for that conversation with one of the packet's `ratings`:
 - `out_of_scope` (only where the packet lists it): the criterion does not apply to this conversation.
 
 Send your ratings back as one JSON file holding only the array below: no text before or after it and no
-Markdown code fence. Give one entry per packet you rated, each with the date and time you
+Markdown code fence. Rate every packet (where you cannot tell, `not_evaluable`) and give one entry per
+packet, each with the date and time you
 rated it and your time zone, written like `2026-11-03T14:05:00-06:00` (3 Nov 2026, 2:05 pm, six hours behind
 UTC; the offset takes a colon, or write the time in UTC ending in `Z`, such as `2026-11-03T20:05:00Z`). The time
 is sealed as you give it, so give the time you actually rated: not before you received these packets, and not

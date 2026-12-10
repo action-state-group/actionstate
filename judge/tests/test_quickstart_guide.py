@@ -78,6 +78,7 @@ def script_runs(script=None):
     assigned = dict(re.findall(r"^([A-Z_]+)=\$REPO/(\S+)$", script, flags=re.M))
     assigned.update({k: v for line in re.findall(r"^(WEEK_FROM=\S+ WEEK_TO=\S+)$", script, flags=re.M)
                      for k, v in (kv.split("=") for kv in line.split())})
+    week_jobs = re.search(r"^  local jobs=(\d+);", body, flags=re.M)
     month_jobs = re.search(r'\[\[ "\$name" == \*-month \]\] && jobs=(\d+)', body)
     runs = []
     for name, sp, a, b, payloads in re.findall(r'^run_pack (\S+) "\$(\w+)" (\S+) (\S+) \S+ (\w+)$', script, flags=re.M):
@@ -87,7 +88,7 @@ def script_runs(script=None):
                      if '--out "./$name"' in command else None,
                      payloads if '--payloads "$payloads"' in command else None,
                      int(month_jobs[1]) if month_jobs and name.endswith("-month")
-                     and 'RUN_CASE_SET_JOBS=$jobs ' in body else 1))
+                     and 'RUN_CASE_SET_JOBS=$jobs ' in body else int(week_jobs[1])))
     return runs
 
 
@@ -117,7 +118,7 @@ class GuideAndScript(unittest.TestCase):
         self.assertEqual(base, guide_runs())
         for old, new in (('--seal --capsulectl', '--capsulectl'), ('AIRLINE=$REPO/packs/airline-support-outcomes',
                          'AIRLINE=$REPO/packs/other'), ('--from "$from" --to "$to"', '--from "$from"'),
-                         ('run_pack airline-week', 'run_pack airline-wk'), ('&& jobs=8', '&& jobs=4'),
+                         ('run_pack airline-week', 'run_pack airline-wk'), ('&& jobs=8', '&& jobs=4'), ('local jobs=1;', 'local jobs=6;'),
                          ('eu-week "$EU" "$WEEK_FROM" "$WEEK_TO" "$week" none', 'eu-week "$EU" "$WEEK_FROM" "$WEEK_TO" "$week" selected'), ('--payloads "$payloads" ', '')):
             with self.subTest(change=old):
                 self.assertNotEqual(script_runs(SCRIPT.replace(old, new)), base)
