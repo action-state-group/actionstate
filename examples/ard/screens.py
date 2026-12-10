@@ -574,14 +574,15 @@ def reason_lines(reasons: list[str]) -> list[str]:
 
 
 def picked_line(name: str, price_msat: int) -> str:
-    """What the screen says once the person's pick is sealed, with the assessments, before any payment."""
-    return f"Your pick of {name} at {msat(price_msat)} is saved, with your checks of the sellers, before any payment."
+    """What the screen says once the pick is sealed, with the assessments, before any payment. It names nobody as who
+    picked: the record says whether the person or their agent did (``buyer.seal_pick``)."""
+    return f"The pick of {name} at {msat(price_msat)} is saved, with the checks of the sellers, before any payment."
 
 
-def rules_approved(reasons: list[str], over_limit: bool = True) -> str:
-    """What the screen says after the person approves a held order."""
+def rules_approved(over_limit: bool = True) -> str:
+    """What the screen says after the person approves a held order. It names no reason: they follow once, one per line."""
     what = "this order over your limit" if over_limit else "this held order"
-    return (f"You approved {what} (" + "; ".join(reasons) + "). Paying now. Your approval "
+    return (f"You approved {what}. Paying now. Your approval "
             "is saved in your own records of this deal.")  # sealed with her answer, before anything is sent or paid (buyer.open_and_pay)
 
 

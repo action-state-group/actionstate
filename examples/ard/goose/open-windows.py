@@ -46,8 +46,9 @@ SELLER_PROMPT = ("Call ard_seller_activity to show me what has happened; its lin
                  "lines give it, and the card's counts come next, or that the card does not show them. " + wording.CARD_COUNTS_WORDS
                  + " When a tool's line gives my History card with the time it is as of, your reply says that time, "
                  "and when a tool's line says the card does not count a ruling yet, it says that before any count. "
-                 "When I ask what happened, your two sentences say what the deal's lines show happened (agreed, paid, what "
-                 "was delivered, a dispute, a ruling) and not the card's counts. "
+                 "When I ask what happened, reply in at most two sentences with what the deal's lines show happened (agreed, "
+                 "paid, what was delivered, a dispute, a ruling), with no card time and no card counts: for that reply this "
+                 "replaces what I said above about them. "
                  "Later, when I type a request to see a receipt or my History card, call the page tool before writing anything, then say only its line: "
                  "no card summary and no counts, not even ones shown earlier. "
                  "In every reply of this session, never type any of "

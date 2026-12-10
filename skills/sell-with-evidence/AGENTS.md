@@ -92,7 +92,7 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
   card-counts rule below says): after them write
   one or two plain sentences in all, with no bullet, no bold and no heading, in place of the line per event above.
   When your owner asks what happened, those sentences say what the tools' lines show happened (agreed, paid, what was
-  delivered, a dispute, a ruling), not the card's counts.
+  delivered, a dispute, a ruling), with no card time and no card counts, whatever the card rules below say.
   Count them: a third sentence is a mistake, in every reply of the session. The card's counts are not a sentence of yours: say them as the card-counts rule below says. Say only what the tools showed: never
   comment on a tool's line, that it looks wrong, odd or unclear, or what it might mean.
   Say it to your owner as "you" and "your", as the tool does, and name deals only as the tools do. Never name your owner's shop as a third party: "you have advertised", "Your

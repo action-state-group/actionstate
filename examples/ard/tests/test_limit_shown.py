@@ -437,7 +437,7 @@ def test_buy_anyway_on_a_held_order_has_maya_tell_every_reason_too(monkeypatch):
     import desktop_server as ds
 
     out, held = _held_pay(monkeypatch, "yes", approved=True)
-    assert screens.rules_approved(held.reasons, held.over_limit) in out
+    assert screens.rules_approved(held.over_limit) in out
     assert "\n".join([ds.HELD_REASONS] + screens.reason_lines(held.reasons)) in out
     assert "REFUSED" not in out and "Tell the person" not in out  # no line for the agent in the result (#1146)
     assert "when she approved a held order" in ds._PAY.lower()
@@ -664,6 +664,6 @@ def test_a_held_orders_question_says_where_the_answer_is_kept_and_only_an_answer
     q, approvals = _hold_answered(monkeypatch, None)
     assert approvals == [] and "receipt" not in q.text  # no answer: no record, so no word says one is kept after it
     # after Buy anyway Maya says it too, and promises nothing of the page
-    said = screens.rules_approved(["no earlier payment to this merchant from this profile"], over_limit=False)
-    assert said == ("You approved this held order (no earlier payment to this merchant from this profile). Paying now. "
+    said = screens.rules_approved(over_limit=False)
+    assert said == ("You approved this held order. Paying now. "
                     "Your approval is saved in your own records of this deal.") and "receipt" not in said

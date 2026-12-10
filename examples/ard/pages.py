@@ -374,7 +374,10 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
         row = {"kind": "deal", "asked": verb, "outcome": _outcome(d.get("rows", []), d.get("role", "")),
                "result": _result(d.get("rows", [])),
                "money": _money(d["amount"]), "opened_at": opened, "last_at": last,
-               "record": d["deal"][:16], "witness": ({"state": "passed", **witnessed} if witnessed else {"state": "none"}),
+               "record": d["deal"][:16],
+               # a /5 card also counts a deal no witness has timed (no_witness_time): the card's own anchor is not its witness
+               "witness": ({"state": "passed", **witnessed} if witnessed and not d.get("no_witness_time")
+                           else {"state": "none"}),
                "both_sides_signed": both, "second_signature": countersign_slot(countersigns.get(d["deal"]))}
         details = (sealed or {}).get(d["deal"])
         # The owner's own page says the deal's own price, not the card's band floor, and never a ``value_band``: the
