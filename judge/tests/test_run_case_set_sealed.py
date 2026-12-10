@@ -402,8 +402,8 @@ class InformationalPackSealed(_InformationalPack):
         # The second 0.1.0 run seals a new case set (the first run's seal added its reports to the books), so the
         # older rows' set prefix keeps them out here; rows of one set with other verdicts get another tag through
         # their digest (RowsTag, tests/test_calendar_rows.py).
-        # The deciding figures of cases A and B are the same with and without the informational rule. The fixture's
-        # judge is a stand-in, so each tile its verdicts counted says "Mock judge" (capsule-viewer#1346).
+        # The deciding figures of cases A and B are the same with and without the informational rule. The fixture
+        # uses a mock judge, so each tile its verdicts counted says "Mock judge" (capsule-viewer#1346).
         for version, text in texts.items():
             self.assertIn("1 Resolved · Mock judge · of 3 conversations", text, version)
             self.assertIn("1 Missed · Mock judge · of 3 conversations", text, version)
