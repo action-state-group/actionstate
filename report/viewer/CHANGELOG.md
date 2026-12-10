@@ -18,10 +18,10 @@ Both state viewer 0.35.0: `ts/v0.35.0`, then `go/v0.35.0` on the commit that shi
 - #1351 fix(viewer): the ux-eyes batch: wording, 393 px layout, mock-judge mark, History About
 - #1354 build(pageruntime): refresh the shipped runtime
 
-- A count that includes a mock or stand-in judge's verdicts says so on the tile and on each Not met link (#1346, evidencebook-skills#965).
+- Each Not met link that counts a mock or stand-in judge's verdicts says so, and a summary tile names the judge where every judged verdict is a mock or stand-in judge's; with a model's verdicts mixed in, the front notice says some are placeholders (#1346, evidencebook-skills#965).
 - A count line with a failed or unchecked check carries no pass mark.
 - The deal receipt's circles keep their captions whole at large root fonts and at 320 px (#1314).
-- History "About this file" carries seven labels, each filled in or saying it is not stated or does not apply (#1347).
+- History "About this file" carries v15's seven labels, each filled in or saying it is not stated or does not apply (#1347).
 
 ## ts 0.34.0 and go 0.34.0 (2026-12-09)
 
