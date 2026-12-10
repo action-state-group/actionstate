@@ -453,7 +453,7 @@ class UnilateralReceiptModule:
         ran = [c for c in result.checks if c.name != WITNESS_CHECK]
         # A mesh payment receipt names each check by what it shows (capsule-viewer#1356).
         def named(name: str) -> object:
-            key = f"verify.mesh.{name}"
+            key = f"verify.mesh.{name.replace(' ', '_')}"  # reports write "graph closure"
             return self.w(key) if plain and self.pack.get(key) is not None else name
 
         # One outcome for every check is said once ("..., all verified"): the phone's L0 stays one screen.
@@ -461,7 +461,10 @@ class UnilateralReceiptModule:
             outcome = VERIFICATION_OUTCOMES[ran[0].outcome][0].lower()
             tested = self.w("verify.checks_all", checks=", ".join(str(named(c.name)) for c in ran), outcome=outcome) if len(ran) > 1 else self.w("verify.check_one", name=named(ran[0].name), outcome=outcome)
         else:
-            tested = ", ".join(self.w("verify.check_one", name=named(c.name), outcome=VERIFICATION_OUTCOMES[c.outcome][0].lower()) for c in ran)
+            tested = ", ".join(
+                self.w("verify.check_one", name=named(c.name), outcome=self.w("verify.mesh.not_checked") if plain and c.outcome == "not_checked" else VERIFICATION_OUTCOMES[c.outcome][0].lower())
+                for c in ran
+            )
         if tested:
             text = self.w("verify.tested", verifier=result.verifier, checks=tested)
         else:

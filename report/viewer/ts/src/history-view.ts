@@ -4215,7 +4215,7 @@ function drawCardParts(f: CardFrame): CardParts {
           const st =
             c === "absent"
               ? "not_checked"
-              : c === "reported" && owner
+              : c === "reported" && owner && k !== "countersigned"
                 ? "passed"
                 : c;
           return {

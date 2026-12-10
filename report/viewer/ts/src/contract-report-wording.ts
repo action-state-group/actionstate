@@ -350,6 +350,7 @@ const DISTINCT: readonly (readonly (string | readonly string[])[])[] = [
       "lines.verdict.not_evaluable.unjudged",
       "lines.verdict.not_evaluable.withheld",
       "lines.verdict.not_evaluable.unavailable",
+      "lines.verdict.not_evaluable.recomputed",
     ],
   ],
   [
@@ -365,6 +366,7 @@ const DISTINCT: readonly (readonly (string | readonly string[])[])[] = [
       "groups.verdict.not_evaluable.unjudged",
       "groups.verdict.not_evaluable.withheld",
       "groups.verdict.not_evaluable.unavailable",
+      "groups.verdict.not_evaluable.recomputed",
     ],
   ],
   [
@@ -551,10 +553,14 @@ const GUARDED_CATEGORY: Readonly<Record<string, GuardedCategory>> = {
   "lines.verdict.not_evaluable.unjudged": "undecided",
   "lines.verdict.not_evaluable.withheld": "undecided",
   "lines.verdict.not_evaluable.unavailable": "undecided",
+  // The recomputed row reads as "could not be checked": not the same as nobody deciding (#1353).
+  "lines.verdict.not_evaluable.recomputed": "unchecked",
   "groups.verdict.not_evaluable.judged": "undecided",
   "groups.verdict.not_evaluable.unjudged": "undecided",
   "groups.verdict.not_evaluable.withheld": "undecided",
   "groups.verdict.not_evaluable.unavailable": "undecided",
+  // The recomputed row reads as "could not be checked": not the same as nobody deciding (#1353).
+  "groups.verdict.not_evaluable.recomputed": "unchecked",
   "groups.session.undecided": "undecided",
   "groups.row.undecided-note": "undecided",
 
@@ -1284,6 +1290,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.summary.basis.v2",
   "groups.summary.basis.pack-titles.v2",
   "groups.summary.lede",
+  "groups.eu.cards.lede.stated",
   "groups.eu.tile.agreement.rater",
   "groups.eu.tile.agreement.mock",
   "judge.note.mock",
@@ -1715,7 +1722,7 @@ export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
   lines: "86abd32f507de389550f756d4d0008a9b6ad0b1cc3657852d260a7a165585b73",
-  groups: "e73fa80e41ebfcf9b0d16fc4d31e00cbfffe3d07fbaac57c3aea34680ab10e06",
+  groups: "a5eaee5ff107323408fdc7c9d3eed95c123300757a79b895adf1df06f00f00e4",
   generic: "d2027b932eafb71613aef4938578d856093cc2b604b0c1165d7811177a412213",
 });
 

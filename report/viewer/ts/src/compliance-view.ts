@@ -2655,11 +2655,21 @@ function agreementTile(
   // Who rated, and against what: a mock judge's verdicts are placeholders (#1353).
   const named = (text: string): string => {
     let out = text;
-    for (const rater of w.blindRaters ?? [])
+    // Only the pairs that make the figure name its rater and its judge; with
+    // none compared, the page's own judge is what a later figure is against.
+    const compared = (r?.pairs ?? []).filter((p) => p.uncompared === undefined);
+    const raters = new Set(
+      compared.flatMap((p) => (p.rater === undefined ? [] : [p.rater])),
+    );
+    for (const rater of compared.length === 0 ? (w.blindRaters ?? []) : raters)
       out = w.t("groups.eu.tile.agreement.rater", { label: out, rater });
-    return w.mockPins !== undefined && w.mockPins.size > 0
-      ? w.t("groups.eu.tile.agreement.mock", { label: out })
-      : out;
+    const mock =
+      compared.length === 0
+        ? (w.mockPins?.size ?? 0) > 0
+        : compared.every(
+            (p) => p.judgePin !== undefined && w.mockPins?.has(p.judgePin),
+          );
+    return mock ? w.t("groups.eu.tile.agreement.mock", { label: out }) : out;
   };
   // The producer's own statement: the tile's label says so, so its value stays
   // short (#1267).
@@ -2818,7 +2828,7 @@ function evaluationsLine(model: ComplianceModel, w: Words): HTMLElement {
     modelText(w, model, "evaluations", fmt(model.evaluations), "number"),
     " ",
     w.t(
-      model.requirements.inForce < model.requirements.total &&
+      model.laterEvaluations &&
         w.entries["groups.eu.tile.evaluations"] ===
           DEFAULT_PACKS.groups.entries["groups.eu.tile.evaluations"]
         ? "groups.eu.tile.evaluations.with-later"
@@ -2847,14 +2857,19 @@ function obligationCardsHead(
     el(
       "p",
       "lede",
-      w.t("groups.eu.cards.lede", {
-        date: modelText(
-          w,
-          model.statements,
-          "inEffectOn",
-          model.statements.inEffectOn,
-        ),
-      }),
+      w.t(
+        model.statements.inEffectStated
+          ? "groups.eu.cards.lede.stated"
+          : "groups.eu.cards.lede",
+        {
+          date: modelText(
+            w,
+            model.statements,
+            "inEffectOn",
+            model.statements.inEffectOn,
+          ),
+        },
+      ),
     ),
     // The tiles count sessions, like the headline sentence; the count of
     // evaluations is a figure of the requirements, so it sits here (#1282).

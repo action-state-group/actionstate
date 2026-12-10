@@ -186,8 +186,12 @@ function verdictCell(r: SpotCheckRule, w: Words): HTMLElement {
     );
   } else if (r.noNote !== "") head.append(el("p", "sc-gap", r.noNote));
   col.append(head);
+  // A mock judge's confidence is not a reading either (#1353).
   const parsed =
-    r.rationale === undefined ? {} : parseJudgeProbabilities(r.rationale);
+    r.rationale === undefined ||
+    (r.judgePinDigest !== undefined && w.mockPins?.has(r.judgePinDigest))
+      ? {}
+      : parseJudgeProbabilities(r.rationale);
   // The judge pin's digest is not drawn here: a digest is printed only in the
   // trust section's "Judged by" row and the proofs below it (#594, V5).
   const facts: HTMLElement[] = [];
@@ -268,6 +272,17 @@ export function spotCheckGaps(w: Words, regraded = false): HTMLElement {
   return gaps;
 }
 
+/** Every judged rule these rows open has its wording withheld by this copy: said once for them all (#1332). */
+export function allWordingWithheld(rules: readonly SpotCheckRule[]): boolean {
+  const judged = rules.filter((r) => r.recomputed !== true);
+  return (
+    judged.length > 0 &&
+    judged.every(
+      (r) => r.wording.source === "unstated" && r.wordingWithheld === true,
+    )
+  );
+}
+
 /** The card: the conversation once, and one row of criterion and verdict per rule. */
 export function spotCheckCard(s: SpotCheck, w: Words): HTMLElement {
   const card = el("article", "sc-card");
@@ -275,12 +290,7 @@ export function spotCheckCard(s: SpotCheck, w: Words): HTMLElement {
   const grid = el("div", "sc-grid");
   // Every rule this card opens has its wording withheld: say it once, above
   // the first box, not in each (capsule-viewer#1332).
-  const judgedRules = s.rules.filter((r) => r.recomputed !== true);
-  const allWithheld =
-    judgedRules.length > 0 &&
-    judgedRules.every(
-      (r) => r.wording.source === "unstated" && r.wordingWithheld === true,
-    );
+  const allWithheld = allWordingWithheld(s.rules);
   if (allWithheld) {
     const line = el("p", "sc-gap", w.t("spot.term.withheld-all"));
     line.dataset.withheldAll = "";

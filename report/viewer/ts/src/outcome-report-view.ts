@@ -92,6 +92,7 @@ import {
 } from "./report-trust.js";
 import { installScrollCues } from "./report-view-render.js";
 import {
+  allWordingWithheld,
   spotCheckEmpty,
   spotCheckToggle,
   type SpotCheck,
@@ -619,6 +620,8 @@ function criterionWord(c: DrawnCriterion, w: Words): Worded {
 
 /** The plain note for a rule whose report carries no rationale: why there is none. */
 function noNoteText(c: DrawnCriterion, w: Words): string {
+  // A recomputed rule has no judge whose notes could be missing (#1353).
+  if (c.claim?.tier === "recomputed") return "";
   switch (c.reportState) {
     case "withheld":
     case "mismatch":
@@ -1019,7 +1022,12 @@ function conversationBody(
     (c) => c.claim?.tier !== "recomputed",
   );
   if (empty) gaps.push(w.t("spot.empty"));
-  else if (!anyWording && judgedCriteria.length > 0)
+  else if (
+    !anyWording &&
+    judgedCriteria.length > 0 &&
+    // The spot check says it once above its first box.
+    !allWordingWithheld(spotInput.rules)
+  )
     gaps.push(
       w.t(
         wordings.includes("mixed")

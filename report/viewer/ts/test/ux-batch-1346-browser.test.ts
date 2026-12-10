@@ -89,6 +89,8 @@ describe("capsule-viewer#1346", () => {
       .evaluateAll((cards) =>
         cards.map((c) => Math.round(c.getBoundingClientRect().left)),
       );
+    // Both date tiles are there, one under the other.
+    expect(tops.length).toBeGreaterThanOrEqual(2);
     expect(new Set(tops).size).toBe(1);
     await page.close();
   }, 120000);

@@ -247,6 +247,8 @@ export interface TierCounts {
 export interface ComplianceStatements {
   /** The UTC date of the Result's `generated_at`: the date obligations are stated as in effect on. */
   readonly inEffectOn: string;
+  /** `inEffectOn` is the producer's stated `applicability_as_of`, not the generation date (#1022). */
+  readonly inEffectStated: boolean;
   /** The one evaluation suite every cited case names, else absent. */
   readonly suite?: {
     readonly name: string;
@@ -305,6 +307,9 @@ export interface RegradePair {
    * judgments, #996).
    */
   readonly uncompared?: RegradeReason;
+  /** The rater's sealed role, and the judge pin of the claim: the tile names who rated what (#1353). */
+  readonly rater?: string;
+  readonly judgePin?: string;
   /**
    * True when the claim cites the rated report itself; false when it cites a
    * case bundle (a case set), so the claim-to-report link is the producer's
@@ -383,6 +388,8 @@ export interface ComplianceModel {
    * force. The lede names both when they differ (#1315).
    */
   readonly requirements: { readonly total: number; readonly inForce: number };
+  /** Some evaluation counted here is of a requirement not yet in force (#1315). */
+  readonly laterEvaluations: boolean;
   readonly statements: ComplianceStatements;
 }
 
@@ -1149,6 +1156,11 @@ function readRegrades(
       obligationKey: parsed.obligationKey,
       judge,
       ...(read.state === "read" ? { person: read.label } : {}),
+      ...(typeof body?.rater_ref === "string" ? { rater: body.rater_ref } : {}),
+      ...(() => {
+        const pin = claimJudgePin(result.records, parsed.claim)?.digest;
+        return pin === undefined ? {} : { judgePin: pin };
+      })(),
       ...(uncompared === undefined ? {} : { uncompared }),
       checked,
     });
@@ -1212,6 +1224,7 @@ function buildStatements(
     // The producer's stated as-of date when the Result carries one (ER 4.3, #1022).
     inEffectOn:
       result.applicabilityAsOf ?? utcDateOf(result.generatedAt) ?? NOT_STATED,
+    inEffectStated: result.applicabilityAsOf !== undefined,
     ...(suite === undefined ? {} : { suite }),
     ...(given.judgeModel === undefined ? {} : { judgeModel: given.judgeModel }),
     ...(given.judgeModel !== undefined && given.judgeModelStated === true
@@ -1328,7 +1341,9 @@ export function buildComplianceModel(
     calibrationClaims: result.claims.filter((c) => c.type === CALIBRATION_CLAIM)
       .length,
     evaluations: claims.length,
-    requirements: requirementCounts(claims.map((p) => p.claim)),
+    // The whole Result's, as the headline counts them (#1315).
+    requirements: requirementCounts(result.claims),
+    laterEvaluations: claims.some((p) => p.claim.later),
     statements: buildStatements(result, presentation, claims, given),
   };
 }

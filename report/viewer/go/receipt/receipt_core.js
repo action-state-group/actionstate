@@ -3932,9 +3932,13 @@
     var ran = [];
     result.checks.forEach(function (c, i) { if (c.name !== WITNESS_CHECK) ran.push({ c: c, i: i }); });
     var nameSrc = function (r) { return verSrc("/checks/" + r.i + "/name"); };
-    var said = function (r) { return V(r.c.outcome, verSrc("/checks/" + r.i + "/outcome"), "outcome_lower"); };
+    var said = function (r) {
+      // A check a mesh payment receipt did not run is "not checked here" (Sherlock2, #1356).
+      if (plain && r.c.outcome === "not_checked") return w("verify.mesh.not_checked");
+      return V(r.c.outcome, verSrc("/checks/" + r.i + "/outcome"), "outcome_lower");
+    };
     var named = function (r) {
-      var key = "verify.mesh." + r.c.name;
+      var key = "verify.mesh." + String(r.c.name).replace(/ /g, "_"); // reports write "graph closure"
       return plain && word(key) !== null ? w(key) : V(r.c.name, nameSrc(r), "text");
     };
     var same = function (r) { return r.c.outcome === ran[0].c.outcome; };
