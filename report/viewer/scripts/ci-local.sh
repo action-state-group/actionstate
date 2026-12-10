@@ -41,17 +41,21 @@ while [ $# -gt 0 ]; do
 done
 
 tmp="$(mktemp -d)"
-# The regen script's own test, when it runs beside the ts/ tests (below).
+# The regen script's own test, when it runs beside the ts/ tests (below), in a
+# process group of its own so that all of it can be stopped.
 regen_pid=
-kill_tree() { # pid: it and every process under it
-  local child
-  for child in $(pgrep -P "$1"); do kill_tree "$child"; done
-  kill "$1" 2>/dev/null || true
+stop_group() { # pgid: TERM until the group is empty, KILL after 10 seconds
+  local _
+  for _ in $(seq 50); do
+    kill -TERM -- "-$1" 2>/dev/null || return 0
+    sleep 0.2
+  done
+  kill -KILL -- "-$1" 2>/dev/null || true
 }
 cleanup() {
   # An early exit stops that test before anything it reads is removed.
   if [ -n "$regen_pid" ]; then
-    kill_tree "$regen_pid"
+    stop_group "$regen_pid"
     wait "$regen_pid" 2>/dev/null || true
     cat "$tmp/regen.log" || true
   fi
@@ -274,10 +278,12 @@ vitest_env=(-u VITEST_MAX_WORKERS)
 [ -z "${ASG_GATE_CPUS+set}" ] || vitest_env=(VITEST_MAX_WORKERS="$((ASG_GATE_CPUS - regen_cpus))")
 if [ "$regen_cpus" -gt 0 ]; then
   phase "regen-goldens-test.sh, beside the ts/ tests (output after them)"
+  set -m # job control: the job below leads its own process group
   (cd ts && exec env VITEST_MAX_WORKERS="$regen_cpus" GOMAXPROCS="$regen_cpus" \
     GOFLAGS="${GOFLAGS:-} -p=$regen_cpus" \
-    npx -y -p node@24 -- ../scripts/tests/regen-goldens-test.sh) > "$tmp/regen.log" 2>&1 &
+    npx -y -p node@24 -- ../scripts/tests/regen-goldens-test.sh) > "$tmp/regen.log" 2>&1 < /dev/null &
   regen_pid=$!
+  set +m
 fi
 ts_status=0
 if [ ! -s "$tmp/ts-tests" ]; then
