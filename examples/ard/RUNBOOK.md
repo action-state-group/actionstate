@@ -307,7 +307,7 @@ Shows that a seller cannot stall a dispute by going silent: the buyer already ho
 1. Run 7 (Maya disputes). In the adjudicator's window type `Show me the case.` **Expect:** "Not ruled yet: the adjudicator rules once both sides have answered, or 2 minutes after asking, on the answers in by then.", with "Maya answered at …" and "Kestrel Print: no answer yet". If Maya has not answered yet, wait a minute and ask again.
 2. Two minutes after the "asked both sides" time, ask again. **Expect:** "Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met …", Kestrel Print still "no answer yet", and "Sent to both parties; each enters it in its own records."
 3. In Maya's window type `Show your receipt.` **Expect:** the page of Run 13: "Ruled: Delivery not met" with "Didn't go as agreed".
-4. Open Kestrel's window again (the script refuses while Goose runs, so print the link and open it), then click Trust and Execute:
+4. Open Kestrel's window again (the script refuses while Goose runs, so print the link and open it). If it asks, click Trust and Execute; it shows no prompt when Goose already trusts this recipe:
 
    ```
    (cd ~/ard-demo/evidencebook-skills && ARD_OPEN_PAGES=1 .venv/bin/python demo/ard/goose/open-windows.py --rail fake --only kestrel --print)
