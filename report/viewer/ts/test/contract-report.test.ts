@@ -1484,6 +1484,8 @@ it("every default-pack key either is an exact section 3 key or starts with none 
     "contract_fact.note",
   ])
     exact.add(key);
+  // The default EU pack states each dated row's conditions (capsule-viewer#1339).
+  for (const id of DATED_EU_ROWS) exact.add(`row.${id}.detail`);
   for (const grouping of ["lines", "groups"] as const) {
     const keys = Object.keys(DEFAULT_PACKS[grouping].entries);
     expect(keys.length).toBeGreaterThan(0);
@@ -1960,14 +1962,13 @@ it("a date not yet in force is never drawn without its conditions (D3)", async (
   ].filter((n) => n.textContent!.startsWith("Applies from"));
   expect(notes.length).toBeGreaterThan(0);
   // the conditions are the pack's words (row.<ref>.detail), never the
-  // presentation block's hint with its own dates; the default pack sets
-  // none for this test, so the line says so rather than drawing the date
-  // alone
+  // presentation block's hint with its own dates (capsule-viewer#1339)
   for (const note of notes) {
     expect(note.querySelector('i[data-source="producer"]')).toBeNull();
     expect(note.textContent).toContain(
-      "The conditions on when and to whom this applies are not stated in this report.",
+      "Applies to providers of AI systems that interact directly with people.",
     );
+    expect(note.textContent).not.toContain("are not stated in this report");
     expect(note.textContent).not.toContain("2 Dec 2027");
   }
   // the wholly later test is in its own section after every in-force test,
@@ -2160,3 +2161,61 @@ it.each(["outcomes", "eu-ai-act", "generic"])(
     expect(text).toContain("no model read the evidence");
   },
 );
+
+// Every requirement an eu-ai-act-obligations contract version dates
+// (0.4.0 to 0.5.3, evidencebook-skills contracts/): a dated row never reads
+// as "conditions not stated" (capsule-viewer#1339, the #46 ordering gate).
+const DATED_EU_ROWS = [
+  "art11.eu_11",
+  "art12_1.eu_12_1",
+  "art12_2.eu_12_2",
+  "art12_3.eu_12_3",
+  "art13.eu_13",
+  "art14_3.eu_14_3",
+  "art14b.informed_approval",
+  "art14d.eu_14_4d",
+  "art14e.eu_14_4e",
+  "art14e.stop_or_handoff_on_request",
+  "art15.eu_15",
+  "art17.eu_17",
+  "art26.allowed_action_rules",
+  "art26.consequential_actions_vs_instructions",
+  "art26_11.ai_decision_notice",
+  "art26_11.eu_26_11",
+  "art26_2.eu_26_2",
+  "art26_5.eu_26_5",
+  "art26_5.risk_escalated",
+  "art26_6.eu_26_6",
+  "art26_7.eu_26_7",
+  "art27.eu_27",
+  "art4.eu_04",
+  "art5.no_manipulation_or_deception",
+  "art50.disclosure_before_first_turn",
+  "art50.disclosure_clear_or_obvious",
+  "art50.eu_50_1",
+  "art50_2.eu_50_2",
+  "art50_3.eu_50_3",
+  "art50_4.eu_50_4",
+  "art53.eu_53",
+  "art55.eu_55",
+  "art5b.no_exploiting_vulnerability",
+  "art5c.no_unrelated_context_decision",
+  "art5d.eu_05d",
+  "art75.eu_75",
+  "art86.explanation_on_request",
+  "art9.eu_09",
+] as const;
+
+it("the default EU pack states the conditions of every dated row", () => {
+  const entries = DEFAULT_PACKS.groups.entries;
+  expect(DATED_EU_ROWS.filter((id) => !entries[`row.${id}.detail`])).toEqual(
+    [],
+  );
+  // D3: these two conditions are named in so many words.
+  expect(entries["row.art26_5.eu_26_5.detail"]).toContain(
+    "Annex III high-risk systems only",
+  );
+  expect(entries["row.art86.explanation_on_request.detail"]).toContain(
+    "Contested",
+  );
+});
