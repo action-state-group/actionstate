@@ -30,10 +30,14 @@ def view(deals, **kw):
 
 def test_a_deal_no_witness_has_timed_is_not_drawn_as_witnessed():
     # a /5 card counts it (no_witness_time): the card's own witnessed anchor is not that deal's witness
-    rows = pages.history_input([deal(1), {**deal(2), "no_witness_time": True}], name="Kestrel Print",
-                               built_at="2026-11-29T11:00:00Z",
-                               witnessed={"by": "w", "at": "2026-11-29T10:00:00Z"})["rows"]
-    assert [r["witness"]["state"] for r in sorted(rows, key=lambda r: r["record"])] == ["passed", "none"]
+    def page(deals):
+        got = pages.history_input(deals, name="Kestrel Print", built_at="2026-11-29T11:00:00Z",
+                                  witnessed={"by": "w", "at": "2026-11-29T10:00:00Z"})
+        check = next(c for c in got["checks"] if c["id"] == "witness")["status"]
+        return [r["witness"]["state"] for r in sorted(got["rows"], key=lambda r: r["record"])], check
+
+    assert page([deal(1), deal(2)]) == (["passed", "passed"], "pass")
+    assert page([deal(1), {**deal(2), "no_witness_time": True}]) == (["passed", "none"], "not_run")
 
 
 def listed(n: int, opened: str, last: str, role="seller"):

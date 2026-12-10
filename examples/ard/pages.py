@@ -397,7 +397,8 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
     stamped = bool(rows) and all(r["both_sides_signed"]["state"] == "passed" for r in rows)
     counted = any(r["second_signature"]["state"] == "passed" for r in rows)
     checks = [{"id": "both_sides_signed", "status": "pass" if stamped else "not_run"},
-              {"id": "witness", "status": "pass" if witnessed and rows else "not_run"}]
+              # every row's own witness, not only the card's anchor: a /5 card counts deals with none
+              {"id": "witness", "status": "pass" if rows and all(r["witness"]["state"] == "passed" for r in rows) else "not_run"}]
     if counted:  # a check that ran: capsulectl's own stamp, read for each deal the card joins to one book deal
         checks.append({"id": "second_signature", "status": "pass"})
     read = list((deal_reports or {}).values())
