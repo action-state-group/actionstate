@@ -16,6 +16,7 @@ import contextlib
 import json
 import os
 import re
+import threading
 import time
 from pathlib import Path
 
@@ -175,6 +176,31 @@ def _buy(w, key, a, who=None, answer_after: float = 0, picked: str = ""):
                                      lambda *_: None, simulated=True, picked=picked)
         assert ("offer", True) in sent and all(yes for _, yes in sent), sent
         return deal, buyer.shipped(buyer.await_delivery(w["home"], who, deal))
+
+
+def _record_reports(party) -> list:
+    """Every answer ``deal rules-result`` gives ``party`` from here on."""
+    got, real = [], party.ctl.run
+
+    def run(*args, **kw):
+        out = real(*args, **kw)
+        if args[0] == "rules-result":
+            got.append(out)
+        return out
+    party.ctl.run = run
+    return got
+
+
+def _rules_results(reports: list, *verdicts: str) -> None:
+    """The buyer's own ``deal/<id>/rules`` book holds one Result per check, with ``r05-spending-limits`` as given."""
+    for t in threading.enumerate():
+        if t.name == "ard-rules-result":
+            t.join(timeout=60)
+            assert not t.is_alive()
+    assert [r["status"] for r in reports] == ["sealed"] * len(verdicts), reports
+    assert all(r["log_id"].endswith("/rules") for r in reports)
+    got = [c["verdict"] for r in reports for c in r["result"]["claims"] if c["requirement_ref"] == "r05-spending-limits"]
+    assert got == list(verdicts), got
 
 
 def _chrome() -> str:
@@ -747,6 +773,7 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
     a = _assess(w, w["maya"])["alder"][1]
     assert a.verdict == "GO"
     limit = a.price_msat // 2  # this order alone is over it
+    reports = _record_reports(w["maya"])
     # her confirmed limit, read back from her own book by the payment path. Last in this module: it stays in her book.
     limits.seal(w["maya"], limit, f"Set your spending limit to {limit:,} msat?\nAnswer: Set limit")
     deals, offers = len(seller.deals()), wire.pending(w["home"], "alder", "offer")
@@ -768,6 +795,7 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
     made = buyer.open_and_pay(w["home"], w["maya"], "alder", w["keys"]["alder"], a, w["adj"].named(), pay.FakeRail(),
                               "Pay (test)", answer("yes"), lambda *_: None, simulated=True, picked="Pick Alder Print Co.")
     assert made is not None
+    _rules_results(reports, "not_met", "not_met")  # evidencebook-skills#971: Don't buy's check and Buy anyway's
     assert over in asked[-1].held.reasons
     # her own pick (#454): capsulectl's card no longer says the agent picked it
     assert f"{screens.CARD_HEAD}\nPAUSED FOR YOU" in asked[-1].text and "I picked" not in asked[-1].text, asked[-1].text

@@ -27,6 +27,7 @@ import argparse
 import hashlib
 import json
 import os
+import pwd
 import shutil
 import signal
 import subprocess
@@ -329,8 +330,14 @@ _STDIO_KEYS = ("name", "description", "cmd", "args", "envs", "env_keys", "timeou
                "type")
 
 
+def _login_home() -> Path:
+    """The login user's home folder from the password database, not ``$HOME``: Goose.app, opened by the person's login,
+    writes its trust files there whatever ``$HOME`` this command has (evidencebook-skills#1126)."""
+    return Path(pwd.getpwuid(os.getuid()).pw_dir)
+
+
 def _hashes(user: Path | None = None) -> Path:
-    return (user or Path.home()) / "Library" / "Application Support" / "Goose" / "recipe_hashes"
+    return (user or _login_home()) / "Library" / "Application Support" / "Goose" / "recipe_hashes"
 
 
 def trust_hash(recipe: dict) -> str:
@@ -374,7 +381,7 @@ def note_trust(recipes: list[dict], root: Path) -> None:
 
 
 def _saved_recipe(user: Path | None = None) -> Path:
-    return (user or Path.home()) / ".config" / "goose" / "recipes" / SAVED_RECIPE
+    return (user or _login_home()) / ".config" / "goose" / "recipes" / SAVED_RECIPE
 
 
 def clear_recipe_trust(root: Path, user: Path | None = None) -> int:
