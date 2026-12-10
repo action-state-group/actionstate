@@ -125,6 +125,7 @@
     "step.kind.acceptance": "The offer was accepted",
     "verify.tested": "Checked by {verifier}: {checks}. This page shows its answer; it did not re-check anything itself.",
     "verify.tested_here": "Checked in this browser by {verifier}: {checks}.",
+    "verify.mesh.line_not_checked": "{name}: not checked here",
     "verify.mesh.not_checked": "not checked here",
     "verify.mesh.graph_closure": "Every record these records point to is included",
     "verify.mesh.interval_coverage": "No record is missing from the period shown",

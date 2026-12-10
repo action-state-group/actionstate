@@ -177,7 +177,9 @@ describe.skipIf(executablePath === undefined)(
         );
         expect(top).toContain("Checked in this browser by");
         expect(top).toContain("verified");
-        expect(top).toContain("interval coverage (not checked here)");
+        expect(top).toContain(
+          "No record is missing from the period shown: not checked here",
+        );
         expect(top?.toLowerCase()).not.toContain("did not verify");
         // Shared, not private, in Sherlock2's words.
         expect(await page.$(`${claim} [data-banner="private"]`)).toBeNull();

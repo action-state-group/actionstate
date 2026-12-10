@@ -3939,17 +3939,22 @@
     };
     var named = function (r) {
       var key = "verify.mesh." + String(r.c.name).replace(/ /g, "_"); // reports write "graph closure"
-      // The plain name states what a passed check showed; a check not passed keeps its neutral name.
-      return plain && r.c.outcome === "verified" && word(key) !== null ? w(key) : V(r.c.name, nameSrc(r), "text");
+      // The plain name states what a check shows; a failed one keeps its neutral name, never a claim it holds.
+      return plain && r.c.outcome !== "failed" && word(key) !== null ? w(key) : V(r.c.name, nameSrc(r), "text");
+    };
+    var line = function (r) {
+      // "No record is missing from the period shown: not checked here" (Sherlock2, #1356).
+      if (plain && r.c.outcome === "not_checked" && word("verify.mesh." + String(r.c.name).replace(/ /g, "_")) !== null) return w("verify.mesh.line_not_checked", { name: named(r) });
+      return WW("verify.check_one", { name: named(r), outcome: said(r) }, verSrc(""));
     };
     var same = function (r) { return r.c.outcome === ran[0].c.outcome; };
     var tested;
-    if (ran.length && ran.every(same)) {
+    if (ran.length && ran.every(same) && !plain) {
       tested = ran.length > 1
         ? WW("verify.checks_all", { checks: VL(ran.map(named), ", "), outcome: said(ran[0]) }, verSrc(""))
         : WW("verify.check_one", { name: named(ran[0]), outcome: said(ran[0]) }, verSrc(""));
     } else {
-      tested = VL(ran.map(function (r) { return WW("verify.check_one", { name: named(r), outcome: said(r) }, verSrc("")); }), ", ");
+      tested = VL(ran.map(line), ", ");
     }
     // The page's own verifier ran in this browser, so the line says so; an
     // outside verifier's report (capsulectl's), or a page whose check could
@@ -3960,7 +3965,11 @@
     var state = verSrc("");
     var text = here ? WW("verify.tested_here", { verifier: who, checks: tested }, state)
       : tested ? WW("verify.tested", { verifier: who, checks: tested }, state) : WW("verify.reported", { verifier: who }, state);
-    return this.d.el("p", { "data-checked": "true" }, [pill, " ", text]);
+    var note = this.d.el("p", { "data-checked": "true" }, [pill, " ", text]);
+    if (!plain || !ran.length) return note;
+    // The verifier's own check names, for a reader who runs it (Sherlock2, #1356).
+    var raw = VL(ran.map(function (r) { return WW("verify.check_one", { name: V(r.c.name, nameSrc(r), "text"), outcome: V(r.c.outcome, verSrc("/checks/" + r.i + "/outcome"), "outcome_lower") }, verSrc("")); }), ", ");
+    return this.d.el("div", { "data-checked-names": "true" }, [note, this.d.el("details", { "data-check-names": "true" }, [this.d.el("summary", {}, [V(result.verifier, verSrc("/verifier"), "text")]), this.d.el("p", {}, [raw])])]);
   };
   P.enumText = function (prefix, value, src) {
     var text = word(prefix + "." + value);

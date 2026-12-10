@@ -756,7 +756,7 @@
     "groups.eu.tile.records": "Sealed records in this bundle",
     "groups.eu.cards.h": "Obligations in scope",
     "groups.eu.cards.lede": "Each obligation in effect on {date} that at least one session was decided on: when it applies, the words a rule can't capture, and how each row is checked. Open a row's sessions to read them. That date is when this Result was generated, so an obligation that began after a session is still counted against it.",
-    "groups.eu.cards.lede.stated": "Each obligation in effect on {date} that at least one session was decided on: when it applies, the words a rule can't capture, and how each row is checked. Open a row's sessions to read them. That date is the one the producer states this Result applies as of.",
+    "groups.eu.cards.lede.stated": "Each obligation in effect on {date} that at least one session was decided on: when it applies, the words a rule can't capture, and how each row is checked. Open a row's sessions to read them. The producer states that this Result applies as of that date.",
     "groups.eu.terms": "The words a rule can't capture",
     "groups.eu.method": "How it is checked",
     "groups.eu.row.counts": "{met} of {n} sessions met · {not_met} not met · {undecided} could not decide",
