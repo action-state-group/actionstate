@@ -39,10 +39,10 @@ Status: run by hand on 2026-12-10 on released capsulectl v0.1.10 (commit a070227
 
 ## 1. Set up, once
 
-Run the one block whose label fits you; Action State's own runs use the `--main` ones.
-Both modes need `gh` signed in; a fresh `HOME` starts signed out, so run
-`gh auth login` there first, or the set-up stops with `Set-up stopped: gh is not signed in to GitHub.`
-On a new machine:
+Run the one block whose label fits you; Action State's own runs use the
+`--main` ones. Both modes need `gh` signed in; a fresh `HOME` starts signed
+out, so run `gh auth login` there first, or the set-up stops with
+`Set-up stopped: gh is not signed in to GitHub.` On a new machine:
 
 Latest release (default):
 
@@ -257,7 +257,7 @@ input tokens in all. Jev's
 price per token is not published (OpenRouter lists `typesafe/jev-router` with a
 variable price), so no dollar figure is stated here, and `run_case_set.py`
 does not record what each call cost: read the spend from your Jev or OpenRouter
-account. For scale, with the mock judge and the `--jobs 8` of steps 8 and 9, one run each on one Mac (Apple M5 Pro, capsulectl v0.1.10): the airline month took 40 seconds and the EU month 76 seconds. At one case at a time, the EU month once took about 40 minutes on one Mac, for a reason not yet found ([#1075](https://github.com/action-state-group/evidencebook-skills/issues/1075)). A real judge adds its own time for each call. Do not start a real run before you have accepted its cost.
+account. For scale, with the mock judge and the `--jobs 8` of steps 8 and 9, one run each on one Mac (Apple M5 Pro, capsulectl v0.1.10): the airline month took 40 seconds and the EU month 76 seconds. One conversation at a time, the EU month once took about 40 minutes on one Mac, for a reason not yet found ([#1075](https://github.com/action-state-group/evidencebook-skills/issues/1075)). A real judge adds its own time for each call: with a live judge, or with `--jobs 1`, plan on minutes to tens of minutes for the EU month. Do not start a real run before you have accepted its cost.
 
 ## 6. Set up a book
 
@@ -399,8 +399,9 @@ at once: if your account refuses them with a rate limit, run the command again
 with `--jobs 1` (what is already judged is kept).
 
 Then the first full Monday-to-Sunday week of that month, 3 to 9 November, the
-same command with another period and `--out`, and without `--jobs`; with seed 1
-it holds 10 of the 50 conversations:
+same command with another period and `--out`, and without `--jobs` (10
+conversations are quick one at a time); with seed 1 it holds 10 of the 50
+conversations:
 
 ```bash
 python3 scripts/run_case_set.py --profile tau2 \
@@ -732,7 +733,7 @@ each with the time they rated it:
 seconds or with at most six digits after the point; it is sealed as given, and the run refuses one before the packets were written or in
 the future. A model session has no clock: ask it to say when it has rated every
 packet, before it writes the file, then send it the current time (`date -u +%FT%TZ`
-prints it) to use as every `rated_at`. A packet whose conversation and materials do not let them tell is
+prints it) to use as every `rated_at`; it stands for when it finished. A packet whose conversation and materials do not let them tell is
 rated `not_evaluable`, not left out. Save the file as `./eu-ratings.json` and
 check that it rates every packet before you go on:
 

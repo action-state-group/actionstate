@@ -79,7 +79,8 @@ rated it and your time zone, written like `2026-11-03T14:05:00-06:00` (3 Nov 202
 UTC; the offset takes a colon, or write the time in UTC ending in `Z`, such as `2026-11-03T20:05:00Z`). The time
 is sealed as you give it, so give the time you actually rated: not before you received these packets, and not
 in the future. If you have no clock (a model session has none), say when you have rated every packet,
-before you write the file, and use the current time you are then given as every `rated_at`.
+before you write the file, and use the current time you are then given, which stands for when you
+finished, as every `rated_at`.
 `[{{"packet_id": "<the packet's packet_id>", "rating": "<one of its ratings>", "rated_at": "<when you rated it>"}}]`.
 
 - `rubric.json`: the pack's rubric, every criterion of the pack. Where a criterion's text in the rubric
