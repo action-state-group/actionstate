@@ -76,8 +76,8 @@ changes a threshold; never "score", "rate" or "rank". A seller's history is show
    - **NO**: stop.
 
    A pick the verdict does not allow pays nothing.
-6. **Pay only on the person's yes, given once, in the host's payment question.** After the pick, say the pick
-   line the tool gives and call the payment step: the host's dialog (or, where no form can be drawn, the
+6. **Pay only on the person's yes, given once, in the host's payment question.** The pick step also asks the
+   payment question; say the pick line the tool gives and call no second payment step for that pick: the host's dialog (or, where no form can be drawn, the
    question the step hands you to show) is the one confirmation, naming the seller, the amount and whether real
    money moves. Ask no question of your own before it, and never ask the person to say yes in chat first. Pay only
    to the seller they named. That yes is the person's approval; where the host cannot carry the
@@ -134,9 +134,7 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
 ## On the demo host
 
 - Never say "demo" to the person: the lines below are for you, not to repeat.
-- Call one tool per message from the person, and only the one they ask for, with two exceptions: when `ard_pick`
-  returns its pick line, say it and call `ard_pay` in the same turn (the payment's own question is the person's yes);
-  and when one message asks for several cards or receipts, for a card that has to be fetched first, or for the sellers'
+- Call one tool per message from the person, and only the one they ask for, with one exception: when one message asks for several cards or receipts, for a card that has to be fetched first, or for the sellers'
   cards again before something else, call each tool it needs in turn, `ard_show_history` at most once (never `ard_pay`
   this way).
   After a tool returns, say in at most two short plain sentences what it showed. Do not repeat its output: the person
@@ -152,7 +150,7 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
 - A dispute decided against a seller, on its card, limits it (LIMIT). A ruling the person holds against a seller, in
   their own records, blocks that seller for 180 days (NO): when both apply, say it is the same lost dispute only if the
   tool says so; the card does not say which deal.
-- After `ard_pay`, say what the seller's delivery record says it shipped. If it is short of what the person ordered,
+- After the payment (`ard_pick` or `ard_pay`), say what the seller's delivery record says it shipped. If it is short of what the person ordered,
   say the tool's line that follows the delivery record (it says they can dispute) and nothing more about it; call
   `ard_dispute` only after they ask to dispute. If all of it came, nothing
   is said in the person's name until they say they received it: then call `ard_confirm_received`, whose dialog they
@@ -211,14 +209,13 @@ liar-catch checks are Mesh's own exception, not a second commerce card: this ski
     answers with the numbers to choose from. If it says there is no receipt page yet, say so and do not retry in the same
     turn.
   - When a tool says a page was written but not opened, give the person the path it printed.
-- `ard_pick` seals the pick. Call `ard_pick` first, alone. When it answers, say its line, then call `ard_pay` in that
-  same turn, since the payment's own question is the person's one confirmation.
-  Say the pick line word for word, then show the question's words; add no sentence of your own between them, such as
-  "your pick is sealed" or "before paying ...", and none before the pick line.
-- Before `ard_pay`, ask the person nothing: the host's payment question is the one confirmation, for a repeat
-  order to a seller already paid too. Say the pick line `ard_pick` gives, then call `ard_pay`. Never write a
-  question of your own about the payment (seller, amount, rail or "shall I pay?").
-- When `ard_pay`'s answer names the reasons the Everyday Rules held the order, whether the person then
+- `ard_pick` seals the pick and asks the payment question itself, in the same call: call no `ard_pay` after it.
+  Say the pick line word for word, then show the question's words when the answer hands you one; add no sentence of your
+  own between them, such as "your pick is sealed" or "before paying ...", and none before the pick line.
+- Call `ard_pay` only when the person asks to order from the same seller again after the question ended without a yes.
+  Ask them nothing first: the host's payment question is the one confirmation, for a repeat order to a seller already
+  paid too. Never write a question of your own about the payment (seller, amount, rail or "shall I pay?").
+- When the answer of `ard_pick` or `ard_pay` names the reasons the Everyday Rules held the order, whether the person then
   declined or approved it, tell the person every reason it lists, each on its own line in the
   words the answer gives: leave none out, and never guess at a cause it does not give. This is the one answer that may run past two
   sentences. After Don't buy, Cancel or no answer, first say any sentence the answer starts with that her answer came

@@ -4,6 +4,10 @@ picked; a pick the agent made stays the agent's, and the card says so. No binary
 records what it seals (test_e2e's spending-limit test reads the card from the real capsulectl)."""
 from __future__ import annotations
 
+import asyncio
+import json
+import sqlite3
+
 import threading
 import types
 
@@ -103,8 +107,12 @@ def session(monkeypatch):
     def open_and_pay(home, maya, seller, key, chosen, adjudicator, rail, summary, ask, say, **kw):
         paid.append((seller, kw.get("picked")))
         ask(buyer.Question("Approve this payment", "text", "Pay", "Cancel"))
-        return None
+        return types.SimpleNamespace(), types.SimpleNamespace(invoice_msat=1000, status="paid", fee_msat=0)
+
+    def await_delivery(home, maya, deal):
+        raise ds.pt.Refused("delivery not waited for in this test")
     monkeypatch.setattr(buyer, "open_and_pay", open_and_pay)
+    monkeypatch.setattr(buyer, "await_delivery", await_delivery)
     s.paid = paid
     return s
 
@@ -114,10 +122,10 @@ def test_the_pick_travels_from_ard_pick_to_the_payment(session, said):
     """The words ard_pick takes reach the payment, on every ard_pay for that pick (a retry after a no included); with
     none, the payment carries none, so the card says the agent picked."""
     out = ds.ard_pick("kestrel", said)
-    assert "REFUSED" not in out, out
+    assert "REFUSED" not in out and "Going with Kestrel Print" in out, out
     assert session.picked == {"kestrel": said}
     assert session.maya.notes[-1][1]["by"] == ("maya" if said else "agent")
-    ds.ard_pay("kestrel")
+    assert session.paid == [("kestrel", said)]  # ard_pick alone asks the payment (#1133)
     ds.ard_pay("kestrel")
     assert session.paid == [("kestrel", said), ("kestrel", said)]
 
@@ -150,3 +158,48 @@ def test_a_new_search_clears_the_pick_and_its_words(session, monkeypatch):
     monkeypatch.setattr(buyer, "record_search", lambda *a: None)
     ds.ard_find_sellers("30 lanyards by Monday")
     assert session.picked == {}
+
+
+def test_ard_pay_without_a_seller_is_a_plain_line(session):
+    """evidencebook-skills#1136: through the registered tool, not the Python function."""
+    out = asyncio.run(ds.server.call_tool("ard_pay", {}))
+    assert "Say which seller to pay, Alder or Kestrel. Nothing was paid." in str(out), out
+    assert session.paid == []
+
+
+def test_a_typed_pick_the_agent_left_out_of_said_is_sealed_as_hers(session, monkeypatch):
+    """evidencebook-skills#1134."""
+    monkeypatch.setattr(ds, "typed_pick", lambda meta, key: "Pick Kestrel Print, the cheaper one.")
+    ds.ard_pick("kestrel")
+    assert session.maya.notes[-1][1]["by"] == "maya"
+    assert session.paid == [("kestrel", "Pick Kestrel Print, the cheaper one.")]
+
+
+@pytest.mark.parametrize("typed,key,hers", [
+    ("Pick Kestrel Print, the cheaper one.", "kestrel", True),
+    ("Pick Alder Print Co.", "alder", True),
+    ("ok go with kestral", "kestrel", True),
+    ("Pick Alder Print Co.", "kestrel", False),
+    ("Don't pick Kestrel", "kestrel", False),
+    ("Which is cheaper, Kestrel?", "kestrel", False),
+    ("Pick whichever of Alder or Kestrel is cheaper", "kestrel", False),
+])
+def test_only_a_pick_naming_that_seller_alone_is_taken_from_the_chat(tmp_path, monkeypatch, typed, key, hers):
+    """The latest typed message of the chat the assessment ran in; another chat's and an older message never count."""
+    db = tmp_path / "data" / "sessions" / "sessions.db"
+    db.parent.mkdir(parents=True)
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE messages (id INTEGER PRIMARY KEY, session_id TEXT, role TEXT, content_json TEXT)")
+    rows = [("mine", "user", [{"type": "text", "text": "Pick Kestrel Print."}]),
+            ("mine", "assistant", [{"type": "toolRequest", "id": "assess-1"}]),
+            ("mine", "user", [{"type": "text", "text": typed}]),
+            ("mine", "user", [{"type": "toolResponse", "id": "x"}]),
+            ("mine", "user", [{"type": "text", "text": "<turn-context>now</turn-context>"}]),
+            ("other", "user", [{"type": "text", "text": "Pick Kestrel Print."}])]
+    con.executemany("INSERT INTO messages (session_id, role, content_json) VALUES (?, ?, ?)",
+                    [(a, b, json.dumps(c)) for a, b, c in rows])
+    con.commit()
+    con.close()
+    monkeypatch.setenv("GOOSE_PATH_ROOT", str(tmp_path))
+    got = ds.typed_pick({"claudecode/toolUseId": "assess-1"}, key)
+    assert got == (typed if hers else ""), got
