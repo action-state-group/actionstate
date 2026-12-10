@@ -3,6 +3,7 @@ import atexit
 import os
 import pwd
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -28,7 +29,7 @@ _USER = Path(pwd.getpwuid(os.getuid()).pw_dir)
 #: Goose settings and recipe trust, which reset.clear_recipe_trust edits.
 REAL_FOLDERS = [_USER / ".config" / "ard-commerce-demo", _USER / ".config" / "ard-commerce-goose",
                 _USER / "ard-demo" / "testbed", _USER / "ard-demo" / "acp", _USER / "ard-demo" / "capsule-anchor",
-                _USER / "ard-demo" / "viewer-main", _USER / "ard-demo" / "resolved.txt",
+                _USER / "ard-demo" / "viewer-main", _USER / "ard-demo" / "viewer-set", _USER / "ard-demo" / "resolved.txt",
                 _USER / ".config" / "goose", _USER / "Library" / "Application Support" / "Goose"]
 
 
@@ -219,3 +220,19 @@ def _no_links_between_tests(request):
     link.links.clear()
     yield
     link.links.clear()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def release_set_viewer(tmp_path_factory):
+    """The History script of the pinned release set, fetched once per test process into ARD_VIEWER_SET, unless a run
+    already names one (ARD_VIEWER_SET) or draws with capsule-viewer main (ARD_VIEWER_MAIN)."""
+    if os.environ.get("ARD_VIEWER_SET") or os.environ.get("ARD_VIEWER_MAIN"):
+        yield
+        return
+    folder = tmp_path_factory.mktemp("viewer-set")
+    rs = HERE / "release_set.sh"
+    subprocess.run(["bash", str(rs), "pinned", str(folder / "release-set.json")], check=True)
+    subprocess.run(["bash", str(rs), "viewer", str(folder / "release-set.json"), str(folder)], check=True)
+    os.environ["ARD_VIEWER_SET"] = str(folder)
+    yield
+    del os.environ["ARD_VIEWER_SET"]

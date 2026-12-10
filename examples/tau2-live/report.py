@@ -25,6 +25,7 @@ import hashlib
 import html
 import importlib.util
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -35,8 +36,10 @@ import telemetry
 HERE = Path(__file__).resolve().parent
 
 
-# The viewer the repository pins (demo/ard vendors it; viewer-drift checks it against the newest release).
-VIEWER = sorted((records.REPO / "demo" / "ard" / "vendor").glob("capsule-viewer-*/history-view.iife.js"))
+# capsule-viewer's History script, which holds the status wording: the folder ARD_VIEWER_SET names (CI and scripts/check.sh
+# put the release set's there, demo/ard/release_set.sh viewer); unset, a value stays raw.
+VIEWER = [p for p in [Path(os.environ["ARD_VIEWER_SET"]) / "history-view.iife.js"] if p.is_file()] \
+    if os.environ.get("ARD_VIEWER_SET") else []
 
 
 def demo_goose_judge():
