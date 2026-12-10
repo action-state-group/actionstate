@@ -32,14 +32,12 @@ AS_OF = "2026-12-03T08:00:00Z"
 T = pages._epoch(AS_OF)
 
 
-def card(of=11, held=10, dnh=1, undecided=0, against=1, waiting=0):
-    c = {"derivation": "standard_history/3", "outcomes": {"of": of, "held": held, "did_not_hold": dnh, "undecided": undecided},
+def card(of=11, held=10, dnh=1, undecided=0, against=1):
+    c = {"derivation": "standard_history/5", "outcomes": {"of": of, "held": held, "did_not_hold": dnh, "undecided": undecided},
          "disputes": {"received": {"of": against, "by_outcome": {"against": against, "open": 0, "for": 0, "split": 0,
                                                                 "no_finding": 0, "withdrawn": 0, "of": against},
                                   "by_forum": {"auto": against, "network": 0, "rail": 0, "external": 0, "of": against}},
                      "raised": {"of": 0, "by_outcome": {}}}}
-    if waiting:
-        c["not_counted"] = {"of": waiting, "shop_preauth": 0, "no_witness_time": waiting}
     return c
 
 
@@ -97,17 +95,7 @@ def test_an_older_card_with_a_sample_count_and_no_outcome_counts_says_no_count()
 def test_a_card_of_samples_only_says_no_deals_yet_and_the_samples():
     c = card(of=10, held=10, dnh=0, against=0)
     assert screens.card_line(c, samples=(10, pages.real_counts(c, AS_OF, 10, T))) == (
-        "No deals yet (plus the operator's 10 sample deals, not counted), and no disputes.")
-
-
-def test_a_deal_waiting_for_a_time_stamp_is_still_said_beside_the_samples():
-    c = card(of=10, held=10, dnh=0, against=0, waiting=1)
-    assert screens.card_line(c, samples=(10, pages.real_counts(c, AS_OF, 10, T))) == (
-        "No deals counted yet: 1 deal waiting for a time-stamp (plus the operator's 10 sample deals, not counted), "
-        "and no disputes.")
-    assert screens.card_line(c, samples=(10, None)) == (  # no dispute received: no dispute sentence (u571)
-        "Outcome counts not shown: this history includes the operator's 10 sample deals. "
-        "1 more deal not counted yet: waiting for a time-stamp.")
+        "No deals in the window (plus the operator's 10 sample deals, not counted), and no disputes.")
 
 
 def test_a_sellers_own_count_names_its_samples_and_who_made_them():
@@ -274,7 +262,7 @@ def test_a_sellers_activity_card_line_names_its_sample_deals(monkeypatch, tmp_pa
     monkeypatch.setattr(flow, "read_card", lambda b: (card(of=10, held=10, dnh=0, against=0), {"anchor_time": AS_OF}, None))
     out = ds.ard_seller_activity()
     line = next(x for x in out.splitlines() if x.startswith("your History card"))
-    assert line.endswith(": No deals yet (plus the operator's 10 sample deals, not counted), and no "
+    assert line.endswith(": No deals in the window (plus the operator's 10 sample deals, not counted), and no "
                          "disputes."), line
 
 

@@ -209,8 +209,8 @@ def test_stacked_windows_are_reported_as_read_not_as_tiled(calls, capsys):
     assert "tiled the four windows" not in out.out
     err = out.err.splitlines()
     assert len(err) == 5 and all("trying again in 10 s." in line for line in err[:2])
-    assert err[2].startswith("could not tile the windows (the four windows are not in quarters, at 676,439 676x409; "
-                             "676,439 676x409; 676,439 676x409; 676,439 676x409).")
+    assert err[2].startswith("could not tile the windows (the four windows are not in quarters).")
+    assert "676" not in out.err  # no raw coordinate reaches the person (#1146)
     assert "System Settings" not in err[2]  # not a permission
     assert shlex.split(err[4]) == ow.TILE
 
@@ -272,7 +272,8 @@ def test_frames_reads_the_layout_lines():
 def test_an_unreadable_read_back_is_reported_not_raised(calls, capsys):
     calls.result["layout"] = "missing value\n"
     assert ow.main(["--rail", "fake"]) == 0
-    assert "could not tile the windows (could not read the windows back: missing value)" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "could not tile the windows (could not read the windows back)" in err and "missing value" not in err
 
 
 def test_a_recipe_goose_already_trusts_is_named_before_its_window_opens(calls, capsys, tmp_path):

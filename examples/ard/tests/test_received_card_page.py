@@ -327,7 +327,9 @@ def hosted_read(tmp_path, **kw):
     import flow
     doc = hosted_input(**kw)
     reader = types.SimpleNamespace(tmp=lambda name: str(tmp_path / name), verify=lambda f, report_on_fail: verified(doc))
-    return flow.fetch_card(tmp_path, reader, "kestrel", SAMPLE_KEY, remote=lambda: json.dumps(doc).encode())
+    with pytest.MonkeyPatch.context() as m:  # the fixture is a real, signed /3 card: read it as its own kind
+        m.setattr(flow.pt, "CARD_DERIVATION", "standard_history/3")
+        return flow.fetch_card(tmp_path, reader, "kestrel", SAMPLE_KEY, remote=lambda: json.dumps(doc).encode())
 
 
 def own_zone(monkeypatch):

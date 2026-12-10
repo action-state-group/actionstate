@@ -220,4 +220,7 @@ def test_both_sellers_first_answers_are_asked_for_the_same_facts():
     assert ("When a tool's line gives my History card with the time it is as of, your reply says that time, and when a "
             "tool's line says the card does not count a ruling yet, it says that before any count.") in ow.SELLER_PROMPT
     assert "stays in the tool's lines" not in ow.SELLER_PROMPT
+    # #1146: asked later what happened, the reply is the events, over every card rule in the same prompt; the first reply keeps them
+    assert ("When, after your first reply, I ask what happened, reply in at most two sentences") in ow.SELLER_PROMPT
+    assert "with no card time and no card counts" in ow.SELLER_PROMPT and "overrides every card rule in this prompt" in ow.SELLER_PROMPT
     assert ow.PARTIES["alder"]["prompt"] is ow.PARTIES["kestrel"]["prompt"]

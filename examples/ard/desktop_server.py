@@ -821,8 +821,8 @@ PAYMENT_YES = ("Pay", "Buy anyway")
 
 def clock_words(epoch: float, whole_minutes: bool = True) -> str:
     """The local time the wait ends, as the question says it: ``10:42 PM``, with seconds when the wait is not a whole
-    number of minutes (a test run's 30 s)."""
-    return time.strftime("%-I:%M %p" if whole_minutes else "%-I:%M:%S %p", time.localtime(epoch))
+    number of minutes (a test run's 30 s), then the time zone (#1146)."""
+    return time.strftime("%-I:%M %p %Z" if whole_minutes else "%-I:%M:%S %p %Z", time.localtime(epoch))
 
 
 def _question_text(job: _Job) -> str:
@@ -1294,7 +1294,7 @@ def ard_pick(seller: str, said: str = "") -> None:
     # asked before the pick line, which never sits above a refusal (#757)
     problem = buyer.hosted_problem(s.home, s.maya, key, keys[key]) if a.verdict == "GO" else None
     if not problem:
-        print(f"pick sealed before any payment: {SELLERS[key]['label']} at {screens.msat(a.price_msat)}, citing every assessment")
+        print(screens.picked_line(SELLERS[key]["label"], a.price_msat))
     if a.verdict != "GO":
         if said and how_named == 1:  # a misspelling taken as her pick of the one seller it is close to: say whom (#572)
             print(f"Going with {SELLERS[key]['label']}.")
@@ -1348,16 +1348,14 @@ def declined_next(name: str, reasons: list[str] | None = None, other: bool = Tru
     never a higher limit. The other seller is offered only when ``other`` (:func:`usable_other`): a seller she cannot
     pick is not a choice (#926, Sherlock2's wording). After a held order (``reasons``, the hold's own) the hold's own
     sentence already says nothing was paid, so the statement starts at "Say if you want"; that sentence names no
-    reason, so each reason is in the result once (#1081). The agent first says each
-    reason on its own line, in the hold's own words with a capital (the dialog's reasons layout lists the same lines),
-    and the skill asks the same (evidencebook-skills#591: one statement alone left the reasons out). HELD_REASONS is the line before
-    the reasons, listed with them so the agent says it too."""
+    reason, so each reason is in the result once (#1081). Every line returned is one for her, with no label for the agent
+    (it repeats a label as a heading, #1146): HELD_REASONS, each reason in the hold's own words with a capital (the
+    dialog's reasons layout lists the same lines), then the closing sentence; what the agent does with them is ard_pay's
+    description. The text starts with a line break, after the caller's own sentence."""
     start = "" if reasons else "Nothing was paid. "
     choice = ", or choose the other seller" if other else ""
-    statement = f'"{start}Say if you want to order from {name} again{choice}."'
-    said = (("The reasons the Everyday Rules gave, each on its own line:\n" + "\n".join([HELD_REASONS] + screens.reason_lines(reasons))
-             + "\nThe closing sentence on its own line: ") if reasons else "The statement: ")
-    return said + statement
+    held = [HELD_REASONS] + screens.reason_lines(reasons) if reasons else []
+    return "\n" + "\n".join(held + [f"{start}Say if you want to order from {name} again{choice}."])
 
 
 _RAIL_WORDS = ("over Lightning: this moves real money, to a wallet {shared} share", "on the simulated rail: no money moves")
@@ -1378,11 +1376,12 @@ _PAY = ("Step 6: pay the picked seller on the {rail}. ard_pick already does this
         "If it ends instead with the held order's answer (the hold's sentence, then that she chose Don't buy or did not answer in "
         f"time) or that her answer came after the {_wait_words(DIALOG_GIVE_UP_S)}, or in an error saying the order was not placed or was held, "
         "nothing was paid: do not retry on your "
-        "own. When it says her answer came too late, say that sentence to her word for word first. Tell Maya, with no question, first every line it lists before the closing sentence (the line that introduces the reasons, then each reason), each on its own line, then its closing "
-        "sentence or statement word for word; if she asks for the same seller again, call ard_pay again: its dialog asks "
+        "own. When it says her answer came too late, say that sentence to her word for word first. Tell Maya, with no question, first the line that introduces the reasons, then each reason, each on its own line, then its last line, "
+        "the closing sentence, word for word; if she asks for the same seller again, call ard_pay again: its dialog asks "
         "her; if she chooses the other seller, call ard_pick for it first. Never "
         "offer to change her spending limit: change it only when she asks for that in her own words. When the error says "
-        "she did not answer in time or the question could not be shown, never say she declined it.")
+        "she did not answer in time or the question could not be shown, never say she declined it. When she approved a held order, the result lists the "
+        "line that introduces the reasons, then each reason: tell Maya those first, each on its own line, in those words.")
 
 
 @_tool("maya", description=_PAY.format(rail="real Lightning rail: THIS MOVES REAL MONEY" if _real() else "SIMULATED rail: no money moves"))
@@ -1433,16 +1432,15 @@ def _pay(s, key: str, gen: int, a, seller_key: str, request: str, picked: str) -
                 cls = Declined if how in (NO, NO_ANSWER) else Said  # her answer, or none: no status word; not shown: a failure
                 job = getattr(_call, "job", None)
                 if how == NO_ANSWER and job is not None and job.unanswered:  # ard_confirm says this if she answered late
-                    job.late = (job.buf.getvalue(), f"{HELD_LATE} {declined_next(name, held.reasons, usable_other(s, key))}")
-                raise cls(screens.HELD_NOT_APPROVED + f" {not_yes(how, HELD_NOT_YES)}, so nothing was sent to {screens.stop(name)} "
+                    job.late = (job.buf.getvalue(), HELD_LATE + declined_next(name, held.reasons, usable_other(s, key)))
+                raise cls(screens.HELD_NOT_APPROVED + f" {not_yes(how, HELD_NOT_YES)}, so nothing was sent to {screens.stop(name)}"
                            + declined_next(name, held.reasons, usable_other(s, key)))
-            raise Said(f"{not_yes(how, NOT_YES)}, so the order was not placed: nothing was sent to the seller and nothing "
-                               "was paid. " + declined_next(name, other=usable_other(s, key)))
+            raise Said(f"{not_yes(how, NOT_YES)}, so the order was not placed: nothing was sent to the seller." + declined_next(name, other=usable_other(s, key)))
         if held is not None:
-            print(screens.rules_approved(held.reasons, held.over_limit))
-            # the skill asks for the reasons after an approval too, and without this line the agent left them out (#591)
-            print("Tell the person, before the rest, every reason the Everyday Rules gave, each on its own line, in these words:\n"
-                  + "\n".join(screens.reason_lines(held.reasons)))
+            print(screens.rules_approved(held.over_limit))
+            # the skill asks for the reasons after an approval too, and without these lines the agent left them out (#591);
+            # what to do with them is ard_pay's description, never a line of the result (#1146)
+            print("\n".join([HELD_REASONS] + screens.reason_lines(held.reasons)))
         deal, payment = made
         s.deals.append(deal)
         who = ("the simulated rail paid it (no money moved)" if not _real() else "your wallet paid it")

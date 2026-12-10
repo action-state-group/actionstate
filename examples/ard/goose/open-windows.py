@@ -46,6 +46,9 @@ SELLER_PROMPT = ("Call ard_seller_activity to show me what has happened; its lin
                  "lines give it, and the card's counts come next, or that the card does not show them. " + wording.CARD_COUNTS_WORDS
                  + " When a tool's line gives my History card with the time it is as of, your reply says that time, "
                  "and when a tool's line says the card does not count a ruling yet, it says that before any count. "
+                 "When, after your first reply, I ask what happened, reply in at most two sentences with what the deal's lines show happened (agreed, "
+                 "paid, what was shipped, a dispute, a ruling), with no card time and no card counts: for that reply this "
+                 "overrides every card rule in this prompt, above and below. "
                  "Later, when I type a request to see a receipt or my History card, call the page tool before writing anything, then say only its line: "
                  "no card summary and no counts, not even ones shown earlier. "
                  "In every reply of this session, never type any of "
@@ -277,11 +280,6 @@ def frames(text: str) -> list[tuple[int, int, int, int]]:
     return out
 
 
-def _shown(frame: tuple[int, int, int, int]) -> str:
-    x, y, w, h = frame
-    return f"{x},{y} {w}x{h}"
-
-
 def _overlap(a: tuple[int, int, int, int], b: tuple[int, int, int, int]) -> tuple[int, int]:
     """How far two frames overlap along x and along y (negative when they do not)."""
     return min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]), min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])
@@ -310,12 +308,12 @@ def tile_note(seen: list[tuple[int, int, int, int]]) -> str | None:
 def layout_problem(seen: list[tuple[int, int, int, int]]) -> str | None:
     """None when Goose shows exactly the four windows, side by side in a two by two grid (no two overlap by more than
     :data:`EDGE_PT`, each in its own quarter of the area the four cover and at least :data:`QUARTER_MIN` of that area's
-    width and height); else what was read, on one line. Goose started on the first window's link, so it has no window of
+    width and height); else what is wrong, on one line, with no coordinates (#1146). Goose started on the first window's link, so it has no window of
     its own: any other count means a window is missing or one is not the demo's."""
     if len(seen) != 4:
         return f"Goose shows {len(seen)} window{'s' if len(seen) != 1 else ''}, not four"
     if any(w <= 0 or h <= 0 for _, _, w, h in seen):
-        return "a window has no size, at " + "; ".join(_shown(f) for f in seen)
+        return "a window has no size"
     left, top = min(f[0] for f in seen), min(f[1] for f in seen)
     width, height = max(f[0] + f[2] for f in seen) - left, max(f[1] + f[3] for f in seen) - top
     quarters = {(f[0] + f[2] / 2 >= left + width / 2, f[1] + f[3] / 2 >= top + height / 2) for f in seen}
@@ -326,7 +324,7 @@ def layout_problem(seen: list[tuple[int, int, int, int]]) -> str | None:
                   for i, a in enumerate(seen) for b in seen[i + 1:])
     small = any(w < QUARTER_MIN * width or h < QUARTER_MIN * height for _, _, w, h in seen)
     if overlap or small or len(quarters) != 4:
-        return "the four windows are not in quarters, at " + "; ".join(_shown(f) for f in seen)
+        return "the four windows are not in quarters"
     return None
 
 
@@ -349,7 +347,7 @@ def _tile_once() -> tuple[bool, str, bool]:
             seen = frames(out)
             why = layout_problem(seen)
         except ValueError:
-            seen, why = [], "could not read the windows back: " + " ".join(out.split())[:200]
+            seen, why = [], "could not read the windows back"
         if not why:
             return True, tile_note(seen) or "", False
     return False, why, False

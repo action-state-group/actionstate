@@ -100,16 +100,10 @@ def test_a_partys_own_card_says_its_own_side():
     for c in (card(of=2, held=0, undecided=2), card(of=3, held=1, dnh=1, undecided=1), card()):
         mine = screens.card_line(c, own=True)
         assert f"{wording.NOT_FINAL_YET}" not in mine and "went as agreed" not in mine and "about it" not in mine, mine
-    # none counted, and deals waiting for a time-stamp: the same sentences, the tally about "you"
-    assert screens.card_line(card(of=0, held=0), own=True) == "No deals yet, and no disputes."
-    assert screens.card_line(card3(1, of=1, held=0, undecided=1), own=True) == (
-        f"1 deal · {wording.NONE_DECIDED_YET} · 1 {wording.CAN_STILL_BE_DISPUTED}. 1 more deal not counted yet: waiting for a "
-        "time-stamp.")
-    assert screens.card_line(card3(2, of=0, held=0, open_=1), own=True) == (
-        f"No deals counted yet: 2 deals waiting for a time-stamp. {RECEIVED}1 (1 still open).")
-    four = card(of=2, held=0, undecided=2)  # a /4 card, which has no not_counted member (SH §12)
-    four["derivation"] = "standard_history/4"
-    assert screens.card_line(four, own=True) == open_
+    assert screens.card_line(card(of=0, held=0), own=True) == "No deals in the window, and no disputes."
+    five = card(of=2, held=0, undecided=2)
+    five["derivation"] = "standard_history/5"
+    assert screens.card_line(five, own=True) == open_
     # a card read about another party keeps the third-party words
     assert screens.card_line(card(of=2, held=0, undecided=2)).startswith(f"2 deals, 0 {wording.DIDNT_GO_AS_AGREED}, 2 {wording.NOT_FINAL_YET}.")
 
@@ -117,13 +111,13 @@ def test_a_partys_own_card_says_its_own_side():
 def test_a_card_with_no_deals_has_its_own_sentence():
     # Steven's 2fa6abe run (#362): never "0 deals, every one went as agreed"
     line = screens.card_line(card(of=0, held=0))
-    assert line == "No deals yet, and no disputes."
+    assert line == "No deals in the window, and no disputes."
     # Sherlock2's guard: never "no disputes" when the record holds one
-    assert screens.card_line(card(of=0, held=0, open_=1)) == f"No deals yet. {RECEIVED}1 (1 still open)."
+    assert screens.card_line(card(of=0, held=0, open_=1)) == f"No deals in the window. {RECEIVED}1 (1 still open)."
     assert f"{wording.EVERY_ONE_WENT_AS_AGREED}" not in screens.card_line(card(of=0, held=0, open_=1))
     raised = card(of=0, held=0)
     raised["disputes"]["raised"] = {"by_outcome": {"open": 1}, "of": 1}  # one the holder raised, none about it
-    assert screens.card_line(raised) == "No deals yet."  # none received: the page draws no line, and says nothing of raised ones
+    assert screens.card_line(raised) == "No deals in the window."  # none received: the page draws no line, and says nothing of raised ones
 
 
 def test_a_name_ending_in_a_period_gets_no_second_one():
@@ -132,54 +126,6 @@ def test_a_name_ending_in_a_period_gets_no_second_one():
     assert screens.signed_line("Alder Print Co.", "alder").startswith("Signed by Alder Print Co. These")
     for line in (screens.signed_line("Alder Print Co.", "alder", witness_checked=True),):
         assert ".." not in line, line
-
-
-def card3(waiting, **kw):
-    """A /3 card whose ``not_counted`` tally (AAC SH §11.6) holds ``waiting`` deals left out for want of a witness
-    time, on top of :func:`card`'s counted ones."""
-    c = card(**kw)
-    c["not_counted"] = {"of": waiting, "shop_preauth": 0, "no_witness_time": waiting}
-    c["in_window"] = {"of": c["outcomes"]["of"] + waiting, "counted": c["outcomes"]["of"], "not_counted": waiting}
-    return c
-
-
-WAITING = "not counted yet: waiting for a time-stamp"
-
-
-def test_the_card_line_says_how_many_deals_wait_for_a_time_stamp():
-    # Sherlock2's words (evidencebook#979): the note sits beside the deal count it qualifies, before any disputes
-    assert screens.card_line(card3(1, of=1, held=0, undecided=1)) == (
-        f"1 deal, 0 {wording.DIDNT_GO_AS_AGREED}, 1 {wording.NOT_FINAL_YET}. 1 more deal not counted yet: waiting for a time-stamp.")
-    assert screens.card_line(card3(3)) == (
-        f"12 deals, {wording.EVERY_ONE_WENT_AS_AGREED}. 3 more deals not counted yet: waiting for a time-stamp.")
-    # none left out, a shop purchase left out (not this note), and a /4 card, which has no not_counted member (SH §12)
-    shop = card3(0)
-    shop["not_counted"] = {"of": 1, "shop_preauth": 1, "no_witness_time": 0}
-    for c in (card3(0), shop, card()):
-        assert WAITING not in screens.card_line(c) and screens.card_line(c) == screens.card_line(card())
-    four = card()
-    four["derivation"] = "standard_history/4"
-    assert WAITING not in screens.card_line(four)
-    # none counted yet, every deal waiting (a slow witness, RUNBOOK step 15); Sherlock2's words on #394
-    assert screens.card_line(card3(2, of=0, held=0)) == (
-        "No deals counted yet: 2 deals waiting for a time-stamp, and no disputes.")
-    assert screens.card_line(card3(1, of=0, held=0)) == (
-        "No deals counted yet: 1 deal waiting for a time-stamp, and no disputes.")
-    assert screens.card_line(card3(2, of=0, held=0, open_=1)) == (
-        f"No deals counted yet: 2 deals waiting for a time-stamp. {RECEIVED}1 (1 still open).")
-
-
-def test_the_shared_copy_a_buyer_fetches_shows_the_deals_waiting(tmp_path):
-    """The shared copy leaves out only the deal entries, so its card keeps not_counted, and the line a buyer sees
-    from it (through flow.read_card, as flow.fetch_card reads it) says the deal is waiting."""
-    import json
-    bundle = tmp_path / "card-shared.json"
-    bundle.write_text(json.dumps({
-        "records": [{"capsule_id": "c1", "key_id": "k1"}],
-        "disclosures": {"c1": {"agent_input": card3(1, of=1, held=0, undecided=1)}},
-        "extensions": {"x-standard-history/v0": {"policy": "p" * 64, "as_of": {"anchor": "a" * 64}}}}))
-    got, _, _ = flow.read_card(bundle)
-    assert "1 more deal not counted yet: waiting for a time-stamp." in screens.card_line(got)
 
 
 def test_deal_2_reads_no_from_her_own_ruling_and_the_card_is_not_a_second_strike():
@@ -332,6 +278,11 @@ def test_a_case_reads_the_silent_sellers_own_record_from_the_buyers_held_copy(tm
     c.signed.discard("seller")
     assert "  Kestrel Print: no answer yet" in flow.case_lines(c, names)
     assert not [x for x in lines if "demo" in x.lower()]
+    # #1146: the silent seller's own statement, held by the buyer, stays the seller's and says whose copy it comes from
+    case["answers"] = {"buyer": {"file": _answer(tmp_path, "buyer", [], [stmt]), "at": "2026-11-25T10:00:05Z"}}
+    held = flow.case_view(case, names)
+    assert held.deciding == ["Kestrel Print's statement on the row (signed, from Maya's copy): not met"]
+    assert any("Kestrel Print: no answer yet" in x for x in flow.case_lines(held, names))
     c.ruling = {"against": "seller", "value": "not_met", "ruling": "ab" * 32}
     assert flow.case_lines(c, names)[1] == "  ruling recorded: not met, against Kestrel Print (ruling abababab…)"
 
@@ -1806,7 +1757,7 @@ def test_a_received_tally_the_page_refuses_is_not_counted_in_the_chat_829():
     assert wording.received_disputes(good, None, unsplit=True) == wording.DISPUTES_NOT_SHOWN
     zero = card(of=0, held=0)
     zero["disputes"]["received"] = [1]  # no deals counted and a received member of another shape: no crash, no count
-    assert screens.card_line(zero) == "No deals yet, and no disputes."
+    assert screens.card_line(zero) == "No deals in the window, and no disputes."
 
 
 def test_the_limit_line_names_the_seller_as_the_card_line_does_where_she_dealt_with_it_and_the_no_line_has_no_counts():

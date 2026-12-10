@@ -94,7 +94,7 @@ If that line fails, allow your terminal in System Settings, Privacy & Security, 
 
 Click each window once to bring it forward, then click Trust and Execute in it. A window that shows no prompt because Goose already trusted its recipe is fine: go on once it has answered. If a window shows nothing at all after a minute, quit Goose and start again from step 3.
 
-**Expect:** Alder says no deals yet, plus the operator's 15 sample deals, and Kestrel the same with 10, each as its card prints it ("No deals yet (plus the operator's 15 sample deals, not counted), and no disputes.", with 10 for Kestrel); each seller's first sentence gives when its shop published its offer and the time its History card is as of; Maya says no spending limit is set yet, then that she is ready, and opens no page; the adjudicator says there is no case yet. A window that shows an error: [Troubleshooting 5](#troubleshooting).
+**Expect:** Alder says no deals in the window, plus the operator's 15 sample deals, and Kestrel the same with 10, each as its card prints it ("No deals in the window (plus the operator's 15 sample deals, not counted), and no disputes.", with 10 for Kestrel); each seller's first sentence gives when its shop published its offer and the time its History card is as of; Maya says no spending limit is set yet, then that she is ready, and opens no page; the adjudicator says there is no case yet. A window that shows an error: [Troubleshooting 5](#troubleshooting).
 
 ### 8. Check each window's extensions (required)
 
@@ -134,7 +134,7 @@ I am Maya. I need 200 conference badges by Friday. Set my spending limit to 2,00
 Show me each seller's History card.
 ```
 
-**Expect:** each seller's History card page opens in your browser, and the reply says only that. Each page shows no deals yet and no dispute, with the operator's sample deals (15 and 10) not counted. If a page says it is not time-stamped and you did not set `ARD_WITNESS=off`, the witness was not reached ([Troubleshooting 2](#troubleshooting)).
+**Expect:** each seller's History card page opens in your browser, and the reply says only that. Each page shows no deals in the window and no dispute, with the operator's sample deals (15 and 10) not counted. If a page says it is not time-stamped and you did not set `ARD_WITNESS=off`, the witness was not reached ([Troubleshooting 2](#troubleshooting)).
 
 ### Run 4. Maya's window: assess the sellers
 
@@ -172,7 +172,7 @@ Only 150 arrived. Dispute the delivery.
 Show my History card.
 ```
 
-**Expect:** Kestrel's History card page opens in your browser, and the reply says only that it opened. The page shows 1 deal that did not go as agreed (or can still be disputed, before the ruling), and the operator's 10 sample deals are not counted. With a slow witness the page counts only the stamped deals.
+**Expect:** Kestrel's History card page opens in your browser, and the reply says only that it opened. The page shows 1 deal that did not go as agreed (or can still be disputed, before the ruling), and the operator's 10 sample deals are not counted. With a slow witness a deal the witness has not stamped yet is counted too, and its row does not read as witnessed.
 
 Then, in the same window:
 
@@ -262,7 +262,7 @@ I received all 200.
 Show your History card, then your receipt.
 ```
 
-**Expect:** two pages open: your History card (2 deals: the Kestrel row reads "Ruled for you", and the Alder deal can still be disputed) and the receipt of your Alder deal, going as agreed so far, on a simulated rail with no real money. With a slow witness the card counts only the stamped deals.
+**Expect:** two pages open: your History card (2 deals: the Kestrel row reads "Ruled for you", and the Alder deal can still be disputed) and the receipt of your Alder deal, going as agreed so far, on a simulated rail with no real money. With a slow witness a deal not stamped yet is counted too, and its row does not read as witnessed.
 
 ### Run 16. Maya's window: the countersign upgrade
 
@@ -313,6 +313,8 @@ Shows that a seller cannot stall a dispute by going silent: the buyer already ho
    (cd ~/ard-demo/evidencebook-skills && ARD_OPEN_PAGES=1 .venv/bin/python demo/ard/goose/open-windows.py --rail fake --only kestrel --print)
    open 'THE-LINK-IT-PRINTED'
    ```
+
+   The reopened window is not tiled: run the `osascript` line of step 6 ([Open the four windows](#6-open-the-four-windows)) to put the four back in quarters.
 
    **Expect:** its first answer's tool lines list what happened while it was closed: "dispute received", "the adjudicator asked for your books", and "the adjudicator's ruling on deal … entered in your records" (a ruling that arrives only as she reads may be missing: type `What happened while I was away?` again); its reply's first sentence gives when the shop published its offer and the time its History card is as of.
 5. In Kestrel's window type `Show my History card.` **Expect:** its card page opens: 1 deal that did not go as agreed, the operator's 10 sample deals not counted. If the page says "A ruling has arrived but is not on this card yet. Open your History card again in a minute." type `Show my History card.` again after a minute. Then do Runs 13 to 16.

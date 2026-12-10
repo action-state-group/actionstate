@@ -437,10 +437,10 @@ def test_buy_anyway_on_a_held_order_has_maya_tell_every_reason_too(monkeypatch):
     import desktop_server as ds
 
     out, held = _held_pay(monkeypatch, "yes", approved=True)
-    assert screens.rules_approved(held.reasons, held.over_limit) in out
-    assert ("Tell the person, before the rest, every reason the Everyday Rules gave, each on its own line, in these words:\n"
-            + "\n".join(screens.reason_lines(held.reasons))) in out
-    assert "REFUSED" not in out.split("Tell the person, before")[0]
+    assert screens.rules_approved(held.over_limit) in out
+    assert "\n".join([ds.HELD_REASONS] + screens.reason_lines(held.reasons)) in out
+    assert "REFUSED" not in out and "Tell the person" not in out  # no line for the agent in the result (#1146)
+    assert "when she approved a held order" in ds._PAY.lower()
 
 
 @pytest.mark.parametrize("how", ["no", "no_answer", "not_shown"])
@@ -453,8 +453,8 @@ def test_a_held_order_not_approved_shows_each_reason_once(monkeypatch, how):
     assert len(held.reasons) == 3
     for reason in held.reasons:
         assert out.lower().count(reason.lower()) == 1, (reason, out)
-    assert "; " not in out.split("The reasons the Everyday Rules gave")[0]  # no inline list in the hold's sentence
-    assert "\n".join(screens.reason_lines(held.reasons)) in out and out.rstrip().endswith('again, or choose the other seller."')
+    assert "; " not in out.split(ds.HELD_REASONS)[0]  # no inline list in the hold's sentence
+    assert "\n".join(screens.reason_lines(held.reasons)) in out and out.rstrip().endswith("again, or choose the other seller.")
 
 
 def test_dont_buy_on_a_held_order_tells_maya_the_holds_own_sentence(monkeypatch):
@@ -468,13 +468,11 @@ def test_dont_buy_on_a_held_order_tells_maya_the_holds_own_sentence(monkeypatch)
     assert "agent.log" not in out
     # #932: her own Don't buy is an answer, not a refusal: the reply starts with the hold's sentence, no status word
     assert out.startswith(screens.HELD_NOT_APPROVED + " You chose Don't buy, so nothing was "
-                          "sent to Alder Print Co. The reasons") and "REFUSED" not in out  # one period after "Co." (the hand run of #415)
+                          "sent to Alder Print Co.\n" + ds.HELD_REASONS) and "REFUSED" not in out  # one period after "Co." (the hand run of #415)
     assert "over your 2,000 msat 7-day limit: 3,000 msat in 7 days with this order" in out.lower()  # on its own line, capitalised
     # #591: the refusal has Maya say each reason on its own line, as the dialog listed it, then the sentence on its own line
     lines = "\n".join([ds.HELD_REASONS] + screens.reason_lines(held.reasons))
-    assert ("The reasons the Everyday Rules gave, each on its own line:\n"
-            + lines + '\nThe closing sentence on its own line: "Say if you want to order from Alder Print Co. '
-            'again, or choose the other seller."') in out
+    assert ("\n" + lines + "\nSay if you want to order from Alder Print Co. again, or choose the other seller.") in out
     assert len(held.reasons) == 3 and "No earlier payment to this merchant from this profile" in lines
     assert "in one statement" not in out  # the old instruction made the agent leave the reasons out
     assert "Nothing was paid." not in out  # the hold's own sentence says it: not twice (Sherlock2 on #590)
@@ -497,8 +495,8 @@ def test_a_declined_payment_no_rule_held_is_told_as_a_statement_and_the_next_cal
     import desktop_server as ds
 
     out, _ = _held_pay(monkeypatch, ds.NO, hold=False)
-    assert "agent.log" not in out and 'Say if you want to order from Alder Print Co. again, or choose the other seller."' in out
-    assert 'The statement: "Nothing was paid. Say if' in out and "Tell the person" not in out  # no hold, no reasons to list
+    assert "agent.log" not in out and 'Say if you want to order from Alder Print Co. again, or choose the other seller.' in out
+    assert "\nNothing was paid. Say if" in out and "Tell the person" not in out  # no hold, no reasons to list
     assert "?" not in out and "confirm with her first" not in out
     again = ds.ard_pay("alder")
     assert ds.session().asked == ["Approve this payment", "Approve this payment"]
@@ -597,8 +595,8 @@ def test_the_other_seller_is_offered_after_a_declined_payment_only_when_it_is_a_
 
     out, _ = _held_pay(monkeypatch, getattr(ds, how), hold=hold, other=other)
     again = "Say if you want to order from Alder Print Co. again"
-    assert (f'{again}, or choose the other seller."' in out) == offered
-    assert (f'{again}."' in out) == (not offered)
+    assert (f"{again}, or choose the other seller." in out) == offered
+    assert (f"{again}." in out) == (not offered)
     assert "other seller" not in out.replace(", or choose the other seller", "") or offered
     assert ("Nothing was paid. Say if" in out) == (not hold)
 
@@ -666,6 +664,6 @@ def test_a_held_orders_question_says_where_the_answer_is_kept_and_only_an_answer
     q, approvals = _hold_answered(monkeypatch, None)
     assert approvals == [] and "receipt" not in q.text  # no answer: no record, so no word says one is kept after it
     # after Buy anyway Maya says it too, and promises nothing of the page
-    said = screens.rules_approved(["no earlier payment to this merchant from this profile"], over_limit=False)
-    assert said == ("You approved this held order (no earlier payment to this merchant from this profile). Paying now. "
+    said = screens.rules_approved(over_limit=False)
+    assert said == ("You approved this held order. Paying now. "
                     "Your approval is saved in your own records of this deal.") and "receipt" not in said

@@ -552,7 +552,6 @@ def test_a_reason_is_capsulectls_words_with_a_capital_and_never_reworded():
     words = ["the same act was taken in another deal inside the window", "the payment is not refundable"]
     assert screens.reason_lines(words) == ["The same act was taken in another deal inside the window",
                                            "The payment is not refundable"]
-    assert "(the same act was taken in another deal inside the window)" in screens.rules_approved(words[:1])
 
 
 def test_the_per_key_estimate_keeps_a_margin_and_ignores_a_later_touch(monkeypatch, tmp_path):

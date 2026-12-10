@@ -117,7 +117,7 @@ def publish_card(home: Path, p: pt.Party, keep_stamped: bool = False) -> Path:
 def fetch_card(home: Path, reader: pt.Party, seller: str, key_id: str,
                remote: Callable[[], bytes] | None = None) -> CardRead:
     """Fetch a seller's shared card from the stage (or, for a hosted seller, with ``remote``: its endpoint's answer) and verify
-    it with ``capsulectl verify --bundle``: VALID, signed by the key the seller's commitment names, a ``standard_history/3`` card."""
+    it with ``capsulectl verify --bundle``: VALID, signed by the key the seller's commitment names, a ``standard_history/5`` card."""
     local = Path(reader.tmp(f"{seller}-card.json"))
     if remote is not None:
         try:
@@ -826,7 +826,8 @@ def case_view(case: dict, names: dict[str, str]) -> Case:
                 lines.append(f"{names.get(signer, signer)}'s own signed delivery record: {c.observed[rid]}")
             for st in b.get("statements", []) if isinstance(b.get("statements"), list) else []:
                 if st.get("row") == row:  # beside the delivery record's words when the same record states the row
-                    lines.append(f"{names.get(signer, signer)}'s statement on the row: "
+                    held = "" if signer in case["answers"] else f" (signed, from {names.get(side, side)}'s copy)"
+                    lines.append(f"{names.get(signer, signer)}'s statement on the row{held}: "
                                  f"{st.get('value', '').replace('_', ' ')}")
             for line in lines:
                 if line not in seen:

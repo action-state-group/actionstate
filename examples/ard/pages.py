@@ -7,7 +7,7 @@ The page is capsule-viewer's History view (``history-view/v0``, capsule-viewer
 history-view.iife.js`` is ``dist/history-view.iife.js`` of the npm package
 ``@action-state-group/capsule-viewer@0.34.0``, copied unchanged with the package's own ``.sha256`` and
 licences, and :data:`VIEWER_SHA256` pins it. The view draws and never verifies: the party builds the
-view model from its own ``standard_history/3`` card (``capsulectl deal standard-history card``, its own copy, which
+view model from its own ``standard_history/5`` card (``capsulectl deal standard-history card``, its own copy, which
 lists the deal entries the card counts), and the page inlines the script and the model, so it opens offline and
 fetches nothing (its Content-Security-Policy is ``default-src 'none'``).
 
@@ -374,7 +374,10 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
         row = {"kind": "deal", "asked": verb, "outcome": _outcome(d.get("rows", []), d.get("role", "")),
                "result": _result(d.get("rows", [])),
                "money": _money(d["amount"]), "opened_at": opened, "last_at": last,
-               "record": d["deal"][:16], "witness": ({"state": "passed", **witnessed} if witnessed else {"state": "none"}),
+               "record": d["deal"][:16],
+               # a /5 card also counts a deal no witness has timed (no_witness_time): the card's own anchor is not its witness
+               "witness": ({"state": "passed", **witnessed} if witnessed and not d.get("no_witness_time")
+                           else {"state": "none"}),
                "both_sides_signed": both, "second_signature": countersign_slot(countersigns.get(d["deal"]))}
         details = (sealed or {}).get(d["deal"])
         # The owner's own page says the deal's own price, not the card's band floor, and never a ``value_band``: the
@@ -394,7 +397,8 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
     stamped = bool(rows) and all(r["both_sides_signed"]["state"] == "passed" for r in rows)
     counted = any(r["second_signature"]["state"] == "passed" for r in rows)
     checks = [{"id": "both_sides_signed", "status": "pass" if stamped else "not_run"},
-              {"id": "witness", "status": "pass" if witnessed and rows else "not_run"}]
+              # every row's own witness, not only the card's anchor: a /5 card counts deals with none
+              {"id": "witness", "status": "pass" if rows and all(r["witness"]["state"] == "passed" for r in rows) else "not_run"}]
     if counted:  # a check that ran: capsulectl's own stamp, read for each deal the card joins to one book deal
         checks.append({"id": "second_signature", "status": "pass"})
     read = list((deal_reports or {}).values())

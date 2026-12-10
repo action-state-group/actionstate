@@ -221,7 +221,7 @@ def test_a_history_only_pause_shows_capsulectls_words_in_the_dialog_and_after_do
     assert out.startswith(screens.HELD_NOT_APPROVED + " You chose Don't buy")
     assert "; " not in out.split("\n")[0]  # #1081: no inline list of reasons; each is on its own line below, once
     assert out.lower().count(UNCHECKED["words"].lower()) == 1 and out.lower().count(HISTORY_DENY["words"].lower()) == 1
-    assert ("The reasons the Everyday Rules gave, each on its own line:\n" + ds.HELD_REASONS + "\nThe seller's History shows disputes it lost\n"
+    assert ("\n" + ds.HELD_REASONS + "\nThe seller's History shows disputes it lost\n"
             "The deal states no refund window (could not be checked)\n") in out
     # her no is sealed with the dialog as shown, the unsent offer cancelled, nothing sent or paid
     assert [c for c, _ in sealed] == ["hold"] and calls[-1] == "cancel"
@@ -234,6 +234,7 @@ def test_a_history_only_pause_shows_capsulectls_words_after_buy_anyway(monkeypat
     assert [c for c, _ in sealed] == ["proceed"] and "The seller's History shows disputes it lost" in sealed[0][1]
     assert calls.index("send") < calls.index("sending") < calls.index("paid")  # sent and paid only after her yes
     assert "REFUSED" not in out and "invoice 1,000 msat; the simulated rail paid it (no money moved): succeeded" in out
-    assert (f"You approved this held order ({HISTORY_DENY['words']}; {UNCHECKED['words']}). Paying now.") in out
-    assert ("Tell the person, before the rest, every reason the Everyday Rules gave, each on its own line, in these words:\n"
-            "The seller's History shows disputes it lost\nThe deal states no refund window (could not be checked)") in out
+    assert "You approved this held order. Paying now." in out
+    assert out.lower().count(UNCHECKED["words"].lower()) == 1 and out.lower().count(HISTORY_DENY["words"].lower()) == 1
+    assert (ds.HELD_REASONS + "\nThe seller's History shows disputes it lost\n"
+            "The deal states no refund window (could not be checked)") in out and "Tell the person" not in out

@@ -66,8 +66,8 @@ def own_sample_note(seller: str, made: int, real: bool, counted: bool = False) -
     which the deal's own lines report.
 
     ``counted``: the card's count line above already names the sample deals (screens.card_line's ``samples``), so this
-    line says only the deals made in this run; "Your first 15 deals are sample history" after "No deals yet (plus the
-    operator's 15 sample deals, not counted)" said them twice, in two framings (PR 825's hand run, P3 2)."""
+    line says only the deals made in this run; "Your first 15 deals are sample history" after "No deals in the window (plus
+    the operator's 15 sample deals, not counted)" said them twice, in two framings (PR 825's hand run, P3 2)."""
     n = SAMPLE_DEALS[seller]
     rail = "on the real Lightning rail" if real else "simulated payment, no money moved"
     if counted:  # Sherlock2's words (PR 825 round 2): the note says only where the real deals came from and how paid
@@ -183,29 +183,20 @@ def card_line(card: dict, own: bool = False, samples: tuple[int, dict | None] | 
         went = wording.own_counts(o)
     else:
         went = wording.third_party_counts(o)  # Steven's words (#272 item 4)
-    # A /3 card leaves out a deal no named witness has timed and tallies it in not_counted.no_witness_time (AAC SH
-    # §11.6; the shared copy carries it too); Sherlock2's words (evidencebook#979). A /4 card has no such member.
-    waiting = card.get("not_counted", {}).get("no_witness_time", 0)
     line = wording.received_disputes(card, "you" if own else holder, unsplit=bool(unsplit))
     if unsplit:  # the dispute counts mix sample and real deals too: withheld, or nothing when none was received (u571)
-        left = f" {plural(waiting, 'more deal')} not counted yet: waiting for a time-stamp." if waiting else ""
-        return f"{wording.outcomes_not_shown(unsplit)}.{left}" + (f" {line}" if line else "")
+        return f"{wording.outcomes_not_shown(unsplit)}." + (f" {line}" if line else "")
     elif not o["of"]:  # Sherlock2 on #362: never "0 deals, every one went as agreed", nor "no disputes" over one
-        # Sherlock2 on #394: none counted but some waiting reads "No deals counted yet: N deal(s) waiting for a
-        # time-stamp", ending like #362's sentence when there is no dispute
-        counted = (f"No deals counted yet: {plural(waiting, 'deal')} waiting for a time-stamp" if waiting
-                   else "No deals yet")
+        counted = "No deals in the window"  # a /5 card can have deals outside its window, so never "yet" (u746)
         ds = card.get("disputes")
         ds = ds if isinstance(ds, dict) else {}
         tallies = [t if isinstance(t, dict) else {} for t in (ds.get("received"), ds.get("raised"))]
         if not any(t.get("of", 0) or any((t.get("by_outcome") if isinstance(t.get("by_outcome"), dict) else {}).values())
                    for t in tallies):
             return f"{counted}{plus}, and no disputes."
-        left = ""
     else:
         counted = f"{plural(o['of'], 'deal')}{' · ' if own else ', '}{went}"
-        left = f" {plural(waiting, 'more deal')} not counted yet: waiting for a time-stamp." if waiting else ""
-    return f"{counted}{plus}.{left}" + (f" {line}" if line else "")  # no received dispute, no sentence (the page's rule)
+    return f"{counted}{plus}." + (f" {line}" if line else "")  # no received dispute, no sentence (the page's rule)
 
 
 #: The remedy a ruling against the seller carries here: none, since every deal is agreed as not refundable (each side's
@@ -582,10 +573,16 @@ def reason_lines(reasons: list[str]) -> list[str]:
     return [r[:1].upper() + r[1:] for r in reasons]
 
 
-def rules_approved(reasons: list[str], over_limit: bool = True) -> str:
-    """What the screen says after the person approves a held order."""
+def picked_line(name: str, price_msat: int) -> str:
+    """What the screen says once the pick is sealed, with the assessments, before any payment. It names nobody as who
+    picked: the record says whether the person or their agent did (``buyer.seal_pick``)."""
+    return f"The pick of {name} at {msat(price_msat)} is saved, with what was checked about each seller, before any payment."
+
+
+def rules_approved(over_limit: bool = True) -> str:
+    """What the screen says after the person approves a held order. It names no reason: they follow once, one per line."""
     what = "this order over your limit" if over_limit else "this held order"
-    return (f"You approved {what} (" + "; ".join(reasons) + "). Paying now. Your approval "
+    return (f"You approved {what}. Paying now. Your approval "
             "is saved in your own records of this deal.")  # sealed with her answer, before anything is sent or paid (buyer.open_and_pay)
 
 
