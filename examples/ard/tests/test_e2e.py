@@ -166,21 +166,21 @@ def _buy(w, key, a, who=None, answer_after: float = 0, picked: str = ""):
         assert wire.pending(w["home"], key, "offer") == before  # the seller hears nothing before the yes
         answered = True
         return True
-    recorded = pytest.MonkeyPatch()  # outlives the patched clock below: the report thread may call after it
-    with pytest.MonkeyPatch.context() as mp:
-        for mod in (buyer, link):
-            mp.setattr(mod, "time", _Ahead(ahead))
-        for name in ("send", "send_json"):
-            mp.setattr(link, name, spy(getattr(link, name)))
-        mp.setattr(link, "send_batch", send_batch)
-        checks, reports = _record_reports(who, recorded)
-        deal, _ = buyer.open_and_pay(w["home"], who, key, w["keys"][key], a, w["adj"].named(), rail, "Pay (test)", ask,
-                                     lambda *_: None, simulated=True, picked=picked)
-        assert ("offer", True) in sent and all(yes for _, yes in sent), sent
-    # delivery is taken while the report runs, as in the chat (it waits on capsulectl's store lock if it must)
-    shipped = buyer.shipped(buyer.await_delivery(w["home"], who, deal))
-    _join_reports()
-    recorded.undo()
+    # recorded outlives the patched clock: the report thread may call after it
+    with pytest.MonkeyPatch.context() as recorded:
+        with pytest.MonkeyPatch.context() as mp:
+            for mod in (buyer, link):
+                mp.setattr(mod, "time", _Ahead(ahead))
+            for name in ("send", "send_json"):
+                mp.setattr(link, name, spy(getattr(link, name)))
+            mp.setattr(link, "send_batch", send_batch)
+            checks, reports = _record_reports(who, recorded)
+            deal, _ = buyer.open_and_pay(w["home"], who, key, w["keys"][key], a, w["adj"].named(), rail, "Pay (test)", ask,
+                                         lambda *_: None, simulated=True, picked=picked)
+            assert ("offer", True) in sent and all(yes for _, yes in sent), sent
+        # delivery is taken while the report runs, as in the chat (it waits on capsulectl's store lock if it must)
+        shipped = buyer.shipped(buyer.await_delivery(w["home"], who, deal))
+        _join_reports()
     # evidencebook-skills#971: the check is reported once, paused or not. The rules run only under a confirmed limit
     # (limits.pin): without one capsulectl says there is no Result
     want = "sealed" if (checks[0].get("rules") or {}).get("status") == "evaluated" else "no_result"
@@ -214,6 +214,29 @@ def _rules_results(reports: list, *verdicts: str) -> None:
     assert all(r["log_id"].endswith("/rules") for r in reports)
     got = [c["verdict"] for r in reports for c in r["result"]["claims"] if c["requirement_ref"] == "r05-spending-limits"]
     assert got == list(verdicts), got
+
+
+def _report_and_a_verb_wait_for_the_store(maya, deal, check_id: str) -> None:
+    """The report runs beside the next verb (a delivery's ``deal receive``): both wait for capsulectl's store lock, held
+    here, and both succeed once it is let go."""
+    import fcntl
+
+    import buyer
+
+    lock, = maya.dir.rglob("*.deal.lock")
+    done: list = []
+    with open(lock) as held, pytest.MonkeyPatch.context() as mp:
+        _, reports = _record_reports(maya, mp)
+        fcntl.flock(held, fcntl.LOCK_EX)
+        buyer.report_rules(maya, deal, {"check_id": check_id})
+        verb = threading.Thread(target=lambda: done.append(maya.ctl.run("list", "--json")))
+        verb.start()
+        time.sleep(2)
+        assert not done and not reports, "neither verb may pass the held lock"
+        fcntl.flock(held, fcntl.LOCK_UN)
+        verb.join(timeout=60)
+        _join_reports()
+        assert done and [r["status"] for r in reports] == ["already_sealed"], (done, reports)
 
 
 def _chrome() -> str:
@@ -809,6 +832,7 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
                               "Pay (test)", answer("yes"), lambda *_: None, simulated=True, picked="Pick Alder Print Co.")
     assert made is not None
     _rules_results(reports, "not_met", "not_met")  # evidencebook-skills#971: Don't buy's check and Buy anyway's
+    _report_and_a_verb_wait_for_the_store(w["maya"], made[0], reports[-1]["check_id"])
     assert over in asked[-1].held.reasons
     # her own pick (#454): capsulectl's card no longer says the agent picked it
     assert f"{screens.CARD_HEAD}\nPAUSED FOR YOU" in asked[-1].text and "I picked" not in asked[-1].text, asked[-1].text
