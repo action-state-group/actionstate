@@ -36,6 +36,7 @@ import math
 import os
 import re
 import subprocess
+import time
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -900,7 +901,14 @@ def received_card_page(maya: pt.Party, read, seller: str, deals: list, sample_de
 def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
     """Write the party's History card page from its own card, as of a checkpoint taken now, and return its path.
 
-    ``rail`` is not read here any more (the page says nothing about the run's rail); callers still pass it."""
+    ``rail`` is not read here any more (the page says nothing about the run's rail); callers still pass it.
+
+    A ruling just entered is on the card only once Action State's witness has stamped it and a later checkpoint covers
+    it, so the page waits for the stamps before cutting its checkpoint, and says so when the card still lacks a ruling
+    (evidencebook-skills#1135)."""
+    entered = _entered_rulings(p)
+    if entered:
+        _await_rulings(p)
     try:
         p.wait_checkpoint(pt.STAMP_WAIT_S)
     except pt.Refused as exc:  # drawn from its last checkpoint: the card says which deals still wait for a time-stamp
@@ -932,7 +940,39 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
     if seller and made != SAMPLE_DEALS.get(p.name, 0):  # the seed's count is only a cross-check: a false row is worse
         raise pt.Refused(f"Your History card counts {made} sample deals from before this run, but the seed made "
                          f"{SAMPLE_DEALS.get(p.name, 0)}: run `demo.py reset`, then `demo.py seed` again.")
-    return write(p.name, "history", history_page(view, f"History · {label}"))
+    page = history_page(view, f"History · {label}")
+    if entered and _lacks_a_ruling(doc, entered, ext["as_of"].get("anchor_time", "")):
+        page = page.replace('<div id="history"></div>', f'<p id="ard-lag">{html.escape(LAG_LINE)}</p><div id="history"></div>')
+    return write(p.name, "history", page)
+
+
+#: The line on the own card page when a ruling entered is not on the card it draws (evidencebook-skills#1135).
+LAG_LINE = "A ruling was entered that this page does not count yet. Open your History card again in a moment."
+
+
+def _entered_rulings(p: pt.Party) -> list[str]:
+    """When each ruling this party entered was noted ([] with none, or for a stand-in party with no notes)."""
+    import flow
+    if not hasattr(p, "notes"):
+        return []
+    return [n.get("committed_at", "") for n in p.notes(flow.RULING_ENTERED)]
+
+
+def _await_rulings(p: pt.Party) -> None:
+    import flow
+    flow.await_ruling_stamps(p, time.monotonic() + RULING_WAIT_S)
+
+
+#: How long the own card page waits for a just-entered ruling's stamp before it draws without it.
+RULING_WAIT_S = 60
+
+
+def _lacks_a_ruling(doc: dict, entered: list[str], anchor_time: str) -> bool:
+    """Whether the card in ``doc`` was cut before a ruling in ``entered``, or still counts its dispute open."""
+    import flow
+    rec = doc["records"][0]
+    card = doc["disclosures"][rec["capsule_id"]]["agent_input"]
+    return any(flow.later(at, anchor_time) for at in entered) or flow.card_lags(card, len(entered))
 
 
 def open_page(path: Path) -> bool:

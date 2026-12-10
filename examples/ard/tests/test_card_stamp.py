@@ -354,3 +354,19 @@ def test_a_partys_own_card_page_refuses_any_other_failed_verdict(monkeypatch, tm
         pages.card_page(OwnCard(tmp_path, report(None, verdict=verdict)), "Alder Print Co.", rail="simulated",
                         seller=True)
     assert str(exc.value) == said
+
+
+@pytest.mark.parametrize("entered,says", [("2026-11-25T18:00:05Z", True), ("2026-11-25T17:59:00Z", False), ("", False)])
+def test_the_own_card_page_says_when_it_lacks_a_ruling(monkeypatch, tmp_path, entered, says):
+    """evidencebook-skills#1135: a ruling noted after the checkpoint the card is drawn from (18:00:00)."""
+    class Ruled(OwnCard):
+        def notes(self, kind):
+            return ([{"statement": {"deal_id": "deal-1", "stamped_at": entered}, "committed_at": entered}]
+                    if kind == "ard_ruling_entered" or kind == flow.RULING_ENTERED else [])
+
+    monkeypatch.setattr(pages, "home", lambda: tmp_path)
+    monkeypatch.setitem(pages.SAMPLE_DEALS, "alder", 1)
+    monkeypatch.setattr(pages, "RULING_WAIT_S", 0)
+    (tmp_path / "sample-held-from").write_text(str(int(pages._when("2026-11-25T18:00:00Z").timestamp())))
+    text = pages.card_page(Ruled(tmp_path, report("pass")), "Alder Print Co.", rail="simulated", seller=True).read_text()
+    assert (pages.LAG_LINE in text) is says

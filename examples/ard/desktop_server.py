@@ -1665,32 +1665,11 @@ def ard_help() -> None:
     print(screens.SELLER_HELP)
 
 
-def _later(stamp: str, checkpoint: str) -> bool:
-    """Whether a record time is after a checkpoint time (both ISO); "" or unreadable is not later."""
-    from datetime import datetime
-    try:
-        return datetime.fromisoformat(stamp.replace("Z", "+00:00")) > datetime.fromisoformat(checkpoint.replace("Z", "+00:00"))
-    except (ValueError, AttributeError, TypeError):  # TypeError: one time with a zone, one without
-        return False
-
-
-def _card_lags(card: dict, rulings: int) -> bool:
-    """Whether the card still counts a dispute open that a ruling entered has decided: it shows an open dispute about
-    the holder and fewer decided ones than the rulings entered (each ruling is one received dispute; one whose report
-    could not be read counts too, so it cannot hide another's lag)."""
-    received = card.get("disputes", {}).get("received", {}).get("by_outcome", {})
-    decided = sum(received.get(k, 0) for k in ("for", "against", "split", "no_finding"))
-    return bool(rulings) and received.get("open", 0) > 0 and decided < rulings
+_later, _card_lags = flow.later, flow.card_lags
 
 
 def _await_ruling_stamps(p: pt.Party, stop: float) -> dict:
-    """The rulings this party entered with each one's stamp, once every stamp is in (the adjudicator sends the
-    stamped ruling on its own, after the party's checkpoint): waited for until ``stop``, then as they are."""
-    while True:
-        entered = flow.rulings_entered(p)
-        if all(entered.values()) or time.monotonic() >= stop:
-            return entered
-        time.sleep(ENTRY_EVERY_S)
+    return flow.await_ruling_stamps(p, stop, ENTRY_EVERY_S)
 
 
 @_tool("alder", "kestrel", plain=True)
