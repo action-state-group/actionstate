@@ -104,6 +104,13 @@ def _in_thread(fn, *args):
     return th, out
 
 
+def _pick(monkeypatch, *args):
+    """ard_pick without its payment, for a test of what ard_pay then does with the pick (ard_pick pays at once: #1133)."""
+    with monkeypatch.context() as m:
+        m.setattr(ds, "_pay", lambda *a: None)
+        return ds.ard_pick(*args)
+
+
 @pytest.fixture
 def s(monkeypatch):
     """An earlier search that found both sellers, checked both cards and assessed both as GO."""
@@ -271,7 +278,7 @@ def test_a_payment_held_at_its_lock_sends_and_pays_nothing_after_a_new_search(s,
         sent.append(seller)
         return None
     monkeypatch.setattr(buyer, "open_and_pay", open_and_pay)
-    ds.ard_pick("kestrel")
+    _pick(monkeypatch, "kestrel")
     assert s.picked == {"kestrel": ""}
     s.pay_lock = WatchedLock()
     s.pay_lock.acquire()  # another step holds the payment lock, as a payment waiting for its delivery does
@@ -296,7 +303,7 @@ def test_a_payment_answered_after_a_new_search_sends_and_pays_nothing(s, monkeyp
         sent.append(seller)  # only after the yes: the offer is sent and the invoice paid
         return None
     monkeypatch.setattr(buyer, "open_and_pay", open_and_pay)
-    ds.ard_pick("kestrel")
+    _pick(monkeypatch, "kestrel")
     th, out = _in_thread(ds.ard_pay, "kestrel")
     assert held.arrived.wait(10)
     _search(s, "alder", "kestrel")  # while the dialog is open the agent searches again
@@ -311,14 +318,14 @@ def test_a_payment_whose_pick_was_dropped_while_it_waited_pays_nothing(s, monkey
     the pick (the seller refuses it) leaves the queued payment nothing to pay, even if the seller recovers."""
     sent = []
     monkeypatch.setattr(buyer, "open_and_pay", lambda *a, **kw: sent.append(a[2]))
-    ds.ard_pick("kestrel")
+    _pick(monkeypatch, "kestrel")
     s.pay_lock = WatchedLock()
     s.pay_lock.acquire()
     try:
         th, out = _in_thread(ds.ard_pay, "kestrel")
         assert s.pay_lock.reached.wait(10)
         monkeypatch.setattr(buyer, "hosted_problem", lambda *a: "Kestrel's allowance is used up")
-        assert "REFUSED: Kestrel's allowance is used up" in ds.ard_pick("kestrel")  # drops the pick
+        assert "REFUSED: Kestrel's allowance is used up" in _pick(monkeypatch, "kestrel")  # drops the pick
         monkeypatch.setattr(buyer, "hosted_problem", lambda *a: None)  # and the seller is back
     finally:
         s.pay_lock.release()
@@ -337,7 +344,7 @@ def test_her_dont_buy_after_a_new_search_is_still_told_as_her_answer(s, monkeypa
         assert ask(buyer.Question("Approve this payment", "text", "Pay", "Cancel")) == ds.NO
         return None
     monkeypatch.setattr(buyer, "open_and_pay", open_and_pay)
-    ds.ard_pick("kestrel")
+    _pick(monkeypatch, "kestrel")
     th, out = _in_thread(ds.ard_pay, "kestrel")
     assert held.arrived.wait(10)
     _search(s, "alder", "kestrel")
@@ -350,7 +357,7 @@ def test_her_dont_buy_after_a_new_search_is_still_told_as_her_answer(s, monkeypa
 def test_a_card_that_stops_checking_out_in_the_same_search_drops_its_assessment_and_pick(s, monkeypatch):
     """Maya's agent shows the history again before a second order, and Alder's card no longer verifies: the GO and the
     pick it had from the same search stand for nothing."""
-    ds.ard_pick("alder")
+    _pick(monkeypatch, "alder")
     assert set(s.picked) == {"alder"}
     monkeypatch.setattr(buyer, "gather", lambda home, maya, e, deals=(): buyer.Evidence(e["id"], card=None if e["id"] == "alder"
                                                                                else dict(CARD)))
@@ -358,7 +365,7 @@ def test_a_card_that_stops_checking_out_in_the_same_search_drops_its_assessment_
     out = ds.ard_assess()
     assert "not assessed: no checked History card" in out, out
     assert set(s.assessed) == {"kestrel"} and s.picked == {}
-    assert screens.NOT_ASSESSED in ds.ard_pick("alder")
+    assert screens.NOT_ASSESSED in _pick(monkeypatch, "alder")
     assert "No pick of Alder Print Co. can be paid now" in ds.ard_pay("alder")
 
 
@@ -401,7 +408,7 @@ def test_a_pick_that_cited_an_assessment_since_replaced_sets_no_pick(s, monkeypa
 def test_a_payment_queued_on_an_assessment_since_replaced_pays_nothing(s, monkeypatch):
     sent = []
     monkeypatch.setattr(buyer, "open_and_pay", lambda *a, **kw: sent.append(a[2]))
-    ds.ard_pick("kestrel")
+    _pick(monkeypatch, "kestrel")
     s.pay_lock = WatchedLock()
     s.pay_lock.acquire()
     try:
@@ -424,7 +431,7 @@ def test_a_yes_after_the_assessment_and_pick_were_cleared_in_the_same_search_sen
         sent.append(seller)
         return None
     monkeypatch.setattr(buyer, "open_and_pay", open_and_pay)
-    ds.ard_pick("kestrel")
+    _pick(monkeypatch, "kestrel")
     th, out = _in_thread(ds.ard_pay, "kestrel")
     assert held.arrived.wait(10)
     s.assessed.pop("kestrel"), s.picked.pop("kestrel")  # a later step of the same search drops both while she answers
@@ -495,7 +502,7 @@ def _gather_gated(held):
 def test_an_older_show_history_does_not_overwrite_a_newer_one_and_a_replaced_card_drops_its_pick(s, monkeypatch):
     held = Held()
     monkeypatch.setattr(buyer, "gather", _gather_gated(held))
-    ds.ard_pick("alder")
+    _pick(monkeypatch, "alder")
     th, out = _in_thread(ds.ard_show_history)
     assert held.arrived.wait(10)
     ds.ard_show_history()  # the newer call: Alder's card fails, its GO and pick are dropped with the replaced card
@@ -558,7 +565,7 @@ def test_an_assessment_replaced_by_an_equal_one_still_refuses_the_payment_yes(s,
         sent.append(seller)
         return None
     monkeypatch.setattr(buyer, "open_and_pay", open_and_pay)
-    ds.ard_pick("kestrel")
+    _pick(monkeypatch, "kestrel")
     th, out = _in_thread(ds.ard_pay, "kestrel")
     assert held.arrived.wait(10)
     equal = _assessment()
@@ -586,11 +593,11 @@ def test_the_old_yes_after_a_revoked_and_remade_pick_pays_on_the_live_pick(s, mo
     real_seal = buyer.seal_pick
     seals = []
     monkeypatch.setattr(buyer, "seal_pick", lambda *a: seals.append(real_seal(*a)) or seals[-1])
-    ds.ard_pick("kestrel", "Pick Kestrel Print.")
+    _pick(monkeypatch, "kestrel", "Pick Kestrel Print.")
     th, out = _in_thread(ds.ard_pay, "kestrel")
     assert held.arrived.wait(10)
     s.picked.pop("kestrel")  # revoked while she looks at the dialog
-    ds.ard_pick("kestrel", "Pick Kestrel Print.")  # the same assessment, the same words, sealed again
+    _pick(monkeypatch, "kestrel", "Pick Kestrel Print.")  # the same assessment, the same words, sealed again
     assert len(seals) == 2 and seals[0] != seals[1]
     held.go.set()
     th.join(10)

@@ -1224,10 +1224,10 @@ def test_the_buyer_skill_asks_nothing_before_the_payment_s_own_question():
     for name in ("SKILL.md", "AGENTS.md"):
         flat = " ".join((root / name).read_text().split())
         for line in ("Ask no question of your own before it, and never ask the person to say yes in chat first",
-                     "Before `ard_pay`, ask the person nothing: the host's payment question is the one confirmation",
-                     "Say the pick line word for word, then show the question's words; add no sentence of your own between them",
+                     "Ask them nothing first: the host's payment question is the one confirmation",
+                     "Say the pick line word for word, then show the question's words when the answer hands you one",
                      "If the person asks for the order again, call the payment step: its dialog is the one question",
-                     "when `ard_pick` returns its pick line, say it and call `ard_pay` in the same turn"):
+                     "`ard_pick` seals the pick and asks the payment question itself, in the same call: call no `ard_pay` after it"):
             assert line in flat, (name, line)
         for gone in ("ask the person to confirm in one sentence", "Want me to order again", "one question per order, never a second",
                      "Pay only after their yes in their next message"):
