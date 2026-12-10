@@ -54,7 +54,7 @@ describe.each(Object.keys(EXPECTED))("UNKNOWN fixture %s", (name) => {
     const node = await render(fixture(name));
     expect(node.querySelectorAll(".rv0-claim-refused")).toHaveLength(0);
     expect(renderedSufficiencies(node)).toEqual(want.sufficiencies);
-    expect(node.textContent).toContain("Verdict: could not be judged · Evidence: unknown");
+    expect(node.textContent).toContain("Verdict: could not decide · Evidence: unknown");
   });
 
   it("recounts unknown_count and evaluated_population from claims[] and agrees with the stated aggregate", async () => {

@@ -44,7 +44,7 @@
     "technical.about.book.node": "This node's book",
     "technical.about.fingerprint": "Fingerprint",
     "technical.about.contract": "Checked against",
-    "technical.about.contract.none": "No contract: a History is not checked against one.",
+    "technical.about.contract.none": "None. A History is not checked against a contract.",
     "technical.about.completeness": "Completeness",
     "technical.about.extensions": "Extensions",
     "technical.about.extensions.none": "None",

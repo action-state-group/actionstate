@@ -227,7 +227,7 @@
       chip.textContent = "✗ capsule_id MISMATCH — the record changed";
     } else {
       chip.className = "recompute-chip";
-      chip.textContent = "— capsule_id cannot be checked here";
+      chip.textContent = "— The capsule ID cannot be checked here";
     }
     head.appendChild(chip);
     wrapper.appendChild(head);

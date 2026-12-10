@@ -5435,7 +5435,11 @@
     if (ruledLine !== null) line.push(ruledLine);
     // "Going as agreed so far" says who said what under it, and until when either side can raise a problem.
     if (verdict.line === "going") {
-      var said = verdict.terms.map(function (id) { var r = rowOf(model, id); return self.termWord(id, at(r.src, "/id")); });
+      // "the payment and delivery terms": a term "as agreed" goes by its short name here.
+      var said = verdict.terms.map(function (id) {
+        var r = rowOf(model, id), short = "deal.term.short." + id;
+        return lowerNode(self.token(word(short) !== null ? "deal.term.short" : "deal.term", id, at(r.src, "/id")));
+      });
       var goingKey = "deal.top.going.sub" + (said.length === 1 ? ".one" : "") + (this.guestRun ? ".nodispute" : untilNode === null ? ".nodate" : "");
       line.push(this.p(this.say(model, goingKey, { terms: this.sentenceList(said), until: untilNode }), { class: "cv-rcpt-mood", "data-going": "" }));
     }

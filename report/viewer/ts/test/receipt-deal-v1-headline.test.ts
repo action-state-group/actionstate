@@ -246,7 +246,7 @@ describe("settlement and agreement are read per term, not by count", () => {
     });
     const sub = text(root.querySelector("[data-going]"));
     expect(sub).not.toMatch(/[a-z]_[a-z]|;/u);
-    expect(sub).toMatch(/^Both sides said .+ and .+ were met\./u);
+    expect(sub).toMatch(/^Both sides said the .+ and .+ terms were met\./u);
   });
 
   it("both sides' statements in the copy while the report says waiting: the row says both have said", async () => {

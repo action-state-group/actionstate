@@ -305,7 +305,7 @@ describe("claim types -- reconcile: six counts as counts, one-sided is never a f
   it("the GAP reconcile (INSUFFICIENT 3) keeps its base axes untouched: sufficiency GAP, verdict not_evaluable, bucketed as such", async () => {
     const { node } = await render(fixture("pos-example-org-reconcile-result.json"));
     const claimEl = claimRow(node, "reconcile-2");
-    expect(claimEl.querySelector(".rv0-verdict-line").textContent).toBe("Verdict: could not be judged · Evidence: something missing");
+    expect(claimEl.querySelector(".rv0-verdict-line").textContent).toBe("Verdict: could not decide · Evidence: something missing");
     expect(reconcileRowsByState(claimEl).INSUFFICIENT.querySelector(".rv0-rs-count").textContent).toBe("3");
     const bucket = Array.from(node.querySelectorAll(".rv0-bucket")).find((b) => b.getAttribute("data-bucket") === "not_evaluable");
     expect(bucket.querySelector(".rv0-badge").className).toContain("ok");
