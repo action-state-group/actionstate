@@ -361,7 +361,7 @@ export function deriveHistory(
       }
       // The v3 Checks strip (#713 step 8b): the trust rows this page ran itself and passed ("ran", the received card's
       // strip), the rows drawn ("shown"; a "none" row is a fact, not a check, #790) and the rows that passed ("passed").
-      const ck = /^(?:checks|tally):(ran|shown|passed)$/u.exec(how);
+      const ck = /^(?:checks|tally):(ran|shown|passed|unchecked)$/u.exec(how);
       if (ck !== null) {
         const rows = el
           ?.closest("section")
@@ -372,6 +372,8 @@ export function deriveHistory(
             const state = r.getAttribute("data-state");
             if (ck[1] === "shown") return !r.hasAttribute("data-fact");
             if (ck[1] === "passed") return state === "passed";
+            if (ck[1] === "unchecked")
+              return state !== "passed" && !r.hasAttribute("data-fact");
             return r.getAttribute("data-by") === "page" && state === "passed";
           }).length,
         );

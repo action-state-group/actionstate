@@ -149,7 +149,8 @@ describe.skipIf(executablePath === undefined)(
             return [t.textContent, tops.size] as const;
           }),
         );
-        expect(lines.length).toBe(3);
+        // The deal-only rows are not drawn on a card with nothing of either (#872).
+        expect(lines.length).toBe(2);
         for (const [name, n] of lines) expect(n, name ?? "").toBe(1);
         // no sideways scrolling
         expect(

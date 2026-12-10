@@ -355,6 +355,7 @@ const recordCheck = (n: number): { command?: string; note?: string } => {
 
 /** The rung a History check is about (#693): both sides' signatures, the witness, the second signature. */
 const RUNG_OF_CHECK: Readonly<Record<string, number>> = {
+  signature: 3,
   signed: 3,
   both_sides_signed: 3,
   witnessed: 7,
@@ -4185,12 +4186,38 @@ function drawCardParts(f: CardFrame): CardParts {
   // The v3 Checks card (#713 step 8b, the kestrel/maya targets): the three card-level checks as plain rows under a neutral strip
   // that counts the ones this page ran and one legend line, then the trust line and its gloss, what the page does not show,
   // and Technical details as the last row. A failed card keeps its own layout.
-  const checkRows =
+  // Deal-only rows (both sides signed, countersigned) are left out of a card that has nothing of either: a one-party
+  // card is not "not checked" for them (Sherlock2, capsule-viewer#872 item 3).
+  const cardChecks =
     !f.v3 || answers === undefined || m === undefined
       ? []
-      : (["signed", "witnessed", "countersigned"] as const).map((k) => {
-          const c = badgeChecks[k];
-          const st = c === "absent" ? "not_checked" : c;
+      : (
+          ["signature", "signed", "witnessed", "countersigned"] as const
+        ).flatMap((k) => {
+          const c =
+            k === "signature"
+              ? proof["producer_signatures"] === "pass"
+                ? "reported"
+                : proof["producer_signatures"] === "fail"
+                  ? "fail"
+                  : "absent"
+              : badgeChecks[k];
+          if ((k === "signed" || k === "countersigned") && c === "absent")
+            return [];
+          return [{ k, c }];
+        });
+  const checkRows =
+    answers === undefined || m === undefined
+      ? []
+      : cardChecks.map(({ k, c }) => {
+          // The owner reading their own agent's run sees "your verifier's answer"; to anyone else the builder
+          // reported it, and it is never counted as passed (u672-4; Sherlock2 on #872).
+          const st =
+            c === "absent"
+              ? "not_checked"
+              : c === "reported" && owner
+                ? "passed"
+                : c;
           return {
             k,
             state: STATE_WORD[st] ?? "not-checked",
@@ -4209,10 +4236,7 @@ function drawCardParts(f: CardFrame): CardParts {
                 // A card someone was sent names who reported the witness check, as the input names it (#1235).
                 // A name with nothing visible names nobody, and so does one with a direction control, which could
                 // reorder "not checked here" after it.
-                k === "witnessed" &&
-                  st === "reported" &&
-                  !owner &&
-                  namesSomeone(m.checkedBy)
+                st === "reported" && !owner && namesSomeone(m.checkedBy)
                   ? say("card.checkrow.state.reported_by", {
                       by: inputText("/checked/by", m.checkedBy),
                     })
@@ -4234,15 +4258,12 @@ function drawCardParts(f: CardFrame): CardParts {
           el("h2", null, say("deals.checks.heading")),
           // The trust line (#1285): conflicting on any failed check; sealed when the signature and the witness passed.
           (() => {
-            const at = (k: string): string =>
-              checkRows.find((r) => r.k === k)?.state ?? "not-checked";
+            // Sealed only on checks this page itself passed: a verifier's answer, even the owner's own, is not.
             const glyph: TrustGlyphState = checkRows.some(
               (r) => r.state === "failed",
             )
               ? "conflicting"
-              : at("signed") === "passed" && at("witnessed") === "passed"
-                ? "sealed"
-                : "incomplete";
+              : "incomplete";
             return el(
               "p",
               { class: "cvh-trust-line", "data-history": "trust-glyph" },
@@ -4253,14 +4274,35 @@ function drawCardParts(f: CardFrame): CardParts {
           el(
             "p",
             { class: "cvh-ran", "data-history": "ran" },
-            say("deals.checks.ran", {
-              k: inputDerived(
-                "checks:ran",
-                [""],
-                String(checkRows.filter((r) => r.state === "passed").length),
-              ),
-              n: inputDerived("checks:shown", [""], String(checkRows.length)),
-            }),
+            // "✓ n passed · m not checked here", never "k of n" (u672-1, u325-3); no tick on a zero.
+            markedList(
+              [
+                ...(checkRows.some((r) => r.state === "passed")
+                  ? [
+                      say("card.checks.passed", {
+                        n: inputDerived(
+                          "checks:passed",
+                          [""],
+                          String(
+                            checkRows.filter((r) => r.state === "passed")
+                              .length,
+                          ),
+                        ),
+                      }),
+                    ]
+                  : []),
+                say("card.checks.not_checked", {
+                  n: inputDerived(
+                    "checks:unchecked",
+                    [""],
+                    String(
+                      checkRows.filter((r) => r.state !== "passed").length,
+                    ),
+                  ),
+                }),
+              ],
+              " · ",
+            ),
           ),
           el(
             "p",
