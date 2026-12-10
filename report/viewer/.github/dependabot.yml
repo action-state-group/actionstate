@@ -4,6 +4,8 @@
 # (agent-action-capsule, capsule-*, checkpointed-local-log, evidencebook).
 # Dependabot opens one grouped pull request per run; nothing else is watched,
 # so a third-party bump stays a deliberate change.
+# The ASG libraries are excluded from the default cooldown, so the next run
+# takes a release without waiting.
 version: 2
 multi-ecosystem-groups:
   asg-libraries:
@@ -17,6 +19,9 @@ updates:
     multi-ecosystem-group: "asg-libraries"
     patterns:
       - "github.com/action-state-group/*"
+    cooldown:
+      exclude:
+        - "github.com/action-state-group/*"
     allow:
       - dependency-name: "github.com/action-state-group/*"
   - package-ecosystem: "pip"
@@ -27,6 +32,12 @@ updates:
       - "evidencebook*"
       - "capsule-*"
       - "checkpointed-local-log"
+    cooldown:
+      exclude:
+        - "agent-action-capsule*"
+        - "evidencebook*"
+        - "capsule-*"
+        - "checkpointed-local-log"
     allow:
       - dependency-name: "agent-action-capsule*"
       - dependency-name: "evidencebook*"
@@ -37,5 +48,8 @@ updates:
     multi-ecosystem-group: "asg-libraries"
     patterns:
       - "@action-state-group/*"
+    cooldown:
+      exclude:
+        - "@action-state-group/*"
     allow:
       - dependency-name: "@action-state-group/*"
