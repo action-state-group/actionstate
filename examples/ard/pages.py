@@ -376,15 +376,14 @@ def history_input(deals: list[dict], *, name: str, built_at: str, witnessed: dic
                "money": _money(d["amount"]), "opened_at": opened, "last_at": last,
                "record": d["deal"][:16], "witness": ({"state": "passed", **witnessed} if witnessed else {"state": "none"}),
                "both_sides_signed": both, "second_signature": countersign_slot(countersigns.get(d["deal"]))}
+        details = (sealed or {}).get(d["deal"])
+        # The owner's own page says the deal's own price, not the card's band floor, and never a ``value_band``: the
+        # band is for pages other people see (Sherlock2, capsule-viewer#713 step 8, evidencebook-skills#674, #1136).
+        if d["deal"] not in sampled and (exact := _exact_money(details)):
+            row["money"] = exact
         if d["deal"] in sampled:
             row["sample"] = True
         elif v5 is not None:  # a sample deal's line draws neither (the viewer refuses them there)
-            # The owner's own page says the deal's own price, not the card's band floor, and never a ``value_band``: the
-            # band is for pages other people see (Sherlock2, capsule-viewer#713 step 8, evidencebook-skills#674).
-            details = (sealed or {}).get(d["deal"])
-            exact = _exact_money(details)
-            if exact:
-                row["money"] = exact
             who = _counterparty(joined.get(d["deal"]), details)
             if who:
                 row["counterparty"] = who
@@ -934,7 +933,7 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
                          countersigns=_countersigns(p, entries, listing, before, joined),
                          deal_reports=_deal_reports(p, entries, listing, before, joined),
                          live=_live_own_rows(p, entries, before, joined),
-                         sealed=_sealed_details(p, entries, listing, before, joined) if main_viewer_dir() is not None else None,
+                         sealed=_sealed_details(p, entries, listing, before, joined),
                          v5=_v5(p, doc, seller) if main_viewer_dir() is not None else None)
     made = sum(1 for r in view["rows"] if r.get("sample"))
     if seller and made != SAMPLE_DEALS.get(p.name, 0):  # the seed's count is only a cross-check: a false row is worse
