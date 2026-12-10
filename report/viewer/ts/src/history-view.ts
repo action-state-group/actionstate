@@ -3187,21 +3187,8 @@ function drawCardParts(f: CardFrame): CardParts {
           "ul",
           { class: "cvh-badges", "data-history": "badges" },
           ...(["signed", "witnessed", "countersigned"] as const)
-            // Deal-only stamps are left out of a card that has nothing of either, as in the Checks rows (#872).
-            .filter((k) => k === "witnessed" || badgeChecks[k] !== "absent")
             .map((k) => [k, badgeChecks[k]] as const)
-            .map(
-              ([k, c]) =>
-                [
-                  k,
-                  c === "absent"
-                    ? "not_checked"
-                    : // The owner reading their own agent's run: its answer, as the Checks row says (#872).
-                      c === "reported" && owner && k === "witnessed"
-                      ? "passed"
-                      : c,
-                ] as const,
-            )
+            .map(([k, c]) => [k, c === "absent" ? "not_checked" : c] as const)
             .map(([k, st], i, all) =>
               el(
                 "li",
@@ -3211,9 +3198,7 @@ function drawCardParts(f: CardFrame): CardParts {
                   class:
                     "cvh-badge-item" +
                     (i > 0 &&
-                    all
-                      .slice(0, i + 1)
-                      .every(([, x]) => x === "reported" || x === "passed")
+                    all.slice(0, i + 1).every(([, x]) => x === "reported")
                       ? " cvh-badge-joined"
                       : ""),
                   "data-badge": k,

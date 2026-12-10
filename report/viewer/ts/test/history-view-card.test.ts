@@ -331,8 +331,7 @@ describe("the shared layer order and trust line (capsule-viewer#448)", () => {
     const badge = (p: HTMLElement, k: string) =>
       p.querySelector(`[data-badge="${k}"]`)?.getAttribute("data-state");
     expect(badge(d, "signed")).toBe("reported");
-    // A card with nothing of the deal-only stamp draws no badge for it (#872).
-    expect(badge(stamped(false, false), "signed")).toBeUndefined();
+    expect(badge(stamped(false, false), "signed")).toBe("not-checked");
   });
 
   it("the as-offered answer counts the deals that didn't go as agreed, and says one deal in the singular (u711, #913)", () => {
@@ -648,10 +647,7 @@ describe("#556 H1: X1 and V9", () => {
         if (b === null) continue; // a failed card draws no badges
         const row = p.querySelector(`[data-trust-row="${k}"]`);
         expect(row, `${name} ${k}`).not.toBeNull();
-        // The owner's witness badge says the verifier's answer as the Checks row does (#872);
-        // the proof row below keeps "reported by the verifier".
-        const state = b.getAttribute("data-state");
-        expect(state === "passed" ? "reported" : state, `${name} ${k}`).toBe(
+        expect(b.getAttribute("data-state"), `${name} ${k}`).toBe(
           row!.getAttribute("data-state"),
         );
       }
@@ -673,12 +669,11 @@ describe("#556 H1: X1 and V9", () => {
       expect(h2).toContain("How you can trust this history");
       expect(
         [...p.querySelectorAll("[data-badge]")].map((e) => e.textContent),
-      ).toEqual(
-        // Deal-only stamps only where the card has something of them (#872).
-        (p === own ? ["Witnessed", "Countersigned"] : ["Witnessed"]).map((t) =>
-          expect.stringContaining(t),
-        ),
-      );
+      ).toEqual([
+        expect.stringContaining("Both sides signed"),
+        expect.stringContaining("Witnessed"),
+        expect.stringContaining("Countersigned"),
+      ]);
     }
   });
 });
