@@ -166,22 +166,26 @@ def _buy(w, key, a, who=None, answer_after: float = 0, picked: str = ""):
         assert wire.pending(w["home"], key, "offer") == before  # the seller hears nothing before the yes
         answered = True
         return True
+    recorded = pytest.MonkeyPatch()  # outlives the patched clock below: the report thread may call after it
     with pytest.MonkeyPatch.context() as mp:
         for mod in (buyer, link):
             mp.setattr(mod, "time", _Ahead(ahead))
         for name in ("send", "send_json"):
             mp.setattr(link, name, spy(getattr(link, name)))
         mp.setattr(link, "send_batch", send_batch)
-        checks, reports = _record_reports(who, mp)
+        checks, reports = _record_reports(who, recorded)
         deal, _ = buyer.open_and_pay(w["home"], who, key, w["keys"][key], a, w["adj"].named(), rail, "Pay (test)", ask,
                                      lambda *_: None, simulated=True, picked=picked)
         assert ("offer", True) in sent and all(yes for _, yes in sent), sent
-        _join_reports()
-        # evidencebook-skills#971: the check is reported once, paused or not. The rules run only under a confirmed limit
-        # (limits.pin): without one capsulectl says there is no Result
-        want = "sealed" if (checks[0].get("rules") or {}).get("status") == "evaluated" else "no_result"
-        assert [(r["status"], r["check_id"]) for r in reports] == [(want, checks[0]["check_id"])], reports
-        return deal, buyer.shipped(buyer.await_delivery(w["home"], who, deal))
+    # delivery is taken while the report runs, as in the chat (it waits on capsulectl's store lock if it must)
+    shipped = buyer.shipped(buyer.await_delivery(w["home"], who, deal))
+    _join_reports()
+    recorded.undo()
+    # evidencebook-skills#971: the check is reported once, paused or not. The rules run only under a confirmed limit
+    # (limits.pin): without one capsulectl says there is no Result
+    want = "sealed" if (checks[0].get("rules") or {}).get("status") == "evaluated" else "no_result"
+    assert [(r["status"], r["check_id"]) for r in reports] == [(want, checks[0]["check_id"])], reports
+    return deal, shipped
 
 
 def _record_reports(party, mp) -> tuple[list, list]:

@@ -26,6 +26,7 @@ var HistoryView = (() => {
     HISTORY_VIEW_WORDING: () => HISTORY_VIEW_WORDING,
     HistoryViewRefused: () => HistoryViewRefused,
     amountText: () => amountText,
+    ballSvg: () => ballSvg,
     buildHistoryView: () => buildHistoryView,
     historyElementToDom: () => historyElementToDom,
     historyModuleCardParts: () => historyModuleCardParts,
@@ -65,6 +66,23 @@ var HistoryView = (() => {
       }
     },
     entries: {
+      "technical.reported.pass": "{name}. Result: passed. Reported by {by}.",
+      "technical.reported.fail": "{name}. Result: failed. Reported by {by}.",
+      "technical.reported.not_run": "{name}. Result: not checked. Reported by {by}.",
+      "technical.reported.copy": "this copy",
+      "technical.reported.witness": "Witness time stamp",
+      "technical.reported.witness.at": "{witness} time-stamped this card at",
+      "technical.reported.witness.by": "(reported by {by}).",
+      "technical.reported.deal_report": "Whether each deal was read from its own report",
+      "technical.reported.verifier": "the verifier",
+      "technical.record.checkpoint": "checkpoint NOT_CHECKED",
+      "technical.inclusion": "each record's place in the log",
+      "technical.records.lede.one": "{n} record, listed by its id. This page did not check it. Open it for the full id.",
+      "technical.records.lede.other": "{n} records, listed by id. This page did not check them. Open one at a time for its full id.",
+      "technical.records.none": "No records are named here.",
+      "technical.about.node": "Node key",
+      "technical.about.checkpoint": "Checkpoint",
+      "technical.about.checked_by": "Checked by",
       "header.title.node": "History \xB7 node {node}",
       "header.title.owner": "Your History",
       "header.title.shared": "History \xB7 shared by {name}",
@@ -85,8 +103,6 @@ var HistoryView = (() => {
       "rows.heading.deals": "Deals",
       "row.opened": "Opened {at}",
       "row.last": "Last step {at}",
-      "proof.checkpoint": "checkpoint {id}\u2026",
-      "proof.node": "node key {id}\u2026",
       "proof.record": "record {id}\u2026",
       "slot.timestamped.at": "{at}",
       "witness.short": "the witness",
@@ -201,6 +217,7 @@ var HistoryView = (() => {
       "card.legend.fail": "\u2717 failed",
       "card.legend.not_checked": "\u25CB not checked here",
       "card.checkrow.state.reported": "reported, not checked here",
+      "card.checkrow.state.reported_by": "reported by {by}, not checked here",
       "card.checkrow.state.fail": "failed",
       "card.checkrow.state.not_checked": "not checked here",
       "card.download": "Download card",
@@ -306,7 +323,7 @@ var HistoryView = (() => {
       "card.signed.by": "Signed by key {key}, the key you know as {name}",
       "card.signed.note": "The signature shows who wrote this card and that it is unchanged since. It does not show that the deals happened.",
       "card.proof.heading": "Is this record intact?",
-      "card.proof.lede.passed": "Yes. The verifier passed every test when this page was made. The page shows its answer; it did not re-check by itself.",
+      "card.proof.lede.passed": "Yes, reported by the verifier when this card was made. This page did not re-check it.",
       "card.proof.lede.partial": "The verifier passed every test it ran when this page was made; a test marked \u25CB was not checked here. The page shows its answer; it did not re-check by itself.",
       "card.proof.lede.failed": "No. The verifier reported a test that failed.",
       "card.proof.status.pass": "passed",
@@ -325,8 +342,8 @@ var HistoryView = (() => {
       "card.proof.reason.signed": "not checked here: this copy carries no signature from the other side",
       "card.proof.reason.countersigned": "not checked here: this copy carries no countersignature",
       "card.proof.reason.witnessed": "not checked here: this copy carries no witness time-stamp",
-      "card.proof.reason.signed_some.one": "not checked here: {n} of {total} deals in this copy carries no signature from the other side",
-      "card.proof.reason.signed_some.other": "not checked here: {n} of {total} deals in this copy carry no signature from the other side",
+      "card.proof.reason.signed_some.one": "not checked here, as {n} of {total} deals in this copy carries no signature from the other side",
+      "card.proof.reason.signed_some.other": "not checked here, as {n} of {total} deals in this copy carry no signature from the other side",
       "card.proof.reason.countersigned_unchecked": "not checked here: this copy carries a countersignature that was not checked",
       "card.proof.reason.withheld": "not checked here: the verifier did not run this test on this copy",
       "card.proof.witness.failed": "Witness time stamp: didn't verify",
@@ -399,6 +416,9 @@ var HistoryView = (() => {
       "card.module.not_proven.true.unsigned": "That the deals went as its holder counted them. This page did not confirm who signed these counts.",
       "card.module.rows.unreadable": "The deal entries in the file the card came in can't be read, so they are not listed.",
       "card.module.not_proven.true.unsigned.none": "That the deals went as its holder counted them. Nobody signed these counts, so this page can't say who wrote them.",
+      "trust.glyph.sealed": "Sealed",
+      "trust.glyph.incomplete": "Incomplete",
+      "trust.glyph.conflicting": "Conflicting",
       "trust.state.passed": "\u2713 passed",
       "trust.state.reported": "\u25D0 reported, not checked here",
       "trust.state.not-checked": "\u25CB not checked here",
@@ -506,8 +526,6 @@ var HistoryView = (() => {
       "deals.trust.title.countersigned": "Another key also signed these records",
       "deals.trust.title.deal_report": "Each deal's own report",
       "deals.trust.sub.signed": "not its outcome",
-      "deals.records.sub.one": "{n} record \xB7 fingerprints",
-      "deals.records.sub.other": "{n} records \xB7 fingerprints",
       "deals.checked.builder": "These checks cover the records as of {at}.",
       "deals.trust.sub.none": "No countersignature",
       "deals.trust.sub.partial.signed": "Another key also signed {k} of {n} deals.",
@@ -536,6 +554,835 @@ var HistoryView = (() => {
       "deals.tier.tip": "The price was at least {floor} and under {ceiling}. The card shows the tier, not the price."
     }
   };
+
+  // src/page-skeleton.json
+  var page_skeleton_default = {
+    id: "capsule-viewer/page-skeleton@1",
+    about: "The blocks a page draws, in order, under one marker attribute (capsule-viewer#1282, slice 5). The deal receipt (go/receipt, which reads this file when it generates its scripts) and the static History view (ts/src/history-view.ts) fill it with their own content. A block marks its wrapper with the attribute set to its id; the wrapper adds no box of its own. The verification banner is core chrome outside every block: a deal receipt and History keep it first on the page (presentation contract 6.2, 9.1); a Result page puts the answer ahead of it. The closing line, when a page has one, sits between the body and the proofs.",
+    attribute: "data-block",
+    blocks: [
+      { id: "header", requires: ["text"] },
+      { id: "answer", requires: ["text"] },
+      { id: "trust", requires: ["trust-section"] },
+      { id: "body", requires: ["text"] },
+      { id: "proofs", requires: ["disclosure"] }
+    ],
+    requirements: {
+      text: "the block holds words a reader can see",
+      "trust-section": `the block holds the page's [data-section="trust"] section`,
+      disclosure: "the block holds a details element that opens its proofs"
+    }
+  };
+
+  // src/wording/contract-report-generic.en.json
+  var contract_report_generic_en_default = {
+    wording_pack_version: "aac.wording-pack/v0",
+    id: "capsule-viewer/contract-report/generic@1",
+    locale: "en",
+    entries: {
+      "page.title": "Evidence report",
+      "layout.grouping": "generic",
+      "generic.pack.other-contract": "The wording carried with this page is for {declared}, but these results are for {contract}, so its names for the requirements are not shown; every result is still shown.",
+      "judge.note.sure": "The judge gave this verdict a probability of {p}%.",
+      "case.label": "task {task}",
+      "case.label.trial": "task {task}, trial {trial}",
+      "chat.role.user": "User",
+      "chat.role.assistant": "Agent",
+      "chat.role.tool": "Tool result",
+      "chat.role.system": "Instructions given to the agent",
+      "chat.absent": "This report ties no conversation to this case. Its case record is listed under Proofs.",
+      "chat.absent.unstated": "The conversation is not in this bundle, and the reports do not say which record holds it.",
+      "chat.absent.withheld": "The conversation is not in this copy: this copy withholds the contents of its case record, listed under Proofs.",
+      "chat.record.not-stated": "(not stated)",
+      "chat.not-shown": "The conversation is not shown: {reason}.",
+      "chat.not-shown.default-reason": "the transcript in this bundle does not check against the case the judge read",
+      "chat.lede": "{messages} messages, {calls}. {state} Tool results are shown as sealed; JSON is only indented, and only where indenting changes nothing else. Tool arguments are shown as the report model hands them over, re-serialised, so a number JSON cannot hold exactly may already be rounded.",
+      "chat.calls.one": "{n} tool call",
+      "chat.calls.other": "{n} tool calls",
+      "chat.state.cited": "The conversation of the case every claim cites. The judge's reports are withheld, so which conversation the judge read is not shown.",
+      "chat.state.verified": "The exact conversation the judge read, checked on this page (see the proofs).",
+      "chat.called": "called ",
+      "chat.close": "Close the conversation",
+      "chat.in-records": "In the records",
+      "chat.read": "Read the conversation",
+      "spot.toggle": "Spot check, side by side",
+      "spot.col.happened": "What happened",
+      "spot.col.happened.counted": "What happened \xB7 {turns}, {calls}",
+      "spot.turns.one": "{n} message",
+      "spot.turns.other": "{n} messages",
+      "spot.col.criterion": "The criterion",
+      "spot.col.verdict": "The verdict \xB7 why",
+      "spot.term": "The rule, as the judge was given it",
+      "spot.term.unstated": "The rule's wording is not in this bundle: no report in it states the wording.",
+      "spot.empty": "No rule wording, judge notes or transcript in this bundle.",
+      "spot.term.withheld": "This copy withholds the judge's reports, so it cannot show the rule's wording the judge was given.",
+      "spot.term.mixed": "The rule's wording is not shown: the reports in this bundle state different wordings.",
+      "spot.says": "The judge's words",
+      "spot.confidence": "confidence {c}",
+      "spot.gap.produced": "Who produced each message (model, tools used, effects) is not in this bundle: a message here carries only who spoke, what was said and the tool calls.",
+      "spot.gap.when": "This report states only each rule's wording, not when it counts as met or when it cannot be decided.",
+      "spot.gap.adjudication": "These cards do not show whether a second, blind check re-graded these verdicts.",
+      "card.not-stated": "not stated",
+      "card.span": "{from} \u2013 {to}",
+      "card.span.unknown": "unknown",
+      "card.basis.source": "source says (backfilled record; the source's own timestamp, self-attested)",
+      "card.basis.record": "the case record's own timestamp",
+      "card.basis.judged": "the day the judgments were sealed (no case record date to read)",
+      "card.dating.sealed": "The report was sealed {date}.",
+      "card.sealed.none": "not stated in this bundle",
+      "card.sealed.date": "{date} (UTC)",
+      "card.dating.sealed.none": "When the report was sealed is not stated in this bundle.",
+      "card.dating.source": `Dates are the source's own timestamps for backfilled records ("source says"), as given, not when the records were sealed.`,
+      "card.dating.record": "The period is when the conversations happened (each case record's own time, as given), not when they were judged.",
+      "card.dating.mixed": "Dates are each conversation's own date, as given, not when the judgments were sealed:",
+      "card.dating.mixed.source": `{n} backfilled by the source's own timestamp ("source says");`,
+      "card.dating.mixed.record": "{n} by the case record's own timestamp;",
+      "card.dating.mixed.judged": "{n} with no case record date to read, by the day they were judged.",
+      "card.dating.self-attested": "A backfilled record's source time is self-attested: carrying it does not make it witnessed.",
+      "card.dating.tz": "Timezone not stated on {count} of {total}; no zone is assumed.",
+      "card.h.conversation": "The conversation",
+      "card.proofs.toggle": "Proofs: record ids, digests and the judge pin",
+      "card.gap.notes.withheld": "The judge's notes are not in this bundle: its reports are withheld.",
+      "card.gap.notes.unread": "The judge's notes are not shown: some reports in this bundle do not match what was sealed, cannot be read, or do not check out.",
+      "card.gap.notes.some-withheld": "The judge's notes are not in this bundle: some of its reports are withheld.",
+      "card.gap.notes.none": "The judge left no notes.",
+      "card.pf.case-record": "Case record",
+      "card.pf.case-record.holds-transcript": "{record} (holds the transcript)",
+      "card.pf.case-record.not-stated": "not stated by the reports",
+      "card.pf.case-record.withheld": "{record} (its contents are withheld in this copy)",
+      "card.pf.dated": "{date}: {basis}",
+      "card.pf.dated.no-zone": "{date} (timezone not stated): {basis}",
+      "card.pf.imported": "Imported",
+      "card.pf.judged-sealed": "Judged and sealed",
+      "card.pf.judged-sealed.case-record": "{day}: the day the case record was sealed. The judging itself is not dated here, because this copy withholds the judge's reports.",
+      "card.pf.result-capsule": "Result capsule",
+      "card.pf.transcript-record": "Transcript record",
+      "card.pf.input-digest": "Case input digest",
+      "card.pf.input-digest.verified": "{digest} (the transcript's digest equals what the judged case committed to, checked on this page)",
+      "card.pf.input-digest.cited": "{digest} (the case every claim cites; the judge's reports are withheld, so which conversation the judge read is not shown)",
+      "card.pf.transcript": "Transcript",
+      "card.pf.transcript.absent": "not in this bundle",
+      "card.pf.transcript.not-shown": "not shown: {reason}",
+      "card.pf.transcript.default-reason": "does not check",
+      "card.pf.wording": "Words",
+      "card.pf.wording.default": "wording pack {id}, built into this viewer (wording_sha256 {sha256})",
+      "card.pf.wording.supplied.layered": "wording pack {id} (wording_sha256 {sha256}), supplied with the page over the built-in {baseId} (wording_sha256 {baseSha256})",
+      "card.pin.withheld": "the judge's reports that state it are withheld ({count} of {total})",
+      "card.pin.unread": "{count} of {total} reports in this bundle do not match what was sealed, cannot be read, or do not check out",
+      "card.pin.not-in-bundle": "not in this bundle: {reasons}",
+      "prov.of": "{count} of {total}",
+      "prov.judge.label": "Judged by",
+      "prov.judge.none": "not stated: no result in this bundle cites a report",
+      "prov.judge.model.does-not-recompute": "model not shown (the model the reports state does not recompute to the pin)",
+      "prov.judge.model.differs": "model not shown (the reports with this pin state different models)",
+      "prov.judge.producer-stated": "{n} of these are the pin the Result's producer states on its claim, not read from a report, so the page has not checked it against one",
+      "prov.judge.model.partly-stated": "model not shown (some reports with this pin state no model)",
+      "prov.judge.model.not-stated": "model not stated",
+      "prov.judge.pin": "{model}, pinned, pin {pin} ({of} results)",
+      "prov.judge.all-withheld": "not in this bundle: the judge's reports are withheld ({of})",
+      "prov.judge.some-withheld": "the reports for {of} results are withheld, so their judge is not in this bundle",
+      "prov.judge.not-carried": "the reports for {of} results are not in this bundle, so their judge is not stated",
+      "prov.judge.unread": "{of} reports do not match what was sealed, cannot be read, or do not check out",
+      "prov.judge.checker": "{checker} ({count})",
+      "prov.judge.checker-not-stated": "checker not stated ({count})",
+      "prov.judge.recomputed": "{of} results recomputed, not judged: {by}",
+      "prov.judge.unnamed": "judge not stated for {of} results",
+      "prov.judge.nothing": "not stated in this bundle",
+      "prov.witness.label": "Witnessed by",
+      "prov.witness.stated": "{witnesses}: stated by the bundle, not checked here.",
+      "prov.witness.verified": "{witnesses}: receipt checked here, and it verifies.",
+      "prov.witness.invalid": "not witnessed: the witness check failed.",
+      "prov.witness.failed": "{witnesses}: checked here, and does not verify.",
+      "prov.witness.invalid.findings": "The check states: {findings}.",
+      "prov.witness.failed-entry": "{witness} (reason: {reason})",
+      "prov.witness.invalid.unreadable.one": "{n} entry in its witness list cannot be read.",
+      "prov.witness.invalid.unreadable.other": "{n} entries in its witness list cannot be read.",
+      "prov.witness.none": "not stated in this bundle: it carries no witness receipt for its checkpoint.",
+      "prov.witness.entry": "{witness} (tree size {size})",
+      "prov.witness.receipt-not-stated": "a receipt, witness not stated",
+      "prov.witness.stubs.one": "{n} placeholder, not receipts",
+      "prov.witness.stubs.other": "{n} placeholders, not receipts",
+      "prov.witness.malformed.one": "{n} entry that cannot be read",
+      "prov.witness.malformed.other": "{n} entries that cannot be read",
+      "prov.witness.besides": "It also carries {others}.",
+      "prov.witness.both": "{a} and {b}",
+      "prov.witness.log": "log {log}",
+      "prov.witness.size": "size {size}",
+      "prov.witness.root": "root {root}",
+      "prov.witness.about": "The checkpoint: {facts}.",
+      "prov.witness.about.unchecked": "The checkpoint: {facts}; this page did not check its signature.",
+      "prov.witness.about.unsigned": "The checkpoint: {facts}; the bundle carries no signature for it.",
+      "prov.verifier.label": "Verified by",
+      "prov.brief.judge.stated": "judge pinned",
+      "prov.brief.judge.mixed": "several judge pins",
+      "prov.brief.judge.withheld": "judge withheld",
+      "prov.brief.judge.not-stated": "judge not stated",
+      "prov.brief.judge.mock": "mock judge",
+      "prov.brief.witness.stated": "witness receipt in this bundle",
+      "prov.brief.witness.verified": "witness receipt checked here",
+      "prov.brief.witness.partly-checked": "witness receipts partly checked here",
+      "prov.brief.witness.invalid": "witness check failed",
+      "prov.brief.witness.mixed": "witness receipts partly unreadable",
+      "prov.brief.witness.not-stated": "no witness receipt in this bundle",
+      "prov.brief.verifier.stated": "checked by this page",
+      "prov.brief.verifier.not-stated": "checker not stated",
+      "prov.verifier.text": "{ran}. {built}",
+      "prov.verifier.ran": "this page's code: {viewer} {viewerVersion} at {commit}, verifier {verifier} {verifierVersion}",
+      "prov.verifier.ran.cll": "this page's code: {viewer} {viewerVersion} at {commit}, verifier {verifier} {verifierVersion} with cll {cll}",
+      "prov.verifier.commit.not-stated": "commit not stated",
+      "prov.verifier.ran.not-stated": "this page's code; its viewer and verifier versions are not stated",
+      "prov.verifier.built.not-stated": "The tool that built this bundle is not stated in it.",
+      "prov.verifier.built": "The bundle's own report, which this page does not check, names the tool that built it as {producer}, {version}.",
+      "prov.verifier.version": "version {version}",
+      "prov.verifier.version.not-stated": "version not stated",
+      "grade.self-attested": "self-attested",
+      "grade.witnessed": "witnessed",
+      "grade.countersigned": "countersigned",
+      "sufficiency.satisfied": "satisfied",
+      "sufficiency.gap": "gap",
+      "sufficiency.insufficient": "insufficient",
+      "sufficiency.unknown": "unknown",
+      "status.satisfied": "satisfied",
+      "status.insufficient": "insufficient",
+      "status.not_found": "not found",
+      "status.not_committed": "not committed",
+      "status.withheld": "withheld",
+      "status.contradicted": "contradicted",
+      "status.not_applicable": "not applicable",
+      "status.unknown": "unknown",
+      "requirement_tier.must_have": "Must-have",
+      "requirement_tier.informational": "Informational",
+      "requirement_tier.unstated": "Tier not stated",
+      "card.pf.assurance": "Assurance (as sealed on the claim)",
+      "card.pf.assurance.line": "tier {tier} \xB7 grade {grade} \xB7 sufficiency {sufficiency} \xB7 carrier status {status}",
+      "card.mark.withheld": "Withheld by the holder",
+      "card.mark.withheld.cited": "Withheld by the holder \xB7 cites {digests}",
+      "card.wording.refused": "The wording pack supplied with this page was refused, so this card is drawn with the viewer's built-in words only.",
+      "card.pf.wording.refused": "a wording pack supplied with the page (wording_sha256 {sha256}) was refused: {reason}. Only the built-in {baseId} (wording_sha256 {baseSha256}) was applied.",
+      "card.wording.refused.digest": "its bytes do not hash to its wording_sha256",
+      "card.wording.refused.shape": "it is not an aac.wording-pack/v0 object",
+      "card.wording.refused.fit": "it does not fit this card's words",
+      "front.mock": "Verdicts are from a mock judge and are placeholders.",
+      "front.mock.some": "Some verdicts are from a mock judge and are placeholders.",
+      "front.standin": "Verdicts are from a stand-in judge; no model read the evidence, so they are placeholders.",
+      "front.standin.some": "Some verdicts are placeholders from a stand-in judge; for those, no model read the evidence.",
+      "front.both": "Verdicts are from a mock judge or a stand-in judge; no model read the evidence, so they are placeholders.",
+      "front.headline.mock": "Mock judge:",
+      "front.headline.standin": "Stand-in judge, no model read the evidence:",
+      "front.headline.both": "Mock or stand-in judge:",
+      "front.both.some": "Some verdicts are placeholders from a mock judge or a stand-in judge; for those, no model read the evidence.",
+      "front.agg.evaluated": "{evaluations} of {requirements} in force",
+      "front.agg.imported": "Imported: the records behind this result were all backfilled after the fact; none was recorded at the time.",
+      "front.agg.evaluations.one": "{n} evaluation",
+      "front.agg.evaluations.other": "{n} evaluations",
+      "front.agg.requirements.one": "{n} requirement",
+      "front.agg.requirements.other": "{n} requirements",
+      "front.agg.unknown.one": "{n} evaluation with an unknown result (the producer marked its evidence as unknown; not the same as Could not decide)",
+      "front.agg.unknown.other": "{n} evaluations with an unknown result (the producer marked its evidence as unknown; not the same as Could not decide)",
+      "front.agg.unknown.none": "{n} evaluations with an unknown result",
+      "front.agg.calibration.one": "{n} calibration check of the judge, not counted as evaluations",
+      "front.agg.calibration.other": "{n} calibration checks of the judge, not counted as evaluations",
+      "front.agg.later.one": "{n} evaluation not yet in force",
+      "front.agg.later.other": "{n} evaluations not yet in force",
+      "front.agg.mismatch": "count mismatch: the claims give {recomputed}",
+      "applicability.as_of": "In force as of {date}.",
+      "contract_fact.note": "Which dates each rule applies from, and which rules may be judged out of scope, come from the producer's copy of the contract; this page does not re-check them.",
+      "prov.brief.judge.partial": "judge pinned for some results",
+      "front.agg.excluded": "{excluded} left out before judging (not applicable)",
+      "front.agg.bucket.met": "Met",
+      "front.agg.bucket.not_met": "Not met",
+      "front.counts.label": "Checks:",
+      "front.counts.passed": "passed",
+      "front.counts.failed": "failed",
+      "front.counts.not_checked": "not checked",
+      "front.counts.sep": " \xB7 ",
+      "front.agg.bucket.not_evaluable": "Could not decide",
+      "front.agg.bucket.out_of_scope": "Out of scope (did not arise)",
+      "front.agg.of": "of {n} evaluations",
+      "front.core.label": "CORE",
+      "front.core.pack": "{id} v{version}",
+      "front.core.packs": "{n} packs",
+      "front.core.generated": "generated {time}",
+      "front.core.result": "Result {digest}",
+      "front.core.pin": "judge pin {digest}",
+      "front.core.pins": "{n} judge pins",
+      "front.core.pin.stated": "judge pin {digest}, as the producer states",
+      "front.core.pins.stated": "{n} judge pins, one or more as the producer states",
+      "front.check.key": "Producer key",
+      "front.check.log": "Log",
+      "front.check.root": "Checkpoint root \xB7 size",
+      "front.check.records": "Records in this bundle",
+      "technical.title": "Technical details",
+      "technical.ladder.h": "How it was checked",
+      "technical.ladder.lede": "Each line is one proof: what it proves, what it doesn't, its status here, and how to check it yourself.",
+      "technical.records.h": "Every sealed record",
+      "technical.records.lede.one": "{n} record. Open its row to see its signed envelope and fields.",
+      "technical.records.lede.other": "{n} records. Open a row to see that record's signed envelope and fields, one at a time.",
+      "technical.about.h": "About this file",
+      "technical.about.fingerprint": "Fingerprint",
+      "technical.about.contract": "Checked against",
+      "technical.about.completeness": "Completeness",
+      "technical.about.completeness.value": "closure depth {depth} \xB7 records {records} \xB7 payloads {payloads} \xB7 suppressed: {suppressed}",
+      "technical.about.extensions": "Extensions",
+      "technical.about.chart": "Chart spec {n}",
+      "technical.about.witness": "Witness",
+      "technical.about.verifier": "Verified by",
+      "technical.recheck": "Re-check this file:",
+      "front.findings.label": "Producer's findings \xB7 presentation text, not evidence",
+      "evidence.show.one": "Show {n} record",
+      "evidence.show.other": "Show {n} records",
+      "evidence.show.for.one": "Show {n} record: {what}",
+      "evidence.show.for.other": "Show {n} records: {what}",
+      "evidence.records": "The records the claims behind this number cite, each a link to its entry in this bundle's records",
+      "evidence.record": "record {n}",
+      "evidence.not-in-bundle": "not disclosed in this bundle; this page does not fetch it",
+      "evidence.no-evidence.one": "{n} counted from a claim that cites no evidence",
+      "evidence.no-evidence.other": "{n} counted from claims that cite no evidence",
+      "chart.population.one": "{n} record",
+      "chart.population.other": "{n} records",
+      "chart.window": "{from} to {to} (UTC)",
+      "chart.derived": "Derived from this report's records, not evidence itself",
+      "chart.not_run": "Not run",
+      "chart.no_cases": "No cases",
+      "chart.no_runs": "This report's plan does not say which days ran, so a day with no records reads 0",
+      "chart.table.caption": "The values in this chart",
+      "chart.count": "Count",
+      "chart.sum": "Sum of",
+      "chart.evidence.records": "The records this value counts, each a link to its entry in this bundle's records",
+      "chart.evidence.none": "Nothing counted: no record in this report's data falls here",
+      "chart.refused": "This chart was not drawn: its spec does not match the report's data ({reason}).",
+      "calendar.weekday.1": "Mon",
+      "calendar.weekday.2": "Tue",
+      "calendar.weekday.3": "Wed",
+      "calendar.weekday.4": "Thu",
+      "calendar.weekday.5": "Fri",
+      "calendar.weekday.6": "Sat",
+      "calendar.weekday.7": "Sun",
+      "period.week": "Week of {date}",
+      "period.not_run_days.one": "{n} day not run",
+      "period.not_run_days.other": "{n} days not run",
+      "period.no_case_days.one": "{n} day with no cases",
+      "period.no_case_days.other": "{n} days with no cases",
+      "view.unplaced.one": "{n} record is dated on a day that did not run, so it is in no cell",
+      "view.unplaced.other": "{n} records are dated on days that did not run, so they are in no cell",
+      "calendar.weekday.long.1": "Monday",
+      "calendar.weekday.long.2": "Tuesday",
+      "calendar.weekday.long.3": "Wednesday",
+      "calendar.weekday.long.4": "Thursday",
+      "calendar.weekday.long.5": "Friday",
+      "calendar.weekday.long.6": "Saturday",
+      "calendar.weekday.long.7": "Sunday",
+      "calendar.month.1": "January",
+      "calendar.month.2": "February",
+      "calendar.month.3": "March",
+      "calendar.month.4": "April",
+      "calendar.month.5": "May",
+      "calendar.month.6": "June",
+      "calendar.month.7": "July",
+      "calendar.month.8": "August",
+      "calendar.month.9": "September",
+      "calendar.month.10": "October",
+      "calendar.month.11": "November",
+      "calendar.month.12": "December",
+      "calendar.day.heading": "{weekday}, {month} {day}",
+      "calendar.day.time": "Time (UTC)",
+      "calendar.day.record": "Record",
+      "calendar.day.counts": "Counts for this day",
+      "calendar.day.dated-by-day": "Records are dated by day.",
+      "calendar.activity.one": "{n} case",
+      "calendar.activity.other": "{n} cases",
+      "calendar.day.cases.one": "Case this day",
+      "calendar.day.cases.other": "Cases this day",
+      "calendar.cases-outside.one": "{n} of the {total} dated cases falls outside this calendar's window:",
+      "calendar.cases-outside.other": "{n} of the {total} dated cases fall outside this calendar's window:",
+      "calendar.judged": "judged",
+      "page.band.label": "Case-set report",
+      "calendar.week": "Week",
+      "calendar.week.short": "Wk",
+      "calendar.blind": "Blind check",
+      "calendar.blind.none": "none sealed",
+      "calendar.awaiting": "Re-grades are in the window this Result searched, but no calibration summary carries them yet.",
+      "calendar.class.good": "{n} met",
+      "calendar.class.bad": "{n} not met",
+      "calendar.class.open": "{n} undecided",
+      "calendar.adj.recorded.one": "{n} adjudication recorded",
+      "calendar.adj.recorded.other": "{n} adjudications recorded",
+      "calendar.adj.concur": "all concur",
+      "calendar.adj.differ.one": "{n} differs from the judge",
+      "calendar.adj.differ.other": "{n} differ from the judge",
+      "calendar.adj.open": "{n} not yet ruled",
+      "calendar.legend.good": "all, or all but one, met",
+      "calendar.legend.some": "some not met or undecided",
+      "calendar.legend.most": "most not met",
+      "calendar.legend.adjudication": "adjudications recorded that day",
+      "calendar.legend.informational": "A case where only informational requirements applied is drawn as could not decide.",
+      "cofail.failing.one": "{n} case did not meet at least one requirement",
+      "cofail.failing.other": "{n} cases did not meet at least one requirement",
+      "evidence.uncited.one": "{n} counted with no claim: this page's own reading, with no evidence to show",
+      "evidence.uncited.other": "{n} counted with no claim: this page's own reading, with no evidence to show",
+      "evidence.label.unsupported": "Unsupported: no record its claims cite is disclosed in this bundle",
+      "evidence.label.no-evidence": "Unsupported: its claims cite no evidence",
+      "evidence.label.interpretation": "Interpretation: this page's own reading; no claim cites evidence for it",
+      "front.findings.h": "Findings",
+      "legend.toggle.open": "open, by the view's depth",
+      "legend.toggle.closed": "closed, the reader opens it",
+      "legend.toggle.core": "no toggle, the core always draws it",
+      "legend.toggle.note": "Every toggle's glyph sits at the left edge of the line it opens. Opening is a click; the page records nothing about it.",
+      "legend.src.lead": "Where every word comes from",
+      "legend.src.core": "core",
+      "legend.src.core.is": "the viewer's own words",
+      "legend.src.pack": "wording pack",
+      "legend.src.pack.is": "the report's words",
+      "legend.src.field": "capsule field",
+      "legend.src.field.is": "a field as recorded, with its path",
+      "legend.src.payload": "payload",
+      "legend.src.payload.is": "the record's content",
+      "legend.src.producer": "producer",
+      "legend.src.producer.is": "quoted, with whose words",
+      "legend.src.unmarked": "Unmarked text is the viewer's or the report's own words.",
+      "record.envelope.title": "The producer envelope \xB7 COSE_Sign1 (tag 18) \xB7 what is signed is the capsule's identity, not its JSON",
+      "record.envelope.title.short": "The producer envelope",
+      "record.envelope.none": "This record carries no producer envelope: it is not signed, which is not the same as a bad signature.",
+      "record.envelope.unreadable": "This record carries an envelope this page could not read as a COSE_Sign1.",
+      "record.envelope.foot.own": "A capsule may carry zero, one or several envelopes; each verifies on its own; none is in the id's preimage, so adding a signer never changes capsule_id. Verifying an envelope proves the key signed this id. It does not prove the key was allowed to act for the operator: that is rung 8.",
+      "record.envelope.foot.shared": "A capsule may carry zero, one or several envelopes; each verifies on its own; none is in the id's preimage, so adding a signer never changes capsule_id. Verifying an envelope proves the key signed this id. It does not prove the key was allowed to act for the operator: that is rung 8.",
+      "record.env.protected": "protected header",
+      "record.env.covered": "covered by the signature",
+      "record.env.not-signed": "not signed",
+      "record.env.alg": "1 \xB7 alg",
+      "record.env.alg.other": "an algorithm this page does not name",
+      "record.env.content-type": "3 \xB7 content type",
+      "record.env.kid": "4 \xB7 kid",
+      "record.env.kid.value": "{kid} \xB7 the raw {bytes}-byte public key \xB7 the signing key",
+      "record.env.kid.value.short": "{kid} \xB7 names the signing key ({bytes} bytes)",
+      "record.env.unprotected": "unprotected header",
+      "record.env.unprotected.empty": "empty by rule in a bare envelope; nothing here is ever evidence. A registrar's receipt is a separate Signed Statement (rung 7), never a header on this one.",
+      "record.env.unprotected.empty.short": "empty",
+      "record.env.unprotected.entries": "{n} entries, none of them signed and none of them evidence. A registrar's receipt is a separate Signed Statement (rung 7), never a header on this one.",
+      "record.env.payload": "payload",
+      "record.env.payload.is-id": "the raw {bytes} bytes of capsule_id = SHA-256 over the JCS form of the capsule JSON (minus the id field itself). This is the digest. Change one byte of the capsule and it no longer matches.",
+      "record.env.payload.is-id.short": "the {bytes} bytes of capsule_id",
+      "record.env.payload.other": "the payload is not the capsule_id this record names.",
+      "record.env.signature": 'signature \xB7 {bytes} bytes \xB7 Ed25519 over Sig_structure("Signature1", protected header, external AAD = empty, payload)',
+      "record.env.signature.short": "signature \xB7 {bytes} bytes",
+      "record.capsule.title": "The capsule JSON \xB7 format 4 \xB7 fields in clear vs committed by digest",
+      "record.capsule.title.short": "The capsule JSON",
+      "record.capsule.recomputed": "recomputed, never trusted as carried",
+      "record.tag.clear": "clear",
+      "record.tag.digest-only": "digest only",
+      "record.tag.bodies-by-digest": "bodies by digest",
+      "record.tag.commitment": "commitment",
+      "record.ladder.title": "The ladder: what each proof proves, and its status on this page",
+      "record.ladder.col.n": "Rung",
+      "record.ladder.col.proof": "Proof",
+      "record.ladder.col.proves": "What it proves \xB7 what it does not",
+      "record.ladder.col.status": "Status here",
+      "record.ladder.col.check": "Check it yourself",
+      "record.rung.1.title": "Payload digest",
+      "record.rung.1.sub": "capsule_id recomputed",
+      "record.rung.1.proves.own": "The capsule JSON you hold is the one this id names. Not: that its contents are true.",
+      "record.rung.1.proves.shared": "The capsule JSON in this file is the one this id names. Not: that its contents are true.",
+      "record.rung.1.check": "agent-action-capsule verify capsule.json",
+      "record.rung.2.title": "Content digests",
+      "record.rung.2.sub": "agent_input and agent_output",
+      "record.rung.2.proves.own": "The turns and tool bodies this page shows are the ones the capsule committed to. Not: that they are complete; absent content shows as withheld.",
+      "record.rung.2.proves.shared": "The turns and tool bodies this page shows are the ones the capsule committed to. Not: that they are complete; absent content shows as withheld.",
+      "record.rung.2.check": "sha256 over the disclosed body = the field",
+      "record.rung.2.none": "this record commits to no input or output",
+      "record.rung.2.count": "{n} of {of} committed members disclosed",
+      "record.rung.3.title": "Producer envelope",
+      "record.rung.3.sub": "Ed25519 over the id",
+      "record.rung.3.proves.own": "Whoever holds the key in the header signed this id. Not: that the key may act for the operator (rung 8).",
+      "record.rung.3.proves.shared": "Whoever holds the key in the header signed this id. Not: that the key may act for the operator (rung 8).",
+      "record.rung.3.check": "agent-action-capsule verify --transparent ENVELOPE --issuer-key PEM",
+      "record.rung.3.check.note": "ENVELOPE is this record's signature, decoded from hex. Make PEM from this record's key_id. The command checks the signature only: it does not tell you the envelope belongs to this record. The capsule_id it prints must equal the one row 1 recomputes; if they differ, the check fails.",
+      "record.rung.3.unchecked": "this page could not run it here (no Ed25519 in this browser); check it offline",
+      "record.rung.4.title": "Chain",
+      "record.rung.4.sub": "parent_capsule_id {parent} \xB7 relation",
+      "record.rung.4.sub.none": "parent_capsule_id \xB7 relation",
+      "record.rung.4.proves.own": "This record names a parent that is a record in this bundle. Not: how the two are ordered in the log, that no record supersedes it, or anything about other books (that is references[]).",
+      "record.rung.4.proves.shared": "This record names a parent that is a record in this bundle. Not: how the two are ordered in the log, that no record supersedes it, or anything about other books (that is references[]).",
+      "record.rung.4.check": "agent-action-capsule verify --store DIR",
+      "record.rung.4.parent-absent": "the parent is not a record of this bundle",
+      "record.rung.5.title": "Inclusion",
+      "record.rung.5.sub": "leaf {leaf} \xB7 seq {seq}",
+      "record.rung.5.sub.none": "no log coordinates for this record",
+      "record.rung.5.proves.own": "This record is in the book at that position, under the checkpoint root. Not: that the book was not rewritten before the checkpoint (rung 6).",
+      "record.rung.5.proves.shared": "This record is in the book at that position, under the checkpoint root. Not: that the book was not rewritten before the checkpoint (rung 6).",
+      "record.rung.6.title": "Checkpoint consistency",
+      "record.rung.6.sub": "retained head \u2192 this root",
+      "record.rung.6.proves.own": "The book only grew between the head you kept and this one; nothing was replaced. Not: anything if you kept no head (first contact).",
+      "record.rung.6.proves.shared": "The book only grew between the head the reader kept and this one; nothing was replaced. Not: anything if the reader kept no head (first contact).",
+      "record.rung.6.check": "Not available in the tools yet.",
+      "record.rung.6.gap": "this page does not run it: a bundle carries no earlier head to compare against",
+      "record.rung.7.title": "Witness receipt \xB7 registration",
+      "record.rung.7.sub": "SCITT Signed Statement + Receipt",
+      "record.rung.7.proves.own": "A third party saw this checkpoint and the id was registered on a transparency log. Together they make attestation_mode: anchored. Not: that the witness read the contents.",
+      "record.rung.7.proves.shared": "A third party saw this checkpoint and the id was registered on a transparency log. Together they make attestation_mode: anchored. Not: that the witness read the contents.",
+      "record.rung.7.check": "agent-action-capsule verify --transparent STATEMENT --issuer-key PEM --log-key PEM",
+      "record.rung.7.none": "this bundle carries no witness receipt",
+      "record.rung.7.count": "{n} of {of} receipts verified",
+      "record.rung.8.title": "Controller binding",
+      "record.rung.8.sub": "key \u2192 controller",
+      "record.rung.8.proves.own": "The controller declared that this key acts for it, in a record of its own, witnessed. Not: that the controller is who they say (that is your trust root or a registry).",
+      "record.rung.8.proves.shared": "The controller declared that this key acts for it, in a record of its own, witnessed. Not: that the controller is who they say (that is the reader's trust root or a registry).",
+      "record.rung.8.check": "Not available in the tools yet.",
+      "record.rung.8.gap": "this page does not run it yet: it reads no controller binding record",
+      "record.rung.9.title": "References \xB7 the other side",
+      "record.rung.9.sub": "cited records",
+      "record.rung.9.proves.own": "The cited records are in this bundle. Not: that they cite back, or the other book's consistency unless you hold its proof material.",
+      "record.rung.9.proves.shared": "The cited records are in this bundle. Not: that they cite back, or the other book's consistency unless the reader holds its proof material.",
+      "record.rung.9.check": "Ask for the cited record and its proof material.",
+      "record.rung.9.count": "{n} of {of} cited records are in this bundle",
+      "record.rung.10.title": "Judgment and adjudication",
+      "record.rung.10.sub": "the sealed Result",
+      "record.rung.10.proves.own": "The sealed Result in this bundle cites this record, and the verdict on the card is the one it carries. Not: that the verdict is right.",
+      "record.rung.10.proves.shared": "The sealed Result in this bundle cites this record, and the verdict on the card is the one it carries. Not: that the verdict is right.",
+      "record.rung.10.is-result": "this is the sealed Result",
+      "record.rung.10.count": "cited by {n} claims of the sealed Result",
+      "record.rung.11.title": "Countersign",
+      "record.rung.11.sub": "a countersigner's signature over this file",
+      "record.rung.11.proves.own": "A countersigner signed this file. Not: agreement with what its records say.",
+      "record.rung.11.proves.shared": "A countersigner signed this file. Not: agreement with what its records say.",
+      "record.foot.order.k": "Why the order.",
+      "record.foot.order": "Each rung assumes the one below: an envelope is over an id, an id is over the JSON, inclusion is of an id, a checkpoint is over inclusions, a witness is of a checkpoint, a judgment is over verified records.",
+      "record.foot.status.k": "What a status means here.",
+      "record.foot.status": "PASS the check ran and held \xB7 FAIL it ran and did not \xB7 NOT_PRESENT the material is not in the bundle \xB7 NOT_CHECKED the page did not run it (offline, no key, no adapter) \xB7 INCONCLUSIVE it ran and could not decide.",
+      "record.foot.sdk.k": "Who else checks this.",
+      "record.foot.sdk": "Four implementations, in Go, Rust, Python and TypeScript, pass one vector corpus.",
+      "record.rung.7.note-unread": "this page could not read the witness receipts here",
+      "record.rung.5.other": "the bundle's membership claim did not hold, and its findings do not name this record",
+      "record.rung.5.unanchored": "the checkpoint is not authenticated on this page",
+      "generic.title": "Evidence result",
+      "generic.counts.claims.one": "{n} claim",
+      "generic.counts.claims.other": "{n} claims",
+      "generic.counts.rows.one": "{n} requirement",
+      "generic.counts.rows.other": "{n} requirements",
+      "generic.verdict.met": "met",
+      "generic.verdict.not_met": "not met",
+      "generic.verdict.not_evaluable": "could not be decided",
+      "generic.verdict.out_of_scope": "out of scope",
+      "generic.verdict.failed": "failed verification",
+      "generic.verdict.unsupported": "unsupported claim",
+      "generic.tier.recomputed": "recomputed",
+      "generic.tier.judged": "judged",
+      "generic.tally": "{n} of {total} claims",
+      "generic.claims.h": "Claims",
+      "generic.contract.h": "Contract",
+      "generic.rtier.must_have.title": "Must-have requirements \xB7 {n}",
+      "generic.rtier.must_have.note": "These count in the answer.",
+      "generic.rtier.informational.title": "Informational requirements \xB7 {n}",
+      "generic.rtier.informational.note": "Reported, never in the answer: a requirement not met here changes nothing above it.",
+      "generic.rtier.unstated.title": "Requirements with no stated tier \xB7 {n}",
+      "generic.rtier.unstated.note": "The contract given for this page states no tier for these, so they stay in the answer.",
+      "generic.rtier.sealed-note": "The sealed result counts informational requirements too; the counts this report derives leave them out.",
+      "generic.rtier.totals.line": "Must-have only, under contract {contract}: {met} Met \xB7 {not_met} Not met \xB7 {undecided} Could not decide{out_of_scope}, of {must_have}. {informational}{unstated}{failed}",
+      "generic.rtier.totals.must-have.one": "{n} must-have evaluation",
+      "generic.rtier.totals.must-have.other": "{n} must-have evaluations",
+      "generic.rtier.totals.informational.one": "{n} informational evaluation is reported apart.",
+      "generic.rtier.totals.informational.other": "{n} informational evaluations are reported apart.",
+      "generic.rtier.totals.out-of-scope": " \xB7 {n} Out of scope",
+      "generic.rtier.totals.unstated": " Evaluations this contract gives no tier, in neither count: {n}.",
+      "generic.rtier.totals.failed": " Must-have evaluations that failed verification, still counted under their sealed verdict: {n}.",
+      "generic.rtier.all-terms": "These totals count every requirement in force: no contract was given to separate the must-have ones.",
+      "generic.later.title": "Not yet in force \xB7 {n}",
+      "generic.later.readiness": "readiness",
+      "generic.later.note": "Applies from {date}, as the producer copied it from the contract, not re-checked here: readiness only, not counted.",
+      "generic.reason.says": "The report's producer gives this reason: {text}",
+      "generic.reason.token.capsule_signature_did_not_verify": "A record this claim needed has a signature that did not verify, so the record was not used.",
+      "generic.reason.token.capsule_signer_not_trusted": "A record this claim needed is signed by a key outside the keys the report's producer trusted, so the record was not used. This alone is not a sign of tampering.",
+      "generic.reason.token.counterparty_leg_signature_did_not_verify": "The other side's signed leg was found and its signature did not verify, so it does not raise the grade.",
+      "generic.reason.token.counterparty_leg_signer_not_trusted": "The other side's signed leg was found, signed by a key outside the keys the report's producer trusted, so it does not raise the grade. This alone is not a sign of tampering.",
+      "generic.reason.unworded": "The report's producer gives a reason this page has no words for: {code}",
+      "generic.reason.grade": "Grade: {grade}.",
+      "generic.reason.flag.one": "{n} claim with a reason from the producer",
+      "generic.reason.flag.other": "{n} claims with a reason from the producer",
+      "generic.producer.note": "Requirement names, groups and claim ids are the producer's identifiers, shown as written unless a wording pack names them; they are not sealed evidence.",
+      "generic.claim.type": "Claim type",
+      "generic.claim.unrecognized": "unrecognized claim type {type}",
+      "generic.claim.contract": "Contract",
+      "generic.claim.requirement": "Requirement",
+      "generic.claim.failure": "Why it failed verification",
+      "generic.receipt.open": "Open receipt",
+      "generic.receipt.close": "Close receipt",
+      "generic.receipt.not_carried": "Receipt not carried with this page.",
+      "generic.receipt.no_module": "This page has no viewer for this kind of receipt, so it is not shown.",
+      "generic.receipt.not_closed": "No receipt: this deal had not closed when this page was built.",
+      "generic.receipt.withheld": "The holder's disclosure policy keeps this receipt off this page.",
+      "generic.receipt.unreadable": "This receipt could not be read, so it is not shown. The rest of the report is unchanged.",
+      "generic.receipt.unverified": "This receipt did not pass its checks, so it is not shown. The rest of the report is unchanged.",
+      "generic.receipt.different": "This receipt is not the one this report names for this deal, so it is not shown. The rest of the report is unchanged.",
+      "front.trust.h": "How you can trust this report",
+      "front.trust.state.passed": "\u2713 passed",
+      "front.trust.state.reported": "\u25D0 reported, not checked here",
+      "front.trust.state.not-checked": "\u25CB not checked here",
+      "front.trust.state.failed": "\u2717 failed",
+      "front.trust.pill": "{symbol} {n} {word}",
+      "front.trust.row.records": "Records and signatures",
+      "front.trust.row.yourself": "Check it yourself",
+      "front.trust.records.passed": "The records, their order and the checkpoint's signature passed the check on this page.",
+      "front.trust.records.failed": "The records, their order or the checkpoint's signature failed the check on this page.",
+      "front.trust.records.partial": "This page checked the records but could not finish at least one check (for example, a record or the checkpoint has no signature), so none is shown as passed. How this page was checked lists each one.",
+      "front.trust.records.not-checked": "This page did not check the records, their order or the checkpoint's signature.",
+      "front.trust.close.checked": "Checked by this page {time}: this report's sealed results are unchanged and signed by the keys named in it. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
+      "front.cal.h": "Blind checks",
+      "front.cal.lede": "Blind re-grades of the judge's rows, clause by clause, as this bundle's calibration summary states them.",
+      "front.cal.none": "No blind check sealed in this bundle.",
+      "front.cal.unread": "A blind check is cited, but this page cannot read its summary: it is withheld, missing from this bundle, or in a version this page does not read. Its counts are not shown.",
+      "front.cal.not-matching": "A calibration summary is cited but does not match its schema (for example, a count larger than its total), so none of it is read.",
+      "front.cal.ambiguous": "A calibration claim cites more than one summary, so none of them is read.",
+      "front.cal.col.clause": "Clause",
+      "front.cal.col.agreed": "Agreed",
+      "front.cal.col.drift": "Drift",
+      "front.cal.col.recount": "Recount from the ratings",
+      "front.cal.agreed": "{k} of {n}",
+      "front.cal.drift": "{k} of {n}",
+      "front.cal.recount.matches": "matches the stated count",
+      "front.cal.recount.mismatch": "does not match the stated count",
+      "front.cal.recount.not_recomputable": "not recounted here: the ratings are missing, or not tied to a judged term",
+      "front.trust.close.passed": "This report's sealed results are unchanged and signed by the keys named in it. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
+      "front.trust.close.not-checked": "This page did not check the records. A check (see Check it yourself) shows whether this report's sealed results are unchanged and signed by the keys named in it. It does not show that the judgement was right, that items outside its scope were met, or who owns each key.",
+      "front.trust.close.failed": "The records failed the check on this page, so this report's results may have been changed since they were sealed.",
+      "front.trust.close.shared-tail": "This copy leaves out names, payees and contact.",
+      "front.trust.close.partial": "This page could not finish its check of the records, so it does not show them as unchanged or signed. Check it yourself shows how to run the checks and see which one did not finish. Even a full pass would not show that the judgement was right, that items outside its scope were met, or who owns each key.",
+      "viewset.legend": "View",
+      "viewset.all": "All requirements",
+      "viewset.day": "By day / week",
+      "viewset.contact": "By contact",
+      "viewset.obligation": "By requirement",
+      "viewset.day.day": "Day",
+      "viewset.day.week": "Week",
+      "viewset.day.none": "Days not recorded: this report came with no day calendar, so its conversations are not dated.",
+      "viewset.day.undated.none": "Not dated",
+      "viewset.day.undated": "Not in the day calendar",
+      "viewset.week.partial": "through {date}, period open",
+      "viewset.contact.group": "Contact {contact}",
+      "viewset.contact.unknown": "No contact recorded",
+      "viewset.contact.none": "No contact is recorded for these conversations.",
+      "viewset.contact.ungrouped": "This copy withholds contacts, so its conversations are not grouped by contact.",
+      "viewset.contact.withheld": "Contact withheld in this copy",
+      "viewset.obligation.pick": "Requirement"
+    }
+  };
+
+  // src/technical-details-tree.ts
+  var PILL = {
+    PASS: "pass",
+    FAIL: "fail",
+    NOT_PRESENT: "np",
+    NOT_CHECKED: "nc",
+    INCONCLUSIVE: "nc"
+  };
+  function rungRow(h, rung) {
+    return h(
+      "li",
+      {
+        "data-rung": String(rung.number),
+        "data-rung-status": [...rung.statuses].sort().join(" ")
+      },
+      h(
+        "details",
+        { class: "td-rung", ...rung.open === true ? { open: "" } : {} },
+        h(
+          "summary",
+          {},
+          h("span", { class: "td-rn" }, String(rung.number)),
+          h(
+            "span",
+            { class: "td-t" },
+            rung.title,
+            h("small", { class: "" }, rung.sub)
+          ),
+          h(
+            "span",
+            { class: "td-pills" },
+            ...rung.pills.map(
+              ([state, text]) => h(
+                "span",
+                { class: `td-pill ${PILL[state]}`, "data-status": state },
+                text
+              )
+            )
+          ),
+          h("span", { class: "td-chev" })
+        ),
+        h("div", { class: "td-rb" }, ...rung.body)
+      )
+    );
+  }
+  function rungEnd(h, t, number, voice, check) {
+    const end = [
+      h("p", { class: "td-proves" }, t(`record.rung.${number}.proves.${voice}`))
+    ];
+    if (check.command !== void 0)
+      end.push(
+        h("div", { class: "td-mono", "data-rung-check": "" }, check.command)
+      );
+    if (check.note !== void 0)
+      end.push(
+        h("p", { class: "td-note", "data-rung-check-note": "" }, check.note)
+      );
+    return end;
+  }
+  var RUNGS = 11;
+  function reportedTechnicalDetails(h, d) {
+    const head = (n, key) => h(
+      "h3",
+      { class: "td-h" },
+      h("span", { class: "td-n" }, String(n)),
+      d.t(key)
+    );
+    const rungs = [];
+    for (let n = 1; n <= RUNGS; n++)
+      rungs.push(
+        rungRow(h, {
+          number: n,
+          statuses: ["NOT_CHECKED"],
+          title: d.t(`record.rung.${n}.title`),
+          sub: n === 4 ? d.t("record.rung.4.sub.none") : n === 5 ? d.inclusionSub : d.t(`record.rung.${n}.sub`),
+          pills: [["NOT_CHECKED", "NOT_CHECKED"]],
+          body: [
+            h(
+              "div",
+              { id: d.rungId(n), "data-rung-reported": "" },
+              ...d.reported.get(n) ?? []
+            ),
+            ...rungEnd(h, d.t, n, d.voice, d.check(n))
+          ]
+        })
+      );
+    const foot = ["order", "status", "sdk"].map(
+      (key) => h(
+        "p",
+        {},
+        h("b", { class: "" }, d.t(`record.foot.${key}.k`)),
+        ` ${d.t(`record.foot.${key}`)}`
+      )
+    );
+    return h(
+      "div",
+      { class: "td", "data-technical-details": "" },
+      head(1, "technical.ladder.h"),
+      h(
+        "div",
+        { class: "cv-l3 cv-td-ladder", "data-page-ladder": "" },
+        h(
+          "section",
+          { class: "l3-card l3-ladder", "data-l3": "ladder" },
+          h("p", { class: "l3-note" }, d.t("technical.ladder.lede")),
+          h("ol", { class: "td-rungs" }, ...rungs),
+          h("section", { class: "l3-card l3-foot", "data-l3": "foot" }, ...foot)
+        )
+      ),
+      ...d.checks,
+      head(2, "technical.records.h"),
+      h("p", { class: "td-lede" }, d.recordsLede),
+      h(
+        "div",
+        { class: "td-recs" },
+        h(
+          "ol",
+          { "data-records": "coverage" },
+          ...d.records.map(
+            (record) => h(
+              "li",
+              {},
+              h(
+                "details",
+                { class: "td-rec", name: d.recordGroup },
+                h(
+                  "summary",
+                  {},
+                  h("span", { class: "" }, record.label),
+                  h("span", { class: "td-cov" }, record.checkpoint),
+                  h("span", { class: "td-chev" })
+                ),
+                h("div", { class: "td-rb" }, ...record.body)
+              )
+            )
+          )
+        )
+      ),
+      head(4, "technical.about.h"),
+      h(
+        "dl",
+        { class: "td-foot", "data-about": "" },
+        ...d.about.flatMap(([label, value]) => [
+          h("dt", {}, label),
+          h("dd", {}, value)
+        ])
+      )
+    );
+  }
+  var TECHNICAL_DETAILS_CSS = `
+.td{margin:16px 0}
+.td h3.td-h{font:700 12px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#8e8e93;margin:22px 0 6px}
+.td-n{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#1d1d1f;color:#fff;font-size:11px;margin-right:6px;vertical-align:1px}
+.td-lede{font-size:13px;margin:0 0 6px}
+.td .cv-td-ladder{margin:0}
+.td .cv-td-ladder .l3-card{border:0;padding:0;background:none}
+.td-rungs{list-style:none;margin:0;padding:0}
+.td-rungs>li{border-top:1px solid var(--l3-line,#e8e8ed)}
+.td-rungs>li:first-child{border-top:0}
+.td-rung>summary,.td-rec>summary{cursor:pointer;list-style:none}
+.td-rung>summary::-webkit-details-marker,.td-rec>summary::-webkit-details-marker{display:none}
+.td-rung>summary{display:grid;grid-template-columns:28px minmax(0,1fr) auto 18px;gap:0 10px;align-items:center;padding:10px 0}
+.td-rn{font:600 12px ui-monospace,Menlo,monospace;text-align:right;color:var(--l3-muted,#8e8e93)}
+.td-t{font-size:15px;font-weight:500;line-height:1.3;overflow-wrap:break-word}
+.td-t small{display:block;font-weight:400;font-size:13px;color:var(--l3-muted,#8e8e93)}
+.td-pills{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.td-pill{font:600 11px/1 ui-monospace,Menlo,monospace;padding:4px 7px;border-radius:99px;white-space:nowrap;background:var(--l3-neutral-bg,#f5f5f7);color:var(--l3-muted,#8e8e93)}
+.td-pill.pass{background:var(--l3-ok-bg,#eef8f0);color:var(--l3-ok,#1e7d3a)}
+.td-pill.fail{background:var(--l3-bad-bg,#fdf1f0);color:var(--l3-bad,#c4271b)}
+.td-pill.nc{background:var(--l3-caution-bg,#fff7e8);color:var(--l3-caution,#a05a00)}
+.td-chev{width:9px;height:9px;border-right:2px solid var(--l3-muted,#8e8e93);border-bottom:2px solid var(--l3-muted,#8e8e93);transform:rotate(-45deg);transition:transform .15s;justify-self:end;margin-right:4px}
+details[open]>summary .td-chev{transform:rotate(45deg)}
+.td-rb{padding:0 0 12px 38px;font-size:14px}
+.td-rb p{margin:4px 0}
+.td-note{color:var(--l3-muted,#8e8e93)}
+.td-mono{font:12px/1.5 ui-monospace,Menlo,monospace;background:var(--l3-sunken,#f5f5f7);border-radius:10px;padding:8px 10px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:break-word}
+.td-leg{font-size:13px;background:var(--l3-sunken,#f5f5f7);border-radius:12px;padding:10px 12px;margin-top:8px}
+.td-leg p{margin:3px 0}
+.td .cv-td-ladder .l3-foot{display:block;margin-top:8px;font-size:13px;color:var(--l3-muted,#6e6e73);background:var(--l3-sunken,#f5f5f7);border-radius:12px;padding:10px 12px}
+.td .l3-foot p{margin:3px 0}
+.td-recs [data-records=coverage]{list-style:none;margin:0;padding:0}
+.td-recs [data-records=coverage]>li{border-top:1px solid var(--l3-line,#e8e8ed)}
+.td-rec>summary{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 18px;gap:0 8px;align-items:center;padding:9px 0;font-size:14px}
+.td-rec .td-cov{font-size:12px}
+.td-rec>summary>:first-child>code,.td-rec .td-dot{white-space:nowrap}
+.td-foot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 14px;font-size:13px;background:var(--l3-sunken,#f5f5f7);border-radius:12px;padding:12px 14px;margin:0}
+.td-foot dt{color:var(--l3-muted,#8e8e93)}
+.td-foot dd{margin:0;overflow-wrap:break-word}.td-foot dd>div>:first-child{margin-top:0}.td-foot dd>div>:last-child{margin-bottom:0}.td-foot code,.td-foot dd.td-hex{overflow-wrap:anywhere}
+/* The report chrome sets word-break:break-all on its own dd and code rules; prose here breaks between words, hex anywhere. */
+html [data-technical-details] .td-foot dd,html [data-technical-details] .td-mono{word-break:normal;overflow-wrap:break-word}html [data-technical-details] .td-foot dd.td-hex,html [data-technical-details] .td-foot code{word-break:break-all;overflow-wrap:anywhere}
+/* An opened record's labels are v15's .anat .k on every page, over the report's own heading and list styles (#1141). */
+html [data-technical-details] .cv-record-body :is(h4,h5){font-size:11px;font-weight:400;color:#8e8e93;text-transform:uppercase;letter-spacing:.05em;margin:10px 0 2px;border:0;padding:0}
+html [data-technical-details] .cv-record-body dd{margin-inline-start:0}
+/* Its Provenance list, capsule JSON fields and disclosed body are v15's .mono blocks on every page; a list is one column on a phone and text wraps, so nothing scrolls sideways. */
+html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields){display:grid;grid-template-columns:fit-content(40%) minmax(0,1fr);gap:0 14px}
+html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields,pre:not([class])){margin:0;padding:8px 10px;border-radius:10px;font:12px/1.5 ui-monospace,"SF Mono",Menlo,monospace;background-color:#f5f5f7;background-color:light-dark(#f5f5f7,#2c353e);color:#1d1d1f;color:light-dark(#1d1d1f,#dee3e7)}
+html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields) :is(dt,dd){margin:0;font:inherit;word-break:normal;overflow-wrap:anywhere}
+/* The JSON block's scroll cue covers with this block's colour (record-content.ts). */
+html [data-technical-details] .cv-record-body .cv-content>pre:not([class]){--cvc-more-bg:#f5f5f7}
+@supports (color: light-dark(#000, #fff)){html [data-technical-details] .cv-record-body .cv-content>pre:not([class]){--cvc-more-bg:light-dark(#f5f5f7,#2c353e)}}
+/* The envelope's protected header rows draw the same on every report: two columns, one on a phone (#1157). */
+html [data-technical-details] .cv-record-body dl.l3-kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 12px;font-size:12px}
+html [data-technical-details] .cv-record-body dl.l3-kv :is(dt,dd){margin:0;color:inherit;font:inherit;word-break:normal;overflow-wrap:anywhere}
+/* One seal status colour on every report, in a record's summary row and its Provenance (#1216). */
+html [data-technical-details][data-technical-details] .seal-checkpointed{color:#2e7d5b;color:light-dark(#2e7d5b,#7fd8a2)}
+html [data-technical-details][data-technical-details] :is(.seal-uncheckpointed,.seal-membership_invalid){color:#b5462f;color:light-dark(#b5462f,#ff9a92)}
+html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields) :is(dt,dd:not([data-seal])){color:#1d1d1f;color:light-dark(#1d1d1f,#dee3e7)}
+@media (max-width:40rem){html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields){grid-template-columns:minmax(0,1fr)}html [data-technical-details] .cv-record-body :is(h4+dl:not([class]),dl.l3-fields)>dt:not([data-seal]){color:#8e8e93;color:light-dark(#8e8e93,#c2cad1)}html [data-technical-details] .cv-record-body dl.l3-kv{grid-template-columns:minmax(0,1fr)}html [data-technical-details] .cv-record-body dl.l3-kv>dt{color:var(--l3-muted)}}
+@media (max-width:520px){.td-rb{padding-left:0}.td-pills{flex-direction:column;align-items:flex-end}.td-foot{grid-template-columns:minmax(0,1fr)}.td-foot dd{margin-bottom:6px}.td-rec>summary{grid-template-columns:minmax(0,1fr) 18px}.td-rec>summary:has(>:nth-child(4))>:nth-child(2){display:none}.td-rec>summary:not(:has(>:nth-child(4))){row-gap:2px}.td-rec>summary:not(:has(>:nth-child(4)))>.td-cov{grid-column:1;grid-row:2;font-size:12px}.td-rec>summary:not(:has(>:nth-child(4)))>.td-chev{grid-column:2;grid-row:1/3}}
+`;
+  var TECHNICAL_DETAILS_REPORT_CSS = `${TECHNICAL_DETAILS_CSS}@supports (color: light-dark(#000, #fff)){
+html:has(>body>#app.cv-shell-chrome,>body>#app>style[data-report-page-css]) .td:not(.cv-l3 *){--l3-line:light-dark(#e8e8ed,#3d4954);--l3-muted:light-dark(#8e8e93,#c2cad1);--l3-sunken:light-dark(#f5f5f7,#2c353e);--l3-neutral-bg:light-dark(#f5f5f7,#2c353e);--l3-ok-bg:light-dark(#eef8f0,#243b2d);--l3-ok:light-dark(#1e7d3a,#7fd8a2);--l3-bad-bg:light-dark(#fdf1f0,#46271f);--l3-bad:light-dark(#c4271b,#ff9a92);--l3-caution-bg:light-dark(#fff7e8,#3a3122);--l3-caution:light-dark(#a05a00,#e8a33d);--td-foot:light-dark(#6e6e73,#c2cad1);--td-label:light-dark(#8e8e93,#c2cad1);--td-ink:light-dark(#1d1d1f,#dee3e7);--td-ink-fg:light-dark(#fff,#121212)}
+html:has(>body>#app.cv-shell-chrome,>body>#app>style[data-report-page-css]) .td h3.td-h{color:var(--td-label)}
+html:has(>body>#app.cv-shell-chrome,>body>#app>style[data-report-page-css]) .td-n{background:var(--td-ink);color:var(--td-ink-fg)}
+html:has(>body>#app.cv-shell-chrome,>body>#app>style[data-report-page-css]) .td .cv-td-ladder .l3-foot:not(.cv-l3 *){color:var(--td-foot)}
+html:has(>body>#app.cv-shell-chrome,>body>#app>style[data-report-page-css]) [data-technical-details] .cv-record-body :is(h4,h5){color:var(--td-label)}
+}
+`;
 
   // src/history-marks.ts
   var NONCE = (() => {
@@ -1166,6 +2013,180 @@ var HistoryView = (() => {
           ]
         ]
       }
+    },
+    "ball": {
+      "sealed": [
+        [
+          "path",
+          {
+            "d": "M50 8 A42 42 0 0 0 50 92 Z",
+            "fill": "#6fd3b8",
+            "stroke": "#2b3a3f",
+            "stroke-width": "4"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M50 8 A42 42 0 0 1 50 92 Z",
+            "fill": "#22867a",
+            "stroke": "#2b3a3f",
+            "stroke-width": "4"
+          }
+        ],
+        [
+          "ellipse",
+          {
+            "cx": "31",
+            "cy": "29",
+            "rx": "8.4",
+            "ry": "4.6",
+            "fill": "#fff",
+            "opacity": ".7",
+            "transform": "rotate(-35 31 29)"
+          }
+        ],
+        [
+          "circle",
+          {
+            "cx": "50",
+            "cy": "53",
+            "r": "18",
+            "fill": "#e8664f",
+            "stroke": "#b34a35",
+            "stroke-width": "2.5"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M42 54 L48 60 L58 46",
+            "fill": "none",
+            "stroke": "#fff",
+            "stroke-width": "3.5",
+            "stroke-linecap": "round",
+            "stroke-linejoin": "round"
+          }
+        ]
+      ],
+      "incomplete": [
+        [
+          "path",
+          {
+            "d": "M50 8 A42 42 0 0 0 50 92 Z",
+            "fill": "#6fd3b8",
+            "stroke": "#2b3a3f",
+            "stroke-width": "4"
+          }
+        ],
+        [
+          "ellipse",
+          {
+            "cx": "31",
+            "cy": "29",
+            "rx": "8.4",
+            "ry": "4.6",
+            "fill": "#fff",
+            "opacity": ".7",
+            "transform": "rotate(-35 31 29)"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M22 52 L32 62 L46 41",
+            "fill": "none",
+            "stroke": "#2b3a3f",
+            "stroke-width": "4",
+            "stroke-linecap": "round",
+            "stroke-linejoin": "round"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M50 8 A42 42 0 0 1 50 92",
+            "fill": "none",
+            "stroke": "#8fa09c",
+            "stroke-width": "3.5",
+            "stroke-dasharray": "7 8"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M64 40 Q64 33 71 33 Q78 33 78 40 Q78 45 71 49 L71 55",
+            "fill": "none",
+            "stroke": "#6b7b77",
+            "stroke-width": "3.5",
+            "stroke-linecap": "round"
+          }
+        ],
+        [
+          "circle",
+          {
+            "cx": "71",
+            "cy": "63",
+            "r": "2.8",
+            "fill": "#6b7b77"
+          }
+        ]
+      ],
+      "conflicting": [
+        [
+          "path",
+          {
+            "d": "M50 8 A42 42 0 0 0 50 92 Z",
+            "fill": "#6fd3b8",
+            "stroke": "#2b3a3f",
+            "stroke-width": "4"
+          }
+        ],
+        [
+          "ellipse",
+          {
+            "cx": "31",
+            "cy": "29",
+            "rx": "8.4",
+            "ry": "4.6",
+            "fill": "#fff",
+            "opacity": ".7",
+            "transform": "rotate(-35 31 29)"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M22 52 L32 62 L46 41",
+            "fill": "none",
+            "stroke": "#2b3a3f",
+            "stroke-width": "4",
+            "stroke-linecap": "round",
+            "stroke-linejoin": "round"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M50 8 A42 42 0 0 1 50 92 Z",
+            "fill": "#22867a",
+            "stroke": "#2b3a3f",
+            "stroke-width": "4",
+            "transform": "translate(12.6 -10.9) rotate(16 50 50)"
+          }
+        ],
+        [
+          "path",
+          {
+            "d": "M62.6 41.6 L76.9 58.4 M76.9 41.6 L62.6 58.4",
+            "fill": "none",
+            "stroke": "#fff",
+            "stroke-width": "3.5",
+            "stroke-linecap": "round",
+            "transform": "translate(12.6 -10.9) rotate(16 50 50)"
+          }
+        ]
+      ]
     }
   };
   function sealShapes(mood, size = 0) {
@@ -1176,6 +2197,9 @@ var HistoryView = (() => {
       if (flipper >= 0) front = [...front.slice(0, flipper), ...SEAL_SHAPES.whiskers, ...front.slice(flipper)];
     }
     return [...SEAL_SHAPES.back, ...m.behind, ...SEAL_SHAPES.head, ...front];
+  }
+  function ballShapes(state) {
+    return SEAL_SHAPES.ball[state] ?? [];
   }
 
   // src/standard-history-card.ts
@@ -1813,6 +2837,36 @@ var HistoryView = (() => {
     "second_signature"
   ]);
   var BASE = history_view_en_default.entries;
+  var recordWord = (key) => {
+    const text = contract_report_generic_en_default.entries[key];
+    if (text === void 0) throw new Error(`history-view: no words for ${key}`);
+    return text;
+  };
+  var recordCheck = (n) => {
+    const entries = contract_report_generic_en_default.entries;
+    const command = entries[`record.rung.${n}.check`];
+    if (command === void 0) return {};
+    const note = entries[`record.rung.${n}.check.note`];
+    return { command, ...note === void 0 ? {} : { note } };
+  };
+  var RUNG_OF_CHECK = {
+    signed: 3,
+    both_sides_signed: 3,
+    witnessed: 7,
+    witness: 7,
+    countersigned: 11,
+    second_signature: 11
+  };
+  var rungLink = (key, n) => el(
+    "a",
+    {
+      class: "cvh-rung-link cvh-link",
+      href: `#cvh-rung-${key}-${n}`,
+      "data-opens-rung": String(n)
+    },
+    recordWord(`record.rung.${n}.title`)
+  );
+  var idKey = (text) => text.replace(/[^A-Za-z0-9_-]/gu, "_");
   var HISTORY_VIEW_WORDING = history_view_en_default;
   var HistoryViewRefused = class extends Error {
     reasons;
@@ -1843,6 +2897,11 @@ var HistoryView = (() => {
         (c) => typeof c === "string" && hasMarks(c) ? expandMarked(c) : [c]
       )
     };
+  }
+  function block(id, ...children) {
+    if (!page_skeleton_default.blocks.some((b) => b.id === id))
+      throw new Error(`history-view: the page skeleton has no block ${id}`);
+    return el("div", { [page_skeleton_default.attribute]: id }, ...children);
   }
   function roundStamp(name, state, shape, line, reportedWords) {
     return el(
@@ -2771,6 +3830,9 @@ var HistoryView = (() => {
       }
     }
     return {
+      sealed: (Array.isArray(records) ? records : []).flatMap(
+        (x, at) => isObj2(x) && typeof x["capsule_id"] === "string" ? [{ at, id: x["capsule_id"] }] : []
+      ),
       refs: {
         keyId: `card:/records/${ri}/key_id`,
         derivation: `card:${cardP}/derivation`,
@@ -2878,9 +3940,10 @@ var HistoryView = (() => {
       ["where", "by"],
       ["where", "by"]
     );
+    let checkedBy;
     if (ck) {
       r.oneOf(ck["where"], "input.checked.where", ["builder"]);
-      r.string(ck["by"], "input.checked.by", 200);
+      checkedBy = r.string(ck["by"], "input.checked.by", 200);
     }
     if (!Array.isArray(o["rows"]) || o["rows"].length > 0)
       r.refuse(
@@ -3100,7 +4163,8 @@ var HistoryView = (() => {
         proof,
         witnessBy,
         witnessAt,
-        built
+        built,
+        checkedBy: checkedBy ?? ""
       }
     });
     const owner = reader === "owner";
@@ -3157,6 +4221,9 @@ var HistoryView = (() => {
       )
     );
     return { ok: true, tree };
+  }
+  function namesSomeone(by) {
+    return /[^\s\p{Cf}\p{Default_Ignorable_Code_Point}]/u.test(by) && !/\p{Bidi_Control}/u.test(by);
   }
   function drawCardParts(f) {
     const { owner, words, name, obj, extras, sample, failed } = f;
@@ -4087,7 +5154,7 @@ var HistoryView = (() => {
         el("li", null, say("card.not_proven.outside"))
       )
     );
-    const technical = el(
+    const moduleTechnical = el(
       "details",
       { class: "cvh-technical", "data-history": "technical" },
       el("summary", null, dealing("layer.technical")),
@@ -4147,6 +5214,130 @@ var HistoryView = (() => {
         ] : []
       )
     );
+    const cardTechnical = () => {
+      const key = idKey(digest ?? obj.keyId);
+      const reported = /* @__PURE__ */ new Map();
+      const say1 = (rung, answer, name2, by) => {
+        if (answer === void 0) return;
+        const status2 = answer === "withheld" ? "not_run" : answer;
+        reported.set(rung, [
+          el(
+            "p",
+            { "data-reported": String(rung), "data-reported-status": status2 },
+            say(`technical.reported.${status2}`, { name: name2, by })
+          )
+        ]);
+      };
+      const checkedBy = m?.checkedBy ?? "";
+      const verifier = namesSomeone(checkedBy) ? inputText("/checked/by", checkedBy) : say("technical.reported.verifier");
+      say1(
+        3,
+        proof["producer_signatures"],
+        say("card.proof.producer_signatures"),
+        verifier
+      );
+      if (proof["witnesses"] === "pass" && witnessAt !== void 0)
+        reported.set(7, [
+          el(
+            "p",
+            { "data-reported": "7", "data-reported-status": "pass" },
+            say("technical.reported.witness.at", {
+              witness: inputText("/machine/verify/witness/by", witnessBy ?? "")
+            }),
+            " ",
+            time2(witnessAt),
+            " ",
+            say("technical.reported.witness.by", { by: verifier })
+          )
+        ]);
+      else
+        say1(7, proof["witnesses"], say("technical.reported.witness"), verifier);
+      say1(
+        11,
+        badgeChecks.countersigned === "reported" ? "pass" : badgeChecks.countersigned === "fail" ? "fail" : void 0,
+        say("check.second_signature"),
+        say("technical.reported.copy")
+      );
+      const sealed = obj.sealed ?? [];
+      const sealedId = (r) => markedDerived("text", [`card:/records/${r.at}/capsule_id`], r.id);
+      const deals = owner ? obj.deals ?? [] : [];
+      const code = (value) => el("code", null, value);
+      return el(
+        "details",
+        { class: "cvh-technical", "data-history": "technical" },
+        el("summary", null, dealing("layer.technical")),
+        reportedTechnicalDetails(el, {
+          t: recordWord,
+          check: recordCheck,
+          voice: owner ? "own" : "shared",
+          inclusionSub: say("technical.inclusion"),
+          reported,
+          rungId: (n) => `cvh-rung-${key}-${n}`,
+          checks: [signed, proofPanel],
+          recordsLede: sealed.length === 0 ? say("technical.records.none") : plural(
+            "technical.records.lede",
+            sealed.length,
+            {},
+            markedDerived("len", ["card:/records"], String(sealed.length))
+          ),
+          recordGroup: `cvh-rec-${key}`,
+          records: sealed.map((r) => ({
+            label: say("proof.record", {
+              id: markedDerived(
+                "short12",
+                [`card:/records/${r.at}/capsule_id`],
+                r.id.slice(0, 12)
+              )
+            }),
+            checkpoint: say("technical.record.checkpoint"),
+            body: [code(sealedId(r))]
+          })),
+          about: [
+            [
+              say("card.technical.card"),
+              code(
+                obj.refs?.["derivation"] === void 0 ? obj.derivation : markedDerived(
+                  "text",
+                  [obj.refs["derivation"]],
+                  obj.derivation
+                )
+              )
+            ],
+            [
+              say("card.technical.key"),
+              code(
+                obj.refs?.["keyId"] === void 0 ? obj.keyId : markedDerived("text", [obj.refs["keyId"]], obj.keyId)
+              )
+            ],
+            ...m ? [
+              [
+                say("card.technical.digest"),
+                code(
+                  inputText("/machine/verify/bundle_digest", digest ?? "")
+                )
+              ]
+            ] : [],
+            ...deals.length === 0 ? [] : [
+              [
+                say("card.technical.deals"),
+                el(
+                  "span",
+                  { class: "cvh-deal-ids" },
+                  ...deals.map(
+                    (d) => el(
+                      "code",
+                      { class: "cvh-id" },
+                      d.at === void 0 ? d.id : markedDerived("text", [`${d.at}/deal`], d.id)
+                    )
+                  )
+                )
+              ]
+            ]
+          ]
+        })
+      );
+    };
+    const technical = mod === void 0 ? cardTechnical() : moduleTechnical;
     const footer = !m ? null : el(
       "footer",
       { class: "cvh-footer", "data-history": "footer" },
@@ -4177,11 +5368,17 @@ var HistoryView = (() => {
             "data-state": STATE_WORD[st] ?? "not-checked"
           },
           el("span", { class: "cvh-trust-title" }, say(`card.badge.${k}`)),
+          rungLink(idKey(digest ?? obj.keyId), RUNG_OF_CHECK[k]),
           // The row's glyph is drawn on its left, so the state on the right is words alone (the v3 row form).
           el(
             "span",
             { class: "cvh-trust-sub" },
-            say(`card.checkrow.state.${st}`)
+            // A card someone was sent names who reported the witness check, as the input names it (#1235).
+            // A name with nothing visible names nobody, and so does one with a direction control, which could
+            // reorder "not checked here" after it.
+            k === "witnessed" && st === "reported" && !owner && namesSomeone(m.checkedBy) ? say("card.checkrow.state.reported_by", {
+              by: inputText("/checked/by", m.checkedBy)
+            }) : say(`card.checkrow.state.${st}`)
           )
         )
       };
@@ -4194,6 +5391,19 @@ var HistoryView = (() => {
         "data-history": "checked"
       },
       el("h2", null, say("deals.checks.heading")),
+      // The trust line (#1285): conflicting on any failed check; sealed when the signature and the witness passed.
+      (() => {
+        const at = (k) => checkRows.find((r) => r.k === k)?.state ?? "not-checked";
+        const glyph = checkRows.some(
+          (r) => r.state === "failed"
+        ) ? "conflicting" : at("signed") === "passed" && at("witnessed") === "passed" ? "sealed" : "incomplete";
+        return el(
+          "p",
+          { class: "cvh-trust-line", "data-history": "trust-glyph" },
+          ballSvg(glyph, null, 22),
+          say(`trust.glyph.${glyph}`)
+        );
+      })(),
       el(
         "p",
         { class: "cvh-ran", "data-history": "ran" },
@@ -4474,6 +5684,21 @@ var HistoryView = (() => {
       ...shapes.map(([tag, attrs]) => el(tag, attrs))
     );
   }
+  function ballSvg(state, label, size = 20) {
+    return el(
+      "svg",
+      {
+        viewBox: "0 0 100 100",
+        width: String(size),
+        height: String(size),
+        ...label === null ? { "aria-hidden": "true" } : { role: "img", "aria-label": label },
+        focusable: "false",
+        class: "cvh-trust-glyph cv-trust-glyph",
+        "data-trust-glyph": state
+      },
+      ...ballShapes(state).map(([tag, attrs]) => el(tag, attrs))
+    );
+  }
   var TOP = [
     "view",
     "kind",
@@ -4738,7 +5963,7 @@ var HistoryView = (() => {
           });
       });
       if (!isNode && !checks.some((x) => x.id === "deal_report"))
-        checks.push({ id: "deal_report", status: "not_run" });
+        checks.push({ id: "deal_report", status: "not_run", implied: true });
     } else r.refuse("input.checks", "is not a list");
     if ((site !== void 0 || disputes !== void 0 || shareHref !== void 0 || rows.some(
       (x) => x.otherSide !== void 0 || x.band !== void 0 || x.counterparty !== void 0
@@ -4986,21 +6211,18 @@ var HistoryView = (() => {
         ...sharing?.witnesses ?? []
       ].map(witnessKey)
     );
-    const witnessSaid = /* @__PURE__ */ new Set();
     const WITNESS_MARK = "\0";
     const witnessMention = (raw, own2, ptr, domain, domainPtr) => {
       const key = witnessKey(raw);
-      const full = !witnessSaid.has(key) || witnessNames.size > 1;
-      witnessSaid.add(key);
       return el(
         "span",
         {
           "data-witness-mention": "",
           "data-witness-name": key,
           "data-witness-own": own2 ? "true" : "false",
-          "data-witness-done": full ? "full" : "short"
+          "data-witness-done": "full"
         },
-        full ? own2 ? (
+        own2 ? (
           // The key says it is ours, so the page says so in its own words, whatever name the node gave (#638).
           say("witness.own") + (domain === void 0 ? "" : say("witness.domain", {
             domain: domainPtr === void 0 ? domain : inputText(domainPtr, domain)
@@ -5011,7 +6233,7 @@ var HistoryView = (() => {
           !isUrlOrHost(raw) ? say("witness.quoted", {
             name: ptr === void 0 ? raw : inputText(ptr, raw)
           }) : ptr === void 0 ? raw : inputText(ptr, raw)
-        ) : say("witness.short")
+        )
       );
     };
     const withMentions = (text, mentions) => {
@@ -5244,16 +6466,6 @@ var HistoryView = (() => {
         slotLine(row.second, true)
       )
     ];
-    const proof = (key, id, ptr) => el(
-      "details",
-      { class: "cvh-proof" },
-      el(
-        "summary",
-        null,
-        say(key, { id: inputDerived("short12", [ptr], short(id)) })
-      ),
-      el("code", null, inputText(ptr, id))
-    );
     let rowList = null;
     if (drawRows) {
       const items = rows.map((x) => {
@@ -5577,6 +6789,15 @@ var HistoryView = (() => {
       ];
       trustRows.push({ id: "chain", state: rowState, by: ranBy, text: line });
     }
+    const trustGlyph = trustRows.some(
+      (r2) => r2.state === "failed"
+    ) ? "conflicting" : (chain !== void 0 ? (
+      // The chain's witness counts only where this page ran the chain's checks (the row reads passed).
+      chain.witness.state === "passed" && trustRows.find((r2) => r2.id === "chain")?.state === "passed"
+    ) : rows.length > 0 && // A row's witness covers all its steps: a partial one (k of n) leaves the page incomplete.
+    rows.every(
+      (x) => x.witness.state === "passed" && (x.witness.through === void 0 || x.witness.through.k === x.witness.through.n)
+    )) ? "sealed" : "incomplete";
     const tile = (k, n, label) => el(
       "li",
       { class: "cvh-tile", "data-tile": k },
@@ -5786,11 +7007,17 @@ var HistoryView = (() => {
         )
       ];
     });
-    const records = [
-      ...node2 !== void 0 ? [proof("proof.node", node2, "/holder/node")] : [],
-      ...chain ? [proof("proof.checkpoint", chain.anchor, "/chain/anchor")] : [],
-      ...shown.map((x) => proof("proof.record", x.record, `${x.at}/record`))
-    ];
+    const tdKey = idKey(rows[0]?.record ?? node2 ?? "page");
+    const reportedLine = (id, status2, by, at) => el(
+      "p",
+      { "data-reported": id, "data-reported-status": status2 },
+      say(`technical.reported.${status2}`, {
+        name: say(
+          id === "deal_report" ? "technical.reported.deal_report" : `check.${id}`
+        ),
+        by: by === void 0 ? inputText("/checked/by", checkedBy) : inputText(`/checks/${at}/by`, by)
+      })
+    );
     const ranWords = (r2, id) => {
       if (r2.state !== "passed" && r2.state !== "failed") return void 0;
       if (drawnWhere === "page") return void 0;
@@ -5890,7 +7117,7 @@ var HistoryView = (() => {
       { class: "cvh-unchecked", "data-history": "unchecked-note" },
       say("unchecked.note")
     ) : null;
-    const trust = trustRows.length === 0 && records.length === 0 ? null : el(
+    const trust = trustRows.length === 0 && node2 === void 0 && !chain && shown.length === 0 ? null : el(
       "section",
       {
         class: "cvh-trust-block",
@@ -5901,6 +7128,13 @@ var HistoryView = (() => {
         "h2",
         null,
         say(dealsMode ? "deals.checks.heading" : "card.trust.heading")
+      ),
+      // The trust line (#1285): the ball and its state in words, visible in every layout (the card layout hides the heading).
+      el(
+        "p",
+        { class: "cvh-trust-line", "data-history": "trust-glyph" },
+        ballSvg(trustGlyph, null, 22),
+        say(`trust.glyph.${trustGlyph}`)
       ),
       (drawRows || chain !== void 0) && lockChecked ? el(
         "p",
@@ -5923,8 +7157,10 @@ var HistoryView = (() => {
       el(
         "ul",
         { class: "cvh-trust-rows" },
-        ...trustCounted.map(
-          (r2) => el(
+        ...trustCounted.map((r2) => {
+          const rung = RUNG_OF_CHECK[r2.id];
+          const link = rung === void 0 ? [] : [rungLink(tdKey, rung)];
+          return el(
             "li",
             {
               // `cvh-check` rows are the input's checks, one each, carrying its status; the badge rows are
@@ -5945,10 +7181,11 @@ var HistoryView = (() => {
                   "details",
                   null,
                   el("summary", null, ...dealsTrustLine(r2)),
-                  el("p", { class: "cvh-check-line" }, r2.line)
+                  el("p", { class: "cvh-check-line" }, r2.line),
+                  ...link
                 )
               ]
-            ) : dealsTrustLine(r2) : [
+            ) : [...dealsTrustLine(r2), ...r2.none ? [] : link] : [
               ...typeof r2.text === "string" ? [r2.text] : r2.text,
               // A failed owner page still says who ran each passed check (#793).
               ...ownerNamed ? (() => {
@@ -5964,10 +7201,11 @@ var HistoryView = (() => {
                     say("deals.trust.sub.verifier", ran)
                   )
                 ];
-              })() : []
+              })() : [],
+              ...link
             ]
-          )
-        )
+          );
+        })
       ),
       // What the builder named as having run each passed check, for the page checks (V12). Markup only.
       verifierPassed ? el(
@@ -6017,34 +7255,7 @@ var HistoryView = (() => {
           directory: inputText("/signer_directory", directory)
         })
       ) : null,
-      dealsMode ? closing : null,
-      ...dealsMode && records.length > 0 ? [
-        el(
-          "details",
-          { class: "cvh-records", "data-history": "records" },
-          el(
-            "summary",
-            null,
-            el(
-              "span",
-              { class: "cvh-trust-title" },
-              dealing("layer.technical")
-            ),
-            el(
-              "span",
-              { class: "cvh-trust-sub" },
-              plural(
-                "deals.records.sub",
-                records.length,
-                {},
-                inputDerived("len", ["/rows"], String(records.length))
-              )
-            )
-          ),
-          ...uncheckedNote === null ? [] : [uncheckedNote],
-          ...records
-        )
-      ] : records
+      dealsMode ? closing : null
     );
     let dealsLayout;
     let dealsNext = null;
@@ -6154,6 +7365,7 @@ var HistoryView = (() => {
           el(
             "span",
             { class: "cvh-deal-when" },
+            ballSvg(trustGlyph, say(`trust.glyph.${trustGlyph}`), 20),
             inputText(`${x.at}/asked`, x.asked),
             ...x.counterparty !== void 0 ? [
               " \xB7 ",
@@ -6351,6 +7563,64 @@ var HistoryView = (() => {
         )
       ];
     }
+    const reported = /* @__PURE__ */ new Map();
+    const otherChecks = [];
+    checks.forEach((c, at) => {
+      if (c.implied === true) return;
+      const line = reportedLine(c.id, c.status, c.ranBy, at);
+      const rung = RUNG_OF_CHECK[c.id];
+      if (rung === void 0) otherChecks.push(line);
+      else reported.set(rung, [...reported.get(rung) ?? [], line]);
+    });
+    const technical = el(
+      "details",
+      { class: "cvh-technical", "data-history": "technical" },
+      el("summary", null, dealing("layer.technical")),
+      reportedTechnicalDetails(el, {
+        t: recordWord,
+        check: recordCheck,
+        voice: reader === "owner" ? "own" : "shared",
+        inclusionSub: say("technical.inclusion"),
+        reported,
+        rungId: (n) => `cvh-rung-${tdKey}-${n}`,
+        checks: [
+          ...otherChecks,
+          ...dealsMode && uncheckedNote !== null ? [uncheckedNote] : []
+        ],
+        recordsLede: shown.length === 0 ? say("technical.records.none") : plural(
+          "technical.records.lede",
+          shown.length,
+          {},
+          inputDerived("len", ["/rows"], String(shown.length))
+        ),
+        recordGroup: `cvh-rec-${tdKey}`,
+        records: shown.map((x) => ({
+          label: say("proof.record", {
+            id: inputDerived("short12", [`${x.at}/record`], short(x.record))
+          }),
+          checkpoint: say("technical.record.checkpoint"),
+          body: [el("code", null, inputText(`${x.at}/record`, x.record))]
+        })),
+        about: [
+          ...node2 !== void 0 ? [
+            [
+              say("technical.about.node"),
+              el("code", null, inputText("/holder/node", node2))
+            ]
+          ] : [],
+          ...chain ? [
+            [
+              say("technical.about.checkpoint"),
+              el("code", null, inputText("/chain/anchor", chain.anchor))
+            ]
+          ] : [],
+          [
+            say("technical.about.checked_by"),
+            inputText("/checked/by", checkedBy)
+          ]
+        ]
+      })
+    );
     const tree = el(
       "section",
       {
@@ -6361,38 +7631,77 @@ var HistoryView = (() => {
         "data-surface": surface,
         "data-verdict": failed ? "failed" : claimsPass ? "pass" : "unchecked"
       },
-      header,
-      dealsMode ? null : asOfBar,
+      // The shared skeleton (#1282): header, answer, trust, body, then the closing line, then the proofs.
+      block("header", header, dealsMode ? null : asOfBar),
       el(
         "div",
         { class: "cvh-main cvh-wide" },
-        ...dealsLayout ?? [
-          hero,
-          tiles,
-          callout,
-          badges,
-          badgeLegend,
-          rowList,
-          periodBlock,
-          shares
-        ],
-        trust,
-        dealsNext,
+        block(
+          "answer",
+          ...dealsLayout !== void 0 ? dealsLayout.slice(0, 2) : [hero, tiles, callout, badges, badgeLegend]
+        ),
+        block("trust", trust),
+        block(
+          "body",
+          ...dealsLayout !== void 0 ? [...dealsLayout.slice(2), dealsNext] : [rowList, periodBlock, shares]
+        ),
         // On the owner's page the closing sits inside the Checks card (v3); a page with no Checks card keeps it outside.
         dealsMode && trust !== null ? null : closing,
         dealsMode ? el(
           "p",
           { class: "cvh-note", "data-history": "times" },
           say("card.asof.newer")
-        ) : null
+        ) : null,
+        block("proofs", technical)
       )
     );
-    return { ok: true, tree };
+    return {
+      ok: true,
+      tree: witnessNames.size > 1 ? tree : shortenLaterWitnessMentions(
+        tree,
+        // Built through `el`, which turns the pack's marked words into their elements.
+        () => el("span", null, say("witness.short")).children
+      )
+    };
+  }
+  function shortenLaterWitnessMentions(root, short) {
+    const attr = (e, name) => e.attrs.find(([k]) => k === name)?.[1];
+    const seen = /* @__PURE__ */ new Set();
+    const rebuild = (n) => {
+      if (typeof n === "string") return n;
+      if (attr(n, "data-witness-mention") === void 0)
+        return { ...n, children: n.children.map(rebuild) };
+      const key = attr(n, "data-witness-name") ?? "";
+      if (!seen.has(key)) {
+        seen.add(key);
+        return n;
+      }
+      return {
+        ...n,
+        attrs: n.attrs.map(
+          ([k, v]) => [k, k === "data-witness-done" ? "short" : v]
+        ),
+        children: short()
+      };
+    };
+    return rebuild(root);
   }
   function historyViewHtml(input, overlay) {
     const built = buildHistoryView(input, overlay, { static: true });
     if (!built.ok) throw new HistoryViewRefused(built.reasons);
     return serializeHistoryElement(built.tree);
+  }
+  var RECORD_GROUPS = /* @__PURE__ */ Symbol.for("capsuleviewer.recordGroups");
+  function ownTechnicalNames(container) {
+    const doc = container.ownerDocument;
+    const n = doc[RECORD_GROUPS] = (doc[RECORD_GROUPS] ?? 0) + 1;
+    for (const [selector, attr] of [
+      ['[id^="cvh-rung-"]', "id"],
+      ['a[href^="#cvh-rung-"]', "href"],
+      ['details[name^="cvh-rec-"]', "name"]
+    ])
+      for (const node2 of container.querySelectorAll(selector))
+        node2.setAttribute(attr, `${node2.getAttribute(attr)}-i${n}`);
   }
   function renderHistoryView(input, container, overlay, options = {}) {
     const doc = container.ownerDocument;
@@ -6409,6 +7718,7 @@ var HistoryView = (() => {
       doc
     );
     container.replaceChildren(node2);
+    ownTechnicalNames(container);
     if (built.ok && options.localTime !== false) localTimes(container, overlay);
     return built.ok;
   }
@@ -6456,7 +7766,31 @@ var HistoryView = (() => {
       note.replaceChildren(word);
     }
   }
-  var historyViewStyles = `${HISTORY_TOKENS_CSS}.cv-history{--cvh-ink:var(--cv-color-text);--cvh-slate:var(--cv-color-text-muted);--cvh-line:var(--cv-color-border);--cvh-cream:var(--cv-color-surface-sunken);--cvh-navy:var(--cv-color-accent);--cvh-ok:var(--cv-color-positive-fg);--cvh-bad:var(--cv-color-negative-fg);font:16px/1.45 system-ui,sans-serif;color:var(--cvh-ink);max-width:1120px;margin:0 auto;padding:16px;display:grid;gap:16px}
+  function historyTechnicalCss(css) {
+    const scope = ".cvh-technical>.td";
+    const scoped = (rule) => {
+      const open = rule.indexOf("{");
+      const selectors = rule.slice(0, open).trim().split(",").map(
+        (selector) => /^\.td(?![-\w])/u.test(selector) ? `${scope}${selector.slice(".td".length)}` : `${scope} ${selector}`
+      );
+      return `${selectors.join(",")}${rule.slice(open)}`;
+    };
+    const rules = css.replace(/\/\*[\s\S]*?\*\//gu, "").match(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*\}|[^{}@]+\{[^{}]*\}/gu) ?? [];
+    return rules.filter((rule) => !rule.includes(".cv-record-body")).map((rule) => {
+      const text = rule.trim();
+      if (!text.startsWith("@media")) return scoped(text);
+      const open = text.indexOf("{");
+      const inner = text.slice(open + 1, -1).match(/[^{}]+\{[^{}]*\}/gu) ?? [];
+      return `${text.slice(0, open)}{${inner.map(scoped).join("")}}`;
+    }).join("").replace(/var\((--l3-[a-z-]+),#[0-9a-f]+\)/gu, "var($1)").replace(
+      /color:#2e7d5b;color:light-dark\(#2e7d5b,#7fd8a2\)/gu,
+      "color:var(--cv-color-positive-fg)"
+    ).replace(
+      /color:#b5462f;color:light-dark\(#b5462f,#ff9a92\)/gu,
+      "color:var(--cv-color-negative-fg)"
+    ).replace(/#8e8e93/gu, "var(--cv-color-text-muted)").replace(/#1d1d1f/gu, "var(--cv-color-accent)").replace(/#fff\b/gu, "var(--cv-color-surface)").replace(/border-radius:99px/gu, "border-radius:var(--cv-radius-pill)").replace(/border-radius:1[02]px/gu, "border-radius:var(--cv-radius-card)");
+  }
+  var historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TECHNICAL_DETAILS_CSS)}.cvh-rung-link{display:block;grid-column:2/-1;font-size:12px}[data-check-row] .cvh-trust-sub,.cvh-technical [data-reported]{overflow-wrap:anywhere;min-width:0}.cv-history .cvh-technical{--l3-line:var(--cv-color-border);--l3-sunken:var(--cv-color-surface-sunken);--l3-muted:var(--cv-color-text-muted);--l3-ok:var(--cv-color-positive-fg);--l3-ok-bg:var(--cv-color-positive-bg);--l3-bad:var(--cv-color-negative-fg);--l3-bad-bg:var(--cv-color-negative-bg);--l3-neutral-bg:var(--cv-color-neutral-bg);--l3-caution:var(--cv-color-caution-fg);--l3-caution-bg:var(--cv-color-caution-bg)}.cv-history .cvh-technical{min-width:0}.cv-history:not([data-layout=card]) .cvh-technical{padding-inline:16px}.cvh-deal-ids>.cvh-id{display:inline-block;margin-right:.6em}.cv-history .cvh-technical .td-rb code{overflow-wrap:anywhere;word-break:break-all}.cv-history .cvh-technical .td{display:grid;grid-template-columns:minmax(0,1fr)}.cv-history .cvh-technical .td h3.td-h{color:var(--cv-color-text-muted)}.cv-history .cvh-technical .td summary{font-weight:400;color:inherit}.cv-history .cvh-technical .td :is(.l3-note,[data-reported],.cvh-unchecked){font-size:13px}.cv-history{--cvh-ink:var(--cv-color-text);--cvh-slate:var(--cv-color-text-muted);--cvh-line:var(--cv-color-border);--cvh-cream:var(--cv-color-surface-sunken);--cvh-navy:var(--cv-color-accent);--cvh-ok:var(--cv-color-positive-fg);--cvh-bad:var(--cv-color-negative-fg);font:16px/1.45 system-ui,sans-serif;color:var(--cvh-ink);max-width:1120px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .cv-history h1{font-size:22px;margin:0}.cv-history h2{font-size:15px;margin:0 0 8px;color:var(--cvh-navy)}
 .cvh-header p{margin:4px 0}.cvh-badge{display:inline-block;border:1px solid var(--cvh-line);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;letter-spacing:.02em}
 .cvh-badge[data-audience=private]{background:var(--cv-color-caution-bg);border-color:var(--cv-color-action-bg)}.cvh-built,.cvh-note,.cvh-unchecked{color:var(--cvh-slate);font-size:13px}
@@ -6479,7 +7813,7 @@ var HistoryView = (() => {
 .cvh-callout{background:var(--cvh-cream)}.cvh-callout p,.cvh-seal p{margin:0 0 6px}.cvh-shares ul,.cvh-periods ul{margin:0;padding-left:18px}
 .cvh-seal-title{font-weight:700}.cvh-checked summary{cursor:pointer;font-weight:700;color:var(--cvh-navy)}
 .cvh-check[data-status=fail]{color:var(--cvh-bad)}.cvh-check[data-status=pass]{color:var(--cvh-ok)}
-.cvh-main,.cvh-side{display:grid;gap:16px;align-content:start}.cvh-refused{border:1px solid var(--cvh-bad);color:var(--cvh-bad);padding:8px 12px;border-radius:8px}
+.cvh-main,.cvh-side{display:grid;gap:16px;align-content:start}.cv-history [data-block]{display:contents}.cvh-refused{border:1px solid var(--cvh-bad);color:var(--cvh-bad);padding:8px 12px;border-radius:8px}
 
 .cvh-card .cvh-header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}.cvh-tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}
 .cvh-tag{border-radius:999px;padding:2px 10px;font-size:13px;background:var(--cv-color-neutral-bg);color:var(--cv-color-neutral-fg)}.cvh-tag[data-audience=private]{background:var(--cv-color-caution-bg);color:var(--cv-color-caution-fg)}
@@ -6490,7 +7824,7 @@ var HistoryView = (() => {
 .cvh-asof{grid-column:1/-1;margin:0;color:var(--cvh-slate);font-size:14px}
 .cvh-tiles{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cvh-tile{background:var(--cv-color-surface);border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);padding:10px 12px;display:grid;gap:2px}.cvh-tile-n{font-size:24px;font-weight:700}.cvh-tile-label{font-size:13px;color:var(--cvh-slate)}.cvh-tile[data-tile=sample]{border-style:dashed;grid-column:1/-1;grid-auto-flow:column;justify-content:start;align-items:baseline;gap:8px}
 .cvh-badges{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.cvh-badge-item{border:1px solid var(--cvh-line);border-radius:999px;padding:3px 12px;font-size:13px}.cvh-badge-item[data-state=passed]{border-color:var(--cvh-ok);color:var(--cvh-ok)}.cvh-badge-item[data-state=failed]{border-color:var(--cvh-bad);color:var(--cvh-bad)}
-.cvh-row-head{display:flex;gap:12px;align-items:flex-start}.cvh-seal-art{flex:none}.cvh-row-item{font-weight:600}.cvh-row-line{font-size:17px}
+.cvh-trust-line{display:flex;gap:8px;align-items:center;margin:0 0 8px;font-size:14px;color:var(--cvh-slate)}.cvh-trust-glyph{flex:none}.cvh-deal-when .cvh-trust-glyph{margin-right:6px;vertical-align:middle}.cvh-row-head{display:flex;gap:12px;align-items:flex-start}.cvh-seal-art{flex:none}.cvh-row-item{font-weight:600}.cvh-row-line{font-size:17px}
 .cvh-panel p{margin:0 0 8px}.cvh-panel ul{margin:0;padding-left:18px}.cvh-proof-list{list-style:none;padding:0!important;display:grid;gap:8px}
 .cvh-proof-row{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px}.cvh-proof-row span span{display:block}.cvh-mark{font-weight:700;text-align:center}
 .cvh-mark[data-status=pass]{color:var(--cvh-ok)}.cvh-mark[data-status=fail]{color:var(--cvh-bad)}.cvh-code{display:block;font-size:12px;color:var(--cvh-slate)}
@@ -6518,7 +7852,6 @@ var HistoryView = (() => {
 .cvh-seller{display:grid;gap:2px}.cvh-seller-name{margin:0;font-weight:700}.cvh-seller-site{margin:0;font-size:13px;color:var(--cvh-slate);overflow-wrap:anywhere}.cvh-deal-side{margin:2px 0 0;font-size:13px;color:var(--cvh-slate)}.cvh-share{display:grid;gap:6px}.cvh-share-button{display:block;text-align:center;padding:13px;border-radius:var(--cv-radius-pill);background:var(--cv-color-action-bg);color:var(--cv-color-action-fg);font-weight:700;text-decoration:none}.cvh-share .cvh-note{margin:0;text-align:center}
 .cvh-deal[data-result=ruled_for_holder]{border-left-color:var(--cv-color-judged-fg)}
 .cvh-trust-rows li{display:grid;gap:1px}.cvh-trust-rows li[data-status]{color:var(--cvh-ink)}.cvh-trust-title{font-weight:600}.cvh-trust-sub{font-size:13px;color:var(--cvh-slate)}.cvh-trust-rows li[data-state=passed] .cvh-trust-sub{color:var(--cvh-ok)}.cvh-trust-rows li[data-state=failed] .cvh-trust-sub{color:var(--cvh-bad)}
-.cvh-records{margin-top:8px}.cvh-records summary{cursor:pointer;position:relative;display:grid;gap:1px;list-style:none;padding-right:22px}.cvh-records summary::-webkit-details-marker{display:none}.cvh-records summary::after{content:"\\203A";content:"\\203A" / "";position:absolute;right:4px;top:50%;margin-top:-14px;font-size:24px;color:var(--cvh-slate)}.cvh-records[open] summary::after{transform:rotate(90deg)}.cvh-tally .cvh-pill[data-state=passed]{color:var(--cvh-ok)}.cv-history{overflow-wrap:break-word}.cv-history,.cvh-main{min-width:0}
 @media screen and (prefers-color-scheme:dark){.cv-history{background:var(--cv-color-surface);color-scheme:dark}}
 @media (min-width:900px){.cv-history{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.cvh-header{grid-column:1/-1}.cvh-wide{grid-column:1/-1}}
 /* The v3 owner page (#713 step 8): one narrow centred column on paper edge to edge, a header of title then tag and time, the outcome as one centred card with its seal at 96 px, the three stamps as big circles on a line, one card per deal with a 44 px seal, the sample deals as one chevron card. */
