@@ -67,6 +67,8 @@ export interface HistorySlot {
 }
 
 export interface DealRow {
+  /** A plain `.html` file name: the deal's receipt page beside this one; drawn on the owner's page only (#685). */
+  readonly receipt?: string;
   readonly kind: "deal";
   readonly asked: string;
   readonly outcome: string;
@@ -976,6 +978,8 @@ interface ReadDeal {
   readonly floor: boolean;
   /** The other side's display name, or its key reference when it has none (#713 step 8); owner page only, never on a card made to send. */
   readonly counterparty: string | undefined;
+  /** The deal's receipt page beside this one, where the reader can open it; else the row is plain (#685). */
+  readonly receipt: string | undefined;
   readonly opened: Instant;
   readonly last: Instant;
   readonly record: string;
@@ -1075,6 +1079,7 @@ function readRow(
       "other_side",
       "value_band",
       "counterparty",
+      "receipt",
     ],
     [
       "kind",
@@ -1098,12 +1103,19 @@ function readRow(
     "other_side",
     "value_band",
     "counterparty",
+    "receipt",
   ])
     if (m in o && !ownerPage)
       r.refuse(
         `${path}.${m}`,
         "is only for the owner's own page, not a picked selection",
       );
+  const receiptFile =
+    "receipt" in o && ownerPage
+      ? r.string(o["receipt"], `${path}.receipt`, 160)
+      : undefined;
+  if (receiptFile !== undefined && !FILE_HTML.test(receiptFile))
+    r.refuse(`${path}.receipt`, "is not a plain .html file name");
   if ("counterparty" in o && o["sample"] === true)
     r.refuse(`${path}.counterparty`, "is not for a sample deal");
   // #841: the view says a raw `amount` itself; a host's `money` string is still read (and drawn only without `amount`)
@@ -1208,6 +1220,7 @@ function readRow(
     money: rowAmount === undefined ? rowMoney : undefined,
     amount: rowAmount,
     floor,
+    receipt: receiptFile,
     counterparty:
       "counterparty" in o && ownerPage
         ? r.string(o["counterparty"], `${path}.counterparty`, 200)
@@ -7209,6 +7222,21 @@ export function buildHistoryView(
               "p",
               { class: "cvh-deal-detail" },
               say("row.last", { at: minuteV(x.last) }),
+            )
+          : null,
+        x.receipt !== undefined
+          ? el(
+              "p",
+              null,
+              el(
+                "a",
+                {
+                  class: "cvh-link",
+                  href: x.receipt,
+                  "data-history": "receipt",
+                },
+                say("card.row.receipt"),
+              ),
             )
           : null,
       );

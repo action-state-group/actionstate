@@ -527,3 +527,22 @@ describe("About this file states coverage and producer when the input gives them
     expect(about(pageOf(v5()))).not.toContain("Records the holder selected");
   });
 });
+
+describe("a deal row opens its receipt only when the input names one (#685)", () => {
+  it("links the named file and leaves other rows plain", () => {
+    const input = v5();
+    rowsOf(input)[0]!["receipt"] = "receipt-1.html";
+    const links = pageOf(input).querySelectorAll(
+      '.cvh-deal a[data-history="receipt"]',
+    );
+    expect([...links].map((a) => a.getAttribute("href"))).toEqual([
+      "receipt-1.html",
+    ]);
+  });
+  it("refuses anything but a plain .html file name", () => {
+    const input = v5();
+    rowsOf(input)[0]!["receipt"] = "javascript:alert(1)";
+    const built = buildHistoryView(input);
+    expect(built.ok).toBe(false);
+  });
+});
