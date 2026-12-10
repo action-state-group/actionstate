@@ -35,6 +35,74 @@ Both state viewer 0.33.1: `ts/v0.33.1`, then `go/v0.33.1` on the commit that shi
 - #1264 ci: balance vitest shards by time, run go tests once, cancel superseded leak-lint runs
 - #1265 ci(publish-ts): stage the page runtime before npm run check
 
+## ts 0.34.0 and go 0.34.0 (2026-12-09)
+
+Both state viewer 0.34.0: `ts/v0.34.0`, then `go/v0.34.0` on the commit that ships its page runtime. Everything merged to main after ts 0.33.1. The pull requests in this release:
+
+- #1194 feat(report): draw a contract report's obligation texts from the host's pack
+- #1206 fix(report): say the Proofs block's repeated lines once (#1092)
+- #1208 build(pageruntime): refresh the shipped runtime
+- #1209 feat(history): shaped-input History ends on Technical details (#693)
+- #1212 fix(report): separate the banner's texts and give the totals line a singular (#1201)
+- #1240 fix(report): name no host command on the core's rung rows (#1218)
+- #1242 fix(history): name who reported a sent card's witness check
+- #1244 fix(receipt): a page that can't check its file reads incomplete, not unable (#1214)
+- #1258 fix(receipt): break a record name only before its short id at 393 px (#1229)
+- #1273 build(pageruntime): ship the runtime built at ts/v0.33.1
+- #1274 test(receipt): a settled carried record that has a role keeps its name on a bilateral receipt (#1252)
+- #1277 fix(report): name what P is in the Proofs table head
+- #1279 fix(report): say what the Proofs block's assurance line labels (#1262)
+- #1280 fix(report): say "not stated" under a record's seal time
+- #1291 docs(readme): state what the Quickstart page shows
+- #1307 perf(pageruntime): minify the page runtime, 2.6 MB to 1.6 MB (#1284)
+- #1310 feat(report): Result and receipt pages share one skeleton, answer first (Fixes #1282)
+- #1311 fix(receipt): About this file draws v15's Your book and Words as rows
+- #1312 fix(emitter): the runtime build writes the CSP style hash list, so main's Go CSP matches the committed runtime (#946)
+- #1317 build: one command clears a rebase conflict in the receipt's generated files (#1308)
+- #1318 feat(report): the Action State ball as the trust glyph (sealed, incomplete, conflicting)
+- #1319 fix(report): pages say each thing once (#1281)
+- #1324 fix: one combined batch of the open single-fix viewer pull requests (20 PRs, #1316, #1237)
+- #1325 build(pageruntime): refresh the shipped runtime
+- #1327 build(ts): pin AAC 0.18.0 so the reader accepts human-rating rater and the witness is stated once (#1320)
+- #1328 feat(report): a Summary / Review / Audit depth control and toggles that name what they open (#1283)
+- #1329 fix(receipt): a step whose sealed line is only a kind name is said in words
+- #1335 build(pageruntime): refresh the shipped runtime
+- #1337 build(pageruntime): refresh the shipped runtime
+- #1340 build(pageruntime): refresh the shipped runtime
+- #1344 build(pageruntime): refresh the shipped runtime
+- #1348 build(pageruntime): refresh the shipped runtime
+
+#1324 is one combined pull request; it carries:
+
+- #1199 fix(report): an EU card requirement row takes a tier only when all its claims agree
+- #1207 fix(receipt): name USDC on Base in the settlement size band (#1198)
+- #1213 fix(receipt): even space and alignment around dividers, rows and buttons (#1196)
+- #1217 fix(receipt): end Technical details as v15 does and level an About value with its label (#1210)
+- #1236 fix(report): print the EU Result capsule id once, under What ran (#1219)
+- #1239 fix(report): EU Proofs rows break between words, not inside them (#1221)
+- #1243 fix(report): stack the airline Proofs per-case table on a phone (#1222)
+- #1245 fix(report): show the opened record's scroll shade at every width
+- #1246 fix(report): list the Proofs block's cases by case number (#1223)
+- #1253 fix(report): state the judged claims' pin and say the withheld wording once (#1220)
+- #1257 fix(receipt): keep the plugin name unbroken in the can't-check notice
+- #1278 fix(history): drop the second colon in the signed row's mixed-copy reason
+- #1286 fix(report): show the seal status under a record's title at phone width (part of #1259)
+- #1287 fix(report): break a Week cell rater name only after hyphens
+- #1288 fix(receipt): name the offer's pack digest as the pack the offer cites
+- #1295 test(ts): fail a case that runs no assertion and fix the 52 that did
+- #1304 fix(report): report pages follow the reader's dark colour scheme (#1275)
+- #1306 fix(report): move the EU agreement tile's producer attribution to its label (#1267)
+- #1309 fix: three page-text and layout findings from the 0.33.1 hand run (#1269)
+- #1313 fix(receipt): keep 'countersignature' whole in the Countersigned fact line (#1292)
+
+- A Result page opens with its answer, and the deal receipt and History draw one page skeleton (#1282).
+- Verified report and deal receipt pages have a Summary / Review / Audit depth control, kept in the URL (#1283).
+- A receipt page that can't check its file reads incomplete (#1214).
+- Report pages follow the reader's dark colour scheme (#1275).
+- The page runtime is minified, 2.6 MB to 1.6 MB (#1284).
+- ts: pins agent-action-capsule 0.18.0 (#1320).
+- go: `deal.pack_digest` reads "The pack the offer cites, by digest:" (#1288).
+
 ## ts 0.33.0 and go 0.33.0 (2026-12-08)
 
 Both state viewer 0.33.0: `ts/v0.33.0`, then `go/v0.33.0` on the commit that ships its page runtime. Everything merged to main after ts 0.32.0. The pull requests in this release:
