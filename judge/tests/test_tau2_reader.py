@@ -424,8 +424,9 @@ class RecordedTimes(unittest.TestCase):
         self.assertEqual([r["at"] for r in rows], ["2025-06-07T01:02:03.500000Z"])
 
     def test_a_time_finer_than_a_microsecond_is_refused_never_truncated(self):
-        with self.assertRaisesRegex(SystemExit, "six fraction digits"):
-            tau2_reader.utc("2025-06-05T16:06:20.485639999")
+        for ts in ("2025-06-05T16:06:20.485639999", "2025-06-05T16:06:20,485639999"):
+            with self.subTest(ts=ts), self.assertRaisesRegex(SystemExit, "six fraction digits"):
+                tau2_reader.utc(ts)
 
     def test_the_replay_flags_are_gone(self):
         for extra in (["--spread-month", "2025-11"], ["--seed", "1"], ["--replay-from", "2025-07-01"],
