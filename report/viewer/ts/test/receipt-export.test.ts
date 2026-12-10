@@ -281,7 +281,7 @@ describe("the receipt export (#383)", () => {
     // A Mesh exchange seals deal_type "service": the line reads it as a
     // word, never the raw token (#391 item 5, Sherlock2's words).
     const dealType = page.querySelector('[data-deal-type="true"]');
-    expect(dealType?.textContent).toBe("Deal: Service");
+    expect(dealType?.textContent).toBe("Payment: Service");
     expect(dealType?.querySelector("[data-unworded]")).toBeNull();
 
     // Its lines above the receipt never call it the reader's own.
