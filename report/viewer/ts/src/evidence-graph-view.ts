@@ -667,6 +667,8 @@ export const AAC_NO_WITNESS_SENTENCE =
  */
 const BOOK_WITNESS_SCOPE_WORDS =
   "No witness receipt in this file covers its own log. \u201cWitnessed\u201d below is your own book's time-stamp, as your verifier reported it.";
+const scopedWitnessDetail = (detail: string): string =>
+  detail.replace(AAC_NO_WITNESS_SENTENCE, BOOK_WITNESS_SCOPE_WORDS);
 const AAC_SELECTION_SENTENCE =
   "This page did not check interval coverage (selection_not_checkable).";
 const SELECTION_WORDS =
@@ -3375,7 +3377,14 @@ async function renderVerificationPage(
       : undefined;
   if (verifierDetail !== undefined) {
     // The reader gets words; the verifier's own line, tokens included, stays on the attribute for checkers.
-    const said = element("p", plainBannerDetail(verifierDetail));
+    const said = element(
+      "p",
+      plainBannerDetail(
+        receipt?.bookWitness?.status === "verified"
+          ? scopedWitnessDetail(verifierDetail)
+          : verifierDetail,
+      ),
+    );
     said.dataset.checkedDetail = verifierDetail;
     // On a v0 receipt it is a line of section 1, under its heading (#1170).
     const first =
@@ -7581,10 +7590,7 @@ async function renderVerifiedContext(
     )
       detail = detail.replace(AAC_NO_WITNESS_SENTENCE, "").trim();
     if (receipt !== undefined && bannerBook?.status === "verified")
-      detail = detail.replace(
-        AAC_NO_WITNESS_SENTENCE,
-        BOOK_WITNESS_SCOPE_WORDS,
-      );
+      detail = scopedWitnessDetail(detail);
     // A producer's selection with nothing else unchecked is said in words,
     // not in the verifier's reason code (capsule-viewer#1346).
     if (selectionOnly(context))

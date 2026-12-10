@@ -172,7 +172,7 @@ cite are the Result's case days (`caseSetDaysOf`). No view member says it, so a
 chart declaration is the same on every page. With case days:
 
 - a day that did not run, is not a case day and has no row in any of the view's
-  charts reads `chart.no_cases` ("No cases"), on the calendar, the timeline's
+  charts reads `chart.no_cases` ("None"), on the calendar, the timeline's
   bands (`data-no-cases`) and by-period's notes (`period.no_case_days`). Any
   other day that did not run still reads `chart.not_run`;
 - when every row the view counts or reads as a run is dated by its day's start

@@ -61,11 +61,16 @@ const INLINE = new Set([
 const words = (text: string): number =>
   text.split(/\s+/u).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 
-/** Each conversation's name as the pages print it, "task 29, trial 0", counted. */
+/** Each conversation's name as the pages print it, "Conversation 29" or "Conversation 29, trial 1", counted. */
 function names(text: string): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const m of text.matchAll(/\btask\s+(\d+)\s*,\s*trial\s+(\d+)\b/gu)) {
-    const key = `task ${m[1]}, trial ${m[2]}`;
+  for (const m of text.matchAll(
+    /\bConversation\s+(\d+)(?:\s*,\s*trial\s+(\d+))?/gu,
+  )) {
+    const key =
+      m[2] === undefined
+        ? `Conversation ${m[1]}`
+        : `Conversation ${m[1]}, trial ${m[2]}`;
     out[key] = (out[key] ?? 0) + 1;
   }
   return out;

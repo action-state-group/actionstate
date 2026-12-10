@@ -191,7 +191,9 @@ describe("the calendar over a case set (#905)", () => {
     expect(notes(before, "data-no-case-days")).toEqual([]);
     expect(notes(after, "data-not-run-days")).not.toContain("4 days not run");
     expect(notes(after, "data-not-run-days")).toContain("3 days not run");
-    expect(notes(after, "data-no-case-days")).toContain("1 day with no conversations");
+    expect(notes(after, "data-no-case-days")).toContain(
+      "1 day with no conversations",
+    );
     // The last week (28th to 30th) ran on none of its days, two of which had
     // cases: still Not run.
     expect(after.querySelector("[data-no-cases]")).toBeNull();

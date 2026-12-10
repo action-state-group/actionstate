@@ -1790,6 +1790,13 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
     derivation === "standard_history/1" ? policyWindow : card["window"];
   const anchorTime =
     isObj(ext) && isObj(ext["as_of"]) ? ext["as_of"]["anchor_time"] : undefined;
+  const without = (
+    d: Record<string, Json>,
+    key: string,
+  ): Record<string, Json> => {
+    const { [key]: _, ...rest } = d;
+    return rest;
+  };
   const countedBy = (d: Record<string, Json>): boolean => {
     if (!isObj(windowFrom) || typeof anchorTime !== "string") return true;
     try {
@@ -1886,7 +1893,12 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
         terms,
         bothHalves: d["happened"] === "stamped_by_both",
         counted: countedBy(d),
-        ...(d["left_out"] === "no_witness_time" ? { waiting: true } : {}),
+        // Only when the missing time is all that leaves it out: without it the deal would count.
+        ...(d["left_out"] === "no_witness_time" &&
+        !countedBy(d) &&
+        countedBy(without(d, "left_out"))
+          ? { waiting: true }
+          : {}),
       });
     }
   }
@@ -4534,8 +4546,10 @@ function moduleCardObject(mc: ModuleCard): CardObject {
                 ? parseInstant(d["agreed_at"])
                 : undefined) ?? EPOCH,
             role: d["role"] === "bought" ? "bought" : "provided",
-            // The module page draws no headline count to hold against its rows.
-            counted: true,
+            // The module page draws no headline count to hold against its rows; one still waiting for its
+            // time-stamp says so, as the header's count does (#1371).
+            counted: d["left_out"] !== "no_witness_time",
+            ...(d["left_out"] === "no_witness_time" ? { waiting: true } : {}),
             amount:
               amount === undefined
                 ? undefined

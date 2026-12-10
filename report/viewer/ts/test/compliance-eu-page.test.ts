@@ -235,7 +235,9 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
       "the same 10 conversations (the same case books)",
     );
     expect(text(line)).toContain("airline-support-outcomes");
-    expect(text(line)).toContain("Each report seals its own set of conversations");
+    expect(text(line)).toContain(
+      "Each report seals its own set of conversations",
+    );
     expect(text(line)).not.toMatch(/shared seal|one seal/iu);
   });
 

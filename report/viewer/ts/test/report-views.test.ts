@@ -295,7 +295,7 @@ describe("days", () => {
       expect(
         group.querySelector(".vs-status")?.textContent ?? "",
         group.id,
-      ).toMatch(/^(Not run|No cases)$/u);
+      ).toMatch(/^(Not run|None)$/u);
     }
     root.remove();
   }, 120_000);
@@ -323,7 +323,7 @@ describe("By day / week, Week", () => {
             cell.dataset.notRun !== undefined ||
             cell.dataset.noCases !== undefined
           )
-            expect(cell.textContent).toMatch(/^(Not run|No cases)$/u);
+            expect(cell.textContent).toMatch(/^(Not run|None)$/u);
           else {
             expect(cell.querySelector("[data-chart-value]")).not.toBeNull();
             expect(

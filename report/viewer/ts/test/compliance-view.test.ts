@@ -939,7 +939,9 @@ it("opens with one sentence of whole-number session counts, and each obligation 
   );
   const first = worst[0]!;
   expect(first.dataset.worst).toBe("not_met");
-  expect(first.textContent).toBe("worst: not met, 1 of 2 conversations · derived");
+  expect(first.textContent).toBe(
+    "worst: not met, 1 of 2 conversations · derived",
+  );
 });
 
 it("a session's status: not met beats unverified beats undecided, and no test that applied is its own count", () => {
