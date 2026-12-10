@@ -53,6 +53,7 @@ stop_group() { # pgid: TERM until the group is empty, KILL after 10 seconds
   kill -KILL -- "-$1" 2>/dev/null || true
 }
 cleanup() {
+  trap '' INT TERM # a second signal must not cut the cleanup short
   # An early exit stops that test before anything it reads is removed.
   if [ -n "$regen_pid" ]; then
     stop_group "$regen_pid"
@@ -234,7 +235,6 @@ copy_timings() { # from to: each results.json, replaced whole
       || echo "warning: could not copy vitest's file times to $dest" >&2
   done
 }
-copy_timings "$timings" "$vitest_cache"
 # The regen script's own test runs on the ts/ install above (a clone linked to
 # it). With a CPU share of 4 or more and ts/ tests to run, it runs beside them
 # on a quarter of the share; otherwise by itself, here.
@@ -276,14 +276,21 @@ fi
 # ci.yml: ts, on one Node version
 vitest_env=(-u VITEST_MAX_WORKERS)
 [ -z "${ASG_GATE_CPUS+set}" ] || vitest_env=(VITEST_MAX_WORKERS="$((ASG_GATE_CPUS - regen_cpus))")
+# Restored here, over whatever a regen test that ran by itself recorded.
+copy_timings "$timings" "$vitest_cache"
 if [ "$regen_cpus" -gt 0 ]; then
   phase "regen-goldens-test.sh, beside the ts/ tests (output after them)"
+  # A signal between the start and $! would leave the group unknown to cleanup.
+  signalled=
+  trap 'signalled=1' INT TERM
   set -m # job control: the job below leads its own process group
   (cd ts && exec env VITEST_MAX_WORKERS="$regen_cpus" GOMAXPROCS="$regen_cpus" \
     GOFLAGS="${GOFLAGS:-} -p=$regen_cpus" \
     npx -y -p node@24 -- ../scripts/tests/regen-goldens-test.sh) > "$tmp/regen.log" 2>&1 < /dev/null &
   regen_pid=$!
   set +m
+  trap 'exit 130' INT TERM
+  [ -z "$signalled" ] || exit 130
 fi
 ts_status=0
 if [ ! -s "$tmp/ts-tests" ]; then
@@ -296,7 +303,7 @@ else
   phase "ts/ tests related to: ${files[*]}"
   (cd ts && env "${vitest_env[@]}" npx -y -p node@24 -- npx vitest related --run --passWithNoTests "${files[@]}") || ts_status=$?
 fi
-copy_timings "$vitest_cache" "$timings"
+[ ! -s "$tmp/ts-tests" ] || copy_timings "$vitest_cache" "$timings"
 [ "$ts_status" -eq 0 ] || exit "$ts_status"
 if [ -n "$regen_pid" ]; then
   regen_status=0
