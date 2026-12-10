@@ -172,31 +172,38 @@ def _buy(w, key, a, who=None, answer_after: float = 0, picked: str = ""):
         for name in ("send", "send_json"):
             mp.setattr(link, name, spy(getattr(link, name)))
         mp.setattr(link, "send_batch", send_batch)
+        checks, reports = _record_reports(who, mp)
         deal, _ = buyer.open_and_pay(w["home"], who, key, w["keys"][key], a, w["adj"].named(), rail, "Pay (test)", ask,
                                      lambda *_: None, simulated=True, picked=picked)
         assert ("offer", True) in sent and all(yes for _, yes in sent), sent
+        _join_reports()
+        # evidencebook-skills#971: this check's rules are on the rules book, whether it paused or not
+        assert [r["status"] for r in reports] == ["sealed"] and reports[0]["check_id"] == checks[0]["check_id"], reports
         return deal, buyer.shipped(buyer.await_delivery(w["home"], who, deal))
 
 
-def _record_reports(party) -> list:
-    """Every answer ``deal rules-result`` gives ``party`` from here on."""
-    got, real = [], party.ctl.run
+def _record_reports(party, mp) -> tuple[list, list]:
+    """Every answer ``deal check`` and ``deal rules-result`` give ``party`` while ``mp`` holds."""
+    checks, reports, real = [], [], party.ctl.run
 
     def run(*args, **kw):
         out = real(*args, **kw)
-        if args[0] == "rules-result":
-            got.append(out)
+        {"check": checks, "rules-result": reports}.get(args[0], []).append(out)
         return out
-    party.ctl.run = run
-    return got
+    mp.setattr(party.ctl, "run", run)
+    return checks, reports
 
 
-def _rules_results(reports: list, *verdicts: str) -> None:
-    """The buyer's own ``deal/<id>/rules`` book holds one Result per check, with ``r05-spending-limits`` as given."""
+def _join_reports() -> None:
     for t in threading.enumerate():
         if t.name == "ard-rules-result":
             t.join(timeout=60)
             assert not t.is_alive()
+
+
+def _rules_results(reports: list, *verdicts: str) -> None:
+    """The buyer's own ``deal/<id>/rules`` book holds one Result per check, with ``r05-spending-limits`` as given."""
+    _join_reports()
     assert [r["status"] for r in reports] == ["sealed"] * len(verdicts), reports
     assert all(r["log_id"].endswith("/rules") for r in reports)
     got = [c["verdict"] for r in reports for c in r["result"]["claims"] if c["requirement_ref"] == "r05-spending-limits"]
@@ -773,7 +780,7 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
     a = _assess(w, w["maya"])["alder"][1]
     assert a.verdict == "GO"
     limit = a.price_msat // 2  # this order alone is over it
-    reports = _record_reports(w["maya"])
+    _, reports = _record_reports(w["maya"], monkeypatch)
     # her confirmed limit, read back from her own book by the payment path. Last in this module: it stays in her book.
     limits.seal(w["maya"], limit, f"Set your spending limit to {limit:,} msat?\nAnswer: Set limit")
     deals, offers = len(seller.deals()), wire.pending(w["home"], "alder", "offer")

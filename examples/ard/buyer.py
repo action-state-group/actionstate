@@ -497,7 +497,10 @@ def report_rules(maya: pt.Party, deal: Deal, check: dict) -> None:
         except Exception as exc:  # never the person's problem: the payment and the check stand as they are
             maya.log(f"rules result for {deal.deal_id} failed: {exc!r}")
 
-    threading.Thread(target=run, name=RULES_REPORT).start()
+    try:  # not a daemon even from a daemon tool thread, whose flag a thread would inherit
+        threading.Thread(target=run, name=RULES_REPORT, daemon=False).start()
+    except Exception as exc:  # no thread to be had: the payment or cancellation just made is returned as it stands
+        maya.log(f"rules result for {deal.deal_id} not started: {exc!r}")
 
 
 def seller_of(maya: pt.Party) -> Callable[[str], str]:

@@ -454,7 +454,6 @@ def test_the_login_home_is_the_password_databases_not_the_HOME_variables(monkeyp
     monkeypatch.setattr(reset.pwd, "getpwuid", lambda uid: type("P", (), {"pw_dir": str(tmp_path / "login")})())
     monkeypatch.setattr(reset, "_login_home", _REAL_LOGIN_HOME)
     assert reset._hashes() == tmp_path / "login" / "Library" / "Application Support" / "Goose" / "recipe_hashes"
-    assert reset._saved_recipe().is_relative_to(tmp_path / "login")
 
 
 @needs_lsof

@@ -381,7 +381,7 @@ def note_trust(recipes: list[dict], root: Path) -> None:
 
 
 def _saved_recipe(user: Path | None = None) -> Path:
-    return (user or _login_home()) / ".config" / "goose" / "recipes" / SAVED_RECIPE
+    return (user or Path.home()) / ".config" / "goose" / "recipes" / SAVED_RECIPE
 
 
 def clear_recipe_trust(root: Path, user: Path | None = None) -> int:

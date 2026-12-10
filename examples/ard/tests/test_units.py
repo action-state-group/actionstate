@@ -460,6 +460,26 @@ def test_a_report_that_fails_or_blocks_changes_nothing_the_person_gets(monkeypat
     _reported()
 
 
+def test_the_report_outlives_a_daemon_tool_thread_and_a_thread_that_will_not_start_changes_nothing(monkeypatch):
+    calls, Rail, who, ctl = _reporting(monkeypatch, {"proceed": True, "check_id": "c"})
+    release, made = threading.Event(), []
+    ctl.wait = release
+    tool = threading.Thread(target=lambda: made.append(_buys(who, Rail, lambda q: "yes")), daemon=True)
+    tool.start()
+    tool.join(timeout=30)
+    assert made and [t.daemon for t in threading.enumerate() if t.name == buyer.RULES_REPORT] == [False]
+    release.set()
+    _reported()
+
+    def no_thread(self):
+        raise RuntimeError("can't start new thread")
+    monkeypatch.setattr(buyer.threading.Thread, "start", no_thread)
+    for answer, last in (("yes", "pay"), ("no", "cancel")):
+        calls, Rail, who, ctl = _reporting(monkeypatch, {"proceed": True, "check_id": "c"})
+        assert (_buys(who, Rail, lambda q, answer=answer: answer) is not None) is (answer == "yes")
+        assert calls[-1] == last and "not started" in ctl.logged[-1]
+
+
 def test_nothing_reaches_the_seller_before_the_persons_yes(monkeypatch):
     # evidencebook-skills#289: the payment is checked on the unsent offer and the dialog comes first; a no sends nothing
     # (the unsent offer is cancelled), and a yes sends the offer only then
