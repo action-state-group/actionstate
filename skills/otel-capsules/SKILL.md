@@ -97,12 +97,12 @@ the sampler decides.
 **What each option needs today.** N, 1 and 2 are in the latest capsule-emit release on PyPI, which
 installs on Python 3.9 or later (the quickstarts need 3.10); N and 1 run inside a Python app. 2 and 3
 seal an export file, so the app may be in any language; the sealing script is Python. 4, the Collector
-exporter
-([capsule-emit#519](https://github.com/action-state-group/capsule-emit/issues/519)), and 5, the gateway
-trace-id join ([capsule-emit#520](https://github.com/action-state-group/capsule-emit/issues/520)), are not
-in a capsule-emit release yet: do not recommend or apply either, and never install capsule-emit from its
-source; if the user asks for one, tell them it is not in a release yet and link its issue. capsule-emit's
-OpenTelemetry helpers are Python only, so for an app in another language offer 2 or 3.
+exporter, is released as the Go module `go/otelcollector` v0.1.0: it runs in an OpenTelemetry Collector
+and writes one signed record per effect span; install and verify it as Option 4 of capsule-evidence
+`docs/otel/README.md` says (Go 1.27 or later). 5, the gateway trace-id join, is in capsule-emit 0.19.0 and
+later; set it up as capsule-evidence `docs/adapters/agentgateway.md` says. Never install capsule-emit from
+its source. capsule-emit's OpenTelemetry helpers are Python only, so for an app in another language offer
+2, 3 or 4.
 
 ## Step 3: apply the option
 
@@ -118,11 +118,9 @@ with its signing key beside it: put both where the app keeps its data, outside t
 ### Option N: `seal()` at the decision and each effect
 
 At each consequential call site from step 1, inside the span that is open there. `stamp_capsule_reference`
-is in capsule-emit after 0.18.0 (on main since commit `6998ef0`,
-[capsule-emit#546](https://github.com/action-state-group/capsule-emit/pull/546)); 0.18.0 does not export
-it, so importing it there raises `ImportError`. With 0.18.0 installed, leave out its import and both of its
-calls below, and tell the user the span will name its record once a capsule-emit release has it; the
-record's correlation block still ties it to the span.
+is in capsule-emit 0.19.0 and later; 0.18.0 does not export it, so importing it there raises
+`ImportError`. With 0.18.0 installed, leave out its import and both of its calls below, and tell the user
+the span will name its record after an upgrade; the record's correlation block still ties it to the span.
 
 ```python
 from capsule_emit import seal
@@ -261,16 +259,18 @@ recomputing the file's SHA-256 and passing the same input to `verify_input_diges
 
 ## Step 4: verify what was sealed
 
+For option 4 the Collector writes NDJSON records to the exporter's `output_path`, signed with the key at
+`signing_key_file`; check them with the release's `capsule-verify-records`, as Option 4 of capsule-evidence
+`docs/otel/README.md` says, in place of the steps below.
+
 Run the app once from a fresh ledger, with `CAPSULE_WITNESS=off` set for that run only (and for the sealing
 script, in option 2), so the test leaves no checkpoint at a witness. Then read the ledger back and check every
 record, the same checks the matching quickstart ends with
 (capsule-examples `otel/checks.py` and the option's `quickstart.py`). Put them in a test or a script in the
 app, so the user can run them again. `block_problems` checks a record's correlation block the way
-capsule-emit's own readers do. It is on capsule-emit main since commit `9f98d02`
-([capsule-emit#590](https://github.com/action-state-group/capsule-emit/pull/590)) and not yet in a release.
-With the 0.18.0 release, which lacks it, the snippet only checks that a block that is present is a JSON
-object. Main still reports version 0.18.0, so the snippet looks for the function and does not compare version
-numbers.
+capsule-emit's own readers do. It is in capsule-emit 0.19.0 and later. With the 0.18.0 release, which
+lacks it, the snippet only checks that a block that is present is a JSON object; it looks for the function
+and does not compare version numbers.
 
 ```python
 import hashlib
@@ -343,8 +343,9 @@ Tell the user, in a few sentences: the option applied and the files changed; how
 sealed and that every check passed (or which failed); the command that runs the checks again; and what the
 records do not prove, from the option's quickstart README (for example: a shared trace does not prove cause;
 a record's time is the signer's own clock unless a witness vouches for it; options 1 and 2 record span facts,
-not what was decided, and their `effect.status` is `confirmed` for any span that did not end in `ERROR`, from
-the span status alone).
+not what was decided: since capsule-emit 0.20.0 they write no `effect` member, and commit the span status
+only in `agent_output_digest`; 0.19.0 and earlier wrote `effect.status` `confirmed` for any span that did
+not end in `ERROR`).
 
 ## The five verbs
 

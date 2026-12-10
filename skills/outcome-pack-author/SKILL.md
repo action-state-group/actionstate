@@ -51,7 +51,7 @@ Resolve, deriving first:
   never invent a checker. One judged criterion, one claim.
 - **The pack's own fields**: copy the shape of `packs/airline-support-outcomes/pack-source.yaml`, whose
   comments explain each field. `pack_id`, `pack_version`, `rubric_version`, `outcome_statement`,
-  `resolution_rule`, `counterparty` (a marked placeholder when the pack has none; `capsulectl close`
+  `resolution_rule`, `counterparty` (a marked placeholder when the pack has none; `capsulectl book close`
   requires one today), `checks` and the `judge` pin are required; the switches, `report` template,
   `sample_policy` and `disclosure` follow that example. The reference files are the one place a path is
   allowed: `judge.reference_files` with exactly the keys `policy` and `booking_db`, each relative to the

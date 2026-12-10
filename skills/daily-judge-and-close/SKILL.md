@@ -16,9 +16,9 @@ seal either succeeds or the run stops and says so; nothing here waits on a human
 Runnable with `capsulectl` built from `capsule-cli` main and its `capsulectl-book` plugin, over a book
 profile whose case shelf holds one case book per support ticket (`book backfill run --case-books`, with `--place-at-stated-time` for a dated backfill, then
 `book case publish --case` for each conversation, with `--backfilled` for a backfill so the conversation is committed at the ticket's stated day like the rest of its book). [`../../scripts/run_daily.py`](../../scripts/run_daily.py)
-performs exactly the steps below for one day; `tests/fresh_env.sh` and `tests/fresh_env_outcomes.sh` run it
+performs the steps below for one day, except `book reconcile`; `tests/fresh_env.sh` and `tests/fresh_env_outcomes.sh` run it
 end to end on case books, and `tests/test_cron_day_rule.py` shows the day rule below with a ticket imported
-long after its day. Still pending: the `capsulectl-engine` plugin. Until it exists, a `tier: recomputed`
+long after its day. Still pending: a `fold run` verb in the `capsulectl-engine` plugin (today it has only `check`). Until then, a `tier: recomputed`
 clause runs through the deterministic checker `run_daily.py` registers for its id (`RECOMPUTE_CHECKS`), as
 the airline pack's `within_fare_rules` does in `tests/fresh_env_outcomes.sh`; a recomputed clause with no
 registered checker stops the run.
@@ -54,7 +54,7 @@ self-attested, not witnessed. A Close covers what its book committed in its peri
 - No capsulectl verb, for now — for every clause this contract marked `tier: recomputed`, run
   the deterministic checker `run_daily.py` registers for its id (`RECOMPUTE_CHECKS`); a clause
   with none stops the run. No model runs for these clauses; the checker's verdict is final.
-  When the `capsulectl-engine` plugin exists, `plugin ls` then `capsulectl-engine fold run
+  When the `capsulectl-engine` plugin has `fold run`, `plugin ls` then `capsulectl-engine fold run
   --clause ID --profile NAME` takes this step's place.
 - `judge pin FILE` — resolve the pinned judge (model id, prompt digest, axes digest,
   sampling) before judging anything. A day's judgments all cite the same pin; a pin that
@@ -91,7 +91,7 @@ self-attested, not witnessed. A Close covers what its book committed in its peri
   book whose times are displaced by a clock jump, and a day whose exchanges were pinned
   into the next; report the refusal verbatim as `evidence unavailable` for the Close and
   never work around it.
-- `reconcile --period day --counterparty BOOK_ID --peer FILE --peer-checkpoint-key HEX` —
+- `book reconcile --period day --counterparty BOOK_ID --peer FILE --peer-checkpoint-key HEX` (run by hand) —
   when the contract names a counterparty book, resolve the six states (MATCHED, A_ONLY,
   B_ONLY, CONFLICTING, INSUFFICIENT, UNRESOLVED) from the counterparty's held bundle.
   **Never a live query against the counterparty** — reconcile reads only what each side

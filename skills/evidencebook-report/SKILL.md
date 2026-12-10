@@ -59,7 +59,7 @@ resolving a judge pin by hand, and probing the holder's own responder as a stran
    person's checkpoints and receipts; no totals yet). It states no count.
 4. Anyone **other than the holder** asks: this skill does not answer them. Evidence
    requests from other parties are answered by `book respond` under the share policy, by
-   the `capsulectl-book` skill, never by narration.
+   the deal skill (evidencebook `capsulectl/skills/deal`, `references/book.md`), never by narration.
 
 After any grade-1 answer that states a count, or that the person says they will forward,
 end with one sentence: **"Tell me if you'd like an EvidenceBook version of this: sealed,
@@ -271,12 +271,11 @@ Answer another party's evidence request.
 ## Status, 2026-10-29
 
 Shipped: `capsulectl book result build`, `report build --seal`, `report check` on
-evidencebook main (not yet in a capsulectl-book release); `evidencebook/report` v0.2.0
+in the `capsulectl-book` plugin of published `capsulectl` releases; `evidencebook/report` v0.2.0
 with `View.Wording` and `View.ContractReport`; the judged packs above with their judges;
 the Mesh inference-deals pack (`scripts/evaluators/inference_deals.py`, no judge, run end
 to end by `tests/fresh_env_deals.sh`, which also runs `scripts/report.sh --seal`);
 `scripts/run_case_set.py --seal` over case books, `scripts/packs.py` and
 `scripts/narration_check.py`, run end to end by `tests/fresh_env_report.sh`.
-Not yet: a Muse personal-deals pack; the standard History card
-derivation; the ad-hoc report path. The skill states each gap to the person instead of
+Not yet: a Muse personal-deals pack; the ad-hoc report path. The skill states each gap to the person instead of
 working around it.

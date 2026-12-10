@@ -47,7 +47,7 @@ and the week's Close. `tests/fresh_env.sh` runs it end to end on case books;
   reports are not in the frame. A recomputed
   report has no judge to calibrate, so it is skipped unverified and only counted in the run's
   log as `frame_unjudged_skipped`.
-- Draw the sample per the contract's `sample_policy` (`weekly: N`, `stratify_by`),
+- Draw the sample per the contract's `sample_policy` (`per_stratum: N`, `stratify_by`, `seed`),
   reusing the deterministic rule this repo already specifies in
   `docs/calibration-sampling-spec.md` (order each stratum by the hex of
   `SHA-256(u32be(len(seed)) || seed || report_capsule_id)`, break ties by capsule id,
