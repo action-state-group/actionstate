@@ -186,6 +186,8 @@ def jcs_digest(value) -> str:
 
 
 def utc(ts: str) -> dt.datetime:
+    if re.search(r"\.\d{7}", ts):  # fromisoformat would drop digits, and the reader states times unchanged
+        raise SystemExit(f"{ts!r}: more than six fraction digits; this reader carries microseconds only")
     t = dt.datetime.fromisoformat(ts.replace("Z", "+00:00"))
     # tau2 writes no zone; read its clock times as UTC
     return t.replace(tzinfo=None) if t.tzinfo is None else t.astimezone(dt.timezone.utc).replace(tzinfo=None)
@@ -227,7 +229,6 @@ def rows(a) -> None:
     info, sims, task_defs = load(a.results, tasks, a.trial)
     dom, llm = info["environment_info"]["domain_name"], (info.get("agent_info") or {}).get("llm")
     source = f"tau2.{dom}.{llm}".lower() if llm else f"tau2.{dom}"
-    convs = []
     out_rows, cursor, plan, case_lines = [], 0, [], []
     # the cursor follows the host's own order (host time), never a timestamp watermark
     for sim in sorted(sims, key=lambda s: utc(s["timestamp"])):

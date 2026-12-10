@@ -72,7 +72,7 @@ python3 -m venv "$work/venv" >/dev/null
 "$work/venv/bin/pip" install --quiet -r "$REPO/requirements.txt"
 export PATH="$work/venv/bin:$PATH"
 
-# The cases are put on the first days of last month, which has ended, one a day and one case book each (a test
+# The cases are put one a day through last month, which has ended (wrapping at its end), one case book each (a test
 # copy of the results file, tests/tau2_retime.py); the report covers that month.
 read -r from to < <(python3 -c '
 import datetime as d
@@ -84,7 +84,7 @@ source "$REPO/tests/tau2_book.sh"
 TAU2_REPO=$REPO
 RESULTS=$REPO/airline-data/claude-3-7-sonnet-20250219_airline_default_gpt-4.1-2025-04-14_4trials.json
 tasks=$(tau2_tasks "$RESULTS" "$CASES")
-tau2_pass "$CTL" eu "$(tau2_retime "$RESULTS" "$tasks" "$from" 1 "$work/retimed.json")" "$work" --tasks "$tasks"
+tau2_pass "$CTL" eu "$(tau2_retime "$RESULTS" "$tasks" "$from" 1 "$work/retimed.json" "${to##*-}")" "$work" --tasks "$tasks"
 tau2_publish "$CTL" eu "$work"
 
 step "run_case_set.py over $from to $to: the eu-ai-act-obligations pack, mock judge"

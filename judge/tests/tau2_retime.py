@@ -3,7 +3,9 @@
 gets books on several days. Each conversation and its messages move by the same whole days, clock time kept.
 The reader itself never moves a day (demo/quickstart/tau2_reader.py).
 
-    tau2_retime.py RESULTS OUT TASKS DAY STEP    TASKS (comma-separated, in order): the i-th lands on DAY + i*STEP days
+    tau2_retime.py RESULTS OUT TASKS DAY STEP [DAYS]
+        TASKS (comma-separated, in order): the i-th lands on DAY + i*STEP days, wrapping within DAYS days of DAY
+        when DAYS is given
 """
 import datetime as dt
 import json
@@ -18,13 +20,14 @@ def move(record: dict, delta: dt.timedelta) -> None:
             record[key] = (dt.datetime.fromisoformat(record[key]) + delta).isoformat()
 
 
-def main(results, out, tasks, day, step):
+def main(results, out, tasks, day, step, days=None):
     with open(results) as f:
         data = json.load(f)
     sims = {str(s["task_id"]): s for s in data["simulations"] if s["trial"] == 0}
     for i, task in enumerate(tasks.split(",")):
         sim = sims[task]
-        to = dt.date.fromisoformat(day) + dt.timedelta(days=i * int(step))
+        offset = i * int(step)
+        to = dt.date.fromisoformat(day) + dt.timedelta(days=offset % int(days) if days else offset)
         delta = to - dt.datetime.fromisoformat(sim["timestamp"]).date()
         move(sim, delta)
         for msg in sim["messages"]:

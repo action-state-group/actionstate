@@ -178,6 +178,9 @@ PYEOF
   [[ -s "$work/$name.dom" ]] || fail "$name: Chrome wrote no DOM for the page"
   printf '(%s s: Chrome dump done)\n' "$SECONDS"
   page_text "$work/$name.dom" >"$work/$name.txt"
+  # the calendar's day entries ("Thursday, June 5 · 50 cases"): only the day the results file records (#1167)
+  dated=$({ grep -oE "[A-Z][a-z]+day, [A-Z][a-z]+ [0-9]+ · [0-9]+ cases?" "$work/$name.txt" || true; } | sort -u)
+  [[ "$dated" == "Thursday, June 5 · $count cases" ]] || fail "$name: the calendar's days with cases are: $dated"
   read -r nb nc < <(carried "./$name/work/bundle.json" "$payloads") || fail "$name: the bundle's case bundles"
   [[ "$nb" -eq "$count" ]] || fail "$name: the bundle holds $nb case bundles, not $count"
   if [[ "$payloads" == none ]]; then
