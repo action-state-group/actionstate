@@ -897,7 +897,8 @@ def test_a_re_ask_after_an_unsent_cancel_still_says_first_time(world):
         assert ask(answer) is None
         assert len(asked) == n  # this ask put its own question
         text = asked[-1].text
-        assert first in text and "No earlier payment to this merchant" in text, text
+        # capsule-engine says "merchant" at release set 2 and "seller" on main (evidencebook#1511): this run builds main
+        assert first in text and re.search(r"No earlier payment to this (merchant|seller)\b", text), text
     made = ask("yes")
     assert made is not None
     assert buyer.shipped(buyer.await_delivery(w["home"], new, made[0]))
