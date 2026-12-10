@@ -2162,8 +2162,8 @@ it("the calendar legend says what a day holding only informational rules reads a
   for (const g of ["lines", "groups", "generic"] as const)
     expect(DEFAULT_PACKS[g].entries["calendar.legend.informational"], g).toBe(
       g === "lines"
-        ? "A case where only informational rules applied is drawn as could not decide."
-        : "A case where only informational requirements applied is drawn as could not decide.",
+        ? "A conversation where only informational rules applied is drawn as could not decide."
+        : "A conversation where only informational requirements applied is drawn as could not decide.",
     );
 });
 

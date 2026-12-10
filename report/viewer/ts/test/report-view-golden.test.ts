@@ -140,7 +140,7 @@ describe("the calendar's cells (lanes with a role)", () => {
   it("a cell reads the day's activity, judgment, bar and adjudication chip", async () => {
     const root = await drawn();
     const cell = root.querySelector<HTMLElement>('td[data-day="2026-09-18"]')!;
-    expect(cell.querySelector(".cv-act")!.textContent).toBe("1 case");
+    expect(cell.querySelector(".cv-act")!.textContent).toBe("1 conversation");
     expect(cell.querySelector(".cv-jdg")!.textContent).toBe(
       "judged · 0 met · 1 not met",
     );
@@ -267,7 +267,7 @@ describe("the calendar's cells (lanes with a role)", () => {
       '[data-day-section="2026-09-15"]',
     )!;
     expect(section.querySelector("h3")!.textContent).toBe(
-      "Tuesday, September 15 · 1 case · judged · 1 met · 0 not met",
+      "Tuesday, September 15 · 1 conversation · judged · 1 met · 0 not met",
     );
     expect(section.querySelectorAll(".cv-day-table tbody tr")).toHaveLength(1);
     expect(root.querySelector('[data-day-section="2026-09-10"]')).toBeNull();

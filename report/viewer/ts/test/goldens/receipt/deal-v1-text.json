@@ -202,7 +202,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -2176,7 +2176,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -2511,7 +2511,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -4370,7 +4370,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -4709,7 +4709,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -6568,7 +6568,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -6910,7 +6910,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -8001,7 +8001,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -8235,7 +8235,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -9279,7 +9279,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -9521,7 +9521,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -10565,7 +10565,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -10823,7 +10823,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -12398,7 +12398,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -12660,7 +12660,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -14235,7 +14235,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -14497,7 +14497,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -16072,7 +16072,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -16337,7 +16337,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -17581,7 +17581,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -17896,7 +17896,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -19085,7 +19085,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -19404,7 +19404,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -20593,7 +20593,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -20943,7 +20943,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -22195,7 +22195,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -22510,7 +22510,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -23699,7 +23699,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -24018,7 +24018,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -25207,7 +25207,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -25545,7 +25545,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -26789,7 +26789,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -27104,7 +27104,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -28293,7 +28293,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -28612,7 +28612,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -29801,7 +29801,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -30131,7 +30131,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -31500,7 +31500,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -31815,7 +31815,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -33121,7 +33121,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -33440,7 +33440,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -34746,7 +34746,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -35108,7 +35108,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -36681,7 +36681,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -37008,7 +37008,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -38537,7 +38537,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -38868,7 +38868,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -40397,7 +40397,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -40727,7 +40727,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -41848,7 +41848,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -42105,7 +42105,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -43226,7 +43226,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -43483,7 +43483,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -44604,7 +44604,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -44861,7 +44861,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -46076,7 +46076,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -46329,7 +46329,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -47544,7 +47544,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -47797,7 +47797,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -49012,7 +49012,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -49297,7 +49297,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -50862,7 +50862,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -51189,7 +51189,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -52710,7 +52710,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -53041,7 +53041,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -54562,7 +54562,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -54924,7 +54924,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -56489,7 +56489,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -56816,7 +56816,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -58337,7 +58337,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -58668,7 +58668,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -60189,7 +60189,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -60551,7 +60551,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -62116,7 +62116,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -62443,7 +62443,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -63964,7 +63964,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -64295,7 +64295,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -65816,7 +65816,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -66158,7 +66158,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -67780,7 +67780,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -68095,7 +68095,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -69642,7 +69642,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -69961,7 +69961,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -71508,7 +71508,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -71850,7 +71850,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -73472,7 +73472,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -73787,7 +73787,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -75334,7 +75334,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -75653,7 +75653,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -77200,7 +77200,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -77566,7 +77566,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -79139,7 +79139,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -79466,7 +79466,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -80991,7 +80991,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -81322,7 +81322,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -82847,7 +82847,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -83197,7 +83197,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -84471,7 +84471,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -84760,7 +84760,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -86034,7 +86034,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -86323,7 +86323,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -87597,7 +87597,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -87878,7 +87878,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -89144,7 +89144,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -89425,7 +89425,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -90691,7 +90691,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -90972,7 +90972,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -92238,7 +92238,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -92534,7 +92534,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -93932,7 +93932,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -94232,7 +94232,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -95630,7 +95630,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -95930,7 +95930,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -97328,7 +97328,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -97648,7 +97648,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -99502,7 +99502,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -99818,7 +99818,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -101672,7 +101672,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -101988,7 +101988,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -103842,7 +103842,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -104127,7 +104127,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -105414,7 +105414,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -105737,7 +105737,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -106938,7 +106938,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -107265,7 +107265,7 @@
    },
    {
     "at": ".cv-muted data-trust-legend=",
-    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked · ✗ failed"
+    "text": "✓ checked by this page or your verifier · ◐ reported by someone else · ○ not checked here · ✗ failed"
    },
    {
     "at": ".cv-rcpt-lede data-proof=passed",
@@ -108466,7 +108466,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 bec3fea7… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 be083b30… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",

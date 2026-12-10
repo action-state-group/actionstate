@@ -163,7 +163,7 @@ describe("a --payloads none session on the EU AI Act card (#889)", () => {
     );
     const text = openAll(await render(bundle, { caseDays })).textContent!;
     expect(text).toContain(
-      "2025-07-01: the day the case record was sealed. The judging itself is not dated here, because this copy withholds the judge's reports.",
+      "2025-07-01: the day the conversation record was sealed. The judging itself is not dated here, because this copy withholds the judge's reports.",
     );
     expect(text).toContain("(its contents are withheld in this copy)");
     expect(text).not.toContain("not stated by the reports");
@@ -177,14 +177,14 @@ describe("a --payloads none session on the EU AI Act card (#889)", () => {
   it("a case record with no commit time names the record and invents no day", async () => {
     const { bundle, caseDays } = await shelf(FILE, 0);
     const text = openAll(await render(bundle, { caseDays })).textContent!;
-    expect(text).not.toContain("the day the case record was sealed");
+    expect(text).not.toContain("the day the conversation record was sealed");
     expect(text).toContain("(its contents are withheld in this copy)");
   });
 
   it("without caseDays the session's sealed day is not taken from the case record", async () => {
     const { bundle } = await shelf(FILE, 0, () => "2025-07-01T10:18:07Z");
     const text = openAll(await render(bundle, {})).textContent!;
-    expect(text).not.toContain("the day the case record was sealed");
+    expect(text).not.toContain("the day the conversation record was sealed");
   });
 });
 

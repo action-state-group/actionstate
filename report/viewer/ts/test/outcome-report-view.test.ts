@@ -29,7 +29,7 @@ type Obj = Record<string, unknown>;
 
 /** The card's note for an absent transcript when the reports name a case record (#962). */
 const ABSENT_NOTE =
-  "This report ties no conversation to this case. Its case record is listed under Proofs.";
+  "This report has no transcript for this conversation. Its conversation record is listed under Proofs.";
 
 function fixture(name: string): Obj {
   return JSON.parse(
@@ -1142,7 +1142,7 @@ it("drill-down: says plainly the transcript is absent, and gives the record ids 
   open(conv.querySelector<HTMLElement>('[data-section="conversation"]')!);
   const absent = conv.querySelector<HTMLElement>('[data-transcript="absent"]')!;
   expect(absent.textContent).toContain(
-    "Its case record is listed under Proofs.",
+    "Its conversation record is listed under Proofs.",
   );
   expect(absent.textContent).not.toContain(
     anyReport.source_capsule_id as string,
@@ -2095,7 +2095,7 @@ it("dating: case records with no backfill are dated by their own timestamp, as g
   )!;
   expect(note.dataset.dateNote).toBe("record");
   expect(note.textContent).toBe(
-    "The period is when the conversations happened (each case record's own time, as given), not when they were judged. The report was sealed 2026-09-14 (UTC).",
+    "The period is when the conversations happened (each conversation record's own time, as given), not when they were judged. The report was sealed 2026-09-14 (UTC).",
   );
   const meta = root.querySelector<HTMLElement>('[data-section="meta"]')!;
   expect(meta.textContent).toContain("2026-09-21 – 2026-09-22");
@@ -2416,7 +2416,7 @@ it("the proofs say how to read the judge's notes once, after the last case: deri
     const part = root.querySelector('[data-section="conversation-proofs"]')!;
     expect(part.textContent!.split("To recompute").length).toBe(2);
     expect(part.lastElementChild!.textContent).toMatch(
-      /^To recompute a case: read each of its reports/u,
+      /^To recompute a conversation: read each of its reports/u,
     );
   }
   // one report with a free-text rationale: the notes no longer say every

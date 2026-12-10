@@ -6998,9 +6998,20 @@ function reportedRows(
 const RECEIPT_RECORD_WORDS_PACK = readWordingPack(
   JSON.parse(RECEIPT_RECORD_PACK.pack),
 );
-function receiptRecordWords(grouping: ContractReportGrouping): Words {
+function receiptRecordWords(
+  grouping: ContractReportGrouping,
+  root: HTMLElement,
+): Words {
+  // The receipt module marks a mesh payment's title (#1372): rung 10's words
+  // that say "deal" have a ".payment" wording.
+  const entries = { ...RECEIPT_RECORD_WORDS_PACK.entries };
+  if (root.querySelector("[data-payment]") !== null)
+    for (const side of ["own", "shared"]) {
+      entries[`record.rung.10.proves.${side}`] =
+        RECEIPT_PAGE_WORDS[`receipt_page.payment.rung10.${side}`]!;
+    }
   return wordsOf(DEFAULT_PACKS[grouping], {
-    pack: RECEIPT_RECORD_WORDS_PACK,
+    pack: { ...RECEIPT_RECORD_WORDS_PACK, entries },
     sha256: RECEIPT_RECORD_PACK.sha256,
   });
 }
@@ -7204,7 +7215,10 @@ export async function renderReceiptTechnicalDetails(
     [],
     {},
     {
-      words: receiptRecordWords(contractReportGroupingOf(context.bundle)),
+      words: receiptRecordWords(
+        contractReportGroupingOf(context.bundle),
+        root,
+      ),
       voice: "shared",
     },
     CHECKED_SECTION_ID,
@@ -8306,7 +8320,7 @@ async function renderVerifiedContext(
           words:
             receipt === undefined
               ? await contractReportWords(groupingOf(bundle), options.wording)
-              : receiptRecordWords(groupingOf(bundle)),
+              : receiptRecordWords(groupingOf(bundle), root),
           voice: options.voice ?? "shared",
         }
       : undefined,

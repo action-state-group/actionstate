@@ -3313,6 +3313,10 @@ function renderReportProofs(
       const box = el("div", "pf-b");
       // The legends are machinery: they wait in the drawer (#1282).
       box.append(renderLegend(w));
+      box.append(
+        el("p", "na", w.t("proofs.terms.case_book")),
+        el("p", "na", w.t("proofs.terms.not_applicable")),
+      );
       renderConversationProofs(box, model, runInfo, w);
       const ids = proofList([
         [

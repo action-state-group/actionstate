@@ -124,7 +124,7 @@ it("a missing or refused transcript says so in plain words and points to the cas
   // contents are missing, hold no conversation, or are not tied (#962).
   const absent = renderChat({ state: "absent" }, "abc", W).textContent!;
   expect(absent).toBe(
-    "This report ties no conversation to this case. Its case record is listed under Proofs.",
+    "This report has no transcript for this conversation. Its conversation record is listed under Proofs.",
   );
   expect(absent).not.toContain("abc");
   // With no case record stated, the note says the reports do not say which record holds it.
@@ -426,11 +426,11 @@ it("case labels name the task and trial, with the agent model beside them", () =
   expect(
     caseParts("tau2:airline:claude-3-7-sonnet-20250219:task-13:trial-2", W),
   ).toEqual({
-    label: "task 13, trial 2",
+    label: "Conversation 13, trial 2",
     model: "claude-3-7-sonnet-20250219",
   });
   expect(caseParts("tau2:airline:task-20:trial-0", W)).toEqual({
-    label: "task 20, trial 0",
+    label: "Conversation 20",
   });
   expect(caseParts("something-else", W)).toEqual({ label: "something-else" });
 });

@@ -429,7 +429,7 @@ describe.skipIf(executablePath === undefined)(
           records: String((bundle as { records: unknown[] }).records.length),
         });
         expect(seen.headline).toContain(
-          "0 of 2 sessions met every requirement",
+          "0 of 2 conversations met every requirement",
         );
         expect(seen.headline).toContain("2 did not meet at least one.");
         expect(seen.legendDrawn).toBe(false);
@@ -447,7 +447,7 @@ describe.skipIf(executablePath === undefined)(
         // out of scope in one session keeps its row; the one not yet in force
         // stays in the readiness section (#892).
         expect(seen.fold.text).toBe(
-          "1 requirement was out of scope (did not arise) in all 2 sessions:",
+          "1 requirement was out of scope (did not arise) in all 2 conversations:",
         );
         expect(seen.fold.items).toEqual(["art50.disclosure_before_first_turn"]);
         expect(seen.fold.evidence).toHaveLength(1);
@@ -483,12 +483,12 @@ describe.skipIf(executablePath === undefined)(
         // Requirements and obligations named together (#888).
         expect(seen.sub).toMatch(/\d+ requirements? under \d+ obligations?/u);
         expect(seen.lede).toContain(
-          "the sessions where it was not met, could not be verified or could not be decided",
+          "the conversations where it was not met, could not be verified or could not be decided",
         );
       }, 90000);
     }
 
-    it('an EU case set of one session folds into "the only session", never "all 1 session"', async () => {
+    it('an EU case set of one session folds into "the only session", never "all 1 conversation"', async () => {
       const source = euWithOutOfScope("tau2:airline:task-0:trial-0");
       makeCaseSet(source);
       const { bundle } = await sealEvidenceBundle(source);
@@ -498,7 +498,7 @@ describe.skipIf(executablePath === undefined)(
       expect(seen.euTiles.sessions).toBe("1");
       // art50 and art5 are both out of scope in task 0, its only session.
       expect(seen.fold.text).toBe(
-        "2 requirements were out of scope (did not arise) in the only session:",
+        "2 requirements were out of scope (did not arise) in the only conversation:",
       );
       expect([...seen.fold.items].sort()).toEqual([
         "art5.no_manipulation_or_deception",
