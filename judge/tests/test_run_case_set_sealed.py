@@ -402,10 +402,11 @@ class InformationalPackSealed(_InformationalPack):
         # The second 0.1.0 run seals a new case set (the first run's seal added its reports to the books), so the
         # older rows' set prefix keeps them out here; rows of one set with other verdicts get another tag through
         # their digest (RowsTag, tests/test_calendar_rows.py).
-        # The deciding figures of cases A and B are the same with and without the informational rule.
+        # The deciding figures of cases A and B are the same with and without the informational rule. The fixture
+        # uses a mock judge, so each tile its verdicts counted says "Mock judge" (capsule-viewer#1346).
         for version, text in texts.items():
-            self.assertIn("1 Resolved · of 3 conversations", text, version)
-            self.assertIn("1 Missed · of 3 conversations", text, version)
+            self.assertIn("1 Resolved · Mock judge · of 3 conversations", text, version)
+            self.assertIn("1 Missed · Mock judge · of 3 conversations", text, version)
         self.assertIn("3 informational evaluations are reported apart", texts["0.1.0"])
         self.assertRegex(texts["0.1.0"], r"Courteous tone Informational Judged")
         self.assertNotIn("Courteous tone", texts["0.2.0"])
@@ -450,7 +451,7 @@ class InformationalPageStepB(_InformationalPack):
         self.assertEqual(self.line(card, 'class="cwhy"'), "only informational rules applied; they never decide the result")
         self.assertEqual(self.line(card, 'data-why="none-counted"'),
                          "Only informational rules applied to this conversation, so it counts as neither resolved nor missed.")
-        for words in ("1 Informational only · of 3 conversations", "1 had only informational rules that applied.",
+        for words in ("1 Informational only · Mock judge · of 3 conversations", "1 had only informational rules that applied.",
                       "A case where only informational rules applied is drawn as could not decide."):
             self.assertIn(words, text)
         self.assertNotIn("Nothing applied", text)
@@ -459,7 +460,7 @@ class InformationalPageStepB(_InformationalPack):
         self.assertEqual(self.line(card, 'data-pill="nothing-applied"'), "no rule applied")
         self.assertEqual(self.line(card, 'data-why="nothing-applied"'),
                          "No rule applied to this conversation, so nothing was checked. It is neither resolved nor missed.")
-        self.assertIn("1 Nothing applied · of 3 conversations", text)
+        self.assertIn("1 Nothing applied · Mock judge · of 3 conversations", text)
         self.assertNotIn("nly informational rules", text)
         self.assertNotIn("Informational only", text)
 
