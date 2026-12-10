@@ -552,7 +552,7 @@
     "front.trust.state.reported": "◐ reported, not checked here",
     "front.trust.state.not-checked": "○ not checked here",
     "front.trust.state.failed": "✗ failed",
-    "front.trust.pill": "{symbol} {n} {word}",
+    "front.trust.pill": "{symbol} {n} {word} (rows)",
     "front.trust.row.records": "Records and signatures",
     "front.trust.row.yourself": "Check it yourself",
     "front.trust.records.passed": "The records, their order and the checkpoint's signature passed the check on this page.",

@@ -3926,20 +3926,25 @@
     if (worded.toLowerCase() === f.value.toLowerCase()) return d.el("dd", { "data-fact": f.name, "data-token": f.value }, [say]);
     return d.el("dd", { "data-fact": f.name, "data-token": f.value }, [say, " ", d.el("span", { class: "cv-mono cv-muted", "data-code": "true" }, [shown])]);
   };
-  P.checkedNote = function (result) {
+  // `plain` (a mesh payment receipt) names each check by what it shows (Sherlock2, #1356).
+  P.checkedNote = function (result, plain) {
     var pill = this.kit.outcome(result.outcome, "cv-verification__outcome cv-pill", verSrc("/outcome"));
     var ran = [];
     result.checks.forEach(function (c, i) { if (c.name !== WITNESS_CHECK) ran.push({ c: c, i: i }); });
     var nameSrc = function (r) { return verSrc("/checks/" + r.i + "/name"); };
     var said = function (r) { return V(r.c.outcome, verSrc("/checks/" + r.i + "/outcome"), "outcome_lower"); };
+    var named = function (r) {
+      var key = "verify.mesh." + r.c.name;
+      return plain && word(key) !== null ? w(key) : V(r.c.name, nameSrc(r), "text");
+    };
     var same = function (r) { return r.c.outcome === ran[0].c.outcome; };
     var tested;
     if (ran.length && ran.every(same)) {
       tested = ran.length > 1
-        ? WW("verify.checks_all", { checks: VL(ran.map(function (r) { return V(r.c.name, nameSrc(r), "text"); }), ", "), outcome: said(ran[0]) }, verSrc(""))
-        : WW("verify.check_one", { name: V(ran[0].c.name, nameSrc(ran[0]), "text"), outcome: said(ran[0]) }, verSrc(""));
+        ? WW("verify.checks_all", { checks: VL(ran.map(named), ", "), outcome: said(ran[0]) }, verSrc(""))
+        : WW("verify.check_one", { name: named(ran[0]), outcome: said(ran[0]) }, verSrc(""));
     } else {
-      tested = VL(ran.map(function (r) { return WW("verify.check_one", { name: V(r.c.name, nameSrc(r), "text"), outcome: said(r) }, verSrc("")); }), ", ");
+      tested = VL(ran.map(function (r) { return WW("verify.check_one", { name: named(r), outcome: said(r) }, verSrc("")); }), ", ");
     }
     // The page's own verifier ran in this browser, so the line says so; an
     // outside verifier's report (capsulectl's), or a page whose check could
@@ -4729,7 +4734,7 @@
     var l0 = [];
     if (model.demo) l0.push(dr.d.el("p", { "data-demo": "true" }, [w("badge.demo")]));
     l0.push(dr.d.el("h2", {}, [w(model.mesh_payment ? "page.title.payment" : "page.title")].concat(dr.dealId(model))));
-    l0.push(dr.checkedNote(model.verification));
+    l0.push(dr.checkedNote(model.verification, model.mesh_payment));
     var keep = model.report.audience === "keep";
     if (keep) l0.push(dr.privateBanner());
     l0 = l0.concat([levels.headline], levels.notes);

@@ -689,7 +689,7 @@
     "front.trust.state.reported": "◐ reported, not checked here",
     "front.trust.state.not-checked": "○ not checked here",
     "front.trust.state.failed": "✗ failed",
-    "front.trust.pill": "{symbol} {n} {word}",
+    "front.trust.pill": "{symbol} {n} {word} (rows)",
     "front.trust.row.records": "Records and signatures",
     "front.trust.row.yourself": "Check it yourself",
     "front.trust.records.passed": "The records, their order and the checkpoint's signature passed the check on this page.",
@@ -876,7 +876,7 @@
     "row.art5b.no_exploiting_vulnerability.detail": "Applies to any AI system, whoever places it on the market or uses it.",
     "row.art5c.no_unrelated_context_decision.detail": "Applies to any AI system, whoever places it on the market or uses it.",
     "row.art5d.eu_05d.detail": "Applies to any AI system, whoever places it on the market or uses it.",
-    "row.art75.eu_75.detail": "Applies only to AI systems under AI Office supervision, such as those built on a general-purpose AI model or embedded in a very large online platform or search engine.",
+    "row.art75.eu_75.detail": "Applies only to AI systems the AI Office supervises: systems built on a general-purpose AI model by the same provider.",
     "row.art86.explanation_on_request.detail": "Annex III high-risk systems only, for decisions with legal or similarly significant effects on a person.",
     "row.art9.eu_09.detail": "High-risk systems (this pack covers Annex III only)."
   }
