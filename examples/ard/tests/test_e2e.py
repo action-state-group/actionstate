@@ -177,8 +177,10 @@ def _buy(w, key, a, who=None, answer_after: float = 0, picked: str = ""):
                                      lambda *_: None, simulated=True, picked=picked)
         assert ("offer", True) in sent and all(yes for _, yes in sent), sent
         _join_reports()
-        # evidencebook-skills#971: this check's rules are on the rules book, whether it paused or not
-        assert [r["status"] for r in reports] == ["sealed"] and reports[0]["check_id"] == checks[0]["check_id"], reports
+        # evidencebook-skills#971: the check is reported once, paused or not. The rules run only under a confirmed limit
+        # (limits.pin): without one capsulectl says there is no Result
+        want = "sealed" if (checks[0].get("rules") or {}).get("status") == "evaluated" else "no_result"
+        assert [(r["status"], r["check_id"]) for r in reports] == [(want, checks[0]["check_id"])], reports
         return deal, buyer.shipped(buyer.await_delivery(w["home"], who, deal))
 
 
