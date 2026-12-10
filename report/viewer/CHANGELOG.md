@@ -11,29 +11,17 @@ here. The format follows
 
 ## Unreleased
 
-- go: the Go emitter's CSP no longer refuses the committed runtime's stylesheets between a style change and the runtime refresh. The runtime build writes `go/emitter/runtime-style-hashes.txt` with the runtime (`ts/src/core-runtime-styles.ts` holds the stylesheet list), `scripts/pageruntime.sh` stages, resets and checks it with the runtime, and only a refresh commits it, so the committed list always belongs to the committed runtime (#946).
-- ts: pins `@action-state-group/agent-action-capsule` 0.18.0 (with `@action-state-group/cll` 0.4.0 beside it) and `go.mod` `agent-action-capsule/go` v0.27.0, so the page reads a `human-rating/v1` rating with or without `rater` (a report holding both recounts both), and states the witness once. Visible change, from the AAC spec rule (verification-display-v0.md 6.2) and not a regression: a log whose checks all pass but that no witness receipt covers now reads `incomplete` with "No outside witness has vouched for this log", never `verified`. This includes every deal and provider receipt page and History card that no witness covers, where capsulectl's report still turns the file and deal rows green but cannot make the banner verified; the "None of the bundle's checks failed, but some were not run" line no longer sits beside "10 of 10 checks passed" on those pages. An x-deal-v1 page therefore draws the log line, which replaces the earlier rule that it never does (Sherlock2, #1320).
-- ts: the page runtime (`dist/evidence-graph.iife.js`, which `go/pageruntime` ships and every report page embeds) is minified: 2,645,776 to 1,633,030 bytes on this tree. Swapping each into the saved 4 Dec airline-week and EU month pages left the same element counts, closed and with every top-level section opened, and no console errors. A trailing `/* bundled-packages: ... */` comment names the bundled npm packages, which `go/pageruntime`'s notices test reads once minifying drops the per-module markers, and `scripts/go-release-check.sh` matches `viewerVersion` in the minified form (#1284).
-- ts: a contract report draws the obligation texts from the host's wording pack (new module section 3 keys), with applicability read from the sealed claims and no earlier block read, when the pack names its contract (`report.contract_ref`) or the bundle has no earlier block (#97). A pack for another contract is not drawn as this one's, and the page says so. Pages with no pack, or with a pack of page words only, are drawn as before.
+## ts 0.35.0 and go 0.35.0 (2026-12-10)
 
-## ts 0.33.1 and go 0.33.1 (2026-12-08)
+Both state viewer 0.35.0: `ts/v0.35.0`, then `go/v0.35.0` on the commit that ships its page runtime. Everything merged to main after ts 0.34.0. The pull requests in this release:
 
-Both state viewer 0.33.1: `ts/v0.33.1`, then `go/v0.33.1` on the commit that ships its page runtime. Everything merged to main after ts 0.33.0. The pull requests in this release:
+- #1351 fix(viewer): the ux-eyes batch: wording, 393 px layout, mock-judge mark, History About
+- #1354 build(pageruntime): refresh the shipped runtime
 
-- #1162 fix(report): "Disclosed body", one form of header rows and a scroll cue in an opened record
-- #1185 fix(receipt): a bilateral receipt reads a carried seller copy's settled leg
-- #1195 fix(receipt): name a carried seller copy's records by role
-- #1203 fix(receipt): a deal receipt with no verifier report ends on Technical details
-- #1204 docs(design): contract-report layouts, one mechanism for the built-ins and a user's own
-- #1205 fix(report): name the four x- members a contract-report page reads, each display-only
-- #1224 fix(report): keep sealed blind checks in the calendar while re-grades await a summary
-- #1226 fix(receipt): scope the deal can't-check notice to the deal
-- #1230 docs(changelog): list #1189 and #1202 in ts 0.33.0
-- #1241 build(pageruntime): ship the runtime built at ts/v0.33.0
-- #1254 fix(report): 'not stated' action time and one seal status colour
-- #1256 fix(report): say why a Week cell is blank while re-grades await a summary
-- #1264 ci: balance vitest shards by time, run go tests once, cancel superseded leak-lint runs
-- #1265 ci(publish-ts): stage the page runtime before npm run check
+- Each Not met link that counts a mock or stand-in judge's verdicts says so, and a summary tile names the judge where every judged verdict is a mock or stand-in judge's; with a model's verdicts mixed in, the front notice says some are placeholders (#1346, evidencebook-skills#965).
+- A count line with a failed or unchecked check carries no pass mark.
+- The deal receipt's circles keep their captions whole at large root fonts and at 320 px (#1314).
+- History "About this file" carries v15's seven labels, each filled in or saying it is not stated or does not apply (#1347).
 
 ## ts 0.34.0 and go 0.34.0 (2026-12-09)
 
@@ -102,6 +90,29 @@ Both state viewer 0.34.0: `ts/v0.34.0`, then `go/v0.34.0` on the commit that shi
 - The page runtime is minified, 2.6 MB to 1.6 MB (#1284).
 - ts: pins agent-action-capsule 0.18.0 (#1320).
 - go: `deal.pack_digest` reads "The pack the offer cites, by digest:" (#1288).
+- go: the Go emitter's CSP no longer refuses the committed runtime's stylesheets between a style change and the runtime refresh. The runtime build writes `go/emitter/runtime-style-hashes.txt` with the runtime (`ts/src/core-runtime-styles.ts` holds the stylesheet list), `scripts/pageruntime.sh` stages, resets and checks it with the runtime, and only a refresh commits it, so the committed list always belongs to the committed runtime (#946).
+- ts: pins `@action-state-group/agent-action-capsule` 0.18.0 (with `@action-state-group/cll` 0.4.0 beside it) and `go.mod` `agent-action-capsule/go` v0.27.0, so the page reads a `human-rating/v1` rating with or without `rater` (a report holding both recounts both), and states the witness once. Visible change, from the AAC spec rule (verification-display-v0.md 6.2) and not a regression: a log whose checks all pass but that no witness receipt covers now reads `incomplete` with "No outside witness has vouched for this log", never `verified`. This includes every deal and provider receipt page and History card that no witness covers, where capsulectl's report still turns the file and deal rows green but cannot make the banner verified; the "None of the bundle's checks failed, but some were not run" line no longer sits beside "10 of 10 checks passed" on those pages. An x-deal-v1 page therefore draws the log line, which replaces the earlier rule that it never does (Sherlock2, #1320).
+- ts: the page runtime (`dist/evidence-graph.iife.js`, which `go/pageruntime` ships and every report page embeds) is minified: 2,645,776 to 1,633,030 bytes on this tree. Swapping each into the saved 4 Dec airline-week and EU month pages left the same element counts, closed and with every top-level section opened, and no console errors. A trailing `/* bundled-packages: ... */` comment names the bundled npm packages, which `go/pageruntime`'s notices test reads once minifying drops the per-module markers, and `scripts/go-release-check.sh` matches `viewerVersion` in the minified form (#1284).
+- ts: a contract report draws the obligation texts from the host's wording pack (new module section 3 keys), with applicability read from the sealed claims and no earlier block read, when the pack names its contract (`report.contract_ref`) or the bundle has no earlier block (#97). A pack for another contract is not drawn as this one's, and the page says so. Pages with no pack, or with a pack of page words only, are drawn as before.
+
+## ts 0.33.1 and go 0.33.1 (2026-12-08)
+
+Both state viewer 0.33.1: `ts/v0.33.1`, then `go/v0.33.1` on the commit that ships its page runtime. Everything merged to main after ts 0.33.0. The pull requests in this release:
+
+- #1162 fix(report): "Disclosed body", one form of header rows and a scroll cue in an opened record
+- #1185 fix(receipt): a bilateral receipt reads a carried seller copy's settled leg
+- #1195 fix(receipt): name a carried seller copy's records by role
+- #1203 fix(receipt): a deal receipt with no verifier report ends on Technical details
+- #1204 docs(design): contract-report layouts, one mechanism for the built-ins and a user's own
+- #1205 fix(report): name the four x- members a contract-report page reads, each display-only
+- #1224 fix(report): keep sealed blind checks in the calendar while re-grades await a summary
+- #1226 fix(receipt): scope the deal can't-check notice to the deal
+- #1230 docs(changelog): list #1189 and #1202 in ts 0.33.0
+- #1241 build(pageruntime): ship the runtime built at ts/v0.33.0
+- #1254 fix(report): 'not stated' action time and one seal status colour
+- #1256 fix(report): say why a Week cell is blank while re-grades await a summary
+- #1264 ci: balance vitest shards by time, run go tests once, cancel superseded leak-lint runs
+- #1265 ci(publish-ts): stage the page runtime before npm run check
 
 ## ts 0.33.0 and go 0.33.0 (2026-12-08)
 
