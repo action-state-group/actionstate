@@ -329,12 +329,12 @@ def names_only(words: str, seller: str) -> bool:
 
 def seal_pick(maya: pt.Party, seller_key: str, chosen: Assessment, others: list[Assessment], said: str = "") -> str:
     """The pick, sealed before any deal or payment, citing every assessment it was made against. ``said`` is the
-    person's own words naming the seller when they picked it (``by: maya``); without them the agent picked
+    person's own words naming the seller when they picked it (``by: maya``); without them the record says nothing of who picked
     (``by: agent``)."""
     cites = tuple(a.record_id for a in [chosen, *others])
     rec = maya.note(PICKED, {"seller": seller_key, "price_msat": chosen.price_msat, "assessment": chosen.verdict,
-                             "assessed_against": list(cites), "by": "maya" if said else "agent",
-                             **({"said": said} if said else {})}, subject_ref=seller_key, cites=cites)
+                             "assessed_against": list(cites),
+                             **({"by": "maya", "said": said} if said else {})}, subject_ref=seller_key, cites=cites)
     return rec["record_id"]
 
 
@@ -509,12 +509,22 @@ class Question:
     held: limits.Held | None = None
 
 
-def question(deal: Deal, check: dict, held: limits.Held | None, summary: str, rail_words: str = "") -> Question:
+#: capsulectl's words for a pick it was told nothing about, in a card's "Why I'm asking" line and its rows. Without the
+#: person's own words the demo does not know who picked (a typed pick the agent did not pass on is theirs too), so the
+#: card says only what is true either way (evidencebook-skills#1134; capsulectl's own words are evidencebook#953).
+_AGENT_PICKED = (re.compile(r"I picked item [^\n]*?, not you(?=[.;])"), re.compile(r"I picked item [^\n]*?; you didn't choose it"))
+NEUTRAL_PICK = "this item needs your OK"
+
+
+def question(deal: Deal, check: dict, held: limits.Held | None, summary: str, rail_words: str = "", picked: str = "") -> Question:
     """The dialog for the checked payment. Held by the rules: the held-order question (:func:`screens.hold_question`,
     Steven's design in evidencebook-skills#270), Buy anyway or Don't buy. Otherwise the payment dialog, Pay or Cancel.
     A check that paused shows capsulectl's card in full below (:func:`screens.with_card`), since the person's answer is
     sealed with it (Sherlock2's ruling on evidencebook#890, Option A)."""
     card = "" if check.get("proceed") else check.get("card", "")
+    if not picked:
+        for words in _AGENT_PICKED:
+            card = words.sub(NEUTRAL_PICK, card)
     if held is not None:
         title, text = screens.hold_question(SELLERS[deal.seller]["item"], deal.price_msat, held.limits, held.reasons,
                                             held.over_limit, label(deal.seller), rail_words or None)
@@ -674,7 +684,7 @@ def open_and_pay(home: Path, maya: pt.Party, seller: str, seller_key: str, chose
         # capsulectl's words, and output that lacks them raises here, before the question and before anything is sent
         # or paid, so a hold never reaches the person as an ordinary payment question
         held = limits.read(check, limit)
-        q = question(deal, check, held, summary, rail_words)
+        q = question(deal, check, held, summary, rail_words, picked)
         answer = ask(q)
         words = said(f"{q.title}\n{q.text}")
         if answer is not True and answer != "yes":

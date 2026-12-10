@@ -402,10 +402,11 @@ def _typed_text(content: str) -> str | None:
     return "\n".join(texts)
 
 
-#: A message that picks a seller, as the RUNBOOK's do ("Pick Alder Print Co."): the seller's name follows the verb at
-#: once, and with a negation it picks nothing ("Pick whichever you recommend. How much is Kestrel?", "Pick a seller like Kestrel").
-_PICKS = re.compile(r"\s*(?:(?:ok(?:ay)?|yes)[,.!]?\s+)?(?:please\s+)?(?:pick|choose|go with|order from|buy from)\s+(?:the\s+)?(?P<first>\w+)",
-                    re.IGNORECASE)
+#: The whole of a message that picks a seller, as the RUNBOOK's do ("Pick Alder Print Co.", "Pick Kestrel Print, the
+#: cheaper one."): a pick verb, the seller's name, and at most a comma clause after it. Anything else is no pick of the
+#: person's, and the card then says nothing of who picked (evidencebook-skills#1134).
+_PICKS = re.compile(r"\s*(?:(?:ok(?:ay)?|yes)[,.!]?\s+)?(?:please\s+)?(?:pick|choose|go with|order from|buy from)\s+"
+                    r"(?:the\s+)?(?P<name>[a-z]+)(?:\s+print(?:\s+co)?)?(?:\s*,\s*[^.?!]*)?\s*[.!]*\s*", re.IGNORECASE)
 _NEGATES = re.compile(r"\b(?:not|no|never|don['’]?t|cannot|can['’]?t)\b", re.IGNORECASE)
 
 
@@ -435,8 +436,8 @@ def typed_pick(earlier: dict, key: str) -> str:
     except sqlite3.Error as exc:
         _log(f"the typed pick could not be looked for: {exc}")
         return ""
-    pick = _PICKS.match(text)
-    if pick and not _NEGATES.search(text) and buyer.named_how(pick["first"], key) and buyer.named_how(text, key):
+    pick = _PICKS.fullmatch(text)
+    if pick and not _NEGATES.search(text) and buyer.named_how(pick["name"], key) and buyer.named_how(text, key):
         return text.strip()
     return ""
 
@@ -1157,7 +1158,7 @@ def ard_assess() -> None:
         with _state_lock:  # the evidence this assessment read is still the search's (another step may have fetched it again)
             _still(s, gen, e["id"], evidence=ev, assessed=before.get(e["id"]))
             s.assessed[e["id"]] = a
-            s.assess_meta = meta  # with its assessment: this chat, once recorded, for ard_pick (typed_pick)
+            s.assess_meta = {**getattr(s, "assess_meta", {}), e["id"]: meta}  # this chat, once recorded (typed_pick)
             s.picked.pop(e["id"], None)  # a pick cites the assessment it was made on, not its replacement
         ceiling = p.ceiling_msat(a.tier) if a.tier else None
         # the limit words only for a seller that can be paid: a pick that is not GO pays nothing (ard_pick)
@@ -1268,8 +1269,8 @@ def ard_show_limit() -> None:
 def ard_pick(seller: str, said: str = "") -> None:
     """Step 5: seal the pick of ``seller`` ("alder" or "kestrel"), citing every assessment, and open its payment. When
     Maya named the seller herself, pass her words that named it as ``said``, word for word ("Pick Kestrel Print, the
-    cheaper one."): the pick is sealed as hers. Leave ``said`` out only when she left the choice to you: the pick is then
-    sealed as yours, and her payment question says you picked. A seller that is not GO ends here: no deal opens and
+    cheaper one."): the pick is sealed as hers. Leave ``said`` out only when she left the choice to you: the record and her
+    payment question then say nothing of who picked. A seller that is not GO ends here: no deal opens and
     nothing is paid. For a GO seller this same call then goes on to the payment, exactly as ard_pay does: the person's
     dialog is their one confirmation, so call no ard_pay after it, and handle every outcome as ard_pay's description
     says."""
@@ -1277,7 +1278,7 @@ def ard_pick(seller: str, said: str = "") -> None:
     key = _seller_key(seller)
     with _state_lock:
         gen, assessed, keys, dropped = _generation, dict(s.assessed), s.keys, s.picked.get(key)
-        meta = getattr(s, "assess_meta", {})
+        meta = getattr(s, "assess_meta", {}).get(key, {})
     if key not in assessed:
         with _state_lock:  # a search ran: the missing step is the assessment, whichever seller this is
             raise RuntimeError(screens.NOT_ASSESSED if s.entries else screens.REOPENED)
@@ -1687,7 +1688,7 @@ def ard_seller_activity() -> None:
     # a reopen does not miss one a second behind (evidencebook-skills#1127)
     flow.await_entry(sel.home, sel.party, stop, ENTRY_EVERY_S)
     try:  # the witness's stamp is taken before any line below is read, so none of them is a stamp behind (#630)
-        if (left := stop - time.monotonic()) > 0:  # a ruling that never entered used the whole bound: no stamp wait
+        if (left := stop - time.monotonic()) >= pt.STAMP_TRY_S:  # an entry wait that used the bound leaves no stamp wait
             sel.party.wait_checkpoint(min(pt.STAMP_WAIT_S, left))
     except pt.Refused as exc:  # what the card or a ruling cannot show yet says so below; the cause goes to the log
         sel.party.log(f"stamp for the activity: {exc!r}")

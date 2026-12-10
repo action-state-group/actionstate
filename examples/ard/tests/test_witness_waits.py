@@ -273,8 +273,9 @@ def test_the_activity_skips_the_stamp_wait_when_an_arrived_ruling_never_enters(m
     monkeypatch.setattr(flow.wire, "pending", lambda home, name, kind: [("deal-fedcba9876543210", Path("/x/r"))])
     monkeypatch.setattr(ds, "seller", lambda: sel)
     monkeypatch.setattr(ds, "ENTRY_EVERY_S", 0)
-    monkeypatch.setattr(ds, "ENTRY_WAIT_S", 0.01)
+    monkeypatch.setattr(ds, "ENTRY_WAIT_S", 1)  # less than one stamp try: no stamp is started
     monkeypatch.setattr(flow, "rulings_entered", lambda p: {})
+    monkeypatch.setattr(flow, "await_entry", lambda *a: None)
     monkeypatch.setattr(flow, "read_card", lambda b: (
         {"outcomes": {"of": 10, "held": 10, "did_not_hold": 0, "undecided": 0}}, {"anchor_time": AT}, None))
     out = ds.ard_seller_activity()
