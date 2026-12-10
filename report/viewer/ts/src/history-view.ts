@@ -3217,9 +3217,9 @@ function drawCardParts(f: CardFrame): CardParts {
                   { class: "cvh-stamp-state" },
                   // v3 stamps carry one short state word under the name (the kestrel/maya targets); the legend and the
                   // Checks rows keep the full words.
-                  // The owner's "Reported" here is the Checks row's own "your verifier's answer": one name (#1376).
+                  // The owner's witness "Reported" here is the Checks row's own "your verifier's answer": one name (#1376).
                   say(
-                    f.v3 && owner && st === "reported" && k !== "countersigned"
+                    f.v3 && owner && st === "reported" && k === "witnessed"
                       ? "card.stamp.state.yours"
                       : f.v3
                         ? `card.stamp.state.${st}`
@@ -4225,11 +4225,15 @@ function drawCardParts(f: CardFrame): CardParts {
       ? []
       : cardChecks.map(({ k, c }) => {
           // The owner reading their own agent's run sees "your verifier's answer"; to anyone else the builder
-          // reported it, and it is never counted as passed (u672-4; Sherlock2 on #872).
+          // reported it, and it is never counted as passed (u672-4; Sherlock2 on #872). "Both sides signed" rests on
+          // the card's own statement per deal, which no verifier checked, so it stays "reported" (Sherlock2 on #1376).
           const st =
             c === "absent"
               ? "not_checked"
-              : c === "reported" && owner && k !== "countersigned"
+              : c === "reported" &&
+                  owner &&
+                  k !== "countersigned" &&
+                  k !== "signed"
                 ? "passed"
                 : c;
           return {

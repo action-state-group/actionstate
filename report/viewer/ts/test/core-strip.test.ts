@@ -149,6 +149,11 @@ describe("the strip opens its region, after the banner, on every Result page", (
       expect(tiles.map((t) => t.dataset.bucket)).toEqual(
         Object.keys(aggregate.buckets as Obj),
       );
+      // The Outcomes page counts rule checks; the others evaluations.
+      const unit =
+        root.querySelector('[data-page="outcome-report"]') === null
+          ? "evaluations"
+          : "rule checks";
       for (const tile of tiles) {
         const ids = (aggregate.buckets as Obj)[
           tile.dataset.bucket!
@@ -156,7 +161,7 @@ describe("the strip opens its region, after the banner, on every Result page", (
         expect(tile.dataset.count).toBe(String(ids.length));
         expect(tile.dataset.of).toBe(String(population));
         expect(tile.querySelector(".agg-of")!.textContent).toBe(
-          `of ${population.toLocaleString("en-US")} evaluations`,
+          `of ${population.toLocaleString("en-US")} ${unit}`,
         );
       }
       // Every not-met claim in force is counted (ER section 3: each in-force

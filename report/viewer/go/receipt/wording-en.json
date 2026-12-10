@@ -503,6 +503,7 @@
     "deal.start.by.acceptor_named": "the acceptor, as named",
     "deal.start.by.first_act": "the first act",
     "deal.local": "Holder's time only: this result rests on a record with no time of its own from a named witness, so when it happened is the holder's own word.",
+    "deal.local.stamped": "Holder's time only: no witness timed this record itself. Your book's time-stamp shows it existed by then; when it happened before that is the holder's own word.",
     "deal.rows.not_started": "Nothing is agreed yet, so there are no terms to show.",
     "deal.rows.withheld": "The holder has not shared each term's status with this reader.",
     "deal.rows.none": "The agreement lists no terms.",

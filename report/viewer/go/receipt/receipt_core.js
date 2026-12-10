@@ -4942,7 +4942,13 @@
   P.dash = function () { return w("deal.dash"); };
   // The "holder's time only" line: an audit copy withholds the witness time by its audience (u219), so it says the
   // copy leaves it out, never that the record has none.
-  P.localKey = function (model) { return model.audience === "audit" ? "deal.local.audit" : "deal.local"; };
+  // With the holder's own book time-stamp verified (it covers the copy's checkpoint), the record existed by then; only
+  // how much earlier is the holder's word, so the line does not read against "Witnessed" (#1374, Sherlock2 on #1376).
+  P.localKey = function (model) {
+    if (model.audience === "audit") return "deal.local.audit";
+    var book = this.ownPage(model) ? model.book_witnessed : null;
+    return book !== null && book !== undefined && book.status === "verified" ? "deal.local.stamped" : "deal.local";
+  };
   P.rowDetail = function (row, model) {
     var bits = [];
     // A ruled term shows the ruling's value, not a statement value: a statement's value is not the ruling's.

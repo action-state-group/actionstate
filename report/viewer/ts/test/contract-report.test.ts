@@ -202,6 +202,11 @@ it("the two default packs are aac.wording-pack/v0, one per grouping, and share e
     // `groups.eu.cal.awaiting` (Sherlock2, #1225).
     "calendar.awaiting",
     // The coverage line counts each grouping's own unit: rule checks of rules, or evaluations of requirements.
+    "front.agg.of",
+    "front.agg.calibration.one",
+    "front.agg.calibration.other",
+    "front.agg.later.one",
+    "front.agg.later.other",
     "front.agg.evaluations.one",
     "front.agg.evaluations.other",
     "front.agg.requirements.one",
