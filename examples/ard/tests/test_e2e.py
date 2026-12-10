@@ -517,7 +517,7 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     limit = made["kestrel"][1].price_msat + made["alder"][1].price_msat
     limits.seal(w["maya"], limit, f"Set your spending limit to {limit:,} msat?\nAnswer: Set limit")
     deal2, shipped2 = _buy(w, "alder", made["alder"][1], answer_after=185, picked="Pick Alder Print Co.")
-    assert "first time dealing with this seller" in w["last_question"].text, w["last_question"].text
+    assert "first time dealing with this seller" in w["last_question"].text.lower(), w["last_question"].text
     assert shipped2 == "200 of 200 badges"
     buyer.close_received(w["home"], w["maya"], deal2)
     w["deal2"] = deal2
@@ -891,7 +891,7 @@ def test_a_re_ask_after_an_unsent_cancel_still_says_first_time(world):
         return buyer.open_and_pay(w["home"], new, "alder", w["keys"]["alder"], a, w["adj"].named(), pay.FakeRail(),
                                   "Pay (test)", lambda q: asked.append(q) or answer, lambda *_: None, simulated=True,
                                   picked="Pick Alder Print Co.")  # her own pick, as the RUNBOOK's
-    first = "your rules ask for your OK on this; first time dealing with this seller."
+    first = "your rules ask for your OK on this. First time dealing with this seller."
     # the first ask, the re-ask after Don't buy, the re-ask after a timeout (no answer)
     for n, answer in enumerate(("no", None, "no"), 1):
         assert ask(answer) is None
@@ -905,7 +905,7 @@ def test_a_re_ask_after_an_unsent_cancel_still_says_first_time(world):
     assert ask("no") is None
     assert len(asked) == before + 1
     text = asked[-1].text
-    assert "your rules ask for your OK on this" in text and "first time dealing" not in text, text
+    assert "your rules ask for your OK on this" in text and "first time dealing" not in text.lower(), text
 
 
 def test_the_set_ups_witness_check_takes_a_real_stamp(monkeypatch, tmp_path):

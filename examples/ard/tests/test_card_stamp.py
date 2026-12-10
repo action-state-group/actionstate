@@ -372,3 +372,4 @@ def test_the_own_card_page_says_when_it_lacks_a_ruling(monkeypatch, tmp_path, en
     (tmp_path / "sample-held-from").write_text(str(int(pages._when("2026-11-25T18:00:00Z").timestamp())))
     text = pages.card_page(Ruled(tmp_path, report("pass")), "Alder Print Co.", rail="simulated", seller=True).read_text()
     assert (pages.LAG_LINE in text) is says
+    assert ('<div class="cv-history" data-layout="card" id="ard-lag"' in text) is says  # drawn by the view's styles (#1160)

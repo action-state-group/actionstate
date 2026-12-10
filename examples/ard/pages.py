@@ -942,12 +942,20 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
                          f"{SAMPLE_DEALS.get(p.name, 0)}: run `demo.py reset`, then `demo.py seed` again.")
     page = history_page(view, f"History · {label}")
     if ruled and _lacks_a_ruling(doc, ruled, ext["as_of"].get("anchor_time", ""), joined):
-        page = page.replace('<div id="history"></div>', f'<p id="ard-lag">{html.escape(LAG_LINE)}</p><div id="history"></div>')
+        page = page.replace('<div id="history"></div>', f'{_lag_block()}<div id="history"></div>')
     return write(p.name, "history", page)
 
 
 #: The line on the own card page when a ruling entered is not on the card it draws (evidencebook-skills#1135).
 LAG_LINE = "A ruling has arrived but is not on this card yet. Open your History card again in a minute."
+
+
+def _lag_block() -> str:
+    """The lag line as a block of the History view itself (evidencebook-skills#1160): with the view's ``cv-history`` class and
+    its card layout, the view's own stylesheet gives it the page's font, colours (light and dark), paper and column. It
+    stays outside the mount the view replaces."""
+    return (f'<div class="cv-history" data-layout="card" id="ard-lag" style="min-height:0;padding-bottom:0">'
+            f'<p style="margin:0">{html.escape(LAG_LINE)}</p></div>')
 
 
 def _rulings_here(p: pt.Party) -> dict[str, str]:
