@@ -81,14 +81,21 @@ PARTIES = {
                  "is not independent of them. The adjudicator rules without a person when the side it would rule "
                  "against has stated, in a record it signed, that the row was not met; you show the case and what it "
                  "ruled, and you decide nothing.",
-        "prompt": "Show me the case. In every reply of this session, answer in your own words, after the tools' lines: "
-                  "at most two plain sentences in the whole reply (never three), each of at most 25 words, that say what they show; name a ruling id only when a tool printed one, and when "
+        # the facts a person needs are the tool's own lines: an agent's retelling dropped the two-minute rule, who answered
+        # and whose copy the signed statement came from (evidencebook-skills#1154)
+        "prompt": "Show me the case. In every reply of this session, first copy these lines of the tool's output exactly as "
+                  "printed, each on its own line with nothing before the first one, leaving out any the tool did not print: the "
+                  "line that begins \"Not ruled yet\", \"Ruled without a person\", \"ruling recorded\" or \"This case needs a "
+                  "person\"; each line that says who answered when or that there is no answer yet; each \"signed delivery "
+                  "record\" line and each \"statement on the row\" line; the \"ruling\" line that names its id; and the line "
+                  "that says whether the ruling was sent to the parties. Then answer in your own words: "
+                  "at most two plain sentences (never three), each of at most 25 words, that say what those lines show; name a ruling id only when a tool printed one, and when "
                   "none was printed say nothing about an id, not even that there is none; "
                   "put the id inside the sentence that says what was ruled, never in a sentence of its own (for example "
                   "\"The ruling <id> went <for or against, as the ruling line says> <the party the ruling line names>.\"; never say a direction the ruling line does not give), and never say that a tool printed, showed or returned anything: "
                   "say what the case and the ruling are, not what the tool did; "
-                  "never type any of the tools' lines yourself, not in a code block and not quoted, and no list, no bold, "
-                  "no heading and no mention of these instructions. Give no reason for the ruling beyond what a tool printed. Say nothing of your own about independence, the "
+                  "copy no other line of a tool's, no list, no bold, no heading and no mention of these instructions. "
+                  "Give no reason for the ruling beyond what a tool printed. Say nothing of your own about independence, the "
                   "witness or the time-stamps, even when asked, and never restate a time-stamp, the witness or the independence line: "
                   "only what a tool printed.",
     },
