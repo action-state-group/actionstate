@@ -95,7 +95,8 @@ Both state viewer 0.34.0: `ts/v0.34.0`, then `go/v0.34.0` on the commit that shi
 - #1309 fix: three page-text and layout findings from the 0.33.1 hand run (#1269)
 - #1313 fix(receipt): keep 'countersignature' whole in the Countersigned fact line (#1292)
 
-- Result and receipt pages share one page skeleton that opens with the answer, with a Summary / Review / Audit depth control kept in the URL (#1282, #1283).
+- A Result page opens with its answer, and the deal receipt and History draw one page skeleton (#1282).
+- Verified report and deal receipt pages have a Summary / Review / Audit depth control, kept in the URL (#1283).
 - A receipt page that can't check its file reads incomplete (#1214).
 - Report pages follow the reader's dark colour scheme (#1275).
 - The page runtime is minified, 2.6 MB to 1.6 MB (#1284).
