@@ -363,7 +363,8 @@ def test_the_report_note_names_the_attribute_the_cases_spans_carry(tmp_path):
     assert "aac.capsule_id" not in modern
 
 
-def test_the_sample_report_page_is_a_fresh_render_that_fits_a_phone():
+def test_the_sample_report_page_is_a_fresh_render_that_fits_a_phone(monkeypatch, viewer_script):
+    monkeypatch.setattr(report, "VIEWER", [viewer_script])  # the committed page words its statuses from this script
     case = HERE / "sample" / "task-40-2026-11-24"
     fresh = report.page(case, json.loads((case / "report" / "summary.json").read_text()))
     assert (case / "report" / "report.html").read_text() == fresh
