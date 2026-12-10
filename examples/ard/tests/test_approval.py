@@ -578,6 +578,22 @@ def test_a_payment_by_typed_reply_is_one_question_asked_by_the_step_and_a_no_is_
     assert f"type exactly: {yes}" in again and "opens no dialog" not in again, again
 
 
+def test_the_first_pick_asks_the_payment_question_and_a_no_pays_nothing(monkeypatch, record):
+    """evidencebook-skills#1133: ard_pick alone, with no ard_pay, shows the pick line and the question."""
+    import buyer
+    no_form(monkeypatch)
+    _typed_pay_setup(monkeypatch, False)
+    s = ds.session()
+    s.maya, s.picked = types.SimpleNamespace(), {}
+    s.assessed["alder"] = types.SimpleNamespace(price_msat=2000, verdict="GO")
+    monkeypatch.setattr(buyer, "seal_pick", lambda *a, **k: None)
+    monkeypatch.setattr(buyer, "hosted_problem", lambda *a: None)
+    out = call_typed_tool(monkeypatch, lambda: ds.ard_pick("alder"))
+    assert "Going with Alder Print Co. at 2,000 msat." in out and "type exactly: Pay" in out, out
+    record.typed("chat-1", "Cancel")
+    assert "Say if you want to order from Alder Print Co. again" in ds.ard_confirm()
+
+
 def _held_pay_that_times_out(monkeypatch):
     """ard_pay through the real open_and_pay, held by the rules and asked by typed reply, with a time that has already
     run out; returns what was sent, paid or approved."""

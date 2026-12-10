@@ -118,8 +118,8 @@ step, to the demo host's tool and to the capsule host's existing command.
 | ask | 3 History cards | `ard_show_history`: each seller's shared `standard_history/3` card | `request` / `respond` over the mailbox (capsule-cli#573) |
 | verify | 3 History cards | `ard_show_history` checks each card with `verify --bundle` | `capsulectl verify --bundle` |
 | check | 4 Assess | `ard_assess` | `capsule-engine admission evaluate` |
-| record | 5 Record the pick | `ard_pick` | `deal note --kind intent` |
-| check | 6 Pay | `ard_pay`: the person's approval dialog, then the demo rail | `deal admit` with the picked seller's `admission evaluate --admit` output, once its offer is received; then `deal check` with `"action":"pay"` and its `approval_text`, then the payment |
+| record | 5 Record the pick | `ard_pick` (it goes on to the payment of step 6) | `deal note --kind intent` |
+| check | 6 Pay | `ard_pick`: the person's approval dialog, then the demo rail (`ard_pay` only to order from the same seller again) | `deal admit` with the picked seller's `admission evaluate --admit` output, once its offer is received; then `deal check` with `"action":"pay"` and its `approval_text`, then the payment |
 | record | 6a Confirm receipt | `ard_confirm_received`: a dialog asks the person; only their yes sends their statement that they received what they paid for | `deal statement` with both rows met |
 | record | 6b Dispute a delivery | `ard_dispute`: a dispute on the delivery row, sent to the seller and the deal's adjudicator | `deal statement`, `deal dispute`; `deal respond` when the adjudicator asks for the books |
 | show | 7 Receipt and card | `ard_open_receipt_page` (the receipt, a page), `ard_open_card_page` (a History card, a page) | `deal` receipt, `deal standard-history card` |

@@ -150,7 +150,7 @@ Assess both sellers.
 Pick Kestrel Print, the cheaper one.
 ```
 
-**Expect:** "Going with Kestrel Print at 1,000 msat." She asks you nothing in chat: the pick itself raises the payment question in her window (Run 6). If she says to assess first, do Run 4 and pick again.
+**Expect:** the pick itself raises the payment question in her window (Run 6), and she asks you nothing of her own in chat. With a form, the form appears first and "Going with Kestrel Print at 1,000 msat." follows once you answer it; where the question is typed, that line comes with the question in the chat. If she says to assess first, do Run 4 and pick again.
 
 ### Run 6. Maya's window: answer the payment question
 
@@ -314,7 +314,7 @@ Shows that a seller cannot stall a dispute by going silent: the buyer already ho
    open 'THE-LINK-IT-PRINTED'
    ```
 
-   **Expect:** its first answer's tool lines list what happened while it was closed: "dispute received", "the adjudicator asked for your books", and "the adjudicator's ruling on deal … entered in your records"; its reply's first sentence gives when the shop published its offer and the time its History card is as of.
+   **Expect:** its first answer's tool lines list what happened while it was closed: "dispute received", "the adjudicator asked for your books", and "the adjudicator's ruling on deal … entered in your records" (a ruling that arrives only as she reads may be missing: type `What happened while I was away?` again); its reply's first sentence gives when the shop published its offer and the time its History card is as of.
 5. In Kestrel's window type `Show my History card.` **Expect:** its card page opens: 1 deal that did not go as agreed, the operator's 10 sample deals not counted. Then do Runs 13 to 16.
 
 ## Troubleshooting

@@ -705,8 +705,20 @@ def await_ruling_stamps(p: pt.Party, stop: float, every: float = 2) -> dict:
     stamped ruling on its own, after the party's checkpoint): waited for until ``stop``, then as they are."""
     while True:
         entered = rulings_entered(p)
-        if all(entered.values()) or time.monotonic() >= stop:
+        if all(entered.values()) or not pt.witnessed() or time.monotonic() >= stop:  # with no witness no stamp comes
             return entered
+        time.sleep(every)
+
+
+def arrived_rulings(home: Path, p: pt.Party) -> set[str]:
+    """The deals whose ruling file has reached this party, entered or not."""
+    name = getattr(p, "name", "")  # a stand-in party with no name has received nothing
+    return {deal_id for deal_id, _ in wire.pending(home, name, "ruling")} if name else set()
+
+
+def await_entry(home: Path, p: pt.Party, stop: float, every: float = 2) -> None:
+    """Until every ruling that has arrived is entered (the window's agent does that on its own), or ``stop``."""
+    while (here := arrived_rulings(home, p)) and here - set(rulings_entered(p)) and time.monotonic() < stop:
         time.sleep(every)
 
 

@@ -402,9 +402,11 @@ def _typed_text(content: str) -> str | None:
     return "\n".join(texts)
 
 
-#: A message that picks a seller, as the RUNBOOK's do ("Pick Alder Print Co."); with a negation it picks nothing.
+#: A message that picks a seller, as the RUNBOOK's do ("Pick Alder Print Co."): the seller is named in its first clause,
+#: right after the verb, and with a negation it picks nothing ("Pick whichever you recommend. How much is Kestrel?").
 _PICKS = re.compile(r"\s*(?:(?:ok(?:ay)?|yes)[,.!]?\s+)?(?:please\s+)?(?:pick|choose|go with|order from|buy from)\b",
                     re.IGNORECASE)
+_CLAUSE_END = re.compile(r"[,.;:?!]")
 _NEGATES = re.compile(r"\b(?:not|no|never|don['’]?t|cannot|can['’]?t)\b", re.IGNORECASE)
 
 
@@ -421,8 +423,8 @@ def typed_pick(earlier: dict, key: str) -> str:
     once it has returned, so the current call may not name its chat yet."""
     import sqlite3
     try:
-        chat = chat_of(_call_meta()) or chat_of(earlier)
-        if not chat:
+        chat, now = chat_of(earlier), chat_of(_call_meta())
+        if not chat or (now and now != chat):  # another chat's words are never this pick's
             return ""
         for (content,) in _read_db("SELECT content_json FROM messages WHERE session_id = ? AND role = 'user' "
                                    "ORDER BY id DESC", (chat,)):
@@ -434,7 +436,7 @@ def typed_pick(earlier: dict, key: str) -> str:
     except sqlite3.Error as exc:
         _log(f"the typed pick could not be looked for: {exc}")
         return ""
-    if _PICKS.match(text) and not _NEGATES.search(text) and buyer.named_how(text, key):
+    if _PICKS.match(text) and not _NEGATES.search(text) and buyer.named_how(_CLAUSE_END.split(text.strip(), maxsplit=1)[0], key):
         return text.strip()
     return ""
 
@@ -1135,7 +1137,6 @@ def ard_assess() -> None:
         raise RuntimeError(screens.NO_CARDS if entries else screens.REOPENED)
     s.pack = s.pack or packs.starting()
     p = s.pack
-    s.assess_meta = _call_meta()  # names this chat once recorded, for ard_pick (typed_pick)
     limit = limits.sealed(s.maya)  # the limits she confirmed (ard_set_limit), or none
     print(f"The assessment rules: {screens.PACK_NOTE}")  # its version and digest are in the buyer's assessment records
     print(screens.limit_line(limit, _ceilings(p)))
@@ -1165,6 +1166,7 @@ def ard_assess() -> None:
             print(f"  {'':18} {caution}")
         if a.own.stated_not_met:  # whatever the verdict: it moves neither the card's count nor the assessment (#1074)
             print(f"  {'':18} {screens.seller_not_met_line(e['name'])}")
+    s.assess_meta = _call_meta()  # this chat, once recorded, for ard_pick (typed_pick): only after a full assessment
 
 
 #: How long the limit dialog waits for the lock of another, short step before it says another step is busy.
@@ -1678,7 +1680,10 @@ def ard_seller_activity() -> None:
     payment, their delivery, a dispute and a ruling, then each ruling entered as their records hold it now (the
     outcome, when Action State's witness stamped it, and any refund), and their own History card now."""
     sel = seller()
-    stop = time.monotonic() + ENTRY_WAIT_S  # one bound for the checkpoint and the ruling's stamp together
+    stop = time.monotonic() + ENTRY_WAIT_S  # one bound for the entry, the checkpoint and the ruling's stamp together
+    # a ruling that has already arrived is waited for until this window's agent has entered it, so a first answer after
+    # a reopen does not miss one a second behind (evidencebook-skills#1127)
+    flow.await_entry(sel.home, sel.party, stop, ENTRY_EVERY_S)
     try:  # the witness's stamp is taken before any line below is read, so none of them is a stamp behind (#630)
         sel.party.wait_checkpoint(pt.STAMP_WAIT_S)
     except pt.Refused as exc:  # what the card or a ruling cannot show yet says so below; the cause goes to the log
