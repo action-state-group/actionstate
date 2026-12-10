@@ -2242,3 +2242,23 @@ it("the default EU pack states the conditions of every dated row", () => {
     "Contested",
   );
 });
+
+// The shared cases the Go check (emitter.CheckWordingPack) answers alike (#851).
+it("reads the shared wording-pack check cases as the Go check does", () => {
+  const doc = JSON.parse(
+    readFileSync(
+      resolve(process.cwd(), "..", "vectors", "wording-pack-check", "cases.json"),
+      "utf8",
+    ),
+  ) as { packs: { name: string; valid: boolean; pack: unknown }[] };
+  expect(doc.packs.length).toBeGreaterThan(0);
+  for (const c of doc.packs) {
+    let ok = true;
+    try {
+      readWordingPack(c.pack);
+    } catch {
+      ok = false;
+    }
+    expect(ok, c.name).toBe(c.valid);
+  }
+});

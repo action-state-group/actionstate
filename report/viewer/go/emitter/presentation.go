@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf16"
 
 	"github.com/action-state-group/agent-action-capsule/go/bundle"
@@ -288,8 +289,17 @@ func checkReceiptDealID(deal string) error {
 	return nil
 }
 
+// invisible reports a format or default-ignorable character, which a pack id
+// must not carry (the viewer's readWordingPack refuses it, capsule-viewer#851).
+func invisible(r rune) bool {
+	return unicode.In(r, unicode.Cf, unicode.Other_Default_Ignorable_Code_Point, unicode.Variation_Selector)
+}
+
 // CheckWordingPack checks a wording pack against its digest and its shape
-// and returns its entries. The bytes are hashed exactly as given.
+// and returns its entries. The bytes are hashed exactly as given. It answers
+// as the viewer's readWordingPack does (vectors/wording-pack-check). Of a key
+// it checks only the grammar: which keys a view reads is the viewer's, and a
+// key it does not read is left to its owner.
 func CheckWordingPack(w Wording) (map[string]string, error) {
 	if !hexPin.MatchString(w.SHA256) {
 		return nil, fmt.Errorf("wording sha256 is not a lowercase hex SHA-256")
@@ -315,7 +325,8 @@ func CheckWordingPack(w Wording) (map[string]string, error) {
 			return nil, bad
 		}
 	}
-	_, idOK := pack["id"].(string)
+	id, idOK := pack["id"].(string)
+	idOK = idOK && strings.IndexFunc(id, invisible) < 0
 	tag, tagOK := pack["locale"].(string)
 	raw, entriesOK := pack["entries"].(map[string]interface{})
 	if pack["wording_pack_version"] != wordingPackVersion || !idOK ||
