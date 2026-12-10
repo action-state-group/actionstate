@@ -108,7 +108,9 @@ Every step names the window to type in (Cmd+\` moves between windows). A step ca
 
 - A question appears in that window's chat and you answer it by typing. Maya shows the question's words and the exact reply that says yes (for example "To answer Buy anyway, type exactly: Buy anyway"): type it as your next message, or the other answer exactly (Cancel or Don't buy). Any other reply changes nothing and the question stays open; capitals, spaces and a closing full stop do not matter.
 - If your Goose draws the question as a form instead (some other providers do), pick your answer in the form and send it with the form's button.
-- A form waits 5 minutes and a typed reply 10; after that the safe choice stands, and after a form Maya says nothing was paid: ask for the step again. If you don't answer within 10 minutes, nothing is paid. On this path the chat doesn't say so until you type again. Tester note: to check a timeout, do not wait it out: set `ARD_DIALOG_GIVE_UP_S=30` (seconds, any number above 0) in the shell that runs `open-windows.py` before opening the windows, and the typed reply waits 30 s and says the time it ends (the wait starts when the step runs, a few seconds before the question reaches the chat, so a person sees a little less than 30 s). A form is different: the server refuses an answer after 30 s (the step then runs nothing), but Goose keeps the form open for its own 5 minutes and Maya says nothing until Goose ends it, so a form's timeout cannot be checked in less than 5 minutes. Every other timeout check uses 30 s or less.
+- A form waits 5 minutes and a typed reply 10; after that the safe choice stands, and after a form Maya says nothing was paid: ask for the step again.
+- On a typed reply: if you don't answer within 10 minutes, nothing is paid. The chat doesn't say so until you type again.
+- Tester note: to check a timeout, do not wait it out: set `ARD_DIALOG_GIVE_UP_S=30` (seconds, any number above 0) in the shell that runs `open-windows.py` before opening the windows, and the typed reply waits 30 s and says the time it ends (the wait starts when the step runs, a few seconds before the question reaches the chat, so a person sees a little less than 30 s). A form is different: the server refuses an answer after 30 s (the step then runs nothing), but Goose keeps the form open for its own 5 minutes and Maya says nothing until Goose ends it, so a form's timeout cannot be checked in less than 5 minutes. Every other timeout check uses 30 s or less.
 - Only your own answer counts: the window's agent cannot answer the question for you. Run these steps yourself: an agent with screen control could type an answer itself.
 - A receipt or card page opens in your browser. If Maya prints a file path instead ("written (not opened): <path>"), open that path in your browser.
 
@@ -140,7 +142,7 @@ Show me each seller's History card.
 Assess both sellers.
 ```
 
-**Expect:** "GO" for both, Kestrel at 1,000 msat and Alder at 2,000 msat, within your limits. If a seller shows "not assessed: no checked History card", ask for the cards again (Run 3), then assess again.
+**Expect:** "GO" for both, Kestrel at 1,000 msat and Alder at 2,000 msat, within your limits (in her reply Maya says GO as "Good to buy"). If a seller shows "not assessed: no checked History card", ask for the cards again (Run 3), then assess again.
 
 ### Run 5. Maya's window: pick the cheaper one
 
@@ -148,7 +150,7 @@ Assess both sellers.
 Pick Kestrel Print, the cheaper one.
 ```
 
-**Expect:** "Going with Kestrel Print at 1,000 msat. The payment question comes next." She asks you nothing in chat: the payment question itself appears in her window (Run 6). If she says to assess first, do Run 4 and pick again.
+**Expect:** "Going with Kestrel Print at 1,000 msat." She asks you nothing in chat: the pick itself raises the payment question in her window (Run 6). If she says to assess first, do Run 4 and pick again.
 
 ### Run 6. Maya's window: answer the payment question
 
@@ -236,7 +238,7 @@ Then, in Maya's window:
 Order 200 more badges. Show me each seller's History card again, then assess both.
 ```
 
-**Expect:** both History card pages open (Kestrel's shows the dispute ruled against it), then "NO" for Kestrel (you hold a ruling against it) and "GO" for Alder. The reply is the pages' lines and the two verdicts with their reasons, with no card counts; a card's text in chat is a defect.
+**Expect:** both History card pages open (Kestrel's shows the dispute ruled against it), then "NO" for Kestrel (you hold a ruling against it) and "GO" for Alder (in her reply, "Not from this seller" and "Good to buy"). The reply is the pages' lines and the two verdicts with their reasons, with no card counts; a card's text in chat is a defect.
 
 ### Run 14. Maya's window: buy from Alder and say you received it
 
