@@ -826,7 +826,7 @@ def case_view(case: dict, names: dict[str, str]) -> Case:
                 lines.append(f"{names.get(signer, signer)}'s own signed delivery record: {c.observed[rid]}")
             for st in b.get("statements", []) if isinstance(b.get("statements"), list) else []:
                 if st.get("row") == row:  # beside the delivery record's words when the same record states the row
-                    held = "" if signer in case["answers"] else f" (signed, from the copy {names.get(side, side)} holds)"
+                    held = "" if signer in case["answers"] else f" (signed, from {names.get(side, side)}'s copy)"
                     lines.append(f"{names.get(signer, signer)}'s statement on the row{held}: "
                                  f"{st.get('value', '').replace('_', ' ')}")
             for line in lines:

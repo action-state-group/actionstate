@@ -576,7 +576,7 @@ def reason_lines(reasons: list[str]) -> list[str]:
 def picked_line(name: str, price_msat: int) -> str:
     """What the screen says once the pick is sealed, with the assessments, before any payment. It names nobody as who
     picked: the record says whether the person or their agent did (``buyer.seal_pick``)."""
-    return f"The pick of {name} at {msat(price_msat)} is saved, with the checks of the sellers, before any payment."
+    return f"The pick of {name} at {msat(price_msat)} is saved, with what was checked about each seller, before any payment."
 
 
 def rules_approved(over_limit: bool = True) -> str:
