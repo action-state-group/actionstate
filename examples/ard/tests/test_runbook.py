@@ -145,12 +145,11 @@ def test_step_6_recovery_line_is_the_one_open_windows_prints():
     """#660: the line that puts overlapping windows back in quarters is open-windows.py's own TILE command, as the
     script prints it after a failed tile, so the RUNBOOK and the script cannot drift apart."""
     import importlib.util
-    import shlex
     spec = importlib.util.spec_from_file_location("open_windows", Path(__file__).resolve().parents[1] / "goose" / "open-windows.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     step = re.search(r"^### 6\. .*?(?=^### )", RUNBOOK, re.M | re.S).group(0)
-    assert f"```\n{shlex.join(mod.TILE)}\n```" in step
+    assert f"```\n{mod.TILE_LINE}\n```" in step
     assert "Window, Move & Resize, then Quarters under Arrange" in step  # the by-hand way stays for a failed osascript
 
 

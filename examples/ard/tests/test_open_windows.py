@@ -54,6 +54,7 @@ def calls(monkeypatch, tmp_path):
     monkeypatch.setattr(ow.reset, "note_trust", lambda recipes, root: made.append(["note", [r["title"] for r in recipes], str(root)]))
     # Goose is not running until the script starts it with `open -a Goose`
     monkeypatch.setattr(ow.reset, "goose_running", lambda: any(c[:3] == ["open", "-a", "Goose"] for c in made))
+    monkeypatch.setattr(ow, "recent_dirs_file", lambda: tmp_path / "goose-userdata" / "recent-dirs.json")
     monkeypatch.setenv("ARD_GOOSE_ROOT", str(tmp_path / "goose-root"))
     monkeypatch.setenv("ARD_HOME", str(tmp_path / "home"))
     acp = tmp_path / "acp" / "node_modules" / ".bin"
@@ -108,7 +109,7 @@ def test_a_failed_tile_prints_one_line_with_the_manual_fallback_and_the_open_sti
     assert why in err[2]  # the message on one line even when osascript printed two
     assert ("System Settings, Privacy & Security, Accessibility" in err[2]) is grant  # the grant only for a permission
     assert err[2].endswith("Window, Move & Resize, then Quarters under Arrange (the Quarters above Top Left is only a heading).")
-    assert err[3] == "" and shlex.split(err[4]) == ow.TILE  # a blank line, then the exact command to paste
+    assert err[3] == "" and shlex.split(err[4]) == [*ow.TILE, ">/dev/null"]  # a blank line, then the exact command to paste
 
 
 def test_a_tile_that_works_on_a_retry_prints_only_the_retry_note(calls, capsys, monkeypatch):
@@ -212,7 +213,7 @@ def test_stacked_windows_are_reported_as_read_not_as_tiled(calls, capsys):
     assert err[2].startswith("could not tile the windows (the four windows are not in quarters).")
     assert "676" not in out.err  # no raw coordinate reaches the person (#1146)
     assert "System Settings" not in err[2]  # not a permission
-    assert shlex.split(err[4]) == ow.TILE
+    assert shlex.split(err[4]) == [*ow.TILE, ">/dev/null"]
 
 
 def test_a_read_back_without_permission_asks_for_it(calls, capsys, monkeypatch):
@@ -358,7 +359,7 @@ def test_a_tile_on_a_locked_screen_says_so_and_not_accessibility(calls, capsys, 
     err = capsys.readouterr().err.splitlines()
     assert err[0] == "could not tile the windows yet (the screen is locked); trying again in 10 s."
     assert err[2] == "could not tile the windows: " + ow.LOCKED and "Accessibility" not in " ".join(err)
-    assert err[3] == "" and shlex.split(err[4]) == ow.TILE
+    assert err[3] == "" and shlex.split(err[4]) == [*ow.TILE, ">/dev/null"]
 
 
 @pytest.mark.parametrize("out, locked", [('    | "CGSSessionScreenIsLocked"=Yes\n', True), ('    | "kCGSSessionOnConsoleKey"=Yes\n', False)])
@@ -416,3 +417,16 @@ def test_a_failed_click_with_the_windows_already_in_quarters_is_tiled(calls, cap
     monkeypatch.setattr(ow, "_osascript", lambda cmd: (TILED, "", False) if cmd == ow.LAYOUT
                         else (None, "System Events: Can't get menu bar 1", False))
     assert ow.tile(say=lambda line: pytest.fail(line)) is None
+
+
+def test_goose_opens_its_windows_in_the_demos_own_folder_not_the_last_used_one(calls, tmp_path):
+    """evidencebook-skills#1155: Goose takes the first entry of its recent folders for every window, so the demo's empty
+    folder goes first, the others stay, and it is not listed twice."""
+    import json
+    recent = ow.recent_dirs_file()
+    recent.parent.mkdir(parents=True)
+    work = (tmp_path / "goose-root" / "work").resolve()
+    recent.write_text(json.dumps({"dirs": ["/old/clone", str(work)]}))
+    assert ow.main(["--rail", "fake"]) == 0
+    assert json.loads(recent.read_text())["dirs"] == [str(work), "/old/clone"]
+    assert work.is_dir() and not list(work.iterdir())

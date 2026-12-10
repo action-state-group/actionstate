@@ -262,6 +262,11 @@ QUARTER_MIN = 0.4
 MIN_WINDOW_H = 400
 
 
+#: The tile command as a line a person pastes: AppleScript prints the menu item it clicked, which means nothing to them,
+#: so its output is dropped and its errors still show (evidencebook-skills#1155).
+TILE_LINE = shlex.join(TILE) + " >/dev/null"
+
+
 def _osascript(cmd: list[str]) -> tuple[str | None, str, bool]:
     """``(stdout, why, grant)``: stdout when osascript exits 0, else None and the cause on one line, and whether it is a
     permission (or a timeout, which a pending permission prompt causes). Never raises."""
@@ -401,8 +406,8 @@ def tile(say=lambda line: print(line, file=sys.stderr), note: list[str] | None =
                 + (": allow the access macOS asks for." if grant and not locked else "."))
             time.sleep(RETRY_S)
     if locked:
-        return "could not tile the windows: " + LOCKED + "\n\n" + shlex.join(TILE)
-    return f"could not tile the windows ({why}). " + (GRANT if grant else "") + MANUAL + "\n\n" + shlex.join(TILE)
+        return "could not tile the windows: " + LOCKED + "\n\n" + TILE_LINE
+    return f"could not tile the windows ({why}). " + (GRANT if grant else "") + MANUAL + "\n\n" + TILE_LINE
 
 
 #: The demo's own Goose root (reset.GOOSE_ROOT_DEFAULT, which says why), or ARD_GOOSE_ROOT.
@@ -544,6 +549,34 @@ def check_provider(root: Path, env: dict[str, str] | None = None) -> tuple[str |
     return None, provider
 
 
+def recent_dirs_file() -> Path:
+    """Goose Desktop 1.59.2's list of the folders it used, newest first (ui/desktop/src/utils/recentDirs.ts, in its user
+    data folder)."""
+    return Path.home() / "Library" / "Application Support" / "Goose" / "recent-dirs.json"
+
+
+def use_demo_folder(root: Path) -> None:
+    """Goose opens a new window, a recipe link's included, in the folder it used last (main.ts: openDir is
+    recentDirs[0]), so a set-up's hello and the demo's windows could describe an unrelated project
+    (evidencebook-skills#1155). Put the demo's own empty folder first. The caller has checked Goose is not running, so
+    nothing else writes the list now; a list that cannot be written is said and the windows open as before."""
+    try:
+        folder = root / "work"
+        folder.mkdir(parents=True, exist_ok=True)
+        folder = folder.resolve()  # Goose drops a symlink from the list
+        path = recent_dirs_file()
+        try:
+            dirs = [d for d in json.loads(path.read_text())["dirs"] if isinstance(d, str) and d != str(folder)]
+        except (OSError, ValueError, KeyError, TypeError):
+            dirs = []
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(f".{path.name}.{os.getpid()}")
+        tmp.write_text(json.dumps({"dirs": [str(folder), *dirs][:10]}, indent=2))
+        os.replace(tmp, path)
+    except OSError as exc:
+        print(f"note: Goose's last-used folder could not be set ({exc.strerror or exc}); its windows may open in another folder")
+
+
 def launch_goose(root: Path, wait_s: float = 30.0, setup: bool = False, first: str | None = None) -> str | None:
     """Start Goose Desktop on ``root``, opening the recipe link ``first`` as it starts; None once it runs, else why not.
     Started with a link, Goose 1.59.2 opens that recipe's window and no window of its own (ui/desktop/src/main.ts: the
@@ -560,6 +593,7 @@ def launch_goose(root: Path, wait_s: float = 30.0, setup: bool = False, first: s
         print(f"note: {problem}; change it in this Goose's Settings, Models before opening the windows")
     provider = None if setup else checked
     root.mkdir(parents=True, exist_ok=True)
+    use_demo_folder(root)
     # Goose resolves claude-agent-acp from GOOSE_SEARCH_PATHS before /opt/homebrew/bin and PATH
     # (crates/goose/src/config/search_path.rs), and reads that config value from the environment first. It finds the
     # demo's locked adapter (goose/locked, #276), which runs the pinned one under ARD_ACP_PREFIX with each agent limited

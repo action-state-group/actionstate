@@ -85,7 +85,7 @@ First wait until the time step 4 printed ("counts it from …"), which is a minu
 If it prints "could not tile", or the windows are stacked or overlap (but not the overlap of the short screen above, which this line cannot remove), run this line; it opens nothing and puts the four windows back in quarters:
 
 ```
-osascript -e 'tell application "System Events" to set frontmost of process "Goose" to true' -e 'tell application "System Events" to tell process "Goose" to click (first menu item of menu "Move & Resize" of menu item "Move & Resize" of menu "Window" of menu bar 1 whose name is "Quarters" and enabled is true)'
+osascript -e 'tell application "System Events" to set frontmost of process "Goose" to true' -e 'tell application "System Events" to tell process "Goose" to click (first menu item of menu "Move & Resize" of menu item "Move & Resize" of menu "Window" of menu bar 1 whose name is "Quarters" and enabled is true)' >/dev/null
 ```
 
 If that line fails, allow your terminal in System Settings, Privacy & Security, under Accessibility and under Automation (System Events), then run it again; or tile by hand: click Maya's window, then Window, Move & Resize, then Quarters under Arrange (the Quarters above Top Left is only a heading).
