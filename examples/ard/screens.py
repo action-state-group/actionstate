@@ -478,16 +478,21 @@ def _holder(ev: Evidence) -> str | None:
     return SELLERS[ev.seller]["label"] if getattr(ev, "dealt", False) else None
 
 
+#: The verdicts in the words the person reads (Steven's, from his hand runs; buy-with-evidence says them the same way). A
+#: tool line says them itself, since the agent says a tool line as printed (a hand run read "GO" 4 of 4 times).
+VERDICT_WORDS = {"GO": "Good to buy", "LIMIT": "Small orders only", "NO": "Not from this seller"}
+
+
 def decision_line(a: Assessment, ev: Evidence, ceiling_msat_for_tier: int | None = None) -> str:
     """One line: the decision and why, for this seller and this price (Sherlock2's wording, #285)."""
     if a.verdict == "GO":
         within = f" (allows deals under {msat(ceiling_msat_for_tier)})" if ceiling_msat_for_tier else ""
-        return f"GO: {msat(a.price_msat)} is within this pack's limit for it{within}"
+        return f"Good to buy: {msat(a.price_msat)} is within this pack's limit for it{within}"
     card = ev.card or {}
     ruled = own_ruling(a)
     if a.verdict == "NO" and ruled:
         when = local_time(ruled.get("at") or "", date=True).split(" ")[0] if ruled.get("at") else ""
-        line = (f"NO: you hold a ruling against this seller (deal {ruled['deal_id'][5:13]}, delivery not met, ruled {when}). "
+        line = (f"Not from this seller: you hold a ruling against this seller (deal {ruled['deal_id'][5:13]}, delivery not met, ruled {when}). "
                 "Your rules block a seller you hold a ruling against for 180 days.")
         return line  # the card's dispute counts are on its page, not in this line (#1095)
     if a.verdict == "LIMIT" and "disputes-against" in a.reasons:
@@ -495,19 +500,19 @@ def decision_line(a: Assessment, ev: Evidence, ceiling_msat_for_tier: int | None
             if a.cap_msat else ""
         counted = wording.received_disputes(card, _holder(ev))  # the card's words, as its page draws them (#829)
         said = f". Its card says: {counted} This" if counted else "; this"
-        return f"LIMIT: a dispute about this seller was decided against them{said} pack limits any lost dispute.{cap}"
+        return f"Small orders only: a dispute about this seller was decided against them{said} pack limits any lost dispute.{cap}"
     if a.verdict == "LIMIT" and a.cap_msat is not None:
         why = "; " + ", ".join(a.reasons) if a.reasons else ""
-        return f"LIMIT: this history supports deals under {msat(a.cap_msat)}; the {msat(a.price_msat)} price is not under that{why}"
-    return f"{a.verdict}: see the assessment rows"
+        return f"Small orders only: this history supports deals under {msat(a.cap_msat)}; the {msat(a.price_msat)} price is not under that{why}"
+    return f"{VERDICT_WORDS.get(a.verdict, a.verdict)}: see the assessment rows"
 
 
 def limit_outcome(a: Assessment) -> str:
     """What a pick of a seller that is not GO shows: nothing opens and nothing is paid."""
     if a.verdict == "LIMIT" and a.cap_msat:
-        return (f"LIMIT: {msat(a.price_msat)} is at or over this seller's limit (deals under {msat(a.cap_msat)}); "
+        return (f"Small orders only: {msat(a.price_msat)} is at or over this seller's limit (deals under {msat(a.cap_msat)}); "
                 "no deal opens and nothing is paid")
-    return f"{a.verdict}: no deal opens and nothing is paid"
+    return f"{VERDICT_WORDS.get(a.verdict, a.verdict)}: no deal opens and nothing is paid"
 
 
 def check_lines(ev: Evidence) -> list[str]:

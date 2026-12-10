@@ -348,8 +348,8 @@ def test_after_a_payment_dialog_times_out_maya_is_told_so_and_asked_nothing():
     doc = " ".join(run.stdout.split())
     # #926: the other seller only when its assessment said GO, as the dialog's own "Nothing was paid" sentence does
     assert ('say "The approval timed out, so nothing was paid. Say if you want to order from <the seller> again." and, only when '
-            "the most recent ard_assess line for the other seller said GO, end it \"again, or choose the other seller.\" instead "
-            "(a seller that was not GO cannot be picked), no question; if she asks for the same seller again, call ard_pay "
+            "the most recent ard_assess line for the other seller said Good to buy, end it \"again, or choose the other seller.\" instead "
+            "(a seller that was not Good to buy cannot be picked), no question; if she asks for the same seller again, call ard_pay "
             "again: its dialog asks her; if she chooses the other seller, call ard_pick for it first.") in doc
     assert "Want me to order again" not in doc
 

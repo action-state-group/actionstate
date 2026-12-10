@@ -142,7 +142,7 @@ Show me each seller's History card.
 Assess both sellers.
 ```
 
-**Expect:** "GO" for both, Kestrel at 1,000 msat and Alder at 2,000 msat, within your limits (in her reply Maya says GO as "Good to buy"). If a seller shows "not assessed: no checked History card", ask for the cards again (Run 3), then assess again.
+**Expect:** "Good to buy" for both, Kestrel at 1,000 msat and Alder at 2,000 msat, within your limits. If a seller shows "not assessed: no checked History card", ask for the cards again (Run 3), then assess again.
 
 ### Run 5. Maya's window: pick the cheaper one
 
@@ -238,7 +238,7 @@ Then, in Maya's window:
 Order 200 more badges. Show me each seller's History card again, then assess both.
 ```
 
-**Expect:** both History card pages open (Kestrel's shows the dispute ruled against it), then "NO" for Kestrel (you hold a ruling against it) and "GO" for Alder (in her reply, "Not from this seller" and "Good to buy"). The reply is the pages' lines and the two verdicts with their reasons, with no card counts; a card's text in chat is a defect.
+**Expect:** both History card pages open (Kestrel's shows the dispute ruled against it), then "Not from this seller" for Kestrel (you hold a ruling against it) and "Good to buy" for Alder. The reply is the pages' lines and the two verdicts with their reasons, with no card counts; a card's text in chat is a defect.
 
 ### Run 14. Maya's window: buy from Alder and say you received it
 
@@ -310,7 +310,7 @@ Shows that a seller cannot stall a dispute by going silent: the buyer already ho
 4. Open Kestrel's window again (the script refuses while Goose runs, so print the link and open it), then click Trust and Execute:
 
    ```
-   (cd ~/ard-demo/evidencebook-skills && .venv/bin/python demo/ard/goose/open-windows.py --rail fake --only kestrel --print)
+   (cd ~/ard-demo/evidencebook-skills && ARD_OPEN_PAGES=1 .venv/bin/python demo/ard/goose/open-windows.py --rail fake --only kestrel --print)
    open 'THE-LINK-IT-PRINTED'
    ```
 

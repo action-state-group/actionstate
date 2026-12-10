@@ -102,7 +102,7 @@ def test_the_sellers_open_first_maya_last_then_the_windows_are_tiled(calls, caps
 def test_a_failed_tile_prints_one_line_with_the_manual_fallback_and_the_open_still_succeeds(calls, capsys, code, stderr, exc, why, grant):
     calls.result.update(code=code, stderr=stderr, **{"raise": exc})
     assert ow.main(["--rail", "fake"]) == 0
-    assert sum(c[0] == "osascript" for c in calls) == 3  # the first try and two retries, 10 s apart
+    assert sum(c[0] == "osascript" for c in calls) == 6  # the first try and two retries, 10 s apart, each reading the frames
     err = capsys.readouterr().err.splitlines()
     assert len(err) == 5 and all("trying again in 10 s" in line for line in err[:2])
     assert why in err[2]  # the message on one line even when osascript printed two
@@ -408,3 +408,10 @@ def test_the_hosted_line_states_the_per_buyer_limit_and_a_real_rail_is_refused(c
         with pytest.raises(SystemExit):
             ow.main(["--rail", rail, "--hosted"])
         assert ow.wording.HOSTED_FAKE_RAIL_ONLY in capsys.readouterr().err
+
+
+def test_a_failed_click_with_the_windows_already_in_quarters_is_tiled(calls, capsys, monkeypatch):
+    """The click failed (no menu bar yet) while the windows stood in quarters, and the run said "could not tile"."""
+    monkeypatch.setattr(ow, "_osascript", lambda cmd: (TILED, "", False) if cmd == ow.LAYOUT
+                        else (None, "System Events: Can't get menu bar 1", False))
+    assert ow.tile(say=lambda line: pytest.fail(line)) is None

@@ -185,7 +185,7 @@ def test_deal_2_reads_no_from_her_own_ruling_and_the_card_is_not_a_second_strike
     ev = buyer.Evidence("kestrel", card=card(of=13, dnh=1, against=1))
     ruled = {"deal_id": "deal-0123456789abcdef", "at": "2026-11-25T10:00:00Z", "adverse": True}
     line = screens.decision_line(assessment("NO", ["adverse-adjudication", "disputes-against"], [ruled]), ev)
-    assert line.startswith("NO: you hold a ruling against this seller (deal 01234567, delivery not met, ruled 2026-11-25).")
+    assert line.startswith("Not from this seller: you hold a ruling against this seller (deal 01234567, delivery not met, ruled 2026-11-25).")
     assert "Your rules block a seller you hold a ruling against for 180 days." in line
     assert line.endswith("for 180 days.")  # #1095: the card's dispute counts are on its page, not in the NO line
     assert "Its card also says" not in line and RECEIVED not in line and "does not say which deal" not in line
@@ -198,7 +198,7 @@ def test_deal_2_reads_no_from_her_own_ruling_and_the_card_is_not_a_second_strike
 def test_a_second_buyer_sees_limit_from_the_card_alone():
     ev = buyer.Evidence("kestrel", card=card(of=13, dnh=1, against=1))
     line = screens.decision_line(assessment("LIMIT", ["disputes-against"], cap=10), ev)
-    assert line == (f"LIMIT: a dispute about this seller was decided against them. Its card says: {RECEIVED}1 (1 ruled against "
+    assert line == (f"Small orders only: a dispute about this seller was decided against them. Its card says: {RECEIVED}1 (1 ruled against "
                     "them). This pack limits any lost dispute. At this limit the pack allows deals under 10 msat only, so no deal opens at 1,000 msat.")
 
 
@@ -1187,7 +1187,7 @@ def test_a_stopping_seller_takes_its_rulings_only_after_its_loop_ends(monkeypatc
 def test_the_go_line_names_the_amount_not_the_tier_id():
     # PM, 2026-11-25 (#293): a person cannot act on "T2"; the amount comes from the pack's ceiling for the tier
     line = screens.decision_line(assessment("GO", price=2000), None, 10_000)  # T2: under 10,000 msat (pack-source.yaml)
-    assert line == "GO: 2,000 msat is within this pack's limit for it (allows deals under 10,000 msat)"
+    assert line == "Good to buy: 2,000 msat is within this pack's limit for it (allows deals under 10,000 msat)"
     assert "T2" not in line
 
 
@@ -1475,11 +1475,11 @@ def test_a_go_names_the_seller_s_open_disputes_from_its_card():
     bad["disputes"]["received"].pop("by_forum")
     assert screens.open_disputes_line("Kestrel Print", bad) == "" and screens.open_disputes_line("Kestrel Print", card(against=1)) == ""
     assert screens.decision_line(assessment("LIMIT", ["disputes-against"], cap=10), buyer.Evidence("kestrel", card=card(against=1))
-                                 ).startswith("LIMIT: a dispute about this seller was decided against them. Its card says: ")
+                                 ).startswith("Small orders only: a dispute about this seller was decided against them. Its card says: ")
     nocount = card(against=1)
     nocount["disputes"]["received"].pop("by_forum")
     assert screens.decision_line(assessment("LIMIT", ["disputes-against"]), buyer.Evidence("kestrel", card=nocount)).startswith(
-        "LIMIT: a dispute about this seller was decided against them; this pack limits any lost dispute.")
+        "Small orders only: a dispute about this seller was decided against them; this pack limits any lost dispute.")
     assert screens.open_disputes_line("Alder Print Co.", card()) == ""
 
 
