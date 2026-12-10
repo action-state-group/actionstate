@@ -6,6 +6,7 @@ shellcheck would let a new image turn pull requests red with no change here (#11
 """
 import os
 import pathlib
+import re
 import subprocess
 import tarfile
 import tempfile
@@ -91,10 +92,12 @@ class Helper(unittest.TestCase):
         return subprocess.run(["bash", str(HELPER), *args], env=env, capture_output=True, text=True)
 
     def test_installs_the_platforms_archive_and_the_check_passes(self):
-        for system, arch, platform, sha in (
-                ("Linux", "x86_64", "linux.x86_64", "11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e"),
-                ("Darwin", "arm64", "darwin.aarch64", "c014f7e5f766d68c9ce6f2cd322f8c2b7e531dc7ad7f008b30ec76b6d606a307")):
+        # the hashes are read from the helper, so an upgrade changes them in one place
+        hashes = dict(re.findall(r"platform=(\S+) sha256=([0-9a-f]{64})", HELPER.read_text()))
+        self.assertEqual(len(set(hashes.values())), 2, hashes)
+        for system, arch, platform in (("Linux", "x86_64", "linux.x86_64"), ("Darwin", "arm64", "darwin.aarch64")):
             with self.subTest(platform=platform):
+                sha = hashes[platform]
                 self.setUp()
                 self.machine(system, arch)
                 self.stub("shasum", f'cat > "{self.tmp}/sum"')  # the stand-in archive cannot have the release's hash
@@ -128,6 +131,7 @@ class Helper(unittest.TestCase):
         run = self.run_helper("--check")
         self.assertNotEqual(run.returncode, 0)
         self.assertIn("not " + str(self.temp), run.stderr)
+        self.assertEqual(run.stdout, "", "the other binary was run")
 
     def test_check_refuses_another_version(self):
         pinned = self.temp / f"shellcheck-v{self.version}"
