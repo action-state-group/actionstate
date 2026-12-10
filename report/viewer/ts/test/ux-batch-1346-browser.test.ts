@@ -96,4 +96,22 @@ describe("capsule-viewer#1346", () => {
     expect(new Set(tops).size).toBe(1);
     await page.close();
   }, 120000);
+
+  it("at 393px the date tiles sit side by side with their values on one line (#1361)", async () => {
+    const page = await open("receipt-deal", 393);
+    const boxes = await page
+      .locator(
+        ".cv-rcpt-tiles[data-surface=tiles] > .cv-rcpt-card[data-tile=state] .cv-rcpt-card__value, .cv-rcpt-tiles[data-surface=tiles] > .cv-rcpt-card[data-tile=challenge] .cv-rcpt-card__value",
+      )
+      .evaluateAll((values) =>
+        values.map((v) => {
+          const r = v.getBoundingClientRect();
+          return [Math.round(r.left), Math.round(r.top)];
+        }),
+      );
+    expect(boxes.length).toBe(2);
+    expect(boxes[0]![0]).not.toBe(boxes[1]![0]);
+    expect(boxes[0]![1]).toBe(boxes[1]![1]);
+    await page.close();
+  }, 120000);
 });

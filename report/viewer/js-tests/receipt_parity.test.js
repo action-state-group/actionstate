@@ -181,7 +181,7 @@ describe("receipt scripts vs the Python modules (the oracle)", () => {
   });
 
   it("compares every case, model and depth (the count is the parity result)", async () => {
-    const compared = { cases: 0, accepted: 0, models: 0, renders: 0, bytes: 0 };
+    const compared = { cases: 0, accepted: 0, models: 0, renders: 0, skipped: 0, bytes: 0 };
     const drawn = Object.fromEntries(VIEWER_FIELDS.map((f) => [f, {}]));
     drawn.deal_id_title = {};
     const differences = [];
@@ -210,8 +210,11 @@ describe("receipt scripts vs the Python modules (the oracle)", () => {
           continue;
         }
         for (const [depth, html] of Object.entries(py.html)) {
+          if (model.mesh_payment) {
+            compared.skipped += 1;
+            continue;
+          }
           compared.renders += 1;
-          if (model.mesh_payment) continue;
           const nodes = levelNodes(renderInto(lib, module, model, depth));
           const title = nodes[0].querySelector("h2 [data-deal-id]");
           if (title) drawn.deal_id_title[`${c.name} @${c.audience} ${kind}`] = title.textContent;
@@ -234,7 +237,7 @@ describe("receipt scripts vs the Python modules (the oracle)", () => {
     // all three, as the Python twin declines it; the two producer ones are accepted by the unilateral module, at L2 only)
     // + 63 edits of the provider's receipt (declined by all three); 34 accepted (module, case)
     // pairs, the 32 fixture pairs rendered at L0, L1 and L2.
-    expect({ ...compared, bytes: undefined }).toEqual({ cases: 180, accepted: 34, models: 34, renders: 98, bytes: undefined });
+    expect({ ...compared, bytes: undefined }).toEqual({ cases: 180, accepted: 34, models: 34, renders: 95, skipped: 3, bytes: undefined });
     expect(compared.bytes).toBeGreaterThan(1000000);
   }, 600000);
 
