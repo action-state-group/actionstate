@@ -200,7 +200,11 @@ import {
   witnessNotice,
   type WitnessNotice,
   witnessStatus,
+  judgedCounted,
+  tallyJudges,
+  splitJudgePins,
 } from "./report-provenance.js";
+import { selectionOnly } from "./receipt-selection.js";
 import REPORT_PAGE_PACK from "./wording/report-page.en.json" with { type: "json" };
 import { REPORT_PAGE_CSS } from "./report-page-styles.js";
 import {
@@ -652,6 +656,15 @@ function renderVerificationBanner(
  * witness to cover. Which notice, from AAC's strict witness status, is
  * `witnessNotice`'s, the decision the "Witnessed by" line draws from too.
  */
+/** AAC's banner sentence for a log with no witness receipt (verification-page `witnessSentence`); a test holds it to AAC's own words. */
+export const AAC_NO_WITNESS_SENTENCE =
+  "No witness receipt covers this log's checkpoint, so only its producer vouches for it.";
+
+const AAC_SELECTION_SENTENCE =
+  "This page did not check interval coverage (selection_not_checkable).";
+const SELECTION_WORDS =
+  "This page did not check whether anything was left out, because the producer chose which records this file holds.";
+
 function bannerWitnessNotice(
   model: VerificationBanner,
   bundle: unknown,
@@ -890,22 +903,34 @@ export function checkedSummaryLine(
  * The counts of the rungs the section draws, so the title and the ladder under it have one source. A rung counts once,
  * by the worst status any record has: failed, else not checked, else passed. A rung with nothing to check is not counted.
  */
-function rungCounts(section: HTMLElement): ReturnType<typeof checkCounts> {
+/**
+ * `withheld` names a rung the verifier did not run for every record: it never
+ * counts as passed, whatever the records it did run on say (capsule-viewer#1346).
+ */
+export function rungCounts(
+  section: HTMLElement,
+  withheld?: string,
+): ReturnType<typeof checkCounts> {
   const counts = { passed: 0, failed: 0, notChecked: 0 };
   for (const rung of section.querySelectorAll<HTMLElement>(
     "[data-technical-details] li[data-rung]",
   )) {
     const states = (rung.dataset.rungStatus ?? "").split(" ");
     if (states.includes("FAIL")) counts.failed++;
-    else if (states.includes("NOT_CHECKED") || states.includes("INCONCLUSIVE"))
+    else if (
+      (rung.dataset.rung === withheld && states.includes("PASS")) ||
+      states.includes("NOT_CHECKED") ||
+      states.includes("INCONCLUSIVE")
+    )
       counts.notChecked++;
     else if (states.includes("PASS")) counts.passed++;
   }
   return counts;
 }
 
+// The pass mark only where nothing failed and nothing went unchecked.
 const pageCountsLine = (counts: ReturnType<typeof checkCounts>): string =>
-  `✓ ${counts.passed} passed · ${counts.failed} failed · ${counts.notChecked} not checked`;
+  `${counts.failed === 0 && counts.notChecked === 0 ? "✓ " : ""}${counts.passed} passed · ${counts.failed} failed · ${counts.notChecked} not checked`;
 
 /** The status of a check that ran and passed, but only against a checkpoint the page could not authenticate (#542). */
 export const UNANCHORED = "unanchored";
@@ -3272,15 +3297,51 @@ async function renderVerificationPage(
   const countFree =
     receipt?.countFreeBanner === true && receipt.checksDrawn === true;
   // A page with no count strip says its counts by themselves, never "N of M" (Sherlock2 on #693, u672 item 1).
-  const pageCounts =
+  // The verifier withholds the producer signatures where none is claimed, and
+  // the banner says that check was not run: the summary model's list takes it
+  // once, so every count agrees (capsule-viewer#1346).
+  const signaturesWithheld =
+    context.strict?.claims.some(
+      (c) => c.name === "signatures" && c.status === "withheld",
+    ) === true;
+  // Only where the other counts would say nothing was left unchecked, under a
+  // banner saying something was.
+  const unlisted =
+    signaturesWithheld &&
+    context.strict?.verdict === "INCOMPLETE" &&
+    checkCounts(summaryModel).notChecked === 0;
+  const counted = unlisted
+    ? {
+        ...summaryModel,
+        checkLists: {
+          ...summaryModel.checkLists,
+          notChecked: [
+            ...summaryModel.checkLists.notChecked,
+            "producer-signatures",
+          ],
+        },
+      }
+    : summaryModel;
+  // Rung 3 is the producer signatures'.
+  const rungs =
     tail === "page" && technical && !moduleRefused
-      ? rungCounts(section)
+      ? rungCounts(section, signaturesWithheld ? "3" : undefined)
       : undefined;
+  // The same repair for the ladder's count: unsigned records leave rung 3
+  // with nothing to count.
+  const pageCounts =
+    rungs !== undefined &&
+    signaturesWithheld &&
+    context.strict?.verdict === "INCOMPLETE" &&
+    rungs.notChecked === 0
+      ? { ...rungs, notChecked: 1 }
+      : rungs;
+  const shownCounts = () => pageCounts ?? checkCounts(counted);
   const line =
     pageCounts !== undefined
       ? pageCountsLine(pageCounts)
       : checkedSummaryLine(passed, {
-          ...summaryModel,
+          ...counted,
           ...(countFree ? { omitCounts: true } : {}),
         });
   const heading = element(inline ? "h4" : "summary");
@@ -3340,13 +3401,16 @@ async function renderVerificationPage(
   // who ran it; a number here would be a second count that the section does not show. The section's own line keeps the
   // full count.
   if (receipt?.countFreeBanner === true)
-    return { line: "", counts: pageCounts ?? checkCounts(summaryModel) };
+    return { line: "", counts: shownCounts() };
   return {
-    line:
-      styled && pageCounts === undefined
-        ? checkedSummaryLine(passed, { ...summaryModel, omitRecords: true })
+    // Where the withheld signature is counted, the banner says the same three
+    // figures as the Checks line, never "10 of 10" beside "1 not checked".
+    line: unlisted
+      ? pageCountsLine(shownCounts())
+      : styled && pageCounts === undefined
+        ? checkedSummaryLine(passed, { ...counted, omitRecords: true })
         : line,
-    counts: pageCounts ?? checkCounts(summaryModel),
+    counts: shownCounts(),
     ...(explain && passed
       ? {
           scope: reportScope(
@@ -3473,17 +3537,27 @@ function unanchoredListIds(
  * an id of this render's (a render nested in another keeps its own), and a
  * click opens every toggle around the row, as the banner's link does.
  */
-function notMetRowLinks(
+async function notMetRowLinks(
   root: HTMLElement,
   base: string,
   result: ResultRoot,
-): FailedRowLink[] {
+): Promise<FailedRowLink[]> {
   const doc = root.ownerDocument;
   // The claims the counts speak of: the strip's own not_met figure's claims.
   const eligible = new Set(notMetClaimIds(result));
-  return [
+  const judged = judgedCounted(result);
+  // How many of `ids`' judged verdicts a mock, or another stand-in, judged.
+  const placeholders = async (ids: ReadonlySet<string>) => {
+    const { pins } = await tallyJudges(
+      result.records,
+      judged.filter((claim) => ids.has(claim.id)),
+    );
+    const { mock, standIn } = splitJudgePins(pins);
+    return { mock, standIn };
+  };
+  const rows = [
     ...root.querySelectorAll<HTMLElement>(`[${NOT_MET_ROW_ATTRIBUTE}]`),
-  ].flatMap((row, at) => {
+  ].map(async (row, at): Promise<FailedRowLink[]> => {
     const claims = (
       JSON.parse(row.dataset.notMetClaims ?? "[]") as NotMetClaimMark[]
     ).filter((mark) => eligible.has(mark.id));
@@ -3499,11 +3573,13 @@ function notMetRowLinks(
       row.id = id;
     }
     const first = claims[0]!;
+    const placeholder = await placeholders(new Set(claims.map((c) => c.id)));
     return [
       {
         text: row.dataset.rowName ?? row.id,
         id: row.id,
         count: claims.length,
+        ...placeholder,
         // The row opens with its not_met claims visible and focus lands on
         // the first (6.2, #769): the row's own toggle builds its body, every
         // case card in it that holds one of the row's not_met claims opens
@@ -3580,6 +3656,7 @@ function notMetRowLinks(
       },
     ];
   });
+  return (await Promise.all(rows)).flat();
 }
 
 function metRate(report: ReportNode): string {
@@ -7466,19 +7543,33 @@ async function renderVerifiedContext(
     root.replaceChildren();
     root.classList.remove("cv-shell-chrome");
     renderPresentationHeader(root, bundle, bandLabel, coreTitle);
+    const witnessSaid = bannerWitnessNotice(
+      bannerModel,
+      bundle,
+      withStrict(context),
+      bannerBook !== undefined,
+    );
+    // The notice below the banner says no witness covers the log, so AAC's
+    // own sentence for it is not said again (capsule-viewer#1346).
+    let detail = bannerModel.detail;
+    if (
+      !receiptQuiet &&
+      (witnessSaid === "not-witnessed" || witnessSaid === "file-no-receipt")
+    )
+      detail = detail.replace(AAC_NO_WITNESS_SENTENCE, "").trim();
+    // A producer's selection with nothing else unchecked is said in words,
+    // not in the verifier's reason code (capsule-viewer#1346).
+    if (selectionOnly(context))
+      detail = detail.replace(AAC_SELECTION_SENTENCE, SELECTION_WORDS);
+    const said = { ...bannerModel, detail };
     bar = renderVerificationBanner(
       root,
       // An Evidence Result page and a count-free receipt draw a trust section: their banner carries no token.
       strip === undefined && !receiptCountFree
-        ? bannerModel
-        : { ...bannerModel, detail: plainBannerDetail(bannerModel.detail) },
+        ? said
+        : { ...said, detail: plainBannerDetail(said.detail) },
       coverage,
-      bannerWitnessNotice(
-        bannerModel,
-        bundle,
-        withStrict(context),
-        bannerBook !== undefined,
-      ),
+      witnessSaid,
       bannerBook,
       copyOf(options) === "shared",
       receiptQuiet,
@@ -8298,7 +8389,7 @@ async function renderVerifiedContext(
     fillCoreCounts(
       countsNode,
       checked.counts,
-      notMetRowLinks(root, CHECKED_SECTION_ID, strip!.result),
+      await notMetRowLinks(root, CHECKED_SECTION_ID, strip!.result),
     );
   // The receipt's links to the core's check list (#489) open it, as the
   // banner's own link does.
@@ -8340,7 +8431,10 @@ async function renderVerifiedContext(
     refused.length === 0 &&
     !moduleRefused &&
     root.closest(`[${RECEIPT_CARRIER_ATTRIBUTE}]`) === null &&
-    options.noScript !== true
+    options.noScript !== true &&
+    // A receipt with nothing at level 1 draws Summary and Review alike, so it
+    // gets no control (capsule-viewer#1346).
+    !(receipt !== undefined && regions.L1.textContent?.trim() === "")
   ) {
     const view = root.ownerDocument.defaultView;
     const owns =
@@ -8349,6 +8443,7 @@ async function renderVerifiedContext(
       claimDepthAddress(view, root);
     installDepthControl({
       L1: regions.L1,
+      ...(receipt !== undefined ? { receipt: true } : {}),
       L2: l2Wrap,
       after: identityNode ?? null,
       ...(restNode !== undefined && identityNode !== undefined

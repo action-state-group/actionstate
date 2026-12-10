@@ -814,7 +814,9 @@ function readOverlay(r: Reader, v: Json): Record<string, string> {
   for (const [k, text] of Object.entries(e)) {
     const base = Object.hasOwn(BASE, k) ? BASE[k] : undefined;
     const s = r.string(text, `overlay.entries.${k}`);
+    // The pack's own id is a fact about the page, never an overlay's words.
     if (base === undefined || s === undefined) continue;
+    if (k === "technical.about.words.value") continue;
     if (placeholders(base).join(",") !== placeholders(s).join(","))
       r.refuse(
         `overlay.entries.${k}`,
@@ -4702,6 +4704,47 @@ const TOP = [
  * The History view's element tree for `input`, or every reason it is
  * refused. `overlay` is a product caller's words (surface `product` only).
  */
+/**
+ * RFC 8785 of a parsed JSON value, written out here: the History script ships
+ * alone and runs where AAC's encoder cannot load (no TextEncoder at start).
+ * Undefined for a string with a lone surrogate, which has no canonical form.
+ */
+function canonicalJson(value: unknown): string | undefined {
+  if (typeof value === "string")
+    return /\p{Surrogate}/u.test(value) ? undefined : JSON.stringify(value);
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  const parts = Array.isArray(value)
+    ? value.map(canonicalJson)
+    : Object.keys(value)
+        .sort()
+        .map((key) => {
+          const name = canonicalJson(key);
+          const member = canonicalJson((value as Record<string, unknown>)[key]);
+          return name === undefined || member === undefined
+            ? undefined
+            : `${name}:${member}`;
+        });
+  if (parts.includes(undefined)) return undefined;
+  const body = parts.join(",");
+  return Array.isArray(value) ? `[${body}]` : `{${body}}`;
+}
+
+/**
+ * The input's fingerprint, the SHA-256 of its canonical JSON; undefined for an
+ * input with no canonical form (a lone surrogate) or where nothing can encode
+ * UTF-8. The page draws without it.
+ */
+function fingerprintValue(input: unknown): HistoryElement | undefined {
+  const canonical = canonicalJson(input);
+  if (canonical === undefined || typeof TextEncoder === "undefined")
+    return undefined;
+  return el(
+    "code",
+    null,
+    inputDerived("fingerprint", [""], sha256Hex(canonical)),
+  );
+}
+
 export function buildHistoryView(
   input: unknown,
   overlay?: unknown,
@@ -7364,7 +7407,25 @@ export function buildHistoryView(
         checkpoint: say("technical.record.checkpoint"),
         body: [el("code", null, inputText(`${x.at}/record`, x.record))],
       })),
+      // v15's labels, each from what this input holds or saying it holds none
+      // (capsule-viewer#1347, #693: the same names on every page).
       about: [
+        [
+          reader === "owner"
+            ? say("technical.about.book")
+            : name !== undefined
+              ? say("technical.about.book.theirs", {
+                  name: inputText("/holder/name", name),
+                })
+              : node !== undefined
+                ? say("technical.about.book.node")
+                : say("technical.about.book"),
+          name !== undefined
+            ? inputText("/holder/name", name)
+            : node !== undefined
+              ? el("code", null, inputText("/holder/node", node))
+              : say("technical.about.unstated"),
+        ] as const,
         ...(node !== undefined
           ? [
               [
@@ -7381,6 +7442,30 @@ export function buildHistoryView(
               ] as const,
             ]
           : []),
+        [
+          say("technical.about.fingerprint"),
+          fingerprintValue(input) ?? say("technical.about.unstated"),
+        ] as const,
+        [
+          say("technical.about.contract"),
+          say("technical.about.contract.none"),
+        ] as const,
+        [
+          say("technical.about.completeness"),
+          say("technical.about.unstated"),
+        ] as const,
+        [
+          say("technical.about.extensions"),
+          say("technical.about.extensions.none"),
+        ] as const,
+        [
+          say("technical.about.words"),
+          el("code", null, say("technical.about.words.value")),
+        ] as const,
+        [
+          say("technical.about.producer"),
+          say("technical.about.unstated"),
+        ] as const,
         [
           say("technical.about.checked_by"),
           inputText("/checked/by", checkedBy),
@@ -7650,7 +7735,7 @@ function historyTechnicalCss(css: string): string {
 }
 
 /** The view's stylesheet: one column under 900px, two above, print, and a dark palette (with its own background) on a dark screen. */
-export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TECHNICAL_DETAILS_CSS)}.cvh-rung-link{display:block;grid-column:2/-1;font-size:12px}[data-check-row] .cvh-trust-sub,.cvh-technical [data-reported]{overflow-wrap:anywhere;min-width:0}.cv-history .cvh-technical{--l3-line:var(--cv-color-border);--l3-sunken:var(--cv-color-surface-sunken);--l3-muted:var(--cv-color-text-muted);--l3-ok:var(--cv-color-positive-fg);--l3-ok-bg:var(--cv-color-positive-bg);--l3-bad:var(--cv-color-negative-fg);--l3-bad-bg:var(--cv-color-negative-bg);--l3-neutral-bg:var(--cv-color-neutral-bg);--l3-caution:var(--cv-color-caution-fg);--l3-caution-bg:var(--cv-color-caution-bg)}.cv-history .cvh-technical{min-width:0}.cv-history:not([data-layout=card]) .cvh-technical{padding-inline:16px}.cvh-deal-ids>.cvh-id{display:inline-block;margin-right:.6em}.cv-history .cvh-technical .td-rb code{overflow-wrap:anywhere;word-break:break-all}.cv-history .cvh-technical .td{display:grid;grid-template-columns:minmax(0,1fr)}.cv-history .cvh-technical .td h3.td-h{color:var(--cv-color-text-muted)}.cv-history .cvh-technical .td summary{font-weight:400;color:inherit}.cv-history .cvh-technical .td :is(.l3-note,[data-reported],.cvh-unchecked){font-size:13px}.cv-history{--cvh-ink:var(--cv-color-text);--cvh-slate:var(--cv-color-text-muted);--cvh-line:var(--cv-color-border);--cvh-cream:var(--cv-color-surface-sunken);--cvh-navy:var(--cv-color-accent);--cvh-ok:var(--cv-color-positive-fg);--cvh-bad:var(--cv-color-negative-fg);font:16px/1.45 system-ui,sans-serif;color:var(--cvh-ink);max-width:1120px;margin:0 auto;padding:16px;display:grid;gap:16px}
+export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TECHNICAL_DETAILS_CSS)}.cvh-rung-link{display:block;grid-column:2/-1;font-size:12px}[data-check-row] .cvh-trust-sub,.cvh-technical [data-reported]{overflow-wrap:anywhere;min-width:0}.cv-history .cvh-technical{--l3-line:var(--cv-color-border);--l3-sunken:var(--cv-color-surface-sunken);--l3-muted:var(--cv-color-text-muted);--l3-ok:var(--cv-color-positive-fg);--l3-ok-bg:var(--cv-color-positive-bg);--l3-bad:var(--cv-color-negative-fg);--l3-bad-bg:var(--cv-color-negative-bg);--l3-neutral-bg:var(--cv-color-neutral-bg);--l3-caution:var(--cv-color-caution-fg);--l3-caution-bg:var(--cv-color-caution-bg)}.cv-history .cvh-technical{min-width:0}.cv-history:not([data-layout=card]) .cvh-technical{padding-inline:16px}.cvh-deal-ids>.cvh-id{display:inline-block;margin-right:.6em}.cv-history .cvh-technical .td-rb code{overflow-wrap:anywhere;word-break:break-all}.cv-history .cvh-technical .td-foot{grid-template-columns:auto minmax(0,1fr)}.cv-history .cvh-technical .td-foot dd{min-width:0;overflow-wrap:anywhere}.cv-history .cvh-technical .td-foot code{overflow-wrap:anywhere;word-break:break-all}.cv-history .cvh-technical .td{display:grid;grid-template-columns:minmax(0,1fr)}.cv-history .cvh-technical .td h3.td-h{color:var(--cv-color-text-muted)}.cv-history .cvh-technical .td summary{font-weight:400;color:inherit}.cv-history .cvh-technical .td :is(.l3-note,[data-reported],.cvh-unchecked){font-size:13px}.cv-history{--cvh-ink:var(--cv-color-text);--cvh-slate:var(--cv-color-text-muted);--cvh-line:var(--cv-color-border);--cvh-cream:var(--cv-color-surface-sunken);--cvh-navy:var(--cv-color-accent);--cvh-ok:var(--cv-color-positive-fg);--cvh-bad:var(--cv-color-negative-fg);font:16px/1.45 system-ui,sans-serif;color:var(--cvh-ink);max-width:1120px;margin:0 auto;padding:16px;display:grid;gap:16px}
 .cv-history h1{font-size:22px;margin:0}.cv-history h2{font-size:15px;margin:0 0 8px;color:var(--cvh-navy)}
 .cvh-header p{margin:4px 0}.cvh-badge{display:inline-block;border:1px solid var(--cvh-line);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;letter-spacing:.02em}
 .cvh-badge[data-audience=private]{background:var(--cv-color-caution-bg);border-color:var(--cv-color-action-bg)}.cvh-built,.cvh-note,.cvh-unchecked{color:var(--cvh-slate);font-size:13px}
@@ -7755,7 +7840,7 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TEC
 .cv-history[data-layout=deals] .cvh-share{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.cv-history[data-layout=deals] .cvh-share-button{display:inline-block;padding:7px 18px;font-size:14px}.cv-history[data-layout=deals] .cvh-share .cvh-note{text-align:left;font-size:12px;flex:1 1 14rem}
 .cvh-samples>summary.cvh-samples-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:baseline}.cvh-samples-title{grid-column:1;font-weight:600;color:var(--cv-color-text)}.cvh-samples-sub{grid-column:1;font-size:12px;color:var(--cvh-slate)}.cvh-samples>summary::after{grid-column:2;grid-row:1/span 2;align-self:center}
 /* The card page built on the v3 target's structure (targets-v3/kestrel-history.html; #713 step 8b): a 600 px column, the mono face for headings, numbers and labels, the header on one row, label-over-value tiles on hairlines, the Backed by row, and one Checks card. */
-.cv-history[data-layout=card]{grid-template-columns:minmax(0,600px);padding:20px 16px 64px;row-gap:12px;--cvh-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;color:var(--cv-color-text)}[data-layout=card] :is(h1,h2,h3,h4){font-family:var(--cvh-mono);font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:4px 4px 0}[data-layout=card] .cvh-top .cvh-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0;padding:0;border:0}[data-layout=card] .cvh-top .cvh-title{font-size:20px;margin:0;overflow-wrap:anywhere}.cv-history [data-ptr^="input:/holder/"]{unicode-bidi:isolate}[data-layout=card] .cvh-top .cvh-tags{margin:0;gap:4px 8px;font-size:12px}[data-layout=card] .cvh-top .cvh-tag{background:none;border:0;padding:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-top .cvh-asof{margin:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-outcome{padding:28px 24px 24px;gap:22px;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-outcome .cvh-mood-words{margin:0;font-size:15px;font-weight:600;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line{font-family:var(--cvh-mono);font-size:23px;line-height:1.25;font-weight:600;text-wrap:balance;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line[data-outcome="not met"]{color:var(--cv-color-negative-fg)}[data-layout=card] .cvh-outcome .cvh-tiles{grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--cvh-line);border-radius:8px}[data-layout=card] .cvh-outcome .cvh-tile{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;padding:12px 14px;min-height:0}[data-layout=card] .cvh-outcome .cvh-tile-n{font-family:var(--cvh-mono);font-size:17px;font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-tile-label{font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-backed{font:600 11px var(--cvh-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cvh-slate);text-align:center;margin:0}[data-layout=card] .cvh-outcome .cvh-badge-item{font-size:13.5px}[data-layout=card] .cvh-outcome .cvh-stamp-name{font-weight:500}[data-layout=card] .cvh-outcome .cvh-stamp-state{font-size:12px}[data-layout=card] .cvh-checks{padding:0;overflow:hidden;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-checks>h2{font-size:17px;margin:0;padding:20px 24px 10px}[data-layout=card] .cvh-checks>.cvh-ran{margin:0 24px 10px;border:2.5px solid var(--cv-color-accent);padding:10px 14px;font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-ran::before{content:"\\25CB\\00a0\\00a0";content:"\\25CB\\00a0\\00a0" / "";font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>.cvh-trust-block{border:0;padding:0 24px 12px}[data-layout=card] .cvh-checks>.cvh-legend{margin:0;padding:0 24px 14px;font:12px var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-unchecked{margin:0;padding:0 24px 14px;font-size:12px;line-height:1.5;color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li{grid-template-columns:16px minmax(0,1fr) auto;column-gap:12px;padding:12px 24px;border-top:1px solid var(--cv-color-neutral-bg)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li::before{font-family:var(--cvh-mono);font-weight:600}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:3;font:12px var(--cvh-mono);color:var(--cvh-slate);text-align:right}@media (max-width:480px){[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:2;text-align:left}}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{overflow-wrap:normal;word-break:normal}[data-layout=card] .cvh-checks>.cvh-trust-block,[data-layout=card] .cvh-checks>.cvh-callout{margin:0;padding:0 24px;border:0;font-size:12px;line-height:1.5;color:var(--cvh-slate);display:inline}[data-layout=card] .cvh-checks>.cvh-trust-block{display:block;border-top:1px solid var(--cvh-line);padding-top:14px}[data-layout=card] .cvh-checks>.cvh-trust-block>*,[data-layout=card] .cvh-checks>.cvh-callout>*,[data-layout=card] .cvh-checks>.cvh-callout li{display:inline;margin:0;padding:0;font-size:12px;color:var(--cvh-slate);font-weight:400}[data-layout=card] .cvh-checks>.cvh-trust-block>h2{display:none}[data-layout=card] .cvh-checks>.cvh-callout>h2{display:block;margin:0 0 4px;font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-checks>.cvh-callout{display:block;padding:14px 24px;border-top:1px solid var(--cvh-line)}[data-layout=card] .cvh-checks>.cvh-callout li::after{content:" "}[data-layout=card] .cvh-checks>.cvh-trust-block>p+p::before{content:" "}[data-layout=card] .cvh-checks>.cvh-technical{margin:0;border-top:1px solid var(--cvh-line);padding:0}[data-layout=card] .cvh-checks>.cvh-technical>summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 24px;font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer;list-style:none}[data-layout=card] .cvh-checks>.cvh-technical>summary::before{content:"\\2699";content:"\\2699" / "";width:16px;font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>summary::after{content:"\\203A";content:"\\203A" / "";margin-left:auto;font:20px var(--cvh-mono);color:var(--cv-color-text-muted)}[data-layout=card] .cvh-checks>.cvh-technical[open]>summary::after{transform:rotate(90deg)}[data-layout=card] .cvh-checks>.cvh-technical>:not(summary){padding:0 24px}[data-layout=card] .cvh-footer,[data-layout=card] [data-history=footer]{text-align:center;font-size:12px;color:var(--cvh-slate)}
+.cv-history[data-layout=card]{grid-template-columns:minmax(0,600px);padding:20px 16px 64px;row-gap:12px;--cvh-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;color:var(--cv-color-text)}[data-layout=card] :is(h1,h2,h3,h4){font-family:var(--cvh-mono);font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding:4px 4px 0}[data-layout=card] .cvh-top .cvh-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0;padding:0;border:0}[data-layout=card] .cvh-top .cvh-title{font-size:20px;margin:0;overflow-wrap:anywhere}.cv-history [data-ptr^="input:/holder/"]{unicode-bidi:isolate}[data-layout=card] .cvh-top .cvh-tags{margin:0;gap:4px 8px;font-size:12px}[data-layout=card] .cvh-top .cvh-tag{background:none;border:0;padding:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-top .cvh-asof{margin:0;font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-outcome{padding:28px 24px 24px;gap:22px;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-outcome .cvh-mood-words{margin:0;font-size:15px;font-weight:600;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line{font-family:var(--cvh-mono);font-size:23px;line-height:1.25;font-weight:600;text-wrap:balance;text-align:center;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-hero-line[data-outcome="not met"]{color:var(--cv-color-negative-fg)}[data-layout=card] .cvh-outcome .cvh-tiles{grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--cvh-line);border-radius:8px}[data-layout=card] .cvh-outcome .cvh-tile{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:2px;padding:12px 14px;min-height:0}[data-layout=card] .cvh-outcome .cvh-tile-n{font-family:var(--cvh-mono);font-size:17px;font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-outcome .cvh-tile-label{font-size:12px;color:var(--cvh-slate)}[data-layout=card] .cvh-backed{font:600 11px var(--cvh-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cvh-slate);text-align:center;margin:0}[data-layout=card] .cvh-outcome .cvh-badge-item{font-size:13.5px}[data-layout=card] .cvh-outcome .cvh-stamp-name{font-weight:500}[data-layout=card] .cvh-outcome .cvh-stamp-state{font-size:12px}[data-layout=card] .cvh-checks{padding:0;overflow:hidden;border-radius:var(--cv-radius-card);box-shadow:var(--cv-shadow-card)}[data-layout=card] .cvh-checks>h2{font-size:17px;margin:0;padding:20px 24px 10px}[data-layout=card] .cvh-checks>.cvh-trust-line{padding:0 24px}[data-layout=card] .cvh-checks>.cvh-ran{margin:0 24px 10px;border:2.5px solid var(--cv-color-accent);padding:10px 14px;font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-ran::before{content:"\\25CB\\00a0\\00a0";content:"\\25CB\\00a0\\00a0" / "";font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>.cvh-trust-block{border:0;padding:0 24px 12px}[data-layout=card] .cvh-checks>.cvh-legend{margin:0;padding:0 24px 14px;font:12px var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-unchecked{margin:0;padding:0 24px 14px;font-size:12px;line-height:1.5;color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li{grid-template-columns:16px minmax(0,1fr) auto;column-gap:12px;padding:12px 24px;border-top:1px solid var(--cv-color-neutral-bg)}[data-layout=card] .cvh-checks>.cvh-trust-rows>li::before{font-family:var(--cvh-mono);font-weight:600}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{font-size:13.5px;font-weight:500}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:3;font:12px var(--cvh-mono);color:var(--cvh-slate);text-align:right}@media (max-width:480px){[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-sub{grid-column:2;text-align:left}}[data-layout=card] .cvh-checks>.cvh-trust-rows>li>.cvh-trust-title{overflow-wrap:normal;word-break:normal}[data-layout=card] .cvh-checks>.cvh-trust-block,[data-layout=card] .cvh-checks>.cvh-callout{margin:0;padding:0 24px;border:0;font-size:12px;line-height:1.5;color:var(--cvh-slate);display:inline}[data-layout=card] .cvh-checks>.cvh-trust-block{display:block;border-top:1px solid var(--cvh-line);padding-top:14px}[data-layout=card] .cvh-checks>.cvh-trust-block>*,[data-layout=card] .cvh-checks>.cvh-callout>*,[data-layout=card] .cvh-checks>.cvh-callout li{display:inline;margin:0;padding:0;font-size:12px;color:var(--cvh-slate);font-weight:400}[data-layout=card] .cvh-checks>.cvh-trust-block>h2{display:none}[data-layout=card] .cvh-checks>.cvh-callout>h2{display:block;margin:0 0 4px;font-weight:600;color:var(--cv-color-text)}[data-layout=card] .cvh-checks>.cvh-callout{display:block;padding:14px 24px;border-top:1px solid var(--cvh-line)}[data-layout=card] .cvh-checks>.cvh-callout li::after{content:" "}[data-layout=card] .cvh-checks>.cvh-trust-block>p+p::before{content:" "}[data-layout=card] .cvh-checks>.cvh-technical{margin:0;border-top:1px solid var(--cvh-line);padding:0}[data-layout=card] .cvh-checks>.cvh-technical>summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 24px;font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer;list-style:none}[data-layout=card] .cvh-checks>.cvh-technical>summary::before{content:"\\2699";content:"\\2699" / "";width:16px;font-family:var(--cvh-mono);color:var(--cvh-slate)}[data-layout=card] .cvh-checks>.cvh-technical>summary::after{content:"\\203A";content:"\\203A" / "";margin-left:auto;font:20px var(--cvh-mono);color:var(--cv-color-text-muted)}[data-layout=card] .cvh-checks>.cvh-technical[open]>summary::after{transform:rotate(90deg)}[data-layout=card] .cvh-checks>.cvh-technical>:not(summary){padding:0 24px}[data-layout=card] .cvh-footer,[data-layout=card] [data-history=footer]{text-align:center;font-size:12px;color:var(--cvh-slate)}
 /* An owner-page check row is a disclosure (#825): the row's grid moves from the li to its summary, one chevron says it opens (#713 step 2), and the opened line sits under the title. A Backed-by tile is a button that opens its line in place (#918). */
 .cv-history .cvh-trust-rows>li.cvh-check-row{display:block;padding:0}
 .cv-history .cvh-trust-rows>li.cvh-check-row[data-state]::before{content:none}

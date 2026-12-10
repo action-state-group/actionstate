@@ -248,14 +248,16 @@ export function spotCheckEmpty(s: SpotCheck): boolean {
  * message, when a rule counts as met, and whether a second, blind judge
  * checked the verdicts. The bundle never carries them, so no card does.
  */
-export function spotCheckGaps(w: Words): HTMLElement {
+export function spotCheckGaps(w: Words, regraded = false): HTMLElement {
   const gaps = el("div", "sc-gaps");
   gaps.dataset.spotGaps = "";
   gaps.append(
     el("p", "sc-gap", w.t("spot.gap.produced")),
     el("p", "sc-gap", w.t("spot.gap.when")),
-    el("p", "sc-gap", w.t("spot.gap.adjudication")),
   );
+  // Said only where the page shows no re-grade: beside counted re-grades it
+  // read as denying them (capsule-viewer#1346).
+  if (!regraded) gaps.append(el("p", "sc-gap", w.t("spot.gap.adjudication")));
   return gaps;
 }
 

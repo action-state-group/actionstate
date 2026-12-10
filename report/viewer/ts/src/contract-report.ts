@@ -68,6 +68,7 @@ import {
   countedClaims,
   judgedCounted,
   registerStatedJudgePins,
+  splitJudgePins,
   tallyJudges,
 } from "./report-provenance.js";
 
@@ -299,14 +300,7 @@ export async function judgedSplit(
 }> {
   registerStatedJudgePins(result, resultDoc);
   const { pins } = await tallyJudges(result.records, judgedCounted(result));
-  let mock = 0;
-  let standIn = 0;
-  let model = 0;
-  for (const pin of pins)
-    if (pin.mock === true) mock += pin.count;
-    else if (pin.noModel === true) standIn += pin.count;
-    else if (pin.model !== undefined) model += pin.count;
-  return { mock, standIn, model };
+  return splitJudgePins(pins);
 }
 
 export function totalsCaveats(
@@ -784,7 +778,11 @@ export async function renderContractReport(
     };
   }
   const list = conversationList(source);
-  if (list !== undefined) switcher.panels.all.append(spotCheckGaps(w), list);
+  if (list !== undefined)
+    switcher.panels.all.append(
+      spotCheckGaps(w, source.regraded === true),
+      list,
+    );
   // At the head of L1, before the trust section: the views are the
   // module's why, and producer text never opens in L0 (presentation
   // contract section 6).

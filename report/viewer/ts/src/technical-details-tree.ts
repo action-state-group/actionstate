@@ -97,10 +97,20 @@ export function rungEnd<N>(
   number: number,
   voice: string,
   check: RungCheck,
+  accepted = false,
 ): N[] {
-  const end = [
-    h("p", { class: "td-proves" }, t(`record.rung.${number}.proves.${voice}`)),
-  ];
+  // Rung 11's sentence says someone accepted the Result, so it stands only
+  // where a countersignature passed for the whole file (capsule-viewer#1346).
+  const end =
+    number === 11 && !accepted
+      ? []
+      : [
+          h(
+            "p",
+            { class: "td-proves" },
+            t(`record.rung.${number}.proves.${voice}`),
+          ),
+        ];
   if (check.command !== undefined)
     end.push(
       h("div", { class: "td-mono", "data-rung-check": "" }, check.command),

@@ -1560,10 +1560,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -2164,7 +2160,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -3786,10 +3782,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -4346,7 +4338,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -5972,10 +5964,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -6532,7 +6520,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -7147,7 +7135,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -7726,10 +7714,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -7953,7 +7937,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -8456,7 +8440,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -9000,10 +8984,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -9219,7 +9199,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -9730,7 +9710,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -10274,10 +10254,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -10493,7 +10469,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -11020,7 +10996,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -11824,10 +11800,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -12314,7 +12286,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -12845,7 +12817,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -13649,10 +13621,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -14139,7 +14107,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -14670,7 +14638,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -15474,10 +15442,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -15964,7 +15928,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -17195,10 +17159,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -17461,7 +17421,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -18703,10 +18663,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -18953,7 +18909,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -20199,10 +20155,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -20449,7 +20401,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -21773,10 +21725,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -22039,7 +21987,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -23281,10 +23229,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -23531,7 +23475,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -24777,10 +24721,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -25027,7 +24967,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -26331,10 +26271,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -26597,7 +26533,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -27839,10 +27775,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -28089,7 +28021,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -29335,10 +29267,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -29585,7 +29513,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -30955,10 +30883,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -31272,7 +31196,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -32584,10 +32508,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -32881,7 +32801,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -34197,10 +34117,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -34494,7 +34410,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -35982,10 +35898,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -36417,7 +36329,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -37850,10 +37762,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -38261,7 +38169,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -39698,10 +39606,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -40109,7 +40013,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -40708,7 +40612,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -41337,10 +41241,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -41548,7 +41448,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -42074,7 +41974,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -42703,10 +42603,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -42914,7 +42810,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -43440,7 +43336,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -44069,10 +43965,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -44280,7 +44172,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -44806,7 +44698,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -45486,10 +45378,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -45740,7 +45628,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -46262,7 +46150,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -46942,10 +46830,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -47196,7 +47080,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -47718,7 +47602,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -48398,10 +48282,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -48652,7 +48532,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -50063,10 +49943,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -50490,7 +50366,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -51923,10 +51799,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -52326,7 +52198,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -53763,10 +53635,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -54166,7 +54034,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -55654,10 +55522,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -56081,7 +55945,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -57514,10 +57378,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -57917,7 +57777,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -59354,10 +59214,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -59757,7 +59613,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -61245,10 +61101,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -61672,7 +61524,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -63105,10 +62957,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -63508,7 +63356,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -64945,10 +64793,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -65348,7 +65192,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -66885,10 +66729,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -67300,7 +67140,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -68759,10 +68599,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -69150,7 +68986,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -70613,10 +70449,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -71004,7 +70836,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -72541,10 +72373,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -72956,7 +72784,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -74415,10 +74243,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -74806,7 +74630,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -76269,10 +76093,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -76660,7 +76480,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -78156,10 +77976,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -78587,7 +78403,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -80020,10 +79836,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -80427,7 +80239,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -81864,10 +81676,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -82271,7 +82079,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -82890,7 +82698,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -83562,10 +83370,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -83883,7 +83687,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -84441,7 +84245,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -85113,10 +84917,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -85434,7 +85234,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -85992,7 +85792,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -86664,10 +86464,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -86985,7 +86781,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -87535,7 +87331,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -88199,10 +87995,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -88520,7 +88312,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -89070,7 +88862,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -89734,10 +89526,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -90055,7 +89843,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -90605,7 +90393,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -91269,10 +91057,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -91590,7 +91374,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -92155,7 +91939,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -92912,10 +92696,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -93272,7 +93052,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -93841,7 +93621,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -94598,10 +94378,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -94958,7 +94734,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -95527,7 +95303,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -96284,10 +96060,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -96644,7 +96416,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -97233,7 +97005,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -98222,10 +97994,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -98806,7 +98574,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -99391,7 +99159,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -100380,10 +100148,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -100964,7 +100728,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -101549,7 +101313,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see For checkers)."
+    "text": "The verifier gave this page no answer for this check, so it is not checked here. Download the proof file and check it yourself (see Technical details)."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -102538,10 +102302,6 @@
     "text": "Countersigned: none"
    },
    {
-    "at": ".td-proves",
-    "text": "A countersigner signed this file's records; the COUNTERSIGNED stamp names it, and says so when the directory does not list it as independent of the parties. Not: that it checked any term."
-   },
-   {
     "at": ".td-mono data-rung-check=",
     "text": "capsulectl countersign verify --profile NAME --directory URL_OR_FILE bundle.json"
    },
@@ -103122,7 +102882,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -104678,7 +104438,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -106186,7 +105946,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -107698,7 +107458,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 370fbc6e… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",

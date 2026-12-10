@@ -293,9 +293,19 @@ describe.skipIf(executablePath === undefined)(
 
     // capsule-viewer#1292: the fact line under the Countersigned circle ("No countersignature") keeps its longest word whole on one
     // line, inside its button, at the narrow widths a tiled window can have.
-    for (const width of [320, 360, 393, 430, 1280]) {
+    // The last case is a reader's 24 px root font at the narrowest width (capsule-viewer#1314).
+    const sizes: readonly (readonly [number, number?])[] = [
+      [320],
+      [360],
+      [393],
+      [430],
+      [1280],
+      [320, 24],
+    ];
+    for (const [width, root] of sizes) {
       for (const kindName of ["keep copy", "ruled dispute"]) {
-        it(`${kindName}: the fact words keep every word whole inside the circle at ${width} px`, async () => {
+        const at = `${width} px${root === undefined ? "" : ` with a ${root} px root font`}`;
+        it(`${kindName}: the fact words keep every word whole inside the circle at ${at}`, async () => {
           const kind = KINDS.find((k) => k.name === kindName)!;
           const page = await open(await htmlOf(kind), {
             name: String(width),
@@ -303,6 +313,10 @@ describe.skipIf(executablePath === undefined)(
             height: 800,
           } as unknown as Viewport);
           try {
+            if (root !== undefined)
+              await page.evaluate((px) => {
+                document.documentElement.style.fontSize = `${px}px`;
+              }, root);
             const result = await page.evaluate(() => {
               const nodes = Array.from(
                 document.querySelectorAll("button [data-fact-words]"),
@@ -340,8 +354,134 @@ describe.skipIf(executablePath === undefined)(
                   }
                 }
               }
-              return { count: nodes.length, problems, words };
+              // The three circles stay inside their row.
+              const row = nodes[0]
+                ?.closest(".cv-rcpt-badges")
+                ?.getBoundingClientRect();
+              for (const button of nodes[0]
+                ?.closest(".cv-rcpt-badges")
+                ?.querySelectorAll("button") ?? []) {
+                const b = button.getBoundingClientRect();
+                if (
+                  row !== undefined &&
+                  (b.left < row.left - 0.5 || b.right > row.right + 0.5)
+                )
+                  problems.push("a circle leaves its row");
+              }
+              // The discs never overlap one another.
+              const discs = Array.from(
+                document.querySelectorAll(".cv-rcpt-circle__disc"),
+                (d) => d.getBoundingClientRect(),
+              );
+              for (let i = 1; i < discs.length; i++)
+                if (
+                  Math.abs(discs[i]!.top - discs[i - 1]!.top) < 2 &&
+                  discs[i]!.left < discs[i - 1]!.right - 0.5
+                )
+                  problems.push("two discs overlap");
+              // At the large root font (#1314, G1): circle words stay whole,
+              // labels keep apart, and no date breaks onto a comma of its own.
+              if (document.documentElement.style.fontSize !== "") {
+                const labels = Array.from(
+                  document.querySelectorAll(
+                    ".cv-rcpt-circle__name, .cv-rcpt-circle__name + .cv-rcpt-sr",
+                  ),
+                );
+                // Never shrunk to fit: each label and caption keeps a readable
+                // size at the reader's font (15 px is 0.625rem of 24).
+                for (const label of labels) {
+                  const px = parseFloat(getComputedStyle(label).fontSize);
+                  if (px < 15)
+                    problems.push(`${label.textContent}: drawn at ${px} px`);
+                }
+                const boxes: { text: string; r: DOMRect }[] = [];
+                const range = document.createRange();
+                for (const label of [
+                  ...labels,
+                  ...document.querySelectorAll('[data-surface="tiles"]'),
+                ]) {
+                  const tile = label.matches('[data-surface="tiles"]');
+                  const walker = document.createTreeWalker(
+                    label,
+                    NodeFilter.SHOW_TEXT,
+                  );
+                  for (
+                    let n = walker.nextNode() as Text | null;
+                    n !== null;
+                    n = walker.nextNode() as Text | null
+                  )
+                    for (const m of (n.textContent ?? "").matchAll(/\S+/gu)) {
+                      range.setStart(n, m.index);
+                      range.setEnd(n, m.index + m[0].length);
+                      const rects = Array.from(range.getClientRects());
+                      if (
+                        !tile &&
+                        new Set(rects.map((r) => Math.round(r.top))).size > 1
+                      )
+                        problems.push(`${m[0]}: breaks inside the word`);
+                    }
+                  if (tile) {
+                    const lines = new Map<number, string>();
+                    const chars = document.createTreeWalker(
+                      label,
+                      NodeFilter.SHOW_TEXT,
+                    );
+                    for (
+                      let n = chars.nextNode() as Text | null;
+                      n !== null;
+                      n = chars.nextNode() as Text | null
+                    )
+                      for (const m of (n.textContent ?? "").matchAll(/\S/gu)) {
+                        range.setStart(n, m.index);
+                        range.setEnd(n, m.index + 1);
+                        const r = range.getBoundingClientRect();
+                        const key =
+                          Math.round(r.top) * 10000 +
+                          Math.round(
+                            n
+                              .parentElement!.closest("[class*=card]")
+                              ?.getBoundingClientRect().left ?? 0,
+                          );
+                        lines.set(key, (lines.get(key) ?? "") + m[0]);
+                      }
+                    for (const line of lines.values())
+                      if (/^[,.;:]+$/u.test(line))
+                        problems.push("a line holds only punctuation");
+                  } else {
+                    const r = document.createRange();
+                    r.selectNodeContents(label);
+                    boxes.push({
+                      text: label.textContent ?? "",
+                      r: r.getBoundingClientRect(),
+                    });
+                  }
+                }
+                for (let i = 0; i < boxes.length; i++)
+                  for (let j = i + 1; j < boxes.length; j++) {
+                    const a = boxes[i]!.r;
+                    const b = boxes[j]!.r;
+                    if (
+                      a.left < b.right - 0.5 &&
+                      b.left < a.right - 0.5 &&
+                      a.top < b.bottom - 0.5 &&
+                      b.top < a.bottom - 0.5
+                    )
+                      problems.push(
+                        `${boxes[i]!.text} overlaps ${boxes[j]!.text}`,
+                      );
+                  }
+              }
+              // The row stays inside the window: it must never widen the card (#1314).
+              if (row !== undefined && row.right > window.innerWidth + 0.5)
+                problems.push("the circle row runs past the window");
+              return {
+                count: nodes.length,
+                problems,
+                words,
+                rootPx: getComputedStyle(document.documentElement).fontSize,
+              };
             });
+            if (root !== undefined) expect(result.rootPx).toBe(`${root}px`);
             expect(result.count).toBeGreaterThan(0);
             expect(result.words).toContain("countersignature");
             expect(result.problems).toEqual([]);

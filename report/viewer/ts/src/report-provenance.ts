@@ -213,6 +213,22 @@ export function claimJudgePin(
       };
 }
 
+/** Of the counts in `pins`, how many a mock judge, another stand-in (#1150) and a model judged; a pin that names no model is in none. */
+export function splitJudgePins(pins: readonly JudgePinCount[]): {
+  readonly mock: number;
+  readonly standIn: number;
+  readonly model: number;
+} {
+  let mock = 0;
+  let standIn = 0;
+  let model = 0;
+  for (const pin of pins)
+    if (pin.mock === true) mock += pin.count;
+    else if (pin.noModel === true) standIn += pin.count;
+    else if (pin.model !== undefined) model += pin.count;
+  return { mock, standIn, model };
+}
+
 /**
  * Count the judge pins the cited reports state, each distinct pin with its
  * count (never one picked for all), with the model named only where the

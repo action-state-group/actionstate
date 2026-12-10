@@ -234,6 +234,25 @@ describe("settlement and agreement are read per term, not by count", () => {
     ).not.toBeNull();
   });
 
+  it.each([["charged_as_agreed", "charge"]])(
+    "names delivery and %s in words, joined, by its short name (capsule-viewer#1346)",
+    async (id, word) => {
+      const root = await edited("alder-clean", (m) => {
+        const said = m.rows.find((r: Obj) => r.id === "delivered");
+        const done = { ...said, status: "agreed_so_far", value: "met" };
+        // A second term both sides said, so the sentence has a list to join.
+        m.rows = [
+          ...m.rows.map((r: Obj) => (r.id === "delivered" ? done : r)),
+          { ...done, id },
+        ];
+      });
+      const sub = text(root.querySelector("[data-going]"));
+      expect(sub).toContain(
+        `Both sides said the delivery and ${word} terms were met.`,
+      );
+    },
+  );
+
   it("both sides' statements in the copy while the report says waiting: the row says both have said", async () => {
     const root = await edited("alder-clean", (m) => {
       const theirs = m.sealed_steps.find(

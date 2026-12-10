@@ -32,7 +32,7 @@ async function render(result) {
 
 function renderedSufficiencies(node) {
   return Array.from(node.querySelectorAll(".rv0-claim .rv0-verdict-line")).map(
-    (el) => el.textContent.match(/sufficiency: (\S+)/)[1],
+    (el) => el.getAttribute("data-sufficiency"),
   );
 }
 
@@ -54,7 +54,7 @@ describe.each(Object.keys(EXPECTED))("UNKNOWN fixture %s", (name) => {
     const node = await render(fixture(name));
     expect(node.querySelectorAll(".rv0-claim-refused")).toHaveLength(0);
     expect(renderedSufficiencies(node)).toEqual(want.sufficiencies);
-    expect(node.textContent).toContain("sufficiency: UNKNOWN -- verdict: not_evaluable");
+    expect(node.textContent).toContain("Verdict: could not decide · Evidence: unknown");
   });
 
   it("recounts unknown_count and evaluated_population from claims[] and agrees with the stated aggregate", async () => {

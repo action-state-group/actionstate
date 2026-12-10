@@ -261,18 +261,28 @@
 
 /* Stamps on a line (#713 step 3): 56px discs, a line from one disc's centre to the next behind them (the discs are opaque, so it
    shows only between them), solid up to the last stamp reached and dashed after, and the state word under the name. */
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-badges { gap: 0.5rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-badges { gap: min(0.5rem, 2.5vw); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle { position: relative; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__button { position: relative; z-index: 1; grid-template-columns: minmax(0, 1fr); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr { justify-self: center; text-align: center; max-width: 100%; }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__disc { width: 3.5rem; height: 3.5rem; background: var(--cv-color-surface); }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__disc { width: min(3.5rem, 18vw); height: min(3.5rem, 18vw); background: var(--cv-color-surface); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle--passed .cv-rcpt-circle__disc { background: var(--cv-color-positive-bg); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle--failed .cv-rcpt-circle__disc { background: var(--cv-color-negative-bg); }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle + .cv-rcpt-circle::before { content: ""; position: absolute; top: calc(2rem - 1px); left: calc(-50% - 0.5rem); width: calc(100% + 0.5rem); border-top: 2px dashed var(--cv-color-border); z-index: 0; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle + .cv-rcpt-circle::before { content: ""; position: absolute; top: calc(min(3.5rem, 18vw) / 2 + 0.25rem - 1px); left: calc(-50% - 0.5rem); width: calc(100% + 0.5rem); border-top: 2px dashed var(--cv-color-border); z-index: 0; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle + .cv-rcpt-circle.cv-rcpt-circle--joined::before { border-top-style: solid; border-top-color: var(--cv-color-text-muted); }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; clip-path: none; white-space: normal; font-size: 0.6875rem; line-height: 1.2; color: var(--cv-color-text-muted); font-weight: 400; max-width: 100%; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; clip-path: none; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: manual; font-size: 0.6875rem; line-height: 1.2; color: var(--cv-color-text-muted); font-weight: 400; max-width: 100%; }
+/* The Due and dispute dates sit side by side only while each has room for a date. */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-tiles[data-surface="tiles"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(7.5rem, 40%)), 1fr)); }
 /* The fact line under a circle ("No countersignature", #1292): its longest word stays whole, at any width, like the label above it (#689). It may use the button's side padding, and its size follows the window so the word fits a third-width cell at 320 px; it wraps only between words. */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr[data-fact-words] { overflow-wrap: normal; word-break: normal; hyphens: manual; margin-inline: -0.25rem; max-width: calc(100% + 0.5rem); font-size: min(0.6875rem, 2.7vw); }
+/* Where three columns are too narrow for their words at the reader's own font size (#1314), the circles stack, at full text size. */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles { container-type: inline-size; }
+@container (max-width: 15rem) {
+  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-badges { grid-template-columns: minmax(0, 1fr); }
+  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle + .cv-rcpt-circle::before { display: none; }
+  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-circle__name { font-size: var(--cv-font-size-sm); }
+  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr[data-fact-words] { font-size: 0.6875rem; }
+}
 
 /* A timeline rail through the who-marks (#713 step 4): the step's icon is its mark (filled for you, outlined for the other
    side, violet for the adjudicator, dashed for a signer the copy cannot place), with no step number; one rail segment per step
@@ -375,7 +385,7 @@
    part, whether the full words are in this copy, is a pill. */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__drawer .cv-rcpt-field { grid-template-columns: minmax(4.5rem, 0.8fr) minmax(0, 1.2fr); gap: 0.5rem; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__drawer .cv-rcpt-field dt { font-size: var(--cv-font-size-sm); }
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-record__pill { display: inline-block; white-space: nowrap; border-radius: var(--cv-radius-pill); padding: 0 0.5rem; margin-inline-start: 0.25rem; background: var(--cv-color-neutral-bg); color: var(--cv-color-neutral-fg); font-size: 0.75rem; }
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-record__pill { display: inline-block; max-width: 100%; border-radius: var(--cv-radius-pill); padding: 0 0.5rem; margin-inline-start: 0.25rem; background: var(--cv-color-neutral-bg); color: var(--cv-color-neutral-fg); font-size: 0.75rem; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-record__pill [data-key="deal.sep.dot"] { display: none; }
 /* The card's lower corners are square: Technical details, drawn right under it, is the card's own last row and rounds the whole card's foot. */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt[data-receipt-surface="v1"] { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }

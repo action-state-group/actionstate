@@ -230,8 +230,7 @@ describe("the provider receipt's banner carries no second count and no token (#1
     const detail = root.querySelector("[data-banner-detail]")?.textContent;
     // AAC 0.18.0 adds its witness sentence to an unwitnessed page's details (#1320).
     expect(detail).toBe(
-      "This page did not check interval coverage." +
-        " No witness receipt covers this log's checkpoint, so only its producer vouches for it.",
+      "This page did not check whether anything was left out, because the producer chose which records this file holds.",
     );
     expect(detail).not.toMatch(TOKEN);
     // The Checks section is the page's one count.
@@ -276,8 +275,7 @@ describe("the provider receipt's banner carries no second count and no token (#1
       /^9 of 10 checks passed, 1 not run/u,
     );
     expect(root.querySelector("[data-banner-detail]")?.textContent).toBe(
-      "This page did not check interval coverage (selection_not_checkable)." +
-        " No witness receipt covers this log's checkpoint, so only its producer vouches for it.",
+      "This page did not check whether anything was left out, because the producer chose which records this file holds.",
     );
     expect(
       root.querySelector("details[data-checked] > summary")?.textContent,

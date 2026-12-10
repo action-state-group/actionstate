@@ -227,7 +227,7 @@
       chip.textContent = "✗ capsule_id MISMATCH — the record changed";
     } else {
       chip.className = "recompute-chip";
-      chip.textContent = "— id not recomputable";
+      chip.textContent = "— The capsule ID cannot be checked here";
     }
     head.appendChild(chip);
     wrapper.appendChild(head);
@@ -301,10 +301,11 @@
 
     var meta = document.querySelector("[data-meta]");
     if (meta) {
+      var count = payload.entries.length;
       meta.textContent =
         (payload.operator ? "operator " + payload.operator + " · " : "") +
-        payload.entries.length +
-        " capsule(s)" +
+        count +
+        (count === 1 ? " capsule" : " capsules") +
         (payload.source ? " · " + payload.source : "");
     }
 

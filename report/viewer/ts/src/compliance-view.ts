@@ -3694,6 +3694,9 @@ function groupsViewSource(
     obligationHead: () => obligationCardsHead(model, w),
     verdictWord: (verdict) => w.t(`groups.verdict.${verdict}`),
     claims,
+    regraded:
+      (model.statements.regrades?.pairs.length ?? 0) > 0 ||
+      (model.statements.regrades?.sealedRatings ?? 0) > 0,
     cases: model.sessions.map((session) => ({
       id: session.conversationId,
       name: stripMarks(caseParts(session.conversationId, w).label),

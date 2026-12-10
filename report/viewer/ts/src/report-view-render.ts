@@ -8,6 +8,7 @@
  * axis field), and every other word is a core wording key. Each count carries
  * Show evidence (chart-view.ts `valueEvidence`) or the `none` label.
  */
+import { SECTION3_ENUMS } from "./contract-report-wording.js";
 import type {
   CalibrationReading,
   ResultRoot,
@@ -102,7 +103,10 @@ function frame(
   for (const { id, chart } of parts) {
     const item = el("li");
     item.dataset.viewChart = id;
-    item.append(code(id), ` ${w.p("chart.population", chart.population)}`);
+    item.append(
+      laneLabel(id, w),
+      ` ${w.p("chart.population", chart.population)}`,
+    );
     legend.append(item);
   }
   figure.append(legend);
@@ -130,7 +134,9 @@ function laneCell(
 ): HTMLElement {
   const wrap = el("div", "cv-lane");
   wrap.dataset.lane = lane.id;
-  wrap.append(code(lane.id), " ");
+  const label = laneLabel(lane.id, w);
+  const named = typeof label === "string" ? label : lane.id;
+  wrap.append(label, " ");
   const groups = groupsOn(lane.chart, day);
   const counted = groups.filter((g) => (g.value ?? 0) > 0);
   // Nothing counted that day: a single 0. A lane whose category domain is
@@ -144,12 +150,21 @@ function laneCell(
   shown.forEach((g, i) => {
     const key = `view-${String(index)}-${lane.id}-${day}-${String(i)}`;
     const extra = lane.chart.keys.filter((k) => k !== "x");
-    const name = extra.map((k) => scalarText(g.key[k])).join(" · ");
+    // A verdict key reads in the page's words ("Not met"), the data ids as before.
+    const name = extra
+      .map((k) => {
+        const said = scalarText(g.key[k]);
+        return lane.chart.channels[k]?.field === "statement.verdict" &&
+          (SECTION3_ENUMS.verdict as readonly string[]).includes(said)
+          ? w.enumWord("verdict", said)
+          : said;
+      })
+      .join(" · ");
     if (extra.length > 0 && (g.value ?? 0) > 0)
       wrap.append(el("span", "cv-lane-key", `${name} × `));
     const value = el("span", undefined, String(g.value));
     value.dataset.chartValue = key;
-    wrap.append(value, " ", valueEvidence(key, `${lane.id} ${day}`, g, w));
+    wrap.append(value, " ", valueEvidence(key, `${named} ${day}`, g, w));
   });
   return wrap;
 }

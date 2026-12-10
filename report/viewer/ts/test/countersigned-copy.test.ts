@@ -272,7 +272,12 @@ describe("ladder rung 11 and the COUNTERSIGNED stamp agree (#559)", () => {
     shown: Obj,
     verifierReport: Obj,
     countersignedCopy?: unknown,
-  ): Promise<{ rung: string | null; stamp: string | null; count: string }> {
+  ): Promise<{
+    rung: string | null;
+    stamp: string | null;
+    count: string;
+    proves: number;
+  }> {
     const registry = createPresentationRegistry();
     for (const module of receiptModules()) registry.register(module);
     const root = document.createElement("main");
@@ -296,6 +301,8 @@ describe("ladder rung 11 and the COUNTERSIGNED stamp agree (#559)", () => {
       count: [...tr!.querySelectorAll(".td-count")]
         .map((c) => c.textContent)
         .join(" "),
+      // The sentence saying someone accepted (capsule-viewer#1346).
+      proves: tr!.querySelectorAll(".td-proves").length,
     };
     root.remove();
     return out;
@@ -307,6 +314,7 @@ describe("ladder rung 11 and the COUNTERSIGNED stamp agree (#559)", () => {
     const got = await rung11(shown(), report());
     expect(got.rung).toBe("NOT_PRESENT");
     expect(got.stamp).toBe("open");
+    expect(got.proves).toBe(0);
   });
 
   it("a checked countersigned copy: the rung is PASS over the records it covers", async () => {
@@ -314,6 +322,7 @@ describe("ladder rung 11 and the COUNTERSIGNED stamp agree (#559)", () => {
     expect(got.stamp).toBe("filled");
     expect(got.rung).toBe("PASS");
     expect(got.count).toContain("1 of 1 records");
+    expect(got.proves).toBe(1);
   });
 
   it("a copy through record 1 of 2: PASS for the record it covers, NOT_PRESENT for the other", async () => {
@@ -324,6 +333,8 @@ describe("ladder rung 11 and the COUNTERSIGNED stamp agree (#559)", () => {
     );
     expect(got.stamp).toBe("partial");
     expect(got.rung).toBe("NOT_PRESENT PASS");
+    // A partial copy covers some records only: no sentence.
+    expect(got.proves).toBe(0);
     expect(got.count).toContain("PASS 1 of 2 records");
     expect(got.count).toContain("NOT_PRESENT 1 of 2 records");
   });
@@ -346,5 +357,6 @@ describe("ladder rung 11 and the COUNTERSIGNED stamp agree (#559)", () => {
     const got = await rung11(onShown, report(), given());
     expect(got.stamp).toBe("filled");
     expect(got.rung).toBe("FAIL");
+    expect(got.proves).toBe(0);
   });
 });

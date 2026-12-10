@@ -472,6 +472,14 @@ const DEPTH_HINTS: Readonly<Record<DepthView, string>> = {
   audit: "Everything: the answer, the rules and cases, the records and proofs.",
 };
 
+/** The same hints on a receipt, whose levels hold other things (capsule-viewer#1346). */
+const RECEIPT_DEPTH_HINTS: Readonly<Record<DepthView, string>> = {
+  summary:
+    "The answer and how it was checked. Review adds why; Audit adds the records and proofs.",
+  review: "The answer and why. Audit adds the records and proofs.",
+  audit: "Everything: the answer, why, and the records and proofs.",
+};
+
 /** The control's stylesheet, inserted with it: a core runtime style, so the page's CSP lists its hash. */
 export const DEPTH_CONTROL_CSS = `
 .cv-depth{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px}
@@ -481,6 +489,7 @@ export const DEPTH_CONTROL_CSS = `
 .cv-depth button[aria-pressed="true"]{background:#1F5C99;border-color:#1F5C99;color:#fff}
 .cv-depth button:focus-visible{outline:2px solid #1F5C99;outline-offset:2px}
 @media(max-width:520px){.cv-depth{margin-bottom:6px;gap:4px 6px}.cv-depth-label{display:none}.cv-depth button{padding:3px 12px;min-height:26px}.cv-depth-hint[data-depth-hint]{display:none}}
+.cv-depth[data-depth-receipt]{box-sizing:border-box;width:100%;max-width:var(--cv-rcpt-card-width,37.5rem);margin-inline:auto}
 @media print{.cv-depth{display:none}}
 `;
 
@@ -507,6 +516,8 @@ export interface DepthControlInput {
    */
   readonly body?: HTMLElement;
   readonly initial: DepthView;
+  /** A receipt page's control: in its card column, with the receipt's own hints. */
+  readonly receipt?: boolean;
   /** The window whose address carries `?depth=`; undefined where the page does not own it (an embedded copy). */
   readonly address?: Window;
   /** The page this control belongs to, whose claim on `address` it checks before it reads or writes it. */
@@ -584,6 +595,8 @@ export function installDepthControl(input: DepthControlInput): void {
   group.setAttribute("role", "group");
   group.setAttribute("aria-label", DEPTH_WORDS.group);
   group.dataset.depthControl = "";
+  const hints = input.receipt === true ? RECEIPT_DEPTH_HINTS : DEPTH_HINTS;
+  if (input.receipt === true) group.dataset.depthReceipt = "";
   const label = doc.createElement("span");
   label.className = "cv-depth-label";
   label.textContent = DEPTH_WORDS.group;
@@ -630,7 +643,7 @@ export function installDepthControl(input: DepthControlInput): void {
     for (const [name, button] of buttons)
       button.setAttribute("aria-pressed", String(name === current));
     group.dataset.depthView = current;
-    hint.textContent = DEPTH_HINTS[current];
+    hint.textContent = hints[current];
   };
   const choose = (next: DepthView, write: boolean): void => {
     current = next;

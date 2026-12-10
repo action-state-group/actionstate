@@ -305,7 +305,7 @@ describe("claim types -- reconcile: six counts as counts, one-sided is never a f
   it("the GAP reconcile (INSUFFICIENT 3) keeps its base axes untouched: sufficiency GAP, verdict not_evaluable, bucketed as such", async () => {
     const { node } = await render(fixture("pos-example-org-reconcile-result.json"));
     const claimEl = claimRow(node, "reconcile-2");
-    expect(claimEl.querySelector(".rv0-verdict-line").textContent).toBe("sufficiency: GAP -- verdict: not_evaluable");
+    expect(claimEl.querySelector(".rv0-verdict-line").textContent).toBe("Verdict: could not decide · Evidence: something missing");
     expect(reconcileRowsByState(claimEl).INSUFFICIENT.querySelector(".rv0-rs-count").textContent).toBe("3");
     const bucket = Array.from(node.querySelectorAll(".rv0-bucket")).find((b) => b.getAttribute("data-bucket") === "not_evaluable");
     expect(bucket.querySelector(".rv0-badge").className).toContain("ok");
@@ -403,7 +403,7 @@ describe("claim types -- close: three states; UNILATERAL never renders like AGRE
     expect(u.className).not.toBe(a.className);
     expect(u.textContent).not.toBe(a.textContent);
     // Its base axes are untouched: the Close was sealed; the agreement axis is close_state alone.
-    expect(claimEl.querySelector(".rv0-verdict-line").textContent).toBe("sufficiency: SATISFIED -- verdict: met");
+    expect(claimEl.querySelector(".rv0-verdict-line").textContent).toBe("Verdict: met · Evidence: enough");
   });
 
   it("NEGATIVE: a UNILATERAL close (no peer named) carries no agreed affordance, no peer affordance, and none of AGREED's wording", async () => {
@@ -481,7 +481,7 @@ describe("claim types -- close: three states; UNILATERAL never renders like AGRE
     expect(claimEl.querySelector(".rv0-close").textContent).toContain(doc.claims[1].close.peer_close_ref.digest);
     // A CONTESTED Close never counts as met (2026-09-28, maintainer's second
     // pass): the vendored positive carries not_met, bucketed as such.
-    expect(claimEl.querySelector(".rv0-verdict-line").textContent).toBe("sufficiency: SATISFIED -- verdict: not_met");
+    expect(claimEl.querySelector(".rv0-verdict-line").textContent).toBe("Verdict: not met · Evidence: enough");
     expect(doc.aggregate.buckets.not_met).toEqual(["close-1"]);
     expect(doc.aggregate.buckets.met).toEqual(["claim-1"]);
   });
@@ -804,7 +804,7 @@ describe("close_state is recomputed from the supplied records' links, never take
     expect(closeBlock.querySelectorAll(".rv0-close-peer-ref-mismatch")).toHaveLength(0); // peer_close_ref does cite the rebutting record
     // the base axes and the aggregate are untouched by the relabel (the
     // CONTESTED positive it derives from carries not_met since 2026-09-28)
-    expect(claimEl.querySelector(".rv0-verdict-line").textContent).toBe("sufficiency: SATISFIED -- verdict: not_met");
+    expect(claimEl.querySelector(".rv0-verdict-line").textContent).toBe("Verdict: not met · Evidence: enough");
     expect(node.textContent).toContain("Evaluated population: 2 (recomputed 2)");
   });
 

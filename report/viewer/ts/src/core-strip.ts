@@ -27,6 +27,7 @@ import { tagSource } from "./report-legend.js";
 import { OUTCOME_FRAME_VARS } from "./frame-tokens.generated.js";
 import {
   placeholderNotice,
+  headlinePlaceholder,
   registerStatedJudgePins,
   tallyJudges,
 } from "./report-provenance.js";
@@ -97,6 +98,11 @@ export function renderCoreCounts(words: Words): HTMLElement {
   node.dataset.section = "check-counts";
   // The strip's own caption for the Not met bucket, which the links go to.
   node.dataset.notMetWord = words.t("front.agg.bucket.not_met");
+  // A mock or stand-in judge's verdicts say so in each link's count (evidencebook-skills#965).
+  node.dataset.mockWord = words.t("front.chip.mock");
+  node.dataset.standinWord = words.t("front.chip.standin");
+  node.dataset.mockPart = words.t("front.chip.mock.part", { n: "{n}" });
+  node.dataset.standinPart = words.t("front.chip.standin.part", { n: "{n}" });
   const line = el("p", "counts-line");
   const part = (key: "passed" | "failed" | "notChecked"): HTMLElement => {
     const span = el("span", "");
@@ -174,6 +180,9 @@ export interface FailedRowLink {
   readonly text: string;
   readonly id: string;
   readonly count: number;
+  /** Of those claims, how many a mock judge and how many another stand-in judged. */
+  readonly mock: number;
+  readonly standIn: number;
   /** Opens the row with its not_met claims visible and puts focus on the first. */
   readonly open: () => void;
 }
@@ -210,12 +219,35 @@ export function fillCoreCounts(
       at === 0 ? item.querySelector("a")! : item.appendChild(el("a", ""));
     // The row's label and its own not_met count, never one verdict for the
     // row (evidence-result-v0 section 3).
-    link.textContent =
-      `${row.text} · ${fmt(row.count)} ${node.dataset.notMetWord ?? ""}`.trim();
+    link.textContent = notMetText(node, row);
     link.setAttribute("href", `#${row.id}`);
     link.addEventListener("click", row.open);
     if (at > 0) list.append(item);
   });
+}
+
+/**
+ * One link's words. Every verdict in the count a placeholder judge's: the
+ * judge leads ("Mock judge · 22 Not met"). Some: the count says how many, so
+ * a model's verdicts are never called the mock's.
+ */
+function notMetText(node: HTMLElement, row: FailedRowLink): string {
+  const count = `${fmt(row.count)} ${node.dataset.notMetWord ?? ""}`.trim();
+  const { mockWord = "", standinWord = "" } = node.dataset;
+  const whole =
+    row.mock === row.count
+      ? mockWord
+      : row.standIn === row.count
+        ? standinWord
+        : undefined;
+  if (whole !== undefined) return `${row.text} · ${whole} · ${count}`;
+  const parts = [
+    [row.mock, node.dataset.mockPart],
+    [row.standIn, node.dataset.standinPart],
+  ].flatMap(([n, part]) =>
+    (n as number) > 0 ? [String(part).replace("{n}", fmt(n as number))] : [],
+  );
+  return `${row.text} · ${count}${parts.length > 0 ? ` (${parts.join(", ")})` : ""}`;
 }
 
 function el(tag: string, className: string, text?: string): HTMLElement {
@@ -322,7 +354,11 @@ function mismatchMarker(
  * "in force" is relative to and that these are the producer's copy of the
  * contract (ER sections 4.2 and 4.3).
  */
-function renderAggregate(result: ResultRoot, w: Words): DocumentFragment {
+function renderAggregate(
+  result: ResultRoot,
+  w: Words,
+  judge?: string,
+): DocumentFragment {
   const out = document.createDocumentFragment();
   const sealed = result.statedCoverage;
   const calibrationInForce = result.claims.filter(
@@ -445,6 +481,11 @@ function renderAggregate(result: ResultRoot, w: Words): DocumentFragment {
     const caption = el("div", "agg-cap");
     caption.append(
       tagSource(el("span", "", w.t(`front.agg.bucket.${verdict}`)), "pack"),
+      // Where every judged verdict is a placeholder judge's, each count says
+      // so (evidencebook-skills#965).
+      ...(judge === undefined
+        ? []
+        : [document.createTextNode(" · "), el("span", "agg-judge", judge)]),
       document.createTextNode(" · "),
       el("span", "agg-of", of),
     );
@@ -637,6 +678,8 @@ export interface CoreStripModel {
   /** Whether the Result rests on backfill alone (`backfillOnly`). */
   readonly imported: boolean;
   readonly words: Words;
+  /** The placeholder judge every counted judged verdict is from, which each tile names; undefined where some or none are. */
+  readonly judge: Awaited<ReturnType<typeof headlinePlaceholder>>;
   /** The placeholder-verdict notice, as the `front.*` key's tail (#1150). */
   readonly notice: Awaited<ReturnType<typeof placeholderNotice>>;
   /** The distinct judge pins the cited reports name, in `tallyJudges` order. */
@@ -672,6 +715,7 @@ export async function coreStripModel(
     result,
     imported: backfillOnly(document),
     words,
+    judge: await headlinePlaceholder(result),
     notice: await placeholderNotice(result, tally),
     pins: tally.pins.map((pin) => pin.digest),
     ...(tally.pins.some((pin) => (pin.producerStated ?? 0) > 0)
@@ -708,7 +752,14 @@ export function renderCoreStrip(model: CoreStripModel): HTMLElement {
     note.dataset.imported = "";
     strip.append(note);
   }
-  strip.append(renderAggregate(model.result, model.words));
+  const { judge } = model;
+  strip.append(
+    renderAggregate(
+      model.result,
+      model.words,
+      judge === undefined ? undefined : model.words.t(`front.chip.${judge}`),
+    ),
+  );
   if (model.sealedNote !== undefined) {
     const note = el("p", "agg-note", model.sealedNote);
     note.dataset.sealedCounts = "informational";
