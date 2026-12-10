@@ -1988,9 +1988,7 @@ it("a date not yet in force is never drawn without its conditions (D3)", async (
     `checked against ${total} requirements (${inForce} in force) under`,
   );
   document.body.append(root);
-  root
-    .querySelector<HTMLInputElement>('input[value="obligation"]')!
-    .click();
+  root.querySelector<HTMLInputElement>('input[value="obligation"]')!.click();
   expect(root.querySelector("[data-evaluations]")!.textContent).toContain(
     "requirement evaluations sealed, including requirements not yet in force",
   );
@@ -2247,7 +2245,13 @@ it("the default EU pack states the conditions of every dated row", () => {
 it("reads the shared wording-pack check cases as the Go check does", () => {
   const doc = JSON.parse(
     readFileSync(
-      resolve(process.cwd(), "..", "vectors", "wording-pack-check", "cases.json"),
+      resolve(
+        process.cwd(),
+        "..",
+        "vectors",
+        "wording-pack-check",
+        "cases.json",
+      ),
       "utf8",
     ),
   ) as { packs: { name: string; valid: boolean; pack: unknown }[] };
