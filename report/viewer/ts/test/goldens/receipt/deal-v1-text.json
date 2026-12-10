@@ -334,6 +334,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -445,6 +453,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -2160,7 +2176,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -2584,6 +2600,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -2695,6 +2719,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -4338,7 +4370,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -4766,6 +4798,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -4877,6 +4917,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -6520,7 +6568,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -6955,6 +7003,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -7066,6 +7122,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -7937,7 +8001,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -8260,6 +8324,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -8371,6 +8443,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -9199,7 +9279,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -9530,6 +9610,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -9641,6 +9729,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -10469,7 +10565,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -10816,6 +10912,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -10927,6 +11031,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -12286,7 +12398,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -12637,6 +12749,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -12748,6 +12868,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -14107,7 +14235,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -14458,6 +14586,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -14569,6 +14705,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -15928,7 +16072,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -16286,6 +16430,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -16397,6 +16549,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -17421,7 +17581,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -17825,6 +17985,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -17936,6 +18104,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -18909,7 +19085,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -19317,6 +19493,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -19428,6 +19612,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -20401,7 +20593,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -20844,6 +21036,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -20955,6 +21155,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -21987,7 +22195,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -22391,6 +22599,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -22502,6 +22718,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -23475,7 +23699,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -23883,6 +24107,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -23994,6 +24226,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -24967,7 +25207,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -25398,6 +25638,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -25509,6 +25757,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -26533,7 +26789,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -26937,6 +27193,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -27048,6 +27312,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -28021,7 +28293,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -28429,6 +28701,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -28540,6 +28820,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -29513,7 +29801,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -29936,6 +30224,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -30047,6 +30343,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -31196,7 +31500,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -31600,6 +31904,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -31711,6 +32023,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -32801,7 +33121,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -33209,6 +33529,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -33320,6 +33648,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -34410,7 +34746,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -34865,6 +35201,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -34976,6 +35320,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -36329,7 +36681,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -36745,6 +37097,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -36856,6 +37216,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -38169,7 +38537,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -38589,6 +38957,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -38700,6 +39076,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -40013,7 +40397,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -40432,6 +40816,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -40543,6 +40935,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -41448,7 +41848,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -41794,6 +42194,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -41905,6 +42313,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -42810,7 +43226,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -43156,6 +43572,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -43267,6 +43691,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -44172,7 +44604,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -44518,6 +44950,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -44629,6 +45069,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -45628,7 +46076,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -45970,6 +46418,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -46081,6 +46537,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -47080,7 +47544,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -47422,6 +47886,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -47533,6 +48005,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -48532,7 +49012,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -48910,6 +49390,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -49021,6 +49509,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -50366,7 +50862,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -50782,6 +51278,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -50893,6 +51397,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -52198,7 +52710,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -52618,6 +53130,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -52729,6 +53249,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -54034,7 +54562,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -54489,6 +55017,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -54600,6 +55136,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -55945,7 +56489,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -56361,6 +56905,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -56472,6 +57024,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -57777,7 +58337,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -58197,6 +58757,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -58308,6 +58876,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -59613,7 +60189,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -60068,6 +60644,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -60179,6 +60763,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -61524,7 +62116,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -61940,6 +62532,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -62051,6 +62651,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -63356,7 +63964,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -63776,6 +64384,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -63887,6 +64503,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -65192,7 +65816,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -65627,6 +66251,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -65738,6 +66370,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -67140,7 +67780,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -67544,6 +68184,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -67655,6 +68303,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -68986,7 +69642,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -69394,6 +70050,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -69505,6 +70169,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -70836,7 +71508,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -71271,6 +71943,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -71382,6 +72062,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -72784,7 +73472,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -73188,6 +73876,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -73299,6 +73995,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -74630,7 +75334,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -75038,6 +75742,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -75149,6 +75861,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -76480,7 +77200,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -76939,6 +77659,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -77050,6 +77778,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -78403,7 +79139,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -78819,6 +79555,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -78930,6 +79674,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -80239,7 +80991,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -80659,6 +81411,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -80770,6 +81530,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -82079,7 +82847,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -82518,6 +83286,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -82629,6 +83405,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -83687,7 +84471,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -84065,6 +84849,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -84176,6 +84968,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -85234,7 +86034,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -85612,6 +86412,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -85723,6 +86531,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -86781,7 +87597,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -87151,6 +87967,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -87262,6 +88086,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -88312,7 +89144,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -88682,6 +89514,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -88793,6 +89633,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -89843,7 +90691,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -90213,6 +91061,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -90324,6 +91180,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -91374,7 +92238,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -91759,6 +92623,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -91870,6 +92742,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -93052,7 +93932,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -93441,6 +94321,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -93552,6 +94440,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -94734,7 +95630,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -95123,6 +96019,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -95234,6 +96138,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -96416,7 +97328,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -96825,6 +97737,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -96936,6 +97856,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -98574,7 +99502,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -98979,6 +99907,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -99090,6 +100026,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -100728,7 +101672,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -101133,6 +102077,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -101244,6 +102196,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -102882,7 +103842,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -103295,6 +104255,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -103406,6 +104374,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -104438,7 +105414,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -104889,6 +105865,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -105000,6 +105984,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -105946,7 +106938,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
@@ -106401,6 +107393,14 @@
     "text": "✓ passed"
    },
    {
+    "at": "data-opens-rung=1",
+    "text": "Payload digest"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
+   },
+   {
     "at": "data-opens-rung=2",
     "text": "Content digests"
    },
@@ -106512,6 +107512,14 @@
    {
     "at": ".cv-rcpt-proof__note",
     "text": "✓ passed"
+   },
+   {
+    "at": "data-opens-rung=4",
+    "text": "Chain"
+   },
+   {
+    "at": ".cv-rcpt-proof__more",
+    "text": " · "
    },
    {
     "at": "data-opens-rung=9",
@@ -107458,7 +108466,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 f1ad8ab0… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 0c8657e0… · capsuleviewer.dealing.wording/v0 6fec536c…"
    },
    {
     "at": "span",
