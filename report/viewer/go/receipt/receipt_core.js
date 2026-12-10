@@ -400,7 +400,23 @@
     var claimPassed = function (name) {
       return strict.kindOk === true && seq(strict.claims).map(map).some(function (c) { return c.name === name && c.status === "pass"; });
     };
+    // A mesh payment receipt names the checkpoint and signature checks too (Sherlock2, #1356): passed only where
+    // the strict result says so, else not checked here.
+    if (meshBundle(map(context).bundle)) {
+      [["checkpoint", "checkpoint"], ["producer signatures", "signatures"]].forEach(function (pair) {
+        checks.push({ name: pair[0], outcome: claimPassed(pair[1]) ? "verified" : "not_checked", detail: "" });
+      });
+    }
     return { verifier: VERIFIER, outcome: outcome, checks: checks, here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") } };
+  }
+
+  // A mesh exchange: a record's disclosed input came over the mesh's own channel.
+  function meshBundle(bundle) {
+    var disclosures = map(get(map(bundle), "disclosures"));
+    return Object.keys(disclosures).some(function (id) {
+      var channel = str(get(map(get(map(get(map(disclosures[id]), "agent_input")), "x-deal-v0")), "channel"));
+      return channel !== null && channel.indexOf("org.mesh.") === 0;
+    });
   }
 
   function declinedMember(bundle) {
@@ -3967,9 +3983,17 @@
       : tested ? WW("verify.tested", { verifier: who, checks: tested }, state) : WW("verify.reported", { verifier: who }, state);
     var note = this.d.el("p", { "data-checked": "true" }, [pill, " ", text]);
     if (!plain || !ran.length) return note;
+    // "✓ 4 passed · 1 not checked here" (Sherlock2, #1356): no tick on a zero.
+    var d = this.d;
+    var strip = [["verified", "verify.mesh.strip.passed"], ["not_checked", "verify.mesh.strip.not_checked"]].reduce(function (out, pair) {
+      var these = ran.filter(function (r) { return r.c.outcome === pair[0]; });
+      if (!these.length) return out;
+      var count = VD("checks_" + pair[0], String(these.length), [verSrc("/checks")]);
+      return out.concat(out.length ? [" · "] : [], [w(pair[1], { n: count })]);
+    }, []);
     // The verifier's own check names, for a reader who runs it (Sherlock2, #1356).
     var raw = VL(ran.map(function (r) { return WW("verify.check_one", { name: V(r.c.name, nameSrc(r), "text"), outcome: V(r.c.outcome, verSrc("/checks/" + r.i + "/outcome"), "outcome_lower") }, verSrc("")); }), ", ");
-    return this.d.el("div", { "data-checked-names": "true" }, [note, this.d.el("details", { "data-check-names": "true" }, [this.d.el("summary", {}, [V(result.verifier, verSrc("/verifier"), "text")]), this.d.el("p", {}, [raw])])]);
+    return this.d.el("div", { "data-checked-names": "true" }, [note, this.d.el("p", { "data-checked-strip": "true" }, strip), this.d.el("details", { "data-check-names": "true" }, [this.d.el("summary", {}, [V(result.verifier, verSrc("/verifier"), "text")]), this.d.el("p", {}, [raw])])]);
   };
   P.enumText = function (prefix, value, src) {
     var text = word(prefix + "." + value);
@@ -3982,13 +4006,13 @@
   // was shared by the report owner's setting (Sherlock2, ops bc71ecae, #383);
   // saved as a page for anyone (data-receipt-carrier="page") it is the node's
   // own record (#395).
-  P.privateBanner = function () {
+  P.privateBanner = function (mesh) {
     if (sharedCarrier(this.carrier)) {
       var shared = this.d.el("span", { class: "cv-badge" }, [w("banner.shared.label")]);
       return this.d.el("p", { "data-banner": "shared" }, [shared, " ", w(this.carrier === "page" ? "banner.page.text" : "banner.shared.text")]);
     }
     var label = this.d.el("span", { class: "cv-badge" }, [w("banner.private.label")]);
-    return this.d.el("p", { class: "cv-tone--caution", "data-banner": "private" }, [label, " ", w("banner.private.text")]);
+    return this.d.el("p", { class: "cv-tone--caution", "data-banner": "private" }, [label, " ", w(mesh ? "banner.private.text.payment" : "banner.private.text")]);
   };
   // module.py's sides, half and missing_half (sides.py has the cases).
   P.sides = function (kase, halves, keep, line) {
@@ -4033,7 +4057,7 @@
   P.headline = function (model) {
     var h = model.headline;
     var state = h.state ? this.enumText("state", h.state, h.sources && h.sources.state) : w("l0.state.missing");
-    var dealType = this.d.el("p", { "data-deal-type": "true" }, [w("l0.deal_type"), ": ", this.part(h.deal_type, "deal_type", h.part_steps && h.part_steps.deal_type)]);
+    var dealType = this.d.el("p", { "data-deal-type": "true" }, [w(model.mesh_payment ? "l0.deal_type.payment" : "l0.deal_type"), ": ", this.part(h.deal_type, "deal_type", h.part_steps && h.part_steps.deal_type)]);
     // No Amount card when no signed field carries an amount: a deal that
     // records its payment only in prose (a Mesh node's outcome and close) must
     // not show "not present" beside a paid deal, and prose is never parsed
@@ -4750,7 +4774,7 @@
     l0.push(dr.d.el("h2", {}, [w(model.mesh_payment ? "page.title.payment" : "page.title")].concat(dr.dealId(model))));
     l0.push(dr.checkedNote(model.verification, model.mesh_payment));
     var keep = model.report.audience === "keep";
-    if (keep) l0.push(dr.privateBanner());
+    if (keep) l0.push(dr.privateBanner(model.mesh_payment));
     l0 = l0.concat([levels.headline], levels.notes);
     // The holder's own copy and nothing from the other side: no record.
     if (keep) l0.push(dr.sides("none", [dr.missingHalf(null, true)], true, false));

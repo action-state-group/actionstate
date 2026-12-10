@@ -505,9 +505,13 @@ export function obligationWorst(
       "notEvaluableCount",
     ],
   ];
-  for (const [kind, key, countOf, field] of picks) {
+  for (const [kind, picked, countOf, field] of picks) {
     const row = most(countOf);
     if (row === undefined) continue;
+    const key =
+      kind === "undecided" && row.tier === "recomputed"
+        ? "groups.ob.worst.unchecked"
+        : picked;
     const pop = population(row, totalSessions);
     return {
       kind,
@@ -899,7 +903,15 @@ function rowResult(
   // zero gets its own Show-evidence action, named by what it counts.
   const what: readonly [Bucket, string][] = [
     ["not_met", w.t("groups.verdict.not_met")],
-    ["not_evaluable", w.t("groups.verdict.not_evaluable.judged")],
+    // A recomputed test has no judge: its undecided results "could not be checked" (#1353).
+    [
+      "not_evaluable",
+      w.t(
+        row.tier === "recomputed"
+          ? "groups.verdict.not_evaluable.recomputed"
+          : "groups.verdict.not_evaluable.judged",
+      ),
+    ],
     [
       "unverified",
       `${w.t("groups.verdict.failed")} / ${w.t("groups.verdict.unsupported")}`,

@@ -1698,7 +1698,10 @@ it("a host pack that sets every section 3 key family shows each word: compliance
   const root = await renderSource(source, pack);
   openAll(root);
   const text = root.textContent ?? "";
-  for (const marker of SECTION3_MARKERS_PRESENT)
+  for (const marker of SECTION3_MARKERS_PRESENT.filter(
+    // The undecided row here is a recomputed one, which keeps "could not be checked" (#1353).
+    (m) => m !== "S3-VERDICT-NE",
+  ))
     expect(text, marker).toContain(marker);
 });
 
