@@ -171,7 +171,10 @@ if touched '^(scripts/(tests/)?regen-(goldens|receipt)|ts/scripts/write-pack-dig
   regen=true
 fi
 regen_cpus=0
-if $regen && [ -s "$tmp/ts-tests" ] && [ "${ASG_GATE_CPUS:-0}" -ge 4 ]; then
+# Beside it only if pageruntime.sh --stage (below) will not run `npm ci` again
+# under it: that is, npm recorded this install after the lockfile.
+if $regen && [ -s "$tmp/ts-tests" ] && [ "${ASG_GATE_CPUS:-0}" -ge 4 ] \
+  && [ ts/node_modules/.package-lock.json -nt ts/package-lock.json ]; then
   regen_cpus=$((ASG_GATE_CPUS / 4))
 elif $regen; then
   phase "regen-goldens-test.sh"
