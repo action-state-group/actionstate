@@ -232,7 +232,10 @@ export function fillCoreCounts(
  * a model's verdicts are never called the mock's.
  */
 function notMetText(node: HTMLElement, row: FailedRowLink): string {
-  const count = `${fmt(row.count)} ${node.dataset.notMetWord ?? ""}`.trim();
+  // No-break spaces: a chip never wraps as "1 Not / met" on a phone (#1353).
+  const count = `${fmt(row.count)} ${node.dataset.notMetWord ?? ""}`
+    .trim()
+    .replace(/ /gu, "\u00a0");
   const { mockWord = "", standinWord = "" } = node.dataset;
   const whole =
     row.mock === row.count
