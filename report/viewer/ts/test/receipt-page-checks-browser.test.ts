@@ -387,6 +387,13 @@ describe.skipIf(executablePath === undefined)(
                     ".cv-rcpt-circle__name, .cv-rcpt-circle__name + .cv-rcpt-sr",
                   ),
                 );
+                // Never shrunk to fit: each label and caption keeps a readable
+                // size at the reader's font (15 px is 0.625rem of 24).
+                for (const label of labels) {
+                  const px = parseFloat(getComputedStyle(label).fontSize);
+                  if (px < 15)
+                    problems.push(`${label.textContent}: drawn at ${px} px`);
+                }
                 const boxes: { text: string; r: DOMRect }[] = [];
                 const range = document.createRange();
                 for (const label of [
