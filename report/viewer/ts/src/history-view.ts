@@ -32,7 +32,6 @@ import {
   markedWord,
   stripMarks,
 } from "./history-marks.js";
-import { jcs } from "@action-state-group/agent-action-capsule";
 import { DEALING_WORDING } from "./dealing-wording.js";
 import { HISTORY_TOKENS_CSS } from "./history-view-tokens.generated.js";
 import { ballShapes, sealShapes } from "./seal-shapes.js";
@@ -4706,16 +4705,37 @@ const TOP = [
  * refused. `overlay` is a product caller's words (surface `product` only).
  */
 /**
+ * RFC 8785 of a parsed JSON value, written out here: the History script ships
+ * alone and runs where AAC's encoder cannot load (no TextEncoder at start).
+ * Undefined for a string with a lone surrogate, which has no canonical form.
+ */
+function canonicalJson(value: unknown): string | undefined {
+  if (typeof value === "string")
+    return /\p{Surrogate}/u.test(value) ? undefined : JSON.stringify(value);
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  const parts = Array.isArray(value)
+    ? value.map(canonicalJson)
+    : Object.keys(value)
+        .sort()
+        .map((key) => {
+          const name = canonicalJson(key);
+          const member = canonicalJson((value as Record<string, unknown>)[key]);
+          return name === undefined || member === undefined
+            ? undefined
+            : `${name}:${member}`;
+        });
+  if (parts.includes(undefined)) return undefined;
+  const body = parts.join(",");
+  return Array.isArray(value) ? `[${body}]` : `{${body}}`;
+}
+
+/**
  * The input's fingerprint, the SHA-256 of its canonical JSON; undefined for an
  * input with no canonical form (a lone surrogate), which still draws.
  */
 function fingerprintValue(input: unknown): HistoryElement | undefined {
-  let canonical: string;
-  try {
-    canonical = new TextDecoder().decode(jcs(input));
-  } catch {
-    return undefined;
-  }
+  const canonical = canonicalJson(input);
+  if (canonical === undefined) return undefined;
   return el(
     "code",
     null,

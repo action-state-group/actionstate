@@ -120,12 +120,9 @@ describe("a withheld producer signature is never counted as passed", () => {
       .join("")}</ul></div>`;
     return root;
   };
-  it("whether its records are all unsigned or some signed", () => {
-    for (const states of ["NOT_PRESENT", "PASS NOT_PRESENT"])
-      expect(rungCounts(section(["1", "PASS"], ["3", states]), "3")).toEqual({
-        passed: 1,
-        failed: 0,
-        notChecked: 1,
-      });
+  it("when only some records are signed", () => {
+    expect(
+      rungCounts(section(["1", "PASS"], ["3", "PASS NOT_PRESENT"]), "3"),
+    ).toEqual({ passed: 1, failed: 0, notChecked: 1 });
   });
 });

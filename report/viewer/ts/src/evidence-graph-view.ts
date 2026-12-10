@@ -904,9 +904,8 @@ export function checkedSummaryLine(
  * by the worst status any record has: failed, else not checked, else passed. A rung with nothing to check is not counted.
  */
 /**
- * `withheld` names a rung the verifier did not run for every record: it counts
- * as not checked whatever its records say, since a record with nothing to check
- * would otherwise leave it passed (capsule-viewer#1346).
+ * `withheld` names a rung the verifier did not run for every record: it never
+ * counts as passed, whatever the records it did run on say (capsule-viewer#1346).
  */
 export function rungCounts(
   section: HTMLElement,
@@ -919,7 +918,7 @@ export function rungCounts(
     const states = (rung.dataset.rungStatus ?? "").split(" ");
     if (states.includes("FAIL")) counts.failed++;
     else if (
-      rung.dataset.rung === withheld ||
+      (rung.dataset.rung === withheld && states.includes("PASS")) ||
       states.includes("NOT_CHECKED") ||
       states.includes("INCONCLUSIVE")
     )
@@ -3304,9 +3303,12 @@ async function renderVerificationPage(
     context.strict?.claims.some(
       (c) => c.name === "signatures" && c.status === "withheld",
     ) === true;
+  // Only where the other counts would say nothing was left unchecked, under a
+  // banner saying something was.
   const unlisted =
     signaturesWithheld &&
-    !summaryModel.checkLists.notChecked.includes("producer-signatures");
+    context.strict?.verdict === "INCOMPLETE" &&
+    checkCounts(summaryModel).notChecked === 0;
   const counted = unlisted
     ? {
         ...summaryModel,
@@ -3320,10 +3322,19 @@ async function renderVerificationPage(
       }
     : summaryModel;
   // Rung 3 is the producer signatures'.
-  const pageCounts =
+  const rungs =
     tail === "page" && technical && !moduleRefused
       ? rungCounts(section, signaturesWithheld ? "3" : undefined)
       : undefined;
+  // The same repair for the ladder's count: unsigned records leave rung 3
+  // with nothing to count.
+  const pageCounts =
+    rungs !== undefined &&
+    signaturesWithheld &&
+    context.strict?.verdict === "INCOMPLETE" &&
+    rungs.notChecked === 0
+      ? { ...rungs, notChecked: 1 }
+      : rungs;
   const shownCounts = () => pageCounts ?? checkCounts(counted);
   const line =
     pageCounts !== undefined

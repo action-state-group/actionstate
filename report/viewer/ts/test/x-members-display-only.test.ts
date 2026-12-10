@@ -210,7 +210,10 @@ async function drawnReadings(src: Obj): Promise<unknown> {
         '[data-section="aggregate"] .agg-line, [data-section="aggregate"] .agg-bucket',
       ),
     ].map((n) => text(n)),
-    checkCounts: text(root.querySelector('[data-section="check-counts"]')),
+    // A link's "Mock judge ·" is the judge pin's permitted display too (#965).
+    checkCounts: text(
+      root.querySelector('[data-section="check-counts"]'),
+    ).replace(/Mock judge · /gu, ""),
     sessions: text(root.querySelector('[data-tile="sessions"] .v')),
     evaluations: text(root.querySelector("[data-evaluations]")).split(" ")[0],
   };

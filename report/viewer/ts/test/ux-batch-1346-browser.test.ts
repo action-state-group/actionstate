@@ -44,6 +44,14 @@ describe("capsule-viewer#1346", () => {
     await page.close();
   }, 120000);
 
+  it("the checks line counts the unchecked producer signature the banner names", async () => {
+    const page = await open("report-outcomes-witnessed", 1280);
+    expect(await page.locator(".counts-line").textContent()).toContain(
+      "1 not checked",
+    );
+    await page.close();
+  }, 120000);
+
   it("the deal receipt names Technical details, never For checkers", async () => {
     const page = await open("receipt-deal", 393);
     // Every row opened: one of the old pointers sat in an expanded row.
