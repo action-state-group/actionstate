@@ -47,10 +47,9 @@ tmp="$(mktemp -d)"
 regen_pid=
 cleanup() {
   # An early exit lets that test finish before anything it reads is removed.
-  if [ -n "$regen_pid" ]; then
-    wait "$regen_pid" 2>/dev/null || true
-    cat "$tmp/regen.log" || true
-  fi
+  # A bare wait: a signal can arrive before its pid is stored.
+  wait
+  [ -z "$regen_pid" ] || cat "$tmp/regen.log" || true
   # Put back the runtime and record the staging step below replaced, with
   # whatever uncommitted edits they carried.
   if [ -f "$tmp/pageruntime.go" ]; then
