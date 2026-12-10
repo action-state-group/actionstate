@@ -3,10 +3,9 @@
 §3.6 item 11).
 
 The page is capsule-viewer's History view (``history-view/v0``, capsule-viewer
-``docs/design/history-view.md``), drawn by the released script itself: ``vendor/capsule-viewer-0.34.0/
-history-view.iife.js`` is ``dist/history-view.iife.js`` of the npm package
-``@action-state-group/capsule-viewer@0.34.0``, copied unchanged with the package's own ``.sha256`` and
-licences, and :data:`VIEWER_SHA256` pins it. The view draws and never verifies: the party builds the
+``docs/design/history-view.md``), drawn by the released script itself: ``dist/history-view.iife.js`` of the npm package
+``@action-state-group/capsule-viewer`` at the release set's version (evidencebook-skills#1150), checked against the digest
+the set names (:func:`viewer_script`); a main run draws with the script built from capsule-viewer main instead. The view draws and never verifies: the party builds the
 view model from its own ``standard_history/5`` card (``capsulectl deal standard-history card``, its own copy, which
 lists the deal entries the card counts), and the page inlines the script and the model, so it opens offline and
 fetches nothing (its Content-Security-Policy is ``default-src 'none'``).

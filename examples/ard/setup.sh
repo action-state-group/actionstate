@@ -12,7 +12,7 @@
 # everything already done, so on a set-up Mac it changes nothing until a newer release is published (it asks GitHub
 # which is the latest, so it needs the network).
 #
-# Two modes (evidencebook-skills#513). The default installs the latest published releases: what a person outside Action
+# Two modes (evidencebook-skills#513). The default installs the newest published release set: what a person outside Action
 # State gets. --main (or ARD_SETUP_MAIN=1) is for our own runs: it resolves evidencebook, capsule-cli and
 # capsule-engine at their current origin/main, builds from those checkouts, and prints and records the commits it
 # built in $DEMO/resolved.txt. A dependency whose main does not build stops the set-up naming it; nothing falls back

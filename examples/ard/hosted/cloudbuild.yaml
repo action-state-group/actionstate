@@ -1,7 +1,7 @@
 # Build the seller image on Cloud Build (project fluxxom). Run from the repository root:
 #   gcloud builds submit --config demo/ard/hosted/cloudbuild.yaml \
 #     --substitutions _IMAGE=us-central1-docker.pkg.dev/fluxxom/ard-demo/seller:TAG,_DEMO_SHA=$(git rev-parse HEAD) .
-# --no-cache: the layers that resolve the latest releases have unchanged inputs when a release ships.
+# --no-cache so that every build downloads and checks the release set's files again.
 steps:
   - name: gcr.io/cloud-builders/docker
     args: [build, --no-cache, --build-arg, "DEMO_SHA=${_DEMO_SHA}", -f, demo/ard/hosted/Dockerfile, -t, "${_IMAGE}", .]
