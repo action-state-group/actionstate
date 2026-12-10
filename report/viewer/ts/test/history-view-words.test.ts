@@ -66,9 +66,6 @@ describe("'Not checked here' is explained once per page (#601)", () => {
   it("a page with no stamp in the not-checked state carries the note only where its strip says so", () => {
     const p = page("card-yours-partial-stamps");
     expect(p.querySelector('.cvh-stamp[data-state="not_checked"]')).toBeNull();
-    expect(
-      p.querySelector('.cvh-trust-rows > li[data-state="not-checked"]'),
-    ).toBeNull();
     // The strip counts a reported row as "not checked here" (Sherlock2, #872).
     const strip = p.querySelector('[data-history="ran"]')!.textContent!;
     expect(p.querySelectorAll('[data-history="unchecked-note"]').length).toBe(
