@@ -20,7 +20,10 @@ const link = (mock: number, standIn: number): string => {
   fillCoreCounts(node, { passed: 1, failed: 0, notChecked: 0 }, [
     { text: "Rule", id: "r", count: 22, mock, standIn, open: () => {} },
   ]);
-  return node.querySelector(".counts-failed a")!.textContent!;
+  // The count and its word are held together with no-break spaces (#1353).
+  return node
+    .querySelector(".counts-failed a")!
+    .textContent!.replaceAll("\u00a0", " ");
 };
 
 describe("a placeholder judge's counts say so (evidencebook-skills#965)", () => {

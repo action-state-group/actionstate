@@ -792,7 +792,12 @@ export async function renderContractReport(
   const list = conversationList(source, w);
   if (list !== undefined)
     switcher.panels.all.append(
-      spotCheckGaps(w, source.regraded === true),
+      // The Outcomes and EU pages say what was re-graded in their own
+      // line or tile, so the card does not say it again (#1352).
+      spotCheckGaps(
+        w,
+        source.regraded === true || input.grouping !== "generic",
+      ),
       list,
     );
   // At the head of L1, before the trust section: the views are the
