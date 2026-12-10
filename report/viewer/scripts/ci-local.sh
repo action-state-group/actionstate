@@ -186,6 +186,10 @@ if [ "$regen_cpus" -gt 0 ]; then
     GOFLAGS="${GOFLAGS:-} -p=$regen_cpus" \
     npx -y -p node@24 -- ../scripts/tests/regen-goldens-test.sh) > "$tmp/regen.log" 2>&1 < /dev/null &
   regen_pid=$!
+  # The phases from here run beside it, so their Go commands (and vitest below)
+  # get the rest of the share.
+  export GOMAXPROCS="$((ASG_GATE_CPUS - regen_cpus))"
+  export GOFLAGS="${GOFLAGS:-} -p=$GOMAXPROCS"
 fi
 [ -z "${ASG_GATE_CPUS+set}" ] || root_workers=(--minWorkers=1 "--maxWorkers=$((ASG_GATE_CPUS - regen_cpus))")
 
