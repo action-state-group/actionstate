@@ -13,7 +13,9 @@
 set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 tmp="$(mktemp -d)"
-trap 'rm -rf "$tmp"' EXIT
+# A failed cleanup must not fail a passing run (capsule-viewer#1359): the clone
+# also runs with background maintenance off, so nothing writes while it goes.
+trap 'rm -rf "$tmp" || true' EXIT
 fail() { echo "regen-receipt-test: $*" >&2; exit 1; }
 
 # Everything the script writes, by explicit path (the checkout's own rule: never add all).
@@ -21,7 +23,7 @@ generated=(go/receipt ts/src/receipt-core.generated.ts ts/src/receipt-core-words
 snap() { { git status --porcelain; git diff; git ls-files -s; } | shasum -a 256; }
 stage() { git add -u && git add -- "${generated[@]}"; }
 
-git clone -q --local "$root" "$tmp/r"
+git clone -q --local -c gc.auto=0 -c maintenance.auto=false "$root" "$tmp/r"
 cd "$tmp/r"
 git config user.email t@example.com; git config user.name t
 # The files under test, as they are in the checkout (committed or not).
