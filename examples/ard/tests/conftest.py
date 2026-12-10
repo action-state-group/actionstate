@@ -232,8 +232,11 @@ def release_set_viewer(tmp_path_factory):
         return
     folder = tmp_path_factory.mktemp("viewer-set")
     rs = HERE / "release_set.sh"
-    got = subprocess.run(["bash", str(rs), "pinned", str(folder / "release-set.json")]).returncode == 0 \
-        and subprocess.run(["bash", str(rs), "viewer", str(folder / "release-set.json"), str(folder)]).returncode == 0
+    try:
+        got = subprocess.run(["bash", str(rs), "pinned", str(folder / "release-set.json")], timeout=90).returncode == 0 \
+            and subprocess.run(["bash", str(rs), "viewer", str(folder / "release-set.json"), str(folder)], timeout=90).returncode == 0
+    except subprocess.TimeoutExpired:
+        got = False
     if not got:  # only the tests that draw a page need it, and they fail saying the script is not there
         yield
         return

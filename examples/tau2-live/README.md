@@ -118,9 +118,9 @@ uv sync
 uv run python roleplay.py --task 40          # one live case; prints the case directory
 CASE=$(ls -dt state/cases/* | head -1)
 uv run python evaluate.py "$CASE"            # the evaluator's signed verdict
-mkdir -p state/viewer && bash ../ard/release_set.sh pinned state/viewer/set.json && bash ../ard/release_set.sh viewer state/viewer/set.json state/viewer
-export ARD_VIEWER_SET="$PWD/state/viewer"    # the report words statuses with the release set's page script
-uv run python report.py "$CASE"              # stamps the store, then seals and verifies the report
+mkdir -p state/viewer && bash ../ard/release_set.sh pinned state/viewer/set.json \
+  && bash ../ard/release_set.sh viewer state/viewer/set.json state/viewer \
+  && ARD_VIEWER_SET="$PWD/state/viewer" uv run python report.py "$CASE"   # words statuses with the release set's page script, stamps, seals, verifies
 capsulectl deal verify --bundle "$CASE/report/bundle-keep.json"          # one JSON line; its top-level "verdict":"VALID" sits near the end
 capsulectl deal verify --bundle "$CASE/report/bundle-adjudicator.json"   # one JSON line; its top-level "verdict":"VALID" sits near the end
 open "$CASE/report/report.html"

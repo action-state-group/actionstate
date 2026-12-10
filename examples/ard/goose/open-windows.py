@@ -90,7 +90,7 @@ PARTIES = {
                   "person\"; each line that says who answered when or that there is no answer yet; each \"signed delivery "
                   "record\" line and each \"statement on the row\" line; the \"ruling\" line that names its id; and the line "
                   "that says whether the ruling was sent to the parties. Then answer in your own words, after the tools' lines: "
-                  "at most two plain sentences in the whole reply (never three), each of at most 25 words, that say what those lines show; name a ruling id only when a tool printed one, and when "
+                  "at most two plain sentences of your own in the whole reply (never three), each of at most 25 words, not counting the copied lines, that say what those lines show; name a ruling id only when a tool printed one, and when "
                   "none was printed say nothing about an id, not even that there is none; "
                   "put the id inside the sentence that says what was ruled, never in a sentence of its own (for example "
                   "\"The ruling <id> went <for or against, as the ruling line says> <the party the ruling line names>.\"; never say a direction the ruling line does not give), and never say that a tool printed, showed or returned anything: "

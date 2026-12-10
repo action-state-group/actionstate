@@ -25,21 +25,23 @@ rs_tool() {
   commit=$(rs_pin tool_commit) && repo=$(rs_pin repo) || return 1
   [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "release-set.pin names no tool_commit" >&2; return 1; }
   dir="${RS_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/ard-release-set}/$commit"
-  if [ ! -f "$dir/scripts/release_set_drift.py" ]; then
-    # each process stages in a folder of its own, so two fetching at once never touch each other's files; a folder
-    # already published is kept
+  if [ ! -f "$dir/scripts/release_set_drift.py" ] || [ ! -f "$dir/release-set/schema.json" ]; then
+    # each process stages in a folder of its own and publishes it by one rename, which never replaces a folder that is
+    # there: two fetching at once never touch each other's files, and one already published is kept
     local stage
     mkdir -p "$(dirname "$dir")" && stage=$(mktemp -d "$dir.XXXXXX") && mkdir -p "$stage/scripts" "$stage/release-set" || return 1
     for f in scripts/release_set_drift.py release-set/schema.json; do
       curl -fsSL -o "$stage/$f" "$RS_RAW/$repo/$commit/$f" \
         || { echo "could not download $f from $repo" >&2; rm -rf "$stage"; return 1; }
     done
-    if [ ! -f "$dir/scripts/release_set_drift.py" ]; then
-      rm -rf "$dir"
-      mv "$stage" "$dir" 2>/dev/null  # another process may publish it first: what counts is that the script is there
-    fi
+    "${PYTHON3:-python3}" -I -c 'import os,sys
+try:
+    os.rename(sys.argv[1], sys.argv[2])
+except OSError:
+    pass' "$stage" "$dir"
     rm -rf "$stage"
-    [ -f "$dir/scripts/release_set_drift.py" ] || return 1
+    [ -f "$dir/scripts/release_set_drift.py" ] && [ -f "$dir/release-set/schema.json" ] \
+      || { echo "$dir is incomplete; delete it, then run this again" >&2; return 1; }
   fi
   printf '%s\n' "$dir"
 }

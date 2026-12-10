@@ -156,7 +156,7 @@ def test_the_reply_rule_is_in_the_first_message_of_every_agent_but_maya():
     # no-sentence rule): at most two sentences, the ruling id, no pasted lines; and still nothing of its own about its
     # independence
     adj = _recipe(ow.link("adjudicator", "fake"))["prompt"]
-    assert "answer in your own words, after the tools' lines: at most two plain sentences in the whole reply (never three), each of at most 25 words" in adj
+    assert "answer in your own words, after the tools' lines: at most two plain sentences of your own in the whole reply (never three), each of at most 25 words, not counting the copied lines" in adj
     # #658: a ruling id only when there is a ruling, never a word about a missing one; the stamp and the independence
     # line stay the tools' lines
     assert "name a ruling id only when a tool printed one, and when none was printed say nothing about an id" in adj

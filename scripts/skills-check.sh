@@ -595,21 +595,19 @@ local_witness() {
 # caches below, keyed by this commit, never serve an older main), printed to stderr as well.
 main_sha() {
   local sha
-  if [[ -f "$tmp/main-sha/$1" ]]; then
-    sha=$(<"$tmp/main-sha/$1")
-    echo "check.sh: $1 main at $sha" >&2
-    printf '%s\n' "$sha"
-    return 0
-  fi
-  # `|| sha=`: a failed ls-remote reaches the message below instead of ending the job at once (errexit, pipefail).
-  sha=$(git ls-remote "https://github.com/action-state-group/$1.git" refs/heads/main | cut -f1) || sha=
-  [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "check.sh: could not resolve $1's main (git ls-remote)" >&2; return 1; }
-  # One run resolves each main once (evidencebook-skills#1150): the first job to ask keeps its answer ($tmp/main-sha), and
-  # every later job reads it. ln never replaces a file that is there, so two jobs asking at once agree.
+  # One run resolves each main once (evidencebook-skills#1150): the first job to ask keeps its answer ($tmp/main-sha)
+  # while every other job asking for it waits on the folder lock, then reads it.
   mkdir -p "$tmp/main-sha"
-  printf '%s\n' "$sha" >"$tmp/main-sha/.$1.$BASHPID" && ln "$tmp/main-sha/.$1.$BASHPID" "$tmp/main-sha/$1" 2>/dev/null || true
-  rm -f "$tmp/main-sha/.$1.$BASHPID"
-  sha=$(<"$tmp/main-sha/$1")
+  until mkdir "$tmp/main-sha/$1.lock" 2>/dev/null; do sleep 0.1; done
+  if [[ ! -f "$tmp/main-sha/$1" ]]; then
+    # `|| sha=`: a failed ls-remote reaches the message below instead of ending the job at once (errexit, pipefail).
+    sha=$(git ls-remote "https://github.com/action-state-group/$1.git" refs/heads/main | cut -f1) || sha=
+    if [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then printf '%s\n' "$sha" >"$tmp/main-sha/$1"; fi
+  fi
+  sha=
+  [[ ! -f "$tmp/main-sha/$1" ]] || sha=$(<"$tmp/main-sha/$1")
+  rmdir "$tmp/main-sha/$1.lock"
+  [[ -n "$sha" ]] || { echo "check.sh: could not resolve $1's main (git ls-remote)" >&2; return 1; }
   echo "check.sh: $1 main at $sha" >&2
   printf '%s\n' "$sha"
 }

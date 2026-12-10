@@ -446,7 +446,7 @@ def history_page(view_input: dict, title: str, lag: str | None = None) -> str:
     whichever layout the view draws (evidencebook-skills#1160)."""
     overlay = "," + _script_json(_LISTED_OVERLAY) if view_input.get("holder", {}).get("listed_name") else ""
     note = ("var root=document.getElementById('history').firstElementChild,p=document.createElement('p');"
-            f"p.id='ard-lag';p.style.margin='0';p.textContent={_script_json(lag)};"
+            f"p.id='ard-lag';p.className='cvh-wide';p.style.margin='0';p.textContent={_script_json(lag)};"
             "(root||document.getElementById('history')).prepend(p);") if lag else ""
     return (
         "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"

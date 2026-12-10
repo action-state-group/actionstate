@@ -695,10 +695,11 @@ main() {
   else
     say "Finding the newest release set ..."
     resolve_release_set
+    viewer_stage  # before the checkout moves, so a download that fails leaves the old set-up as it was
     at_commit evidencebook "$EVIDENCEBOOK_COMMIT"
   fi
   export GOTOOLCHAIN=auto PATH="$LOCAL_BIN:$PATH"
-  if [ "$MAIN_MODE" = 1 ]; then capsulectl_main_step; else viewer_stage; capsulectl_step; viewer_publish; fi
+  if [ "$MAIN_MODE" = 1 ]; then capsulectl_main_step; else capsulectl_step; viewer_publish; fi
   engine_and_venv_step
   record_resolved  # before Goose and the witness, which need a person: the commits are on record whatever stops later
   if [ "$UPDATE_ONLY" = 1 ]; then say "Main is followed: the demo is built from the commits above."; return 0; fi

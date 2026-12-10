@@ -651,9 +651,11 @@ def test_a_history_script_that_cannot_be_downloaded_leaves_the_old_set_up(mac):
     _old_pins(mac)
     shutil.rmtree(mac.stubs / "npm-registry")
     (mac.demo / "viewer-set" / "set").write_text("1\n")  # an earlier set's copy
+    (mac.demo / "evidencebook" / ".git" / "HEAD-stub").write_text("b" * 40 + "\n")  # an earlier set's checkout
     before = _installed(mac)
     run = mac.run()
     assert run.returncode == 1 and "History page's script" in run.stderr, run.stdout + run.stderr
+    assert (mac.demo / "evidencebook" / ".git" / "HEAD-stub").read_text() == "b" * 40 + "\n"
     assert _installed(mac) == before and not [c for c in mac.calls() if c.startswith("capsulectl plugin install")]
 
 

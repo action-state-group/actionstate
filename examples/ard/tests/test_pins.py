@@ -61,7 +61,7 @@ def test_ci_runs_main_of_the_four_dependencies():
 def test_setup_main_mode_is_the_internal_path_and_never_falls_back():
     """setup.sh --main resolves the three repositories at origin/main and records them; the default resolves the newest published release set."""
     assert re.search(r"--main\) MAIN_MODE=1", SETUP) and "ARD_SETUP_MAIN" in SETUP
-    assert "if [ \"$MAIN_MODE\" = 1 ]; then capsulectl_main_step; else viewer_stage; capsulectl_step; viewer_publish; fi" in SETUP
+    assert "if [ \"$MAIN_MODE\" = 1 ]; then capsulectl_main_step; else capsulectl_step; viewer_publish; fi" in SETUP
     for repo in ("evidencebook", "capsule-cli", "capsule-engine", "capsule-viewer"):
         assert f"at_commit {repo} origin/main built" in SETUP
     assert "--main" in RUNBOOK and "resolved.txt" in RUNBOOK and "never falls back" in RUNBOOK
