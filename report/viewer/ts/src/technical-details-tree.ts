@@ -136,6 +136,8 @@ export interface ReportedDetails<N> {
   readonly inclusionSub: string;
   /** What was reported about a rung, and by whom, by rung number. The rung still reads NOT_CHECKED. */
   readonly reported: ReadonlyMap<number, readonly (N | string)[]>;
+  /** Why every rung reads NOT_CHECKED here, drawn above the ladder. */
+  readonly ladderNote?: string;
   /** An id for the rung's body, so a check row can link to it. */
   readonly rungId: (number: number) => string;
   /** The page's checks that have no rung of their own, under the ladder. */
@@ -166,6 +168,7 @@ export function reportedTechnicalDetails<N>(
       "h3",
       { class: "td-h" },
       h("span", { class: "td-n" }, String(n)),
+      " ",
       d.t(key),
     );
   const rungs: N[] = [];
@@ -211,6 +214,15 @@ export function reportedTechnicalDetails<N>(
         "section",
         { class: "l3-card l3-ladder", "data-l3": "ladder" },
         h("p", { class: "l3-note" }, d.t("technical.ladder.lede")),
+        ...(d.ladderNote === undefined
+          ? []
+          : [
+              h(
+                "p",
+                { class: "l3-note", "data-ladder-note": "" },
+                d.ladderNote,
+              ),
+            ]),
         h("ol", { class: "td-rungs" }, ...rungs),
         h("section", { class: "l3-card l3-foot", "data-l3": "foot" }, ...foot),
       ),

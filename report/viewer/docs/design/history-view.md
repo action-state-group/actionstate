@@ -152,7 +152,8 @@ caller passes is drawn as text, never parsed as HTML.
   (someone shown it). `audience` is `{kind: "private"}`, `{kind: "shared",
   for: "<who>"}` or `{kind: "anyone"}` (a node's answer to any requester).
 - `holder`: whose history: a person's `name`, or a node's key id `node`,
-  drawn shortened with the full id behind the "Proof" chip. A page that names a
+  drawn shortened with the full id behind the "Proof" chip. A node page that
+  also gives a `name` is titled with it (#1382). A page that names a
   `node` is a node page (mesh node, saved Evidence page, a Goose node's
   policy); the members below marked "node pages" are refused on any other. A
   Goose `stream` is refused: a Goose agent's deals are rows like Muse's.

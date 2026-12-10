@@ -115,6 +115,35 @@ describe("a /5 card in the page", () => {
   const first = VECTORS.cases.find((c) => c.id === "shop-purchases-counted").inputs;
   const modelOf = (ctx) => JSON.parse(JSON.stringify(l.api.buildModelSync(ctx)));
 
+  // A total of one deal reads as one deal, each line by its own denominator (#1380).
+  it("says every line of a one-deal card in the singular, at zero and at one", () => {
+    for (const n of [0, 1]) {
+      const m = modelOf(contextOf(first));
+      const one = (extra) => ({ ...extra, of: 1 });
+      m.card.in_window.of = 1;
+      m.card.outcomes = one({ held: 1 - n, did_not_hold: n, undecided: 0 });
+      m.card.shop_preauth = one({ count: n });
+      m.card.local_times = one({ count: n });
+      m.card.remedied = one({ count: n });
+      m.card.not_honoured = one({ count: n });
+      m.card.class_missing = one({ count: 1 });
+      m.card.happened = one({ stamped_by_both: 1, receipt_only: 0, no_record: 0 });
+      const host = renderAll(l, m);
+      const all = text(host);
+      expect(host.L0.querySelector("[data-sh-not-counted-line]").textContent).toBe("The one deal in the window is counted.");
+      expect(host.L0.textContent).toContain(`${1 - n} of 1 deal in the window went as agreed.`);
+      expect(host.L0.querySelector("[data-sh-shop-preauth]").textContent).toBe(`${n} of 1 counted deal was a shop purchase paid up front. That is how the holder's records say it was paid; nobody else checked it.`);
+      expect(all).toContain(`${n} of 1 counted deal rests at least partly on times`);
+      expect(all).toContain("1 of 1 counted deal doesn't say what kind of party it was with. It is counted.");
+      expect(all).toContain("stamped: 1 of 1 deal ·");
+      if (n === 1) {
+        expect(all).toContain("Put right: 1 of 1 deal that didn't go as agreed.");
+        expect(all).toContain("Ruling not honoured: 1 of 1 deal that didn't go as agreed.");
+      }
+      expect(all).not.toMatch(/\b1 (counted )?deals\b/);
+    }
+  });
+
   it("counts every deal, says how many were shop purchases paid up front, and says nothing was not counted", () => {
     const m = modelOf(contextOf(first));
     expect(m.state).toBe("card");
