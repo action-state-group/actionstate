@@ -1285,6 +1285,9 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "groups.summary.basis.v2",
   "groups.summary.basis.pack-titles.v2",
   "groups.summary.lede",
+  "groups.eu.tile.agreement.rater",
+  "groups.eu.tile.agreement.mock",
+  "judge.note.mock",
   "groups.summary.lede.in-force",
   "groups.eu.tile.evaluations.with-later",
   "groups.pf.case-record.from-claims",
@@ -1712,14 +1715,18 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "70d858e03594000890a53b8dd9475384ec5e8b1575889d36225eb4927854278a",
-  groups: "b5503028dac2d740cf0cb82b4dabc143fff70c26494a4db5cbad5d1d2ca1293f",
-  generic: "8399a8fcac3d0e767b8ee74dc5d5c69e1eb787f0992b62210d38d494d2c23c6c",
+  lines: "c9fff131ad5a842ca28061c2c04da8cdda5bbbb75e677d1875a00b2c3558cf74",
+  groups: "572dc7dd185ed244d7577bca7b055e69966d259c0c3d4578d2b403ac0e4c83ec",
+  generic: "3f5abc74e660ff87a057ef43de6ecde4db1fa3348cbb5375480b37e37beeb331",
 });
 
 export interface Words {
   /** The contract's own texts on this page are the pack's, not a producer block's (capsule-viewer#97). */
   readonly contractText?: "pack";
+  /** The judge pins that name a mock backend: their verdicts read nothing (#1353). */
+  readonly mockPins?: ReadonlySet<string>;
+  /** The sealed `rater_ref`s of the page's blind checks, in the order first seen (#1353). */
+  readonly blindRaters?: readonly string[];
   /** On that page, each text taken from the pack. */
   readonly packTexts?: ReadonlySet<string>;
   /**

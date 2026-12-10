@@ -2652,15 +2652,24 @@ function agreementTile(
   w: Words,
 ): { value: string; label: string } {
   const label = w.t("groups.eu.tile.agreement");
+  // Who rated, and against what: a mock judge's verdicts are placeholders (#1353).
+  const named = (text: string): string => {
+    let out = text;
+    for (const rater of w.blindRaters ?? [])
+      out = w.t("groups.eu.tile.agreement.rater", { label: out, rater });
+    return w.mockPins !== undefined && w.mockPins.size > 0
+      ? w.t("groups.eu.tile.agreement.mock", { label: out })
+      : out;
+  };
   // The producer's own statement: the tile's label says so, so its value stays
   // short (#1267).
   const stated = (value: string): { value: string; label: string } => ({
     value,
-    label: w.t("groups.eu.tile.agreement.stated", { label }),
+    label: named(w.t("groups.eu.tile.agreement.stated", { label })),
   });
   const plain = (value: string): { value: string; label: string } => ({
     value,
-    label,
+    label: named(label),
   });
   if (r === undefined) return plain(w.t("groups.eu.not-stated"));
   if (r.compared > 0) {

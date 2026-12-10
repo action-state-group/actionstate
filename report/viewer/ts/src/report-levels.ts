@@ -574,6 +574,10 @@ export function judgeNote(
   /** The model object holding `rationale`, where the card registered its model: the note names it (#533). */
   from?: object,
 ): string {
+  const pin = (from as { judgePinDigest?: string } | undefined)?.judgePinDigest;
+  // A mock judge's synthesized line is not a reading of the conversation (#1353).
+  if (pin !== undefined && w.mockPins?.has(pin) === true)
+    return w.t("judge.note.mock");
   if (!/^jev choice:/u.test(rationale))
     return from === undefined
       ? rationale

@@ -248,7 +248,7 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     });
     expect(root.querySelector('[data-wording="refused"]')).toBeNull();
     expect(text(root.querySelector('[data-tile="agreement"] .k'))).toBe(
-      "Re-check agreement, as the producer states",
+      "Re-check agreement, as the producer states · against placeholder verdicts",
     );
   });
 
@@ -262,7 +262,7 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     });
     // The producer's attribution is the tile's label, never its value (#1267).
     expect(text(root.querySelector('[data-tile="agreement"] .k'))).toBe(
-      "Blind-check agreement (judged rows), as the producer states",
+      "Blind-check agreement (judged rows), as the producer states · against placeholder verdicts",
     );
     expect(text(root.querySelector('[data-section="tiles"]'))).not.toContain(
       "%",
@@ -273,7 +273,9 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
           '[data-section="obligation-cards"] [data-evaluations]',
         ),
       ),
-    ).toBe("360 requirement evaluations sealed");
+    ).toBe(
+      "360 requirement evaluations sealed, including requirements not yet in force",
+    );
   });
 
   it("cards: one per in-force obligation decided in a session, each test split by its claims' signed tier", async () => {

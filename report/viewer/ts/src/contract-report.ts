@@ -39,6 +39,7 @@ import { anchorCases, refusedWordingNotice } from "./report-levels.js";
 import { caseContactsOf } from "./case-nested.js";
 import { shortHandle } from "./subject-history.js";
 import {
+  blindChecksOf,
   CHARTS_PLACED_EVENT,
   type ChartsPlaced,
 } from "./report-view-render.js";
@@ -443,6 +444,17 @@ export async function renderContractReport(
       ? { packTexts: input.presentation.packTexts }
       : {}),
   };
+  // Which judge pins are mocks, and who rated blind: the cards say both (#1353).
+  registerStatedJudgePins(result, resultDoc);
+  const mockPins = new Set(
+    (await tallyJudges(result.records, judgedCounted(result))).pins
+      .filter((pin) => pin.mock === true)
+      .map((pin) => pin.digest),
+  );
+  const blindRaters = [
+    ...new Set([...(blindChecksOf(result)?.values() ?? [])].flat()),
+  ];
+  Object.assign(w, { mockPins, blindRaters });
   // Each claim's place in the bundle, so a value the card reads from one names its source (#533).
   registerClaims(result.claims, bundle, result);
   const frame = FRAMES[input.grouping];

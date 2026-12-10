@@ -273,6 +273,7 @@
     "lines.status.undecided.withheld": "could not decide",
     "lines.status.undecided.unavailable": "could not decide",
     "judge.note.sure": "The judge gave this verdict a probability of {p}%.",
+    "judge.note.mock": "Mock judge: no model read this conversation.",
     "case.label": "task {task}",
     "case.label.trial": "task {task}, trial {trial}",
     "chat.role.user": "User",
