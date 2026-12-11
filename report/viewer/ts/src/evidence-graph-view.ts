@@ -7276,7 +7276,13 @@ async function renderVerifiedContext(
   options: RenderEvidenceGraphOptions,
   guestRun: boolean,
 ): Promise<void> {
-  const restoreMark = markUncheckedCheckpoint(root, checkedContext);
+  // The new draw's rows only: what `root` shows now stays as it is if this draw fails.
+  const restoreMark = markUncheckedCheckpoint(
+    root,
+    checkedContext,
+    undefined,
+    false,
+  );
   try {
     await drawVerifiedContext(checkedContext, root, options, guestRun);
   } catch (error) {
@@ -7660,12 +7666,16 @@ async function drawVerifiedContext(
       strip === undefined || receipt !== undefined
         ? undefined
         : checkedLine(
-            options.noScript === true
+            context.strict === undefined
               ? "not-run"
               : said.state !== "failed" && said.verdict === "valid"
                 ? "passed"
                 : "unfinished",
-            { ...options.trust, copy: copyOf(options) },
+            // A page written for no script names no time: nothing ran when it is read.
+            {
+              ...(options.noScript === true ? {} : options.trust),
+              copy: copyOf(options),
+            },
           ),
     );
     const L2 = region("L2");

@@ -670,7 +670,7 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
           const violations = await gaps(tab, report(), 1280, "light");
           expect(violations.length).toBeGreaterThanOrEqual(1);
           expect(violations.join("\n")).toContain("px maximum");
-          expect(violations.join("\n")).toContain("p.trust-close");
+          expect(violations.join("\n")).toContain("div[data-region=L2]");
           expect(violations.join("\n")).toContain("aac-banner");
         } finally {
           await closeContext(tab.context());

@@ -828,6 +828,12 @@ function readOverlay(r: Reader, v: Json): Record<string, string> {
     // The pack's own id is a fact about the page, never an overlay's words.
     if (base === undefined || s === undefined) continue;
     if (k === "technical.about.words.value") continue;
+    // Nor the trust statement and what it says of a witness: core-owned (#1299).
+    if (
+      k.startsWith("trust.statement.") ||
+      k.startsWith("trust.reported_witness")
+    )
+      continue;
     if (placeholders(base).join(",") !== placeholders(s).join(","))
       r.refuse(
         `overlay.entries.${k}`,
@@ -6750,10 +6756,14 @@ export function buildHistoryView(
     : trustRows;
   // The row keeps the badge's state (V6: a badge and its row read one state); `none` marks it as a fact.
   const isWitnessRow = (r: { id: string }): boolean =>
-    r.id === "witnessed" || r.id === "witness";
+    r.id === "witnessed" ||
+    r.id === "witness" ||
+    (r.id === "chain" && chain?.witness.state === "passed");
   // A page with a witness answer puts its row right under the statement, so a reader sees both together; where the
   // page only passes the answer on (it did not check it), the row says so in its own words (#1299).
-  const witnessAnswered = rows.some((x) => x.witness.state === "passed");
+  const witnessAnswered =
+    chain?.witness.state === "passed" ||
+    rows.some((x) => x.witness.state === "passed");
   const witnessReported = witnessAnswered && !ranHere;
   const trustCounted = (
     witnessAnswered

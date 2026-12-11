@@ -668,6 +668,20 @@ const CATEGORY_LABEL: Readonly<Record<GuardedCategory, string>> = {
  * the default's is refused (a pack that repeats the default, as a copied
  * file does, changes nothing and passes).
  */
+const EARLIER_LOCKED_WORDS: Readonly<Record<string, string>> = {
+  "prov.witness.none":
+    "not stated in this bundle: it carries no witness receipt for its checkpoint.",
+  "prov.witness.about": "The checkpoint: {facts}.",
+  "prov.witness.about.unchecked":
+    "The checkpoint: {facts}; this page did not check its signature.",
+  "prov.witness.about.unsigned":
+    "The checkpoint: {facts}; the bundle carries no signature for it.",
+};
+/** Whether `text` is the words a locked line had before they changed (#1299). */
+const earlierWords = (key: string, text: string): boolean =>
+  Object.hasOwn(EARLIER_LOCKED_WORDS, key) &&
+  EARLIER_LOCKED_WORDS[key] === text;
+
 export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   // What the page says when the pack's contract text is missing or another
   // contract's (capsule-viewer#97): a pack cannot reword it.
@@ -1581,7 +1595,7 @@ export function wordingProblems(
     }
     const base = defaults.entries[key]!;
     if (LOCKED_ENTRIES.has(key)) {
-      if (text !== base)
+      if (text !== base && !earlierWords(key, text))
         problems.push(
           `${key}: this line states what the page checked and can't be reworded`,
         );
@@ -1825,10 +1839,14 @@ export function wordsOf(
       ? defaults.entries
       : {
           ...defaults.entries,
-          ...(isGrouping(declared)
-            ? expandSection3(supplied.pack, declared)
-            : supplied.pack
-          ).entries,
+          ...Object.fromEntries(
+            Object.entries(
+              (isGrouping(declared)
+                ? expandSection3(supplied.pack, declared)
+                : supplied.pack
+              ).entries,
+            ).filter(([key, text]) => !earlierWords(key, text)),
+          ),
         };
   const t = (
     key: string,

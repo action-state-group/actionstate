@@ -62,6 +62,16 @@ describe("checkCounterpartyHalf", () => {
     expect(await check(b)).toBe("fail");
   });
 
+  // A half from another deal is wrong whether or not anyone checked its checkpoint (Codex on the batch).
+  it("fails an unsigned half taken from another deal", async () => {
+    const b = load(PAID);
+    b["extensions"][HALF] = load("ruled-dispute.bundle.json")["extensions"][
+      HALF
+    ];
+    delete b["extensions"][HALF]["bundle"]["checkpoint"]["cose"];
+    expect(await check(b)).toBe("fail");
+  });
+
   it("fails a half whose checkpoint signature does not verify", async () => {
     const b = load(PAID);
     const checkpoint = b["extensions"][HALF]["bundle"]["checkpoint"];

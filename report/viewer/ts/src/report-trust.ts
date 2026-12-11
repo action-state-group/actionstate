@@ -213,16 +213,16 @@ export const CHECKED_LINE_WORDS = Object.freeze({
   timed:
     "Checked by this page {time}: the sealed results are unchanged and signed by the keys named in this report. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
   untimed:
-    "Checked by this page: the sealed results are unchanged and signed by the keys named in this report. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
+    "This report's sealed results are unchanged and signed by the keys named in it. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
   notChecked:
     "This page has not checked the seals. A check shows only that the sealed results are unchanged and signed by the keys named in this report, not that the judgement was right, that items outside its scope were met, or who owns each key.",
   copyNote: "This copy leaves out names, payees and contact.",
 });
 
 /**
- * The line under the report's trust statement. `check` is what this page did:
- * "passed" (it ran the seals' check and all of it passed), "not-run" (a page
- * with no script), or "unfinished" (failed or could not finish: the
+ * The line under the report's trust statement. `check` is what the page's
+ * check of the seals did: "passed" (all of it passed; a page with no time of
+ * its own, a static file, names none), "not-run" (no verifier ran), or "unfinished" (failed or could not finish: the
  * statement above already says so, so only a shared copy's note is left).
  * Undefined when there is nothing to add.
  */

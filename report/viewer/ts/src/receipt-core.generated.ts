@@ -6316,7 +6316,7 @@ const root = {};
     // The verifier's pass is its report, not a check this page ran (§3, #581): "reported, not checked here".
     var stateOf = function (status) { return status === "pass" ? "reported" : status === "fail" ? "failed" : "not_checked"; };
     var out = [];
-    out.push({ key: "counterparty_half", by: this.halfState(model) === "passed" ? "page" : "capsulectl", pageRan: this.halfState(model) === "passed", stamp: "both_sides", detail: this.bothSides(model).state, badge: "signed", state: this.halfState(model), text: model.role === "buyer" && model.seller !== null && this.ownPage(model) ? w("deal.row.counterparty_half.named", { name: this.val(model.seller.name.value, model.seller.name.src, "text") }) : this.sideSay(model, "deal.row.counterparty_half"), note: w("deal.badge.signed.note") });
+    out.push({ key: "counterparty_half", by: this.halfState(model) === "passed" ? "page" : "capsulectl", pageRan: this.halfState(model) === "passed", stamp: "both_sides", detail: this.bothSides(model).state, badge: "signed", state: this.halfState(model), text: model.counterparty_half_page === "checkpoint_not_checked" && this.halfState(model) === "not_checked" ? w("deal.row.counterparty_half.checkpoint_not_checked") : model.role === "buyer" && model.seller !== null && this.ownPage(model) ? w("deal.row.counterparty_half.named", { name: this.val(model.seller.name.value, model.seller.name.src, "text") }) : this.sideSay(model, "deal.row.counterparty_half"), note: model.counterparty_half_page === "checkpoint_not_checked" ? null : w("deal.badge.signed.note") });
     var stamp = this.timeStamp(model);
     // Independence is not a check state: a witness whose directory entry does not list it as independent of the parties is still
     // a passed answer, and the row says so in the pack's own sentence (u650), as the stamp's words do.
@@ -6404,7 +6404,8 @@ const root = {};
       if (c.key === "countersigned") x = { detail: null, more: [c.state === "passed" ? "deal.row.countersigned.more.passed" : c.state === "reported" ? "deal.row.countersigned.more.partial" : c.detail === "open" ? "deal.row.countersigned.more" : "deal.row.countersigned.more.unchecked"], cmd: "deal.row.countersigned.cmd", always: true };
       // A check the verifier gave no answer for opens to why it is not here, not to its state again.
       if (c.state === "not_checked" && (PROOF_ROWS.indexOf(c.key) >= 0 || c.key === "counterparty_half")) x = { detail: null, more: ["deal.row.proof.none.more"], cmd: null, always: true };
-      if (c.key === "counterparty_half" && model.counterparty_half_page === "checkpoint_not_checked" && c.state === "not_checked") x = { detail: null, more: ["deal.row.counterparty_half.checkpoint_not_checked"], cmd: null, always: true };
+      // The row's own title says why (#1407): nothing to open it to.
+      if (c.key === "counterparty_half" && model.counterparty_half_page === "checkpoint_not_checked" && c.state === "not_checked") x = null;
       if (x === null || (c.state !== "passed" && c.state !== "reported" && !(c.state === "not_checked" && x.always === true) && !(c.key === "witnesses" && c.state === "not_checked"))) return;
       // A line that says "all" is not drawn beside a row whose note says it covers only some (a partial checkpoint).
       if (x.detail !== null && !c.title && !c.note) c.line = x.detail;
@@ -7949,7 +7950,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "ea2afe9785dde960b244892a06712292c2a9b7edd3ff26d0efe0a1ca3af4d555",
+      "script_sha256": "5a26ade0ef0e3bce45ada5b159432c346066ef64a21f76dd8d606e10bcf64f1d",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7996,7 +7997,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "f5d5ddb70486c7b01367fcd5c7c47cbdf312744109018824b065defdde35554f",
+      "script_sha256": "734434e91469135253acfd9ceaaf3d076c3903bf16f48bee506175c0d91e2e24",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8042,7 +8043,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "5c271f272d4bd38f8567d0ce1e254a188c3265938695360503b926f2e43ce9d3",
+      "script_sha256": "2cd297b8dc4fa862065c17f56de358651058e7ec08b79843ea98954725b34dd5",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8090,7 +8091,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "4226cc7c629cf6c1fbf645733dc9761a2dfde0f32d355c4e87fd4f55486ad7d6",
+      "script_sha256": "bbeb4548e46c838a5ed5b55676f50827391c958b0b16fbc6a7543c354b39246c",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8132,7 +8133,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a45f8f929df3dc862480c2110228f17993cbf84e65d53fef66ac37cc767626fc",
+      "script_sha256": "51077a3e7f635621a8ec8bb79ec322b3d90e415d8c3ff73f3ddf97084d216f4a",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

@@ -87,7 +87,7 @@ function relabelRows(node: HTMLElement): void {
  * Sets `host`'s answer, dropping any earlier one: `NOT_CHECKED` or `FAILED`
  * relabels its rows now and whatever a draw, a click or a fold adds later.
  */
-function setMark(host: HTMLElement, mark: string | null): void {
+function setMark(host: HTMLElement, mark: string | null, now = true): void {
   watching.get(host)?.disconnect();
   watching.delete(host);
   if (mark === null) {
@@ -96,7 +96,7 @@ function setMark(host: HTMLElement, mark: string | null): void {
   }
   host.setAttribute(ROWS, mark);
   if (mark !== NOT_CHECKED && mark !== FAILED) return;
-  relabelRows(host);
+  if (now) relabelRows(host);
   const view = host.ownerDocument.defaultView ?? globalThis.window;
   if (view === undefined) return;
   const observer = new view.MutationObserver(() => relabelRows(host));
@@ -111,12 +111,14 @@ function setMark(host: HTMLElement, mark: string | null): void {
  * never relabels a checked bundle's rows. `inside` says `host` sits within
  * another bundle's page, so a checked one must say so too. The returned
  * function puts the earlier mark back, for a draw that fails and restores what
- * `host` showed.
+ * `host` showed. `now` false leaves the rows `host` shows already alone: they
+ * are an earlier draw's.
  */
 export function markUncheckedCheckpoint(
   host: HTMLElement,
   context: VerifiedBundleContext,
   inside = host.parentElement?.closest(`[${ROWS}]`) != null,
+  now = true,
 ): () => void {
   const before = host.getAttribute(ROWS);
   const { checkpoint } = verificationBanner(context, []);
@@ -129,6 +131,7 @@ export function markUncheckedCheckpoint(
         : inside
           ? "checked"
           : null,
+    now,
   );
   return () => setMark(host, before);
 }

@@ -8,12 +8,16 @@
 // follows the copy (private: the reader's zone, named; shared: UTC; a page
 // that ran no script claims no check), and the core strip stays first in its region.
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { BundleVerificationResult } from "@action-state-group/agent-action-capsule";
 import { renderEvidenceGraph } from "../src/browser.js";
-import { DEFAULT_WORDS } from "../src/contract-report-wording.js";
+import {
+  contractReportWords,
+  DEFAULT_WORDS,
+} from "../src/contract-report-wording.js";
 import {
   CHECK_STATES,
   checkedLine,
@@ -145,6 +149,29 @@ describe("the records row's sentence", () => {
   });
 });
 
+describe("a host pack that copied an earlier locked line", () => {
+  it("still loads, and the page says today's words", async () => {
+    const copied = JSON.parse(
+      readFileSync(
+        resolve(process.cwd(), "src/wording/contract-report-outcomes.en.json"),
+        "utf8",
+      ),
+    ) as { entries: Record<string, string> };
+    copied.entries["prov.witness.about"] = "The checkpoint: {facts}.";
+    copied.entries["front.cal.h"] = "Our blind checks";
+    const pack = JSON.stringify(copied);
+    const words = await contractReportWords("lines", {
+      pack,
+      sha256: createHash("sha256").update(pack).digest("hex"),
+    });
+    expect(words.t("prov.witness.about", { facts: "size 1" })).toBe(
+      "Checkpoint: size 1.",
+    );
+    // The pack was taken, not refused: its own heading is used.
+    expect(words.t("front.cal.h")).toBe("Our blind checks");
+  });
+});
+
 describe("the line under a report's trust statement (#1299)", () => {
   const at = new Date("2026-11-28T18:30:00Z");
 
@@ -153,11 +180,11 @@ describe("the line under a report's trust statement (#1299)", () => {
       "Checked by this page",
     );
     expect(checkedLine("passed")).toBe(
-      "Checked by this page: the sealed results are unchanged and signed by the keys named in this report. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
+      "This report's sealed results are unchanged and signed by the keys named in it. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
     );
   });
 
-  it("a page that ran no check claims none, whatever time the host gives", () => {
+  it("a page whose verifier did not run claims no check, whatever time the host gives", () => {
     const text = checkedLine("not-run", { checkedAt: at })!;
     expect(text.startsWith("This page has not checked the seals.")).toBe(true);
     expect(text).not.toContain("Checked by this page");

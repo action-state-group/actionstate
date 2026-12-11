@@ -48,6 +48,16 @@ describe.each(WEEKS)("%s: a report with no outside witness", (name) => {
     expect(words(root)).not.toContain("carries no witness receipt for its");
   });
 
+  it("with no script, never says it did not check beside rows that say the check passed", async () => {
+    const root = await draw(testdata(`${name}.bundle.json`), {
+      ...testdata(`${name}.options.json`),
+      noScript: true,
+    });
+    expect(words(root)).not.toContain("This page has not checked the seals");
+    const line = root.querySelector("[data-banner-checked]")?.textContent ?? "";
+    expect(line).not.toContain("Checked by this page");
+  });
+
   it("says what its own check shows and does not show once, and ends on no closing paragraph", async () => {
     const root = await week();
     const lines = root.querySelectorAll("[data-banner-checked]");
@@ -71,8 +81,8 @@ describe("the static History page", () => {
     return host;
   };
   const statement = (page: HTMLElement): string[] =>
-    [...page.querySelectorAll("[data-trust-statement]")].map(
-      (e) => (e.textContent ?? "").replace(/^\s*·\s*/u, ""),
+    [...page.querySelectorAll("[data-trust-statement]")].map((e) =>
+      (e.textContent ?? "").replace(/^\s*·\s*/u, ""),
     );
 
   it("holds its statement to AAC's own words", () => {

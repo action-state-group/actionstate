@@ -163,8 +163,8 @@ rules bind it:
     record that is not a report, or a disclosed report with no `judge_pin_digest`, never a
     `recomputed_determination` report. Its digest is counted with the pins the reports state, and
     the count of pins the producer states is drawn with it. A model is named only when every
-    use of that digest gives components, they are the same, and they recompute to it. The core strip's judge pin
-    line, a case's judge pin, and the EU header's judge model, when they rest on it in any part, are
+    use of that digest gives components, they are the same, and they recompute to it. The core's judge pin
+    line in Technical details, a case's judge pin, and the EU header's judge model, when they rest on it in any part, are
     worded as the producer's statement. The mock and stand-in judge lines read a model id from
     components that recompute to the pin, the producer's included: a producer's statement that its
     judge was a placeholder only lowers what a reader may take from the verdicts, so it is drawn as

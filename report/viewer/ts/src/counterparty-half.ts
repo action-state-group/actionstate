@@ -275,14 +275,15 @@ export async function checkCounterpartyHalfLines(
   }
   // No Ed25519 for the half: nothing was checked, so nothing is claimed.
   if (half.strict === undefined) return null;
-  // Nothing was found wrong, but nobody checked the half's checkpoint: not
-  // checked, never failed (#1407), and no line of it is claimed.
-  if (bundleVerified(half.verification) && checkpointNotChecked(half))
-    return {
-      finding: "checkpoint_not_checked",
-      lines: { signature: null, keys: null, same: null },
-    };
-  if (!bundleVerified(half.verification) || half.strict.verdict !== "VALID")
+  // Nobody checked the half's checkpoint, and nothing else is wrong with the
+  // half as a bundle (#1407). Its agreement is still compared below: a
+  // mismatch is a failure whatever the checkpoint.
+  const unchecked =
+    bundleVerified(half.verification) && checkpointNotChecked(half);
+  if (
+    !unchecked &&
+    (!bundleVerified(half.verification) || half.strict.verdict !== "VALID")
+  )
     return {
       finding: "fail",
       lines: { signature: "fail", keys: null, same: null },
@@ -328,8 +329,15 @@ export async function checkCounterpartyHalfLines(
         same: mine === "bad" ? "fail" : null,
       },
     };
+  // Where nothing below fails, an unchecked checkpoint is all there is to say, and no line is claimed.
+  const notChecked: CounterpartyHalfResult = {
+    finding: "checkpoint_not_checked",
+    lines: { signature: null, keys: null, same: null },
+  };
   if (mine === "absent" || theirs === "absent")
-    return signature === null
+    return unchecked && signature !== "fail"
+      ? notChecked
+      : signature === null
       ? null
       : { finding: null, lines: { signature, keys: null, same: null } };
   const found = agreeLines(mine, theirs);
@@ -345,6 +353,7 @@ export async function checkCounterpartyHalfLines(
           : null,
   };
   const finding = agree(mine, theirs);
+  if (unchecked && finding !== "fail" && signature !== "fail") return notChecked;
   return { finding: finding === "unknown" ? null : finding, lines };
 }
 
