@@ -363,14 +363,18 @@ export function pairedCalibration(
 
 /**
  * Every claim cites the same `contract_ref` (contract-report/v1 section 3:
- * only then do `row.*` and `group.*` apply). On the EU card a calibration
- * claim of that contract (`pairedCalibration`) is not another contract.
+ * only then do `row.*` and `group.*` apply). On the outcome and EU cards a
+ * calibration claim of that contract (`pairedCalibration`) is not another
+ * contract.
  */
 export function citesOneContract(
   result: ResultRoot,
   grouping?: ContractReportInput["grouping"],
 ): boolean {
-  const beside = grouping === "groups" ? pairedCalibration(result) : new Set();
+  const beside =
+    grouping === "lines" || grouping === "groups"
+      ? pairedCalibration(result)
+      : new Set();
   return (
     new Set(
       result.claims.filter((c) => !beside.has(c)).map((c) => c.contractRef),

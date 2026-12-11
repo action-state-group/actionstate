@@ -5286,10 +5286,10 @@ function claimsFitCard(
   result: ResultRoot,
   grouping: ContractReportInput["grouping"],
 ): boolean {
-  // The EU card draws a calibration claim of its own contract in its
-  // human-check section (#943); every other claim must fit a row.
-  const beside =
-    grouping === "groups" ? pairedCalibration(result) : new Set<unknown>();
+  // Both cards draw a calibration claim of their own contract in their
+  // human-check section (#943, #1417); every other claim must fit a row.
+  const beside: ReadonlySet<unknown> =
+    grouping === "generic" ? new Set() : pairedCalibration(result);
   const claims = result.claims.filter((c) => !beside.has(c));
   if (new Set(claims.map((c) => c.contractRef)).size > 1) return false;
   const placed =
