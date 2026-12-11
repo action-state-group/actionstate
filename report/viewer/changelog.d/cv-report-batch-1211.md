@@ -2,3 +2,4 @@
 - Receipts: a Mesh payment's page reads as a payment, without the empty merchant and approval parts; "time-stamp" is spelled one way.
 - A record signature the verifier reports as unchecked (ML-DSA) draws as not checked, never absent (#1066). With the pinned agent-action-capsule 0.18.0, an ML-DSA record with no key still reads as failed until the library's next release.
 - Wording packs with an empty id or invisible characters in a value are refused (#1386).
+- The wording-pack key for the extra sentence under a shared copy's check-time line is renamed to `front.trust.close.copy-note`; its words are unchanged. A pack that still sets the old key is not refused, but the page uses the default sentence until the pack moves to the new key (#1373).

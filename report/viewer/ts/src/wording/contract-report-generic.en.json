@@ -581,7 +581,7 @@
     "front.trust.close.passed": "This report's sealed results are unchanged and signed by the keys named in it. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
     "front.trust.close.not-checked": "This page did not check the records. A check (see Check it yourself) shows whether this report's sealed results are unchanged and signed by the keys named in it. It does not show that the judgement was right, that items outside its scope were met, or who owns each key.",
     "front.trust.close.failed": "The records failed the check on this page, so this report's results may have been changed since they were sealed.",
-    "front.trust.close.shared-tail": "This copy leaves out names, payees and contact.",
+    "front.trust.close.copy-note": "This copy leaves out names, payees and contact.",
     "front.trust.close.partial": "This page could not finish its check of the records, so it does not show them as unchanged or signed. Check it yourself shows how to run the checks and see which one did not finish. Even a full pass would not show that the judgement was right, that items outside its scope were met, or who owns each key.",
     "viewset.legend": "View",
     "viewset.all": "All requirements",
