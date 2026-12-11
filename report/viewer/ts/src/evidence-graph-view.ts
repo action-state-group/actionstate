@@ -1379,9 +1379,7 @@ function coverageLine(
   if (coverage.status === "established") {
     const count = element(
       "p",
-      uncheckpointed === 0
-        ? `0 records uncheckpointed of ${recordsWord(records.length)} supplied`
-        : `${COVERAGE_LABEL.uncheckpointed}: ${uncheckpointed} of ${recordsWord(records.length)} supplied`,
+      `${COVERAGE_LABEL.uncheckpointed}: ${uncheckpointed} of ${recordsWord(records.length)} supplied`,
     );
     count.dataset.coverage = "uncheckpointed";
     count.dataset.count = String(uncheckpointed);
