@@ -94,12 +94,41 @@ class ShippedPacks(unittest.TestCase):
                     for crit in check["criteria"]:
                         row = f"row.{check['id']}.{crit['id']}"
                         if layout == "groups":
-                            self.assertEqual(entries[f"{row}.detail"], pack_compile._presented_detail(
-                                source_of(name), f"{check['id']}.{crit['id']}", crit["text"]))
+                            detail = pack_compile._presented_detail(
+                                source_of(name), f"{check['id']}.{crit['id']}", crit["text"])
+                            detail = detail.replace("never not_met.", "never not met.")
+                            if pack_compile._sentence(detail) == pack_compile._sentence(entries[f"{row}.label"]):
+                                self.assertNotIn(f"{row}.detail", entries)
+                            else:
+                                self.assertEqual(entries[f"{row}.detail"], detail)
                         self.assertEqual(entries[f"{row}.label"],
                                          (layout == "groups" and crit.get("card_label")) or crit["label"])
                         self.assertEqual(f"{row}.not_evaluable" in entries,
                                          layout == "groups" and bool(crit.get("not_evaluable_note")))
+
+    def test_no_description_only_says_the_label_again(self):
+        for name in LAYOUTS:
+            entries = entries_of(name)
+            for key, detail in entries.items():
+                if key.startswith("row.") and key.endswith(".detail"):
+                    with self.subTest(name=name, key=key):
+                        label = entries[key[:-len("detail")] + "label"]
+                        self.assertNotEqual(pack_compile._sentence(detail), pack_compile._sentence(label))
+
+    def test_no_words_hold_an_author_note_or_an_internal_id(self):
+        for name in LAYOUTS:
+            for key, text in entries_of(name).items():
+                with self.subTest(name=name, key=key):
+                    self.assertNotRegex(
+                        text, r"`|decision_note|Register row|\b(not_met|not_evaluable|out_of_scope|not_applicable)\b")
+
+    def test_every_replaced_phrase_is_still_in_the_source(self):
+        source = source_of("eu-ai-act-obligations")
+        words = {f"group.{c['id']}.method": c["method"] for c in source["checks"]}
+        words.update({f"row.{c['id']}.{k['id']}.detail": k["text"] for c in source["checks"] for k in c["criteria"]})
+        for key, (old, _) in pack_compile.PRESENTED_REPLACEMENTS["eu-ai-act-obligations"].items():
+            with self.subTest(key):
+                self.assertIn(old.strip(), " ".join(words[key].split()))
 
     def test_a_lines_pack_never_repeats_the_rules_own_text(self):
         # The page draws the sealed rule text and then `detail`, so an equal one is printed twice.
@@ -123,7 +152,9 @@ class ShippedPacks(unittest.TestCase):
             group = f"group.{check['id']}"
             self.assertEqual(entries[f"{group}.citation"], check.get("article") or check["no_citation"])
             self.assertEqual(entries[f"{group}.summary"], check["plain"])
-            self.assertEqual(entries[f"{group}.method"], check["method"])
+            method = check["method"]
+            replaced = pack_compile.PRESENTED_REPLACEMENTS["eu-ai-act-obligations"].get(f"{group}.method")
+            self.assertEqual(entries[f"{group}.method"], method.replace(*replaced) if replaced else method)
             self.assertEqual(entries[f"{group}.applicability"], check["applicability"]["note"])
             for i, term in enumerate(check.get("judged_terms") or [], 1):
                 self.assertEqual(entries[f"{group}.judged_term.{i}"], term)
@@ -180,12 +211,15 @@ class RowDescriptions(unittest.TestCase):
         self.assertTrue(noted)
         for ref, text in noted.items():
             with self.subTest(ref):
-                self.assertEqual(self.entries[f"row.{ref}.detail"], text.split("Register row")[0].rstrip())
+                kept = text.split("Register row")[0].rstrip()
+                shown = self.entries.get(f"row.{ref}.detail", self.entries[f"row.{ref}.label"])
+                self.assertEqual(pack_compile._sentence(shown), pack_compile._sentence(kept))
 
     def test_no_description_names_the_register_or_the_test_data(self):
         for ref in self.rows:
             with self.subTest(ref):
-                self.assertNotRegex(self.entries[f"row.{ref}.detail"], r"Register row|tau2|heuristic|benchmark runner")
+                self.assertNotRegex(self.entries.get(f"row.{ref}.detail", ""),
+                                    r"Register row|tau2|heuristic|benchmark runner")
 
     def test_a_description_edited_in_the_source_wins(self):
         ref = "art50.disclosure_before_first_turn"

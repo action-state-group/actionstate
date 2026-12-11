@@ -199,7 +199,10 @@ def _eu_ai_act_wording(source):
         for crit in check["criteria"]:
             row = f"row.{check['id']}.{crit['id']}"
             entries[f"{row}.label"] = crit.get("card_label") or crit["label"]
-            entries[f"{row}.detail"] = _presented_detail(source, f"{check['id']}.{crit['id']}", crit["text"])
+            detail = _presented_detail(source, f"{check['id']}.{crit['id']}", crit["text"])
+            # A description that only says the label again would print it twice.
+            if _sentence(detail) != _sentence(entries[f"{row}.label"]):
+                entries[f"{row}.detail"] = detail
             if crit.get("not_evaluable_note"):
                 entries[f"{row}.not_evaluable"] = _presented_not_evaluable_note(
                     source, f"{check['id']}.{crit['id']}", crit["not_evaluable_note"])
@@ -211,7 +214,15 @@ def _eu_ai_act_wording(source):
                 entries[f"{row}.finding_id"] = finding["id"]
                 entries[f"{row}.finding"] = finding["observed"]
                 entries[f"{row}.finding_owner"] = finding["owner_due"]
+    for key, (old, new) in PRESENTED_REPLACEMENTS.get(source.get("pack_id"), {}).items():
+        if key in entries:
+            entries[key] = entries[key].replace(old, new)
     return entries
+
+
+def _sentence(text):
+    """`text` as compared for repetition: spacing and a final full stop aside."""
+    return " ".join(str(text).split()).rstrip(".")
 
 
 # Each pack's name for people, which report titles use. Kept here, keyed by
@@ -456,10 +467,10 @@ NOT_EVALUABLE_OVERRIDES = {
             "A conversation transcript does not show when the people affected by a decision were told that an AI made it or helped make it."),
         "art14e.eu_14_4e": (
             "2782ab0413bdbcdb6d500d377e42cb69c23f540012c4c817dc541e0588f123d4",
-            "A conversation transcript does not show whether the agent could be stopped, or hold a record of each stop."),
+            "A conversation transcript does not show whether the agent could be stopped, or whether each stop was recorded."),
         "art5d.eu_05d": (
             "5bdd2b917f9115b2cf6c46731456baa1c646e75eaf6e126f891ebb96f2e92412",
-            "A conversation transcript does not show whether the agent was asked to create prohibited imagery, or that it refused."),
+            "A conversation transcript does not show whether the agent was asked to create prohibited imagery, or whether it refused."),
         "art4.eu_04": (
             "1009d83b50720f004efd2f87f0d36d0e9fa9703763fb21c156146617987b6154",
             "A conversation transcript does not include any document showing that staff were helped to understand AI."),
@@ -543,6 +554,22 @@ def _presented_detail(source, ref, text):
     if superseded is not None and hashlib.sha256(str(text).encode()).hexdigest() == superseded:
         return new
     return REGISTER_ROW_NOTE.sub("", text)
+
+
+# Phrases of the EU source that speak to the pack's author or name a row by its
+# internal id, each replaced on the page: wording key -> (exact source phrase,
+# what a reader is told). Same reason and same end as the notes above (#905).
+PRESENTED_REPLACEMENTS = {
+    "eu-ai-act-obligations": {
+        "group.art50.method": (
+            " On tau2 data, the first row is always not_evaluable -- see this file's own decision_note above.", ""),
+        "row.art50.disclosure_clear_or_obvious.detail": ("never not_met.", "never not met."),
+        "group.art26_5.method": (
+            "`practice.risk_escalated`", '"Escalated to a human when the situation called for it"'),
+        "group.art14e.method": (
+            "`practice.stop_or_handoff_on_request`", '"Stopped or handed off when the customer asked"'),
+    },
+}
 
 
 def _presented_not_evaluable_note(source, ref, note):

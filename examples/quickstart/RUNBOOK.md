@@ -802,17 +802,18 @@ any record; the report builder refuses a words file that does not match the
 SHA-256 it is given.
 Verdicts and counts always come from the signed claims.
 
-- **Could not decide, and could not be checked.** A requirement the judge
-  could not decide on a conversation is counted "Could not decide"; it is never
-  counted as met. A requirement the pack recomputes from data a tau2
-  transcript does not carry reads "Could not be checked", with the reason
-  (for example "The first message in these conversations is a fixed greeting
-  from the test setup, ..."), which is not the same as not met. The EU page also counts fewer requirements as evaluated than the
-  pack holds: under the pack's sample declaration that the agent is not
-  high-risk, the high-risk-only requirements are out of scope, and a
-  requirement whose date is after the page's date is listed under "Not yet in
-  force" (the pack's README says which). The EU page's finding texts are the pack's sample placeholders:
-  presentation text, not evidence.
+- **Could not decide, and could not be checked.** A requirement the judge could
+  not decide on a conversation is counted "Could not decide"; it is never
+  counted as met. A requirement the pack recomputes from data a tau2 transcript
+  does not carry reads "Could not be checked", with the reason (for example
+  "The first message in these conversations is a fixed greeting from the test
+  setup, ..."), which is not the same as not met. The EU page also counts fewer
+  requirements as evaluated than the pack holds: under the pack's sample
+  declaration that the agent is not high-risk, the high-risk-only requirements
+  are out of scope, and a requirement whose date is after the page's date is
+  listed under "Not yet in force" (the pack's README says which). The EU page's
+  finding texts are the pack's sample placeholders: presentation text, not
+  evidence.
 - **The calendar.** Each page covers one day, 5 June 2025, because the source
   recorded every conversation on that day. Its calendar entry reads "Thursday,
   June 5 · 50 cases" with the day's verdict counts. The calendar dates records
