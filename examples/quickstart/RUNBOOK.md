@@ -617,9 +617,9 @@ open ./tfr-report/report.html
 
 On another system, open `tfr-report/report.html` in any browser.
 
-**Expect:** "10 rules in 4 groups", the fourth "Funds transfers", and in
-"Results rule by rule" the row "Transfer carries payer and payee". The page
-says "no contract was given to separate the must-have ones", as a pack version
+**Expect:** "10 rules in 4 groups", the fourth "Funds transfers carried the
+required details?", and in "Results rule by rule" the row "Transfer carries
+payer and payee". The page says "no contract was given to separate the must-have ones", as a pack version
 of your own does. On the mock backend the row's counts are placeholders like
 every other; a live judge should find the rule out of scope, since no transfer
 happens.
