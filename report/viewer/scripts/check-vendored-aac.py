@@ -6,12 +6,15 @@ capsule-viewer keeps byte copies of agent-action-capsule files its tests and
 checkers read (AAC#379):
 
 - ts/test/testdata/aac-vectors/: files under AAC's vectors/, at their path
-  below vectors/, each a row of that directory's README table, plus the whole
-  viewer-core-text/ directory;
+  below vectors/, each a row of that directory's README table;
 - schemas/vendor/agent-action-capsule/: AAC files at their AAC path, each a
   row of schemas/README.md's vendor table.
 
-Each copy is compared with the same file in agent-action-capsule:
+The viewer-core-text/ directory there, the shared display cases, moved to
+evidencebook (testdata/viewer-core-text/): with --evidencebook PATH it is
+compared with that checkout at EVIDENCEBOOK_REV.
+
+Each agent-action-capsule copy is compared with the same file there:
 
 - with --rev REV, at that revision of the checkout (CI passes VENDORED_REV,
   the revision the copies were last taken at, printed by --print-rev): a
@@ -43,6 +46,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 # agent-action-capsule main at the ts 0.8.0 release (#400's merge, b646f94).
 VENDORED_REV = "441ffae45d9586086ad72c0571ede3240ebd64ad"
+# evidencebook#1567's merge: the display cases as capsule-viewer reads them.
+EVIDENCEBOOK_REV = "c4877fb2820f84763cfeca1c75a63ece782706b2"
 ROW = re.compile(r"^\| `([^`]+)` \|")
 
 
@@ -56,8 +61,6 @@ def inventory() -> list[tuple[Path, str]]:
     vectors = REPO / "ts" / "test" / "testdata" / "aac-vectors"
     for path in rows(vectors / "README.md"):
         pairs.append((vectors / path, f"vectors/{path}"))
-    for file in sorted((vectors / "viewer-core-text").iterdir()):
-        pairs.append((file, f"vectors/viewer-core-text/{file.name}"))
     vendor = REPO / "schemas" / "vendor" / "agent-action-capsule"
     for path in rows(REPO / "schemas" / "README.md"):
         if path.startswith(("schemas/", "vectors/")):
@@ -65,12 +68,37 @@ def inventory() -> list[tuple[Path, str]]:
     return pairs
 
 
+def display_cases(checkout: Path) -> list[str]:
+    """The vendored display cases that differ from evidencebook at EVIDENCEBOOK_REV."""
+    differing = []
+    for file in sorted((REPO / "ts" / "test" / "testdata" / "aac-vectors" / "viewer-core-text").iterdir()):
+        shown = subprocess.run(
+            ["git", "-C", str(checkout), "show", f"{EVIDENCEBOOK_REV}:testdata/viewer-core-text/{file.name}"],
+            capture_output=True,
+            check=False,
+        )
+        if shown.returncode != 0 or shown.stdout != file.read_bytes():
+            differing.append(f"{file.relative_to(REPO)} differs from evidencebook {EVIDENCEBOOK_REV}")
+    return differing
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--aac", type=Path, help="an agent-action-capsule checkout")
     parser.add_argument("--rev", help="compare with this revision instead of the working tree")
     parser.add_argument("--print-rev", action="store_true", help="print VENDORED_REV and exit (CI fetches it)")
+    parser.add_argument("--evidencebook", type=Path, help="an evidencebook checkout holding the display cases' revision")
+    parser.add_argument("--print-evidencebook-rev", action="store_true", help="print EVIDENCEBOOK_REV and exit")
     args = parser.parse_args()
+    if args.print_evidencebook_rev:
+        print(EVIDENCEBOOK_REV)
+        return 0
+    if args.evidencebook is not None:
+        differing = display_cases(args.evidencebook)
+        for line in differing:
+            print(line, file=sys.stderr)
+        if differing:
+            return 1
     if args.print_rev:
         print(VENDORED_REV)
         return 0

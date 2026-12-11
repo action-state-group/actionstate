@@ -15,7 +15,7 @@ import {
   renderEvidenceGraph,
 } from "../src/evidence-graph-view.js";
 import { receiptModules, renderReceipt } from "../src/receipt.js";
-import { WITNESS_CHECKED_BY_VERIFIER } from "../src/evidence-graph-view.js";
+import { VERIFICATION_BANNER_LINES } from "@action-state-group/agent-action-capsule";
 import {
   DEFAULT_PACKS,
   readWordingPack,
@@ -293,7 +293,7 @@ describe("the one witness line is the core's", () => {
       withWitness(json("keep-copy.verify.json"), VERIFIED),
     );
     expect(own.querySelector("[data-verify]")!.textContent).toBe(
-      WITNESS_CHECKED_BY_VERIFIER,
+      VERIFICATION_BANNER_LINES.witnessCheckedByVerifier,
     );
     expect(own.textContent).not.toContain("No outside witness has vouched");
     // The line under it says where the receipt is, and "checked", as the row does.
@@ -312,7 +312,7 @@ describe("the one witness line is the core's", () => {
       { guestRun: true },
     );
     expect(root.querySelector("[data-verify]")!.textContent).toBe(
-      WITNESS_CHECKED_BY_VERIFIER,
+      VERIFICATION_BANNER_LINES.witnessCheckedByVerifier,
     );
   });
 
@@ -333,7 +333,9 @@ describe("the one witness line is the core's", () => {
       ),
     ];
     for (const root of others)
-      expect(root.textContent).not.toContain(WITNESS_CHECKED_BY_VERIFIER);
+      expect(root.textContent).not.toContain(
+        VERIFICATION_BANNER_LINES.witnessCheckedByVerifier,
+      );
   });
 
   it('a stamped witness row never reads ✓ passed beside "this page can\'t check it" (#823)', async () => {

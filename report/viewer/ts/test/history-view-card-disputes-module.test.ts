@@ -72,9 +72,10 @@ describe("the module page's received disputes (#900)", () => {
     const b = readJson(KESTREL);
     const sig: string = b.records[0].signature;
     b.records[0].signature = (sig[0] === "A" ? "B" : "A") + sig.slice(1);
-    const p = await open(b);
-    expect(line(p)).toBeUndefined();
-    expect(p.textContent).not.toMatch(/disputes received/iu);
+    // A signature that does not verify makes the strict verdict INVALID: the
+    // library refuses the page, so no module draws it at all (#1406).
+    const context = await buildVerifiedBundleContext(b);
+    expect((await browser.resolvePresentation(context)).kind).toBe("refusal");
   });
 
   it("a card that carries no signature draws no dispute words, though its counts are drawn", async () => {

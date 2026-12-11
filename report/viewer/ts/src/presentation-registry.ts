@@ -7,6 +7,7 @@
 // here (`presentationExtensionRows`, `presentationRefusalNotices`).
 import type { VerifiedBundleContext } from "@action-state-group/agent-action-capsule";
 import {
+  bundleDrawable,
   bundleVerified,
   verifiedPayload,
 } from "@action-state-group/agent-action-capsule";
@@ -377,7 +378,7 @@ export class PresentationRegistrationError extends Error {
 // The viewer's verification gate (agent-action-capsule's
 // spec/verification-display-v0.md section 1) is AAC's own `bundleVerified`,
 // re-exported so this package's API keeps the name.
-export { bundleVerified };
+export { bundleDrawable, bundleVerified };
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
@@ -414,7 +415,9 @@ export function describeContext(
   context: VerifiedBundleContext,
 ): PresentationDescriptor {
   const bundle = isPlainObject(context.bundle) ? context.bundle : {};
-  const verified = bundleVerified(context.verification);
+  // The library's draw gate (#1399): a bundle whose only shortfall is an
+  // unchecked checkpoint is described and drawn, and its page says so.
+  const verified = bundleDrawable(context.verification);
   const bundleKind =
     typeof bundle.bundle_kind === "string" ? bundle.bundle_kind : undefined;
   // Resolution refuses an unverified context before matching anything, so

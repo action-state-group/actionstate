@@ -95,15 +95,14 @@ describe("a received History card opens as a page (#707)", () => {
     expect(
       notChecked.root.querySelector('[data-history="signer"]')?.textContent,
     ).toMatch(/^Names key \u2026[0-9a-f]{4} as its signer$/u);
-    const failed = await openStrict("person-shared", (b) => {
-      const sig: string = b.records[0].signature;
-      b.records[0].signature = (sig[0] === "A" ? "B" : "A") + sig.slice(1);
-    });
-    expect(failed.model.signature.value.status).toBe("FAIL");
-    expect(
-      failed.root.querySelector('[data-history="signer"]')?.textContent,
-    ).toMatch(/^Names key \u2026[0-9a-f]{4} as its signer$/u);
-    expect(failed.text).not.toContain("Signed by key");
+    // A signature that does not verify refuses the page (#1406), so it claims
+    // no signer at all.
+    await expect(
+      openStrict("person-shared", (b) => {
+        const sig: string = b.records[0].signature;
+        b.records[0].signature = (sig[0] === "A" ? "B" : "A") + sig.slice(1);
+      }),
+    ).rejects.toThrow(/refusal/u);
   });
 
   it("counts as passed only the checks that returned PASS: the card's own, not the witness without a trusted list", async () => {

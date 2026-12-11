@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import {
   buildResultRoot,
-  bundleVerified,
+  bundleDrawable,
   committedDigest,
   disclosureOf,
   isResultRoot,
@@ -260,7 +260,7 @@ export async function checkChartsAgainst(
 ): Promise<ChartBuildCheck[]> {
   let dataset: ChartDataset | undefined;
   let invalid: ChartRefusal | undefined;
-  const verified = bundleVerified(context.verification);
+  const verified = bundleDrawable(context.verification);
   const result =
     verified && (await isResultRoot(context))
       ? await buildResultRoot(context)

@@ -32,11 +32,14 @@ import { chromium, type Browser } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { renderEvidenceGraph } from "../src/evidence-graph-view.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
+import { calibrationBundle, SUMMARY } from "./helpers/calibration-bundle.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 
 type Obj = Record<string, unknown>;
 const GOLDENS = join(process.cwd(), "test", "goldens", "evidence-graph");
 const UPDATE = process.env.UPDATE_GOLDENS === "1";
+const paired = (ref: string): string =>
+  `${ref.slice(0, ref.lastIndexOf("@"))}-calibration@1`;
 const json = (name: string): Obj =>
   JSON.parse(
     readFileSync(join(process.cwd(), "test", "testdata", name), "utf8"),
@@ -61,6 +64,12 @@ const PAGES: Record<string, () => Promise<Obj>> = {
   rule: async () =>
     (await sealEvidenceBundle(json("report-rows-bundle.json"))).bundle,
   evaluation: async () => json("week-bundle.json"),
+  // A monthly outcome report with a calibration claim of its own contract
+  // (#1417): its human-checks table is read whole at 393 px.
+  "human-checks": async () =>
+    calibrationBundle(SUMMARY, undefined, paired, (source) => {
+      (source.extensions as Obj)["contract-report/v1"] = {};
+    }),
   "one-record": async () =>
     (
       await sealEvidenceBundle({

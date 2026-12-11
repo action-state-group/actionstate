@@ -61,14 +61,14 @@ describe("a receipt carried in a report (#383)", () => {
   });
 
   it("a producer-selected copy passes the gate as the page's verdict does; any other withheld coverage does not", () => {
-    const { bundleVerified } = loadScript("unilateral").api;
+    const { bundleDrawable } = loadScript("unilateral").api;
     const pass = { status: "pass", findings: [] };
     const base = { graphClosure: pass, perRecordMembership: pass, capsuleResults: { a: { ok: true } }, disclosures: [{ status: "disclosure_match" }] };
-    expect(bundleVerified({ ...base, intervalCoverage: pass })).toBe(true);
-    expect(bundleVerified({ ...base, intervalCoverage: { status: "withheld", findings: ["selection_not_checkable"] } })).toBe(true);
-    expect(bundleVerified({ ...base, intervalCoverage: { status: "withheld", findings: [] } })).toBe(false);
-    expect(bundleVerified({ ...base, intervalCoverage: { status: "fail", findings: ["selection_not_checkable"] } })).toBe(false);
-    expect(bundleVerified({ ...base, graphClosure: { status: "fail", findings: [] }, intervalCoverage: { status: "withheld", findings: ["selection_not_checkable"] } })).toBe(false);
+    expect(bundleDrawable({ ...base, intervalCoverage: pass })).toBe(true);
+    expect(bundleDrawable({ ...base, intervalCoverage: { status: "withheld", findings: ["selection_not_checkable"] } })).toBe(true);
+    expect(bundleDrawable({ ...base, intervalCoverage: { status: "withheld", findings: [] } })).toBe(false);
+    expect(bundleDrawable({ ...base, intervalCoverage: { status: "fail", findings: ["selection_not_checkable"] } })).toBe(false);
+    expect(bundleDrawable({ ...base, graphClosure: { status: "fail", findings: [] }, intervalCoverage: { status: "withheld", findings: ["selection_not_checkable"] } })).toBe(false);
   });
 
   it("in a report the words never address the reader as the owner: no prompts for the owner's agent, and the owner's side is named", async () => {

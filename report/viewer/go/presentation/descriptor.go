@@ -189,7 +189,9 @@ func (c verifiedContext) carriesResult(root string) bool {
 // Nothing in an unverified bundle is read beyond its bundle_kind.
 func Describe(value interface{}, result bundle.VerificationResult) Descriptor {
 	top, _ := object(value)
-	d := Descriptor{Verified: bundle.Verified(result), Profiles: []string{}, Extensions: []string{}}
+	// The library's draw gate, as the page's describeContext: a bundle whose
+	// only shortfall is an unchecked checkpoint is described and drawn.
+	d := Descriptor{Verified: bundle.Drawable(result), Profiles: []string{}, Extensions: []string{}}
 	if kind, ok := top["bundle_kind"].(string); ok {
 		d.BundleKind = &kind
 	}

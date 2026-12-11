@@ -45,7 +45,10 @@ jobs:
           git init -q "$RUNNER_TEMP/aac"
           git -C "$RUNNER_TEMP/aac" fetch -q --depth 1 https://github.com/action-state-group/agent-action-capsule.git "$rev" "$vendored"
           python scripts/check-moved-spec.py --aac "$RUNNER_TEMP/aac"
-          python scripts/check-vendored-aac.py --aac "$RUNNER_TEMP/aac" --rev "$vendored"
+          cases="$(python scripts/check-vendored-aac.py --print-evidencebook-rev)"
+          git init -q "$RUNNER_TEMP/evidencebook"
+          git -C "$RUNNER_TEMP/evidencebook" fetch -q --depth 1 https://github.com/action-state-group/evidencebook.git "$cases"
+          python scripts/check-vendored-aac.py --aac "$RUNNER_TEMP/aac" --rev "$vendored" --evidencebook "$RUNNER_TEMP/evidencebook"
       # The chart golden's bundle is sealed here by the test sealer; its Result
       # and dataset are held to AAC's own checkers too (capsule-viewer#82).
       - name: Chart golden's Result and dataset, against AAC's checkers

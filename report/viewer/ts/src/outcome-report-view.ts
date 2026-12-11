@@ -83,6 +83,7 @@ import { markNotMetRow } from "./core-strip.js";
 import {
   renderHumanChecks,
   calibrationClaimsOf,
+  readable,
 } from "./report-calibration.js";
 import {
   renderTrustSection,
@@ -3729,7 +3730,7 @@ export async function drawLines(
   renderNotYetInForce(why, model, w);
   renderHumanChecks(
     why,
-    model.calibration,
+    readable(model.calibration),
     w,
     calibrationClaimsOf(result),
     coreWeek,

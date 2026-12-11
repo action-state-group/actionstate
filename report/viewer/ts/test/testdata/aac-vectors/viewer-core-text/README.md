@@ -39,7 +39,7 @@ pins it.
 
 | File | Cases | What |
 |---|---|---|
-| `core-text.json` | 25 | Ten banner states and fifteen check-list lines, with the refusal, unable, heading, extension-row and surrounding lines. |
+| `core-text.json` | 24 | Nine banner states and fifteen check-list lines, with the refusal, unable, heading, extension-row and surrounding lines. |
 
 `manifest.json` names the contract and the generator, and carries the
 SHA-256 and case count of `core-text.json`.

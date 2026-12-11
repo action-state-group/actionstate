@@ -43,7 +43,7 @@ for (const [card, file] of [
     expect(records.getAttribute("data-state")).toBe("not-checked");
   });
 
-it("a failed witness fails the witness row and leaves the records row to its own claims", async () => {
+it("a failed witness refuses the page, with no trust row", async () => {
   const { bundle } = await sealEvidenceBundle(
     fixture("outcome-report-bundle.json"),
     { signCheckpoint: true },
@@ -62,13 +62,10 @@ it("a failed witness fails the witness row and leaves the records row to its own
   ];
   const root = document.createElement("main");
   await renderEvidenceGraph(bundle, root);
-  const state = (id: string): string | null =>
-    root
-      .querySelector(`[data-trust-row="${id}"] .trust-state`)!
-      .getAttribute("data-state");
-  expect(state("witness-receipts")).toBe("failed");
-  // Unsigned records: withheld, not checked; the witness failure is not its.
-  expect(state("producer-signatures")).toBe("not-checked");
+  // The strict verdict is INVALID, so the page is refused and draws no trust
+  // row at all (#1406).
+  expect(root.querySelector("[data-refusal]")).not.toBeNull();
+  expect(root.querySelector("[data-trust-row]")).toBeNull();
 });
 
 for (const copy of [undefined, "shared"] as const)

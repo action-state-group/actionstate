@@ -54,6 +54,7 @@ import {
   withCountersigners,
   type BundleVerificationResult,
   type VerifiedBundleContext,
+  type VerifiedBundleContextOptions,
 } from "@action-state-group/agent-action-capsule";
 import type { PresentationManifest } from "./presentation-registry.js";
 import type {
@@ -225,6 +226,7 @@ import {
 } from "./compliance-presentation.js";
 import { readPresentationBlock } from "@action-state-group/agent-action-capsule";
 import {
+  bundleDrawable,
   bundleVerified,
   PresentationAmbiguityError,
   PresentationRegistry,
@@ -668,17 +670,6 @@ function renderVerificationBanner(
  * witness to cover. Which notice, from AAC's strict witness status, is
  * `witnessNotice`'s, the decision the "Witnessed by" line draws from too.
  */
-/**
- * The top line of the holder's own receipt where their verifier checked the
- * witness's stamp on their own book: a witness did vouch, so "no outside
- * witness has vouched" would be false, and this page did not check it
- * (Sherlock2, 2026-12-11). Held here until agent-action-capsule's
- * `VERIFICATION_BANNER_LINES.witnessCheckedByVerifier` replaces it with the
- * next library raise.
- */
-export const WITNESS_CHECKED_BY_VERIFIER =
-  "A witness vouched for this log; your verifier checked it, not this page";
-
 /** AAC's banner sentence for a log with no witness receipt (verification-page `witnessSentence`); a test holds it to AAC's own words. */
 export const AAC_NO_WITNESS_SENTENCE =
   "No witness receipt covers this log's checkpoint, so only its producer vouches for it.";
@@ -1342,7 +1333,8 @@ function renderParentWitness(
 const COVERAGE_LABEL: Readonly<Record<RecordCoverageStatus, string>> =
   Object.freeze({
     checkpointed: "checkpointed",
-    uncheckpointed: "uncheckpointed",
+    uncheckpointed: "Sealed, not yet checkpointed",
+    checkpoint_not_checked: "checkpoint not checked here",
     membership_invalid: "membership invalid",
     unverified: "membership unverified",
   });
@@ -1387,7 +1379,7 @@ function coverageLine(
   if (coverage.status === "established") {
     const count = element(
       "p",
-      `${recordsWord(uncheckpointed)} uncheckpointed of ${recordsWord(records.length)} supplied`,
+      `${COVERAGE_LABEL.uncheckpointed}: ${uncheckpointed} of ${recordsWord(records.length)} supplied`,
     );
     count.dataset.coverage = "uncheckpointed";
     count.dataset.count = String(uncheckpointed);
@@ -1853,7 +1845,7 @@ async function memberRecords(
     const { id, bundle } = object(raw);
     if (typeof id !== "string" || bundle === undefined) continue;
     const member = await buildVerifiedBundleContext(bundle);
-    if (!bundleVerified(member.verification)) continue;
+    if (!bundleDrawable(member.verification)) continue;
     // A copy made for someone else shows no record time, as its own page would not (#482).
     const hidden =
       shared ||
@@ -2693,7 +2685,7 @@ async function renderVerificationPage(
   const { bundle, verification: verified } = context;
   // The bundle's own checks passed but its standalone report did not: the
   // page refuses it (#412), and says so wherever it says the bundle verified.
-  const passed = bundleVerified(verified) && reportFailed.length === 0;
+  const passed = bundleDrawable(verified) && reportFailed.length === 0;
   const technical =
     tail === "report" ||
     (tail === "page" &&
@@ -3787,7 +3779,7 @@ function renderProvenance(
   details.append(element("dt", "seal status"));
   const seal = element(
     "dd",
-    coordinates === undefined ? "uncheckpointed" : "checkpointed",
+    coordinates === undefined ? COVERAGE_LABEL.uncheckpointed : "checkpointed",
   );
   seal.dataset.seal =
     coordinates === undefined ? "uncheckpointed" : "checkpointed";
@@ -5286,10 +5278,10 @@ function claimsFitCard(
   result: ResultRoot,
   grouping: ContractReportInput["grouping"],
 ): boolean {
-  // The EU card draws a calibration claim of its own contract in its
-  // human-check section (#943); every other claim must fit a row.
-  const beside =
-    grouping === "groups" ? pairedCalibration(result) : new Set<unknown>();
+  // Both cards draw a calibration claim of their own contract in their
+  // human-check section (#943, #1417); every other claim must fit a row.
+  const beside: ReadonlySet<unknown> =
+    grouping === "generic" ? new Set() : pairedCalibration(result);
   const claims = result.claims.filter((c) => !beside.has(c));
   if (new Set(claims.map((c) => c.contractRef)).size > 1) return false;
   const placed =
@@ -5529,7 +5521,7 @@ const noAggregateModule: PresentationModule<readonly ListedRecord[]> = {
       const item = element("li");
       item.dataset.capsuleId = record.capsuleId;
       const status = record.checkpointed ? "checkpointed" : "uncheckpointed";
-      const seal = element("span", status);
+      const seal = element("span", COVERAGE_LABEL[status]);
       seal.className = `seal-${status}`;
       seal.dataset.seal = status;
       item.append(
@@ -5683,6 +5675,12 @@ const DEFAULT_AUDIENCE = "*";
 const DEFAULT_FORMAT: PresentationFormat = "html";
 
 export interface RenderEvidenceGraphOptions {
+  /**
+   * The reader's COSE_Key public keys for ML-DSA records, passed to the
+   * verifier, a receipt opened from the page included. Without the key such a
+   * record's signature reads not checked, never failed (#1066).
+   */
+  readonly candidateKeys?: VerifiedBundleContextOptions["candidateKeys"];
   /** Resolves the presentation; the default registry when omitted. */
   readonly registry?: PresentationResolver;
   /** Resolves the section after the page; the built-in sections when omitted. */
@@ -6255,6 +6253,9 @@ export async function renderEvidenceGraph(
   try {
     const verifiedContext = await buildVerifiedBundleContext(input, {
       ...(countersigners === undefined ? {} : { countersigners }),
+      ...(options.candidateKeys === undefined
+        ? {}
+        : { candidateKeys: options.candidateKeys }),
     });
     // This runtime ran the checks just now: the report's closing line names
     // that time (#595). A host that gives its own `checkedAt` keeps it.
@@ -7098,7 +7099,12 @@ async function openReceipt(
   } catch {
     return "unreadable";
   }
-  const context = await buildVerifiedBundleContext(bundle);
+  const context = await buildVerifiedBundleContext(
+    bundle,
+    options.candidateKeys === undefined
+      ? {}
+      : { candidateKeys: options.candidateKeys },
+  );
   // A deal copy whose standalone report fails the page's own check did not
   // pass its checks: said as such, never as a kind with no viewer.
   if (((await dealStandaloneReportFailures(bundle)) ?? []).length > 0)
@@ -7115,7 +7121,7 @@ async function openReceipt(
   )
     // A bundle that does not pass its checks is a finding, not a receipt this
     // page merely lacks a viewer for.
-    return bundleVerified(context.verification) ? "no-module" : "unverified";
+    return bundleDrawable(context.verification) ? "no-module" : "unverified";
   panel.setAttribute(RECEIPT_CARRIER_ATTRIBUTE, "report");
   await renderEvidenceGraph(context, panel, undefined, {
     audience: DEFAULT_AUDIENCE,
@@ -7317,6 +7323,8 @@ async function drawVerifiedContext(
   // refuses it too (#1135, below); any other report is ignored.
   const reading =
     options.verifierReport === undefined ||
+    // capsulectl's report is relied on only for a bundle whose own checks all passed: a draw-only bundle (an
+    // unchecked checkpoint) is shown as the page's own incomplete finding, never as capsulectl's pass or fail.
     !bundleVerified(checkedContext.verification)
       ? null
       : await verifierReportReading(checkedContext, options.verifierReport);
@@ -7362,7 +7370,7 @@ async function drawVerifiedContext(
   // fails this page's check is refused like one that did not verify: no
   // module, no fallback page, AAC's refused banner, and the failed
   // conditions in the checks (#412).
-  const reportFailed: PageReportFailure[] = bundleVerified(verification)
+  const reportFailed: PageReportFailure[] = bundleDrawable(verification)
     ? [
         ...(reading?.kind === "fail"
           ? ([
@@ -7382,7 +7390,7 @@ async function drawVerifiedContext(
           : []),
       ]
     : [];
-  const verified = bundleVerified(verification) && reportFailed.length === 0;
+  const verified = bundleDrawable(verification) && reportFailed.length === 0;
   const registry = options.registry ?? defaultRegistry;
   let refusal: keyof typeof PRESENTATION_REFUSALS | undefined;
   let selected: { module: PresentationModule; model: unknown } | undefined;
@@ -7662,7 +7670,7 @@ async function drawVerifiedContext(
       said.line === VERIFICATION_BANNER_LINES.noWitness &&
       bannerBook !== undefined &&
       copyOf(options) !== "shared"
-        ? WITNESS_CHECKED_BY_VERIFIER
+        ? VERIFICATION_BANNER_LINES.witnessCheckedByVerifier
         : said.line;
     bar = renderVerificationBanner(
       root,

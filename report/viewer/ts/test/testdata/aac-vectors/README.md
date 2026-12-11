@@ -17,8 +17,9 @@ or a file has no row.
 | `minimum-necessary/bundle-internal-audit/input.json` | `f154515` | `7204edc` | `test/verification-check-lists-browser.test.ts` | `632ffa74d1e724495bebfcc37a39494601866979748670e132e7eb5c7f45e96f` |
 | `bundle/fragment/vectors.json` | `b646f94` | `b646f94` | `test/presentation-fragment.test.ts`, Go `emitter`, `js-tests/fragment_codec.test.js`, `tests/test_fragment.py` | `9d8d8fbc54b44794d6bea679bf9697b04cad3d3cfbf81cc5c576a8e954388861` |
 
-`viewer-core-text/` (not in the table) is a byte copy of agent-action-capsule's
-`vectors/viewer-core-text/` at `b646f94aaad7c9fdabc553c458fabd7e28619c65`
-(last changed there in `b646f94`), with its own `SHA256SUMS`. It is read by
-`test/viewer-core-text-vectors.test.ts`, which also checks every file
-against those sums.
+`viewer-core-text/` (not in the table) holds the shared display cases, a byte
+copy of evidencebook's `testdata/viewer-core-text/` at
+`c4877fb2820f84763cfeca1c75a63ece782706b2` (the merge of evidencebook#1567),
+with its own `SHA256SUMS`. `scripts/check-vendored-aac.py --evidencebook` holds
+it to that revision. It is read by `test/viewer-core-text-vectors.test.ts`,
+which also checks every file against those sums.

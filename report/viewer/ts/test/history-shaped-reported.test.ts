@@ -111,6 +111,28 @@ describe("a shaped History's reported checks (#693)", () => {
     );
   });
 
+  it('"Both sides signed" opens the other side\'s rung, not the producer envelope (#1421)', () => {
+    const page = new JSDOM(
+      historyViewHtml(structuredClone(cases["card-yours-final-terms"]!)),
+    ).window.document;
+    const link = page.querySelector(
+      '[data-check-row="signed"] a[data-opens-rung]',
+    )!;
+    expect(link.getAttribute("data-opens-rung")).toBe("9");
+    expect(link.textContent).toContain("the other side");
+    const rung = page
+      .querySelector(`[id="${link.getAttribute("href")!.slice(1)}"]`)!
+      .closest("li[data-rung]")!;
+    expect(rung.getAttribute("data-rung")).toBe("9");
+    // The card's statement, never a verifier's pass (Sherlock2 on #1376).
+    expect(rung.querySelector("[data-reported]")?.textContent).toBe(
+      "Both sides signed the agreement, not its outcome. Result: not checked. Reported by this copy.",
+    );
+    expect(
+      page.querySelector('[data-rung="3"] [data-reported]')?.textContent,
+    ).not.toContain("Both sides signed");
+  });
+
   it("a card's rungs name the verifier as the input does, or as the verifier (#1235)", () => {
     for (const [by, shown] of [
       ["host verify", "host verify"],

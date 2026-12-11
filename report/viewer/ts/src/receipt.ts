@@ -15,11 +15,12 @@ import { addRecordScope } from "./record-scope.js";
 import { revealRecordsByHash } from "./report-levels.js";
 import {
   buildVerifiedBundleContext,
-  bundleVerified,
+  bundleDrawable,
   Sha256UnavailableError,
   VERIFICATION_BANNER_LINES,
   verificationBanner,
   type VerifiedBundleContext,
+  type VerifiedBundleContextOptions,
 } from "@action-state-group/agent-action-capsule";
 import {
   PresentationRegistry,
@@ -105,6 +106,11 @@ export interface ReceiptOptions {
    * `did_not_verify`; any other report is ignored (verifier-report.ts).
    */
   readonly verifierReport?: unknown;
+  /**
+   * The reader's COSE_Key public keys for ML-DSA records. Without the key such
+   * a record's signature reads not checked, never failed (#1066).
+   */
+  readonly candidateKeys?: VerifiedBundleContextOptions["candidateKeys"];
 }
 
 type Draw = (model: unknown, host: PresentationHost) => void | Promise<void>;
@@ -169,7 +175,10 @@ type Verified = {
   readonly records: { readonly total: number; readonly tied: number };
 };
 
-async function verified(bundle: unknown): Promise<Verified | ReceiptResult> {
+async function verified(
+  bundle: unknown,
+  candidateKeys: ReceiptOptions["candidateKeys"],
+): Promise<Verified | ReceiptResult> {
   const refused = {
     kind: "did_not_verify",
     line: VERIFICATION_BANNER_LINES.refused,
@@ -178,7 +187,10 @@ async function verified(bundle: unknown): Promise<Verified | ReceiptResult> {
   let context: VerifiedBundleContext;
   try {
     if (typeof bundle === "string") value = JSON.parse(bundle);
-    context = await buildVerifiedBundleContext(value);
+    context = await buildVerifiedBundleContext(
+      value,
+      candidateKeys === undefined ? {} : { candidateKeys },
+    );
   } catch (error) {
     if (error instanceof Sha256UnavailableError)
       return { kind: "cannot_check" };
@@ -190,7 +202,7 @@ async function verified(bundle: unknown): Promise<Verified | ReceiptResult> {
   const banner = verificationBanner(context, []);
   if (banner.state === "failed")
     return { kind: "did_not_verify", line: banner.line };
-  if (!bundleVerified(context.verification) || composedFailed(context))
+  if (!bundleDrawable(context.verification) || composedFailed(context))
     return refused;
   // A deal copy whose standalone report fails the page's own check did not
   // verify, and says so, never as a receipt that is simply not there
@@ -244,8 +256,9 @@ async function resolved(
   bundle: unknown,
   audience: string,
   verifierReport?: unknown,
+  candidateKeys?: ReceiptOptions["candidateKeys"],
 ): Promise<Found> {
-  const found = await verified(bundle);
+  const found = await verified(bundle, candidateKeys);
   if ("kind" in found) return { result: found };
   let checked = found;
   let passing: VerifierReading | null = null;
@@ -315,7 +328,12 @@ export async function checkReceipt(
   options: ReceiptOptions = {},
 ): Promise<ReceiptResult> {
   return result(
-    await resolved(bundle, options.audience ?? "keep", options.verifierReport),
+    await resolved(
+      bundle,
+      options.audience ?? "keep",
+      options.verifierReport,
+      options.candidateKeys,
+    ),
   );
 }
 
@@ -333,6 +351,7 @@ export async function renderReceipt(
     bundle,
     options.audience ?? "keep",
     options.verifierReport,
+    options.candidateKeys,
   );
   if (options.carrier === "report" || options.carrier === "page")
     host.setAttribute("data-receipt-carrier", options.carrier);

@@ -44,10 +44,23 @@ export function calibrationOf(
   result: ResultRoot,
 ): readonly CalibrationReading[] {
   try {
-    return buildOutcomeReportModel(result, { percentages: false }).calibration;
+    return readable(
+      buildOutcomeReportModel(result, { percentages: false }).calibration,
+    );
   } catch {
     return [];
   }
+}
+
+/**
+ * A claim the library fails (a cited record the bundle does not carry, a
+ * second summary) is never drawn as read, whatever summary it cites (#1417):
+ * it is drawn as one whose summary cannot be read.
+ */
+export function readable(
+  readings: readonly CalibrationReading[],
+): readonly CalibrationReading[] {
+  return readings.filter((r) => !(r.state === "read" && r.claim.failed));
 }
 
 /** How many calibration claims `result` makes, read or not. */
@@ -89,6 +102,13 @@ export function renderHumanChecks(
     host.append(section);
     return;
   }
+  // A cited claim with no reading at all (dropped by the reader, or failed)
+  // is not silent beside the ones that were read.
+  if (cited > calibration.length) {
+    const unread = el("p", "", w.t("front.cal.unread"));
+    unread.dataset.calibration = "unread";
+    section.append(unread);
+  }
   // One table per calibration claim, one row per clause the summary tallies.
   // Every figure is k of n as the record states it; no rate is computed. A
   // summary the reader did not read draws no counts and says why.
@@ -108,9 +128,16 @@ export function renderHumanChecks(
       continue;
     }
     const table = document.createElement("table");
-    table.className = "hct";
+    // `pft`: on a phone each row stacks, its cells under their column's name,
+    // rather than clipping the table at the page's edge (#1417).
+    table.className = "hct pft";
     table.dataset.calibration = "read";
     table.dataset.clauses = String(reading.clauses.length);
+    // A cell's column name, for the stacked rows of a phone.
+    const headed = (cell: HTMLElement, key: string): HTMLElement => {
+      cell.dataset.head = w.t(key);
+      return cell;
+    };
     const thead = document.createElement("thead");
     const headRow = document.createElement("tr");
     headRow.append(
@@ -129,24 +156,33 @@ export function renderHumanChecks(
       tr.dataset.n = String(clause.agreement.n);
       tr.dataset.agreementCheck = clause.agreementCheck;
       tr.append(
-        el("td", "", clause.clauseRef),
-        el(
-          "td",
-          "n",
-          w.t("front.cal.agreed", {
-            k: String(clause.agreement.k),
-            n: String(clause.agreement.n),
-          }),
+        headed(el("td", "", clause.clauseRef), "front.cal.col.clause"),
+        headed(
+          el(
+            "td",
+            "n",
+            w.t("front.cal.agreed", {
+              k: String(clause.agreement.k),
+              n: String(clause.agreement.n),
+            }),
+          ),
+          "front.cal.col.agreed",
         ),
-        el(
-          "td",
-          "n",
-          w.t("front.cal.drift", {
-            k: String(clause.drift.k),
-            n: String(clause.drift.n),
-          }),
+        headed(
+          el(
+            "td",
+            "n",
+            w.t("front.cal.drift", {
+              k: String(clause.drift.k),
+              n: String(clause.drift.n),
+            }),
+          ),
+          "front.cal.col.drift",
         ),
-        el("td", "", w.t(`front.cal.recount.${clause.agreementCheck}`)),
+        headed(
+          el("td", "", w.t(`front.cal.recount.${clause.agreementCheck}`)),
+          "front.cal.col.recount",
+        ),
       );
       tbody.append(tr);
     }

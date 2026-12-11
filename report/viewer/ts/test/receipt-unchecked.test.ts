@@ -59,6 +59,9 @@ async function draw(bundle: Bundle) {
   ].map((row) => row.textContent);
   return {
     result,
+    scopes: [...root.querySelectorAll("[data-scope]")].map((n) =>
+      n.getAttribute("data-scope"),
+    ),
     chip: note?.querySelector("[data-outcome]")?.textContent,
     line: note?.textContent,
     rows,
@@ -74,6 +77,7 @@ describe.each(["keep", "bilateral-keep", "seller-keep"])("%s", (name) => {
     expect(page.chip).toBe("Verified");
     expect(page.rows).toContain("checkpointed");
     expect(page.rows).not.toContain("checkpoint not checked here");
+    expect(page.scopes).not.toContain("none");
   });
 
   it("with an unsigned checkpoint: Incomplete, says why, shows the records", async () => {
@@ -83,6 +87,9 @@ describe.each(["keep", "bilateral-keep", "seller-keep"])("%s", (name) => {
     expect(page.result.kind).toBe("checked");
     expect(page.chip).toBe("Incomplete");
     expect(page.line).toBe(`Incomplete ${CHECKPOINT}`);
+    // No section claims a step's place in the log (#1422).
+    expect(page.scopes.length).toBeGreaterThan(0);
+    expect(new Set(page.scopes)).toEqual(new Set(["none"]));
     expect(page.rows).toContain("checkpoint not checked here");
     expect(page.rows).not.toContain("checkpointed");
   });
@@ -97,6 +104,29 @@ describe.each(["keep", "bilateral-keep", "seller-keep"])("%s", (name) => {
     );
   });
 });
+
+// A producer-selected bundle (a Mesh node's receipt) reads the same (#1399):
+// drawn, incomplete, never "did not verify". The provider's receipt has no
+// chip of its own, so the page runtime's line says it.
+describe.each(["mesh-payer-selected", "mesh-provider-selected"])(
+  "%s",
+  (name) => {
+    it("with an unsigned checkpoint: drawn as incomplete", async () => {
+      const bundle = fixture(name);
+      delete bundle.checkpoint.cose;
+      const page = await draw(bundle);
+      expect(page.result).toMatchObject({
+        kind: "checked",
+        runtimeLine: expect.stringContaining(
+          "This page did not check the checkpoint signature",
+        ),
+        records: { tied: 0 },
+      });
+      expect(page.chip ?? "Incomplete").toBe("Incomplete");
+      expect(page.rows).not.toContain("checkpointed");
+    });
+  },
+);
 
 it("says both when neither the checkpoint nor every record was checked", async () => {
   const bundle = fixture("seller-keep");
@@ -131,7 +161,9 @@ it("never says nothing failed on a full page whose record signature failed", asy
     ),
   ).not.toContain("checkpointed");
   expect(root.textContent).not.toContain("checks failed, but");
-  expect(root.textContent).toContain("A check failed");
+  // A signature that does not verify makes the strict verdict INVALID, which
+  // refuses the page (#1406).
+  expect(root.textContent).toContain("This bundle did not verify");
   expect(root.querySelector('[data-outcome="verified"]')).toBe(null);
 });
 

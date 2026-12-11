@@ -916,7 +916,11 @@ describe.skipIf(executablePath === undefined)(
       const unexpected: string[] = [];
       for (const c of pages) {
         const { shown, exported, offline } = await open(c);
-        if (c.target !== "report-unbound")
+        // A forged checkpoint makes the strict verdict INVALID, which refuses
+        // the page (#1406).
+        if (c.name === "core (no module) / forged checkpoint")
+          expect(shown.refusal, `${c.name} drawn`).not.toBeNull();
+        else if (c.target !== "report-unbound")
           expect(shown.refusal, `${c.name} refused`).toBeNull();
         for (const v of await violations(c, shown, exported, offline)) {
           const known = KNOWN.find(

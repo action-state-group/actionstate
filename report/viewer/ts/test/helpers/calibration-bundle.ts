@@ -33,6 +33,10 @@ function rebuildBuckets(claims: Obj[]): Obj {
 export async function calibrationBundle(
   summary: Obj | undefined,
   citedFor: (source: Obj) => Record<string, Obj> = () => ({}),
+  /** The calibration claim's contract, from the requirement claims'. */
+  calibrationRef: (contractRef: string) => string = (ref) => ref,
+  /** Change the unsealed source before it is sealed. */
+  edit: (source: Obj) => void = () => {},
 ): Promise<Obj> {
   const source = JSON.parse(
     readFileSync(
@@ -53,7 +57,7 @@ export async function calibrationBundle(
   const calClaim = {
     id: "cal::summary",
     type: "calibration",
-    contract_ref: (claims[0] as Obj).contract_ref,
+    contract_ref: calibrationRef((claims[0] as Obj).contract_ref as string),
     requirement_ref: "human-spot-check",
     tier: "recomputed",
     grade: "self-attested",
@@ -82,6 +86,7 @@ export async function calibrationBundle(
     (source.disclosures as Obj)["cal-summary"] = { agent_input: summary };
   for (const [alias, payload] of Object.entries(cited))
     (source.disclosures as Obj)[alias] = { agent_input: payload };
+  edit(source);
   return (await sealEvidenceBundle(source)).bundle;
 }
 

@@ -273,26 +273,16 @@ describe("one page per banner state", () => {
     expect(detail.textContent).toContain("checkpoint_signature_absent");
   });
 
-  it("failed, records still shown: a record bound to no log position", async () => {
-    const { bundle } = await sealEvidenceBundle(SOURCE(TEST_KEYS.a), {
-      signCheckpoint: true,
-      uncheckpointed: ["act"],
-    });
-    const root = await render(bundle);
-    expectState(root, state("failed"));
-    expect(root.querySelector("[data-banner-detail]")?.textContent).toBe(
-      "1 of 2 records are uncheckpointed (bound to no log position), so per-record membership fails.",
-    );
-    expect(root.firstElementChild!.className).toBe("cv-shell-bar cv-failed");
-  });
-
   it("refused: a tampered payload", async () => {
     const { bundle } = await sealEvidenceBundle(SOURCE(TEST_KEYS.a), {
       signCheckpoint: true,
     });
     const root = await render(tamperPayload(bundle));
     expectState(root, state("refused"));
-    expect(root.querySelector("[data-banner-detail]")).toBeNull();
+    // agent-action-capsule 0.19.0 says what failed under the refusal.
+    expect(root.querySelector("[data-banner-detail]")?.textContent).toBe(
+      "What failed: the disclosed values (disclosure_mismatch).",
+    );
     expect(root.firstElementChild!.className).toBe("cv-shell-bar cv-failed");
   });
 

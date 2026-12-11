@@ -357,11 +357,14 @@ const recordCheck = (n: number): { command?: string; note?: string } => {
   return { command, ...(note === undefined ? {} : { note }) };
 };
 
-/** The rung a History check is about (#693): both sides' signatures, the witness, the second signature. */
+/**
+ * The rung a History check is about (#693): the records' own signature, both sides' signatures (the other side's rung,
+ * never the producer envelope, which is one side's, #1421), the witness, the second signature.
+ */
 const RUNG_OF_CHECK: Readonly<Record<string, number>> = {
   signature: 3,
-  signed: 3,
-  both_sides_signed: 3,
+  signed: 9,
+  both_sides_signed: 9,
   witnessed: 7,
   witness: 7,
   countersigned: 11,
@@ -4096,6 +4099,16 @@ function drawCardParts(f: CardFrame): CardParts {
       proof["producer_signatures"],
       say("card.proof.producer_signatures"),
       verifier,
+    );
+    // Both sides' signatures are the other side's rung, where "Both sides signed" opens (#1421). The card's own
+    // statement per deal, which no verifier checked (Sherlock2 on #1376): "not checked", reported by this copy, never
+    // a verifier's pass.
+    say1(
+      9,
+      // A failed badge may come from another check (graph closure, membership), so it is left to its own row.
+      badgeChecks.signed === "reported" ? "withheld" : undefined,
+      say("card.proof.badge.signed"),
+      say("technical.reported.copy"),
     );
     // A witness that passed with its time is one sentence: who stamped, when, and who reports it.
     if (proof["witnesses"] === "pass" && witnessAt !== undefined)
@@ -8283,6 +8296,7 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TEC
 .cvh-header-side{display:block;text-align:left;color:var(--cvh-slate);font-size:0.8125rem}.cvh-header-side p{display:inline;margin:0}.cvh-header-side .cvh-badge+.cvh-asof::before{content:" · "}.cvh-header-side .cvh-badge{border:0;background:none;padding:0;border-radius:0;font-size:0.8125rem;font-weight:400;color:var(--cvh-slate)}
 .cvh-outcome{text-align:center;justify-items:center}.cvh-outcome .cvh-hero{flex-direction:column;text-align:center}.cvh-outcome .cvh-hero-text{justify-items:center}.cvh-outcome .cvh-seal-art{width:96px;height:96px}.cvh-outcome .cvh-tiles{width:100%;text-align:left}
 .cvh-outcome .cvh-tiles{gap:0;border:1px solid var(--cvh-line);border-radius:var(--cv-radius-card);overflow:hidden}.cvh-outcome .cvh-tile{border:0;border-radius:0;background:transparent;box-shadow:none;padding:12px 14px}.cvh-outcome .cvh-tile+.cvh-tile{border-left:1px solid var(--cvh-line)}
+.cv-history[data-layout=deals] .cvh-outcome .cvh-tile:nth-child(odd){border-left:0}.cv-history[data-layout=deals] .cvh-outcome .cvh-tile:nth-child(n+3){border-top:1px solid var(--cvh-line)}.cv-history[data-layout=deals] .cvh-outcome .cvh-tile:last-child:nth-child(odd){grid-column:1/-1}
 .cvh-backed{margin:6px 0 0;font:600 0.6875rem ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--cvh-slate);text-align:center}
 .cvh-outcome .cvh-badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;width:100%}
 .cvh-outcome .cvh-badge-item{border:0;border-radius:0;padding:0;display:grid;justify-items:center;align-content:start;gap:2px;text-align:center;font-size:0.8125rem;color:inherit;position:relative}

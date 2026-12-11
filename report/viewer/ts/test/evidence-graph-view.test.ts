@@ -773,15 +773,15 @@ it("renders records that sit outside the checkpoint as uncheckpointed, one statu
   const root = document.createElement("main");
   await renderEvidenceGraph(bundle, root);
 
-  // the rows still render (what is proven, is proven), but the verdict is
-  // the full verifier's: a record bound to no log position fails
-  // per-record membership, so the bundle is invalid and the banner says so
+  // the rows still render (what is proven, is proven): records that claim no
+  // log position are the one INVALID a page still shows, as incomplete
+  // (agent-action-capsule#913, #1406)
   const banner = root.querySelector<HTMLElement>("[data-verify]")!;
-  expect(banner.dataset.verify).toBe("failed");
-  expect(banner.dataset.verdict).toBe("invalid");
+  expect(banner.dataset.verify).toBe("incomplete");
+  expect(banner.dataset.verdict).toBe("incomplete");
   expect(banner.dataset.uncheckpointed).toBe("2");
-  expect(root.querySelector("[data-banner-detail]")!.textContent).toBe(
-    "2 of 4 records are uncheckpointed (bound to no log position), so per-record membership fails. Interval coverage is checkpoint_unverified: relative to a producer-asserted checkpoint that is not signed.",
+  expect(root.querySelector("[data-banner-detail]")!.textContent).toMatch(
+    /^2 of 4 records are sealed, not yet checkpointed \(bound to no log position\)\./u,
   );
   expect(root.querySelector("[data-refusal]")).toBeNull();
 
@@ -834,7 +834,7 @@ it("renders records that sit outside the checkpoint as uncheckpointed, one statu
   )!;
   expect(count.dataset.count).toBe("2");
   expect(count.textContent).toBe(
-    "2 records uncheckpointed of 4 records supplied",
+    "Sealed, not yet checkpointed: 2 of 4 records supplied",
   );
   const rows = verification.querySelectorAll<HTMLElement>(
     '[data-records="coverage"] > li',
@@ -849,8 +849,8 @@ it("renders records that sit outside the checkpoint as uncheckpointed, one statu
   );
   expect(statuses).toEqual({
     // Under the unsigned checkpoint (#1407).
-    [ids.root!]: "not_checked",
-    [ids["act-live"]!]: "not_checked",
+    [ids.root!]: "checkpoint_not_checked",
+    [ids["act-live"]!]: "checkpoint_not_checked",
     [ids["act-backfilled"]!]: "uncheckpointed",
     [ids["act-late"]!]: "uncheckpointed",
   });
@@ -859,7 +859,9 @@ it("renders records that sit outside the checkpoint as uncheckpointed, one statu
       row.querySelector('[data-record-status="uncheckpointed"]'),
     ),
   ).toHaveLength(2);
-  expect(verification.textContent).toContain("2 records uncheckpointed");
+  expect(verification.textContent).toContain(
+    "Sealed, not yet checkpointed: 2 of 4",
+  );
 
   // no receipt: the checkpoint witnesses only itself, said in those words
   expect(
@@ -1059,7 +1061,9 @@ it("marks no record checkpointed when the certificate carries no memberships obj
     '[data-coverage="not-established"]',
   )!;
   expect(line.textContent).toBe("coverage not established: memberships_absent");
-  expect(verification.textContent).not.toContain("uncheckpointed of");
+  expect(verification.textContent).not.toContain(
+    "Sealed, not yet checkpointed: ",
+  );
   const statuses = coverageStatuses(verification);
   expect(Object.keys(statuses)).toHaveLength(4);
   expect(Object.values(statuses)).toEqual(Array(4).fill("unverified"));
@@ -1108,7 +1112,9 @@ it("omits the coverage counts when there is no checkpoint to stand under, and st
   expect(
     verification.querySelector('[data-coverage="uncheckpointed"]'),
   ).toBeNull();
-  expect(verification.textContent).not.toContain("uncheckpointed of");
+  expect(verification.textContent).not.toContain(
+    "Sealed, not yet checkpointed: ",
+  );
 });
 
 it("evaluation graph: an uncheckpointed act shows its own status and its checkpointed neighbour keeps its coordinates", async () => {
@@ -1120,8 +1126,8 @@ it("evaluation graph: an uncheckpointed act shows its own status and its checkpo
   await renderEvidenceGraph(bundle, root);
   expect(
     root.querySelector<HTMLElement>("[data-banner-detail]")!.textContent,
-  ).toBe(
-    "1 of 5 records are uncheckpointed (bound to no log position), so per-record membership fails. Interval coverage is checkpoint_unverified: relative to a producer-asserted checkpoint that is not signed.",
+  ).toMatch(
+    /^1 of 5 records is sealed, not yet checkpointed \(bound to no log position\)\./u,
   );
   expect(root.querySelectorAll("[data-report-date]")).toHaveLength(2);
   const panelFor = (capsuleId: string): HTMLElement =>
@@ -1144,6 +1150,7 @@ it("evaluation graph: an uncheckpointed act shows its own status and its checkpo
   expect(
     backfilled.querySelector<HTMLElement>("[data-seal]")!.dataset.seal,
   ).toBe("uncheckpointed");
+  expect(backfilled.textContent).toContain("Sealed, not yet checkpointed");
   expect(backfilled.textContent).not.toContain("sequence");
   // the neighbour's coordinates never leak into the uncheckpointed panel
   expect(backfilled.textContent).not.toContain(ids["act-zulu"]!);
