@@ -1949,6 +1949,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due-"
    },
    {
@@ -2176,7 +2180,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -2189,7 +2193,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -4187,6 +4191,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due-"
    },
    {
@@ -4370,7 +4378,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -4383,7 +4391,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -6385,6 +6393,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due-"
    },
    {
@@ -6568,7 +6580,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -6581,7 +6593,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -7909,6 +7921,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -8001,7 +8017,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -8014,7 +8030,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -9195,6 +9211,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -9279,7 +9299,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -9292,7 +9312,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -10481,6 +10501,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -10565,7 +10589,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -10578,7 +10602,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -12219,6 +12243,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed2,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due-"
    },
    {
@@ -12398,7 +12426,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -12411,7 +12439,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -14056,6 +14084,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed2,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due-"
    },
    {
@@ -14235,7 +14267,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -14248,7 +14280,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -15893,6 +15925,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed2,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due-"
    },
    {
@@ -16072,7 +16108,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -16085,7 +16121,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -17477,6 +17513,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -17581,7 +17621,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -17594,7 +17634,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -18997,6 +19037,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -19085,7 +19129,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -19098,7 +19142,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -20505,6 +20549,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -20593,7 +20641,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -20606,7 +20654,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -22091,6 +22139,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -22195,7 +22247,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -22208,7 +22260,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -23611,6 +23663,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -23699,7 +23755,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -23712,7 +23768,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -25119,6 +25175,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -25207,7 +25267,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -25220,7 +25280,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -26685,6 +26745,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -26789,7 +26853,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -26802,7 +26866,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -28205,6 +28269,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -28293,7 +28361,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -28306,7 +28374,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -29713,6 +29781,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -29801,7 +29873,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -29814,7 +29886,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -31384,6 +31456,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -31500,7 +31576,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -31513,7 +31589,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -33025,6 +33101,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -33121,7 +33201,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -33134,7 +33214,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -34650,6 +34730,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -34746,7 +34830,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -34759,7 +34843,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -36549,6 +36633,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -36681,7 +36769,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -36694,7 +36782,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -38429,6 +38517,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -38537,7 +38629,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -38550,7 +38642,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -40289,6 +40381,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -40397,7 +40493,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -40410,7 +40506,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -41848,7 +41944,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -41861,7 +41957,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -43226,7 +43322,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -43239,7 +43335,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -44604,7 +44700,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -44617,7 +44713,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -46076,7 +46172,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -46089,7 +46185,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -47544,7 +47640,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -47557,7 +47653,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -49012,7 +49108,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -49025,7 +49121,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -50730,6 +50826,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -50862,7 +50962,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -50875,7 +50975,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -52602,6 +52702,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -52710,7 +52814,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -52723,7 +52827,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -54454,6 +54558,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -54562,7 +54670,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -54575,7 +54683,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -56357,6 +56465,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -56489,7 +56601,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -56502,7 +56614,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -58229,6 +58341,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -58337,7 +58453,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -58350,7 +58466,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -60081,6 +60197,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -60189,7 +60309,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -60202,7 +60322,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -61984,6 +62104,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -62116,7 +62240,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -62129,7 +62253,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -63856,6 +63980,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -63964,7 +64092,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -63977,7 +64105,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -65708,6 +65836,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -65816,7 +65948,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -65829,7 +65961,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -67648,6 +67780,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -67780,7 +67916,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -67793,7 +67929,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -69534,6 +69670,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -69642,7 +69782,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -69655,7 +69795,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -71400,6 +71540,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -71508,7 +71652,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -71521,7 +71665,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -73340,6 +73484,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -73472,7 +73620,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -73485,7 +73633,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -75226,6 +75374,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -75334,7 +75486,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -75347,7 +75499,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -77092,6 +77244,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -77200,7 +77356,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -77213,7 +77369,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -79003,6 +79159,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed45.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due-"
    },
    {
@@ -79139,7 +79299,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -79152,7 +79312,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -80879,6 +81039,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed45.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due-"
    },
    {
@@ -80991,7 +81155,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -81004,7 +81168,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -82735,6 +82899,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed45.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due-"
    },
    {
@@ -82847,7 +83015,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -82860,7 +83028,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -84367,6 +84535,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed45.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -84471,7 +84643,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -84484,7 +84656,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -85930,6 +86102,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed45.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -86034,7 +86210,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -86047,7 +86223,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -87493,6 +87669,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed45.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -87597,7 +87777,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -87610,7 +87790,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -89040,6 +89220,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed45.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -89144,7 +89328,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -89157,7 +89341,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -90587,6 +90771,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed45.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -90691,7 +90879,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -90704,7 +90892,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -92134,6 +92322,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed45.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -92238,7 +92430,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -92251,7 +92443,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -93828,6 +94020,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -93932,7 +94128,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -93945,7 +94141,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -95526,6 +95722,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -95630,7 +95830,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -95643,7 +95843,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -97224,6 +97424,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -97328,7 +97532,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -97341,7 +97545,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -99311,6 +99515,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due-"
    },
    {
@@ -99502,7 +99710,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -99515,7 +99723,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -101481,6 +101689,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due-"
    },
    {
@@ -101672,7 +101884,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -101685,7 +101897,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -103651,6 +103863,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due-"
    },
    {
@@ -103842,7 +104058,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -103855,7 +104071,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -105310,6 +105526,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -105414,7 +105634,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -105427,7 +105647,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -106850,6 +107070,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -106938,7 +107162,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -106951,7 +107175,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {
@@ -108378,6 +108602,10 @@
    },
    {
     "at": ".cv-rcpt-field",
+    "text": "Owed60.00 USD"
+   },
+   {
+    "at": ".cv-rcpt-field",
     "text": "Due"
    },
    {
@@ -108466,7 +108694,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 3088028e… · capsuleviewer.dealing.wording/v0 1b8663c9…"
+    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -108479,7 +108707,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
+     "title": "064dccc19c4bf56be289071f4c2d92097baa859ada94a1f890c747e5c9e52a04"
     }
    },
    {

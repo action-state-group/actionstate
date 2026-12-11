@@ -230,6 +230,13 @@ describe("the formatters a value's text comes from", () => {
     );
     expect(f["asset"]!("nope")).toBe("-");
   });
+  it("owed: what a report's term owes, in its own currency, never converted", () => {
+    expect(f["owed"]!({ amount_minor: 6000, currency: "USD" })).toBe(
+      "60.00 USD",
+    );
+    expect(f["owed"]!({ amount_minor: 6000 })).toBe("-");
+    expect(f["owed"]!("nope")).toBe("-");
+  });
   it("price: an offer's terms' price in its own currency, never converted", () => {
     expect(f["price"]!({ price_minor: 6000, currency: "USD" })).toBe(
       "60.00 USD",
@@ -320,6 +327,7 @@ describe("the formatters a value's text comes from", () => {
       "other_unit",
       "outcome",
       "outcome_lower",
+      "owed",
       "prefix16",
       "price",
       "proof_file",

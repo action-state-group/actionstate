@@ -5,3 +5,4 @@
 - A Mesh payment receipt carried inside a report calls it a payment, not a deal, in its banner (#1392).
 - The other side's half with an unsigned checkpoint reads as not checked, not as failed, and record rows under an unchecked or invalid checkpoint no longer read "checkpointed" on a bundle that fails for another reason (#1407).
 - The deal receipt in narrow windows and under a large root font: the three badges stack before their captions shrink, the Sealed words values keep a readable column, and nothing runs past a 320px window (#1361, #1352).
+- A deal receipt's term row prints what the term owes, labelled Owed, so a price held only in the terms is on the page (#1387).

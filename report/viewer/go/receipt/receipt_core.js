@@ -3521,6 +3521,11 @@
       var minor = int(get(v, "price_minor")), currency = str(get(v, "currency"));
       return minor !== null && currency !== null ? formatAmount(minor, currency) : "-";
     },
+    // What a report's term owes ({amount_minor, currency}), in its own currency, never converted.
+    owed: function (v) {
+      var minor = int(get(v, "amount_minor")), currency = str(get(v, "currency"));
+      return minor !== null && currency !== null ? formatAmount(minor, currency) : "-";
+    },
     // A fixed word of the kit, by its name.
     kit: function (v) { return own(KIT_WORDS, v) ? KIT_WORDS[v] : String(v); },
     // A record id's first sixteen characters, as the provider's table shows it.
@@ -5126,6 +5131,9 @@
       var facts = [[w("deal.col.due"), settledTerms(model).indexOf(row.id) >= 0 ? self.dash() : self.dateText(row.due, at(row.src, "/due"))],
         [w("deal.col.window_end"), self.dateText(row.window_end, at(row.src, "/window_end"))],
         [w("deal.col.detail"), self.rowDetail(row, model)]];
+      // What the term owes, as the report states it: the only place an unpaid price held in the terms alone is printed
+      // (#1387). Said as owed, never as paid or as the deal's total.
+      if (row.owed.amount_minor !== null && row.owed.currency !== null) facts.unshift([w("deal.col.owed"), self.val(row.owed, at(row.src, "/owed"), "owed")]);
       var basis = row.relied_on.map(function (e) {
         var cells = [d.el("span", { class: "cv-mono" }, [self.val(e.record, at(e.src, "/record"))]), self.sideWord(e.side, at(e.src, "/side"))];
         if (witnessColumns) cells.push(e.time !== null ? self.v1Time(e.time, at(e.src, "/time")) : w("deal.no_time"),

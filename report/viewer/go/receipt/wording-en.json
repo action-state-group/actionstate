@@ -525,6 +525,7 @@
     "deal.col.owed_by": "Owed by",
     "deal.col.status": "Status",
     "deal.col.due": "Due",
+    "deal.col.owed": "Owed",
     "deal.col.window_end": "Contest window ends",
     "deal.col.detail": "Detail",
     "deal.col.record": "Record",
