@@ -686,6 +686,64 @@ describe.skipIf(executablePath === undefined)(
         }
         await context.close();
       });
+      const received = async (name: string, width: number) => {
+        const input = structuredClone(cases[name]) as Json;
+        // A short name: the tags would fit beside the title.
+        (input["holder"] as Json)["name"] = "Al";
+        const url = write(
+          `${name}-${width}-recv.html`,
+          scriptedPage(iife, input),
+        );
+        const context = await browser.newContext({
+          viewport: { width, height: 900 },
+        });
+        const page = await context.newPage();
+        await page.goto(url);
+        await page.waitForSelector('[data-history="header"]');
+        return { page, context };
+      };
+      it("a received card's header lines and check statuses are left-aligned, 1280 px (#1393)", async () => {
+        const { page, context } = await received("card-theirs", 1280);
+        const seen = await page.evaluate(() => {
+          const left = (e: Element) =>
+            Math.round(e.getBoundingClientRect().left);
+          const header = document.querySelector('[data-history="header"]')!;
+          return {
+            title: left(header.querySelector(".cvh-title")!),
+            firstTag: left(header.querySelector("[data-audience=shared]")!),
+            rows: [...document.querySelectorAll("[data-check-row]")].map(
+              (li) => {
+                const sub = li.querySelector(".cvh-trust-sub")!;
+                return {
+                  title: left(li.querySelector(".cvh-trust-title")!),
+                  sub: left(sub),
+                  align: getComputedStyle(sub).textAlign,
+                };
+              },
+            ),
+          };
+        });
+        expect(Math.abs(seen.firstTag - seen.title)).toBeLessThanOrEqual(12);
+        expect(seen.rows.length).toBeGreaterThan(0);
+        for (const row of seen.rows) {
+          expect(row.sub).toBe(row.title);
+          expect(row.align).toBe("left");
+        }
+        await context.close();
+      });
+      it("a received card draws one line above the sample deals tile, 393 px (#1393)", async () => {
+        const { page, context } = await received(
+          "card-theirs-sample-unsplit",
+          393,
+        );
+        // The tile grid draws its own lines; the tile adds none.
+        expect(
+          await page
+            .locator("[data-tile=sample]")
+            .evaluate((e) => getComputedStyle(e).borderTopWidth),
+        ).toBe("0px");
+        await context.close();
+      });
       it("the opened lines say the words the issue and the rulings give", async () => {
         const { page, context } = await ownerPage("owner-deals-v5", 393);
         const text = async (k: string): Promise<string> => {
