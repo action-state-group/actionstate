@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: Apache-2.0
+// capsule-viewer#1422: the receipt says its verification covers every step
+// only when the page checked every step's record and its place in the log.
+import { describe, expect, it } from "vitest";
+import { standInContext } from "./aacContext.js";
+import { loadScript, readBundle, readVerify } from "./receiptScripts.js";
+
+const NAME = "main-buyer-keep";
+const FULL = "covers every step's sealed record";
+
+async function scope(edit = () => {}, strict) {
+  const bundle = readBundle(NAME);
+  edit(bundle);
+  const context = standInContext(bundle, { verify: readVerify(NAME) });
+  const lib = loadScript("unilateral");
+  const module = lib.registered[0];
+  const model = await module.buildModel(strict ? { ...context, strict: { kindOk: true, ...strict } } : context);
+  const root = lib.document.createElement("div");
+  lib.document.body.appendChild(root);
+  module.render(model, { L0: root, L1: root, L2: root, depth: "L2" });
+  const note = root.querySelector("[data-scope]");
+  return { said: note.getAttribute("data-scope"), text: note.textContent, steps: model.steps };
+}
+
+const cited = (steps) => steps.find((s) => s.section !== "report").capsule_id;
+
+describe("what the receipt says its verification covers", () => {
+  it("says every step when each record is here with its place in the log", async () => {
+    const page = await scope();
+    expect(page.said).toBe("all");
+    expect(page.text).toContain(FULL);
+  });
+
+  it("counts the steps when a step's record is not in this copy", async () => {
+    const { steps } = await scope();
+    const gone = cited(steps);
+    const page = await scope((b) => {
+      b.records = b.records.filter((r) => r.capsule_id !== gone);
+    });
+    expect(page.said).toBe("some");
+    expect(page.text).not.toContain(FULL);
+    expect(page.text).toMatch(/covers \d+ of \d+ steps/);
+  });
+
+  it("counts the steps when a record has no place in the log", async () => {
+    const { steps } = await scope();
+    const gone = cited(steps);
+    const page = await scope((b) => {
+      delete b.completeness_certificate.memberships[gone];
+    });
+    expect(page.said).toBe("some");
+    expect(page.text).toContain(`covers ${steps.length - 1} of ${steps.length} steps`);
+  });
+
+  it("claims no step when the page did not check the checkpoint", async () => {
+    const page = await scope(undefined, { verdict: "INCOMPLETE", claims: [{ name: "checkpoint", status: "withheld", findings: [] }] });
+    expect(page.said).toBe("none");
+    expect(page.text).toContain("did not verify any step's place");
+  });
+});

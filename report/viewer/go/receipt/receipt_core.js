@@ -419,6 +419,8 @@
     var out = { verifier: VERIFIER, outcome: outcome, checks: checks, here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") } };
     // A failed signature changes the label only: the page still draws, with the failed check on it.
     if (signatureFailed && bundleVerified(v)) out.drawn = true;
+    // The checkpoint signature did not pass here (failed, or not checked): no record's place in the log is verified.
+    if (strict.kindOk === true && seq(strict.claims).map(map).some(function (c) { return c.name === "checkpoint" && c.status !== "pass"; })) out.checkpoint_open = true;
     // Some strict check failed, whatever the label: withCopies must not say "none failed" over it.
     if (strict.verdict === "INVALID") out.invalid = true;
     if (unchecked.length) {
@@ -4387,12 +4389,29 @@
     }
     return this.p(w(prefix + ".mismatch"), { "data-committed": prefix, "data-state": "mismatch" });
   };
-  P.claims = function (keys) {
+  P.claims = function (keys, model) {
     var d = this.d;
     return [
       d.el("ul", {}, keys.map(function (k) { return d.el("li", { "data-claim": k }, [w(k)]); })),
-      this.note(this.dealWord("claims.scope")),
+      this.scopeNote(model),
     ];
+  };
+  // What the verification covers, said only of what this page checked (capsule-viewer#1422): a step counts when its
+  // record is in this copy with a place in the log, and the page verified those places under a checkpoint it checked.
+  P.scopeNote = function (model) {
+    var v = map(model.verification);
+    var places = v.here !== false && v.checkpoint_open !== true && this.checkpointOpen !== true &&
+      seq(v.checks).map(map).some(function (c) { return c.name === "per record membership" && c.outcome === "verified"; });
+    var steps = model.steps;
+    var covered = places ? steps.filter(function (s) { return s.disclosure !== "not_present" && s.log; }) : [];
+    if (places && covered.length === steps.length) return this.note(this.dealWord("claims.scope"), { "data-scope": "all" });
+    if (!covered.length) return this.note(this.dealWord("claims.scope.none"), { "data-scope": "none" });
+    // Each count is read from the steps' places in the log, which the page checked.
+    var count = function (list) {
+      return V(String(list.length), { derived: "count", from: list.map(function (s) { return s.sources.log; }) }, "text");
+    };
+    var key = this.meshPayment ? "claims.scope.partial.payment" : "claims.scope.partial";
+    return this.note(w(key, { k: count(covered), n: count(steps) }), { "data-scope": "some" });
   };
   P.deadlineList = function (deadlines) {
     var d = this.d;
@@ -4541,7 +4560,7 @@
     var keys = ["claims.tamper", "claims.reported"];
     if (r.merchant.length || !mesh) keys.push("claims.merchant");
     if (model.steps.some(function (s) { return s.disclosure === "withheld"; })) keys.push("claims.withheld");
-    out.push(kit.section(w("section.claims"), this.claims(keys)));
+    out.push(kit.section(w("section.claims"), this.claims(keys, model)));
     return out;
   };
 
@@ -4719,7 +4738,7 @@
 
     var keys = ["claims.tamper", "claims.reported", "seller.claims.handover"];
     if (r.steps.some(function (s) { return s.disclosure === "withheld"; })) keys.push("claims.withheld");
-    out.push(kit.section(w("section.claims"), this.claims(keys)));
+    out.push(kit.section(w("section.claims"), this.claims(keys, r)));
     return out;
   };
   P.offers = function (model) {
@@ -7006,8 +7025,11 @@
     var drawn = model.parties.map(function (p) {
       markScope = p.src && p.src.bundle ? p.src.bundle : null;
       try {
-        if (p.seller !== null) return new Drawer(doc, depth, true).sellerLevels(p.seller);
-        return new Drawer(doc, depth, false).levels(p.receipt);
+        var side = new Drawer(doc, depth, p.seller !== null);
+        // The page's own checkpoint went unchecked: neither side's section claims its places in the log (#1422).
+        side.checkpointOpen = model.verification.checkpoint_open === true;
+        if (p.seller !== null) return side.sellerLevels(p.seller);
+        return side.levels(p.receipt);
       } finally {
         markScope = null;
       }
