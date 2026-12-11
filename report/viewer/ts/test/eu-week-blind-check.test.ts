@@ -64,6 +64,20 @@ const rated = (): Promise<HTMLElement> =>
     depth: "L2",
   });
 
+// #1352 F9: the tile is the page's summary; the sealed Result's own note under it reads as the record's quoted words,
+// not as a second line from the page (Sherlock2, 2026-12-11).
+describe("the Result's note on its re-grades", () => {
+  it("is quoted", async () => {
+    const root = await draw(testdata("eu-case-set-week.bundle.json"), {
+      ...testdata("eu-case-set-week.options.json"),
+      depth: "L2",
+    });
+    expect(text(root.querySelector("p[data-regrades] q"))).toBe(
+      "No blind re-grade of this Result's judged reports is in the searched window.",
+    );
+  });
+});
+
 describe("round 3's EU week page: 12 sealed re-grades, 0 comparable pairs", () => {
   it("keeps the counts apart, each with what it counts (#969 items 1-2)", async () => {
     const root = await rated();

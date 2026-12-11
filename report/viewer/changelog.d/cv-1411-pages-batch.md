@@ -7,3 +7,4 @@
 - The deal receipt in narrow windows and under a large root font: the three badges stack before their captions shrink, the Sealed words values keep a readable column, and nothing runs past a 320px window (#1361, #1352).
 - A deal receipt's term row prints what the term owes, labelled Owed, so a price held only in the terms is on the page (#1387).
 - A deal receipt with no witness time-stamp says so once under Checks; the sentence about a History card that is not attached, and its gloss, are gone (#1352).
+- The EU report shows the Result's note on its re-grades as quoted record text under the page's own summary (#1352).

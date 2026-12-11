@@ -3311,13 +3311,12 @@ function renderJudgeChecked(
   // what a pair is, in the pack's words, and it would call the rater a person
   // (#993, #969 R3-3). Its notes for the other states still say the state.
   if (r.note !== undefined && r.state !== "rated") {
-    const note = maybeProducer(
-      w,
-      "p",
-      "na",
-      modelText(w, r, "note", r.note),
-      true,
-    );
+    // Quoted: the sealed record's own words, which the tile above summarises,
+    // not a second line from the page (#1352).
+    const note = el("p", "na");
+    const quoted = element("q");
+    quoted.append(producerText(w, modelText(w, r, "note", r.note)));
+    note.append(quoted);
     note.dataset.regrades = r.state;
     section.append(note);
   } else if (r.pairs.length === 0 && r.refused === 0) {
