@@ -23,6 +23,12 @@
 # Each phase starts with a "== <UTC time>" line. With a share of 4 CPUs or more,
 # the other suites run on a quarter of it, beside the ts/ tests.
 #
+# A change to a shared module reaches most of the ts/ suite. When `vitest
+# related` would run more than 100 test files, only those that changed, name a
+# changed file or import one directly run here (scripts/ts-touched.sh
+# ts-direct), the other suites get a third of the share, and the output counts
+# the files left to CI's `ts` job (capsule-viewer#1397).
+#
 # Needs python3, Node and npm, Go, Google Chrome (the browser tests skip
 # without one; CI fails instead, and so does this), network access to
 # github.com (the agent-action-capsule comparisons fetch the revisions the
@@ -120,7 +126,7 @@ if touched '^scripts/(tests/)?downstream-wording'; then
   phase "downstream-wording-check-test.sh"
   scripts/tests/downstream-wording-check-test.sh
 fi
-if touched '^scripts/(tests/)?ts-touched'; then
+if touched '^scripts/(ci-local|(tests/)?ts-touched)'; then
   phase "ts-touched-test.sh"
   scripts/tests/ts-touched-test.sh
 fi
@@ -179,10 +185,47 @@ cp go/emitter/runtime-style-hashes.txt "$tmp/runtime-style-hashes.txt"
 phase "pageruntime.sh --stage"
 scripts/pageruntime.sh --stage
 
+# How many ts/ test files `vitest related` would run, asked of vitest itself.
+ts_limit=100
+ts_capped=false
+ts_left=0
+if [ -s "$tmp/ts-tests" ] && [ "$(cat "$tmp/ts-tests")" != ALL ]; then
+  selected ts
+  phase "ts/ tests: listing the files vitest relates to the change"
+  (cd ts && npx -y -p node@24 -- node --input-type=module - "$tmp/ts-related" "${files[@]}" <<'EOF'
+import { writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { relative, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+const [out, ...changed] = process.argv.slice(2);
+const require = createRequire(resolve("package.json"));
+const { createVitest } = await import(pathToFileURL(require.resolve("vitest/node")));
+const vitest = await createVitest("test", {
+  watch: false,
+  related: changed.map((file) => resolve(file)),
+});
+try {
+  const specs = await vitest.getRelevantTestSpecifications();
+  const files = new Set(specs.map((s) => relative(process.cwd(), s.moduleId)));
+  writeFileSync(out, [...files].map((file) => `${file}\n`).join(""));
+} finally {
+  await vitest.close();
+}
+EOF
+  )
+  ts_related="$(($(wc -l < "$tmp/ts-related")))"
+  if [ "$ts_related" -gt "$ts_limit" ]; then
+    ts_capped=true
+    scripts/ts-touched.sh ts-direct < "$tmp/changed" | LC_ALL=C sort -u > "$tmp/ts-direct"
+    ts_left="$(($(LC_ALL=C sort -u "$tmp/ts-related" | LC_ALL=C comm -23 - "$tmp/ts-direct" | wc -l)))"
+  fi
+fi
+
 # Every suite but ts/'s, in turn. With a CPU share of 4 or more and ts/ tests
-# to run, they run beside the ts/ tests on a quarter of the share, and ts/ gets
-# the rest; otherwise here, ahead of them. Nothing above this line may move
-# below it: they read the install and the staged runtime.
+# to run, they run beside the ts/ tests on a quarter of the share (a third when
+# ts/ tests are left to CI), and ts/ gets the rest; otherwise here, ahead of
+# them. Nothing above this line may move below it: they read the install and the
+# staged runtime.
 other_suites() {
   if [ ! -s "$tmp/py-tests" ]; then
     phase "python tests: the change touches none"
@@ -268,7 +311,7 @@ other_suites() {
 
 side_cpus=0
 if [ -s "$tmp/ts-tests" ] && [ "${ASG_GATE_CPUS:-0}" -ge 4 ]; then
-  side_cpus=$((ASG_GATE_CPUS / 4))
+  if $ts_capped; then side_cpus=$((ASG_GATE_CPUS / 3)); else side_cpus=$((ASG_GATE_CPUS / 4)); fi
 else
   other_suites
 fi
@@ -301,6 +344,16 @@ if [ ! -s "$tmp/ts-tests" ]; then
 elif [ "$(cat "$tmp/ts-tests")" = ALL ]; then
   phase "ts/ tests: all"
   (cd ts && env "${vitest_env[@]}" npx -y -p node@24 -- npx vitest run) || ts_status=$?
+elif $ts_capped; then
+  # Absolute paths: vitest reads a relative one as a substring filter.
+  ts_dir="$(cd ts && pwd -P)"
+  files=()
+  while IFS= read -r f; do files+=("$ts_dir/$f"); done < "$tmp/ts-direct"
+  phase "ts/ tests: the change reaches $ts_related test files, over $ts_limit: running the ${#files[@]} that changed, name a changed file or import one; leaving $ts_left to CI's ts job (.github/workflows/ci.yml)"
+  # With no file named, vitest would run them all.
+  if [ ${#files[@]} -gt 0 ]; then
+    (cd ts && env "${vitest_env[@]}" npx -y -p node@24 -- npx vitest run "${files[@]}") || ts_status=$?
+  fi
 else
   selected ts
   phase "ts/ tests related to: ${files[*]}"
@@ -329,4 +382,7 @@ fi
 
 phase "done"
 if $full; then echo "ci-local: the full check passed"
-else echo "ci-local: the light check passed; the full suite runs on the pull request"; fi
+else
+  [ "$ts_left" -eq 0 ] || echo "ci-local: $ts_left ts/ test files this change reaches did not run here; CI's ts job (.github/workflows/ci.yml) runs them"
+  echo "ci-local: the light check passed; the full suite runs on the pull request"
+fi

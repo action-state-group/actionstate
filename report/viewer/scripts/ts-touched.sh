@@ -3,6 +3,11 @@
 # (from the repository root) on stdin and prints either ALL, or what to run:
 #
 #   scripts/ts-touched.sh [ts]  files (from ts/) to hand to `vitest related`
+#   scripts/ts-touched.sh ts-direct
+#                               ts/ test files (from ts/) that changed, name a
+#                               changed file or import one directly, which
+#                               ci-local.sh runs alone when `related` reaches
+#                               too many files; never ALL
 #   scripts/ts-touched.sh js    files (from the root) to hand to `vitest related`
 #   scripts/ts-touched.sh py    test files to hand to pytest
 #   scripts/ts-touched.sh go    package directories (from go/) to hand to go test
@@ -18,8 +23,8 @@ cd "$(git rev-parse --show-toplevel)"
 
 suite="${1:-ts}"
 case "$suite" in
-  ts | js | py | go) ;;
-  *) echo "usage: scripts/ts-touched.sh [ts|js|py|go] < changed-paths" >&2; exit 2 ;;
+  ts | ts-direct | js | py | go) ;;
+  *) echo "usage: scripts/ts-touched.sh [ts|ts-direct|js|py|go] < changed-paths" >&2; exit 2 ;;
 esac
 
 all() { echo ALL; exit 0; }
@@ -29,6 +34,7 @@ naming() {
   local dirs=() include=() d
   case "$suite" in
     ts) dirs=(ts/src ts/scripts ts/test); include=(--include='*.ts' --include='*.mjs') ;;
+    ts-direct) dirs=(ts/test); include=(--include='*.ts') ;;
     js) dirs=(js-tests); include=(--include='*.js') ;;
     py) dirs=(tests .github); include=(--include='*.py') ;;
     go) dirs=(go); include=(--include='*.go') ;;
@@ -69,7 +75,7 @@ while IFS= read -r path; do
   esac
 
   case "$suite:$path" in
-    ts:ts/*) [ ! -f "$path" ] || add "$path" ;;
+    ts:ts/* | ts-direct:ts/test/*) [ ! -f "$path" ] || add "$path" ;;
     js:js-tests/*) [ ! -f "$path" ] || add "$path" ;;
     py:tests/test_*.py | py:.github/test_*.py) [ ! -f "$path" ] || add "$path" ;;
     # pytest's testpaths do not collect .github/, whose tests import by module.
@@ -86,6 +92,10 @@ while IFS= read -r path; do
   esac
 
   names="$(naming "$base")"
+  # An import names a TypeScript source by its built name.
+  case "$suite:$path" in
+    ts-direct:ts/*.ts) names+=$'\n'"$(naming "/${base%.ts}.js\"")" ;;
+  esac
   # Fixtures are often read by a name built from their stem or directory.
   case "$suite:$path" in
     js:*/testdata/* | js:*/goldens/* | js:vectors/* | go:*/testdata/* | go:vectors/*)
@@ -101,6 +111,7 @@ selected="$(printf '%s' "$out" | sed '/^$/d' | sort -u)"
 [ -n "$selected" ] || exit 0
 case "$suite" in
   ts) printf '%s\n' "$selected" | sed 's#^ts/##' ;;
+  ts-direct) printf '%s\n' "$selected" | sed -n 's#^ts/\(test/.*\.test\.ts\)$#\1#p' ;;
   js) printf '%s\n' "$selected" ;;
   py)
     # A helper that names the file is imported by tests this cannot see.
