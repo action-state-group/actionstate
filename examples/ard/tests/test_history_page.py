@@ -7,6 +7,7 @@ import html
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 
 import pytest
@@ -512,7 +513,7 @@ def test_the_main_viewer_draws_the_countersign_the_history_row_says(tmp_path, st
     text = _drawn_text(rows, tmp_path)
     # Every place the page states the countersign says this count. Other "0 of 2" fractions on the page are not the
     # countersign: since capsule-viewer #1050 the Backed-by tiles and Checks rows open in place and state the witness
-    # stamps' own fraction ("Witnessed: 0 of 2 rows carry the witness's time stamp."), which this book has none of.
+    # stamps' own fraction ("Witnessed: 0 of 2 rows carry the witness's time-stamp."), which this book has none of.
     said = re.findall(r"Another key also signed (\d+ of \d+) deals", text)
     assert said and set(said) == {count}
     assert "or more" not in text and "100,000 msat" in text  # the owner's own page says the deal's own price (#674)
@@ -836,10 +837,11 @@ def test_the_released_script_shows_the_real_ruled_against_deal_of_a_received_car
         drawn[tag] = _drawn_text(view, tmp_path / tag)
     held = drawn["held"]
     assert "Didn't go as agreed" in held and "1 deal , 1 didn't go as agreed" in held, held
-    assert "10 sample deals, not counted above" in held and "11 deals" not in held
+    # capsule-viewer#1378 starts the tile with a capital; only that letter may differ between the pinned viewer and main.
+    assert re.search(r"10 [Ss]ample deals, not counted above", held) and "11 deals" not in held
     assert "Outcome counts not shown" not in held
     assert "Outcome counts not shown: this history includes sample deals." in drawn["older"] and "11 deals" not in drawn["older"]
-    assert "11 deals , 1 didn't go as agreed" in drawn["without"] and "sample deals" not in drawn["without"]
+    assert "11 deals , 1 didn't go as agreed" in drawn["without"] and "sample deals" not in drawn["without"].lower()
 
 
 def test_a_history_page_body_has_no_margin_so_no_white_frame_shows_around_the_paper(monkeypatch, tmp_path):
