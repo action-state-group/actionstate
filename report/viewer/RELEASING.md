@@ -164,11 +164,12 @@ is the one for its `ts/`. `scripts/pageruntime-refresh.sh` does the refresh:
 it builds the commit on `origin/main`, runs the command in
 `PAGERUNTIME_REFRESH_BEFORE_PUSH` (the local check and a review, which writes
 the review record), pushes the branch `bot/pageruntime-refresh`, opens a pull
-request, waits for `python`, `js`, `go` and `pageruntime` on its head, posts the
+request, waits for every check `main`'s branch protection requires (read from
+GitHub, so the login needs to see it) on its head, posts the
 record on it and squash-merges it, bound to that head, when `ts/` on `main` is
 still the tree it built from. It runs from a person's `gh` login on a Mac, not
 in a workflow: GitHub rejects a push to `main` past the required checks ("4 of 4
-required status checks are expected", run 46262087714), the checks of a
+required status checks are expected", run 46262087714, when four were required), the checks of a
 dispatched run do not count as required, and the runs of a pull request opened
 with `GITHUB_TOKEN` wait for a person to approve them (#637). Without it, the
 same refresh is by hand: `scripts/pageruntime.sh --write` on a clean checkout

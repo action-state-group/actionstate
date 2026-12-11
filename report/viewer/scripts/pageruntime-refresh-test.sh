@@ -31,6 +31,7 @@ root="$(git rev-parse --show-toplevel)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 fail() { echo "pageruntime-refresh-test: $*" >&2; exit 1; }
+command -v jq >/dev/null || fail "needs jq (the stub gh answers through it)"
 
 head="$(git -C "$root" rev-parse HEAD)"
 head0="$head"
@@ -58,7 +59,9 @@ tree_of() { git -C "$1" show "$2:go/pageruntime/pageruntime.go" | sed -n 's/^con
 # passed from the third. A merge is refused with $STUB_REFUSAL as the message,
 # $STUB_REFUSALS times (a counter file holding how many are left); with
 # $STUB_RERUN (a file path) a refusal makes the next poll show the visual check
-# running again. $STUB_HEAD and $STUB_REVIEW answer "pr view". A pull request create is logged, and $STUB_MOVE (a file) makes the first create or
+# running again. $STUB_HEAD and $STUB_REVIEW answer "pr view". $STUB_BROKEN=1
+# makes the check-run read print a green answer and then fail, as a later page of
+# it would. $STUB_CLOCK_JUMP is added to the clock (the stub date) at a poll. A pull request create is logged, and $STUB_MOVE (a file) makes the first create or
 # list land another commit on origin's main, as a merge would while the checks run.
 mkdir "$work/bin"
 cat > "$work/bin/gh" <<'EOF'
@@ -87,6 +90,7 @@ case "$1" in
       esac
       exit
     fi
+    [ -z "${STUB_CLOCK_JUMP:-}" ] || echo "$STUB_CLOCK_JUMP" > "$STUB_CLOCK"
     # Checks exist only on the commit the refresh branch points at (a stale or
     # wrong sha has none, so the script would wait for them forever).
     sha="$(printf '%s\n' "$@" | sed -n 's#^repos/[^/]*/[^/]*/commits/\([0-9a-f]*\)/check-runs.*#\1#p' | head -1)"
@@ -113,7 +117,8 @@ case "$1" in
         running) run 3 "visual (24, shard 1/1)" in_progress null ;;
         success) run 3 "visual (24, shard 1/1)" completed '"success"' ;;
       esac
-    } | jq -s '{check_runs: .}' | answer "$@" ;;
+    } | jq -s '{check_runs: .}' | answer "$@"
+    [ -z "${STUB_BROKEN:-}" ] || { echo "gh: Server Error (HTTP 502)" >&2; exit 1; } ;;
   pr)
     echo "$*" >> "$STUB_LOG"
     case "$2" in
@@ -153,12 +158,18 @@ case "$1" in
 esac
 EOF
 chmod +x "$work/bin/gh"
+# A stub date: the real clock plus the seconds in $STUB_CLOCK, when that file exists.
+cat > "$work/bin/date" <<'EOF'
+#!/bin/sh
+if [ "$1" = +%s ] && [ -f "${STUB_CLOCK:-}" ]; then echo $(($(/bin/date +%s) + $(cat "$STUB_CLOCK"))); else exec /bin/date "$@"; fi
+EOF
+chmod +x "$work/bin/date"
 # The before-push command the script requires: it writes the review record.
 # It also fails if it still holds the script's lock fd (9): a child that did would keep the lock after a SIGKILL.
 default_before_push='if { : >&9; } 2>/dev/null; then echo "fd 9 is open in the before-push command" >&2; exit 1; fi; printf "local: stub\nreview: stub\n" > "$PAGERUNTIME_REFRESH_RECORD"'
 refresh() {
   (cd "$1" && env PATH="$work/bin:$PATH" GH_TOKEN=x GITHUB_REPOSITORY=o/r ORIGIN="$work/origin.git" \
-    STUB_LOG="$work/gh.log" STUB_PR="$work/pr.open" PAGERUNTIME_REFRESH_BEFORE_PUSH="${BEFORE_PUSH-$default_before_push}" PAGERUNTIME_REFRESH_POLL_SECONDS=0 scripts/pageruntime-refresh.sh)
+    STUB_LOG="$work/gh.log" STUB_PR="$work/pr.open" STUB_CLOCK="$work/clock" PAGERUNTIME_REFRESH_BEFORE_PUSH="${BEFORE_PUSH-$default_before_push}" PAGERUNTIME_REFRESH_POLL_SECONDS=0 scripts/pageruntime-refresh.sh)
 }
 
 # A page-code pull request's HEAD has a stale runtime on purpose, so the
@@ -339,6 +350,8 @@ for how in error empty; do
   grep -q "cannot read the checks" "$work/out" || { cat "$work/out" >&2; fail "the refresh did not say the protection read gave $how"; }
   grep -qv '^protection$' "$work/gh.log" && fail "the refresh went past a protection read that gave $how"
   git -C "$work/origin.git" rev-parse --verify --quiet refs/heads/bot/pageruntime-refresh >/dev/null && fail "the refresh pushed though the protection read gave $how"
+  # Read before the build: nothing rebuilt or committed.
+  [ "$(git -C "$bp" rev-parse HEAD)" = "$(git -C "$bp" rev-parse origin/main)" ] && [ -z "$(git -C "$bp" status --porcelain)" ] || fail "the refresh built though the protection read gave $how"
 done
 
 # ts/ changed on main: failed checks leave main alone and the pull request open.
@@ -378,6 +391,20 @@ refused review "$modified" STUB_REVIEW=REVIEW_REQUIRED
 [ "$(merges)" = 1 ] || fail "a refusal of a pull request that needs a review was tried $(merges) times"
 refused head "$modified" STUB_HEAD=0000000000000000000000000000000000000000
 [ "$(merges)" = 1 ] || fail "a refusal of a changed head was tried $(merges) times"
+# Check runs that cannot be read whole are not a pass: no merge.
+: > "$work/gh.log"
+run="$work/broken"; clone "$run"
+if STUB_BROKEN=1 PAGERUNTIME_REFRESH_MAX_POLLS=2 refresh "$run" > "$work/out" 2>&1; then fail "the refresh succeeded with unreadable check runs"; fi
+grep -q "(unknown)" "$work/out" || { cat "$work/out" >&2; fail "the unreadable check runs were not reported"; }
+[ "$(merges)" = 0 ] || fail "the refresh tried to merge with unreadable check runs"
+# A run whose time ran out before the push pushes nothing.
+: > "$work/gh.log"
+git -C "$work/origin.git" update-ref -d refs/heads/bot/pageruntime-refresh
+run="$work/late-push"; clone "$run"
+if BEFORE_PUSH="echo 7000 > \"\$STUB_CLOCK\"; $default_before_push" refresh "$run" > "$work/out" 2>&1; then fail "the refresh pushed past its time budget"; fi
+grep -q "ran out before the push" "$work/out" || { cat "$work/out" >&2; fail "the refresh did not stop for its time budget before the push"; }
+git -C "$work/origin.git" rev-parse --verify --quiet refs/heads/bot/pageruntime-refresh >/dev/null && fail "the refresh pushed after its time ran out"
+rm -f "$work/clock"
 # One that waiting could clear but never does is tried a bounded number of times.
 refused stuck "$modified" PAGERUNTIME_REFRESH_MAX_REFUSALS=3
 [ "$(merges)" = 3 ] || fail "a refusal that never cleared was tried $(merges) times, not 3"
@@ -447,9 +474,11 @@ git -C "$tsmove" push --quiet origin main
 : > "$work/gh.log"
 echo ok > "$work/move"
 run="$work/budget"; clone "$run"
-# The first attempt takes at least 60 s (its before-push command sleeps) of a 110 s budget.
-if STUB_MOVE="$work/move" STUB_MOVE_TS=1 PAGERUNTIME_REFRESH_BUDGET_SECONDS=110 BEFORE_PUSH="sleep 60; $default_before_push" refresh "$run" > "$work/out" 2>&1; then fail "the refresh went on past its time budget"; fi
+# The first attempt's poll moves the clock 4000 s on, of the 6300 s budget.
+if STUB_MOVE="$work/move" STUB_MOVE_TS=1 STUB_CLOCK_JUMP=4000 refresh "$run" > "$work/out" 2>&1; then fail "the refresh went on past its time budget"; fi
 grep -q "no time for another attempt" "$work/out" || { cat "$work/out" >&2; fail "the refresh did not stop for its time budget"; }
+grep -q "attempt 2:" "$work/out" && fail "the out-of-time run pushed a second attempt"
+rm -f "$work/clock"
 [ "$(grep -c '^pr merge' "$work/gh.log")" = 0 ] || fail "the out-of-time run merged something"
 # ts/ lands on main between the final check and the merge (nothing pins a merge's
 # base): the stale refresh merges, the script sees ts/ moved and rebuilds.

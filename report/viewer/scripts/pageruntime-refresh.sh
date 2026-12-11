@@ -29,7 +29,9 @@
 # attempt, not until the next ts/ merge. The merge deletes the branch (the
 # repository's delete-branch-on-merge setting). One run per clone at a time.
 #
-# Needs gh logged in with write access to the repository. GITHUB_REPOSITORY
+# Needs gh logged in with write access to the repository and the right to read
+# main's branch protection (admin; "Administration: read" for a fine-grained
+# token). GITHUB_REPOSITORY
 # (owner/name) is taken from the origin remote unless set.
 #
 # A merge needs a review record on the pull request that names the head commit
@@ -92,15 +94,16 @@ read_required() {
   while IFS= read -r name; do required+=("$name"); done <<<"$names"
 }
 
-# Prints ok, failed or pending for the required checks on a commit. When a check
-# was run again, the newest run (highest id) of that name counts.
+# Prints ok, failed or pending for the required checks on a commit, or unknown
+# when its check runs cannot be read whole. When a check was run again, the newest
+# run (highest id) of that name counts.
 required_state() {
   local sha="$1" runs name verdict state=ok
   runs="$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?per_page=100" \
-    --jq '.check_runs[] | [.id, .name, .status, .conclusion // ""] | @tsv')"
+    --jq '.check_runs[] | [.id, .name, .status, .conclusion // ""] | @tsv')" || { echo unknown; return; }
   for name in "${required[@]}"; do
     # A check's name may hold spaces ("visual (24, shard 1/1)"): fields are tabs.
-    verdict="$(printf '%s\n' "$runs" | n="$name" awk -F'\t' '$2 == ENVIRON["n"] { print $1 "\t" $3 " " $4 }' | sort -n | tail -1 | cut -f2)"
+    verdict="$(printf '%s\n' "$runs" | n="$name" awk -F'\t' '$2 "" == ENVIRON["n"] "" { print $1 "\t" $3 " " $4 }' | sort -n | tail -1 | cut -f2)"
     case "$verdict" in
       "completed success") ;;
       "completed "*) echo failed; return ;;
@@ -111,9 +114,10 @@ required_state() {
 }
 
 # Whether waiting can clear GitHub's refusal ($3) to merge pull request $1 at
-# head $2. Never when the head changed or a review is wanted. GitHub's "base
-# branch policy prohibits the merge" says nothing about why, so it counts only
-# while a required check, on a fresh read of the list, is still pending.
+# head $2. Never when the head changed, a review is wanted or the list of required
+# checks cannot be read again (the next polls use that fresh list: a check may
+# have been added). GitHub's "base branch policy prohibits the merge" says nothing
+# about why, so it counts only while a required check is still pending.
 clearable() {
   local pr="$1" sha="$2" why="$3" view
   view="$(gh pr view "$pr" -R "$GITHUB_REPOSITORY" --json headRefOid,reviewDecision \
@@ -123,11 +127,11 @@ clearable() {
     "$sha "*) ;;
     *) return 1 ;;
   esac
+  read_required || return 1
   if grep -qiE 'base branch was modified|required status checks? .*(expected|pending|in progress|queued)' <<<"$why"; then
     return 0
   fi
   grep -qi 'base branch policy prohibits the merge' <<<"$why" || return 1
-  read_required || return 1
   [ "$(required_state "$sha")" = pending ]
 }
 
@@ -145,9 +149,12 @@ open_pr() {
   echo "$n"
 }
 
+# Seconds since the run began. date, not bash's SECONDS, so the test can move it.
+begin="$(date +%s)"
+elapsed() { echo $(($(date +%s) - begin)); }
 last_attempt=0
 for attempt in $(seq 1 "$attempts"); do
-  started=$SECONDS
+  started="$(elapsed)"
   git fetch --quiet --tags origin main
   git checkout --quiet --detach origin/main
   base="$(git rev-parse HEAD)"
@@ -156,8 +163,8 @@ for attempt in $(seq 1 "$attempts"); do
     echo "pageruntime-refresh: ts/ is unchanged since the recorded runtime at $base; nothing to do"
     exit 0
   fi
-  if [ "$attempt" -gt 1 ] && [ $((SECONDS + last_attempt)) -ge "$budget" ]; then
-    echo "pageruntime-refresh: no time for another attempt (${SECONDS}s used, the last took ${last_attempt}s, budget ${budget}s); pull request #$pr stays open" >&2
+  if [ "$attempt" -gt 1 ] && [ $(($(elapsed) + last_attempt)) -ge "$budget" ]; then
+    echo "pageruntime-refresh: no time for another attempt ($(elapsed)s used, the last took ${last_attempt}s, budget ${budget}s); pull request #$pr stays open" >&2
     exit 1
   fi
   if ! read_required; then
@@ -178,6 +185,10 @@ for attempt in $(seq 1 "$attempts"); do
     exit 1
   fi
   { echo "Review record, head $sha."; echo; cat "$record"; } > "$record.comment"
+  if [ "$(elapsed)" -ge "$budget" ]; then
+    echo "pageruntime-refresh: the time budget (${budget}s) ran out before the push of $sha; nothing pushed" >&2
+    exit 1
+  fi
   git push --quiet --force origin "HEAD:refs/heads/$branch"
   pr="$(open_pr)"
   echo "pageruntime-refresh: attempt $attempt: refresh $sha on $branch (pull request #$pr); waiting for$(printf ' "%s"' "${required[@]}")"
@@ -189,10 +200,10 @@ for attempt in $(seq 1 "$attempts"); do
   refusals=0
   reason=""
   for _ in $(seq 1 "$max_waits"); do
-    [ "$SECONDS" -lt "$budget" ] || break
     sleep "$wait_seconds" 9>&-
+    [ "$(elapsed)" -lt "$budget" ] || break
     state="$(required_state "$sha")"
-    [ "$state" != pending ] || continue
+    case "$state" in pending | unknown) continue ;; esac
     [ "$state" = ok ] || break
     git fetch --quiet origin main
     if [ "$(git rev-parse origin/main:ts)" != "$base_ts" ]; then
@@ -216,7 +227,7 @@ for attempt in $(seq 1 "$attempts"); do
     fi
     [ "$refusals" -lt "$max_refusals" ] || break
   done
-  last_attempt=$((SECONDS - started))
+  last_attempt=$(($(elapsed) - started))
   if [ -n "$moved" ]; then
     echo "pageruntime-refresh: ts/ moved on main while the checks ran; rebuilding on the new main" >&2
     continue
