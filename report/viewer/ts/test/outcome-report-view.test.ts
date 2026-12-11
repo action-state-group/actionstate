@@ -1172,12 +1172,12 @@ it("drill-down: says plainly the transcript is absent, and gives the record ids 
 
 for (const cited of [false, true])
   it(`a case record ${cited ? "the claims cite as a plain capsule" : "the bundle carries but no claim cites"}, holding the conversation: the card's note stays true beside the chat Records draws (#962)`, async () => {
-    // findTranscript reads only the input a cited book record carries, so
-    // the card's transcript is absent whether the case capsule is uncited or
-    // cited directly as a plain record; the page's Records section draws
-    // the capsule's own conversation either way. The card's note must stay
-    // true beside it: it says the report ties no conversation to the case,
-    // never that the copy holds none.
+    // findTranscript reads only cited records. Uncited, the card's transcript
+    // is absent, and its note must stay true beside the conversation Records
+    // draws: it says the report ties no conversation to the case, never that
+    // the copy holds none. Cited as a plain capsule, its disclosed input is
+    // checked against its commitment and the card draws it
+    // (agent-action-capsule#928).
     const original = fixture("outcome-report-bundle.json");
     const reports = reportsByClaim(original);
     const [claimId, report] = [...reports.entries()][0]!;
@@ -1233,8 +1233,11 @@ for (const cited of [false, true])
         conv.querySelector<HTMLElement>(`[data-section="${section}"]`)!,
       );
       const chat = toggle.querySelector<HTMLElement>("[data-transcript]")!;
-      expect(chat.dataset.transcript, section).toBe("absent");
-      expect(chat.textContent, section).toBe(ABSENT_NOTE);
+      expect(chat.dataset.transcript, section).toBe(
+        cited ? "verified" : "absent",
+      );
+      if (cited) expect(chat.textContent).toContain("CASE-RECORD-CHAT-TURN");
+      else expect(chat.textContent, section).toBe(ABSENT_NOTE);
     }
     // Proofs lists the record the reports name, the one the note points to.
     expect(proofs(conv).textContent).toContain(record);

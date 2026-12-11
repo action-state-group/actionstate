@@ -22,7 +22,7 @@
 import {
   bundleVerified,
   classifyCountersignatures,
-  declaredProducerKeys,
+  bundleProducerKeys,
   jcs,
   sha256Hex,
   type VerifiedBundleContext,
@@ -171,13 +171,15 @@ export const PROVIDER_RECEIPT = "capsuleviewer.receipt.provider/v0";
  * banner and its own check list use. The provider receipt reads the same
  * one (#832), so the page never gives one countersignature two kinds.
  */
-export function pageCountersignatureStamps(
+export async function pageCountersignatureStamps(
   context: VerifiedBundleContext,
 ): ReturnType<typeof classifyCountersignatures> {
   return classifyCountersignatures(
     context.countersignatures.map((entry) => entry.value),
     context.verification.bundleDigest,
-    declaredProducerKeys(context.bundle),
+    // The declared key and every key that signed a record of the Bundle:
+    // none of them is ever an independent countersigner (#1418).
+    await bundleProducerKeys(context.bundle),
     context.countersigners,
   );
 }
@@ -267,7 +269,7 @@ export async function verifierReportReading(
     kind: "pass",
     ...(typeof halfStatus === "string" ? { counterpartyHalf: halfStatus } : {}),
     ...(isObj(entry["witnessed"])
-      ? { witnessed: witnessedOf(context, entry["witnessed"]) }
+      ? { witnessed: await witnessedOf(context, entry["witnessed"]) }
       : {}),
     checks: reportedChecks(r),
     ...(typeof r["verdict"] === "string" ? { verdict: r["verdict"] } : {}),
@@ -394,7 +396,10 @@ function withVerdict(
  * list it as independent (ops u655, Steven's (A) on #508). Any other value
  * of the mark, or none, is not own, and the key rule above applies.
  */
-function witnessedOf(context: VerifiedBundleContext, given: Obj): Obj {
+async function witnessedOf(
+  context: VerifiedBundleContext,
+  given: Obj,
+): Promise<Obj> {
   const { independent: _sent, ...witnessed } = given;
   if (witnessed["own_witness"] === true) return witnessed;
   const listed = witnessed["independent_of"];
@@ -402,14 +407,14 @@ function witnessedOf(context: VerifiedBundleContext, given: Obj): Obj {
     return witnessed;
   const independent = listsParties(
     listed,
-    holderKeys(context),
+    await holderKeys(context),
     counterpartyKey(context.bundle),
   );
   return independent === null ? witnessed : { ...witnessed, independent };
 }
 
-function holderKeys(context: VerifiedBundleContext): string[] {
-  const keys = new Set(declaredProducerKeys(context.bundle));
+async function holderKeys(context: VerifiedBundleContext): Promise<string[]> {
+  const keys = new Set(await bundleProducerKeys(context.bundle));
   if (bundleVerified(context.verification)) {
     const records = obj(context.bundle)["records"];
     for (const record of Array.isArray(records) ? records : []) {
@@ -455,7 +460,7 @@ async function dealV0Reading(
     kind: "pass",
     profile: DEAL_V0,
     ...(isObj(entry["witnessed"])
-      ? { witnessed: witnessedOf(context, entry["witnessed"]) }
+      ? { witnessed: await witnessedOf(context, entry["witnessed"]) }
       : {}),
     ...(countersign === null ? {} : { countersign }),
     ...(typeof r["verdict"] === "string" ? { verdict: r["verdict"] } : {}),

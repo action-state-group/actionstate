@@ -12,7 +12,7 @@ import {
   buildVerifiedBundleContext,
   bundleVerified,
   classifyCountersignatures,
-  declaredProducerKeys,
+  bundleProducerKeys,
   type VerifiedBundleContext,
 } from "@action-state-group/agent-action-capsule";
 
@@ -86,11 +86,11 @@ export async function checkCountersignedCopy(
     if (!a.identityOk || !b.identityOk) return null;
     if (a.capsuleId !== b.capsuleId || a.seq !== b.seq) return null;
   }
-  // A countersignature by either copy's declared producer key is the
-  // holder's own, never an independent one.
+  // A countersignature by either copy's producer keys, declared or signing a
+  // record, is the holder's own, never an independent one (#1418).
   const producers = [
-    ...declaredProducerKeys(copy.bundle),
-    ...declaredProducerKeys(shown.bundle),
+    ...(await bundleProducerKeys(copy.bundle)),
+    ...(await bundleProducerKeys(shown.bundle)),
   ];
   const stamps = await classifyCountersignatures(
     copy.countersignatures.map((entry) => entry.value),

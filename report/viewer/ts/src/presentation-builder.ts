@@ -4,7 +4,7 @@ import { checkChartsAgainst } from "./chart-dataset.js";
 import {
   buildVerifiedBundleContext,
   classifyCountersignatures,
-  declaredProducerKeys,
+  bundleProducerKeys,
   isVerifiedBundleContext,
   verificationBanner,
   type VerifiedBundleContext,
@@ -1067,7 +1067,7 @@ async function packageStatic(
   const stamps = await classifyCountersignatures(
     context.countersignatures.map((entry) => entry.value),
     context.verification.bundleDigest,
-    declaredProducerKeys(context.bundle),
+    await bundleProducerKeys(context.bundle),
     undefined,
   );
   const shown = [...root.querySelectorAll("[data-verify]")].map((e) =>

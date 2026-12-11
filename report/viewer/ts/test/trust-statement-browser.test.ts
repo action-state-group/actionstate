@@ -8,7 +8,6 @@ import { resolve } from "node:path";
 import { VERIFICATION_BANNER_LINES } from "@action-state-group/agent-action-capsule";
 import { describe, expect, it } from "vitest";
 import { renderEvidenceGraph } from "../src/browser.js";
-import { WITNESS_CHECKED_BY_VERIFIER } from "../src/evidence-graph-view.js";
 import { PresentationRegistry } from "../src/presentation-registry.js";
 import { historyViewHtml } from "../src/history-view.js";
 import HISTORY_WORDS from "../src/wording/history-view.en.json" with { type: "json" };
@@ -96,6 +95,9 @@ describe("the static History page", () => {
     expect(entries["trust.statement.partial_witness"]).toBe(
       VERIFICATION_BANNER_LINES.witnessPartial,
     );
+    expect(entries["trust.statement.own_verifier"]).toBe(
+      VERIFICATION_BANNER_LINES.witnessCheckedByVerifier,
+    );
     expect(entries["trust.statement.failed"]).toBe(
       VERIFICATION_BANNER_LINES.failed,
     );
@@ -133,7 +135,9 @@ describe("the static History page", () => {
     "on %s, a witness their verifier checked is said so at the top and in its row, never as none",
     (_name, id) => {
       const page = drawn(cases[id]);
-      expect(statement(page)).toEqual([WITNESS_CHECKED_BY_VERIFIER]);
+      expect(statement(page)).toEqual([
+        VERIFICATION_BANNER_LINES.witnessCheckedByVerifier,
+      ]);
       const row = page.querySelector(
         '[data-section="trust"] .cvh-trust-rows > li',
       )!;
@@ -155,7 +159,9 @@ describe("the static History page", () => {
     const sent = structuredClone(cases["card-theirs"]!);
     sent["checked"] = { ...(sent["checked"] as Obj), readers_own: true };
     const page = drawn(sent);
-    expect(statement(page)).toEqual([WITNESS_CHECKED_BY_VERIFIER]);
+    expect(statement(page)).toEqual([
+      VERIFICATION_BANNER_LINES.witnessCheckedByVerifier,
+    ]);
     expect(page.textContent).toContain(
       "Checked by your verifier, not by this page",
     );
