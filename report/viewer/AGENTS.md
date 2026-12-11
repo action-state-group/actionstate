@@ -9,8 +9,11 @@ Before adding a new component, page, pack, format or pin, name the existing one 
 Before every push: `scripts/ci-local.sh`, the light check. It runs the lint,
 format, type and vet checks, the downstream wording check, and the python, root
 js, go and `ts/` tests the diff against origin/main touches
-(`scripts/ts-touched.sh`). It needs Google Chrome or Chromium, network access to
-github.com and npm's registry for Node 24. `scripts/ci-local.sh --full` runs
+(`scripts/ts-touched.sh`). When `vitest related` would run more than 100 `ts/`
+test files, it runs only those that changed, name a changed file or import one
+directly, and says how many it left to the `ts` job (a dependency or config
+change still runs them all). It needs Google Chrome or
+Chromium, network access to github.com and npm's registry for Node 24. `scripts/ci-local.sh --full` runs
 every suite locally, the
 pixel goldens included (they need Docker, `ci/visual/run.sh`). The full suite is `.github/workflows/ci.yml` on the pull
 request (`python`, `js`, `ts` on Node 22 and 24, `visual`, `go`,

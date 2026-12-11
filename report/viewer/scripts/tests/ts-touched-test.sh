@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 #
-# Tests scripts/ts-touched.sh on a throwaway repository.
+# Tests scripts/ts-touched.sh on a throwaway repository, and the ts/ run step
+# of scripts/ci-local.sh on another, with stand-ins for every tool it calls.
 set -euo pipefail
-script="$(git rev-parse --show-toplevel)/scripts/ts-touched.sh"
+root="$(git rev-parse --show-toplevel)"
+script="$root/scripts/ts-touched.sh"
 # A space in the path, as a worktree may have.
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -77,4 +79,129 @@ suite py "the release helper" .github/release.py ".github/test_release.py"
 suite go "the package check builds no runtime" ts/scripts/check-package.mjs ""
 suite go "a module file change runs everything" go/go.mod ALL
 suite go "an unread file selects nothing" scripts/other.sh ""
+
+# ts-direct: the test files that changed, name a changed file or import one.
+mkdir -p "$work/ts/test/helpers"
+echo 'import { a } from "../src/a.js";' > "$work/ts/test/imports.test.ts"
+printf 'import {\n  a,\n} from "../src/a.js";\n' > "$work/ts/test/imports-long.test.ts"
+echo 'const a = await import("../src/a.js");' > "$work/ts/test/imports-later.test.ts"
+echo 'export * from "../../src/a.js";' > "$work/ts/test/helpers/uses-a.ts"
+echo 'import "./helpers/uses-a.js";' > "$work/ts/test/indirect.test.ts"
+echo '// as "../src/a.js" does' > "$work/ts/test/comment.test.ts"
+suite ts-direct "a source's direct importers, not theirs" ts/src/a.ts \
+  $'test/imports-later.test.ts\ntest/imports-long.test.ts\ntest/imports.test.ts'
+suite ts-direct "a helper's direct importers" ts/test/helpers/uses-a.ts "test/indirect.test.ts"
+suite ts-direct "a changed test" ts/test/indirect.test.ts "test/indirect.test.ts"
+suite ts-direct "a deleted test" ts/test/gone.test.ts ""
+suite ts-direct "a fixture's reader" ts/test/testdata/specs.json "test/chart.test.ts"
+suite ts-direct "a file outside ts/ by name" go/receipt/receipt.css "test/css.test.ts"
+suite ts-direct "never ALL" ts/package-lock.json ""
+
+# scripts/ci-local.sh itself: which files it hands vitest.
+repo="$tmp/a local run"
+bin="$tmp/bin"
+mkdir -p "$repo/scripts" "$repo/ts/src" "$repo/ts/test" "$repo/go/pageruntime" "$repo/go/emitter" "$repo/.venv/bin" "$bin"
+cp "$root/scripts/ci-local.sh" "$root/scripts/ts-touched.sh" "$repo/scripts/"
+printf '#!/bin/sh\n' > "$repo/scripts/pageruntime.sh"
+printf '#!/bin/sh\n' > "$repo/scripts/downstream-wording-check.sh"
+for tool in pip ruff pytest; do printf '#!/bin/sh\n' > "$repo/.venv/bin/$tool"; done
+for tool in npm python3 go gofmt; do printf '#!/bin/sh\n' > "$bin/$tool"; done
+# npx: the listing writes $FAKE_RELATED, a vitest run records its arguments,
+# one a line, and its worker count, and everything else passes.
+cat > "$bin/npx" <<'EOF'
+#!/bin/bash
+while [ $# -gt 0 ] && [ "$1" != -- ]; do shift; done
+shift
+case "$1 $2" in
+  "node --input-type=module")
+    cat > /dev/null
+    [ -z "${FAKE_LIST_EXIT:-}" ] || exit "$FAKE_LIST_EXIT"
+    cp "$FAKE_RELATED" "$4" ;;
+  "npx vitest")
+    shift 2
+    printf '%s\n' "$@" > "$FAKE_LOG"
+    echo "${VITEST_MAX_WORKERS:-}" > "$FAKE_LOG.workers"
+    exit "${FAKE_EXIT:-0}" ;;
+esac
+EOF
+chmod +x "$repo"/scripts/*.sh "$repo"/.venv/bin/* "$bin"/*
+: > "$repo/go/pageruntime/evidence-graph.iife.js"
+: > "$repo/go/pageruntime/evidence-graph.iife.js.sha256"
+: > "$repo/go/pageruntime/pageruntime.go"
+: > "$repo/go/emitter/runtime-style-hashes.txt"
+echo 'export const a = 1;' > "$repo/ts/src/a.ts"
+echo 'import "../src/a.js";' > "$repo/ts/test/direct.test.ts"
+echo 'import "../src/other.js";' > "$repo/ts/test/changed.test.ts"
+printf '.venv\n' > "$repo/.gitignore"
+git -C "$repo" init -q -b main
+git -C "$repo" add -A
+git -C "$repo" -c user.name=t -c user.email=t@example.test commit -qm base
+git -C "$repo" remote add origin "$repo"
+echo 'export const a = 2;' > "$repo/ts/src/a.ts"
+echo '// changed' >> "$repo/ts/test/changed.test.ts"
+
+related() { # count: the two direct files, then others up to the count
+  { printf 'test/changed.test.ts\ntest/direct.test.ts\n'
+    for ((i = 3; i <= $1; i++)); do echo "test/indirect-$i.test.ts"; done; } > "$tmp/related"
+}
+local_run() { # extra environment assignments; sets status, output and args
+  rm -f "$tmp/vitest" "$tmp/vitest.workers"
+  status=0
+  output="$(cd "$repo" && env -u VITEST_MAX_WORKERS ASG_GATE_CPUS=7 PATH="$bin:$PATH" \
+    AAC_CHROMIUM_PATH="$bin/npx" FAKE_RELATED="$tmp/related" FAKE_LOG="$tmp/vitest" "$@" \
+    scripts/ci-local.sh 2>&1)" || status=$?
+  args="$(cat "$tmp/vitest" 2>/dev/null || true)"
+  workers="$(cat "$tmp/vitest.workers" 2>/dev/null || true)"
+}
+fail() { printf 'ts-touched-test: ci-local %s\n%s\n--- vitest got:\n%s\n' "$1" "$output" "$args" >&2; exit 1; }
+today=$'related\n--run\n--passWithNoTests\nsrc/a.ts\ntest/changed.test.ts'
+left="CI's ts job (.github/workflows/ci.yml)"
+
+related 100
+local_run
+[ "$status" = 0 ] || fail "a small change: exit $status"
+[ "$args" = "$today" ] || fail "a small change: not today's vitest related"
+[ "$workers" = 6 ] || fail "a small change: $workers workers, want 6"
+case "$output" in *"did not run here"*) fail "a small change: says files were left" ;; esac
+
+related 101
+local_run
+[ "$status" = 0 ] || fail "a wide change: exit $status"
+[ "$args" = $'run\ntest/changed.test.ts\ntest/direct.test.ts' ] \
+  || fail "a wide change: not the changed and importing files"
+[ "$workers" = 5 ] || fail "a wide change: $workers workers, want 5"
+case "$output" in *"leaving 99 to $left"*"ci-local: 99 ts/ test files"*"$left runs them"*) ;; *) fail "a wide change: the count left to CI" ;; esac
+
+local_run FAKE_EXIT=3
+[ "$status" = 3 ] || fail "a failing wide run: exit $status, want 3"
+case "$output" in *"check passed"*) fail "a failing wide run: says passed" ;; esac
+
+local_run FAKE_LIST_EXIT=4
+[ "$status" != 0 ] && [ -z "$args" ] || fail "a failing listing: exit $status, or vitest ran"
+case "$output" in *"check passed"*) fail "a failing listing: says passed" ;; esac
+
+# A related file whose path contains a named one runs too, so it is not left.
+{ cat "$tmp/related"; echo test/direct.test.ts-more.test.ts; } > "$tmp/related.more"
+mv "$tmp/related.more" "$tmp/related"
+local_run
+case "$output" in *"giving vitest the 2 "*"leaving 99 to "*) ;; *) fail "a path that contains a named one is counted as left" ;; esac
+
+# A direct file vitest does not relate runs too, and is not subtracted.
+{ echo test/direct.test.ts; for ((i = 2; i <= 101; i++)); do echo "test/indirect-$i.test.ts"; done; } > "$tmp/related"
+local_run
+case "$output" in *"giving vitest the 2 "*"leaving 100 to "*) ;; *) fail "the count left, from the two sets" ;; esac
+
+# No file to name: vitest with no filter would run them all.
+git -C "$repo" checkout -q ts/test/changed.test.ts
+rm "$repo/ts/test/direct.test.ts"
+git -C "$repo" -c user.name=t -c user.email=t@example.test commit -qm "no importer" ts/test/direct.test.ts
+related 101
+local_run
+[ "$status" = 0 ] && [ -z "$args" ] || fail "no direct file: vitest still ran (exit $status)"
+case "$output" in *"giving vitest the 0 "*"leaving 101 to "*) ;; *) fail "no direct file: the count" ;; esac
+case "$output" in *"beside the ts/ tests"*) fail "no direct file: the other suites got a part of the share" ;; esac
+
+echo '{}' > "$repo/ts/package-lock.json"
+local_run
+[ "$status" = 0 ] && [ "$args" = run ] || fail "ALL: not a bare vitest run (exit $status)"
 echo "ts-touched-test: passed"
