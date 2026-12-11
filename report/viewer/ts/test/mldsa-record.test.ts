@@ -14,7 +14,7 @@ import { renderEvidenceGraph } from "../src/browser.js";
 
 const vector = JSON.parse(
   readFileSync(
-    resolve(process.cwd(), "test/testdata/mldsa-record.json"),
+    resolve(process.cwd(), "../tests/testdata/verifier/mldsa-record.json"),
     "utf8",
   ),
 ) as { candidate_keys: string[]; bundle: unknown; altered: unknown };

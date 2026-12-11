@@ -27,7 +27,10 @@ it("a signed empty history is drawn with the library's no-history line", async (
   const root = await draw(
     JSON.parse(
       readFileSync(
-        resolve(process.cwd(), "test/testdata/empty-history-bundle.json"),
+        resolve(
+          process.cwd(),
+          "../tests/testdata/verifier/empty-history-bundle.json",
+        ),
         "utf8",
       ),
     ),

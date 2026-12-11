@@ -38,7 +38,8 @@ import {
  * - a record whose `key_id` is one of TEST_KEYS gets a real local Producer
  *   Envelope (`signature`, hex COSE_Sign1 over its sealed capsule_id) from
  *   that key's deterministic test seed -- unless it already carries a
- *   `signature`, or `options.unsigned` / `options.signWith` say otherwise.
+ *   `signature` over that id, or `options.unsigned` / `options.signWith` say
+ *   otherwise.
  *
  * Countersignatures are never carried over: they sign the old bundle digest.
  */
@@ -210,7 +211,22 @@ export async function sealEvidenceBundle(
         attestation.compute_attestation = compute;
         body.model_attestation = attestation;
       }
-      const id = await computeCapsuleId(body as never);
+      let id = await computeCapsuleId(body as never);
+      // A signature carried over from an earlier seal of an edited record
+      // signs the old id, which refuses the page. It is dropped, and a test
+      // key signs the new id below; a key no test holds cannot, so the record
+      // then names no key at all.
+      if (
+        body.signature !== undefined &&
+        /^[0-9a-f]{64}$/u.test(alias) &&
+        id !== alias
+      ) {
+        delete body.signature;
+        if (!SIGNER_BY_KEY.has(body.key_id as string)) {
+          delete body.key_id;
+          id = await computeCapsuleId(body as never);
+        }
+      }
       const signer =
         options.signWith?.[alias] !== undefined
           ? SIGNERS[options.signWith[alias]]

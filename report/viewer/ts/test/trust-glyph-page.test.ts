@@ -56,7 +56,6 @@ for (const { page, file } of FILES) {
   for (const [name, witnesses, want] of [
     ["no witness receipt", [], "incomplete"],
     ["a receipt this page could not check", [RECEIPT], "incomplete"],
-    ["a witness entry that fails", [RECEIPT, "x"], "conflicting"],
   ] as const) {
     it(`${page}, ${name}: the trust line and every case card show ${want}, never a fixed mark`, async () => {
       const root = await render(file, [...witnesses]);
@@ -77,6 +76,14 @@ for (const { page, file } of FILES) {
       expect(seal.dataset.seal).toBe(TRUST_GLYPH_MOOD[want as TrustGlyphState]);
     });
   }
+
+  it(`${page}, a witness entry that fails: refused, shown conflicting, with no case card`, async () => {
+    // The strict verdict is INVALID, so no report is drawn (#1406).
+    const root = await render(file, [RECEIPT, "x"]);
+    expect(root.querySelector("[data-refusal]")).not.toBeNull();
+    expect(states(root, ".cv-shell-bar")).toEqual(["conflicting"]);
+    expect(root.querySelector("details[data-case-card]")).toBeNull();
+  });
 
   it(`${page}: no Agent Action Capsule mark and no secretary bird`, async () => {
     const root = await render(file, []);

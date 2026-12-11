@@ -122,20 +122,20 @@ for (const { card, file } of CARDS) {
     expect(brief).toContain("◐ reported, not checked here");
   });
 
-  it(`${card} card: INVALID: an entry AAC fails never reads as witnessed, and the banner fails`, async () => {
-    const { banner, witness, brief, notices } = await page(file, [
-      RECEIPT,
-      "x",
-    ]);
-    expect(banner.dataset.verify).toBe("failed");
-    expect(witness.dataset.witness).toBe("invalid");
-    expect(notices).toHaveLength(0);
-    expect(witness.textContent).toMatch(
-      /^not witnessed: the witness check failed\. 1 entry in its witness list cannot be read\./u,
+  it(`${card} card: INVALID: an entry AAC fails refuses the page, which never reads as witnessed`, async () => {
+    const { bundle } = await sealEvidenceBundle(fixture(file), {
+      signCheckpoint: true,
+    });
+    (bundle.checkpoint as Obj).witnesses = [RECEIPT, "x"];
+    const root = document.createElement("main");
+    await renderEvidenceGraph(bundle, root);
+    // The strict verdict is INVALID, so no report is drawn (#1406).
+    expect(root.querySelector<HTMLElement>(".cv-pill")!.dataset.verify).toBe(
+      "failed",
     );
-    expect(witness.textContent).not.toContain("stated by the bundle");
-    expect(witness.textContent).not.toContain("witness.example");
-    expect(brief).toContain("✗ failed");
+    expect(root.querySelector("[data-refusal]")).not.toBeNull();
+    expect(root.querySelector('[data-prov="witness"]')).toBeNull();
+    expect(root.querySelector("[data-witness-notice]")).toBeNull();
   });
 }
 

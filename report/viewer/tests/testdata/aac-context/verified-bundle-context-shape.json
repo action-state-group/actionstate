@@ -4,7 +4,7 @@
   "interfaces": {
     "VerifiedBundleContext": {"file": "bundle.ts", "fields": ["bundle", "root", "verification", "strict", "resolvedDisclosures", "records", "recordIndex", "countersignatures", "countersigners", "extensions", "completeness"]},
     "VerifiedBundleContext.completeness": {"file": "bundle.ts", "fields": ["graphClosure", "intervalCoverage", "perRecordMembership", "memberships"]},
-    "BundleVerificationResult": {"file": "bundle.ts", "fields": ["bundleDigest?", "graphClosure", "intervalCoverage", "perRecordMembership", "disclosures", "extensions", "countersignatures", "verification?", "capsuleResults", "categoryCoverage", "history?", "emptyHistoryCheckpoint?", "strict?"]},
+    "BundleVerificationResult": {"file": "bundle.ts", "fields": ["bundleDigest?", "graphClosure", "intervalCoverage", "perRecordMembership", "disclosures", "extensions", "countersignatures", "verification?", "capsuleResults", "categoryCoverage", "history?", "historyCheckpoint?", "emptyHistoryCheckpoint?", "strict?"]},
     "ClaimResult": {"file": "bundle.ts", "fields": ["status", "findings"]},
     "DisclosureResult": {"file": "bundle.ts", "fields": ["capsuleId", "member", "status"]},
     "VerificationResult": {"file": "verify.ts", "fields": ["ok", "findings", "assurance", "capsuleId?"]}

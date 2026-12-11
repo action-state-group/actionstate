@@ -30,7 +30,7 @@ func fixtureBundle(t *testing.T, path, member string) map[string]interface{} {
 // An ML-DSA record whose key the caller did not give is not checked, never
 // failed, so the bundle is still described (capsule-viewer#1066).
 func TestDescribeMLDSAWithoutKey(t *testing.T) {
-	bundle := fixtureBundle(t, "../../ts/test/testdata/mldsa-record.json", "bundle")
+	bundle := fixtureBundle(t, "../../tests/testdata/verifier/mldsa-record.json", "bundle")
 	if d, _ := DescribeBundle(bundle); !d.Verified {
 		t.Fatalf("an unchecked ML-DSA signature closed the gate: %+v", d)
 	}
