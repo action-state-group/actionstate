@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from wire_presentation import (  # noqa: E402
     CHART_VIEWS_KEY, CONTRACT_REPORT_KEY, EARLIER_BLOCKS, WireError, card_of, check_presentation,
-    default_wording, wire)
+    default_wording, page_card, wire)
 
 BUNDLE = {"records": [{"capsule_id": "ab" * 32}],
           "extensions": {"producer-key/v1": {"public_key": "cd" * 32}}}
@@ -106,9 +106,14 @@ class Wording(unittest.TestCase):
             with self.subTest(grouping):
                 self.assertEqual(card_of(*write_pack_files(self.dir, {"layout.grouping": grouping})), card)
 
+    def test_the_generic_layout_keeps_the_card_of_the_packs_own_wording(self):
+        mine = write_pack_files(self.dir, {"layout.grouping": "generic"})
+        self.assertIsNone(card_of(*mine))
+        self.assertEqual(page_card(compiled("eu-ai-act-obligations"), *mine), "obligation")
+
     def test_a_pack_of_page_words_only_is_refused(self):
         # It replaces the pack's wording whole, so the page would show none of the pack's words.
-        for entries in ({"page.title": "Mine"}, {"layout.grouping": "generic"}):
+        for entries in ({"page.title": "Mine"}, {"layout.grouping": "table"}):
             with self.subTest(entries), self.assertRaisesRegex(WireError, "layout.grouping"):
                 card_of(*write_pack_files(self.dir, entries))
 

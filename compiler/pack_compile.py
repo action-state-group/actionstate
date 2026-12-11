@@ -522,7 +522,7 @@ NOT_EVALUABLE_OVERRIDES = {
 
 def _presented_not_evaluable_note(source, ref, note):
     superseded, new = NOT_EVALUABLE_OVERRIDES.get(source.get("pack_id"), {}).get(ref, (None, None))
-    return new if hashlib.sha256(note.encode()).hexdigest() == superseded else note
+    return new if superseded is not None and hashlib.sha256(str(note).encode()).hexdigest() == superseded else note
 
 
 def _validate_deterministic(source, checks):
@@ -895,6 +895,26 @@ def validate_source(source, base_dir=None):
     if sample_policy is not None and not isinstance(sample_policy, dict):
         issues.append("sample_policy must be a mapping")
 
+    return issues or _validate_wording(source)
+
+
+def _validate_wording(source):
+    """The words the report template would compile from an otherwise valid
+    source, checked as the page's wording pack will be: a key or word the pack
+    check refuses would stop every report, so it is refused here, before
+    anything is written."""
+    report = source.get("report")
+    template = report.get("template") if isinstance(report, dict) else None
+    if source.get("evaluator") is not None or template not in REPORT_TEMPLATES:
+        return []
+    issues = []
+    for key, word in REPORT_TEMPLATES[template](source).items():
+        if not wording_pack.KEY.fullmatch(key):
+            issues.append(f"{key!r} is not a wording key: check and criterion ids must be lowercase "
+                          "letters, digits, '.', '_' or '-'")
+        elif not isinstance(word, str) or not word.strip() or wording_pack.invisible(word):
+            issues.append(f"the word for {key!r} must be non-empty text with no invisible format characters, "
+                          f"got {word!r}")
     return issues
 
 

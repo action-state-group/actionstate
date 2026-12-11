@@ -196,7 +196,12 @@ with no model; steps 2 to 5 are the same.
 3. **Build the bundle.** Disclose the Result record and its closure with the `capsulectl`
    core skill's bundle verb, under the holder's disclosure policy. The bundle must verify
    `VALID`; `INCOMPLETE` or `INVALID` stops here and the person is told what is unmet.
-4. **Build and seal the page.**
+4. **Build and seal the page.** For a judged pack, first put its `contract-report/v1`
+   opt-in on the bundle:
+   `python3 scripts/wire_presentation.py --bundle BUNDLE.json --presentation packs/PACK/compiled/presentation.json --out WIRED.json`,
+   then build from `WIRED.json` with the pack's own words:
+   `--wording packs/PACK/compiled/wording.en.json --wording-digest "$(cat packs/PACK/compiled/wording.en.sha256)"`.
+   No record signs those words; the verdicts and counts come from the signed claims.
    `capsulectl book report build --profile NAME --bundle BUNDLE.json --card CARD --presentation PRESENTATION.json --out report.html --seal`.
    Not for a pack that declares a calendar view: its page is built only by
    `run_case_set.py` or `report.sh` (above), which draw the calendar or stop.

@@ -177,6 +177,15 @@ class CaseSetPage(unittest.TestCase):
             _, card = run_case_set.pack_page(args, committed("eu-ai-act-obligations", "compiled.json"))
             self.assertEqual((args.wording, card), (mine, "outcome"))
 
+    def test_a_bad_wording_flag_is_refused_before_anything_is_written(self):
+        # A report spec has no presentation.json, so the check cannot wait for pack_page.
+        with tempfile.TemporaryDirectory() as tmp, self.assertRaises(SystemExit) as stopped:
+            run_case_set.main(["--profile", "none", "--spec", "scripts/specs/agent-activity-starter.yaml",
+                               "--out", str(pathlib.Path(tmp) / "out"), "--holder-checkpoint-key", "00",
+                               "--date", "2026-11-30", "--generated-at", "2026-11-30T00:00:00Z",
+                               "--wording", str(pathlib.Path(tmp) / "missing.json"), "--wording-digest", "0" * 64])
+        self.assertEqual(stopped.exception.code, 2)
+
     def test_a_pack_compiled_before_this_format_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             spec = pathlib.Path(tmp) / "compiled.json"

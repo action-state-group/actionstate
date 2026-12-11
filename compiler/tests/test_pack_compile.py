@@ -512,6 +512,14 @@ class CompilePack(unittest.TestCase):
             _, _, _, presentation = compile_pack(source, "demo/test-pack")
             self.assertEqual(presentation, {"contract-report/v1": {}})
 
+    def test_a_source_whose_words_the_pack_check_would_refuse_is_invalid(self):
+        upper = minimal_source()
+        upper["checks"][0]["id"] = "Policy"
+        self.assertTrue(any("is not a wording key" in i for i in validate_source(upper)))
+        not_text = eu_ai_act_source()
+        not_text["checks"][0]["criteria"][0]["not_evaluable_note"] = True
+        self.assertTrue(any("not_evaluable" in i for i in validate_source(not_text)))
+
     def test_the_outcome_template_words_are_the_checks_and_criteria(self):
         source = minimal_source()
         source["report"]["percentages"] = True  # still accepted, drawn nowhere

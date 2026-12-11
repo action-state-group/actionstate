@@ -24,7 +24,8 @@ words a signature does not cover.
 
 `check` says, before anything is judged, whether the presentation file and the
 wording pack can build a page, and which `--card` it is: the wording pack's
-`layout.grouping` selects it (lines -> outcome, groups -> obligation).
+`layout.grouping` selects it (lines -> outcome, groups -> obligation;
+generic keeps the card of the pack's own wording).
 
 `label` is only for reports already sealed with an earlier display block
 (outcome-report/v1, eu-ai-act-obligations-report/v2), whose Result pins the
@@ -65,7 +66,8 @@ CONTRACT_REPORT_KEY = "contract-report/v1"
 CHART_VIEWS_KEY = "chart-views/v1"
 
 # The wording pack's `layout.grouping` -> the capsulectl book report build --card.
-CARD_FOR_GROUPING = {"lines": "outcome", "groups": "obligation"}
+# `generic` is a layout of the viewer's with no card of its own (page_card).
+CARD_FOR_GROUPING = {"lines": "outcome", "groups": "obligation", "generic": None}
 
 # The files pack_compile.py writes beside presentation.json.
 WORDING_FILE = "wording.en.json"
@@ -125,7 +127,8 @@ def default_wording(presentation_path):
 
 
 def card_of(pack_path, digest):
-    """The card the wording pack at `pack_path` selects, once its bytes match `digest`."""
+    """The card the wording pack at `pack_path` selects, once its bytes match `digest`;
+    None for the generic layout."""
     try:
         pack = wording_pack.check(pack_path, digest)
     except wording_pack.PackError as e:
@@ -135,6 +138,12 @@ def card_of(pack_path, digest):
         raise WireError(f"{pack_path} needs layout.grouping to be one of {sorted(CARD_FOR_GROUPING)}: it replaces "
                         "the pack's own wording whole, and without a layout the page would show none of it")
     return CARD_FOR_GROUPING[grouping]
+
+
+def page_card(presentation_path, pack_path, digest):
+    """The card of the page built from the pack at `pack_path`; for a layout with no
+    card, the one the wording compiled beside presentation.json selects."""
+    return card_of(pack_path, digest) or card_of(*default_wording(presentation_path))
 
 
 def wire(bundle, presentation):
@@ -283,7 +292,7 @@ def main(argv):
             if (args.wording is None) != (args.wording_digest is None):
                 raise WireError("--wording and --wording-digest come together")
             pack, digest = (args.wording, args.wording_digest) if args.wording else default_wording(args.presentation)
-            card = card_of(pack, digest)
+            card = page_card(args.presentation, pack, digest)
         except (OSError, json.JSONDecodeError, WireError) as e:
             print(f"wire_presentation.py check: {e}", file=sys.stderr)
             return 1

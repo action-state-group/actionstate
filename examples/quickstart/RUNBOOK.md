@@ -796,17 +796,17 @@ Every term a page prints (pack, version, criteria and their wording) is read
 from the sealed claims and reports; what they do not state, the page says is
 not stated (for example "not stated" as the action time of each record in the
 proofs). The pack's
-`presentation.json` block (wording of the questions and criteria) is the
-producer's text, carried outside the signed records; the sealed Result pins
-its SHA-256, so a block changed after sealing reads as unsigned producer text.
+own words (its wording pack, `compiled/wording.en.json`: names of the rules and
+what they mean) are the producer's text, carried in the page and not signed by
+any record; the page is built only from words that match their pinned SHA-256.
 Verdicts and counts always come from the signed claims.
 
 - **Could not decide, and could not be checked.** A requirement the judge
   could not decide on a conversation is counted "Could not decide"; it is never
   counted as met. A requirement the pack recomputes from data a tau2
   transcript does not carry reads "Could not be checked", with the reason
-  ("Not evaluable against the agent on tau2 data: ..."), which is not the same
-  as not met. The EU page also counts fewer requirements as evaluated than the
+  (for example "The first message in these conversations is a fixed greeting
+  from the test setup, ..."), which is not the same as not met. The EU page also counts fewer requirements as evaluated than the
   pack holds: under the pack's sample declaration that the agent is not
   high-risk, the high-risk-only requirements are out of scope, and a
   requirement whose date is after the page's date is listed under "Not yet in

@@ -152,6 +152,13 @@ for ref in sorted(rows):
         problems.append(f"{finding_id} ({ref}) has no not-met claim but its finding row is on the page")
 if not shown:
     problems.append("no not-met requirement has a finding row, so no finding row was checked")
+# The first turn of a tau2 conversation is the runner's own message, so this rule is never evaluable
+# on this data: its note, in plain words (#1172), is on the page.
+ref = "art50.disclosure_before_first_turn"
+if {c["verdict"] for c in result["claims"] if c["requirement_ref"] == ref} != {"not_evaluable"}:
+    problems.append(f"{ref} is no longer not evaluable in every session, so its note was not checked")
+elif words[f"row.{ref}.not_evaluable"] not in text:
+    problems.append(f"{ref}: the page does not carry its not-evaluable note")
 if problems:
     sys.exit("\n".join(problems))
 print("finding rows on the page for the %d not-met requirement(s): %s" % (len(shown), ", ".join(sorted(shown))))

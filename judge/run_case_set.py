@@ -89,6 +89,7 @@ import human_rating  # noqa: E402
 import report_spec  # noqa: E402
 import subject_history  # noqa: E402
 import wire_presentation  # noqa: E402
+import wording_pack  # noqa: E402
 from calibration_summary import URN as CALIBRATION_URN  # noqa: E402
 from capsulectl_calls import (EvidenceUnavailable, case_id_of, list_capsules, parse_rfc3339, payload,  # noqa: E402
                               provenance_mode_of, run, seal_request)
@@ -797,7 +798,7 @@ def pack_page(args, spec_path):
         wire_presentation.check_presentation(json.loads(candidate.read_text()))
         if args.wording is None:
             args.wording, args.wording_digest = wire_presentation.default_wording(candidate)
-        card = wire_presentation.card_of(args.wording, args.wording_digest)
+        card = wire_presentation.page_card(candidate, args.wording, args.wording_digest)
     except (OSError, json.JSONDecodeError, wire_presentation.WireError) as e:
         raise EvidenceUnavailable(f"the pack's page cannot be built from {candidate}: {e}") from e
     return candidate, args.card or card
@@ -1040,6 +1041,11 @@ def main(argv):
             ap.error("--subject-tier shared needs --cases all: a person's id would be written into run.json")
     if bool(args.wording) != bool(args.wording_digest):
         ap.error("--wording and --wording-digest come together")
+    if args.wording:
+        try:  # every path hands it to the page build, so a bad one is refused before anything is written
+            wording_pack.check(args.wording, args.wording_digest)
+        except wording_pack.PackError as e:
+            ap.error(str(e))
     if bool(args.period_from) != bool(args.period_to):
         ap.error("--from and --to are given together")
     args.period = (args.period_from, args.period_to) if args.period_from else None

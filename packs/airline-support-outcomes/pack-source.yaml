@@ -7,7 +7,7 @@
 #   - the pinned judge (model id, sampling params, optional confidence threshold)
 #   - the rubric switches (within_fare_rules_recomputed, out_of_scope_verdict,
 #     done_in_full_refusal_aware) and the always-on judge_batch cost fix
-#   - the report template selection and its presentation settings
+#   - the report template selection (its layout and words)
 #   - the reason-code table (see "reason_code_overrides" below)
 #
 # `pack_compile.py compile` turns this into a daily-judge-and-close spec
@@ -217,18 +217,16 @@ judge:
   sampling_params:
     temperature: 0
 
-# The report template this pack's results render through, and its presentation
-# switches. percentages: counts by default, like every other number the report
-# draws. The report carries outcomes only; it never prices them.
+# The report template this pack's results render through: it names the layout and
+# words of the compiled wording pack. percentages is no longer drawn by any page;
+# it stays because editing it would move pack_source_digest and the judge pin.
 report:
   template: outcome-report/v1
   percentages: false
 
-# Structured reason codes: until a verdict carries one, every criterion's own label
-# is the reason shown for a not-met verdict (scripts/pack_compile.py derives that
-# mapping from checks[].criteria[]). This table is the override seam for the day a
-# verdict carries a real structured code: map that code to a label here and the
-# compiled presentation.json picks it up ahead of the per-criterion fallback.
+# Reason codes: no compiled output reads this table since the pack writes only
+# contract-report/v1 (#43). It stays because editing it would move
+# pack_source_digest and the judge pin.
 reason_code_overrides: {}
 
 sample_policy:
