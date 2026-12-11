@@ -46,6 +46,8 @@ tmp="$(mktemp -d)"
 # a terminal's) reaches them; the script only ever waits for them.
 side_pid=
 cleanup() {
+  # A second signal must not cut the wait or the restore below short.
+  trap '' HUP INT TERM
   # An early exit lets them finish before anything they read is removed.
   # A bare wait: a signal can arrive before its pid is stored.
   wait
@@ -275,6 +277,7 @@ rm -rf "$vitest_cache"
 copy_timings "$timings" "$vitest_cache"
 if [ "$side_cpus" -gt 0 ]; then
   phase "the other suites, beside the ts/ tests (output after them)"
+  # shellcheck disable=SC2030 # the subshell's own share
   (
     export VITEST_MAX_WORKERS="$side_cpus" GOMAXPROCS="$side_cpus"
     export GOFLAGS="${GOFLAGS:-} -p=$side_cpus"
@@ -282,6 +285,11 @@ if [ "$side_cpus" -gt 0 ]; then
     other_suites
   ) > "$tmp/side.log" 2>&1 < /dev/null &
   side_pid=$!
+  # The ts/ tests start Go commands too: they get the rest of the share.
+  # shellcheck disable=SC2031 # this shell never saw the subshell's values
+  export GOMAXPROCS="$((ASG_GATE_CPUS - side_cpus))"
+  # shellcheck disable=SC2031
+  export GOFLAGS="${GOFLAGS:-} -p=$GOMAXPROCS"
 fi
 
 # ci.yml: ts, on one Node version
