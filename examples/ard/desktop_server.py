@@ -1863,11 +1863,11 @@ ENTRY_WAIT_S = 60
 ENTRY_EVERY_S = 2
 
 
-def _entries(a: adj.Adjudicator, case: dict) -> list[dict] | None:
-    """The case's entries, or None when capsulectl refused the read (the cause goes to the log): the wait tries again,
-    so one failed read never ends it or hides the other cases."""
+def _entries(a: adj.Adjudicator, case: dict, stop: float) -> list[dict] | None:
+    """The case's entries, or None when capsulectl refused the read or it was not over by ``stop`` (the cause goes to the
+    log): the wait tries again, so one failed read never ends it or hides the other cases."""
     try:
-        return a.entries(case)
+        return a.entries(case, stop)
     except pt.Refused as exc:
         a.party.log(f"ruling entries of {case['deal_id']}: {exc!r}")
         return None
@@ -1883,13 +1883,15 @@ def ard_case_activity() -> None:
     stop = time.monotonic() + ENTRY_WAIT_S
     while True:
         cases = a.cases()
-        ruled = [(c, _entries(a, c)) for c in cases if c["ruling"]]
+        ruled = [(c, _entries(a, c, stop)) for c in cases if c["ruling"]]
         # a ruling on its way, or a ruling whose stamp or entries are not all in
         waiting = (any(c["asked_at"] and not c["ruling"] and not _settled(c) for c in cases)
                    or any(rows is None or not flow.entries_settled(rows) for _, rows in ruled))
         if not waiting or time.monotonic() >= stop:
             break
-        time.sleep(ENTRY_EVERY_S)
+        time.sleep(min(ENTRY_EVERY_S, max(0.0, stop - time.monotonic())))
+        if time.monotonic() >= stop:  # a read started now could not finish: what the last one found is the answer
+            break
     if not ruled:
         print("no ruling yet")
         return
