@@ -55,12 +55,28 @@ class ResetRefused(SystemExit):
     """The reset changed nothing: the message says why and what to do."""
 
 
-def goose_running() -> bool:
-    """Whether Goose Desktop runs (its main binary, not the ``goose`` CLI)."""
-    run = subprocess.run(["pgrep", "-f", "Goose.app/Contents/MacOS/Goose"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+#: Goose Desktop's main binary, as the end of a process's executable path.
+GOOSE_APP = "Goose.app/Contents/MacOS/Goose"
+
+
+def goose_pids() -> list[int]:
+    """The processes that are Goose Desktop (its main binary, not the ``goose`` CLI)."""
+    run = subprocess.run(["pgrep", "-f", GOOSE_APP], capture_output=True, text=True, stdin=subprocess.DEVNULL)
     if run.returncode not in (0, 1):
         raise ResetRefused(f"could not check whether Goose runs (pgrep: {run.stderr.strip() or run.returncode}).")
-    return run.returncode == 0
+    # pgrep -f also lists a process that only names that path in its arguments (a shell, a grep): each one's own
+    # executable is what counts (#1014: "still running" with no Goose to quit)
+    return [pid for pid in map(int, run.stdout.split()) if _executable(pid).endswith(GOOSE_APP)]
+
+
+def _executable(pid: int) -> str:
+    run = subprocess.run(["ps", "-ww", "-o", "comm=", "-p", str(pid)], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    return run.stdout.strip()
+
+
+def goose_running() -> bool:
+    """Whether Goose Desktop runs."""
+    return bool(goose_pids())
 
 
 #: How long reset waits for Goose to exit: `osascript -e 'quit app "Goose"'` returns before Goose has gone.
@@ -228,6 +244,15 @@ def _alive(pid: int) -> bool:
     return True
 
 
+def _there(pid: int) -> bool:
+    """Whether ``pid`` is a process that can still hold something: one that exited but is not yet reaped (state ``Z``)
+    still takes a signal, and holds no file (#1014)."""
+    if not _alive(pid):
+        return False
+    run = subprocess.run(["ps", "-o", "state=", "-p", str(pid)], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    return not run.stdout.strip().startswith("Z") and (run.returncode == 0 or _alive(pid))
+
+
 def _scan_failed(e: Exception) -> str:
     """A scan for the demo's countersigners failed, so none is known: say what to look for by hand
     rather than promise that a repeat works."""
@@ -266,8 +291,8 @@ def holders(home: Path) -> tuple[set[int], dict[int, str], set[int]]:
             others.setdefault(pid, name)
     # A holder that exited after lsof listed it is neither ours nor in the way: _runs_our_script cannot read the argv of
     # a pid that is gone, so it would otherwise count as a foreign holder and refuse with nothing to close (#544).
-    others = {pid: name for pid, name in others.items() if _alive(pid)}
-    return ours, others, {pid for pid in inside if _alive(pid)}
+    others = {pid: name for pid, name in others.items() if _there(pid)}
+    return ours, others, {pid for pid in inside if _there(pid)}
 
 
 def _command(pid: int) -> str:
@@ -414,7 +439,10 @@ def _listeners() -> dict[int, int]:
 
 
 def _refuse_on(others: dict[int, str], inside: set[int], home: Path, ours: set[int]) -> None:
-    listening = {pid: port for pid, port in _listeners().items() if pid not in ours}
+    # looked at again just before refusing: a process that has gone since the scan is nothing to close (#1014)
+    others = {pid: name for pid, name in others.items() if _there(pid)}
+    inside = {pid for pid in inside if _there(pid)}
+    listening = {pid: port for pid, port in _listeners().items() if pid not in ours and _there(pid)}
     if listening:
         listed = "; ".join(f"pid {pid} ({_command(pid) or 'gone'}) on port {port}" for pid, port in sorted(listening.items()))
         raise ResetRefused(f"something that is not this demo's stage listens on the stage's ports: {listed}. It neither "
@@ -448,7 +476,8 @@ def reset(home: Path, say=print, root: Path | None = None) -> int:
     try:
         _check_target(home)
         if goose_quitting():
-            raise ResetRefused(f"Goose Desktop is still running after {GOOSE_WAIT_S:.0f} s: quit it first "
+            pids = ", ".join(map(str, goose_pids()))
+            raise ResetRefused(f"Goose Desktop is still running after {GOOSE_WAIT_S:.0f} s{f' (pid {pids})' if pids else ''}: quit it first "
                                "(osascript -e 'quit app \"Goose\"'), then reset again.")
         ours, others, inside = holders(home)
         _refuse_on(others, inside, home, ours)
