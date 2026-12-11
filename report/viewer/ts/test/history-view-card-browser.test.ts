@@ -586,6 +586,7 @@ describe.skipIf(executablePath === undefined)(
           for (let i = 0; i < 11; i++)
             rows.push({
               ...first,
+              second_signature: { state: "none" },
               record: `${String(i).padStart(2, "0")}ab34cd56ef7890`,
             });
           const url = write(
@@ -617,6 +618,7 @@ describe.skipIf(executablePath === undefined)(
             ),
           }));
           expect(seen.fractions.length).toBe(3);
+          expect(seen.fractions[2]!.text).toBe("✓ 1 of 12");
           expect(seen.fractions[0]!.text).toMatch(/of 12$/u);
           for (const f of seen.fractions) expect(f.lines).toBe(1);
           for (let i = 1; i < seen.captions.length; i++)
@@ -732,17 +734,34 @@ describe.skipIf(executablePath === undefined)(
         await context.close();
       });
       it("a received card draws one line above the sample deals tile, 393 px (#1393)", async () => {
-        const { page, context } = await received(
-          "card-theirs-sample-unsplit",
-          393,
-        );
-        // The tile grid draws its own lines; the tile adds none.
-        expect(
-          await page
+        // The line above the tile: the grid's 1 px gap under other tiles, or its outer border when the tile is alone.
+        const lines = async (name: string) => {
+          const { page, context } = await received(name, 393);
+          const seen = await page
             .locator("[data-tile=sample]")
-            .evaluate((e) => getComputedStyle(e).borderTopWidth),
-        ).toBe("0px");
-        await context.close();
+            .evaluate((tile) => {
+              const grid = tile.parentElement!;
+              const before = tile.previousElementSibling;
+              return {
+                own: getComputedStyle(tile).borderTopWidth,
+                outer: getComputedStyle(grid).borderTopWidth,
+                gap:
+                  before === null
+                    ? null
+                    : tile.getBoundingClientRect().top -
+                      before.getBoundingClientRect().bottom,
+                fill: getComputedStyle(grid).backgroundColor,
+              };
+            });
+          await context.close();
+          return seen;
+        };
+        const alone = await lines("card-theirs-sample-unsplit");
+        expect(alone).toMatchObject({ own: "0px", outer: "1px", gap: null });
+        const under = await lines("card-theirs");
+        expect(under.own).toBe("0px");
+        expect(under.gap).toBeCloseTo(1, 0);
+        expect(under.fill).not.toBe("rgba(0, 0, 0, 0)");
       });
       it("the opened lines say the words the issue and the rulings give", async () => {
         const { page, context } = await ownerPage("owner-deals-v5", 393);
