@@ -1245,7 +1245,7 @@ def write_compiled(source, source_dir, out_abs, out_rel):
 
     if disclosure_pack.is_disclosure(source):
         out_abs.mkdir(parents=True, exist_ok=True)
-        (out_abs / "compiled.json").write_text(json.dumps(disclosure_pack.member(source), indent=2) + "\n")
+        (out_abs / "compiled.json").write_bytes(disclosure_pack.compiled_bytes(source))
         return {
             "valid": True,
             "pack_id": source["pack_id"],

@@ -70,7 +70,7 @@ def test_a_seller_file_with_a_wrong_or_extra_member_is_refused(tmp_path, monkeyp
     assert cast.seller_file("x", products)["item"] == "t"
     assert was in GOOD_FILE
     (tmp_path / "x.yaml").write_text(GOOD_FILE.replace(was, now))
-    with pytest.raises(ValueError, match="needs label, offer|keeps history_card/2|is not a disclosure pack|cannot read"):
+    with pytest.raises(ValueError, match="needs label, offer|keeps history_card/2|not a valid disclosure pack source|cannot read"):
         cast.seller_file("x", products)
 
 
@@ -208,7 +208,7 @@ def _write_pack(folder, source: dict) -> None:
     (folder / "compiled").mkdir(parents=True, exist_ok=True)
     (folder / "pack-source.yaml").write_text(yaml.safe_dump(source))
     assert disclosure_pack.validate_disclosure(source) == []
-    (folder / "compiled" / "compiled.json").write_text(json.dumps(disclosure_pack.member(source)))
+    (folder / "compiled" / "compiled.json").write_bytes(disclosure_pack.compiled_bytes(source))
 
 
 def _signed_by(doc: dict) -> None:
@@ -252,23 +252,35 @@ def test_a_changed_pack_setting_changes_both_sellers_signed_policies(tmp_path, m
         assert signed[name, 4]["tiers"]["stranger"]["budget"]["asks"] == 4
 
 
-@pytest.mark.parametrize("change", [
-    lambda m: m.__setitem__("judged", [{"id": "r"}]),
-    lambda m: m["tiers"]["under_contract"].__setitem__("answers", ["range"]),
-    lambda m: m["tiers"]["identified"].__setitem__("answers", ["a" * 64]),
-    lambda m: m["tiers"].pop("identified"),
-    lambda m: m["tiers"]["stranger"]["budget"].__setitem__("asks", 1000),
+def _edited(change):
+    """The compiled file with its member changed, written as the compiler writes it."""
+    def edit(text: str) -> str:
+        member = json.loads(text)
+        change(member)
+        return json.dumps(member, indent=2) + "\n"
+    return edit
+
+
+@pytest.mark.parametrize("edit", [
+    _edited(lambda m: m.__setitem__("judged", [{"id": "r"}])),
+    _edited(lambda m: m["tiers"]["under_contract"].__setitem__("answers", ["range"])),
+    _edited(lambda m: m["tiers"]["identified"].__setitem__("answers", ["a" * 64])),
+    _edited(lambda m: m["tiers"].pop("identified")),
+    _edited(lambda m: m["tiers"]["stranger"]["budget"].__setitem__("asks", 1000)),
+    lambda t: t.replace('"placeholder": true', '"placeholder": 1', 1),  # equal in Python, not in JSON
+    lambda t: t.replace('"asks": 3', '"asks": 3.0', 1),
+    lambda t: t + "\n",  # whitespace only
 ])
-def test_a_compiled_member_that_is_not_what_its_source_compiles_to_is_never_signed(tmp_path, monkeypatch, change):
+def test_an_edited_compiled_file_is_never_signed_and_the_refusal_says_how_to_rebuild_it(tmp_path, monkeypatch, edit):
     packs = tmp_path / "packs"
     shutil.copytree(cast.PACKS_DIR / "ard-demo-deal-terms", packs / "ard-demo-deal-terms")
     shutil.copytree(cast.PACKS_DIR / "ard-demo-disclosure", packs / "ard-demo-disclosure")
     compiled = packs / "ard-demo-disclosure" / "compiled" / "compiled.json"
-    member = json.loads(compiled.read_text())
-    change(member)
-    compiled.write_text(json.dumps(member))
+    was = compiled.read_text()
+    assert edit(was) != was
+    compiled.write_text(edit(was))
     monkeypatch.setattr(cast, "PACKS_DIR", packs)
-    with pytest.raises(ValueError, match="is not a disclosure pack whose compiled member"):
+    with pytest.raises(ValueError, match="is not what its pack source compiles to. Rebuild it: python3 scripts/pack_compile.py"):
         cast.seller_file("alder")
 
 

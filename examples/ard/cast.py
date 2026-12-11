@@ -82,23 +82,25 @@ def terms_pack_ref(pack: str, seller_file_path: Path) -> dict[str, str]:
 
 
 def disclosure_policy(pack: str, seller_file_path: Path) -> dict:
-    """The ``disclosure-pack/0`` member the seller signs as its disclosure policy (evidencebook-skills#949): the committed
-    ``packs/<pack>/compiled/compiled.json``, refused unless it is exactly what the compiler makes of the pack's own source.
-    So whatever the compiler refuses (all a signer must refuse, scripts/disclosure_pack.py) is never signed."""
+    """The ``disclosure-pack/0`` member the seller signs as its disclosure policy (evidencebook-skills#949): what the
+    compiler makes of ``packs/<pack>/pack-source.yaml``, so nothing read from the compiled file reaches the signer and
+    whatever the compiler refuses (all a signer must refuse, scripts/disclosure_pack.py) is never signed. The committed
+    ``compiled/compiled.json``, which a reader opens, must be byte for byte that."""
     bad = f"{seller_file_path}: discloses.pack {pack!r}"
     if not isinstance(pack, str) or not PACK_NAME.fullmatch(pack):
         raise ValueError(f"{bad} is not a pack folder name (a-z, 0-9, - and _)")
     folder = PACKS_DIR / pack
     try:
         source = yaml.safe_load((folder / "pack-source.yaml").read_text())
-        member = json.loads((folder / "compiled" / "compiled.json").read_text())
+        compiled = (folder / "compiled" / "compiled.json").read_bytes()
     except (OSError, ValueError, yaml.YAMLError) as exc:
         raise ValueError(f"{bad}: cannot read it: {exc}") from None
-    ok = (disclosure_pack.is_disclosure(source) and not disclosure_pack.validate_disclosure(source)
-          and member == disclosure_pack.member(source))
-    if not ok:
-        raise ValueError(f"{bad}: {folder} is not a disclosure pack whose compiled member is what its source compiles to")
-    return member
+    if not disclosure_pack.is_disclosure(source) or disclosure_pack.validate_disclosure(source):
+        raise ValueError(f"{bad}: {folder / 'pack-source.yaml'} is not a valid disclosure pack source")
+    if compiled != disclosure_pack.compiled_bytes(source):
+        raise ValueError(f"{bad}: {folder / 'compiled' / 'compiled.json'} is not what its pack source compiles to. Rebuild "
+                         f"it: python3 scripts/pack_compile.py compile packs/{pack}/pack-source.yaml --out packs/{pack}/compiled")
+    return disclosure_pack.member(source)
 
 
 def seller_file(name: str, products: dict[str, dict[str, dict]] | None = None) -> dict:

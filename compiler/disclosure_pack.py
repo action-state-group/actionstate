@@ -25,6 +25,7 @@ demo's signer canonicalizes correctly. Its `definition_digest` is the profile's
 policy digest: SHA-256 over the member's JCS bytes.
 """
 import hashlib
+import json
 import re
 
 import rfc8785
@@ -119,6 +120,11 @@ def member(source):
     tiers["under_contract"] = {"answers": []}
     return {"profile": PROFILE, "baseline": BASELINE, "private": list(PRIVATE), "tiers": tiers, "judged": [],
             "max_request_bytes": source["max_request_bytes"]}
+
+
+def compiled_bytes(source):
+    """compiled/compiled.json of a validated source, byte for byte."""
+    return (json.dumps(member(source), indent=2) + "\n").encode()
 
 
 def policy_digest(source):
