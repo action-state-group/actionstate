@@ -2860,10 +2860,13 @@ function drawCardParts(f: CardFrame): CardParts {
           : el(
               "p",
               { class: "cvh-hero-note", "data-history": "shop-preauth" },
-              say(owner ? "card.shop_preauth.v5.own" : "card.shop_preauth.v5", {
-                n: shopV("shopCount", obj.shopPreauth.count),
-                of: shopV("shopOf", obj.shopPreauth.of),
-              }),
+              say(
+                `card.shop_preauth.v5${owner ? ".own" : ""}${obj.shopPreauth.of === 1 ? ".one" : ""}`,
+                {
+                  n: shopV("shopCount", obj.shopPreauth.count),
+                  of: shopV("shopOf", obj.shopPreauth.of),
+                },
+              ),
             ),
         obj.waiting > 0
           ? el(
@@ -4091,6 +4094,7 @@ function drawCardParts(f: CardFrame): CardParts {
         voice: owner ? "own" : "shared",
         inclusionSub: say("technical.inclusion"),
         reported,
+        ladderNote: say("technical.ladder.none_run.card"),
         rungId: (n) => `cvh-rung-${key}-${n}`,
         checks: [signed, proofPanel],
         recordsLede:
@@ -5638,11 +5642,20 @@ export function buildHistoryView(
   const personTitle =
     !isNode && reader !== "owner" && audienceKind !== "shared";
   let title: string;
-  if (isNode)
-    title = say("header.title.node", {
-      node: inputDerived("short12", ["/holder/node"], short(node ?? "")),
-    });
-  else if (reader === "owner")
+  // A node page leads with its short key, the one identifier it can stand behind. A name its caller passes (#1382)
+  // follows as the node's own words: quoted, unless it is a URL or a bare hostname, as a witness name is (#659).
+  if (isNode) {
+    const key = inputDerived("short12", ["/holder/node"], short(node ?? ""));
+    title =
+      name !== undefined && namesSomeone(name)
+        ? say("header.title.node.named", {
+            node: key,
+            name: isUrlOrHost(name)
+              ? nameV
+              : say("witness.quoted", { name: nameV }),
+          })
+        : say("header.title.node", { node: key });
+  } else if (reader === "owner")
     title =
       dealsMode && name !== undefined
         ? say("header.title.person", { name: nameV })
@@ -6989,7 +7002,12 @@ export function buildHistoryView(
                       ]
                     : [...dealsTrustLine(r), ...(r.none ? [] : link)]
                   : [
-                      ...(typeof r.text === "string" ? [r.text] : r.text),
+                      // One box, so the line flows as text in the row's grid (#1381).
+                      el(
+                        "span",
+                        { class: "cvh-check-text" },
+                        ...(typeof r.text === "string" ? [r.text] : r.text),
+                      ),
                       // A failed owner page still says who ran each passed check (#793).
                       ...(ownerNamed
                         ? (() => {
@@ -7533,6 +7551,7 @@ export function buildHistoryView(
       voice: reader === "owner" ? "own" : "shared",
       inclusionSub: say("technical.inclusion"),
       reported,
+      ladderNote: say("technical.ladder.none_run"),
       rungId: (n) => `cvh-rung-${tdKey}-${n}`,
       checks: [
         ...otherChecks,
@@ -7958,7 +7977,7 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TEC
 .cvh-tally .cvh-pill[data-state][data-zero]{border-color:var(--cvh-line);color:var(--cvh-slate)}
 .cvh-seller{display:grid;gap:2px}.cvh-seller-name{margin:0;font-weight:700}.cvh-seller-site{margin:0;font-size:0.8125rem;color:var(--cvh-slate);overflow-wrap:anywhere}.cvh-deal-side{margin:2px 0 0;font-size:0.8125rem;color:var(--cvh-slate)}.cvh-share{display:grid;gap:6px}.cvh-share-button{display:block;text-align:center;padding:13px;border-radius:var(--cv-radius-pill);background:var(--cv-color-action-bg);color:var(--cv-color-action-fg);font-weight:700;text-decoration:none}.cvh-share .cvh-note{margin:0;text-align:center}
 .cvh-deal[data-result=ruled_for_holder]{border-left-color:var(--cv-color-judged-fg)}
-.cvh-trust-rows li{display:grid;gap:1px}.cvh-trust-rows li[data-status]{color:var(--cvh-ink)}.cvh-trust-title{font-weight:600}.cvh-trust-sub{font-size:0.8125rem;color:var(--cvh-slate)}.cvh-trust-rows li[data-state=passed] .cvh-trust-sub{color:var(--cvh-ok)}.cvh-trust-rows li[data-state=failed] .cvh-trust-sub{color:var(--cvh-bad)}
+.cvh-trust-rows li{display:grid;gap:1px}.cvh-trust-rows>li>.cvh-check-text{grid-column:2/-1;min-width:0}.cvh-trust-rows li[data-status]{color:var(--cvh-ink)}.cvh-trust-title{font-weight:600}.cvh-trust-sub{font-size:0.8125rem;color:var(--cvh-slate)}.cvh-trust-rows li[data-state=passed] .cvh-trust-sub{color:var(--cvh-ok)}.cvh-trust-rows li[data-state=failed] .cvh-trust-sub{color:var(--cvh-bad)}
 @media screen and (prefers-color-scheme:dark){.cv-history{background:var(--cv-color-surface);color-scheme:dark}}
 @media (max-width:360px){.cv-history .cvh-stamp-name{font-size:min(0.75rem,3.75vw)}}
 @media (min-width:900px){.cv-history{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.cvh-header{grid-column:1/-1}.cvh-wide{grid-column:1/-1}}

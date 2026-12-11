@@ -44,7 +44,7 @@
     "disputes.raised.shared": "The holder raised",
     "disputes.received.shared": "Raised with the holder",
     "counts.not_counted.shared": "Not counted: {n} of {of} deals in the window, shop purchases paid up front. They stay in the holder's book.",
-    "counts.class_missing": "{n} of {of} counted deals don't say what kind of party they were with. They are counted.",
+    "counts.class_missing": "Kind of other party not stated: {n} of {of} counted deals. A deal that doesn't say is still counted.",
     "card.title": "History card",
     "card.digest": "Card SHA-256",
     "card.statement": "These counts are the holder's own statement. This page checks that the card is well formed and does not recount them.",

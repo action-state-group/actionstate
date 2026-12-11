@@ -268,7 +268,7 @@ describe("the checkpoint chain is one trust row, never rows (#657)", () => {
     const row = d.querySelector('[data-trust-row="chain"]');
     // The trust block comes first, so the chain row is the first mention and carries the full name (#1282, #607).
     expect(row?.textContent).toBe(
-      "◐ reported, not checked here: 127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC by your directory's witness (witness.agentactioncapsule.org). One entry is one record the node sealed; the count is every entry so far, not a number of deals.",
+      "◐ reported, not checked here: 127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC by your directory's witness (witness.agentactioncapsule.org). Each entry is one item the node sealed; some may not be records listed here, so this count can be higher than the record list. It is not a number of deals.",
     );
     expect(row?.getAttribute("data-state")).toBe("reported");
     expect(d.querySelectorAll('[data-history="rows"]').length).toBe(0);
@@ -277,7 +277,7 @@ describe("the checkpoint chain is one trust row, never rows (#657)", () => {
     const d = document.createElement("div");
     d.innerHTML = html(exch());
     expect(d.querySelector('[data-trust-row="chain"]')?.textContent).toBe(
-      "◐ reported, not checked here: 127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC. One entry is one record the node sealed; the count is every entry so far, not a number of deals.",
+      "◐ reported, not checked here: 127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC. Each entry is one item the node sealed; some may not be records listed here, so this count can be higher than the record list. It is not a number of deals.",
     );
     expect(chainRow(exch())).toBeDefined();
   });
@@ -324,7 +324,7 @@ describe("the checkpoint chain is one trust row, never rows (#657)", () => {
     const base =
       "127 entries in this node's log, last sealed Nov 3, 2026, 18:07 UTC";
     const meaning =
-      ". One entry is one record the node sealed; the count is every entry so far, not a number of deals.";
+      ". Each entry is one item the node sealed; some may not be records listed here, so this count can be higher than the record list. It is not a number of deals.";
     expect(row({ state: "failed" })).toEqual({
       text: `✗ failed: ${base} · the witness's time stamp didn't verify${meaning}`,
       state: "failed",
@@ -577,6 +577,21 @@ describe("the stand-in's round 1 (PR 249)", () => {
     expect(recorded(notRun)).toHaveLength(0);
     const failed = withDealReport("fail");
     expect(failed.querySelectorAll('[data-history="row"]')).toHaveLength(0);
+  });
+
+  // A node page takes the name its caller passes (#1382), else its short key.
+  it("titles a node page with the name it is given, else the node's short key", () => {
+    const node = clone(vectors.cases["mesh-witness-own"] as Json);
+    const title = (input: Json): string =>
+      page(input).querySelector(".cvh-title, h1")?.textContent ?? "";
+    expect(title(node)).toContain("History · node ");
+    (node["holder"] as Json)["name"] = "   ";
+    expect(title(node)).toContain("History · node ");
+    (node["holder"] as Json)["name"] = "mini (3f9a1c2b)";
+    expect(title(node)).toMatch(/^History · node \S+ · “mini \(3f9a1c2b\)”$/u);
+    // A URL or a bare hostname reads as the node's own string without quotes (#659).
+    (node["holder"] as Json)["name"] = "mini.example.org";
+    expect(title(node)).toMatch(/^History · node \S+ · mini\.example\.org$/u);
   });
 
   // The callout names the card's holder exactly when the title does

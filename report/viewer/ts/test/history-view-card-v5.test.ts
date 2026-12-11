@@ -37,7 +37,7 @@ const DATA = join(ROOT, "tests", "testdata", "standard-history");
 const readJson = (path: string): Json => JSON.parse(readFileSync(path, "utf8"));
 const words = HISTORY_VIEW_WORDING.entries as Record<string, string>;
 const V5 = (n: number, of: number, own = false): string =>
-  `${n} of ${of} counted deals were shop purchases paid up front. That is how ${own ? "your" : "the holder's"} records say each deal was paid; nobody else checked it.`;
+  `Shop purchases paid up front: ${n} of ${of} counted ${of === 1 ? "deal" : "deals"}. That is how ${own ? "your" : "the holder's"} records say ${of === 1 ? "the deal" : "each deal"} was paid; nobody else checked it.`;
 
 const g = globalThis as Record<string, any>;
 let saved: unknown;
@@ -96,13 +96,13 @@ const squash = (s: string | null | undefined): string =>
 describe("the /5 words are the ruled ones", () => {
   it("say the module's shop sentence, the window headline and the row mark", () => {
     expect(words["card.shop_preauth.v5"]).toBe(
-      "{n} of {of} counted deals were shop purchases paid up front. That is how the holder's records say each deal was paid; nobody else checked it.",
+      "Shop purchases paid up front: {n} of {of} counted deals. That is how the holder's records say each deal was paid; nobody else checked it.",
     );
     expect(words["card.counts.v5.one"]).toBe("1 deal in the window");
     expect(words["card.counts.v5.other"]).toBe("{n} deals in the window");
     expect(words["card.counts.none.v5"]).toBe("No deals in the window.");
     expect(words["card.shop_preauth.v5.own"]).toBe(
-      "{n} of {of} counted deals were shop purchases paid up front. That is how your records say each deal was paid; nobody else checked it.",
+      "Shop purchases paid up front: {n} of {of} counted deals. That is how your records say each deal was paid; nobody else checked it.",
     );
     expect(words["card.row.not_counted.v5"]).toBe(
       "Not counted: outside the window.",
@@ -267,7 +267,7 @@ describe("a /5 card on the TS presentation module", () => {
     expect(model.state).toBe("refused");
     expect((model as Json).fails).toContain("denominator");
     const text = await modulePage("neg-v5-shop-not-counted-own");
-    expect(text).not.toContain("counted deals were shop purchases");
+    expect(text).not.toContain("Shop purchases paid up front: ");
     expect(squash(text)).not.toContain("deals in the window");
   });
 });

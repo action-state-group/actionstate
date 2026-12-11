@@ -116,6 +116,7 @@ describe("a shaped History's reported checks (#693)", () => {
       ["host verify", "host verify"],
       ["\u202ehost", "the verifier"],
       ["\u200b", "the verifier"],
+      ["   ", "the verifier"],
     ] as const) {
       const input = structuredClone(cases["card-yours"]!);
       input["checked"] = { where: "builder", by };

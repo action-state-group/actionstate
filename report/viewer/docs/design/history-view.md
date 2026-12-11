@@ -53,7 +53,7 @@ row carries the same three badges, Both sides signed · Witnessed · Countersign
 and "Witnessed" is the checkpoint that covers that row. A node's checkpoint
 chain is not a list of rows: it is one row in "How you can trust this history",
 "127 entries in this node's log, last sealed <time> by the witness", followed by what one entry is
-(one sealed record; the count is every entry so far, never a number of deals; #506), because it also proves that
+(one item the node sealed, which may not be a record listed on the page; never a number of deals; #506, #1382), because it also proves that
 nothing was dropped or reordered, which a per-row badge cannot show. The page's
 modes are owner (private), shareable card, mesh node and saved mesh Evidence
 page; Goose is not a mode of its own, since a Goose agent that makes deals
@@ -152,7 +152,8 @@ caller passes is drawn as text, never parsed as HTML.
   (someone shown it). `audience` is `{kind: "private"}`, `{kind: "shared",
   for: "<who>"}` or `{kind: "anyone"}` (a node's answer to any requester).
 - `holder`: whose history: a person's `name`, or a node's key id `node`,
-  drawn shortened with the full id behind the "Proof" chip. A page that names a
+  drawn shortened with the full id behind the "Proof" chip. A node page that
+  also gives a `name` is titled with it (#1382). A page that names a
   `node` is a node page (mesh node, saved Evidence page, a Goose node's
   policy); the members below marked "node pages" are refused on any other. A
   Goose `stream` is refused: a Goose agent's deals are rows like Muse's.
@@ -261,7 +262,7 @@ members in `v0`; a change of meaning is `v1`.
 
 | Part | Node page (mesh node, saved Evidence page, a Goose node's policy) | Person's own store (Muse, Goose agent) |
 | --- | --- | --- |
-| Header | "History · node <id>" · scope · "Copy made for <who>" or "Copy made for anyone who asks" (with "What this node gives anyone who asks" under it) | "Your History" (owner) or "History · Shared by <name>" · "🔒 Your private copy" or the same tag |
+| Header | "History · node <id>", or "History · node <id> · “<name>”" when `holder.name` is given (the key first, the name as the node's own words, unquoted when it is a URL or a bare hostname; #1382, #659) · scope · "Copy made for <who>" or "Copy made for anyone who asks" (with "What this node gives anyone who asks" under it) | "Your History" (owner) or "History · Shared by <name>" · "🔒 Your private copy" or the same tag |
 | As-of bar | "This copy as of <time> · A newer copy may show more." (a page for anyone who asks or for a named reader; Sherlock2 2026-12-01, #745) | "Your copy as of <time> · …" on the owner's own copy; "This copy as of <time> · …" on a copy made for someone else |
 | Hero | the seal and one line: "2 deals this run: 1 paid, 1 refunded · last sealed Nov 3, 2026, 18:07 UTC"; with no deal: "No deals yet · 127 entries sealed", or on a public summary "No deals shown · 127 entries sealed" | the seal, "<n> deals" and "newest first" |
 | Tiles | Deals · Witnessed (k of n) · Countersigned (k of n) | the same |
@@ -274,7 +275,9 @@ members in `v0`; a change of meaning is `v1`.
 
 Every History drawn from a shaped input, the card page included, ends on the shared Technical details section
 (`ts/src/technical-details-tree.ts`, capsule-viewer#693): 1 "How it was checked", 2 "Every sealed record", 4 "About
-this file"; a History has no deal terms. The input holds no record bytes, so every rung reads NOT_CHECKED. What the
+this file"; a History has no deal terms. The page runs none of the ladder, so every rung reads NOT_CHECKED: a shaped
+input does not hold the records themselves, and the card page, which does carry its bundle for
+download, shows results it was given and who reported them. What the
 input reports is said with who reported it: both sides' signatures on rung 3, the witness on rung 7, the second
 signature on rung 11, any other check in a line under the ladder. The three check rows link to their rungs. Record
 rows open one at a time, and the page needs no script for any of it.
@@ -608,9 +611,9 @@ holder's own book does not carry.
   in the window is counted, and the headline says "N deals in the window" (an
   empty window says "No deals in the window.", never "No deals yet.", because a
   /5 page can show deals outside the window). Under the counts the page draws
-  the card's own `shop_preauth` figure, "N of M counted deals were shop
-  purchases paid up front. That is how the holder's records say each deal was
-  paid; nobody else checked it.", at 0 too; the holder's own page says "your
+  the card's own `shop_preauth` figure, "Shop purchases paid up front: N of M
+  counted deals. That is how the holder's records say each deal was paid;
+  nobody else checked it.", at 0 too; the holder's own page says "your
   records" in place of "the holder's records". The figure is the whole card's,
   so it is not drawn when the page sets sample deals apart: the headline would
   then count fewer deals than the figure does. A /5 card whose
