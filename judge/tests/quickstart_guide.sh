@@ -203,9 +203,37 @@ PYEOF
 # design: Technical details' three sections for a bundle (capsule-viewer docs/design/sources/technical-details-v15.html;
 # its section 3, Terms, is a deal's), the case-set notice, and in each of the COUNT case cards the conversation once
 # (capsule-viewer#1081), or with PAYLOADS none its withheld-text line once. Chrome is driven over its debugging pipe,
-# since a card's body is built only when it is opened, which --dump-dom cannot do.
+# since a card's body is built only when it is opened, which --dump-dom cannot do. A read that finds no case card prints
+# the page's two Chrome logs, and is made once more with a fresh profile if either says Chrome crashed (#1176).
+CHROME_CRASH='Network service crashed or was terminated'
 page_design() {
-  python3 - "$CHROME" "file://$work/w/$1/report.html" "$work/chrome-design-$1" "$2" "$3" <<'PYEOF' || fail "$1: the page does not carry the current design"
+  local dump=$work/chrome-$1.log profile=$work/chrome-design-$1 rc=0
+  design_read "$@" "$profile" || rc=$?
+  if [[ "$rc" -eq 3 ]]; then  # no case card
+    chrome_log "$1: the dump's Chrome log" "$dump"
+    chrome_log "$1: the design read's Chrome log" "$profile.log"
+    if grep -qF "$CHROME_CRASH" "$dump" "$profile.log"; then
+      echo "$1: Chrome reported a crash, so the page is read once more with a fresh profile"
+      rc=0
+      design_read "$@" "$profile-retry" || rc=$?
+      [[ "$rc" -eq 0 ]] || chrome_log "$1: the retry's Chrome log" "$profile-retry.log"
+    fi
+  fi
+  [[ "$rc" -eq 0 ]] || fail "$1: the page does not carry the current design"
+  echo "$1 page: current design ($2 case cards, each conversation once)"
+}
+
+# chrome_log WHAT FILE: the log's crash lines and its end, printed because the file goes with the run's folder
+chrome_log() {
+  printf -- '--- %s (%s): crash lines, then its end\n' "$1" "${2##*/}"
+  grep -F "$CHROME_CRASH" "$2" || echo "(no crash line)"
+  tail -c 2000 "$2"
+  printf '\n--- end of %s\n' "$1"
+}
+
+# design_read NAME COUNT PAYLOADS PROFILE: one read of the page in a Chrome of its own; status 3 when it drew no case card
+design_read() {
+  python3 - "$CHROME" "file://$work/w/$1/report.html" "$4" "$2" "$3" <<'PYEOF'
 import json, os, select, subprocess, sys, time
 
 chrome, page, profile, count, payloads = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5]
@@ -292,7 +320,8 @@ try:
         if seen and seen["cards"]:
             break
         if time.monotonic() > deadline - 100:
-            sys.exit(f"the page drew no case card: {json.dumps(got)[:500]}")
+            print(f"the page drew no case card: {json.dumps(got)[:500]}", file=sys.stderr)
+            sys.exit(3)
 finally:
     proc.kill()
     proc.wait()
@@ -302,7 +331,6 @@ want = {"cards": count, "sections": ["How it was checked", "Every sealed record"
 if seen != want:
     sys.exit(f"drawn {json.dumps(seen)}, wanted {json.dumps(want)}")
 PYEOF
-  echo "$1 page: current design ($2 case cards, each conversation once)"
 }
 
 # carried BUNDLE PAYLOADS: "<case bundles> <cases whose own first customer message is in the bundle's payload for it>";
