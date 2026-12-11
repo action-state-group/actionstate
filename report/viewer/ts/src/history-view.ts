@@ -4287,6 +4287,16 @@ function drawCardParts(f: CardFrame): CardParts {
               { class: "cvh-trust-line", "data-history": "trust-glyph" },
               ballSvg(glyph, null, 22),
               say(`trust.glyph.${glyph}`),
+              el(
+                "span",
+                { "data-trust-statement": "" },
+                " · ",
+                say(
+                  glyph === "conflicting"
+                    ? "trust.statement.failed"
+                    : "trust.statement.no_witness",
+                ),
+              ),
             );
           })(),
           el(
@@ -6527,7 +6537,9 @@ export function buildHistoryView(
             ? // The chain's witness counts only where this page ran the chain's checks (the row reads passed).
               chain.witness.state === "passed" &&
               trustRows.find((r) => r.id === "chain")?.state === "passed"
-            : rows.length > 0 &&
+            : // A witness answer this page did not check is a verifier's report, never green (#1299).
+              ranHere &&
+              rows.length > 0 &&
               // A row's witness covers all its steps: a partial one (k of n) leaves the page incomplete.
               rows.every(
                 (x) =>
@@ -6538,6 +6550,26 @@ export function buildHistoryView(
         )
       ? "sealed"
       : "incomplete";
+  // The one trust statement (#1299), in AAC's words: said whenever the page is not sealed.
+  const witnessedInPart =
+    ranHere &&
+    rows.some((x) => x.witness.state === "passed") &&
+    chain === undefined;
+  const trustStatement =
+    trustGlyph === "sealed"
+      ? null
+      : el(
+          "span",
+          { "data-trust-statement": "" },
+          " · ",
+          say(
+            trustGlyph === "conflicting"
+              ? "trust.statement.failed"
+              : witnessedInPart
+                ? "trust.statement.partial_witness"
+                : "trust.statement.no_witness",
+          ),
+        );
 
   const tile = (k: string, n: string, label: string): HistoryElement =>
     el(
@@ -6717,7 +6749,20 @@ export function buildHistoryView(
         })
     : trustRows;
   // The row keeps the badge's state (V6: a badge and its row read one state); `none` marks it as a fact.
-  const trustCounted = trustShown.map((r) => ({
+  const isWitnessRow = (r: { id: string }): boolean =>
+    r.id === "witnessed" || r.id === "witness";
+  // A page with a witness answer puts its row right under the statement, so a reader sees both together; where the
+  // page only passes the answer on (it did not check it), the row says so in its own words (#1299).
+  const witnessAnswered = rows.some((x) => x.witness.state === "passed");
+  const witnessReported = witnessAnswered && !ranHere;
+  const trustCounted = (
+    witnessAnswered
+      ? [
+          ...trustShown.filter(isWitnessRow),
+          ...trustShown.filter((r) => !isWitnessRow(r)),
+        ]
+      : trustShown
+  ).map((r) => ({
     ...r,
     none: countersignNone && r.id === "countersigned",
   }));
@@ -7028,6 +7073,7 @@ export function buildHistoryView(
             { class: "cvh-trust-line", "data-history": "trust-glyph" },
             ballSvg(trustGlyph, null, 22),
             say(`trust.glyph.${trustGlyph}`),
+            trustStatement,
           ),
           (drawRows || chain !== undefined) && lockChecked
             ? el(
@@ -7145,6 +7191,23 @@ export function buildHistoryView(
                         : []),
                       ...link,
                     ]),
+                // A reported witness answer says in its own words that the page did not check it (#1299).
+                ...(isWitnessRow(r) && witnessReported
+                  ? [
+                      el(
+                        "p",
+                        {
+                          class: "cvh-check-note",
+                          "data-witness-reported": "",
+                        },
+                        say(
+                          dealsMode
+                            ? "trust.reported_witness"
+                            : "trust.reported_witness.other",
+                        ),
+                      ),
+                    ]
+                  : []),
               );
             }),
           ),

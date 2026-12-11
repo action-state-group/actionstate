@@ -12,3 +12,4 @@
 - A report title no longer breaks inside a date on a phone (#1353).
 - A report's closing paragraph is gone: what this page's check shows and does not show, and what a shared copy leaves out, is one core line under the trust statement; the "Witnessed by" row says "None." without repeating why (#1299).
 - A deal receipt says its closing sentence once; the copy under "About this file" is gone (#1299).
+- The static History page states trust once at the top of its Checks block, in the same words as the other pages: with no witness it is incomplete, a witness answer it only passes on says it was not checked there, and a failed one says so (#1299).
