@@ -181,24 +181,24 @@ describe("the sample tile points at counts above only where they are shown (#901
   const tile = (input: Json): string =>
     draw(input).querySelector('[data-tile="sample"]')?.textContent ?? "";
 
-  it("with no outcome counts shown: '10 sample deals' and '1 sample deal'", () => {
+  it("with no outcome counts shown: '10 Sample deals' and '1 Sample deal'", () => {
     const unsplit = vector("card-theirs-sample-unsplit");
     expect(draw(unsplit).textContent).toContain(
       "Outcome counts not shown: this history includes sample deals.",
     );
-    expect(tile(unsplit)).toBe("10sample deals");
-    expect(tile({ ...unsplit, sample: 1 })).toBe("1sample deal");
+    expect(tile(unsplit)).toBe("10Sample deals");
+    expect(tile({ ...unsplit, sample: 1 })).toBe("1Sample deal");
   });
 
   it("with outcome counts shown, the tile keeps 'not counted above'", () => {
     const split = vector("card-theirs");
-    expect(tile(split)).toBe("10sample deals, not counted above");
+    expect(tile(split)).toBe("10Sample deals, not counted above");
     expect(
       tile({
         ...split,
         sample: 1,
         sample_outcomes: { held: 0, did_not_hold: 1, undecided: 0 },
       }),
-    ).toBe("1sample deal, not counted above");
+    ).toBe("1Sample deal, not counted above");
   });
 });

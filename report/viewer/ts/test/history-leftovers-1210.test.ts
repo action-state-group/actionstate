@@ -9,7 +9,11 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import * as browser from "../src/browser.js";
-import { buildHistoryView, renderHistoryView } from "../src/history-view.js";
+import {
+  buildHistoryView,
+  renderHistoryView,
+  sha256Hex,
+} from "../src/history-view.js";
 
 type Json = Record<string, unknown>;
 const cases = (
@@ -321,5 +325,47 @@ describe("a deal the card does not count says why (#1352 F12)", () => {
   it("never says Not counted with no reason", () => {
     for (const name of Object.keys(cases).filter((n) => n.startsWith("card-")))
       expect(reasons(name)).not.toContain("Not counted.");
+  });
+});
+
+describe("the Countersigned stamp with nothing checked (#1378)", () => {
+  const stamp = (input: Json): string =>
+    text(
+      page(input).querySelector(
+        '[data-badge="countersigned"] .cvh-stamp-state',
+      ),
+    );
+
+  it("says there is none when the card carries none", () => {
+    expect(stamp(vector("card-theirs"))).toBe(
+      "○ No countersignature in this card",
+    );
+  });
+
+  const received = (countersignatures: unknown): Json => {
+    const input = vector("card-theirs");
+    const machine = input["machine"] as Json;
+    const bundle = JSON.parse(machine["text"] as string) as Json;
+    bundle["countersignatures"] = countersignatures;
+    const changed = JSON.stringify(bundle);
+    machine["text"] = changed;
+    (machine["verify"] as Json)["bundle_digest"] = sha256Hex(changed);
+    return input;
+  };
+
+  it("says not checked here when a received card's bundle carries one", () => {
+    expect(stamp(received([{}]))).toBe("○ Not checked here");
+  });
+
+  it("reads anything but a non-empty list as none", () => {
+    for (const value of [[], null, {}])
+      expect(stamp(received(value))).toBe("○ No countersignature in this card");
+  });
+
+  it("says not checked here when the card carries one nobody checked", () => {
+    const input = vector("card-yours-partial-stamps");
+    for (const d of Object.values(input["deals"] as Record<string, Json>))
+      d["countersigned"] = { state: "not_checked" };
+    expect(stamp(input)).toBe("○ Not checked here");
   });
 });

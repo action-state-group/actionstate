@@ -1581,6 +1581,8 @@ interface CardObject {
   readonly derivation: string;
   readonly keyId: string;
   readonly signedAt: Instant | undefined;
+  /** The bundle itself carries countersignatures (its `countersignatures` member), which this page does not check. */
+  readonly bundleCountersigned?: boolean;
   readonly outcomes: {
     readonly of: number;
     readonly held: number;
@@ -1796,26 +1798,6 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
     derivation === "standard_history/1" ? policyWindow : card["window"];
   const anchorTime =
     isObj(ext) && isObj(ext["as_of"]) ? ext["as_of"]["anchor_time"] : undefined;
-  const countedBy = (
-    d: Record<string, Json>,
-  ): { counted: boolean; why?: "window" | "shop" } => {
-    if (!isObj(windowFrom) || typeof anchorTime !== "string")
-      return { counted: true };
-    const w =
-      windowFrom["all"] === true
-        ? { all: true }
-        : { months: windowFrom["months"] };
-    try {
-      const why = dealLeftOutBy(d, derivation, w, anchorTime);
-      if (why !== undefined) return { counted: false, why };
-      return { counted: dealCounted(d, derivation, w, anchorTime) };
-    } catch (e) {
-      // The card's strict time reading refuses a time this view reads (an offset, a fraction, a malformed anchor):
-      // the row is listed as counted, and the card's own check is what refuses such a card.
-      if (e instanceof StandardHistoryInputError) return { counted: true };
-      throw e;
-    }
-  };
   let deals: CardDeal[] | undefined;
   if (isObj(ext) && "deals" in ext) {
     deals = [];
@@ -1893,15 +1875,16 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
             : undefined,
         terms,
         bothHalves: d["happened"] === "stamped_by_both",
-        ...countedBy(d),
-        // Only when the missing time is all that leaves it out: without it the deal would count.
-        ...(waitsForTimeStamp(d, derivation, windowFrom, anchorTime)
-          ? { waiting: true }
-          : {}),
+        ...dealStanding(d, derivation, windowFrom, anchorTime),
       });
     }
   }
+  const countersignatures = doc["countersignatures"];
   return {
+    // A non-empty list, as the bundle verifier reads the member.
+    ...(Array.isArray(countersignatures) && countersignatures.length > 0
+      ? { bundleCountersigned: true }
+      : {}),
     sealed: (Array.isArray(records) ? records : []).flatMap((x, at) =>
       isObj(x) && typeof x["capsule_id"] === "string"
         ? [{ at, id: x["capsule_id"] }]
@@ -3213,6 +3196,13 @@ function drawCardParts(f: CardFrame): CardParts {
           : "absent",
     };
   })();
+  // Neither the bundle nor any deal carries a countersignature, so there is none to have checked: absence reads as a
+  // fact about this copy, and "not checked here" is left for one it carries (Sherlock2 on #1378).
+  const noCountersign =
+    obj.bundleCountersigned !== true &&
+    [...extras.values()].every(
+      (e) => e.countersigned === undefined || e.countersigned.state === "none",
+    );
   const badges =
     answers === undefined || m === undefined
       ? null
@@ -3246,11 +3236,15 @@ function drawCardParts(f: CardFrame): CardParts {
                   // Checks rows keep the full words.
                   // The owner's witness "Reported" here is the Checks row's own "your verifier's answer": one name (#1376).
                   say(
-                    f.v3 && ownRun && st === "reported" && k === "witnessed"
-                      ? "card.stamp.state.yours"
-                      : f.v3
-                        ? `card.stamp.state.${st}`
-                        : `card.badge.state.${st}`,
+                    k === "countersigned" &&
+                      st === "not_checked" &&
+                      noCountersign
+                      ? "card.stamp.state.no_countersign"
+                      : f.v3 && ownRun && st === "reported" && k === "witnessed"
+                        ? "card.stamp.state.yours"
+                        : f.v3
+                          ? `card.stamp.state.${st}`
+                          : `card.badge.state.${st}`,
                   ),
                 ),
               ),
@@ -3803,9 +3797,7 @@ function drawCardParts(f: CardFrame): CardParts {
             ),
           );
     }
-    return [...extras.values()].every(
-      (e) => e.countersigned === undefined || e.countersigned.state === "none",
-    )
+    return noCountersign
       ? say("card.proof.reason.countersigned")
       : say("card.proof.reason.countersigned_unchecked");
   };
@@ -4554,6 +4546,39 @@ export function waitsForTimeStamp(
   }
 }
 
+/**
+ * Whether the card counts `deal`, and if not, why: the one reading both card pages mark a row from (#1403).
+ * `windowFrom` is the window the card counts over (the policy's under /1, else the card's own). A window or time this
+ * view cannot read leaves the row listed as counted: the card's own check is what refuses such a card.
+ */
+function dealStanding(
+  deal: Record<string, unknown>,
+  derivation: string,
+  windowFrom: unknown,
+  anchorTime: unknown,
+): Pick<CardDeal, "counted" | "why" | "waiting"> {
+  if (!isObj(windowFrom) || typeof anchorTime !== "string")
+    return { counted: true };
+  const w =
+    windowFrom["all"] === true
+      ? { all: true }
+      : { months: windowFrom["months"] };
+  try {
+    const why = dealLeftOutBy(deal as Json, derivation, w as Json, anchorTime);
+    if (why !== undefined) return { counted: false, why };
+    if (dealCounted(deal as Json, derivation, w as Json, anchorTime))
+      return { counted: true };
+    // Only when the missing time is all that leaves it out: without it the deal would count.
+    return waitsForTimeStamp(deal, derivation, windowFrom, anchorTime)
+      ? { counted: false, waiting: true }
+      : { counted: false };
+  } catch (e) {
+    // The card's strict time reading refuses a time this view reads (an offset, a fraction, a malformed anchor).
+    if (e instanceof StandardHistoryInputError) return { counted: true };
+    throw e;
+  }
+}
+
 /** The module page's card, read for the drawer from the module's view model. */
 export interface ModuleCard {
   readonly frame: ModuleFrame;
@@ -4589,6 +4614,12 @@ function moduleCardObject(mc: ModuleCard): CardObject {
   const oc = isObj(card["outcomes"]) ? card["outcomes"] : {};
   const nc = isObj(card["not_counted"]) ? card["not_counted"] : {};
   const asOf = mc.asOf?.["anchor_time"];
+  // A /1 card counts over its policy's window; the card's own says the same only once that check passed.
+  const windowFrom =
+    card["derivation"] !== "standard_history/1" ||
+    mc.frame.properties?.window_from_policy === "PASS"
+      ? card["window"]
+      : undefined;
   const deals =
     mc.deals === undefined
       ? undefined
@@ -4603,16 +4634,7 @@ function moduleCardObject(mc: ModuleCard): CardObject {
                 ? parseInstant(d["agreed_at"])
                 : undefined) ?? EPOCH,
             role: d["role"] === "bought" ? "bought" : "provided",
-            // The module page draws no headline count to hold against its rows; one still waiting for its
-            // time-stamp says so, as the header's count does (#1371).
-            ...(waitsForTimeStamp(
-              d,
-              String(card["derivation"]),
-              card["window"],
-              asOf,
-            )
-              ? { counted: false, waiting: true }
-              : { counted: true }),
+            ...dealStanding(d, String(card["derivation"]), windowFrom, asOf),
             amount:
               amount === undefined
                 ? undefined

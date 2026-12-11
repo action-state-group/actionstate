@@ -215,6 +215,8 @@ describe("the view's own pack", () => {
           k !== "card.proof.badge.countersigned" &&
           k !== "card.proof.reason.countersigned" &&
           k !== "card.proof.reason.countersigned_unchecked" &&
+          // Sherlock2's words for that stamp on a card that carries no countersignature (#1378).
+          k !== "card.stamp.state.no_countersign" &&
           // Sherlock2's wording for a witness the directory's key marks as ours (#638), the receipt's own words.
           k !== "witness.own" &&
           // Sherlock2's words for an owner page's "none": "No countersignature" in both places it is said, the row's
@@ -326,7 +328,7 @@ describe("the checkpoint chain is one trust row, never rows (#657)", () => {
     const meaning =
       ". Each entry is one item the node sealed; some may not be records listed here, so this count can be higher than the record list. It is not a number of deals.";
     expect(row({ state: "failed" })).toEqual({
-      text: `✗ failed: ${base} · the witness's time stamp didn't verify${meaning}`,
+      text: `✗ failed: ${base} · the witness's time-stamp didn't verify${meaning}`,
       state: "failed",
     });
     for (const s of ["none", "not_checked"])
