@@ -519,6 +519,9 @@ class CompilePack(unittest.TestCase):
         not_text = eu_ai_act_source()
         not_text["checks"][0]["criteria"][0]["not_evaluable_note"] = True
         self.assertTrue(any("not_evaluable" in i for i in validate_source(not_text)))
+        hidden = minimal_source()
+        hidden["pack_id"] += "\u200b"
+        self.assertTrue(any("invisible format characters" in i for i in validate_source(hidden)))
 
     def test_the_outcome_template_words_are_the_checks_and_criteria(self):
         source = minimal_source()

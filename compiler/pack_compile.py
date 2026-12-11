@@ -899,16 +899,18 @@ def validate_source(source, base_dir=None):
 
 
 def _validate_wording(source):
-    """The words the report template would compile from an otherwise valid
-    source, checked as the page's wording pack will be: a key or word the pack
-    check refuses would stop every report, so it is refused here, before
-    anything is written."""
+    """The wording pack an otherwise valid source would compile to, checked as the
+    page will check it: an id, key or word the pack check refuses would stop
+    every report, so it is refused here, before anything is written."""
     report = source.get("report")
     template = report.get("template") if isinstance(report, dict) else None
     if source.get("evaluator") is not None or template not in REPORT_TEMPLATES:
         return []
     issues = []
-    for key, word in REPORT_TEMPLATES[template](source).items():
+    pack = build_wording_pack(source, f"{source['pack_id']}@{source['pack_version']}")
+    if wording_pack.invisible(pack["id"]):
+        issues.append(f"pack_id must carry no invisible format characters, got {source['pack_id']!r}")
+    for key, word in pack["entries"].items():
         if not wording_pack.KEY.fullmatch(key):
             issues.append(f"{key!r} is not a wording key: check and criterion ids must be lowercase "
                           "letters, digits, '.', '_' or '-'")

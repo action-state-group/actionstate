@@ -792,8 +792,8 @@ none; `./eu-rated/run.json` counts them under `adjudication_rows`
 
 ## 10. What the pages show
 
-Every term a page prints (pack, version, criteria and their wording) is read
-from the sealed claims and reports; what they do not state, the page says is
+The pack, version and criteria a page prints are read from the sealed claims
+and reports; what they do not state, the page says is
 not stated (for example "not stated" as the action time of each record in the
 proofs). The pack's
 own words (its wording pack, `compiled/wording.en.json`: names of the rules and
