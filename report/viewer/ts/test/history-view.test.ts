@@ -1160,8 +1160,10 @@ describe("the page verdict", () => {
         vectors.cases["goose-policy-share-deal-half-only"],
       ).querySelectorAll('[data-history="shares"] li'),
     ].map((l) => l.textContent);
-    expect(items[1]).toContain("half of the record");
-    expect(items[2]).toContain("even a stranger");
+    // The list does not name checkpoints, so no checkpoint summary leads (#1391).
+    expect(shares).not.toContain("a summary of its checkpoints");
+    expect(items[0]).toContain("half of the record");
+    expect(items[1]).toContain("even a stranger");
   });
 
   it("draws nothing for share_deal_half and stranger_safe when absent, and says so for an empty list", () => {
@@ -1176,7 +1178,7 @@ describe("the page verdict", () => {
     m["sharing"] = { stranger_safe: [] };
     expect(
       drawn(m).querySelector('[data-history="shares"]')?.textContent,
-    ).toContain("Nothing else goes to a stranger.");
+    ).toContain("Nothing goes to a stranger.");
     // A stated, empty allowlist is still a statement: no unstated stranger rule.
     expect(
       drawn(m).querySelector('[data-history="shares"]')?.textContent,

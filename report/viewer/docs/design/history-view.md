@@ -377,21 +377,21 @@ the panel):
 
 | Line | Drawn when |
 | --- | --- |
-| With anyone who asks: a summary of its checkpoints, meaning how much it has recorded and when, and nothing about any exchange | always |
+| With anyone who asks: a summary of its checkpoints, meaning how much it has recorded and when, and nothing about any exchange | `stranger_safe` is absent, or lists `checkpoints` and `stranger_may_be_refused` is absent (#1391) |
 | Only with the other side of an exchange: that exchange's half of the record | `share_deal_half` is `counterparty` (what a Goose node's policy states); nothing when absent |
-| With anyone who asks, even a stranger: <items> | `stranger_safe` is stated (a list of short tokens); `history_card/1` is drawn as "the History Card", any other token as it is; when empty, "Nothing else goes to a stranger."; nothing when absent |
-| With anyone: the Service History, how many exchanges it served in each closed week | `standard_history` is true (the product default is on); when false, "The Service History (how many exchanges it served in each closed week): only the other side of an exchange gets it (off for anyone else on this node)."; when absent, named in the closing "this node's settings don't say" line |
+| With anyone who asks, even a stranger: <items> | `stranger_safe` is stated (a list of short tokens); `history_card/1` is drawn as "the History Card", any other token as it is, and `checkpoints` is left to the line above; when nothing is left to list, "Nothing else goes to a stranger." under that line and "Nothing goes to a stranger." without it; with `stranger_may_be_refused: true` (only beside a list that names something), "A stranger may ask for: <items>. A rule of this node may still refuse a request.", `checkpoints` among the items as "a summary of its checkpoints"; nothing when absent |
+| With anyone: the Service History, how many exchanges it served in each closed week | `standard_history` is true (the product default is on); `"signed_requesters"`: "With any node that signs its request: the Service History, how many exchanges it served in each closed week."; when false, "The Service History (how many exchanges it served in each closed week): only the other side of an exchange gets it (off for anyone else on this node)."; when absent, named in the closing "this node's settings don't say" line |
 | Only with the other side of an exchange, when they ask: that exchange's record | `history_segments` is `counterparties`; `peers`: "With any node that signs its request: an exchange's record."; `off`: "The other side of an exchange can't ask for its record (off on this node). They still get the sealed record when it completes." (the last sentence only when `record_at_completion` is `counterparty`); when absent, named in the closing "this node's settings don't say" line |
-| With any node that asks by an exchange's id: whether this node holds its half (ids and digests only) | `exchange_corroboration` is true; nothing when false; when absent, named in the closing "this node's settings don't say" line |
+| With any node that asks by an exchange's id: whether this node holds its half (ids and digests only) | `exchange_corroboration` is true; `"signed_requesters"`: "With any node that signs its request and asks by an exchange's id: whether this node holds its half (ids and digests only)."; nothing when false; when absent, named in the closing "this node's settings don't say" line |
 | Sent on its own: the sealed record when an exchange completes | `record_at_completion` is `counterparty`; when `off`, "The sealed record isn't sent when an exchange completes (off on this node)."; when absent, named in the closing "this node's settings don't say" line |
-| If this node judges an exchange, its verdict goes to the node judged | `adjudications` is `deliver_to_subjects`; when `off`, "Verdicts this node reaches aren't sent to the nodes judged (off on this node)."; when absent, named in the closing "this node's settings don't say" line |
+| If this node judges an exchange, its verdict goes to the node judged | `adjudications` is `deliver_to_subjects`; `when_asked`: "If this node judges an exchange, it gives its verdict to the node judged when that node asks."; when `off`, "Verdicts this node reaches aren't sent to the nodes judged (off on this node)."; when absent, named in the closing "this node's settings don't say" line |
 | When two copies of a model answer the same request differently, this node sends the question and both answers to a referee: a third machine that answers it again and says which answer it agrees with, or that it cannot tell (capsules-plugin `docs/TWIN-REFEREE-SELECTION.md`) | `adjudicate_differing_twins` is true; nothing when false (the default); when absent, named in the closing "this node's settings don't say" line |
 | Signed checkpoints go to the witnesses named here: <witnesses> | `witnesses` is not empty; when empty, "No witnesses named in this node's settings now. A row's time-stamp may come from an earlier setting."; when absent, named in the closing "this node's settings don't say" line |
 | Never: a record to anyone who doesn't prove who they are | `history_segments` is stated (the rule is the mesh plugin's signed-request rule, which its policy carries); when absent, named in the closing "this node's settings don't say" line, unless `stranger_safe` is stated: that allowlist already says what a stranger gets, so the page does not also say the rule is unstated |
 
 The values are the node's own (`share_policy.rs`: `history_segments` is
 `off`, `counterparties` or `peers`; `record_at_completion` is `counterparty`
-or `off`; `adjudications` is `deliver_to_subjects` or `off`;
+or `off`; `adjudications` is `deliver_to_subjects` or `off` (the input also takes `when_asked`, #1391);
 `exchange_corroboration` and `adjudicate_differing_twins` are on/off). Every
 member is optional, because a node's advertised policy (`disclosure-policy/0`,
 what Goose reads) carries only `share_deal_half` and `stranger_safe`, none of
@@ -621,7 +621,8 @@ holder's own book does not carry.
   check, is refused with "its standard_history/5 card does not pass the card's
   own check", even when `verify` says VALID, because `verify` does not read the
   History extension. A deal outside the window is marked "Not counted: outside
-  the window."
+  the window."; before /5, a shop purchase the card leaves out is marked "Not
+  counted: a shop purchase paid up front." (#1352).
 - **Your History** (`reader: owner`, `audience: private`): the holder's own
   copy, whose `x-standard-history/v0` block carries the deal entries (AAC SH
   §5.2, §11.2). One row per entry, newest first: bought or sold, the item, the
@@ -737,6 +738,16 @@ page did not run that check and cannot confirm who did. A name with
 nothing visible, or with a direction control character, names nobody: the row
 keeps "reported, not checked here". The holder's own card,
 the other rows and a failed card (which has no Checks block) are unchanged.
+
+**The reader's own verifier** (#872 item 3, Sherlock2). A caller that builds a
+received card's page for the reader whose own agent ran the checks sets
+`checked.readers_own: true` (only with `reader: "recipient"`, never `false`).
+The signature and witness rows that passed then read "your verifier's answer"
+and count as passed, as on the holder's own page; a failed or unrun check is
+unchanged. Without it the card keeps "reported by {checked.by}".
+
+**About this file** (#1352) names the card's format ("History card, format 3")
+and shortens the signing key; each raw value is under a closed "Full value".
 
 **The signature.** "Who signed this card" says what a signature shows only
 when capsulectl verify reported the signature check passed; otherwise it says
@@ -868,6 +879,9 @@ history"; the closing line; the zone line.
   when any is `ruled_not_met`; else it is Waiting ("Still open: not every deal is settled yet") when any is `open` or `not_met`
   with no ruling; else no seal when any is `not_evaluable`; else Done ("Every deal went as agreed") when every one is `met` or
   `ruled_for_holder`. `met` means closed as agreed, the dispute window over; a deal still open to dispute arrives as `open`.
+  A ruled deal's own line opens (#685): "Your side recorded the ruling against you." (or "for you"), the record's
+  short id, "Other side signed the agreement · <time>, by their clock" when the row's `both_sides_signed` passed with
+  a time, and the receipt link only when the row names a `receipt`. The trust rows also say what they do not prove.
   The hero's Done rests on `result`, not on a per-row `settle`. Optional members of the owner page (#692, Sherlock2's door confirmation; Ethan: the viewer writes every
   word, so each carries raw data only; each is refused on any other page, and without it nothing is drawn):
   `holder.site` (the site's address) with `holder.demo` (true only when the producer says it is a demo; the page

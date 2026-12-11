@@ -564,6 +564,56 @@ describe.skipIf(executablePath === undefined)(
         expect(await button.getAttribute("aria-expanded")).toBe("false");
         await context.close();
       });
+      for (const width of [320, 393]) {
+        it(`a stamp's fraction stays on one line and the captions stay apart, ${width} px (#872 item 6)`, async () => {
+          const input = structuredClone(cases["owner-deals-v5"]) as Json;
+          const rows = input["rows"] as Json[];
+          const first = rows.find((x) => x["sample"] !== true)!;
+          // Twelve counted deals, so each fraction reads in two digits.
+          for (let i = 0; i < 11; i++)
+            rows.push({
+              ...first,
+              record: `${String(i).padStart(2, "0")}ab34cd56ef7890`,
+            });
+          const url = write(
+            `fractions-${width}.html`,
+            scriptedPage(iife, input),
+          );
+          const context = await browser.newContext({
+            viewport: { width, height: 900 },
+          });
+          const page = await context.newPage();
+          await page.goto(url);
+          await page.waitForSelector('[data-history="badges"]');
+          const seen = await page.evaluate(() => ({
+            overflow: document.documentElement.scrollWidth - window.innerWidth,
+            fractions: [...document.querySelectorAll(".cvh-frac")].map((f) => ({
+              text: f.textContent,
+              lines: new Set(
+                [...f.getClientRects()].map((r) => Math.round(r.top)),
+              ).size,
+            })),
+            // Each caption's own text, left and right.
+            captions: [...document.querySelectorAll(".cvh-stamp-state")].map(
+              (c) => {
+                const range = document.createRange();
+                range.selectNodeContents(c);
+                const r = range.getBoundingClientRect();
+                return [r.left, r.right] as const;
+              },
+            ),
+          }));
+          expect(seen.fractions.length).toBeGreaterThanOrEqual(2);
+          expect(seen.fractions[0]!.text).toMatch(/of 12$/u);
+          for (const f of seen.fractions) expect(f.lines).toBe(1);
+          for (let i = 1; i < seen.captions.length; i++)
+            expect(seen.captions[i]![0]).toBeGreaterThan(
+              seen.captions[i - 1]![1],
+            );
+          expect(seen.overflow).toBeLessThanOrEqual(0);
+          await context.close();
+        });
+      }
       it("the opened lines say the words the issue and the rulings give", async () => {
         const { page, context } = await ownerPage("owner-deals-v5", 393);
         const text = async (k: string): Promise<string> => {

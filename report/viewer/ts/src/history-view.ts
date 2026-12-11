@@ -39,6 +39,7 @@ import type { TrustGlyphState } from "./trust-glyph.js";
 import {
   checkCard,
   dealCounted,
+  dealLeftOutBy,
   StandardHistoryInputError,
 } from "./standard-history-card.js";
 
@@ -107,17 +108,20 @@ export interface DealRow {
 export interface HistorySharing {
   /** Each of the first five is absent when the node does not state it (a Goose
    * node's advertised policy carries none of them). */
-  readonly standard_history?: boolean;
+  readonly standard_history?: boolean | "signed_requesters";
   readonly history_segments?: "off" | "counterparties" | "peers";
   readonly record_at_completion?: "counterparty" | "off";
-  readonly adjudications?: "deliver_to_subjects" | "off";
-  readonly exchange_corroboration?: boolean;
+  /** `when_asked`: the node answers the node it judged when asked; it does not send the verdict (#1391). */
+  readonly adjudications?: "deliver_to_subjects" | "when_asked" | "off";
+  readonly exchange_corroboration?: boolean | "signed_requesters";
   /** What a Goose node's advertised policy states: its half of an exchange goes
    * to that exchange's counterparty only. Absent when not stated; no line then. */
   readonly share_deal_half?: "counterparty";
   /** What the policy says it gives any stranger (short tokens such as
    * `history_card/1`). Absent when not stated; no line then. */
   readonly stranger_safe?: readonly string[];
+  /** A rule of the node may refuse what `stranger_safe` lists (#1391). Only beside a non-empty list; never `false`. */
+  readonly stranger_may_be_refused?: true;
   /** Absent when the node does not state it (an advertised policy lacks it). */
   readonly adjudicate_differing_twins?: boolean;
   /** Absent when the node does not state it (an advertised policy lacks it). */
@@ -1381,6 +1385,8 @@ interface CardDeal {
   readonly bothHalves: boolean;
   /** Whether the card counts this deal (its window and left-out rules); false rows say "Not counted". */
   readonly counted: boolean;
+  /** The rule that leaves it out, which the row says (#1352 F12). */
+  readonly why?: "window" | "shop";
   /** Left out only until its time-stamp comes (SH 12): the row says so, as the header's count does (#1371). */
   readonly waiting?: boolean;
 }
@@ -1790,21 +1796,23 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
     derivation === "standard_history/1" ? policyWindow : card["window"];
   const anchorTime =
     isObj(ext) && isObj(ext["as_of"]) ? ext["as_of"]["anchor_time"] : undefined;
-  const countedBy = (d: Record<string, Json>): boolean => {
-    if (!isObj(windowFrom) || typeof anchorTime !== "string") return true;
+  const countedBy = (
+    d: Record<string, Json>,
+  ): { counted: boolean; why?: "window" | "shop" } => {
+    if (!isObj(windowFrom) || typeof anchorTime !== "string")
+      return { counted: true };
+    const w =
+      windowFrom["all"] === true
+        ? { all: true }
+        : { months: windowFrom["months"] };
     try {
-      return dealCounted(
-        d,
-        derivation,
-        windowFrom["all"] === true
-          ? { all: true }
-          : { months: windowFrom["months"] },
-        anchorTime,
-      );
+      if (dealCounted(d, derivation, w, anchorTime)) return { counted: true };
+      const why = dealLeftOutBy(d, derivation, w, anchorTime);
+      return { counted: false, ...(why === undefined ? {} : { why }) };
     } catch (e) {
       // The card's strict time reading refuses a time this view reads (an offset, a fraction, a malformed anchor):
       // the row is listed as counted, and the card's own check is what refuses such a card.
-      if (e instanceof StandardHistoryInputError) return true;
+      if (e instanceof StandardHistoryInputError) return { counted: true };
       throw e;
     }
   };
@@ -1885,7 +1893,7 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
             : undefined,
         terms,
         bothHalves: d["happened"] === "stamped_by_both",
-        counted: countedBy(d),
+        ...countedBy(d),
         // Only when the missing time is all that leaves it out: without it the deal would count.
         ...(waitsForTimeStamp(d, derivation, windowFrom, anchorTime)
           ? { waiting: true }
@@ -2028,11 +2036,22 @@ function buildCardPage(
   const ck = r.object(
     o["checked"],
     "input.checked",
-    ["where", "by"],
+    ["where", "by", "readers_own"],
     ["where", "by"],
   );
   let checkedBy: string | undefined;
+  let readersOwn = false;
   if (ck) {
+    if ("readers_own" in ck) {
+      if (ck["readers_own"] !== true)
+        r.refuse("input.checked.readers_own", "is not true");
+      else if (reader !== "recipient")
+        r.refuse(
+          "input.checked.readers_own",
+          "is only for a card someone was sent",
+        );
+      else readersOwn = true;
+    }
     r.oneOf(ck["where"], "input.checked.where", ["builder"] as const);
     checkedBy = r.string(ck["by"], "input.checked.by", 200);
   }
@@ -2331,6 +2350,7 @@ function buildCardPage(
       witnessAt,
       built,
       checkedBy: checkedBy ?? "",
+      readersOwn,
     },
   });
   const owner = reader === "owner";
@@ -2409,6 +2429,8 @@ interface MachineFrame {
   readonly built: Instant;
   /** `checked.by`: who ran the checks, as the input names it. */
   readonly checkedBy: string;
+  /** `checked.readers_own`: the reader's own agent ran them, so a pass is "your verifier's answer" (#872). */
+  readonly readersOwn?: true | false;
 }
 
 /** What the module's page shows beside the card: the checks this page ran on it (history-view-module.ts). */
@@ -2511,6 +2533,8 @@ function namesSomeone(by: string): boolean {
 
 function drawCardParts(f: CardFrame): CardParts {
   const { owner, words, name, obj, extras, sample, failed } = f;
+  // Whose verifier answered: the reader's own, or somebody else's report.
+  const ownRun = owner || f.machine?.readersOwn === true;
   // V9 (#556): the headline counts real deals only. The sample deals' split is the caller's statement, not the sealed
   // card's; without it a card that holds sample deals shows no outcome split rather than a mixed one.
   const sampleN = sample ?? 0;
@@ -3222,7 +3246,7 @@ function drawCardParts(f: CardFrame): CardParts {
                   // Checks rows keep the full words.
                   // The owner's witness "Reported" here is the Checks row's own "your verifier's answer": one name (#1376).
                   say(
-                    f.v3 && owner && st === "reported" && k === "witnessed"
+                    f.v3 && ownRun && st === "reported" && k === "witnessed"
                       ? "card.stamp.state.yours"
                       : f.v3
                         ? `card.stamp.state.${st}`
@@ -3557,9 +3581,11 @@ function drawCardParts(f: CardFrame): CardParts {
               say(
                 d.waiting === true
                   ? "card.row.not_counted.waiting"
-                  : obj.shopPreauth === undefined
-                    ? "card.row.not_counted"
-                    : "card.row.not_counted.v5",
+                  : d.why === "shop"
+                    ? "card.row.not_counted.shop"
+                    : d.why === "window" || obj.shopPreauth !== undefined
+                      ? "card.row.not_counted.v5"
+                      : "card.row.not_counted",
               ),
             ),
         el(
@@ -3948,6 +3974,53 @@ function drawCardParts(f: CardFrame): CardParts {
   );
 
   // The module page's Technical details is its core's (#1151): it takes these parts into its own section.
+  // "About this file" says what a reader can read: the card's format in words and the key shortened, each raw value
+  // under its own closed toggle to open and copy (#1352 F10).
+  const withRaw = (plain: string, raw: string): HistoryElement =>
+    el(
+      "div",
+      null,
+      el("span", null, plain),
+      el(
+        "details",
+        { class: "cvh-raw" },
+        el("summary", null, say("card.technical.full")),
+        el("code", null, raw),
+      ),
+    );
+  const kindAbout = (): HistoryElement => {
+    const raw =
+      obj.refs?.["derivation"] === undefined
+        ? obj.derivation
+        : markedDerived("text", [obj.refs["derivation"]], obj.derivation);
+    const key = `card.technical.format.${obj.derivation}`;
+    return BASE[key] === undefined
+      ? el("code", null, raw)
+      : withRaw(say(key), raw);
+  };
+  const keyAbout = (): HistoryElement =>
+    withRaw(
+      keyV(obj.keyId),
+      obj.refs?.["keyId"] === undefined
+        ? obj.keyId
+        : markedDerived("text", [obj.refs["keyId"]], obj.keyId),
+    );
+  // A separator between ids, so they never copy out as one (#1352).
+  const dealIdList = (deals: readonly CardDeal[]): HistoryElement =>
+    el(
+      "span",
+      { class: "cvh-deal-ids" },
+      ...deals.flatMap((d, i) => [
+        ...(i === 0 ? [] : [", "]),
+        el(
+          "code",
+          { class: "cvh-id" },
+          d.at === undefined
+            ? d.id
+            : markedDerived("text", [`${d.at}/deal`], d.id),
+        ),
+      ]),
+    );
   const moduleTechnical = el(
     "details",
     { class: "cvh-technical", "data-history": "technical" },
@@ -3961,29 +4034,9 @@ function drawCardParts(f: CardFrame): CardParts {
       "dl",
       null,
       el("dt", null, say("card.technical.card")),
-      el(
-        "dd",
-        null,
-        el(
-          "code",
-          null,
-          obj.refs?.["derivation"] === undefined
-            ? obj.derivation
-            : markedDerived("text", [obj.refs["derivation"]], obj.derivation),
-        ),
-      ),
+      el("dd", null, kindAbout()),
       el("dt", null, say("card.technical.key")),
-      el(
-        "dd",
-        null,
-        el(
-          "code",
-          null,
-          obj.refs?.["keyId"] === undefined
-            ? obj.keyId
-            : markedDerived("text", [obj.refs["keyId"]], obj.keyId),
-        ),
-      ),
+      el("dd", null, keyAbout()),
       // The proof fingerprint is capsulectl verify's (the caller's page only).
       ...(m
         ? [
@@ -4002,19 +4055,7 @@ function drawCardParts(f: CardFrame): CardParts {
       ...(owner && obj.deals !== undefined
         ? [
             el("dt", null, say("card.technical.deals")),
-            el(
-              "dd",
-              null,
-              ...obj.deals.map((d) =>
-                el(
-                  "code",
-                  { class: "cvh-id" },
-                  d.at === undefined
-                    ? d.id
-                    : markedDerived("text", [`${d.at}/deal`], d.id),
-                ),
-              ),
-            ),
+            el("dd", null, dealIdList(obj.deals)),
           ]
         : []),
     ),
@@ -4119,26 +4160,8 @@ function drawCardParts(f: CardFrame): CardParts {
           body: [code(sealedId(r))],
         })),
         about: [
-          [
-            say("card.technical.card"),
-            code(
-              obj.refs?.["derivation"] === undefined
-                ? obj.derivation
-                : markedDerived(
-                    "text",
-                    [obj.refs["derivation"]],
-                    obj.derivation,
-                  ),
-            ),
-          ],
-          [
-            say("card.technical.key"),
-            code(
-              obj.refs?.["keyId"] === undefined
-                ? obj.keyId
-                : markedDerived("text", [obj.refs["keyId"]], obj.keyId),
-            ),
-          ],
+          [say("card.technical.card"), kindAbout()],
+          [say("card.technical.key"), keyAbout()],
           ...(m
             ? [
                 [
@@ -4151,26 +4174,7 @@ function drawCardParts(f: CardFrame): CardParts {
             : []),
           ...(deals.length === 0
             ? []
-            : [
-                [
-                  say("card.technical.deals"),
-                  el(
-                    "span",
-                    { class: "cvh-deal-ids" },
-                    // A separator between ids, so they never copy out as one (#1352).
-                    ...deals.flatMap((d, i) => [
-                      ...(i === 0 ? [] : [", "]),
-                      el(
-                        "code",
-                        { class: "cvh-id" },
-                        d.at === undefined
-                          ? d.id
-                          : markedDerived("text", [`${d.at}/deal`], d.id),
-                      ),
-                    ]),
-                  ),
-                ] as const,
-              ]),
+            : [[say("card.technical.deals"), dealIdList(deals)] as const]),
         ],
       }),
     );
@@ -4228,14 +4232,14 @@ function drawCardParts(f: CardFrame): CardParts {
     answers === undefined || m === undefined
       ? []
       : cardChecks.map(({ k, c }) => {
-          // The owner reading their own agent's run sees "your verifier's answer"; to anyone else the builder
-          // reported it, and it is never counted as passed (u672-4; Sherlock2 on #872). "Both sides signed" rests on
+          // A reader whose own agent ran it (the owner, or `checked.readers_own`) sees "your verifier's answer"; to
+          // anyone else the builder reported it, and it is never counted as passed (u672-4; Sherlock2 on #872). "Both sides signed" rests on
           // the card's own statement per deal, which no verifier checked, so it stays "reported" (Sherlock2 on #1376).
           const st =
             c === "absent"
               ? "not_checked"
               : c === "reported" &&
-                  owner &&
+                  ownRun &&
                   k !== "countersigned" &&
                   k !== "signed"
                 ? "passed"
@@ -5308,6 +5312,7 @@ export function buildHistoryView(
       "own_witness_domain",
       "share_deal_half",
       "stranger_safe",
+      "stranger_may_be_refused",
     ];
     const so = r.object(o["sharing"], "input.sharing", keys, []);
     if (so) {
@@ -5365,7 +5370,13 @@ export function buildHistoryView(
         take(k, () => r.bool(so[k], `input.sharing.${k}`));
       const one = (k: string, values: readonly string[]) =>
         take(k, () => r.oneOf(so[k], `input.sharing.${k}`, values));
-      on("standard_history");
+      const onOrSigned = (k: string) =>
+        take(k, () =>
+          so[k] === "signed_requesters"
+            ? so[k]
+            : r.bool(so[k], `input.sharing.${k}`),
+        );
+      onOrSigned("standard_history");
       one("history_segments", ["off", "counterparties", "peers"]);
       let ownWitnessDomain: string | undefined;
       if ("own_witness_domain" in so) {
@@ -5382,8 +5393,18 @@ export function buildHistoryView(
           );
       }
       one("record_at_completion", ["counterparty", "off"]);
-      one("adjudications", ["deliver_to_subjects", "off"]);
-      on("exchange_corroboration");
+      one("adjudications", ["deliver_to_subjects", "when_asked", "off"]);
+      onOrSigned("exchange_corroboration");
+      if ("stranger_may_be_refused" in so) {
+        const at = "input.sharing.stranger_may_be_refused";
+        if (so["stranger_may_be_refused"] !== true) r.refuse(at, "is not true");
+        else if (strangerSafe === undefined || strangerSafe.length === 0)
+          r.refuse(
+            at,
+            "is only beside a stranger_safe list that names something",
+          );
+        else stated["stranger_may_be_refused"] = true;
+      }
       on("adjudicate_differing_twins");
       one("share_deal_half", ["counterparty"]);
       if (!wrong)
@@ -6067,20 +6088,31 @@ export function buildHistoryView(
 
   let shares: HistoryElement | null = null;
   if (sharing) {
-    const lines: (string | readonly (string | HistoryElement)[])[] = [
-      say("shares.summary"),
-    ];
+    const stranger = sharing.stranger_safe;
+    const refusable = sharing.stranger_may_be_refused === true;
+    // The summary line is drawn only when the node answers checkpoints to a stranger (#1391). A node that states no
+    // stranger list keeps it (Sherlock2); a list its rules may refuse names the summary among its items instead.
+    const summary =
+      stranger === undefined ||
+      (!refusable && stranger.includes("checkpoints"));
+    const lines: (string | readonly (string | HistoryElement)[])[] = summary
+      ? [say("shares.summary")]
+      : [];
     // Stated only by a Goose node's policy; a node that does not state them
     // gets no line. They sit right after the first line, which they extend.
     // A token the pack names is drawn by its plain name, any other as it is.
     if (sharing.share_deal_half === "counterparty")
       lines.push(say("shares.dealhalf.counterparty"));
-    if (sharing.stranger_safe !== undefined)
+    if (stranger !== undefined) {
+      // The summary line already says "checkpoints".
+      const listed = stranger
+        .map((t, i) => ({ t, i }))
+        .filter(({ t }) => !(summary && t === "checkpoints"));
       lines.push(
-        sharing.stranger_safe.length > 0
-          ? say("shares.stranger", {
+        listed.length > 0
+          ? say(refusable ? "shares.stranger.refusable" : "shares.stranger", {
               items: markedList(
-                sharing.stranger_safe.map((t, i) =>
+                listed.map(({ t, i }) =>
                   (words[`shares.stranger.token.${t}`] ??
                     BASE[`shares.stranger.token.${t}`]) !== undefined
                     ? say(
@@ -6093,16 +6125,19 @@ export function buildHistoryView(
                 ", ",
               ),
             })
-          : say("shares.stranger.none"),
+          : say(summary ? "shares.stranger.none" : "shares.stranger.nothing"),
       );
+    }
     const unstated: string[] = [];
     if (sharing.standard_history === undefined) unstated.push("standard");
     else
       lines.push(
         say(
-          sharing.standard_history
-            ? "shares.standard.on"
-            : "shares.standard.off",
+          sharing.standard_history === "signed_requesters"
+            ? "shares.standard.signed"
+            : sharing.standard_history
+              ? "shares.standard.on"
+              : "shares.standard.off",
         ),
       );
     if (sharing.history_segments === "counterparties")
@@ -6119,7 +6154,13 @@ export function buildHistoryView(
     if (sharing.exchange_corroboration === undefined)
       unstated.push("corroboration");
     else if (sharing.exchange_corroboration)
-      lines.push(say("shares.corroboration.on"));
+      lines.push(
+        say(
+          sharing.exchange_corroboration === "signed_requesters"
+            ? "shares.corroboration.signed"
+            : "shares.corroboration.on",
+        ),
+      );
     if (sharing.record_at_completion === undefined) unstated.push("completion");
     else
       lines.push(
@@ -6135,7 +6176,9 @@ export function buildHistoryView(
         say(
           sharing.adjudications === "deliver_to_subjects"
             ? "shares.adjudications.on"
-            : "shares.adjudications.off",
+            : sharing.adjudications === "when_asked"
+              ? "shares.adjudications.when_asked"
+              : "shares.adjudications.off",
         ),
       );
     if (sharing.adjudicate_differing_twins === undefined)
@@ -6506,13 +6549,18 @@ export function buildHistoryView(
                   ? // A book countersigned for some deals only reads its count, not "passed" (evidencebook-skills#641).
                     say("badge.partial", kCounter)
                   : // The v3 stamp: its state, then how many deals it covers ("Unchecked · 11 of 11" in the target; #713 step 8b).
-                    markedList(
-                      [
-                        // A stamp not checked here leads with its mark alone; the legend beside the stamps names it (#815 item 2,
-                        // Sherlock2).
-                        badgeStates[k] === "not-checked"
-                          ? say("trust.lead.not-checked")
-                          : say(`trust.state.${badgeStates[k]}`),
+                    [
+                      // A stamp not checked here leads with its mark alone; the legend beside the stamps names it (#815 item 2,
+                      // Sherlock2).
+                      badgeStates[k] === "not-checked"
+                        ? say("trust.lead.not-checked")
+                        : say(`trust.state.${badgeStates[k]}`),
+                      // The bare mark and its fraction read "○ 0 of 2" (Sherlock2); a state word keeps its dot.
+                      badgeStates[k] === "not-checked" ? " " : " · ",
+                      // The fraction never breaks across lines (#872 item 6).
+                      el(
+                        "span",
+                        { class: "cvh-frac" },
                         say(
                           "tile.fraction",
                           {
@@ -6521,10 +6569,8 @@ export function buildHistoryView(
                             countersigned: kCounter,
                           }[k],
                         ),
-                      ],
-                      // The bare mark and its fraction read "○ 0 of 2" (Sherlock2); a state word keeps its dot.
-                      badgeStates[k] === "not-checked" ? " " : " · ",
-                    );
+                      ),
+                    ];
             return el(
               "li",
               {
@@ -6556,7 +6602,11 @@ export function buildHistoryView(
                     say(`card.badge.${k}`),
                   ),
               " ",
-              el("span", { class: "cvh-stamp-state" }, state),
+              el(
+                "span",
+                { class: "cvh-stamp-state" },
+                ...(typeof state === "string" ? [state] : state),
+              ),
             );
           }),
         )
@@ -6996,7 +7046,26 @@ export function buildHistoryView(
                           "details",
                           null,
                           el("summary", null, ...dealsTrustLine(r)),
+                          ...(r.id === "deal_report"
+                            ? [
+                                el(
+                                  "p",
+                                  { class: "cvh-check-note" },
+                                  say("deals.trust.deal_report"),
+                                ),
+                              ]
+                            : []),
                           el("p", { class: "cvh-check-line" }, r.line),
+                          // What the check does not prove (Steven's v5 mock, #685).
+                          ...(r.id === "signed" || r.id === "witnessed"
+                            ? [
+                                el(
+                                  "p",
+                                  { class: "cvh-check-note" },
+                                  say(`deals.trust.not_proven.${r.id}`),
+                                ),
+                              ]
+                            : []),
                           ...link,
                         ),
                       ]
@@ -7239,6 +7308,58 @@ export function buildHistoryView(
             : x.result === "not_evaluable"
               ? ""
               : "done";
+    // A ruled deal's own line opens: the ruling, the record, when the other side signed, and the receipt only where
+    // the input names one (#685; Sherlock2).
+    const ruledOpen = (x: ReadDeal): HistoryElement => {
+      const sg = signedOf(x);
+      return el(
+        "details",
+        { class: "cvh-deal-open" },
+        el("summary", { class: "cvh-deal-what" }, mainLine(x)),
+        el(
+          "p",
+          { class: "cvh-deal-more" },
+          say(
+            x.result === "ruled_not_met"
+              ? "deals.row.ruled.against"
+              : "deals.row.ruled.for",
+          ),
+        ),
+        el(
+          "p",
+          { class: "cvh-deal-more" },
+          say("proof.record", {
+            id: inputDerived(
+              "short12",
+              [`${x.at}/record`],
+              x.record.slice(0, 12),
+            ),
+          }),
+        ),
+        sg.state === "passed" && sg.at !== undefined
+          ? el(
+              "p",
+              { class: "cvh-deal-more", "data-history": "other-signed" },
+              ...withNode(
+                say("deals.row.other_signed", { at: "\u0000" }),
+                "\u0000",
+                timeEl(sg.at),
+              ),
+            )
+          : null,
+        x.receipt !== undefined ? receiptLink(x.receipt) : null,
+      );
+    };
+    const receiptLink = (href: string): HistoryElement =>
+      el(
+        "p",
+        null,
+        el(
+          "a",
+          { class: "cvh-link", href, "data-history": "receipt" },
+          say("card.row.receipt"),
+        ),
+      );
     const dealRow = (x: ReadDeal): HistoryElement =>
       el(
         "li",
@@ -7300,7 +7421,9 @@ export function buildHistoryView(
         ),
         // A ruled deal leads with the caller's own words, its result small beneath; any other deal leads with its result and keeps
         // the caller's words beneath (#713 step 8, the target's order).
-        el("p", { class: "cvh-deal-what" }, mainLine(x)),
+        !x.sample && isRuledResult(x)
+          ? ruledOpen(x)
+          : el("p", { class: "cvh-deal-what" }, mainLine(x)),
         ...(() => {
           // The other side's result rides on the status line (one line, not two: Sherlock2, #713 step 8b); a deal with no status
           // line keeps it on a line of its own. Drawn only when the record it cites is one of this book's own records.
@@ -7346,20 +7469,8 @@ export function buildHistoryView(
               say("row.last", { at: minuteV(x.last) }),
             )
           : null,
-        x.receipt !== undefined
-          ? el(
-              "p",
-              null,
-              el(
-                "a",
-                {
-                  class: "cvh-link",
-                  href: x.receipt,
-                  "data-history": "receipt",
-                },
-                say("card.row.receipt"),
-              ),
-            )
+        x.receipt !== undefined && !(!x.sample && isRuledResult(x))
+          ? receiptLink(x.receipt)
           : null,
       );
     // Ruled deals first, the ones ruled against the holder before those ruled for them.
@@ -7963,7 +8074,7 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TEC
 .cvh-outcome .cvh-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cvh-tile-note{font-size:0.75rem;color:var(--cvh-slate)}
 .cvh-outcome .cvh-badges{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
 .cvh-deals .cvh-deal{border:1px solid var(--cvh-line);border-left-width:4px;border-radius:var(--cv-radius-card);padding:10px 12px;margin:0 0 10px;background:var(--cv-color-surface)}.cvh-deal[data-result=ruled_not_met],.cvh-deal[data-result=not_met]{border-left-color:var(--cvh-bad)}.cvh-deal[data-result=met]{border-left-color:var(--cvh-ok)}
-.cvh-deal-meta{margin:0;font-size:0.8125rem;color:var(--cvh-slate)}.cvh-deal-what{margin:2px 0 0;font-weight:700}.cvh-deal[data-result=ruled_not_met] .cvh-deal-what,.cvh-deal[data-result=not_met] .cvh-deal-what{color:var(--cvh-bad)}.cvh-deal-detail{margin:2px 0 0;font-size:0.875rem;color:var(--cvh-slate)}
+.cvh-deal-meta{margin:0;font-size:0.8125rem;color:var(--cvh-slate)}.cvh-deal-what{margin:2px 0 0;font-weight:700}.cvh-deal[data-result=ruled_not_met] .cvh-deal-what,.cvh-deal[data-result=not_met] .cvh-deal-what{color:var(--cvh-bad)}.cvh-deal-detail,.cvh-deal-more{margin:2px 0 0;font-size:0.875rem;color:var(--cvh-slate)}.cvh-deal-open>summary,.cvh-raw>summary{cursor:pointer;list-style:none}.cvh-deal-open>summary::-webkit-details-marker,.cvh-raw>summary::-webkit-details-marker{display:none}.cvh-deal-open>summary::after,.cvh-raw>summary::after{content:"\\203A";content:"\\203A" / "";display:inline-block;margin-left:6px;color:var(--cvh-slate)}.cvh-deal-open[open]>summary::after,.cvh-raw[open]>summary::after{transform:rotate(90deg)}.cvh-raw>summary{font-size:0.75rem;color:var(--cvh-slate)}.cvh-raw code{overflow-wrap:anywhere}
 .cvh-signer{font-size:0.8125rem;color:var(--cvh-slate)}
 .cvh-panel,.cvh-outcome,.cvh-deals .cvh-deal{box-shadow:var(--cv-shadow-card)}
 .cv-history summary{list-style:none;cursor:pointer}.cv-history summary::-webkit-details-marker{display:none}
@@ -7997,7 +8108,7 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TEC
 .cvh-outcome .cvh-badge-item::before{content:"";display:grid;place-items:center;width:56px;height:56px;border-radius:50%;box-sizing:border-box;border:2.5px dashed var(--cvh-line);background:var(--cv-color-surface);position:relative;z-index:1;font-size:1.25rem;font-weight:700;line-height:1;margin-bottom:6px}
 .cvh-outcome .cvh-badge-item::after{content:"";position:absolute;top:27px;right:50%;width:100%;border-top:2px dashed var(--cvh-line);z-index:0}.cvh-outcome .cvh-badge-item:first-child::after{display:none}.cvh-outcome .cvh-badge-joined::after{border-top-style:solid;border-top-color:var(--cv-color-text)}
 .cvh-outcome .cvh-badge-item[data-state=passed]::before{content:"\\2713";border:2.5px solid var(--cv-color-positive-fg);background:var(--cv-color-positive-bg);color:var(--cv-color-positive-fg)}.cvh-outcome .cvh-badge-item[data-state=reported]::before{content:"\\25D0";border:2.5px solid var(--cv-color-text);color:var(--cv-color-text-muted)}.cvh-outcome .cvh-badge-item[data-state=failed]::before{content:"\\2717";border:2.5px solid var(--cv-color-negative-fg);background:var(--cv-color-negative-bg);color:var(--cv-color-negative-fg)}
-.cvh-stamp-name{display:block;color:inherit;text-decoration:none;font-weight:600}.cvh-stamp-name::after{content:"\\00a0\\203A";content:"\\00a0\\203A" / ""}.cvh-outcome .cvh-badge-item .cvh-stamp-name::before{content:"";position:absolute;left:50%;top:9px;width:38px;height:38px;margin-left:-19px;border-radius:50%;z-index:1;pointer-events:none;background:repeating-conic-gradient(var(--cvh-line) 0 8deg,transparent 8deg 16deg);-webkit-mask:radial-gradient(circle,transparent 0 17px,var(--cv-color-text) 17.5px 19px,transparent 19.5px);mask:radial-gradient(circle,transparent 0 17px,var(--cv-color-text) 17.5px 19px,transparent 19.5px)}.cvh-badge-item[data-state=passed] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-positive-fg) 0 8deg,transparent 8deg 16deg)}.cvh-badge-item[data-state=failed] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-negative-fg) 0 8deg,transparent 8deg 16deg)}.cvh-badge-item[data-state=reported] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-text) 0 8deg,transparent 8deg 16deg)}.cvh-stamp-state{display:block;color:var(--cvh-slate);font-size:0.75rem}
+.cvh-stamp-name{display:block;color:inherit;text-decoration:none;font-weight:600}.cvh-stamp-name::after{content:"\\00a0\\203A";content:"\\00a0\\203A" / ""}.cvh-outcome .cvh-badge-item .cvh-stamp-name::before{content:"";position:absolute;left:50%;top:9px;width:38px;height:38px;margin-left:-19px;border-radius:50%;z-index:1;pointer-events:none;background:repeating-conic-gradient(var(--cvh-line) 0 8deg,transparent 8deg 16deg);-webkit-mask:radial-gradient(circle,transparent 0 17px,var(--cv-color-text) 17.5px 19px,transparent 19.5px);mask:radial-gradient(circle,transparent 0 17px,var(--cv-color-text) 17.5px 19px,transparent 19.5px)}.cvh-badge-item[data-state=passed] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-positive-fg) 0 8deg,transparent 8deg 16deg)}.cvh-badge-item[data-state=failed] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-negative-fg) 0 8deg,transparent 8deg 16deg)}.cvh-badge-item[data-state=reported] .cvh-stamp-name::before{background:repeating-conic-gradient(var(--cv-color-text) 0 8deg,transparent 8deg 16deg)}.cvh-stamp-state{display:block;color:var(--cvh-slate);font-size:0.75rem}.cvh-frac{white-space:nowrap}
 /* A deal row's three stamps in the v3 form (#713 step 8b): a small circle mark with the name beside it and what its check found under the name, the three on one line and wrapping where they do not fit, not the 104 px discs the Backed by row keeps. */
 .cvh-row .cvh-stamps{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 0}
 .cvh-row .cvh-stamp{display:contents}
@@ -8038,7 +8149,7 @@ export const historyViewStyles = `${HISTORY_TOKENS_CSS}${historyTechnicalCss(TEC
 .cvh-check-row>details>summary>.cvh-trust-sub{grid-column:3;text-align:right;font:0.75rem ui-monospace,SFMono-Regular,Menlo,monospace;max-width:16rem}
 .cvh-check-row[data-state=passed]>details>summary>.cvh-trust-sub{color:var(--cvh-ok)}
 .cvh-check-row[data-state=failed]>details>summary>.cvh-trust-sub{color:var(--cvh-bad)}
-.cvh-check-line{margin:0;padding:0 0 12px calc(1.25rem + 10px);font-size:0.75rem;line-height:1.5;color:var(--cvh-slate)}
+.cvh-check-line,.cvh-check-note{margin:0;padding:0 0 12px calc(1.25rem + 10px);font-size:0.75rem;line-height:1.5;color:var(--cvh-slate)}
 @media (max-width:480px){.cvh-check-row>details>summary>.cvh-trust-sub{grid-column:2;grid-row:2;text-align:left;max-width:none}}
 .cvh-badge-item:has(>.cvh-tile-button){cursor:pointer}
 .cvh-tile-button{width:100%;padding:0;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:inherit}
