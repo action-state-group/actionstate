@@ -132,9 +132,9 @@ describe("a /5 card in the page", () => {
       const all = text(host);
       expect(host.L0.querySelector("[data-sh-not-counted-line]").textContent).toBe("The one deal in the window is counted.");
       expect(host.L0.textContent).toContain(`${1 - n} of 1 deal in the window went as agreed.`);
-      expect(host.L0.querySelector("[data-sh-shop-preauth]").textContent).toBe(`${n} of 1 counted deal was a shop purchase paid up front. That count is from how the holder's records say the deal was paid; nobody else checked it.`);
-      expect(all).toContain(`${n} of 1 counted deal rests at least partly on times`);
-      expect(all).toContain("1 of 1 counted deal doesn't say what kind of party it was with. It is counted.");
+      expect(host.L0.querySelector("[data-sh-shop-preauth]").textContent).toBe(`Shop purchases paid up front: ${n} of 1 counted deal. That is how the holder's records say the deal was paid; nobody else checked it.`);
+      expect(all).toContain(`or with no time from a witness at all: ${n} of 1 counted deal. A deal like that`);
+      expect(all).toContain("Kind of other party not stated: 1 of 1 counted deal. A deal that doesn't say is still counted.");
       expect(all).toContain("stamped: 1 of 1 deal · your agent’s receipt checks whether the other side’s record points at yours");
       if (n === 1) {
         expect(all).toContain("Put right: 1 of 1 deal that didn't go as agreed.");
@@ -157,7 +157,7 @@ describe("a /5 card in the page", () => {
     expect(host.L0.querySelector("[data-sh-not-counted-line]").textContent).toBe(`All ${c.in_window.of} deals in the window are counted.`);
     expect(host.L1.querySelector("[data-sh-counted]").textContent).toBe(`Every deal in the window is counted: ${c.in_window.of} of ${c.in_window.of}.`);
     expect(host.L0.querySelector("[data-sh-shop-preauth]").textContent).toBe(
-      `${c.shop_preauth.count} of ${c.shop_preauth.of} counted deals were shop purchases paid up front. That is how the holder's records say each deal was paid; nobody else checked it.`,
+      `Shop purchases paid up front: ${c.shop_preauth.count} of ${c.shop_preauth.of} counted deals. That is how the holder's records say each deal was paid; nobody else checked it.`,
     );
     expect(c.shop_preauth.count).toBeGreaterThan(0);
     expect(host.L1.querySelector("[data-sh-not-counted]")).toBeNull();
@@ -177,7 +177,7 @@ describe("a /5 card in the page", () => {
     const shared = modelOf(contextOf(first, { withDeals: false }));
     expect(shared.state).toBe("card");
     const host = renderAll(l, shared);
-    expect(host.L0.querySelector("[data-sh-shop-preauth]").textContent).toContain("counted deals were shop purchases paid up front");
+    expect(host.L0.querySelector("[data-sh-shop-preauth]").textContent).toContain("Shop purchases paid up front: ");
     expect(host.L1.querySelector("[data-sh-counted]")).not.toBeNull();
   });
   it("a card whose in_window.not_counted is above 0 is refused: none of its counts is drawn", () => {

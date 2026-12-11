@@ -116,7 +116,7 @@ describe.skipIf(executablePath === undefined)(
           .locator('details[data-history="technical"] > summary')
           .click();
         expect(await tab.locator("[data-ladder-note]").textContent()).toContain(
-          "ran none of these steps itself",
+          "ran none of these steps",
         );
         expect(
           await tab

@@ -5642,15 +5642,20 @@ export function buildHistoryView(
   const personTitle =
     !isNode && reader !== "owner" && audienceKind !== "shared";
   let title: string;
-  // A node page takes the name its caller passes (#1382), else its short key.
-  if (isNode)
+  // A node page leads with its short key, the one identifier it can stand behind. A name its caller passes (#1382)
+  // follows as the node's own words: quoted, unless it is a URL or a bare hostname, as a witness name is (#659).
+  if (isNode) {
+    const key = inputDerived("short12", ["/holder/node"], short(node ?? ""));
     title =
       name !== undefined && namesSomeone(name)
-        ? say("header.title.person", { name: nameV })
-        : say("header.title.node", {
-            node: inputDerived("short12", ["/holder/node"], short(node ?? "")),
-          });
-  else if (reader === "owner")
+        ? say("header.title.node.named", {
+            node: key,
+            name: isUrlOrHost(name)
+              ? nameV
+              : say("witness.quoted", { name: nameV }),
+          })
+        : say("header.title.node", { node: key });
+  } else if (reader === "owner")
     title =
       dealsMode && name !== undefined
         ? say("header.title.person", { name: nameV })

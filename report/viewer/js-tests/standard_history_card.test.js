@@ -404,7 +404,7 @@ describe("the three grades in the holder's Tell your agent block", () => {
     expect(h.stamped_by_both).toBeGreaterThan(0);
     const say = renderAll(l, m).L0.querySelector('[data-sh="say"]');
     const stamped = say.querySelector('[data-sh-say="stamped"]');
-    expect(stamped.textContent).toContain("your agent’s receipt checks whether their record points at yours");
+    expect(stamped.textContent).toContain("your agent’s receipt checks whether the other side’s record points at yours");
     expect(stamped.textContent).toContain(`${h.stamped_by_both} of ${h.of} deals`);
     // This page checks no pointer and no signature, so the note names the receipt as where the check runs and claims none itself.
     expect(stamped.textContent).not.toMatch(/checked/);
@@ -721,7 +721,7 @@ if (m.canRender(ctx)) m.buildModel(ctx).then(function (model) { m.render(model, 
         // Ruled words (Sherlock2, capsule-viewer#372): every deal is counted, and the shop figure is the recording party's statement.
         expect(m.text).toContain("The one deal in the window is counted.");
         expect(m.text).toContain("Every deal in the window is counted: 1 of 1.");
-        expect(m.text).toContain("1 of 1 counted deal was a shop purchase paid up front. That count is from how the holder's records say the deal was paid; nobody else checked it.");
+        expect(m.text).toContain("Shop purchases paid up front: 1 of 1 counted deal. That is how the holder's records say the deal was paid; nobody else checked it.");
         expect(m.text).not.toMatch(/not counted|are not counted|left out/);
         await tab.evaluate(`document.querySelectorAll("details").forEach((d) => { d.open = true; })`);
         const shot = await tab.screenshot();
