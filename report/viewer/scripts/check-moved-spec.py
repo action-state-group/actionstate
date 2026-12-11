@@ -525,6 +525,14 @@ CONTRACT = Move(
             "its details line and any witness notice),",
             "capsule-viewer#1298: the trust statement in the page order",
         ),
+        # Section 4.2: what the descriptor's `verified` does not say
+        # (capsule-viewer#1398).
+        (
+            "- `verified`: whether the bundle passed the verification gate.",
+            "- `verified`: whether the bundle passed the verification gate. It means the page may be drawn,\n"
+            "  not that the checkpoint's signature was checked.",
+            "capsule-viewer#1398: `verified` is the draw gate",
+        ),
     ],
 )
 
