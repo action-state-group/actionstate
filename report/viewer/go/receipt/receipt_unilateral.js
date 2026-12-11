@@ -414,6 +414,8 @@
       });
     }
     var out = { verifier: VERIFIER, outcome: outcome, checks: checks, here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") } };
+    // A failed signature changes the label only: the page still draws, with the failed check on it.
+    if (signatureFailed && bundleVerified(v)) out.drawn = true;
     if (unchecked.length) {
       out.unchecked = unchecked;
       var unsigned = seq(strict.claims).map(map).filter(function (c) { return c.name === "signatures"; })
@@ -1183,7 +1185,7 @@
       verification: verification,
       // context.py GATE_OUTCOMES: an incomplete outcome (a producer-selected bundle, which the
       // page supplies only for the top-level bundle) passes the gate as it does there.
-      verified: (verification.outcome === "verified" || verification.outcome === "incomplete") && !mismatch,
+      verified: (verification.outcome === "verified" || verification.outcome === "incomplete" || verification.drawn === true) && !mismatch,
       assurance: env.assurance(context),
     };
   }

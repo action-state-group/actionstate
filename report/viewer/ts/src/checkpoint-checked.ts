@@ -81,19 +81,11 @@ function watch(host: HTMLElement): void {
   watching.set(host, observer);
 }
 
-/**
- * Drops `host`'s mark before it is drawn again. The returned function puts it
- * back, for a render that fails and restores what `host` showed.
- */
-export function suspendCheckpointMark(host: HTMLElement): () => void {
-  const before = host.getAttribute(ROWS);
+/** Drops `host`'s mark, so a reused host is not relabelled by its last bundle. */
+export function dropCheckpointMark(host: HTMLElement): void {
   watching.get(host)?.disconnect();
   watching.delete(host);
   host.removeAttribute(ROWS);
-  return () => {
-    if (before === NOT_CHECKED) watch(host);
-    else if (before !== null) host.setAttribute(ROWS, before);
-  };
 }
 
 /**
@@ -106,7 +98,7 @@ export function markUncheckedCheckpoint(
   context: VerifiedBundleContext,
   inside = host.parentElement?.closest(`[${ROWS}]`) != null,
 ): void {
-  suspendCheckpointMark(host);
+  dropCheckpointMark(host);
   if (checkpointNotChecked(context)) watch(host);
   else if (inside) host.setAttribute(ROWS, "checked");
 }

@@ -122,9 +122,8 @@ it("never says nothing failed on a full page whose record signature failed", asy
   document.body.replaceChildren(root);
   await renderEvidenceGraph(bundle, root);
   expect(root.textContent).not.toContain("checks failed, but");
-  expect(root.querySelector('[data-checked] [data-outcome="verified"]')).toBe(
-    null,
-  );
+  expect(root.textContent).toContain("A check failed");
+  expect(root.querySelector('[data-outcome="verified"]')).toBe(null);
 });
 
 it("is not Verified when a copy it carries has an unchecked checkpoint", async () => {

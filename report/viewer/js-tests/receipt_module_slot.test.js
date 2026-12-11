@@ -76,6 +76,30 @@ describe("a declined ask, with the page's own verifier", () => {
     expect(model.verification.outcome).toBe("incomplete");
     expect(model.verification.checks.at(-1)).toEqual({ name: "declined member", outcome: "not_checked", detail: "policy_declined" });
   });
+
+  // The page's context with a strict result added, which the bundle's verification is read from.
+  async function underStrict(claim) {
+    const c = receiptGolden().cases.find((x) => x.name === "one-sided-refusal-keep" && x.audience === "keep");
+    const { context, env } = caseInputs(c);
+    delete env.verification;
+    const own = env.assurance;
+    const strict = { kindOk: true, claims: [claim] };
+    const withStrict = { ...context, strict };
+    env.assurance = (ctx) => (ctx === withStrict ? c.env.assurance : own(ctx));
+    const module = loadScript("bilateral").api.createModule("bilateral", env);
+    expect(await module.canRender(withStrict)).toBe(true);
+    return (await module.buildModel(withStrict)).verification;
+  }
+
+  it("still names the declined member when the checkpoint was not checked either (#1398)", async () => {
+    const verification = await underStrict({ name: "checkpoint", status: "withheld" });
+    expect(verification.unchecked).toContain("checkpoint");
+    expect(verification.checks.map((check) => check.name)).toContain("declined member");
+  });
+
+  it("with a failed record signature is still drawn, and labelled failed (#1390)", async () => {
+    expect((await underStrict({ name: "signatures", status: "fail" })).outcome).toBe("failed");
+  });
 });
 
 describe("real copies capsulectl cut, in jsdom", () => {

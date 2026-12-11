@@ -280,8 +280,8 @@ import {
   withNestedCases,
 } from "./case-nested.js";
 import {
+  dropCheckpointMark,
   markUncheckedCheckpoint,
-  suspendCheckpointMark,
 } from "./checkpoint-checked.js";
 import {
   buildVerificationPageModel,
@@ -7258,14 +7258,8 @@ async function renderVerifiedContext(
   options: RenderEvidenceGraphOptions,
   guestRun: boolean,
 ): Promise<void> {
-  // A reused root must not relabel this render's rows by the last one's mark.
-  const restoreMark = suspendCheckpointMark(root);
-  try {
-    await drawVerifiedContext(checkedContext, root, options, guestRun);
-  } catch (error) {
-    restoreMark();
-    throw error;
-  }
+  dropCheckpointMark(root);
+  await drawVerifiedContext(checkedContext, root, options, guestRun);
   markUncheckedCheckpoint(root, checkedContext);
 }
 
