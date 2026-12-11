@@ -37,7 +37,7 @@ const DATA = join(ROOT, "tests", "testdata", "standard-history");
 const readJson = (path: string): Json => JSON.parse(readFileSync(path, "utf8"));
 const words = HISTORY_VIEW_WORDING.entries as Record<string, string>;
 const V5 = (n: number, of: number, own = false): string =>
-  `${n} of ${of} counted ${of === 1 ? "deal was a shop purchase" : "deals were shop purchases"} paid up front. ${of === 1 ? "That count is from how" : "That is how"} ${own ? "your" : "the holder's"} records say ${of === 1 ? "the deal" : "each deal"} was paid; nobody else checked it.`;
+  `Shop purchases paid up front: ${n} of ${of} counted ${of === 1 ? "deal" : "deals"}. That is how ${own ? "your" : "the holder's"} records say ${of === 1 ? "the deal" : "each deal"} was paid; nobody else checked it.`;
 
 const g = globalThis as Record<string, any>;
 let saved: unknown;
