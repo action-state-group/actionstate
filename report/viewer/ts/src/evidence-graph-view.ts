@@ -281,6 +281,7 @@ import {
   withNestedCases,
 } from "./case-nested.js";
 import { markUncheckedCheckpoint, relabelBuilt } from "./checkpoint-checked.js";
+import { titleParts } from "./title-dates.js";
 import {
   buildVerificationPageModel,
   CHECKED_ON_THIS_PAGE,
@@ -1113,7 +1114,17 @@ function renderPresentationHeader(
     }
   }
   if (presentation.title !== undefined) {
-    const title = element(titleIsHeading ? "h1" : "strong", presentation.title);
+    const title = element(titleIsHeading ? "h1" : "strong");
+    // A date in the title stays on one line (#1353).
+    for (const part of titleParts(presentation.title)) {
+      if (!part.date) {
+        title.append(part.text);
+        continue;
+      }
+      const date = element("span", part.text);
+      date.className = "cv-title-date";
+      title.append(date);
+    }
     title.dataset.presentationField = "title";
     header.append(title);
   }

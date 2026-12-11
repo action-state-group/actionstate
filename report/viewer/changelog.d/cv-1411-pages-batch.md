@@ -9,3 +9,4 @@
 - A deal receipt with no witness time-stamp says so once under Checks; the sentence about a History card that is not attached, and its gloss, are gone (#1352).
 - The EU report shows the Result's note on its re-grades as quoted record text under the page's own summary (#1352).
 - A report's top line names the pack and when it was built; the Result id and judge pin moved to Technical details (#1353).
+- A report title no longer breaks inside a date on a phone (#1353).

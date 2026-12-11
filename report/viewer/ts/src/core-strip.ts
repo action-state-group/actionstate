@@ -78,6 +78,7 @@ export const CORE_STRIP_CSS =
 @media print{.cv-strip,.cv-counts,.cv-core-id{break-inside:avoid}}
 header[data-presentation="header"] .cv-band-label{display:none}
 header[data-presentation="header"] h1[data-presentation-field="title"]{display:inline;margin:0;font:inherit;font-weight:bold}
+header[data-presentation="header"] .cv-title-date{white-space:nowrap}
 ` +
   REPORT_TOKENS_CSS +
   caseSetCoreCss();
