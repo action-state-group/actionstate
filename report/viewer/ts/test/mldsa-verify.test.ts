@@ -162,6 +162,9 @@ it("without crypto.subtle, still reports a wrong checkpoint", async () => {
     const bundle = keep();
     bundle.checkpoint.root = "0".repeat(64);
     expect(await dealStandaloneReportFailures(bundle)).toEqual(["checkpoint"]);
+    const unsigned = keep();
+    unsigned.extensions["x-deal-report/v0"].record.signature = "";
+    expect(await dealStandaloneReportFailures(unsigned)).toEqual(["signer"]);
   } finally {
     vi.unstubAllGlobals();
   }

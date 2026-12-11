@@ -32,6 +32,7 @@
  * page does not run, so a v1 copy gets no answer and its receipt declines.
  */
 
+import { readEnvelope } from "./record-page.js";
 import {
   ed25519Available,
   verifyDisclosureEnvelope,
@@ -206,7 +207,11 @@ async function verifiedProducerKey(
   if (typeof id !== "string" || id === "" || signature === undefined)
     return undefined;
   if (typeof key !== "string" || hexBytes(key) === undefined) return undefined;
-  if (!ed25519Available()) return NOT_CHECKED;
+  // What is not an envelope at all fails with no crypto to run.
+  if (!ed25519Available())
+    return readEnvelope(record["signature"] as string) === undefined
+      ? undefined
+      : NOT_CHECKED;
   const result = await verifyProducerEnvelope(id, signature);
   if (
     result.signatureNotChecked !== undefined ||
