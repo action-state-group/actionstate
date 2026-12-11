@@ -121,6 +121,7 @@ def test_the_stage_lock_name_is_the_stages_own():
 def test_refuses_while_goose_runs_and_changes_nothing(mac, monkeypatch):
     home, hashes, saved = mac
     monkeypatch.setattr(reset, "goose_running", lambda: True)
+    monkeypatch.setattr(reset, "goose_pids", lambda: [])  # never this computer's own Goose
     monkeypatch.setattr(reset, "GOOSE_WAIT_S", 0.2)
     with pytest.raises(reset.ResetRefused, match="still running after 0 s: quit it first"):
         reset.reset(home, say=lambda *_: None)
