@@ -229,3 +229,40 @@ describe("a nested case bundle", () => {
     expect(await nestedEvidence(false)).toEqual([]);
   });
 });
+
+describe("a record list's checkpoint standing (#762, #1398)", () => {
+  it.each([
+    { signCheckpoint: true, seal: "checkpointed" },
+    { signCheckpoint: false, seal: "checkpoint not checked here" },
+  ])("reads $seal", async ({ signCheckpoint, seal }) => {
+    const { bundle } = await sealEvidenceBundle(
+      {
+        root: "only",
+        records: [
+          {
+            capsule_id: "only",
+            action_type: "fyi",
+            action_id: "order-1",
+            timestamp: "2026-11-29T12:00:00Z",
+          },
+        ],
+      },
+      { signCheckpoint },
+    );
+    const view = new JSDOM("<main></main>").window;
+    Object.assign(globalThis, {
+      window: view,
+      document: view.document,
+      HTMLElement: view.HTMLElement,
+      Node: view.Node,
+    });
+    const { renderEvidenceGraph } = await import(
+      "../src/evidence-graph-view.js"
+    );
+    const root = view.document.querySelector("main")!;
+    await renderEvidenceGraph(bundle, root);
+    expect(
+      root.querySelector('[data-records="listed"] [data-seal]')?.textContent,
+    ).toBe(seal);
+  });
+});

@@ -1418,7 +1418,10 @@ it("#762: a bundle with no aggregate lists its records (action, time, status) an
   expect(item.dataset.capsuleId).toBe(ids["only"]);
   expect(item.textContent).toContain("fyi · order-1");
   expect(item.textContent).toContain("2026-11-29T12:00:00Z");
-  expect(item.querySelector("[data-seal]")?.textContent).toBe("checkpointed");
+  // The fixture's checkpoint is unsigned (#1398); unchecked-checkpoint.test.ts has the signed one.
+  expect(item.querySelector("[data-seal]")?.textContent).toBe(
+    "checkpoint not checked here",
+  );
   const href = item.querySelector("a")!.getAttribute("href")!;
   expect(root.querySelector(href)).not.toBeNull();
 });
