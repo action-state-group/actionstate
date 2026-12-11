@@ -180,7 +180,7 @@ PYEOF
   page_text "$work/$name.dom" >"$work/$name.txt"
   # the calendar draws one day, the one the results file records, with every case on it (#1167)
   dated=$(calendar_days "$work/$name.dom") || fail "$name: the calendar could not be read"
-  [[ "$dated" == "$DAY $count" ]] || fail "$name: the calendar's days and their counts are: ${dated:-none}"
+  [[ "$dated" == "$DAY Thursday, June 5 · $count" ]] || fail "$name: the calendar's days and their counts are: ${dated:-none}"
   read -r nb nc < <(carried "./$name/work/bundle.json" "$payloads") || fail "$name: the bundle's case bundles"
   [[ "$nb" -eq "$count" ]] || fail "$name: the bundle holds $nb case bundles, not $count"
   if [[ "$payloads" == none ]]; then
@@ -331,16 +331,16 @@ print(len(cases), carried)
 PYEOF
 }
 
-# calendar_days DOMFILE: each day section the calendar draws, as "<ISO date> <count in its heading>", "?" for a heading
-# with no count. capsule-viewer's releases count "cases", its main "conversations" (#1174).
+# calendar_days DOMFILE: each day section the calendar draws, as "<ISO date> <date its heading shows> · <its count>",
+# "?" for a heading with no count. capsule-viewer's releases count "cases", its main "conversations" (#1174).
 calendar_days() {
   python3 - "$1" <<'PYEOF'
 import re, sys
-t = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", open(sys.argv[1]).read(), flags=re.S)
+t = re.sub(r"<!--.*?-->|<(script|style)\b[^>]*>.*?</\1>", " ", open(sys.argv[1]).read(), flags=re.S)
 days = set()
 for day, heading in re.findall(r'<section\b[^>]*\sdata-day-section="([^"]*)"[^>]*>(?:\s*<h3\b[^>]*>(.*?)</h3>)?', t, flags=re.S):
     n = re.search(r"· (\d+) (?:cases?|conversations?)\b", heading)
-    days.add(f"{day} {n.group(1) if n else '?'}")
+    days.add(f"{day} {heading.split(' · ')[0]} · {n.group(1) if n else '?'}")
 print("\n".join(sorted(days)))
 PYEOF
 }
