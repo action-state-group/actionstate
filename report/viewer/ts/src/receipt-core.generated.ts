@@ -398,13 +398,16 @@ const root = {};
         var result = own(OUTCOME_OF, c.status) ? OUTCOME_OF[c.status] : "failed";
         // A proof against a checkpoint nobody checked is not a verified one (capsule-viewer#1398).
         if (result === "verified" && c.findings.indexOf("checkpoint_unverified") >= 0) result = "not_checked";
+        // Records that claim no log position have no proof to fail: they are not yet in a checkpoint (agent-action-capsule#913).
+        if (result === "failed" && c.findings.length > 0 && c.findings.every(function (f) { return typeof f === "string" && f.indexOf("membership_record_unbound:") === 0; })) result = "not_checked";
         return { name: pair[0], outcome: result, detail: c.findings.map(String).join(", ") };
       });
     // bundleDrawable is the gate for drawing, not the label: a bundle whose checkpoint signature or some record's producer
     // signature failed or was not checked may pass it, and is never labelled "Verified" (capsule-viewer#1398, #1390).
     // A signature left unchecked beside some other failed strict check reads failed too: "none of the checks failed" is not true.
     var withheld = ["checkpoint", "signatures"].filter(function (name) { return strictClaim(name, "withheld"); });
-    var signatureFailed = ["checkpoint", "signatures"].some(function (name) { return strictClaim(name, "fail"); }) || (strict.verdict === "INVALID" && withheld.length > 0);
+    // A strict INVALID with no refusal is the one a page still draws (records not yet checkpointed): it reads incomplete.
+    var signatureFailed = ["checkpoint", "signatures"].some(function (name) { return strictClaim(name, "fail"); }) || (strict.verdict === "INVALID" && seq(strict.refusals).length > 0 && withheld.length > 0);
     var outcome = bundleDrawable(v) && !signatureFailed ? "verified" : "failed";
     var unchecked = outcome === "verified" ? withheld : [];
     // verifier_report._declined_only: capsulectl reads a composition holding a policy_declined
@@ -415,11 +418,12 @@ const root = {};
     if (declined) checks.push({ name: "declined member", outcome: "not_checked", detail: "policy_declined" });
     // The one INVALID a page still draws: records that claim no log position under a checkpoint that did not fail (strict
     // refusals are empty, which bundleDrawable read). It reads incomplete, never verified (agent-action-capsule#913).
-    var notYet = outcome === "verified" && strict.kindOk === true && strict.verdict === "INVALID";
+    var notYet = outcome !== "failed" && strict.kindOk === true && strict.verdict === "INVALID" && seq(strict.refusals).length === 0;
     if (notYet) {
       var unbound = claim(v.perRecordMembership).findings.filter(function (f) { return typeof f === "string" && f.indexOf("membership_record_unbound:") === 0; }).length;
       checks.push({ name: "records not yet checkpointed", outcome: "not_checked", detail: String(unbound) });
     }
+    if (notYet) { outcome = "incomplete"; }
     if (declined || unchecked.length || notYet) outcome = "incomplete";
     // The page's own check ran in full only when the runtime has a strict
     // result: without Ed25519 a producer selection is read on its plain
@@ -435,7 +439,7 @@ const root = {};
         checks.push({ name: pair[0], outcome: claimPassed(pair[1]) ? "verified" : "not_checked", detail: "" });
       });
     }
-    var out = { verifier: VERIFIER, outcome: outcome, checks: checks, here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") } };
+    var out = { verifier: VERIFIER, outcome: outcome, checks: checks, ...(notYet ? { not_yet_checkpointed: true } : {}), here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") } };
     // A failed signature changes the label only: the page still draws, with the failed check on it.
     if (signatureFailed && bundleDrawable(v)) out.drawn = true;
     // The checkpoint signature did not pass here (failed, or not checked): no record's place in the log is verified.
@@ -4420,7 +4424,8 @@ const root = {};
   P.placesChecked = function (model) {
     var v = map(model.verification);
     return v.here !== false && v.checkpoint_open !== true && this.checkpointOpen !== true &&
-      seq(v.checks).map(map).some(function (c) { return c.name === "per record membership" && c.outcome === "verified"; });
+      (v.not_yet_checkpointed === true ||
+        seq(v.checks).map(map).some(function (c) { return c.name === "per record membership" && c.outcome === "verified"; }));
   };
   P.scopeNote = function (model) {
     var places = this.placesChecked(model);
@@ -8001,7 +8006,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "1d90fb11d83768c8b93c0050fe4226cdbc6717016367fefa120dae006c60942d",
+      "script_sha256": "572810da0b832af054fa302d7ac6e12bf7f6274aaf694d634ba7a505cf23db10",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8048,7 +8053,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "929df1e6dbfcc699648a39bd160c2249f4854b018a771b751686ac42ce65c279",
+      "script_sha256": "3f5089e7e846ada7991888ffa56b6992d574976378d6bdfb7a861ce9dcc56f26",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8094,7 +8099,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "034d7a0dfe7f095df9101c5ff8cb0e199d473b2207e3a4d4ca489514df560c0d",
+      "script_sha256": "d79650baf2bbd0c483a8e9d6a4139e69fd0e3ef49114a2dda07a76699679e139",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8142,7 +8147,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "a26dc674d269403e8d4d7932993398ffc833834c479dbae922c98ed07183214f",
+      "script_sha256": "58571fa373254967f39a55a12e46d8a8d631f6dd0ad89dda93b9cf1aaa8d657b",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8184,7 +8189,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "619fc52d1ba8b334595977c3ecc52bbcce76fd2256bd5caf70a62230d0a796ec",
+      "script_sha256": "32f1f73b5e8bcade5fca2a76ac832051883a866389de5c49caef327b00c627c0",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

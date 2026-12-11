@@ -254,6 +254,26 @@ export function signatureLine(
 }
 
 /**
+ * The half's strict verdict is INCOMPLETE only because a record's signature
+ * could not be checked here (an ML-DSA record whose key this page was not
+ * given): not checked, never failed (capsule-viewer#1066).
+ */
+export function signaturesNotChecked(half: VerifiedBundleContext): boolean {
+  const strict = half.strict;
+  if (strict === undefined || strict.verdict !== "INCOMPLETE") return false;
+  const open = strict.claims.filter((c) => c.status !== "pass");
+  return (
+    open.length > 0 &&
+    open.every(
+      (c) =>
+        c.name === "signatures" &&
+        c.status === "withheld" &&
+        c.findings.every((f) => f.startsWith("producer_signature_unchecked:")),
+    )
+  );
+}
+
+/**
  * The page's finding on the other side's half and each line of it, or null when the page cannot run the check (no half in
  * this copy, no strict result, no Ed25519 here), so the stamp reads as capsulectl reported it. A half that is carried and
  * fails any condition is `fail`, never null.
@@ -279,7 +299,8 @@ export async function checkCounterpartyHalfLines(
   // half as a bundle (#1407). Its agreement is still compared below: a
   // mismatch is a failure whatever the checkpoint.
   const unchecked =
-    bundleVerified(half.verification) && checkpointNotChecked(half);
+    bundleVerified(half.verification) &&
+    (checkpointNotChecked(half) || signaturesNotChecked(half));
   if (
     !unchecked &&
     (!bundleVerified(half.verification) || half.strict.verdict !== "VALID")

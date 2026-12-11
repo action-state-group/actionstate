@@ -395,13 +395,16 @@
         var result = own(OUTCOME_OF, c.status) ? OUTCOME_OF[c.status] : "failed";
         // A proof against a checkpoint nobody checked is not a verified one (capsule-viewer#1398).
         if (result === "verified" && c.findings.indexOf("checkpoint_unverified") >= 0) result = "not_checked";
+        // Records that claim no log position have no proof to fail: they are not yet in a checkpoint (agent-action-capsule#913).
+        if (result === "failed" && c.findings.length > 0 && c.findings.every(function (f) { return typeof f === "string" && f.indexOf("membership_record_unbound:") === 0; })) result = "not_checked";
         return { name: pair[0], outcome: result, detail: c.findings.map(String).join(", ") };
       });
     // bundleDrawable is the gate for drawing, not the label: a bundle whose checkpoint signature or some record's producer
     // signature failed or was not checked may pass it, and is never labelled "Verified" (capsule-viewer#1398, #1390).
     // A signature left unchecked beside some other failed strict check reads failed too: "none of the checks failed" is not true.
     var withheld = ["checkpoint", "signatures"].filter(function (name) { return strictClaim(name, "withheld"); });
-    var signatureFailed = ["checkpoint", "signatures"].some(function (name) { return strictClaim(name, "fail"); }) || (strict.verdict === "INVALID" && withheld.length > 0);
+    // A strict INVALID with no refusal is the one a page still draws (records not yet checkpointed): it reads incomplete.
+    var signatureFailed = ["checkpoint", "signatures"].some(function (name) { return strictClaim(name, "fail"); }) || (strict.verdict === "INVALID" && seq(strict.refusals).length > 0 && withheld.length > 0);
     var outcome = bundleDrawable(v) && !signatureFailed ? "verified" : "failed";
     var unchecked = outcome === "verified" ? withheld : [];
     // verifier_report._declined_only: capsulectl reads a composition holding a policy_declined
@@ -412,11 +415,12 @@
     if (declined) checks.push({ name: "declined member", outcome: "not_checked", detail: "policy_declined" });
     // The one INVALID a page still draws: records that claim no log position under a checkpoint that did not fail (strict
     // refusals are empty, which bundleDrawable read). It reads incomplete, never verified (agent-action-capsule#913).
-    var notYet = outcome === "verified" && strict.kindOk === true && strict.verdict === "INVALID";
+    var notYet = outcome !== "failed" && strict.kindOk === true && strict.verdict === "INVALID" && seq(strict.refusals).length === 0;
     if (notYet) {
       var unbound = claim(v.perRecordMembership).findings.filter(function (f) { return typeof f === "string" && f.indexOf("membership_record_unbound:") === 0; }).length;
       checks.push({ name: "records not yet checkpointed", outcome: "not_checked", detail: String(unbound) });
     }
+    if (notYet) { outcome = "incomplete"; }
     if (declined || unchecked.length || notYet) outcome = "incomplete";
     // The page's own check ran in full only when the runtime has a strict
     // result: without Ed25519 a producer selection is read on its plain
@@ -432,7 +436,7 @@
         checks.push({ name: pair[0], outcome: claimPassed(pair[1]) ? "verified" : "not_checked", detail: "" });
       });
     }
-    var out = { verifier: VERIFIER, outcome: outcome, checks: checks, here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") } };
+    var out = { verifier: VERIFIER, outcome: outcome, checks: checks, ...(notYet ? { not_yet_checkpointed: true } : {}), here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") } };
     // A failed signature changes the label only: the page still draws, with the failed check on it.
     if (signatureFailed && bundleDrawable(v)) out.drawn = true;
     // The checkpoint signature did not pass here (failed, or not checked): no record's place in the log is verified.
@@ -4417,7 +4421,8 @@
   P.placesChecked = function (model) {
     var v = map(model.verification);
     return v.here !== false && v.checkpoint_open !== true && this.checkpointOpen !== true &&
-      seq(v.checks).map(map).some(function (c) { return c.name === "per record membership" && c.outcome === "verified"; });
+      (v.not_yet_checkpointed === true ||
+        seq(v.checks).map(map).some(function (c) { return c.name === "per record membership" && c.outcome === "verified"; }));
   };
   P.scopeNote = function (model) {
     var places = this.placesChecked(model);

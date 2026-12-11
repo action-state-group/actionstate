@@ -7325,7 +7325,9 @@ async function drawVerifiedContext(
   // refuses it too (#1135, below); any other report is ignored.
   const reading =
     options.verifierReport === undefined ||
-    !bundleDrawable(checkedContext.verification)
+    // capsulectl's report is relied on only for a bundle whose own checks all passed: a draw-only bundle (an
+    // unchecked checkpoint) is shown as the page's own incomplete finding, never as capsulectl's pass or fail.
+    !bundleVerified(checkedContext.verification)
       ? null
       : await verifierReportReading(checkedContext, options.verifierReport);
   // The page's own verification is the checked context's; only the receipt

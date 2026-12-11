@@ -82,4 +82,18 @@ describe("what the receipt says its verification covers", () => {
     expect(page.verification.outcome).toBe("incomplete");
     expect(page.verification.unsigned).toMatchObject({ records: 1 });
   });
+
+  it("reads incomplete with records not yet checkpointed and an unsigned record beside them, never failed", async () => {
+    const id = "ab".repeat(32);
+    const page = await scope(undefined, {
+      verdict: "INVALID",
+      refusals: [],
+      claims: [
+        { name: "checkpoint", status: "pass", findings: [] },
+        { name: "signatures", status: "withheld", findings: [`producer_signature_unclaimed:${id}`] },
+      ],
+    });
+    expect(page.verification.outcome).toBe("incomplete");
+    expect(page.verification.checks.map((c) => c.outcome)).not.toContain("failed");
+  });
 });

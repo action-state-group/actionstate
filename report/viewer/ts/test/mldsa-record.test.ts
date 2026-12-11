@@ -10,6 +10,7 @@ import {
   parseCoseKey,
 } from "@action-state-group/agent-action-capsule";
 import { renderEvidenceGraph } from "../src/browser.js";
+import { signaturesNotChecked } from "../src/counterparty-half.js";
 
 const vector = JSON.parse(
   readFileSync(
@@ -67,5 +68,33 @@ describe("an ML-DSA-65 record", async () => {
   it.runIf(capable)("with an altered signature is refused", async () => {
     const root = await draw(vector.altered, candidateKeys);
     expect(root.querySelector("[data-refusal]")).not.toBeNull();
+  });
+});
+
+describe("the other side's half with an ML-DSA record it holds no key for", () => {
+  const half = (claims: unknown[], verdict = "INCOMPLETE") =>
+    ({ strict: { verdict, claims } }) as never;
+  const unchecked = {
+    name: "signatures",
+    status: "withheld",
+    findings: ["producer_signature_unchecked:ab"],
+  };
+
+  it("is not checked, never failed", () => {
+    expect(signaturesNotChecked(half([unchecked]))).toBe(true);
+  });
+
+  it("stays a failure for an unsigned record, a failed check or an INVALID verdict", () => {
+    expect(
+      signaturesNotChecked(
+        half([{ ...unchecked, findings: ["producer_signature_unclaimed:ab"] }]),
+      ),
+    ).toBe(false);
+    expect(
+      signaturesNotChecked(
+        half([unchecked, { name: "checkpoint", status: "fail", findings: [] }]),
+      ),
+    ).toBe(false);
+    expect(signaturesNotChecked(half([unchecked], "INVALID"))).toBe(false);
   });
 });
