@@ -593,6 +593,31 @@ export const KNOWN: Record<string, string> = {
     "#556 step 4 (H History)",
   "H card-yours-sample-unsplit|1440|V8-private-not-local-named:e Nov 27, 2026, 03:15 UTC.":
     "#556 step 4 (H History)",
+  // #685: when the other side signed, inside a ruled deal's own opened line
+  "H owner-deals-run|393|V8-private-not-local-named:· Nov 30, 2026, 02:09 UTC,":
+    "#556 D1: a script-free private copy prints UTC (the static golden; the live page shows the reader's zone, named, #681)",
+  "H owner-deals-run|1440|V8-private-not-local-named:· Nov 30, 2026, 02:09 UTC,":
+    "#556 D1: a script-free private copy prints UTC (the static golden; the live page shows the reader's zone, named, #681)",
+  "H owner-deals-mixed|393|V8-private-not-local-named:· Nov 30, 2026, 02:09 UTC,":
+    "#556 D1: a script-free private copy prints UTC (the static golden; the live page shows the reader's zone, named, #681)",
+  "H owner-deals-mixed|1440|V8-private-not-local-named:· Nov 30, 2026, 02:09 UTC,":
+    "#556 D1: a script-free private copy prints UTC (the static golden; the live page shows the reader's zone, named, #681)",
+  "H owner-deals-buyer|393|V8-private-not-local-named:· Nov 30, 2026, 02:09 UTC,":
+    "#556 D1: a script-free private copy prints UTC (the static golden; the live page shows the reader's zone, named, #681)",
+  "H owner-deals-buyer|1440|V8-private-not-local-named:· Nov 30, 2026, 02:09 UTC,":
+    "#556 D1: a script-free private copy prints UTC (the static golden; the live page shows the reader's zone, named, #681)",
+  "H owner-deals-v5|393|V8-private-not-local-named:· Nov 30, 2026, 02:09 UTC,":
+    "#556 D1: a script-free private copy prints UTC (the static golden; the live page shows the reader's zone, named, #681)",
+  "H owner-deals-v5|1440|V8-private-not-local-named:· Nov 30, 2026, 02:09 UTC,":
+    "#556 D1: a script-free private copy prints UTC (the static golden; the live page shows the reader's zone, named, #681)",
+  "H owner-deals-counterparty|393|V8-private-not-local-named:· Nov 30, 2026, 02:09 UTC,":
+    "#556 D1: a script-free private copy prints UTC (the static golden; the live page shows the reader's zone, named, #681)",
+  "H owner-deals-counterparty|1440|V8-private-not-local-named:· Nov 30, 2026, 02:09 UTC,":
+    "#556 D1: a script-free private copy prints UTC (the static golden; the live page shows the reader's zone, named, #681)",
+  "H owner-deals-counterparty-long|393|V8-private-not-local-named:· Nov 30, 2026, 02:09 UTC,":
+    "#556 D1: a script-free private copy prints UTC (the static golden; the live page shows the reader's zone, named, #681)",
+  "H owner-deals-counterparty-long|1440|V8-private-not-local-named:· Nov 30, 2026, 02:09 UTC,":
+    "#556 D1: a script-free private copy prints UTC (the static golden; the live page shows the reader's zone, named, #681)",
   // #681: the owner's v5 page, static golden
   "H owner-deals-run|393|V8-private-not-local-named:Nov 30, 2026, 02:30 UTC":
     "#556 D1: a script-free private copy prints UTC (the static golden; the live page shows the reader's zone, named, #681)",

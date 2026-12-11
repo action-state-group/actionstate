@@ -323,11 +323,24 @@ export function dealCounted(
   window: Json,
   anchorTime: string,
 ): boolean {
-  if (!inWindow(time(deal.agreed_at), window, time(anchorTime))) return false;
-  // SH 14: under /5 a shop purchase is counted.
-  if (deal.counterparty_class === NOT_COUNTED && derivation !== DERIVATION_5)
+  if (dealLeftOutBy(deal, derivation, window, anchorTime) !== undefined)
     return false;
   return !(derivation === DERIVATION_3 && own(deal, "left_out"));
+}
+
+/** Which rule leaves a deal out whatever its time-stamp: its window, or (before /5) its being a shop purchase. */
+export function dealLeftOutBy(
+  deal: Json,
+  derivation: string,
+  window: Json,
+  anchorTime: string,
+): "window" | "shop" | undefined {
+  if (!inWindow(time(deal.agreed_at), window, time(anchorTime)))
+    return "window";
+  // SH 14: under /5 a shop purchase is counted.
+  if (deal.counterparty_class === NOT_COUNTED && derivation !== DERIVATION_5)
+    return "shop";
+  return undefined;
 }
 
 // SH 5.3: digits(value) - assetScale - 1; null for a zero amount.

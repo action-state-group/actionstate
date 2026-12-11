@@ -564,6 +564,205 @@ describe.skipIf(executablePath === undefined)(
         expect(await button.getAttribute("aria-expanded")).toBe("false");
         await context.close();
       });
+      for (const width of [320, 393]) {
+        it(`a stamp's fraction stays on one line and the captions stay apart, ${width} px (#872 item 6)`, async () => {
+          const input = structuredClone(cases["owner-deals-v5"]) as Json;
+          const rows = input["rows"] as Json[];
+          const first = rows.find((x) => x["sample"] !== true)!;
+          // One of them countersigned, so the third stamp reads its partial count.
+          first["second_signature"] = {
+            state: "passed",
+            by: "another key",
+            at: "2026-11-30T02:30:00Z",
+          };
+          for (const c of input["checks"] as Json[])
+            if (c["id"] === "second_signature")
+              Object.assign(c, {
+                status: "pass",
+                by: "capsulectl",
+                at: "2026-11-30T02:30:05Z",
+              });
+          // Twelve counted deals, so each fraction reads in two digits.
+          for (let i = 0; i < 11; i++)
+            rows.push({
+              ...first,
+              second_signature: { state: "none" },
+              record: `${String(i).padStart(2, "0")}ab34cd56ef7890`,
+            });
+          const url = write(
+            `fractions-${width}.html`,
+            scriptedPage(iife, input),
+          );
+          const context = await browser.newContext({
+            viewport: { width, height: 900 },
+          });
+          const page = await context.newPage();
+          await page.goto(url);
+          await page.waitForSelector('[data-history="badges"]');
+          const seen = await page.evaluate(() => ({
+            overflow: document.documentElement.scrollWidth - window.innerWidth,
+            fractions: [...document.querySelectorAll(".cvh-frac")].map((f) => ({
+              text: f.textContent,
+              lines: new Set(
+                [...f.getClientRects()].map((r) => Math.round(r.top)),
+              ).size,
+            })),
+            // Each caption's own text, left and right.
+            captions: [...document.querySelectorAll(".cvh-stamp-state")].map(
+              (c) => {
+                const range = document.createRange();
+                range.selectNodeContents(c);
+                const r = range.getBoundingClientRect();
+                return [r.left, r.right] as const;
+              },
+            ),
+          }));
+          expect(seen.fractions.length).toBe(3);
+          expect(seen.fractions[2]!.text).toBe("✓ 1 of 12");
+          expect(seen.fractions[0]!.text).toMatch(/of 12$/u);
+          for (const f of seen.fractions) expect(f.lines).toBe(1);
+          for (let i = 1; i < seen.captions.length; i++)
+            expect(seen.captions[i]![0]).toBeGreaterThan(
+              seen.captions[i - 1]![1],
+            );
+          expect(seen.overflow).toBeLessThanOrEqual(0);
+          await context.close();
+        });
+      }
+      it("a ruled deal opens by keyboard to its receipt link, which takes focus (#685)", async () => {
+        const input = structuredClone(cases["owner-deals-v5"]) as Json;
+        (input["rows"] as Json[])[0]!["receipt"] = "receipt-1.html";
+        const url = write("ruled-open.html", scriptedPage(iife, input));
+        const context = await browser.newContext({
+          viewport: { width: 393, height: 900 },
+        });
+        const page = await context.newPage();
+        await page.goto(url);
+        const link = page.locator('.cvh-deal-open a[data-history="receipt"]');
+        await page.waitForSelector(".cvh-deal-open");
+        expect(await link.isVisible()).toBe(false);
+        await page.locator(".cvh-deal-open>summary").press("Enter");
+        expect(await link.isVisible()).toBe(true);
+        await link.focus();
+        expect(await link.evaluate((a) => a === document.activeElement)).toBe(
+          true,
+        );
+        await context.close();
+      });
+      it("About this file's raw values open by keyboard (#1352 F10)", async () => {
+        const url = write(
+          "about.html",
+          scriptedPage(iife, cases["card-yours"]),
+        );
+        const context = await browser.newContext({
+          viewport: { width: 393, height: 900 },
+        });
+        const page = await context.newPage();
+        await page.goto(url);
+        await page.waitForSelector("details.cvh-raw", { state: "attached" });
+        const raws = page.locator("details.cvh-raw");
+        expect(await raws.count()).toBe(2);
+        for (let i = 0; i < 2; i++) {
+          const raw = raws.nth(i);
+          const value = raw.locator("code");
+          expect(await value.isVisible()).toBe(false);
+          // Each closed section around it, outermost first, then its own toggle.
+          const depth = await raw.evaluate((e) => {
+            let n = 0;
+            for (let d: Element | null = e; d; d = d.parentElement)
+              if (d.tagName === "DETAILS")
+                d.setAttribute("data-step", `${n++}`);
+            return n;
+          });
+          for (let step = depth - 1; step >= 0; step--) {
+            const d = page.locator(`details[data-step="${step}"]`);
+            if ((await d.getAttribute("open")) === null)
+              await d.locator(":scope>summary").press("Enter");
+          }
+          expect(await value.isVisible()).toBe(true);
+          await page.evaluate(() =>
+            document
+              .querySelectorAll("[data-step]")
+              .forEach((d) => d.removeAttribute("data-step")),
+          );
+        }
+        await context.close();
+      });
+      const received = async (name: string, width: number) => {
+        const input = structuredClone(cases[name]) as Json;
+        // A short name: the tags would fit beside the title.
+        (input["holder"] as Json)["name"] = "Al";
+        const url = write(
+          `${name}-${width}-recv.html`,
+          scriptedPage(iife, input),
+        );
+        const context = await browser.newContext({
+          viewport: { width, height: 900 },
+        });
+        const page = await context.newPage();
+        await page.goto(url);
+        await page.waitForSelector('[data-history="header"]');
+        return { page, context };
+      };
+      it("a received card's header lines and check statuses are left-aligned, 1280 px (#1393)", async () => {
+        const { page, context } = await received("card-theirs", 1280);
+        const seen = await page.evaluate(() => {
+          const left = (e: Element) =>
+            Math.round(e.getBoundingClientRect().left);
+          const header = document.querySelector('[data-history="header"]')!;
+          return {
+            title: left(header.querySelector(".cvh-title")!),
+            firstTag: left(header.querySelector("[data-audience=shared]")!),
+            rows: [...document.querySelectorAll("[data-check-row]")].map(
+              (li) => {
+                const sub = li.querySelector(".cvh-trust-sub")!;
+                return {
+                  title: left(li.querySelector(".cvh-trust-title")!),
+                  sub: left(sub),
+                  align: getComputedStyle(sub).textAlign,
+                };
+              },
+            ),
+          };
+        });
+        expect(Math.abs(seen.firstTag - seen.title)).toBeLessThanOrEqual(12);
+        expect(seen.rows.length).toBeGreaterThan(0);
+        for (const row of seen.rows) {
+          expect(row.sub).toBe(row.title);
+          expect(row.align).toBe("left");
+        }
+        await context.close();
+      });
+      it("a received card draws one line above the sample deals tile, 393 px (#1393)", async () => {
+        // The line above the tile: the grid's 1 px gap under other tiles, or its outer border when the tile is alone.
+        const lines = async (name: string) => {
+          const { page, context } = await received(name, 393);
+          const seen = await page
+            .locator("[data-tile=sample]")
+            .evaluate((tile) => {
+              const grid = tile.parentElement!;
+              const before = tile.previousElementSibling;
+              return {
+                own: getComputedStyle(tile).borderTopWidth,
+                outer: getComputedStyle(grid).borderTopWidth,
+                gap:
+                  before === null
+                    ? null
+                    : tile.getBoundingClientRect().top -
+                      before.getBoundingClientRect().bottom,
+                fill: getComputedStyle(grid).backgroundColor,
+              };
+            });
+          await context.close();
+          return seen;
+        };
+        const alone = await lines("card-theirs-sample-unsplit");
+        expect(alone).toMatchObject({ own: "0px", outer: "1px", gap: null });
+        const under = await lines("card-theirs");
+        expect(under.own).toBe("0px");
+        expect(under.gap).toBeCloseTo(1, 0);
+        expect(under.fill).not.toBe("rgba(0, 0, 0, 0)");
+      });
       it("the opened lines say the words the issue and the rulings give", async () => {
         const { page, context } = await ownerPage("owner-deals-v5", 393);
         const text = async (k: string): Promise<string> => {

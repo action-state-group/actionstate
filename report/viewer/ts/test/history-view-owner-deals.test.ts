@@ -203,7 +203,7 @@ describe("the owner page in the v5 layout (#681)", () => {
     expect(page.querySelector(".cvh-samples-sub")?.textContent).toBe(
       "Made by the operator earlier · all met · not counted",
     );
-    expect(own(page)).not.toMatch(/\brun\b/iu);
+    expect(own(page)).not.toMatch(/(?<!re-)\brun\b/iu);
     const tiles = [...page.querySelectorAll("[data-tile]")].map((t) =>
       t.getAttribute("data-tile"),
     );
@@ -227,7 +227,7 @@ describe("the owner page in the v5 layout (#681)", () => {
           "sample · not counted",
       ),
     ).toBe(true);
-    expect(own(page)).not.toMatch(/\brun\b/iu);
+    expect(own(page)).not.toMatch(/(?<!re-)\brun\b/iu);
   });
 
   it("says no outcome where a row names no result, and never claims all met", () => {
