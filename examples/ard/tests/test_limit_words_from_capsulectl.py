@@ -238,3 +238,50 @@ def test_a_history_only_pause_shows_capsulectls_words_after_buy_anyway(monkeypat
     assert out.lower().count(UNCHECKED["words"].lower()) == 1 and out.lower().count(HISTORY_DENY["words"].lower()) == 1
     assert (ds.HELD_REASONS + "\nThe seller's History shows disputes it lost\n"
             "The deal states no refund window (could not be checked)") in out and "Tell the person" not in out
+
+
+# -- a pause only because a rule could not be checked (evidencebook-skills#904) -------------------------------------------
+
+DECLARED_ONLY = {"id": "r27-declared", "verdict": "not_evaluable", "reason": limits.DECLARED, "words": "r27-declared"}
+
+
+def asked_through_open_and_pay(monkeypatch, checked) -> buyer.Question:
+    """The question buyer.open_and_pay puts to her for the check ``checked``; she answers no, so nothing is sent."""
+    asked = []
+    monkeypatch.setattr(buyer, "hosted_problem", lambda *a: None)
+    monkeypatch.setattr(limits, "sealed", lambda maya: BOTH)
+    monkeypatch.setattr(limits, "pin", lambda maya, limit: None)
+    monkeypatch.setattr(buyer, "draft_deal", lambda *a, **k: types.SimpleNamespace(deal_id="d", seller="alder",
+                                                                                   price_msat=1000))
+    monkeypatch.setattr(buyer.feeds, "payment", lambda *a: None)
+    monkeypatch.setattr(buyer, "check_payment", lambda *a: checked)
+    monkeypatch.setattr(buyer, "cancel_draft", lambda *a: None)
+    monkeypatch.setattr(buyer, "report_rules", lambda *a: None)
+    maya = types.SimpleNamespace(name="maya", approve=lambda *a: None)
+    rail = types.SimpleNamespace(SEALED="simulated", checked_invoice=lambda msat: types.SimpleNamespace(payment_hash="h"))
+    assert buyer.open_and_pay(None, maya, "alder", "k" * 64, types.SimpleNamespace(price_msat=1000), {}, rail, "Pay Alder.",
+                              lambda q: asked.append(q) or "no", lambda *a: None, simulated=True) is None
+    return asked[0]
+
+
+@pytest.mark.parametrize("verdict", ["allow", "not_evaluable"])
+def test_a_pause_only_for_an_unchecked_rule_is_a_held_order_with_buy_and_dont_buy(monkeypatch, verdict):
+    q = asked_through_open_and_pay(monkeypatch, check(UNCHECKED, DECLARED_ONLY, verdict=verdict))
+    assert q.title == screens.HELD_TITLE and (q.yes, q.no) == ("Buy", "Don't buy")
+    assert "The deal states no refund window (could not be checked)" in q.text.split("\n")
+    assert "r27-declared" not in q.text  # a rule only declared is no reason
+
+
+def test_a_held_order_with_a_rule_that_failed_keeps_buy_anyway(monkeypatch):
+    q = asked_through_open_and_pay(monkeypatch, check(NEW_MERCHANT, UNCHECKED))
+    assert (q.yes, q.no) == ("Buy anyway", "Don't buy")
+
+
+@pytest.mark.parametrize("findings", [(DECLARED_ONLY,), ()], ids=["only declared rules", "paused for another reason"])
+def test_a_pause_with_no_unchecked_rule_keeps_the_payment_question(monkeypatch, findings):
+    q = asked_through_open_and_pay(monkeypatch, check(*findings, verdict="allow"))
+    assert (q.title, q.yes, q.no) == ("Approve this payment", "Pay", "Cancel")
+
+
+def test_buy_is_a_payment_answer():
+    assert "Buy" in ds.PAYMENT_YES  # its silence is told as "nothing will be paid", with the time

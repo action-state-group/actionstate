@@ -816,7 +816,7 @@ def _own_stdout() -> None:
 
 
 #: The answers of a question that moves money, whose silence is told as "nothing will be paid" (Sherlock2 on #1101).
-PAYMENT_YES = ("Pay", "Buy anyway")
+PAYMENT_YES = ("Pay", "Buy anyway", "Buy")
 
 
 def clock_words(epoch: float, whole_minutes: bool = True) -> str:
@@ -1365,7 +1365,7 @@ def declined_next(name: str, reasons: list[str] | None = None, other: bool = Tru
 _RAIL_WORDS = ("over Lightning: this moves real money, to a wallet {shared} share", "on the simulated rail: no money moves")
 _PAY = ("Step 6: pay the picked seller on the {rail}. ard_pick already does this for the seller it picks, so call this only when Maya asks to order from the same seller again. A dialog appears in this window first and this call "
         "blocks, for up to 5 minutes, until Maya answers it (Pay or Cancel; Buy anyway or Don't buy when the "
-        "Everyday Rules hold the order; with Claude Code ACP it returns the question to show instead): do not retry or "
+        "Everyday Rules hold the order, Buy or Don't buy when only a rule that could not be checked holds it; with Claude Code ACP it returns the question to show instead): do not retry or "
         "call it again while it waits. You cannot answer the dialog. If the step hands you a question to show, show it "
         "word for word, end your turn, and call ard_confirm after the person replies. Only after that yes does it send "
         "the order to the seller (the agreement names the deal's adjudicator and "

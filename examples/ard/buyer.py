@@ -541,14 +541,16 @@ class Question:
 
 def question(deal: Deal, check: dict, held: limits.Held | None, summary: str, rail_words: str = "") -> Question:
     """The dialog for the checked payment. Held by the rules: the held-order question (:func:`screens.hold_question`,
-    Steven's design in evidencebook-skills#270), Buy anyway or Don't buy. Otherwise the payment dialog, Pay or Cancel.
+    Steven's design in evidencebook-skills#270), Buy anyway or Don't buy (Buy when no rule failed and one could not be
+    checked, #904). Otherwise the payment dialog, Pay or Cancel.
     A check that paused shows capsulectl's card in full below (:func:`screens.with_card`), since the person's answer is
     sealed with it (Sherlock2's ruling on evidencebook#890, Option A)."""
     card = "" if check.get("proceed") else check.get("card", "")
     if held is not None:
         title, text = screens.hold_question(SELLERS[deal.seller]["item"], deal.price_msat, held.limits, held.reasons,
                                             held.over_limit, label(deal.seller), rail_words or None)
-        return Question(title, screens.with_card(text, card), "Buy anyway", "Don't buy", held)
+        # "anyway" only when she overrides a rule that failed (Sherlock2 on evidencebook-skills#904)
+        return Question(title, screens.with_card(text, card), "Buy" if held.unchecked_only else "Buy anyway", "Don't buy", held)
     return Question("Approve this payment", screens.with_card(summary, card), "Pay", "Cancel")
 
 
