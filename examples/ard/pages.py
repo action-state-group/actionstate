@@ -302,16 +302,16 @@ def _exact_money(sealed: dict | None) -> str | None:
 
 def _counterparty(listed: dict | None, sealed: dict | None) -> str | None:
     """The other side of a deal as the owner's own page names it (the viewer's ``counterparty``, owner rows only): the seller's
-    name the buyer's own verified copy carries (:func:`_sealed_details`, the name the receipt says), else the counterparty's key
-    reference (``deal list --json`` ``counterparty_key``, the first 16 characters as ``deal list`` itself shortens it; a
-    seller's book holds no buyer name). None when the entry has no listed deal (:func:`_joined`): nothing is guessed or made up."""
+    name the buyer's own verified copy carries (:func:`_sealed_details`, the name the receipt says), else the deal's number
+    as chat says it (a seller's book holds no buyer name, and a key reference matched nothing a person had seen:
+    evidencebook-skills#1194). None when the entry has no listed deal (:func:`_joined`): nothing is guessed or made up."""
     if not listed:
         return None
     name = (sealed or {}).get("name")
     if isinstance(name, str) and name.strip():
         return name.strip()[:200]
-    key = listed.get("counterparty_key")
-    return key[:16] if isinstance(key, str) and key else None
+    deal_id = listed.get("deal_id")
+    return f"deal {deal_id[5:13]}" if isinstance(deal_id, str) and deal_id.startswith("deal-") else None
 
 
 def _other_side(rows: list[dict], role: str, record: str) -> dict | None:
