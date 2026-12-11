@@ -40,30 +40,43 @@ export function checkpointNotChecked(context: VerifiedBundleContext): boolean {
 }
 
 const NOT_CHECKED_ROW = "checkpoint not checked here";
+const FAILED_ROW = "checkpoint did not verify";
 // Each separately verified bundle's rows answer to the nearest host that says
 // so, so a checked receipt inside an unchecked report keeps its own rows.
 const ROWS = "data-checkpoint-rows";
 const NOT_CHECKED = "not-checked";
+const FAILED = "failed";
 const watching = new WeakMap<HTMLElement, MutationObserver>();
 
-const underUnchecked = (node: Element): boolean =>
-  node.closest(`[${ROWS}]`)?.getAttribute(ROWS) === NOT_CHECKED;
+/** The mark `node`'s rows answer to when it says they are not under a verified checkpoint, else null. */
+const unverifiedMark = (node: Element): string | null => {
+  const mark = node.closest(`[${ROWS}]`)?.getAttribute(ROWS);
+  return mark === NOT_CHECKED || mark === FAILED ? mark : null;
+};
 
 function relabelRows(node: HTMLElement): void {
   const own = (selector: string): HTMLElement[] =>
-    [...node.querySelectorAll<HTMLElement>(selector)].filter(underUnchecked);
+    [...node.querySelectorAll<HTMLElement>(selector)].filter(
+      (found) => unverifiedMark(found) !== null,
+    );
+  const words = (found: Element): [string, string] =>
+    unverifiedMark(found) === FAILED
+      ? ["failed", FAILED_ROW]
+      : ["not_checked", NOT_CHECKED_ROW];
   for (const row of own(
     '[data-seal="checkpointed"], [data-record-status="checkpointed"]',
   )) {
-    if (row.dataset.seal !== undefined) row.dataset.seal = "not_checked";
+    const [state, said] = words(row);
+    if (row.dataset.seal !== undefined) row.dataset.seal = state;
     if (row.dataset.recordStatus !== undefined)
-      row.dataset.recordStatus = "not_checked";
+      row.dataset.recordStatus = state;
     row.classList.remove("seal-checkpointed");
-    row.textContent = NOT_CHECKED_ROW;
+    row.textContent = said;
   }
   for (const count of own('[data-coverage-status="checkpointed"]')) {
-    count.dataset.coverageStatus = "not_checked";
-    count.textContent = `${count.dataset.count} × ${NOT_CHECKED_ROW}`;
+    const [state, said] = words(count);
+    count.dataset.coverageStatus = state;
+    count.textContent = `${count.dataset.count} × ${said}`;
   }
   // "0 records uncheckpointed" says every record is under the checkpoint.
   for (const line of own('[data-coverage="uncheckpointed"][data-count="0"]'))
@@ -71,8 +84,8 @@ function relabelRows(node: HTMLElement): void {
 }
 
 /**
- * Sets `host`'s answer, dropping any earlier one: `NOT_CHECKED` relabels its
- * rows now and whatever a draw, a click or a fold adds later.
+ * Sets `host`'s answer, dropping any earlier one: `NOT_CHECKED` or `FAILED`
+ * relabels its rows now and whatever a draw, a click or a fold adds later.
  */
 function setMark(host: HTMLElement, mark: string | null): void {
   watching.get(host)?.disconnect();
@@ -82,7 +95,7 @@ function setMark(host: HTMLElement, mark: string | null): void {
     return;
   }
   host.setAttribute(ROWS, mark);
-  if (mark !== NOT_CHECKED) return;
+  if (mark !== NOT_CHECKED && mark !== FAILED) return;
   relabelRows(host);
   const view = host.ownerDocument.defaultView ?? globalThis.window;
   if (view === undefined) return;
@@ -92,8 +105,9 @@ function setMark(host: HTMLElement, mark: string | null): void {
 }
 
 /**
- * Under a checkpoint nobody checked, no row of `host` reads "checkpointed"
- * (capsule-viewer#1398). Call it before `host` is drawn, so a page around it
+ * Under a checkpoint nobody checked, or one that did not verify, no row of
+ * `host` reads "checkpointed", whatever else the bundle's checks found
+ * (capsule-viewer#1398, #1407). Call it before `host` is drawn, so a page around it
  * never relabels a checked bundle's rows. `inside` says `host` sits within
  * another bundle's page, so a checked one must say so too. The returned
  * function puts the earlier mark back, for a draw that fails and restores what
@@ -105,9 +119,16 @@ export function markUncheckedCheckpoint(
   inside = host.parentElement?.closest(`[${ROWS}]`) != null,
 ): () => void {
   const before = host.getAttribute(ROWS);
+  const { checkpoint } = verificationBanner(context, []);
   setMark(
     host,
-    checkpointNotChecked(context) ? NOT_CHECKED : inside ? "checked" : null,
+    checkpoint === "invalid"
+      ? FAILED
+      : checkpoint !== "verified"
+        ? NOT_CHECKED
+        : inside
+          ? "checked"
+          : null,
   );
   return () => setMark(host, before);
 }
@@ -117,5 +138,5 @@ export function markUncheckedCheckpoint(
  * written for no script is read before any observer runs.
  */
 export function relabelBuilt(body: HTMLElement): void {
-  if (underUnchecked(body)) relabelRows(body);
+  if (unverifiedMark(body) !== null) relabelRows(body);
 }

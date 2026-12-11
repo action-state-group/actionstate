@@ -42,6 +42,37 @@ describe("checkCounterpartyHalf", () => {
     expect(await check(b)).toBeNull();
   });
 
+  // #1407: nothing was found wrong, but the half's checkpoint was not checked.
+  it("says an unsigned checkpoint on the half was not checked, not that the half failed", async () => {
+    const b = load(PAID);
+    delete b["extensions"][HALF]["bundle"]["checkpoint"]["cose"];
+    expect(
+      await checkCounterpartyHalfLines(await buildVerifiedBundleContext(b)),
+    ).toEqual({
+      finding: "checkpoint_not_checked",
+      lines: { signature: null, keys: null, same: null },
+    });
+  });
+
+  it("fails an unsigned half that also has a bad record signature", async () => {
+    const b = load(PAID);
+    const half = b["extensions"][HALF]["bundle"];
+    delete half["checkpoint"]["cose"];
+    half["records"][0]["signature"] = flip(half["records"][0]["signature"]);
+    expect(await check(b)).toBe("fail");
+  });
+
+  it("fails a half whose checkpoint signature does not verify", async () => {
+    const b = load(PAID);
+    const checkpoint = b["extensions"][HALF]["bundle"]["checkpoint"];
+    const cose = checkpoint["cose"] as string;
+    // The last character is padding or signature bytes: change one well inside the signature.
+    const at = cose.length - 8;
+    checkpoint["cose"] =
+      cose.slice(0, at) + (cose[at] === "A" ? "B" : "A") + cose.slice(at + 1);
+    expect(await check(b)).toBe("fail");
+  });
+
   it("fails a half whose record signature was changed", async () => {
     const b = load(PAID);
     const rec = b["extensions"][HALF]["bundle"]["records"][0];

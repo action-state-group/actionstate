@@ -84,6 +84,24 @@ describe("Both sides signed on the receipt page", () => {
     expect(stampState(root)).toBe("reported");
   });
 
+  it("a half whose checkpoint nobody signed is not checked here, never failed and never capsulectl's pass (#1407)", async () => {
+    const { fixture, bundle } = await edited("kestrel-ruled", (b) => {
+      delete (
+        (b["extensions"] as Obj)[HALF] as { bundle: { checkpoint: Obj } }
+      ).bundle.checkpoint["cose"];
+    });
+    const root = await drawPage(fixture, null, bundle);
+    expect(rowState(root)).toBe("not_checked");
+    expect(stampState(root)).toBe("not-checked");
+    expect(
+      root.querySelector('[data-trust-row="counterparty_half"]')?.textContent,
+    ).toContain(
+      "Not checked here: this page couldn't check the signature on the checkpoint in their half.",
+    );
+    expect(root.textContent).not.toContain("did not check out on this page");
+    expect(root.textContent).not.toContain("This page checked it itself");
+  });
+
   it("a half whose signature was changed is failed, though capsulectl reported it verified", async () => {
     const { fixture, bundle } = await edited("kestrel-ruled", (b) => {
       const records = (

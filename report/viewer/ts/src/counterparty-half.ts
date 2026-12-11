@@ -21,6 +21,7 @@
 // and the stamp reads as capsulectl reported it. Only a half that is carried
 // and does not hold is `fail`.
 
+import { checkpointNotChecked } from "./checkpoint-checked.js";
 import {
   buildVerifiedBundleContext,
   bundleVerified,
@@ -30,7 +31,10 @@ import {
 } from "@action-state-group/agent-action-capsule";
 
 /** `pass`: every condition held. `fail`: a half is carried and one condition did not hold. */
-export type CounterpartyHalfFinding = "pass" | "fail";
+export type CounterpartyHalfFinding =
+  | "pass"
+  | "fail"
+  | "checkpoint_not_checked";
 
 type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj =>
@@ -271,6 +275,13 @@ export async function checkCounterpartyHalfLines(
   }
   // No Ed25519 for the half: nothing was checked, so nothing is claimed.
   if (half.strict === undefined) return null;
+  // Nothing was found wrong, but nobody checked the half's checkpoint: not
+  // checked, never failed (#1407), and no line of it is claimed.
+  if (bundleVerified(half.verification) && checkpointNotChecked(half))
+    return {
+      finding: "checkpoint_not_checked",
+      lines: { signature: null, keys: null, same: null },
+    };
   if (!bundleVerified(half.verification) || half.strict.verdict !== "VALID")
     return {
       finding: "fail",

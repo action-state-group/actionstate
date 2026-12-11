@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe, expect, it } from "vitest";
-import pack from "../src/wording/contract-report-eu-ai-act.en.json";
+import pack from "../src/wording/contract-report-eu-ai-act.en.json" with { type: "json" };
 
 /**
  * capsule-viewer#1410: a row's condition states its article's own scope, in

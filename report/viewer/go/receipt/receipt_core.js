@@ -483,12 +483,16 @@
     return entry !== undefined && typeof entry.status === "string" ? entry.status : null;
   }
 
-  // The page's own check of the half the copy carries (counterparty-half.ts), beside capsulectl's status: "pass" or "fail",
-  // else null (the page did not run it). Only a status this page produced is read, never one capsulectl wrote.
+  // The page's own check of the half the copy carries (counterparty-half.ts), beside capsulectl's status: "pass", "fail"
+  // or "checkpoint_not_checked" (nothing found wrong, but the half's checkpoint was not checked, #1407), else null (the
+  // page did not run it). Only a status this page produced is read, never one capsulectl wrote.
   function counterpartyHalfPage(verification) {
     var entry = seq(map(verification).extensions).map(map).find(function (e) { return e.kind === EXTENSION_V1 && e.report === "standalone"; });
     var page = entry !== undefined ? map(entry.counterparty_half).page : null;
-    return page === "pass" || page === "fail" ? page : null;
+    return halfFinding(page);
+  }
+  function halfFinding(page) {
+    return page === "pass" || page === "fail" || page === "checkpoint_not_checked" ? page : null;
   }
 
   // Each line of the page's own check of the half (signature, keys, same deal offer and terms): "pass" or "fail", else null
@@ -2203,7 +2207,7 @@
       countersignatures: v.assurance.countersignatures,
       counterparty_half: or(str(v.assurance.counterparty_half), null),
       // This page's own check of that half (counterpartyHalfPage), null where the page did not run it.
-      counterparty_half_page: v.assurance.counterparty_half_page === "pass" || v.assurance.counterparty_half_page === "fail" ? v.assurance.counterparty_half_page : null,
+      counterparty_half_page: halfFinding(v.assurance.counterparty_half_page),
       // The carried half's own record (carriedHalfRecord), for its page; null where the copy carries none.
       counterparty_half_record: v.assurance.counterparty_half_record || null,
       // This page's own result for each line of that check (counterpartyHalfLines).
@@ -4142,6 +4146,7 @@
     // or none, draws no line (a failed half fails the x-deal-v1 entry, which
     // refuses the copy before it is drawn).
     if (model.counterparty_half_page === "fail") parts.push(this.p(w("counterparty_half.failed.here"), { class: "cv-tone--caution", "data-rung": "counterparty-half" }));
+    else if (model.counterparty_half_page === "checkpoint_not_checked") parts.push(this.p(w("deal.row.counterparty_half.checkpoint_not_checked"), { "data-rung": "counterparty-half" }));
     else if (model.counterparty_half === "verified") parts.push(this.p(w(model.counterparty_half_page === "pass" ? "counterparty_half.verified.here" : "counterparty_half.verified"), { "data-rung": "counterparty-half" }));
     if (model.countersign_reported) parts = parts.concat(this.countersignReported(model.countersign_reported));
     else parts.push(this.p(this.countersign(model), { "data-rung": "countersign" }));
@@ -5640,9 +5645,10 @@
   // (assurance.counterparty_half). It covers their agreement only; null means no such check was carried.
   P.bothSides = function (model) {
     var half = model.counterparty_half;
-    if (model.counterparty_half_page === "fail") return { state: "failed" };
+    if (model.counterparty_half_page === "fail" || half === "failed") return { state: "failed" };
+    // The page's own answer wins over capsulectl's pass: it did not check the half's checkpoint (#1407).
+    if (model.counterparty_half_page === "checkpoint_not_checked") return { state: "not_checked" };
     if (half === "verified") return { state: "filled" };
-    if (half === "failed") return { state: "failed" };
     return { state: model.checks === null ? "not_checked" : "open" };
   };
   // The check's state as the page may draw it (#701): "passed" only where capsulectl reported the half verified AND this page's own
@@ -5651,6 +5657,7 @@
   P.halfState = function (model) {
     var half = model.counterparty_half;
     if (model.counterparty_half_page === "fail" || half === "failed") return "failed";
+    if (model.counterparty_half_page === "checkpoint_not_checked") return "not_checked";
     if (half === "verified") return model.counterparty_half_page === "pass" ? "passed" : "reported";
     return "not_checked";
   };
@@ -6394,6 +6401,7 @@
       if (c.key === "countersigned") x = { detail: null, more: [c.state === "passed" ? "deal.row.countersigned.more.passed" : c.state === "reported" ? "deal.row.countersigned.more.partial" : c.detail === "open" ? "deal.row.countersigned.more" : "deal.row.countersigned.more.unchecked"], cmd: "deal.row.countersigned.cmd", always: true };
       // A check the verifier gave no answer for opens to why it is not here, not to its state again.
       if (c.state === "not_checked" && (PROOF_ROWS.indexOf(c.key) >= 0 || c.key === "counterparty_half")) x = { detail: null, more: ["deal.row.proof.none.more"], cmd: null, always: true };
+      if (c.key === "counterparty_half" && model.counterparty_half_page === "checkpoint_not_checked" && c.state === "not_checked") x = { detail: null, more: ["deal.row.counterparty_half.checkpoint_not_checked"], cmd: null, always: true };
       if (x === null || (c.state !== "passed" && c.state !== "reported" && !(c.state === "not_checked" && x.always === true) && !(c.key === "witnesses" && c.state === "not_checked"))) return;
       // A line that says "all" is not drawn beside a row whose note says it covers only some (a partial checkpoint).
       if (x.detail !== null && !c.title && !c.note) c.line = x.detail;

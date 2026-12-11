@@ -121,6 +121,12 @@ it("never says nothing failed on a full page whose record signature failed", asy
   const root = document.createElement("main");
   document.body.replaceChildren(root);
   await renderEvidenceGraph(bundle, root);
+  // #1407: and no row says "checkpointed" under a checkpoint nobody checked.
+  expect(
+    [...root.querySelectorAll("[data-record-status], [data-seal]")].map((row) =>
+      row.textContent?.trim(),
+    ),
+  ).not.toContain("checkpointed");
   expect(root.textContent).not.toContain("checks failed, but");
   expect(root.textContent).toContain("A check failed");
   expect(root.querySelector('[data-outcome="verified"]')).toBe(null);

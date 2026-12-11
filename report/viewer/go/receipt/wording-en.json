@@ -1069,6 +1069,7 @@
     "deal.row.checkpoint": "Nothing was changed after sealing",
     "deal.row.counterparty_half": "The seller's half matches yours",
     "deal.row.counterparty_half.seller": "The buyer's half matches yours",
+    "deal.row.counterparty_half.checkpoint_not_checked": "Not checked here: this page couldn't check the signature on the checkpoint in their half.",
     "deal.row.counterparty_half.report": "The other side's half matches the holder's",
     "deal.row.counterparty_half.named": "{name}'s half matches yours",
     "deal.row.counterparty_half.adjudicator.buyer": "The seller's half matches the buyer's",
