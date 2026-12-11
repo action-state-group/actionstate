@@ -96,8 +96,8 @@ class ShippedPacks(unittest.TestCase):
                         self.assertEqual(entries[f"{row}.detail"], crit["text"])
                         self.assertEqual(entries[f"{row}.label"],
                                          (layout == "groups" and crit.get("card_label")) or crit["label"])
-                        self.assertEqual(entries.get(f"{row}.not_evaluable"),
-                                         crit.get("not_evaluable_note") if layout == "groups" else None)
+                        self.assertEqual(f"{row}.not_evaluable" in entries,
+                                         layout == "groups" and bool(crit.get("not_evaluable_note")))
 
     def test_every_obligation_text_of_the_eu_pack_is_there(self):
         entries = entries_of("eu-ai-act-obligations")
@@ -127,6 +127,29 @@ class ShippedPacks(unittest.TestCase):
                 raw = (out / "wording.en.json").read_bytes()
                 self.assertEqual(raw, committed(name, "wording.en.json").read_bytes())
                 self.assertEqual((out / "wording.en.sha256").read_text(), hashlib.sha256(raw).hexdigest() + "\n")
+
+
+class NotEvaluableNotes(unittest.TestCase):
+    """#1172: a reader is told in plain words what could not be checked and why."""
+
+    def setUp(self):
+        self.source = source_of("eu-ai-act-obligations")
+        self.entries = entries_of("eu-ai-act-obligations")
+        self.rows = {f"{c['id']}.{k['id']}": k["not_evaluable_note"]
+                     for c in self.source["checks"] for k in c["criteria"] if k.get("not_evaluable_note")}
+
+    def test_every_source_note_is_reworded_with_no_field_name_or_rendering_instruction(self):
+        self.assertEqual(set(pack_compile.NOT_EVALUABLE_OVERRIDES["eu-ai-act-obligations"]), set(self.rows))
+        for ref, old in self.rows.items():
+            with self.subTest(ref):
+                note = self.entries[f"row.{ref}.not_evaluable"]
+                self.assertNotEqual(note, old)
+                self.assertRegex(note, r"^(A conversation transcript does not|The first message in these conversations is) ")
+                self.assertNotRegex(note, r"[a-z]_[a-z]|TRACE|[Rr]endered|sealed field")
+
+    def test_a_note_edited_in_the_source_wins(self):
+        ref = "art4.eu_04"
+        self.assertEqual(pack_compile._presented_not_evaluable_note(self.source, ref, "New words."), "New words.")
 
 
 class CaseSetPage(unittest.TestCase):
