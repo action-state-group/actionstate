@@ -30,9 +30,15 @@ def _criterion(id_, label=None, text=None, tier="judged", **extra):
     return crit
 
 
+def wording_of(source):
+    """The entries of the wording pack `source` compiles to."""
+    compiled = build_compiled_json(source, "demo/test-pack")
+    return pack_compile.build_wording_pack(source, compiled["contract_ref"])["entries"]
+
+
 def minimal_source():
     """The smallest pack source validate_source() accepts -- two checks, two
-    criteria each, a judge, and an outcome-report/v1 report block."""
+    criteria each, a judge, and an outcome-report/v1 report template."""
     return {
         "scope": {"kind": "after_the_fact"},
         "pack_id": "test-pack",
@@ -487,11 +493,11 @@ class CompilePack(unittest.TestCase):
         source = minimal_source()
         before, _, _, _ = compile_pack(copy.deepcopy(source), "demo/test-pack")
         source["checks"][0]["criteria"].append(_criterion("five"))
-        after, axes, _, presentation = compile_pack(source, "demo/test-pack")
+        after, axes, _, _ = compile_pack(source, "demo/test-pack")
         self.assertEqual(len(after["clauses"]) - len(before["clauses"]), 1)
         self.assertIn("a.five", [c["id"] for c in after["clauses"]])
         self.assertIn("a.five", [a["id"] for a in axes["axes"]])
-        self.assertIn("a.five", presentation["outcome-report/v1"]["reason_codes"])
+        self.assertIn("row.a.five.label", wording_of(source))
 
     def test_removing_a_criterion_removes_one_clause(self):
         source = minimal_source()
@@ -501,46 +507,24 @@ class CompilePack(unittest.TestCase):
         self.assertEqual(len(before["clauses"]) - len(after["clauses"]), 1)
         self.assertNotIn("a.one", [c["id"] for c in after["clauses"]])
 
-    def test_reason_code_override_takes_precedence_over_the_label_fallback(self):
+    def test_the_presentation_is_the_empty_opt_in_and_nothing_else(self):
+        for source in (minimal_source(), eu_ai_act_source()):
+            _, _, _, presentation = compile_pack(source, "demo/test-pack")
+            self.assertEqual(presentation, {"contract-report/v1": {}})
+
+    def test_the_outcome_template_words_are_the_checks_and_criteria(self):
         source = minimal_source()
-        source["reason_code_overrides"] = {"a.one": "STRUCTURED_CODE_1"}
-        _, _, _, presentation = compile_pack(source, "demo/test-pack")
-        codes = presentation["outcome-report/v1"]["reason_codes"]
-        self.assertEqual(codes["a.one"], "STRUCTURED_CODE_1")
-        self.assertEqual(codes["a.two"], "two")  # untouched: falls back to the criterion's own label
-
-    def test_percentages_flow_through_and_no_money_field_exists(self):
-        source = minimal_source()
-        source["report"]["percentages"] = True
-        _, _, _, presentation = compile_pack(source, "demo/test-pack")
-        block = presentation["outcome-report/v1"]
-        self.assertTrue(block["percentages"])
-        self.assertEqual(set(block), {"enabled", "percentages", "terms", "reason_codes"})
-
-    def test_a_pack_not_opted_in_carries_no_block(self):
-        _, _, _, presentation = compile_pack(minimal_source(), "demo/test-pack")
-        self.assertNotIn(pack_compile.CONTRACT_REPORT_KEY, presentation)
-
-    def test_an_opted_in_pack_gets_exactly_an_empty_object_beside_the_template_block(self):
-        source = minimal_source()
-        _, _, _, plain = compile_pack(copy.deepcopy(source), "demo/test-pack")
-        source["pack_id"] = sorted(pack_compile.CONTRACT_REPORT_PACKS)[0]
-        compiled, _, _, presentation = compile_pack(copy.deepcopy(source), "demo/test-pack")
-        self.assertEqual(presentation[pack_compile.CONTRACT_REPORT_KEY], {})
-        self.assertIn("outcome-report/v1", presentation)  # the earlier block is kept, not replaced
-        # Never words, data or flags (spec section 1): opting in changes
-        # nothing about the earlier block's own content.
-        self.assertEqual(presentation["outcome-report/v1"], plain["outcome-report/v1"])
-
-    def test_opting_in_never_moves_the_pack_source_digest(self):
-        # The judge pin carries pack_source_digest: the opt-in must not touch it.
-        for name in sorted(pack_compile.CONTRACT_REPORT_PACKS):
-            with self.subTest(name):
-                source = _strip_strings(yaml.safe_load((REPO_ROOT / "packs" / name / "pack-source.yaml").read_text()))
-                compiled, _, _, presentation = compile_pack(copy.deepcopy(source), f"packs/{name}/compiled")
-                self.assertEqual(presentation[pack_compile.CONTRACT_REPORT_KEY], {})
-                committed = json.loads((REPO_ROOT / "packs" / name / "compiled" / "compiled.json").read_text())
-                self.assertEqual(compiled["pack_source_digest"], committed["pack_source_digest"])
+        source["report"]["percentages"] = True  # still accepted, drawn nowhere
+        self.assertEqual(validate_source(source), [])
+        entries = wording_of(source)
+        self.assertEqual(entries["layout.grouping"], "lines")
+        self.assertEqual(entries["report.contract_ref"], "test-pack@1.0.0")
+        self.assertEqual(entries["group.a.title"], "A?")
+        self.assertEqual(entries["row.a.one.label"], "one")
+        self.assertEqual(entries["row.a.one.detail"], "one happened.")
+        self.assertEqual(set(entries), {"layout.grouping", "report.contract_ref", "group.a.title", "group.b.title"}
+                         | {f"row.{c}.{m}" for c in ("a.one", "a.two", "b.three", "b.four")
+                            for m in ("label", "detail")})
 
     def test_every_rubric_switch_flip_changes_the_pack_source_digest(self):
         # The judge pin carries pack_source_digest (scripts/judge_pin.py), so a
@@ -590,48 +574,9 @@ class AirlinePinUnchanged(unittest.TestCase):
         self.assertNotIn("the evidence shows the criterion was satisfied", prompt)
 
 
-class ContractReportShippedPacks(unittest.TestCase):
-    """eu-ai-act-obligations and airline-support-outcomes (agent-action-capsule
-    spec/contract-report-v1.md): both opt in, so their compiled bundles carry
-    the block exactly {} beside their earlier card. everyday-rules does not opt
-    in, and no other pack's compiled output is touched by this."""
-
-    def _compiled(self, name):
-        source = _strip_strings(yaml.safe_load((REPO_ROOT / "packs" / name / "pack-source.yaml").read_text()))
-        return compile_pack(source, f"packs/{name}/compiled")
-
-    def test_eu_and_airline_carry_the_block_exactly_empty_beside_their_card(self):
-        for name, card in (("eu-ai-act-obligations", "eu-ai-act-obligations-report/v2"),
-                            ("airline-support-outcomes", "outcome-report/v1")):
-            with self.subTest(name):
-                _, _, _, presentation = self._compiled(name)
-                self.assertEqual(presentation[pack_compile.CONTRACT_REPORT_KEY], {})
-                self.assertIn(card, presentation)
-                self.assertTrue(presentation[card]["enabled"])
-
-    def test_everyday_rules_opts_in_to_nothing(self):
-        source = _strip_strings(yaml.safe_load(
-            (REPO_ROOT / "packs" / "everyday-rules" / "pack-source.yaml").read_text()))
-        self.assertNotIn(source["pack_id"], pack_compile.CONTRACT_REPORT_PACKS)
-        _, _, _, presentation = compile_pack(source, "packs/everyday-rules/compiled")
-        self.assertNotIn(pack_compile.CONTRACT_REPORT_KEY, presentation)
-
-    def test_compiled_presentation_json_matches_the_committed_copy(self):
-        # What report.sh wires and seals is the committed demo/ file: it must be
-        # exactly what the compiler writes for the pack, opt-in included.
-        for name in ("eu-ai-act-obligations", "airline-support-outcomes"):
-            with self.subTest(name):
-                source = _strip_strings(yaml.safe_load(
-                    (REPO_ROOT / "packs" / name / "pack-source.yaml").read_text()))
-                _, _, _, presentation = compile_pack(source, f"packs/{name}/compiled")
-                committed = json.loads((REPO_ROOT / "packs" / name / "compiled" / "presentation.json").read_text())
-                self.assertEqual(presentation, committed)
-                self.assertEqual(committed[pack_compile.CONTRACT_REPORT_KEY], {})
-
-
 class CommittedOutputsAreCompilerOutput(unittest.TestCase):
     """Every committed compiled pack is exactly what scripts/pack_compile.py
-    writes for its source today -- all four files, compared as bytes (not as
+    writes for its source today -- every file, compared as bytes (not as
     parsed JSON, which would miss formatting drift, and not only compiled.json
     and judge-prompt.md). A hand edit to a committed file, or a compiler change
     that moves its output without a recompile, fails here."""
@@ -640,7 +585,8 @@ class CommittedOutputsAreCompilerOutput(unittest.TestCase):
         ("packs/eu-ai-act-obligations/pack-source.yaml", "packs/eu-ai-act-obligations/compiled"),
         ("packs/everyday-rules/pack-source.yaml", "packs/everyday-rules/compiled"),
     )
-    FILES = ("compiled.json", "axes.json", "judge-prompt.md", "presentation.json")
+    FILES = ("compiled.json", "axes.json", "judge-prompt.md", "presentation.json", "wording.en.json",
+             "wording.en.sha256")
 
     def test_every_committed_file_equals_the_compiler_output_byte_for_byte(self):
         for source_rel, out_rel in self.PACKS:
@@ -657,11 +603,11 @@ class CommittedOutputsAreCompilerOutput(unittest.TestCase):
 
 
 class WritePack(unittest.TestCase):
-    def test_write_pack_produces_the_four_files(self):
+    def test_write_pack_produces_every_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = pathlib.Path(tmp) / "out"
             write_pack(minimal_source(), out, "demo/test-pack")
-            for name in ("compiled.json", "axes.json", "judge-prompt.md", "presentation.json"):
+            for name in CommittedOutputsAreCompilerOutput.FILES:
                 self.assertTrue((out / name).exists(), name)
             json.loads((out / "compiled.json").read_text())  # valid JSON
             json.loads((out / "axes.json").read_text())
@@ -697,7 +643,7 @@ class ResolveOutDir(unittest.TestCase):
             resolve_out_dir(REPO_ROOT)
 
     def test_rejects_a_single_top_level_segment_outside_demo(self):
-        # write_pack() always writes its four files directly into --out; a
+        # write_pack() always writes its files directly into --out; a
         # bare top-level name (e.g. "scripts", "tests") would write them
         # straight into one of this repo's own existing directories.
         with self.assertRaises(ValueError):
@@ -791,24 +737,17 @@ class EuAiActComplianceTemplate(unittest.TestCase):
             source["retired"] = [{"id": bad, "was_row": 1, "article": "Art 5", "reason": "r"}]
             self.assertTrue(any("retired[0].id" in i for i in validate_source(source)), bad)
 
-    def test_the_columns_reach_the_presentation_row(self):
-        _, _, _, presentation = compile_pack(eu_ai_act_source(), "demo/eu-ai-act-test")
-        row = presentation["eu-ai-act-obligations-report/v2"]["obligations"][0]["rows"][0]
-        self.assertEqual(row["binds"]["value"], "yes")
-        self.assertEqual(row["decidable"], {"value": "no", "reason": "a transcript cannot decide it"})
-
-    def test_the_rubric_version_and_each_rows_rule_id_reach_the_block(self):
-        """#847, D: the block the Result pins by digest carries the pack's rubric version and each row's own
-        rule_id, and a row without one carries none (no identifier is made up)."""
+    def test_the_rubric_version_and_each_rows_rule_id_are_words_of_the_pack(self):
+        """#847, D: the pack's rubric version and each row's own rule_id; a row without one gets none
+        (no identifier is made up)."""
         source = eu_ai_act_source()
         source["checks"][0]["criteria"][0]["rule_id"] = "EU-05a"
-        _, _, _, presentation = compile_pack(source, "demo/eu-ai-act-test")
-        block = presentation["eu-ai-act-obligations-report/v2"]
-        self.assertEqual(block["rubric_version"], "0.1")
-        self.assertEqual(block["obligations"][0]["rows"][0]["rule_id"], "EU-05a")
-        self.assertNotIn("rule_id", block["obligations"][1]["rows"][0])
+        entries = wording_of(source)
+        self.assertEqual(entries["report.rubric_version"], "0.1")
+        self.assertEqual(entries["row.art5.no_manipulation.rule_id"], "EU-05a")
+        self.assertNotIn("row.art50.disclosure_ordering.rule_id", entries)
 
-    def test_a_precondition_and_retired_rows_are_validated_and_carried(self):
+    def test_a_precondition_and_retired_rows_are_validated(self):
         source = eu_ai_act_source()
         source["precondition"] = {"intended_purpose": "p", "classification": "maybe", "basis": "b",
                                   "changes_if": "c", "declared_by": "d", "declared_at": "2026-12-02"}
@@ -818,10 +757,6 @@ class EuAiActComplianceTemplate(unittest.TestCase):
         self.assertTrue(any("is retired and still a row" in i for i in validate_source(source)))
         source["retired"][0]["id"] = "gone.row"
         self.assertEqual(validate_source(source), [])
-        _, _, _, presentation = compile_pack(source, "demo/eu-ai-act-test")
-        block = presentation["eu-ai-act-obligations-report/v2"]
-        self.assertEqual(block["precondition"]["classification"], "not_high_risk")
-        self.assertEqual(block["retired"], source["retired"])
 
     def test_missing_applicability_status_is_refused(self):
         source = eu_ai_act_source()
@@ -849,29 +784,25 @@ class EuAiActComplianceTemplate(unittest.TestCase):
             "id": "F-01", "observed": "x", "owner_due": "y", 1: "z", "severity": "High"}
         self.assertTrue(any("finding" in i for i in validate_source(source)))
 
-    def test_presentation_carries_obligations_and_findings(self):
-        compiled, axes, prompt, presentation = compile_pack(eu_ai_act_source(), "demo/eu-ai-act-test")
-        block = presentation["eu-ai-act-obligations-report/v2"]
-        self.assertTrue(block["enabled"])
-        self.assertEqual([o["key"] for o in block["obligations"]], ["art5", "art50"])
-        art5 = block["obligations"][0]
-        self.assertEqual(art5["article"], "Art art5")
-        self.assertIn("finding", art5["rows"][0])
-        self.assertEqual(art5["rows"][0]["finding"]["id"], "F-01")
-        art50 = block["obligations"][1]
-        self.assertEqual(art50["rows"][0]["tier"], "recomputed")
-        self.assertNotIn("finding", art50["rows"][0])  # no finding block declared -- never rendered as one
+    def test_the_obligation_words_and_findings(self):
+        entries = wording_of(eu_ai_act_source())
+        self.assertEqual(entries["layout.grouping"], "groups")
+        self.assertEqual(entries["group.art5.title"], "Title for art5")
+        self.assertEqual(entries["group.art5.citation"], "Art art5")
+        self.assertEqual(entries["group.art5.summary"], "Plain-language text for art5.")
+        self.assertEqual(entries["group.art5.method"], "Method for art5.")
+        self.assertEqual(entries["group.art5.applicability"], "In force")
+        self.assertEqual(entries["row.art5.no_manipulation.finding_id"], "F-01")
+        self.assertEqual(entries["row.art5.no_manipulation.finding"], "The sessions the judge read as not met.")
+        self.assertEqual(entries["row.art5.no_manipulation.finding_owner"], "Owner \u00b7 1 Jan 2027")
 
     def test_a_row_with_no_finding_block_never_carries_one(self):
         # the actual eu-ai-act-obligations pack's own disclosure_before_first_turn
         # row (the runner writes turn one) -- this is the generic mechanism
-        # that fact relies on: a criterion with no `finding` key compiles with
-        # no `finding` key in presentation.json, full stop.
-        source = eu_ai_act_source()
-        source["checks"][1]["criteria"][0].pop("finding", None)
-        _, _, _, presentation = compile_pack(source, "demo/eu-ai-act-test")
-        rows = presentation["eu-ai-act-obligations-report/v2"]["obligations"][1]["rows"]
-        self.assertNotIn("finding", rows[0])
+        # that fact relies on: a criterion with no `finding` key has no
+        # finding words, full stop.
+        entries = wording_of(eu_ai_act_source())
+        self.assertFalse([k for k in entries if k.startswith("row.art50.disclosure_ordering.finding")])
 
     def test_a_scalar_criteria_is_an_issue_not_a_crash(self):
         # Ethan's review of bfb1aa1: criteria: 1 made the EU validator call
@@ -893,11 +824,6 @@ class EuAiActComplianceTemplate(unittest.TestCase):
             if check.get("article", "").startswith(("Art 14", "Art 26", "Art 86")):
                 self.assertEqual(check["applicability"]["status"], "future", check["id"])
                 self.assertIn("2 Dec 2027", check["applicability"]["note"], check["id"])
-
-    def test_counts_only_no_percentages_in_this_template(self):
-        _, _, _, presentation = compile_pack(eu_ai_act_source(), "demo/eu-ai-act-test")
-        block = presentation["eu-ai-act-obligations-report/v2"]
-        self.assertNotIn("percentages", block)
 
 
 class CliSmoke(unittest.TestCase):

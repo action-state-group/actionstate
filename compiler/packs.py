@@ -28,7 +28,7 @@ import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from wire_presentation import prepare_block  # noqa: E402
+import wire_presentation  # noqa: E402
 
 # report.sh's own default when a compiled pack has no presentation.json.
 DEFAULT_CARD = "outcome"
@@ -57,7 +57,8 @@ def pack_entry(root, source):
     if spec is not None:
         presentation = spec.with_name("presentation.json")
         if presentation.is_file():
-            _, _, card = prepare_block(json.loads(presentation.read_text()))
+            wire_presentation.check_presentation(json.loads(presentation.read_text()))
+            card = wire_presentation.card_of(*wire_presentation.default_wording(presentation))
         elif (compiled.get("presentation") or {}).get("card"):
             # A deterministic pack (scripts/pack_compile.py EVALUATORS) names its card directly.
             card = compiled["presentation"]["card"]

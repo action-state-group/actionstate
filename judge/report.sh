@@ -12,7 +12,7 @@
 # followed by scripts/run_case_set.py --reuse-only over --date..--to instead,
 # which reuses their reports and builds and checks the page itself: a Result
 # over case books cites each case through its case_bundle (evidencebook-skills
-# #833). It does not take --attach-input-originals, --wording or --receipts
+# #833). It does not take --attach-input-originals or --receipts
 # (refused before the first daily run), and its Result carries no calibration
 # claims. --holder-checkpoint-key defaults to the profile's one trusted
 # checkpoint key; the page check says whether it is the anchor's, and a wrong
@@ -36,16 +36,13 @@
 # --now TIME, for a test replaying recorded fixtures, sets that now). --period-policy
 # is refused for any other --spec; --now on the judged path sets the clock (its UTC date) for
 # the period's end and the not-ended refusal.
-# All paths converge on the SAME tail: (judged path only) pin the pack's own
-# compiled presentation.json block's digest in the Result v0 -> capsulectl book
-# result build -> a fresh checkpoint -> disclose -> (judged path only) wire that
-# same block (outcome-report/v1 or eu-ai-act-obligations-report/v2,
-# scripts/wire_presentation.py) onto the bundle -> book report build. The block
-# is the producer's text, carried outside the signed records; the signed Result
-# pins its SHA-256 (x-presentation-digest), so a block changed after sealing no
-# longer matches and reads as unsigned producer text. Verdicts and counts never
-# come from it. On the outcome card wire_presentation.py adds a producer_note so
-# the page says so.
+# All paths converge on the SAME tail: capsulectl book result build -> a fresh
+# checkpoint -> disclose -> (judged path only) wire the pack's presentation.json
+# (the empty contract-report/v1 opt-in, and chart views where the pack declares
+# them; scripts/wire_presentation.py) onto the bundle -> book report build, with
+# the pack's wording pack. The words are the producer's, carried in the page and
+# pinned by their digest, never signed by a record. Verdicts and counts never
+# come from them.
 #
 #   report.sh --spec SPEC --profile NAME --date YYYY-MM-DD [--to YYYY-MM-DD] \
 #       --out report.html [--work DIR] [--capsulectl PATH] [--card CARD] \
@@ -73,9 +70,9 @@
 # calendar view gets it or no page (#916).
 #
 # --card defaults to the spec's own `presentation.card` (report-spec path)
-# or, on the judged path, the card the pack's own presentation block selects
-# ("obligation" for eu-ai-act-obligations-report/v2, "outcome" for outcome-report/v1,
-# "outcome" when the pack has no presentation.json); --judge-backend defaults
+# or, on the judged path, the card the wording pack's layout.grouping selects
+# ("obligation" for groups, "outcome" for lines, "outcome" when the pack has no
+# presentation.json); --judge-backend defaults
 # to mock (scripts/judges/jev_judge.py's mock backend, no key, no network
 # call) -- pass --judge-backend live with TYPESAFE_API_KEY (or OPENROUTER_API_KEY) set in
 # the environment for a real Jev run (the key is required only for the default
@@ -112,8 +109,10 @@
 # also needs the page to use the contract-report view, which is what reads its
 # row words: report.sh adds the closed empty contract-report/v1 opt-in to the
 # disclosed bundle (wire_presentation.py opt-in), which nothing signs and which
-# carries no words. Without --wording the page is unchanged. The judged and
-# report-spec paths pass the pack through as it is.
+# carries no words. Without --wording that page is unchanged. A judged pack
+# passes its own wording pack (compiled/wording.en.json, pinned by
+# wording.en.sha256) with no flag; --wording replaces it whole, so it must name
+# a layout.grouping. The report-spec path passes the pack through as it is.
 #
 # --receipts FILE hands the sealed settlement report each deal's receipt, so the
 # page can open it from the deal's line (capsules-plugin#336, evidencebook#764).
@@ -382,6 +381,8 @@ step "spec kind: $MODE ($SPEC)"
   || fail "--period-policy and --now apply only to a deterministic pack's window (--now also sets a judged report's clock)"
 
 mkdir -p "$WORK/rollup"
+# Set on the judged path only: the pack's presentation.json and the card its wording pack selects.
+PRESENTATION_JSON= PACK_CARD=
 if [[ "$MODE" == "no-judge" ]]; then
   step "report_spec.py: deterministic claims from the sealed records, no judge"
   python3 "$REPO/scripts/report_spec.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
@@ -464,6 +465,23 @@ except jev_judge.JudgeError as e:
   CONTRACT_NOTICE=$(jq -er '.notice // ""' <<<"$CONTRACT_JSON") || fail "could not read the contract handoff; nothing was judged"
   if [[ -n "$CONTRACT_FILE" ]]; then CONTRACT_ARGS=(--contract "$CONTRACT_FILE" --contract-digest "$CONTRACT_DIGEST"); fi
   if [[ -n "$CONTRACT_NOTICE" ]]; then echo "report.sh: $CONTRACT_NOTICE" >&2; fi
+  # The pack's page: its presentation block and the wording pack the page is built with (its own unless
+  # --wording was given), checked before anything is judged. The pack-compiler convention
+  # (scripts/pack_compile.py): a compiled.json has a presentation.json beside it.
+  # `${SPEC/compiled.json/presentation.json}` is a no-op for a --spec not named compiled.json, so that is
+  # guarded rather than reading a contract as its own presentation file.
+  candidate="${SPEC/compiled.json/presentation.json}"
+  if [[ "$candidate" != "$SPEC" && -f "$candidate" ]]; then
+    PRESENTATION_JSON="$candidate"
+    WORDING_CHECK_ARGS=()
+    if [[ -n "$WORDING" ]]; then WORDING_CHECK_ARGS=(--wording "$WORDING" --wording-digest "$WORDING_DIGEST"); fi
+    PAGE_JSON=$(python3 "$REPO/scripts/wire_presentation.py" check --presentation "$PRESENTATION_JSON" \
+      ${WORDING_CHECK_ARGS[@]+"${WORDING_CHECK_ARGS[@]}"}) \
+      || { echo "report.sh: the pack's page cannot be built (above); nothing was judged" >&2; exit 2; }
+    PACK_CARD=$(jq -er '.card' <<<"$PAGE_JSON") || fail "could not read the page check; nothing was judged"
+    WORDING=$(jq -er '.wording' <<<"$PAGE_JSON") || fail "could not read the page check; nothing was judged"
+    WORDING_DIGEST=$(jq -er '.wording_digest' <<<"$PAGE_JSON") || fail "could not read the page check; nothing was judged"
+  fi
   # A pack that declares a calendar view gets its calendar or no page (Sherlock2, evidencebook-skills#916): a
   # capsulectl that cannot append its rows or pass the views to the build is refused here, before a judge is
   # paid or anything is sealed. Its record says which way the page went (write_calendar_record).
@@ -485,8 +503,8 @@ except jev_judge.JudgeError as e:
   CASE_BOOKS=$("$CAPSULECTL" book case list --profile "$PROFILE" | jq -e '.cases | if type == "array" then length else error("no cases array") end') \
     || fail "capsulectl book case list failed for profile $PROFILE (its output above says why); nothing was judged"
   if [[ "$CASE_BOOKS" -gt 0 ]]; then
-    [[ "$ATTACH_ORIGINALS" -eq 0 && -z "$WORDING" && "$RECEIPTS_GIVEN" -eq 0 ]] \
-      || fail "--attach-input-originals, --wording and --receipts do not apply to a report over case books (scripts/run_case_set.py builds it); nothing was judged"
+    [[ "$ATTACH_ORIGINALS" -eq 0 && "$RECEIPTS_GIVEN" -eq 0 ]] \
+      || fail "--attach-input-originals and --receipts do not apply to a report over case books (scripts/run_case_set.py builds it); nothing was judged"
     if [[ -z "$HOLDER_KEY" ]]; then
       # The profile's one trusted checkpoint key, from its configuration. Whether it is the key the page's case
       # set is anchored to is the page check's to say (evidencebook report/caseset.go); a refusal there loses no
@@ -517,6 +535,7 @@ except jev_judge.JudgeError as e:
     CASE_SET_ARGS=(--judge-backend "$JUDGE_BACKEND" --judge-model-id "$JUDGE_MODEL_ID" --period-label "$PERIOD_LABEL")
     if [[ "$JUDGE_CMD_GIVEN" -eq 1 ]]; then CASE_SET_ARGS+=(--judge-cmd "$JUDGE_CMD"); fi
     if [[ -n "$CARD" ]]; then CASE_SET_ARGS+=(--card "$CARD"); fi
+    if [[ -n "$WORDING" ]]; then CASE_SET_ARGS+=(--wording "$WORDING" --wording-digest "$WORDING_DIGEST"); fi
     if [[ -n "$TITLE_OVERRIDE" ]]; then CASE_SET_ARGS+=(--title "$TITLE_OVERRIDE"); fi
     if [[ "$SEAL" -eq 1 ]]; then CASE_SET_ARGS+=(--seal); fi
     CASE_SET_ARGS+=(${SUBJECT_ARGS[@]+"${SUBJECT_ARGS[@]}"})
@@ -552,7 +571,7 @@ except jev_judge.JudgeError as e:
   python3 "$REPO/scripts/rollup_day.py" --profile "$PROFILE" --spec "$SPEC" --capsulectl "$CAPSULECTL" \
     --generated-at "$GENERATED_AT" --judge-cmd "$JUDGE_CMD" --judge-model-id "$EFFECTIVE_MODEL_ID" \
     ${SUBJECT_ARGS[@]+"${SUBJECT_ARGS[@]}"} --out "$WORK/rollup"
-  DEFAULT_CARD=outcome
+  DEFAULT_CARD=${PACK_CARD:-outcome}
 fi
 
 # The results this run reports on; merge if more than one. $WORK is this
@@ -618,29 +637,6 @@ json.dump(doc, open(sys.argv[2], 'w'), indent=2)
   RESULT_V0="$TITLED_RESULT_V0"
 fi
 
-# The judged path's presentation block: its digest is pinned in the Result v0
-# BEFORE result build, so the producer's signature over the Result covers it
-# (issue #29). The block itself is wired onto the bundle after disclose, below,
-# and must match the sealed digest.
-PRESENTATION_JSON=
-if [[ "$MODE" == "judged" ]]; then
-  # The pack-compiler convention (scripts/pack_compile.py): a compiled.json
-  # always has a presentation.json beside it. `${SPEC/compiled.json/presentation.json}`
-  # is a no-op (equals $SPEC itself) for any --spec not literally named
-  # "compiled.json" -- guarded explicitly rather than relying on an unlikely
-  # coincidence, so a differently-named contract skips this step cleanly
-  # instead of trying to read its own compiled.json as a presentation file.
-  candidate="${SPEC/compiled.json/presentation.json}"
-  if [[ "$candidate" != "$SPEC" && -f "$candidate" ]]; then
-    PRESENTATION_JSON="$candidate"
-    step "seal the presentation block's digest in the Result v0"
-    SEALED_RESULT_V0="$WORK/result-v0-with-presentation-digest.json"
-    python3 "$REPO/scripts/wire_presentation.py" seal --presentation "$PRESENTATION_JSON" \
-      --result "$RESULT_V0" --out "$SEALED_RESULT_V0" || fail "could not pin $PRESENTATION_JSON's digest in the Result v0"
-    RESULT_V0="$SEALED_RESULT_V0"
-  fi
-fi
-
 # The calendar's rows: a pack that declares a calendar view has its days' daily_run and case rows
 # appended to the book, and the Result is built over the dataset plan that selects them, so the
 # viewer's calendar draws (evidencebook-skills#747). Any other pack builds the Result as before. A pack
@@ -692,20 +688,11 @@ if [[ -n "$WORDING" && "$MODE" == "evaluator" ]]; then
 fi
 
 if [[ -n "$PRESENTATION_JSON" ]]; then
-  step "wire the pack's own presentation block into the bundle (must match the sealed digest)"
+  step "wire the pack's presentation block into the bundle"
   BUNDLE="$WORK/bundle-wired.json"
-  WIRED=$(python3 "$REPO/scripts/wire_presentation.py" --bundle "$WORK/bundle.json" \
-    --presentation "$PRESENTATION_JSON" --sealed-result "$WORK/result-sealed.json" --out "$BUNDLE") \
+  python3 "$REPO/scripts/wire_presentation.py" --bundle "$WORK/bundle.json" \
+    --presentation "$PRESENTATION_JSON" --out "$BUNDLE" \
     || fail "could not wire $PRESENTATION_JSON into the bundle"
-  echo "$WIRED"
-  DEFAULT_CARD=$(python3 -c "import json,sys; print(json.loads(sys.argv[1])['card'])" "$WIRED")
-  # Read back through the disclosed root, the way a page reads it: the block on
-  # the bundle must match the digest inside the sealed Result.
-  LABEL=$(python3 "$REPO/scripts/wire_presentation.py" label --bundle "$BUNDLE") \
-    || fail "could not read the wired bundle's presentation label"
-  echo "$LABEL"
-  [[ "$(python3 -c "import json,sys; print(json.loads(sys.argv[1])['label'])" "$LABEL")" == "producer-signed" ]] \
-    || fail "the wired presentation block does not match the digest in the sealed Result"
 fi
 CARD=${CARD:-$DEFAULT_CARD}
 

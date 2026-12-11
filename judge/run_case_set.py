@@ -88,6 +88,7 @@ import calibration_claims  # noqa: E402
 import human_rating  # noqa: E402
 import report_spec  # noqa: E402
 import subject_history  # noqa: E402
+import wire_presentation  # noqa: E402
 from calibration_summary import URN as CALIBRATION_URN  # noqa: E402
 from capsulectl_calls import (EvidenceUnavailable, case_id_of, list_capsules, parse_rfc3339, payload,  # noqa: E402
                               provenance_mode_of, run, seal_request)
@@ -785,21 +786,29 @@ def calendar(ctl, args, spec, claims, days, work, set_id, regrades, verdict_of, 
     return path, "rows appended", counts
 
 
+def pack_page(args, spec_path):
+    """The pack's presentation file and the card its wording pack selects: (presentation path or None, card).
+    Fills args.wording and args.wording_digest with the pack's own wording pack unless one was given, and
+    refuses a presentation or wording that cannot build the page. Called before anything is judged."""
+    candidate = pathlib.Path(str(spec_path).replace("compiled.json", "presentation.json"))
+    if candidate == spec_path or not candidate.is_file():
+        return None, args.card
+    try:
+        wire_presentation.check_presentation(json.loads(candidate.read_text()))
+        if args.wording is None:
+            args.wording, args.wording_digest = wire_presentation.default_wording(candidate)
+        card = wire_presentation.card_of(args.wording, args.wording_digest)
+    except (OSError, json.JSONDecodeError, wire_presentation.WireError) as e:
+        raise EvidenceUnavailable(f"the pack's page cannot be built from {candidate}: {e}") from e
+    return candidate, args.card or card
+
+
 def wire(args, spec_path, document, work):
-    """The pack's presentation block, pinned in the Result before it is sealed (report.sh's way).
+    """Write the Result and say what its page is built with (report.sh's way).
     Returns (result path, presentation path or None, card)."""
     result = work / "result-v0.json"
     result.write_text(json.dumps(document, indent=2))
-    candidate = pathlib.Path(str(spec_path).replace("compiled.json", "presentation.json"))
-    if candidate == spec_path or not candidate.is_file():
-        return result, None, args.card
-    sealed = work / "result-v0-with-presentation-digest.json"
-    done = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "wire_presentation.py"), "seal",
-                           "--presentation", str(candidate), "--result", str(result), "--out", str(sealed)],
-                          capture_output=True, text=True)
-    if done.returncode != 0:
-        raise EvidenceUnavailable(f"could not pin {candidate}'s digest in the Result: {done.stderr.strip()}")
-    return sealed, candidate, args.card or json.loads(done.stdout)["card"]
+    return (result, *pack_page(args, spec_path))
 
 
 # capsulectl's refusals of a Result that cites, or a calendar plan that reads, what the book `book result build`
@@ -895,7 +904,7 @@ def publish_report(ctl, args, result_path, presentation, card, work, out, plan=N
         wired = work / "bundle-wired.json"
         done = subprocess.run([sys.executable, str(REPO_ROOT / "scripts" / "wire_presentation.py"),
                                "--bundle", str(bundle), "--presentation", str(presentation),
-                               "--sealed-result", str(sealed), "--out", str(wired)], capture_output=True, text=True)
+                               "--out", str(wired)], capture_output=True, text=True)
         if done.returncode != 0:
             raise EvidenceUnavailable(f"could not wire {presentation} into the bundle: {done.stderr.strip()}")
         bundle = wired
@@ -919,10 +928,11 @@ def publish_report(ctl, args, result_path, presentation, card, work, out, plan=N
     # `report check` says it is the page the book sealed, as report.sh --seal does): an earlier page at --out
     # stays until then, so a run that stops early leaves the previous page, never a half-made one.
     built = work / "report.html"
+    wording = ["--wording", str(args.wording), "--wording-digest", args.wording_digest] if args.wording else []
     def build(*extra):
         return run(ctl, "book", "report", "build", "--profile", args.profile, "--bundle", str(bundle), "--card", card,
                    "--presentation", str(title_file), "--holder-checkpoint-key", args.holder_checkpoint_key,
-                   "--out", str(built), *contract_args, *extra, *(["--seal"] if args.seal else []))
+                   "--out", str(built), *wording, *contract_args, *extra, *(["--seal"] if args.seal else []))
     try:
         page = build(*charts)
     except EvidenceUnavailable as e:
@@ -993,7 +1003,11 @@ def main(argv):
     ap.add_argument("--judge-timeout", type=int, default=DEFAULT_JUDGE_TIMEOUT)
     ap.add_argument("--jobs", type=_jobs, default=os.environ.get("RUN_CASE_SET_JOBS", "1"), metavar="N",
                     help="judge and seal N cases at once (default 1, or $RUN_CASE_SET_JOBS); each case writes only into its own book")
-    ap.add_argument("--card", default=None, help="default: the card the pack's presentation selects, else outcome")
+    ap.add_argument("--card", default=None, help="default: the card the pack's wording selects, else outcome")
+    ap.add_argument("--wording", type=pathlib.Path, default=None,
+                    help="an aac.wording-pack/v0 pack in place of the pack's own (compiled/wording.en.json); "
+                         "with --wording-digest")
+    ap.add_argument("--wording-digest", default=None, help="the SHA-256 of --wording's bytes")
     ap.add_argument("--title", default=None)
     ap.add_argument("--period-label", default=None,
                     help="what the title says the Result covers; default: the --from/--to period, else the selection "
@@ -1024,6 +1038,8 @@ def main(argv):
                      "own id")
         if args.cases != "all":
             ap.error("--subject-tier shared needs --cases all: a person's id would be written into run.json")
+    if bool(args.wording) != bool(args.wording_digest):
+        ap.error("--wording and --wording-digest come together")
     if bool(args.period_from) != bool(args.period_to):
         ap.error("--from and --to are given together")
     args.period = (args.period_from, args.period_to) if args.period_from else None
@@ -1047,6 +1063,7 @@ def main(argv):
             print(json.dumps(log, indent=2))
             return 0
         spec = json.loads(args.spec.read_text())
+        pack_page(args, args.spec)  # refused here, before anything is judged or sealed
         contract = contract_handoff(args, spec, work)
         log["contract"] = ({"contract_ref": contract["contract_ref"], "sha256": contract["sha256"]}
                            if contract["args"] else f"none ({contract['notice'] or 'no contract is published for ' + contract['contract_ref']})")

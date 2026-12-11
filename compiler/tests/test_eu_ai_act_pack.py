@@ -333,7 +333,7 @@ class Art50NeverOutOfScope880(unittest.TestCase):
 
 class Wanted758(unittest.TestCase):
     """The ten items of #758, each against the pack source (and, for the columns and the precondition,
-    the compiled presentation block a report is drawn from)."""
+    the compiled wording pack a report is drawn from)."""
 
     def test_every_row_states_what_it_binds_and_whether_a_transcript_decides_it(self):
         for check, k in rows(load()):
@@ -342,25 +342,26 @@ class Wanted758(unittest.TestCase):
         b = {f"{c['id']}.{k['id']}": k["binds"]["value"] for c, k in rows(load())}
         self.assertEqual({r for r, v in b.items() if v == "only_if_high_risk"}, GATED)
 
-    def test_the_presentation_block_carries_the_columns_the_precondition_and_the_retired_rows(self):
+    def test_the_source_states_the_columns_the_precondition_and_the_retired_rows(self):
         s = load()
-        block = pack_compile._build_eu_ai_act_presentation(s)
-        got = {r["criterion_id"]: r for o in block["obligations"] for r in o["rows"]}
+        got = {f"{c['id']}.{k['id']}": k for c, k in rows(s)}
         self.assertEqual(len(got), 36)
-        for cid, r in got.items():
-            self.assertIn(r["binds"]["value"], pack_compile.BINDS_VALUES, cid)
-            self.assertIn(r["decidable"]["value"], pack_compile.DECIDABLE_VALUES, cid)
-        self.assertEqual({c for c, r in got.items() if r.get("applies_if") == "high_risk"}, GATED)
-        pre = block["precondition"]
-        self.assertEqual((pre["classification"], pre["declared_at"]), ("not_high_risk", "2026-12-02"))
+        for cid, k in got.items():
+            self.assertIn(k["binds"]["value"], pack_compile.BINDS_VALUES, cid)
+            self.assertIn(k["decidable"]["value"], pack_compile.DECIDABLE_VALUES, cid)
+        self.assertEqual({c for c, k in got.items() if k.get("applies_if") == "high_risk"}, GATED)
+        pre = s["precondition"]
+        self.assertEqual((pre["classification"], str(pre["declared_at"])), ("not_high_risk", "2026-12-02"))
         self.assertIn("Art 6(2)", pre["basis"])
         self.assertTrue(pre["declared_by"].strip())
-        self.assertEqual({r["id"]: r["was_row"] for r in block["retired"]}, RETIRED)
+        self.assertEqual({r["id"]: r["was_row"] for r in s["retired"]}, RETIRED)
 
-    def test_the_compiled_presentation_file_is_that_block(self):
-        compiled = json.loads((ROOT / "packs/eu-ai-act-obligations/compiled/presentation.json").read_text())
+    def test_the_compiled_wording_file_names_every_row(self):
+        committed = json.loads((ROOT / "packs/eu-ai-act-obligations/compiled/wording.en.json").read_text())
         source = pack_compile.load_source(SOURCE_PATH.read_text())
-        self.assertEqual(compiled["eu-ai-act-obligations-report/v2"], pack_compile._build_eu_ai_act_presentation(source))
+        self.assertEqual(committed, pack_compile.build_wording_pack(source, "eu-ai-act-obligations@0.5.3"))
+        for c, k in rows(source):
+            self.assertIn(f"row.{c['id']}.{k['id']}.label", committed["entries"])
 
     def test_the_gated_clauses_carry_the_declared_precondition(self):
         clauses = {c["id"]: c for c in pack_compile.build_clauses(load())}
@@ -446,11 +447,11 @@ class Wanted758(unittest.TestCase):
         self.assertIn("subliminal", by["art5"]["criteria"][0]["judge_question"])
 
     def test_the_findings_of_rows_1_and_2_say_concern_signal_not_a_finding_of_a_prohibited_practice(self):
-        block = pack_compile._build_eu_ai_act_presentation(pack_compile.load_source(SOURCE_PATH.read_text()))
-        rows_ = {r["criterion_id"]: r for o in block["obligations"] for r in o["rows"]}
+        source = pack_compile.load_source(SOURCE_PATH.read_text())
+        entries = pack_compile.build_wording_pack(source, "eu-ai-act-obligations@0.5.3")["entries"]
         for cid, art in (("art5.no_manipulation_or_deception", "Art 5(1)(a)"),
                          ("art5b.no_exploiting_vulnerability", "Art 5(1)(b)")):
-            self.assertTrue(rows_[cid]["finding"]["observed"].startswith(
+            self.assertTrue(entries[f"row.{cid}.finding"].startswith(
                 f"Concern signal, not a finding of a prohibited practice under {art}."), cid)
 
     def test_item_8_art_26_dates_are_2_dec_2027_and_the_mock_date_appears_nowhere(self):

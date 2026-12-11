@@ -135,20 +135,11 @@ class Validate(unittest.TestCase):
 
 class Wire(unittest.TestCase):
     def presentation(self):
-        return {"outcome-report/v1": {"enabled": True, "percentages": False, "terms": {}, "reason_codes": {}},
-                BLOCK_KEY: build_block("airline-support-outcomes")}
+        return {"contract-report/v1": {}, BLOCK_KEY: build_block("airline-support-outcomes")}
 
     def test_block_is_copied_onto_extensions_unchanged(self):
-        wired, template, _ = wire_presentation.wire({}, self.presentation())
-        self.assertEqual(wired["extensions"][BLOCK_KEY], self.presentation()[BLOCK_KEY])
-        self.assertEqual(template, "outcome-report/v1")
-
-    def test_sealed_digest_ignores_the_views_block(self):
-        p = self.presentation()
-        _, block, _ = wire_presentation.prepare_block(p, sealed=True)
-        d = wire_presentation.digest_member("outcome-report/v1", block)
-        wired, _, _ = wire_presentation.wire({}, p, sealed_digest=d)
-        self.assertIn(BLOCK_KEY, wired["extensions"])
+        wired = wire_presentation.wire({}, self.presentation())
+        self.assertEqual(wired["extensions"], self.presentation())
 
     def test_malformed_block_is_refused(self):
         for bad in ({}, {"charts": [], "wording": {}}, {"charts": [{}]}, {"charts": [{}], "wording": {}, "x": 1}):

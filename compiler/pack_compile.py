@@ -25,12 +25,15 @@ segments inside the repo):
   - judge-prompt.md     -- generated judge instructions, one per compiled pack.
   - axes.json           -- the outcome/checks/axes document judge-prompt.md and
                            compiled.json both refer to.
-  - presentation.json   -- the bundle presentation extension for the selected
-                           report.template (outcome-report/v1 or
-                           eu-ai-act-obligations-report/v2), plus the empty
-                           contract-report/v1 opt-in for the packs in
-                           CONTRACT_REPORT_PACKS. scripts/wire_presentation.py
-                           wires it onto the bundle for the renderer.
+  - presentation.json   -- what goes on the bundle's extensions: the empty
+                           contract-report/v1 opt-in, plus chart-views/v1 for a
+                           pack that declares views. scripts/wire_presentation.py
+                           wires it.
+  - wording.en.json     -- the pack's words for the report page, an
+                           aac.wording-pack/v0 laid out as report.template says,
+                           with its SHA-256 in wording.en.sha256. The page
+                           gets them from the builder's --wording, never from
+                           the bundle.
 
 Deterministic: the same pack source compiles to byte-identical output every time
 (no wall-clock, no randomness) -- see tests/test_pack_compile.py. Refuses an
@@ -68,6 +71,8 @@ import admission_pack
 import deal_pack
 import chart_views
 import live_pack
+import wire_presentation
+import wording_pack
 
 TIERS = {"judged", "recomputed"}
 # A criterion's optional `requirement_tier` (Evidence Contract requirement `tier`):
@@ -149,92 +154,62 @@ def load_source(text):
     return _strip_strings(source) if live_pack.scope_kind(source) in ("after_the_fact", "conduct") else source
 
 
-def _build_outcome_report_presentation(source):
-    checks = [{"id": c["id"], "question": c["question"]} for c in source["checks"]]
-    criteria = []
-    reason_codes = {}
+# The words of a report page, under the keys capsule-viewer
+# spec/contract-report-module-v1.md section 3 defines, plus the module's
+# `layout.grouping`. A template builds the entries of one pack's wording pack;
+# build_wording_pack adds the contract they are written for.
+def _outcome_wording(source):
+    """report.template outcome-report/v1: the Outcomes layout (`lines`). A
+    check's question heads its group; each criterion is a row."""
+    entries = {"layout.grouping": "lines"}
     for check in source["checks"]:
+        entries[f"group.{check['id']}.title"] = check["question"]
         for crit in check["criteria"]:
-            cid = f"{check['id']}.{crit['id']}"
-            criteria.append({
-                "id": cid,
-                "label": crit["label"],
-                "text": crit["text"],
-                "tier": crit["tier"],
-                "recompute_eligible": bool(crit.get("recompute_eligible", False)),
-                "never_out_of_scope": bool(crit.get("never_out_of_scope", False)),
-            })
-            reason_codes[cid] = crit["label"]  # fallback: criterion's own label, never free-text parsing
-    reason_codes.update(source.get("reason_code_overrides") or {})
-    report = source["report"]
-    return {
-        "enabled": True,
-        "percentages": bool(report.get("percentages", False)),
-        "terms": {"checks": checks, "criteria": criteria},
-        "reason_codes": reason_codes,
-    }
+            ref = f"{check['id']}.{crit['id']}"
+            entries[f"row.{ref}.label"] = crit["label"]
+            entries[f"row.{ref}.detail"] = crit["text"]
+    return entries
 
 
-def _build_eu_ai_act_presentation(source):
-    """eu-ai-act-obligations-report/v2: a check is an OBLIGATION (one article), each
-    criterion a TEST under it -- the same checks/criteria shape every other
-    template reads, carrying obligation- and test-level metadata (article
-    reference, plain-language summary, applicability, method, and an optional
-    producer-authored finding template) that only this template's reader
-    (agent-action-capsule's compliance card) consumes. Counts, never a
-    percentage: there is no "resolved" concept here at all (contrast
-    _build_outcome_report_presentation's percentages field, which is
-    absent from this template's output on purpose)."""
-    obligations = []
+def _eu_ai_act_wording(source):
+    """report.template eu-ai-act-obligations-report/v2: the obligations layout
+    (`groups`). A check is an OBLIGATION (one article), each criterion a TEST
+    under it, with an optional finding template. Whether an obligation is in
+    force is read from the sealed claims, so only its note is a word here."""
+    entries = {"layout.grouping": "groups",
+               "report.regulation": source.get("regulation", "Regulation (EU) 2024/1689")}
+    if source.get("rubric_version"):
+        entries["report.rubric_version"] = str(source["rubric_version"])
+    protocol = _presented_quality_protocol(source)
+    for member, key in (("protocol", "report.quality_protocol"), ("cadence", "report.quality_cadence"),
+                        ("note", "report.quality_note")):
+        if protocol.get(member):
+            entries[key] = str(protocol[member])
     for check in source["checks"]:
-        rows = []
+        group = f"group.{check['id']}"
+        entries[f"{group}.title"] = check["title"]
+        # A practice or airline-rule group cites no article: `no_citation` says so in its place.
+        entries[f"{group}.citation"] = check.get("article") or check["no_citation"]
+        entries[f"{group}.summary"] = check["plain"]
+        entries[f"{group}.method"] = check["method"]
+        entries[f"{group}.applicability"] = check["applicability"]["note"]
+        for i, term in enumerate(check.get("judged_terms") or [], 1):
+            entries[f"{group}.judged_term.{i}"] = term
         for crit in check["criteria"]:
-            row = {
-                "criterion_id": f"{check['id']}.{crit['id']}",
-                "name": crit.get("card_label") or crit["label"],
-                "desc": crit["text"],
-                "tier": crit["tier"],
-            }
+            row = f"row.{check['id']}.{crit['id']}"
+            entries[f"{row}.label"] = crit.get("card_label") or crit["label"]
+            entries[f"{row}.detail"] = crit["text"]
             if crit.get("not_evaluable_note"):
-                row["not_evaluable_note"] = crit["not_evaluable_note"]
-            if crit.get("finding"):
-                row["finding"] = dict(crit["finding"])
-            # The two columns of #758: whom the row binds and whether a transcript can decide it.
-            row["binds"] = dict(crit["binds"])
-            row["decidable"] = dict(crit["decidable"])
-            if crit.get("applies_if"):
-                row["applies_if"] = crit["applies_if"]
-            # The row's own rule id where the pack names one (#847, D): with the criterion id, the rubric
-            # version and the pack release it says which rule a row was decided under; no new identifier.
+                entries[f"{row}.not_evaluable"] = crit["not_evaluable_note"]
+            # The row's own rule id where the pack names one (#847, D).
             if crit.get("rule_id"):
-                row["rule_id"] = crit["rule_id"]
-            rows.append(row)
-        obligations.append({
-            "key": check["id"],
-            # A practice or airline-rule group cites no article: `no_citation` says so in its place.
-            "article": check.get("article") or check["no_citation"],
-            "title": check["title"],
-            "plain": check["plain"],
-            "judged_terms": list(check.get("judged_terms") or []),
-            "applicability": dict(check["applicability"]),
-            "method": check["method"],
-            "rows": rows,
-        })
-    block = {
-        "enabled": True,
-        "regulation": source.get("regulation", "Regulation (EU) 2024/1689"),
-        # The pack's rubric version (#847, D): the Result pins this block's digest, so it is bound with the rows.
-        **({"rubric_version": str(source["rubric_version"])} if source.get("rubric_version") else {}),
-        "obligations": obligations,
-        "quality_protocol": _presented_quality_protocol(source),
-    }
-    # The declared precondition (who declared it, when) and the rows taken out of the pack, as
-    # typed members: the visible columns and block are capsule-viewer#827's.
-    if source.get("precondition"):
-        block["precondition"] = dict(source["precondition"])
-    if source.get("retired"):
-        block["retired"] = [dict(r) for r in source["retired"]]
-    return block
+                entries[f"{row}.rule_id"] = crit["rule_id"]
+            finding = crit.get("finding")
+            if finding:
+                entries[f"{row}.finding_id"] = finding["id"]
+                entries[f"{row}.finding"] = finding["observed"]
+                entries[f"{row}.finding_owner"] = finding["owner_due"]
+    return entries
 
 
 # Each pack's name for people, which report titles use. Kept here, keyed by
@@ -263,12 +238,13 @@ REPORT_CARDS = frozenset({"attribution", "human_role", "obligation", "outcome", 
 # exactly these members.
 PERIOD_POLICY_KEYS = ("epoch", "length_s", "min_length_s", "floor", "suppression")
 
-# The report-template registry: this is the "pluggable" seam. Adding a template
-# means registering a builder here; selecting one no one registered is a
+# The report-template registry: this is the "pluggable" seam. A template names
+# the layout and words of a pack's report page. Adding one means registering a
+# builder here; selecting one no one registered is a
 # validation failure (see validate_source), never a silent fallback to this one.
 REPORT_TEMPLATES = {
-    "outcome-report/v1": _build_outcome_report_presentation,
-    "eu-ai-act-obligations-report/v2": _build_eu_ai_act_presentation,
+    "outcome-report/v1": _outcome_wording,
+    "eu-ai-act-obligations-report/v2": _eu_ai_act_wording,
 }
 
 
@@ -358,12 +334,12 @@ def _validate_retired(source):
 
 def _validate_eu_ai_act_fields(source):
     """Extra validation for report.template == "eu-ai-act-obligations-report/v2" --
-    the obligation/test metadata _build_eu_ai_act_presentation reads but the
+    the obligation/test metadata _eu_ai_act_wording reads but the
     generic validate_source() above knows nothing about. Same "absent is
     never pass" discipline: a check missing its article/title/plain/
     applicability/method, or a criterion whose finding block is malformed,
     fails validation here rather than KeyError-ing during compile or (worse)
-    silently shipping a presentation.json with a missing field the card
+    silently shipping a wording pack with a missing word the card
     renders as blank."""
     issues = _validate_precondition(source) + _validate_retired(source)
     checks = source.get("checks")
@@ -418,21 +394,17 @@ REPORT_TEMPLATE_EXTRA_VALIDATORS = {"eu-ai-act-obligations-report/v2": _validate
 # for one) belong to a product that consumes the report, not to the pack.
 REPORT_KEYS = ("template", "percentages")
 
-# agent-action-capsule spec/contract-report-v1.md section 1: a producer's opt-in
-# to the contract-report view, wired onto the bundle as a closed empty object
-# beside the pack's own report.template block (scripts/wire_presentation.py).
+# evidencebook spec/contract-report-v1.md section 1: a producer's opt-in to the
+# contract-report view, a closed empty object, and the only display block a
+# report carries. report.template stays in the pack source as the builder
+# selector above: the judge pin carries pack_source_digest, a hash over the
+# whole pack source (scripts/judge_pin.py), so renaming it would move every pin
+# and start a new pin scope for work already judged.
 CONTRACT_REPORT_KEY = "contract-report/v1"
-
-# The packs that opt in, by pack_id. Kept here rather than as a pack-source
-# setting on purpose: the judge pin carries pack_source_digest, a hash over the
-# whole pack source (scripts/judge_pin.py), so adding a presentation-only field
-# to pack-source.yaml would move both packs' judge pins and start a new pin
-# scope for work already judged. Opting in changes presentation.json only.
-CONTRACT_REPORT_PACKS = frozenset({"eu-ai-act-obligations", "airline-support-outcomes"})
 
 # A quality-protocol note reworded for the report only, keyed by pack_id: (the
 # SHA-256 of the source note it replaces, the note presentation.json carries).
-# For the same reason as CONTRACT_REPORT_PACKS, the new words are kept here
+# For the same reason report.template is not renamed, the new words are kept here
 # rather than in pack-source.yaml: editing the source moves pack_source_digest,
 # the judge pin and so every judged report's reuse. The replacement applies only
 # while the source note still has that digest, so an author's later edit wins;
@@ -1117,16 +1089,25 @@ def build_judge_prompt(source, out_rel):
 
 
 def build_presentation_json(source):
-    template = source["report"]["template"]
-    presentation = {template: REPORT_TEMPLATES[template](source)}
-    if source.get("pack_id") in CONTRACT_REPORT_PACKS:
-        # The closed empty object agent-action-capsule spec/contract-report-v1.md
-        # section 1 defines: never words, data or flags, just the opt-in.
-        presentation[CONTRACT_REPORT_KEY] = {}
+    # The closed empty object: never words, data or flags, just the opt-in.
+    presentation = {CONTRACT_REPORT_KEY: {}}
     views = chart_views.build_block(source.get("pack_id"))
     if views is not None:
         presentation[chart_views.BLOCK_KEY] = views
     return presentation
+
+
+def build_wording_pack(source, contract_ref):
+    """The pack's wording pack (aac.wording-pack/v0). `contract_ref` is the one
+    its claims cite: the page draws these words only for that contract."""
+    entries = REPORT_TEMPLATES[source["report"]["template"]](source)
+    entries["report.contract_ref"] = contract_ref
+    return {
+        "wording_pack_version": wording_pack.VERSION,
+        "id": f"evidencebook-skills.wording.{source['pack_id']}/v0",
+        "locale": "en",
+        "entries": entries,
+    }
 
 
 def compile_pack(source, out_rel):
@@ -1153,6 +1134,9 @@ def write_pack(source, out_dir, out_rel):
     (out_dir / "axes.json").write_text(json.dumps(axes, indent=2) + "\n")
     (out_dir / "judge-prompt.md").write_text(prompt)
     (out_dir / "presentation.json").write_text(json.dumps(presentation, indent=2) + "\n")
+    words = (json.dumps(build_wording_pack(source, compiled["contract_ref"]), indent=2) + "\n").encode()
+    (out_dir / wire_presentation.WORDING_FILE).write_bytes(words)
+    (out_dir / wire_presentation.WORDING_DIGEST_FILE).write_text(hashlib.sha256(words).hexdigest() + "\n")
     return compiled
 
 
@@ -1256,7 +1240,8 @@ def write_compiled(source, source_dir, out_abs, out_rel):
         "out": out_rel,
         "files": [f"{out_rel}/{name}" for name in
                   (("compiled.json",) if source.get("evaluator") is not None else
-                   ("compiled.json", "axes.json", "judge-prompt.md", "presentation.json"))],
+                   ("compiled.json", "axes.json", "judge-prompt.md", "presentation.json",
+                    wire_presentation.WORDING_FILE, wire_presentation.WORDING_DIGEST_FILE))],
     }
 
 

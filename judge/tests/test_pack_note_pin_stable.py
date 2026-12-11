@@ -1,5 +1,5 @@
 """The EU pack's quality-protocol note is reworded for the report only (#903):
-the new words reach compiled/presentation.json through
+the new words reach compiled/wording.en.json through
 pack_compile.QUALITY_NOTE_OVERRIDES, while pack-source.yaml keeps its sentence,
 so the pack source digest and the judge pin do not move and the judged reports
 already sealed stay reusable. #905 moves the words into the source and removes
@@ -25,7 +25,7 @@ import pack_compile  # noqa: E402
 PACK_ID = "eu-ai-act-obligations"
 SOURCE_PATH = ROOT / "packs" / PACK_ID / "pack-source.yaml"
 OUT_REL = f"packs/{PACK_ID}/compiled"
-TEMPLATE = "eu-ai-act-obligations-report/v2"
+NOTE_KEY = "report.quality_note"
 # The digest every judged EU report on the shelf was pinned under (packs/catalog.json).
 DIGEST = "4a8d9c03cb3cd792291754c28bc5a1b7a5208177a300b605c3218effde4a30ef"
 # A fixed instruction-template digest: pin_input needs one, and it is the same on both sides.
@@ -37,7 +37,7 @@ def load_source():
 
 
 def compile_to(source, root):
-    """Write the four compiled documents under root at the repository's path and
+    """Write the compiled documents under root at the repository's path and
     return compiled.json and the pin input a judge run would give capsulectl."""
     compiled = pack_compile.write_pack(source, root / OUT_REL, OUT_REL)
     return compiled, judge_pin.pin_input(compiled, root, "jev-1.13.0", TEMPLATE_DIGEST)
@@ -69,32 +69,31 @@ class NoteOverrideTest(unittest.TestCase):
             for name in ("compiled.json", "axes.json", "judge-prompt.md"):
                 self.assertEqual((pathlib.Path(a) / OUT_REL / name).read_bytes(),
                                  (pathlib.Path(b) / OUT_REL / name).read_bytes(), name)
-            # Only the presentation's note differs.
-            pa = json.loads((pathlib.Path(a) / OUT_REL / "presentation.json").read_text())
-            pb = json.loads((pathlib.Path(b) / OUT_REL / "presentation.json").read_text())
-            self.assertEqual(pa[TEMPLATE]["quality_protocol"]["note"], self.note)
-            self.assertEqual(pb[TEMPLATE]["quality_protocol"]["note"], self.source["quality_protocol"]["note"])
-            pb[TEMPLATE]["quality_protocol"]["note"] = self.note
+            # Only the wording pack's note differs.
+            pa = json.loads((pathlib.Path(a) / OUT_REL / "wording.en.json").read_text())["entries"]
+            pb = json.loads((pathlib.Path(b) / OUT_REL / "wording.en.json").read_text())["entries"]
+            self.assertEqual(pa[NOTE_KEY], self.note)
+            self.assertEqual(pb[NOTE_KEY], self.source["quality_protocol"]["note"])
+            pb[NOTE_KEY] = self.note
             self.assertEqual(pa, pb)
 
-    def test_committed_presentation_carries_the_new_note(self):
-        committed = json.loads((ROOT / OUT_REL / "presentation.json").read_text())
-        note = committed[TEMPLATE]["quality_protocol"]["note"]
+    def note_of(self, source):
+        return pack_compile.build_wording_pack(source, "x@1")["entries"][NOTE_KEY]
+
+    def test_committed_wording_carries_the_new_note(self):
+        note = json.loads((ROOT / OUT_REL / "wording.en.json").read_text())["entries"][NOTE_KEY]
         self.assertEqual(note, self.note)
         self.assertNotIn("human", note.lower())
-        self.assertEqual(committed, pack_compile.build_presentation_json(self.source))
 
     def test_an_edited_source_note_wins(self):
         edited = copy.deepcopy(self.source)
         edited["quality_protocol"]["note"] = "Blind re-grades, as the author now words them."
-        block = pack_compile.build_presentation_json(edited)[TEMPLATE]
-        self.assertEqual(block["quality_protocol"]["note"], "Blind re-grades, as the author now words them.")
+        self.assertEqual(self.note_of(edited), "Blind re-grades, as the author now words them.")
 
     def test_other_packs_are_untouched(self):
         other = copy.deepcopy(self.source)
         other["pack_id"] = "another-pack"
-        block = pack_compile.build_presentation_json(other)[TEMPLATE]
-        self.assertEqual(block["quality_protocol"]["note"], self.source["quality_protocol"]["note"])
+        self.assertEqual(self.note_of(other), self.source["quality_protocol"]["note"])
 
 
 if __name__ == "__main__":
