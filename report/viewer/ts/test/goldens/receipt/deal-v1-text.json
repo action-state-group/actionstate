@@ -2180,7 +2180,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -2492,18 +2492,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -2831,19 +2819,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -4378,7 +4358,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -4696,18 +4676,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -5033,19 +5001,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -6580,7 +6540,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -6899,18 +6859,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -7242,19 +7190,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -8017,7 +7957,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -8228,18 +8168,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -8567,19 +8495,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -9299,7 +9219,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -9520,18 +9440,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -9857,19 +9765,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -10589,7 +10489,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -10824,18 +10724,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -11163,19 +11051,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -12426,7 +12306,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -12667,18 +12547,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -13004,19 +12872,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -14267,7 +14127,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -14508,18 +14368,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -14845,19 +14693,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -16108,7 +15948,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -16350,18 +16190,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -16693,19 +16521,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -17621,7 +17441,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -17913,18 +17733,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -18252,19 +18060,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -19129,7 +18929,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -19427,18 +19227,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -19764,19 +19552,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -20641,7 +20421,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -20968,18 +20748,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -21311,19 +21079,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -22247,7 +22007,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -22539,18 +22299,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -22878,19 +22626,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -23755,7 +23495,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -24053,18 +23793,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -24390,19 +24118,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -25267,7 +24987,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -25582,18 +25302,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -25925,19 +25633,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -26853,7 +26553,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -27145,18 +26845,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -27484,19 +27172,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -28361,7 +28041,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -28659,18 +28339,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -28996,19 +28664,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -29873,7 +29533,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -30180,18 +29840,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -30523,19 +30171,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -31576,7 +31216,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -31868,18 +31508,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -32207,19 +31835,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -33201,7 +32821,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -33499,18 +33119,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -33836,19 +33444,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -34830,7 +34430,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -35171,18 +34771,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature."
    },
@@ -35512,19 +35100,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -36769,7 +36349,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -37073,18 +36653,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -37412,19 +36980,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -38629,7 +38189,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -38939,18 +38499,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -39276,19 +38824,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -40493,7 +40033,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -40802,18 +40342,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -41139,19 +40667,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -41944,7 +41464,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -42180,18 +41700,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -42517,19 +42025,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -43322,7 +42822,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -43558,18 +43058,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -43895,19 +43383,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -44700,7 +44180,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -44936,18 +44416,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -45273,19 +44741,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -46172,7 +45632,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -46404,18 +45864,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -46741,19 +46189,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -47640,7 +47080,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -47872,18 +47312,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -48209,19 +47637,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -49108,7 +48528,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -49370,18 +48790,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -49713,19 +49121,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -50962,7 +50362,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -51266,18 +50666,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -51605,19 +50993,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -52814,7 +52194,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -53124,18 +52504,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -53461,19 +52829,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -54670,7 +54030,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -55011,18 +54371,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature."
    },
@@ -55352,19 +54700,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -56601,7 +55941,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -56905,18 +56245,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -57244,19 +56572,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -58453,7 +57773,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -58763,18 +58083,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -59100,19 +58408,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -60309,7 +59609,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -60650,18 +59950,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature."
    },
@@ -60991,19 +60279,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -62240,7 +61520,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -62544,18 +61824,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -62883,19 +62151,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -64092,7 +63352,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -64402,18 +63662,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -64739,19 +63987,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -65948,7 +65188,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -66267,18 +65507,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -66610,19 +65838,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -67916,7 +67136,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -68208,18 +67428,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -68547,19 +67755,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -69782,7 +68982,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -70080,18 +69280,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -70417,19 +69605,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -71652,7 +70832,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -71971,18 +71151,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -72314,19 +71482,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -73620,7 +72780,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -73912,18 +73072,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -74251,19 +73399,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -75486,7 +74626,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -75784,18 +74924,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -76121,19 +75249,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -77356,7 +76476,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -77701,18 +76821,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned in this copy. Another copy of this deal may carry its own countersignature."
    },
@@ -78042,19 +77150,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -79299,7 +78399,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -79603,18 +78703,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -79942,19 +79030,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -81155,7 +80235,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -81465,18 +80545,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Not countersigned"
    },
@@ -81802,19 +80870,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -83015,7 +82075,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -83681,7 +82741,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -84643,7 +83703,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -85248,7 +84308,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -86210,7 +85270,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -86815,7 +85875,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -87777,7 +86837,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -88374,7 +87434,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -89328,7 +88388,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -89925,7 +88985,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -90879,7 +89939,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -91476,7 +90536,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -92430,7 +91490,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -93042,7 +92102,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -94128,7 +93188,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -94744,7 +93804,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -95830,7 +94890,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -96446,7 +95506,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -97532,7 +96592,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -98168,7 +97228,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -99710,7 +98770,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -100342,7 +99402,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -101884,7 +100944,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -102516,7 +101576,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -104058,7 +103118,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -104316,18 +103376,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -104698,19 +103746,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -105634,7 +104674,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -105930,18 +104970,6 @@
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
     "text": "Witness time-stamp: not checked here"
-   },
-   {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -106312,19 +105340,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -107162,7 +106182,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",
@@ -107464,18 +106484,6 @@
     "text": "Witness time-stamp: not checked here"
    },
    {
-    "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
-   },
-   {
-    "at": ".cv-rcpt-sub data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
-   },
-   {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
     "text": "Countersigned by Example Countersigner at , through record 1 of 1. Its directory entry does not list it as independent of the parties."
    },
@@ -107844,19 +106852,11 @@
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
-   },
-   {
-    "at": ".cv-muted data-gloss=history-card",
-    "text": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with  and open the file it writes in this viewer, because this page cannot attach one."
-   },
-   {
-    "at": ".cv-mono data-command=row",
-    "text": "capsulectl deal standard-history card --out history-card.json"
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none."
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
+    "text": "○ not checked here"
    },
    {
     "at": "data-opens-rung=7",
@@ -108694,7 +107694,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 425777c2… · capsuleviewer.dealing.wording/v0 064dccc1…"
+    "text": "capsuleviewer.receipt.wording.en/v1 26d8e86c… · capsuleviewer.dealing.wording/v0 064dccc1…"
    },
    {
     "at": "span",

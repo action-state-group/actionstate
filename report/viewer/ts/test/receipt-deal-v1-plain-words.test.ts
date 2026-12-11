@@ -50,8 +50,9 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
     expect(seen).toBeGreaterThan(0);
   });
 
-  it("says where a witness time-stamp would be found, not that a History card on this page has it", async () => {
-    let seen = 0;
+  // #1352 F11: the Witnessed row says once that the copy has no time-stamp; the sentence about a History card that is
+  // not attached is gone (Sherlock2, 2026-12-11).
+  it("says nothing about a History card that is not attached", async () => {
     for (const fixture of FIXTURES.filter(
       (f) => !f.name.startsWith("audit/"),
     )) {
@@ -62,24 +63,10 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
         depth: "L2",
       });
       expect(result.kind, fixture.name).toBe("checked");
-      // The witness note's claim is the one under test; the seller line's closed sentence on a copy with no seller name
-      // also says what a History card shows (#741), which is not about a witness time-stamp.
-      const rest = host.cloneNode(true) as HTMLElement;
-      rest.querySelectorAll("[data-party-more]").forEach((e) => e.remove());
-      const text = rest.textContent ?? "";
-      expect(text, fixture.name).not.toMatch(
-        /History card's checkpoint may carry it/,
+      expect(host.textContent, fixture.name).not.toMatch(
+        /no witness time-stamp from one is shown|so this page shows none\./,
       );
-      if (/History card/.test(text)) {
-        seen += 1;
-        // It says plainly that none is attached (one sentence, #699).
-        expect(text, fixture.name).toMatch(
-          /No History card (of yours|from the (holder|buyer|seller)) is attached to this copy, so no witness time-stamp from one is shown\./,
-        );
-        expect(text, fixture.name).not.toContain("does not link to");
-      }
     }
-    expect(seen).toBeGreaterThan(0);
   });
 
   it("glosses each technical word where the page uses it", async () => {
@@ -142,17 +129,8 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
     expect(e["deal.drawer.seq"]).toBe("log entry {seq}");
     expect(e["deal.drawer.leaf"]).toBe("checkpoint position {leaf}");
     expect(e["deal.drawer.record"]).toBe("Record ID");
-    // #639 gave the long gloss of a History card; Sherlock2 cut it to one sentence (#699, 2026-11-30): each form says only that none is attached,
-    // so no witness time-stamp from one is shown.
-    const cut = (who: string): string =>
-      `No History card ${who} is attached to this copy, so no witness time-stamp from one is shown.`;
-    expect(e["deal.proof.witness.note"]).toBe(cut("of yours"));
-    expect(e["deal.proof.witness.note.report"]).toBe(cut("from the holder"));
-    expect(e["deal.proof.witness.note.adjudicator.buyer"]).toBe(
-      cut("from the buyer"),
-    );
-    expect(e["deal.proof.witness.note.adjudicator.seller"]).toBe(
-      cut("from the seller"),
+    expect(e["deal.row.witnesses.none.more"]).toBe(
+      "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries none.",
     );
   });
 });

@@ -6303,14 +6303,6 @@
     return this.partyLine(model);
   };
 
-  // What a History card and its checkpoint are and how to get one, for the witness row and tip (#743). The command is the
-  // row's own closed command (data-command), the one place a tool may be named above "For checkers" (#549, #691).
-  P.historyCardGloss = function () {
-    var command = w("deal.proof.witness.card.command");
-    command.setAttribute("data-command", "row");
-    command.setAttribute("class", "cv-mono");
-    return w("deal.proof.witness.card", { command: command });
-  };
   // The checks, one list: each entry is a trust row and, for the three the issue names, a badge. Built while drawing
   // because what a page may say depends on the page it is drawn on (a shared page never carries the holder's witness
   // time, timeStamp). A state is the issue's word: passed (this page ran it, or the verifier that ran it is named in
@@ -6341,7 +6333,7 @@
       if (this.core) witnessTitle = this.d.el("a", { href: "#" + this.core, "data-cites-core": "witness" }, [witnessTitle]);
     }
     out.push({ key: "witnesses", by: "capsulectl", stamp: "time_stamped", detail: stamp.state, badge: "witnessed", state: stampState, text: witnessText, title: witnessTitle, sub: witnessSub,
-      note: stamp.state === "filled" || stamp.words === "audit" ? null : this.say(model, "deal.proof.witness.note"),
+      note: null,
       stated: stamp.state === "open" });
     var counter = this.countersigned(model);
     // The page checks a countersignature itself (its runtime classifies it, #456), so Countersigned is the one stamp that
@@ -6429,11 +6421,6 @@
     out.push({ key: "key_owner", by: "page", badge: null, state: "not_checked", text: w("deal.row.key_owner"), note: w("deal.row.key_owner.note"), stated: true });
     // The rows that explain themselves are decided now that every row is here.
     out.forEach(applyExtras);
-    // Wherever the witness row's note names a History card, the row's opened part says what one and its checkpoint are, and
-    // how to get one (#743); the note itself stays one sentence, since a row not checked here shows its note on the face.
-    out.forEach(function (c) {
-      if (c.key === "witnesses" && c.note) c.explain = (c.explain || []).concat([self.note(self.historyCardGloss(), { "data-gloss": "history-card" })]);
-    });
     return out;
   };
   // The markup contract of the page-structure checks (ts/test/helpers/page-structure-checks.ts, #556): a state's name
@@ -6482,7 +6469,7 @@
       ]);
       // A fact's tip is the copy's own sentence about the absence, scoped to this copy (another copy may carry one).
       var tipText = isFact ? w("deal.countersign.none") : typeof c.text === "string" ? c.text : c.text.cloneNode(true);
-      var tip = d.el("div", { class: "cv-rcpt-tip", id: id, hidden: "", "data-tip-for": c.key }, [d.el("p", {}, [tipText])].concat(c.note ? [d.el("p", { class: "cv-rcpt-sub" }, [c.note.cloneNode(true)])] : [], c.key === "witnesses" && c.note ? [d.el("p", { class: "cv-rcpt-sub", "data-gloss": "history-card" }, [self.historyCardGloss()])] : []));
+      var tip = d.el("div", { class: "cv-rcpt-tip", id: id, hidden: "", "data-tip-for": c.key }, [d.el("p", {}, [tipText])].concat(c.note ? [d.el("p", { class: "cv-rcpt-sub" }, [c.note.cloneNode(true)])] : []));
       button.addEventListener("click", function () {
         var open = button.getAttribute("aria-expanded") !== "true";
         tips.forEach(function (t) { t.button.setAttribute("aria-expanded", "false"); t.tip.setAttribute("hidden", ""); });

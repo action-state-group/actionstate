@@ -1661,22 +1661,16 @@ describe("#556 step 2: the R1 template, one page with four modes", () => {
     const books = [...adj.host.L0.querySelectorAll(".cv-rcpt-step__drawer [data-step-record-line]")].map((f) => f.textContent);
     expect(books.length).toBeGreaterThan(0);
     for (const b of books) expect(b).toMatch(/the (buyer|seller)'s book|the adjudicator's book/);
-    // The witness note names the History card by role too: no holder left on the adjudicator's page (the technical details keep their own words).
+    // No holder left on the adjudicator's page (the technical details keep their own words).
     expect(adj.host.L0.textContent).not.toMatch(/\bholder\b/i);
   });
 
-  it("#743: where the witness note names a History card, the row's opened part and the Witnessed tip say what one and its checkpoint are, and how to get one; the face keeps the one-sentence note", async () => {
+  it("#1352 F11: a copy with no time-stamp says so once in the Witnessed row, with no History card sentence or gloss", async () => {
     const { host } = await draw(BUYER_PAID(), { assurance: BUYER_OFFER() });
     const row = q(host.L0, '[data-trust-row="witnesses"]');
-    const gloss = q(row, '[data-gloss="history-card"]');
-    expect(gloss.textContent).toMatch(/^A History card is a signed count of your own past deals as of one checkpoint \(a signed summary of your deal log at that moment\); you make one with capsulectl deal standard-history card --out history-card\.json and open the file it writes in this viewer, because this page cannot attach one\.$/);
-    // Inside the row's closed part, never in its summary line.
-    expect(q(row, "summary").contains(gloss)).toBe(false);
-    expect(q(row, ".cv-rcpt-proof__more").contains(gloss)).toBe(true);
-    expect(q(host.L0, '[data-tip-for="witnesses"] [data-gloss="history-card"]').textContent).toBe(gloss.textContent);
-    // A stamped witness row names no History card, so it carries no gloss.
-    const stamped = await draw(BUYER_PAID(), { assurance: { ...BUYER_OFFER(), book_witnessed: { status: "verified", witness: "W", at: "2026-11-25T14:31:31Z" } } });
-    expect(q(stamped.host.L0, '[data-gloss="history-card"]')).toBeNull();
+    expect(q(row, ".cv-rcpt-proof__more").textContent).toContain("This copy carries none.");
+    expect(row.textContent).not.toContain("History card");
+    expect(q(host.L0, '[data-gloss="history-card"]')).toBeNull();
   });
 
   it("the party line: a keep copy says the other side is not named until a sealed record names them; a shared copy leaves names out", async () => {
