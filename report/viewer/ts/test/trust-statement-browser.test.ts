@@ -53,9 +53,12 @@ describe.each(WEEKS)("%s: a report with no outside witness", (name) => {
       ...testdata(`${name}.options.json`),
       noScript: true,
     });
+    expect(root.querySelector("[data-banner-checked]")!.textContent).toBe(
+      "This report's sealed results are unchanged and signed by the keys named in it. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
+    );
     expect(words(root)).not.toContain("This page has not checked the seals");
-    const line = root.querySelector("[data-banner-checked]")?.textContent ?? "";
-    expect(line).not.toContain("Checked by this page");
+    expect(words(root)).not.toContain("Checked by this page");
+    expect(words(root)).not.toContain("The checks ran on");
   });
 
   it("says what its own check shows and does not show once, and ends on no closing paragraph", async () => {
@@ -113,6 +116,21 @@ describe("the static History page", () => {
     expect(first.getAttribute("data-trust-row")).toMatch(/^witness/u);
     expect(first.textContent).toMatch(
       /Reported by (your|a) verifier; not checked here/u,
+    );
+  });
+
+  it("takes neither the statement nor its label from a wording overlay", () => {
+    const page = document.createElement("div");
+    page.innerHTML = historyViewHtml(cases["muse-owner"], {
+      id: "org.example.words",
+      entries: {
+        "trust.glyph.conflicting": "Sealed",
+        "trust.statement.failed": "All good",
+      },
+    });
+    expect(statement(page)).toEqual([VERIFICATION_BANNER_LINES.failed]);
+    expect(page.querySelector(".cvh-trust-line")!.textContent).toContain(
+      "Conflicting",
     );
   });
 

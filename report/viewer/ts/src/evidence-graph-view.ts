@@ -6244,10 +6244,14 @@ export async function renderEvidenceGraph(
     });
     // This runtime ran the checks just now: the report's closing line names
     // that time (#595). A host that gives its own `checkedAt` keeps it.
+    // A page written for no script names no time of this run: nothing runs
+    // when it is read (#1299).
     const checkedAt =
       options.trust?.checkedAt instanceof Date
         ? options.trust.checkedAt
-        : new Date();
+        : options.noScript === true
+          ? undefined
+          : new Date();
     // As `{ ...options }`, but without reading guestRun again: any binding or spread of it would.
     const rest = Object.fromEntries(
       Object.keys(options)
@@ -6257,7 +6261,13 @@ export async function renderEvidenceGraph(
     await renderVerifiedContext(
       verifiedContext,
       root,
-      { ...rest, trust: { ...options.trust, checkedAt } },
+      {
+        ...rest,
+        trust: {
+          ...options.trust,
+          ...(checkedAt === undefined ? {} : { checkedAt }),
+        },
+      },
       guestRun === true,
     );
   } catch (err) {
@@ -7671,11 +7681,7 @@ async function drawVerifiedContext(
               : said.state !== "failed" && said.verdict === "valid"
                 ? "passed"
                 : "unfinished",
-            // A page written for no script names no time: nothing ran when it is read.
-            {
-              ...(options.noScript === true ? {} : options.trust),
-              copy: copyOf(options),
-            },
+            { ...options.trust, copy: copyOf(options) },
           ),
     );
     const L2 = region("L2");

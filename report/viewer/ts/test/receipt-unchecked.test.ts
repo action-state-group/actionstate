@@ -208,3 +208,29 @@ it("keeps relabelling what a failed redraw restores", async () => {
   await tick();
   expect(host.textContent).toBe("checkpoint not checked here");
 });
+
+// A redraw that fails puts the earlier page back, so nothing of it may be rewritten meanwhile.
+it("leaves an earlier draw's rows alone, even one added while the next is built", async () => {
+  const unsigned = fixture("keep");
+  delete unsigned.checkpoint.cose;
+  const host = document.createElement("div");
+  const earlier = document.createElement("div");
+  earlier.append(sealRow());
+  host.append(earlier);
+  document.body.replaceChildren(host);
+  const restore = markUncheckedCheckpoint(
+    host,
+    await buildVerifiedBundleContext(unsigned),
+    undefined,
+    false,
+  );
+  earlier.append(sealRow());
+  await tick();
+  expect(earlier.textContent).toBe("checkpointedcheckpointed");
+  host.append(sealRow());
+  await tick();
+  expect(host.lastElementChild!.textContent).toBe(
+    "checkpoint not checked here",
+  );
+  restore();
+});

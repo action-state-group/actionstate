@@ -831,6 +831,7 @@ function readOverlay(r: Reader, v: Json): Record<string, string> {
     // Nor the trust statement and what it says of a witness: core-owned (#1299).
     if (
       k.startsWith("trust.statement.") ||
+      k.startsWith("trust.glyph.") ||
       k.startsWith("trust.reported_witness")
     )
       continue;
@@ -4380,7 +4381,23 @@ function drawCardParts(f: CardFrame): CardParts {
                 say("unchecked.note"),
               )
             : null,
-          el("ul", { class: "cvh-trust-rows" }, ...checkRows.map((r) => r.row)),
+          el(
+            "ul",
+            { class: "cvh-trust-rows" },
+            // A witness answer the card passes on sits first, under the statement (#1299).
+            ...[
+              ...checkRows.filter(
+                (r) =>
+                  r.k === "witnessed" &&
+                  (r.state === "passed" || r.state === "reported"),
+              ),
+              ...checkRows.filter(
+                (r) =>
+                  r.k !== "witnessed" ||
+                  (r.state !== "passed" && r.state !== "reported"),
+              ),
+            ].map((r) => r.row),
+          ),
           // One short closing paragraph, as on the target; the trust line and its gloss move into Technical details.
           notProven,
           trustLine === null
@@ -7202,7 +7219,9 @@ export function buildHistoryView(
                       ...link,
                     ]),
                 // A reported witness answer says in its own words that the page did not check it (#1299).
-                ...(r.id !== "chain" && isWitnessRow(r) && witnessReported
+                ...(!(r.id === "chain" && r.state === "reported") &&
+                isWitnessRow(r) &&
+                witnessReported
                   ? [
                       el(
                         "p",

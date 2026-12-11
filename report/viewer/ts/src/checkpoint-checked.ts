@@ -54,10 +54,12 @@ const unverifiedMark = (node: Element): string | null => {
   return mark === NOT_CHECKED || mark === FAILED ? mark : null;
 };
 
-function relabelRows(node: HTMLElement): void {
+function relabelRows(node: HTMLElement, earlier: readonly Node[] = []): void {
   const own = (selector: string): HTMLElement[] =>
     [...node.querySelectorAll<HTMLElement>(selector)].filter(
-      (found) => unverifiedMark(found) !== null,
+      (found) =>
+        unverifiedMark(found) !== null &&
+        !earlier.some((old) => old.contains(found)),
     );
   const words = (found: Element): [string, string] =>
     unverifiedMark(found) === FAILED
@@ -96,10 +98,13 @@ function setMark(host: HTMLElement, mark: string | null, now = true): void {
   }
   host.setAttribute(ROWS, mark);
   if (mark !== NOT_CHECKED && mark !== FAILED) return;
-  if (now) relabelRows(host);
+  // An earlier draw's rows, and what a reader opens in them while the new one
+  // is built, are never relabelled.
+  const earlier = now ? [] : [...host.childNodes];
+  relabelRows(host, earlier);
   const view = host.ownerDocument.defaultView ?? globalThis.window;
   if (view === undefined) return;
-  const observer = new view.MutationObserver(() => relabelRows(host));
+  const observer = new view.MutationObserver(() => relabelRows(host, earlier));
   observer.observe(host, { childList: true, subtree: true });
   watching.set(host, observer);
 }
