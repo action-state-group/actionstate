@@ -27,7 +27,7 @@ def test_the_delivery_the_seller_said_was_not_met_names_the_count_and_the_end_of
     rep = _row(pt.DELIVERED, "waiting", "not_met", window_end=END, relied_on=[{"record": "r", "side": "seller"}])
     from screens import local_time
     assert receipt.row_lines(rep, record=KESTREL) == [
-        f"delivery: the seller said it was not met (150 of 200 badges delivered); you can agree or raise a problem "
+        f"delivery: the seller said it was not met (150 of 200 badges shipped); you can agree or raise a problem "
         f"until {local_time(END, date=True)}"]
 
 
@@ -79,12 +79,12 @@ def test_a_row_both_sides_said_was_not_met_never_reads_met():  # Sherlock2 on #9
     rep = _row(pt.DELIVERED, "agreed_so_far", "not_met", window_end="2026-12-06T18:00:00Z")
     record = type("R", (), {"shipped": "150 of 200 badges"})()
     assert receipt.row_lines(rep, record=record) == [
-        "delivery: both sides said it was not met (150 of 200 badges delivered); either side can raise a problem until "
+        "delivery: both sides said it was not met (150 of 200 badges shipped); either side can raise a problem until "
         + screens.local_time("2026-12-06T18:00:00Z", date=True)]
     assert receipt.row_lines(_row(pt.PAID, "agreed_so_far", "not_met"), record=record) == [
         "payment: both sides said it was not met; either side can raise a problem"]
     assert receipt.row_lines(_row(pt.DELIVERED, "agreed", "not_met"), record=record) == [
-        "delivery: both sides said it was not met (150 of 200 badges delivered)"]
+        "delivery: both sides said it was not met (150 of 200 badges shipped)"]
 
 
 def test_a_payment_the_check_found_failed_is_not_read_as_recorded():

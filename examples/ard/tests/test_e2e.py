@@ -315,7 +315,7 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     # the seller publishes its delivery, then its payment statement: wait for the statement to reach her book
     _until(lambda: "payment: one side has said it was met" in maya_text(), 60, 2)
     before = maya_text()
-    assert "delivery: the seller said it was not met (150 of 200 badges delivered); you can agree or raise a problem" in before, before
+    assert "delivery: the seller said it was not met (150 of 200 badges shipped); you can agree or raise a problem" in before, before
     assert "not due yet" not in before, before
 
     # the dispute; the adjudicator asks both sides for their books; each answers in full; the ruling
@@ -340,7 +340,7 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     assert (r["value"], r["against"], r["decided_by"]) == ("not_met", "seller", k["record_id"])
     lines = flow.case_lines(flow.case_view(fresh, names), names)
     assert ("Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met (its "
-            "record says 150 of 200 badges). Against Kestrel Print. Either side may challenge it within 7 days. A "
+            "record says 150 of 200 badges shipped). Against Kestrel Print. Either side may challenge it within 7 days. A "
             "challenge is recorded beside the ruling and never replaces it.") in [x.strip() for x in lines], lines
 
     # each side enters it in its own records and sends its book back; the entry check reads both
@@ -462,8 +462,8 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
     # a reopened Kestrel window shows this deal's events again, from the lines it kept (#457, re-entry; #1194)
     earlier = "\n".join(w["agents"]["kestrel"].kept())
     for line in ("deal agreed: ", "paid: the buyer says it paid 1,000 msat",
-                 "delivered to the buyer: 150 of 200 badges (your delivery record says so, and states the "
-                 "delivery not met)", f"dispute received: the buyer disputed the delivery of deal {deal.deal_id[5:13]}",
+                 "shipped to the buyer: 150 of 200 badges (your delivery record says so, and says the "
+                 "delivery was not met)", f"dispute received: the buyer disputed the delivery of deal {deal.deal_id[5:13]}",
                  f"the adjudicator asked for your books of deal {deal.deal_id[5:13]}: sent in full"):
         assert line in earlier, earlier
     assert seller_line[0].endswith(screens.NO_REFUND)

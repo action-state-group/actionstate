@@ -187,7 +187,7 @@ class _Agent(flow.SellerAgent):
 @pytest.mark.parametrize("opened", [True, False])
 def test_the_seller_tools_return_lines_say_none_of_the_words(tmp_path, monkeypatch, opened):
     agent = _Agent(tmp_path)
-    agent.say("delivered to the buyer: 150 of 200 badges (your delivery record says so)")
+    agent.say("shipped to the buyer: 150 of 200 badges (your delivery record says so)")
     (tmp_path / "kestrel").mkdir()
     agent._mark("deal-fedcba9876543210", "agree")  # the buyer's agreement it kept: one deal made in this run
     monkeypatch.setattr(ds, "ROLE", "kestrel")

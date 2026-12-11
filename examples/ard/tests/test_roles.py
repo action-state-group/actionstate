@@ -116,7 +116,7 @@ class Seller:
 def test_each_seller_event_is_one_line_in_its_activity(tmp_path):
     s = Seller(tmp_path).agent
     s.event("dispute received: the buyer disputed the delivery of deal 01234567")
-    s.say("delivered to the buyer: 150 of 200 badges")
+    s.say("shipped to the buyer: 150 of 200 badges")
     assert len(s.log) == 2 and s.log[0].endswith("dispute received: the buyer disputed the delivery of deal 01234567")
 
 

@@ -623,8 +623,8 @@ def paid_line(ref: dict) -> str:
 
 
 def delivered_line(shipped: str, not_met: bool) -> str:
-    states = ", and states the delivery not met" if not_met else ""
-    return f"delivered to the buyer: {shipped} (your delivery record says so{states})"
+    states = ", and says the delivery was not met" if not_met else ""
+    return f"shipped to the buyer: {shipped} (your delivery record says so{states})"
 
 
 def dispute_line(deal_id: str) -> str:
@@ -924,7 +924,7 @@ def ruling_lines(c: Case, names: dict[str, str]) -> list[str]:
             said = c.observed.get(k["record_id"])
             what = _row_words(c.row)
             return [f"Ruled without a person: {who} stated in its own signed record that {what} was not met"
-                    + (f" (its record says {said})." if said else ".")
+                    + (f" (its record says {said} shipped)." if said else ".")
                     + f" Against {screens.stop(who)} Either side may challenge it within {adj.CHALLENGE_DAYS} days. "
                     "A challenge is recorded beside the ruling and never replaces it.",
                     f"ruling {c.ruling['ruling'][:8]}…"]

@@ -177,6 +177,10 @@ CARD_COUNTS_WORDS = ("When you say a History card's counts, say them whole, exac
 #: Sherlock2's words).
 OWN_SENTENCE = "When you repeat a line a tool printed, give it as its own sentence; never put it inside one of yours."
 
+#: What a delivery record says is what was shipped; both agents retold it as delivered (the hand run of PR 1197).
+SAY_SHIPPED = ("What a delivery record says is what was shipped: say shipped, never delivered or arrived; only the buyer "
+               "can say what arrived.")
+
 #: Phrasings the rulings retired. ``tests/test_wording.py`` scans every prompt, skill, recipe, doc and source under
 #: ``demo/ard`` and ``skills`` and fails on a match. Each is (label, regex).
 _NUM = r"(?:\d+|N|one|two|three|none)"

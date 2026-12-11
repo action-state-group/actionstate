@@ -123,7 +123,7 @@ def test_a_hosted_guest_is_offered_no_dispute_in_the_received_replies(session, m
     short = {"rows": [{"id": buyer.pt.DELIVERED, "status": "waiting", "value": "not_met", "window_end": end,
                        "relied_on": [{"record": "r", "side": "seller"}]}]}
     assert receipt.row_lines(short, record=type("R", (), {"shipped": "150 of 200 badges"})(),
-                             guest=True) == ["delivery: the seller said it was not met (150 of 200 badges delivered)"]
+                             guest=True) == ["delivery: the seller said it was not met (150 of 200 badges shipped)"]
 
 
 def test_the_received_reply_keeps_the_delivered_count_of_a_not_met_row(session, monkeypatch, capsys):  # #990
@@ -132,7 +132,7 @@ def test_the_received_reply_keeps_the_delivered_count_of_a_not_met_row(session, 
     monkeypatch.setattr(ds.flow, "delivery_record", lambda p, d: type("R", (), {"shipped": "150 of 200 badges"})())
     monkeypatch.setattr(ds.link, "hosted", lambda me, seller: True)
     ds._deal_state(session.maya, DEAL.deal_id)
-    assert "the seller said it was not met (150 of 200 badges delivered)." in capsys.readouterr().out
+    assert "the seller said it was not met (150 of 200 badges shipped)." in capsys.readouterr().out
 
 
 def test_a_disputed_delivery_cannot_be_confirmed(session, monkeypatch, sent):
