@@ -233,7 +233,7 @@ describe.skipIf(executablePath === undefined)(
       expect(await tile("did_not_hold")).toBe("3Not met");
       expect(await tile("held")).toBe("1Met");
       expect(await tile("undecided")).toBe("4Not final yet");
-      expect(await tile("sample")).toBe("3sample deals, not counted above");
+      expect(await tile("sample")).toBe("3Sample deals, not counted above");
       await context.close();
     });
 
@@ -775,7 +775,7 @@ describe.skipIf(executablePath === undefined)(
           "Both sides signed: this covers an agreement, not its outcome. 1 of 1 rows carry it.",
         );
         expect(await text("witnessed")).toBe(
-          "Witnessed: 1 of 1 rows carry the witness's time stamp.",
+          "Witnessed: 1 of 1 rows carry the witness's time-stamp.",
         );
         expect(await text("countersigned")).toBe("No countersignature");
         await context.close();

@@ -323,3 +323,25 @@ describe("a deal the card does not count says why (#1352 F12)", () => {
       expect(reasons(name)).not.toContain("Not counted.");
   });
 });
+
+describe("the Countersigned stamp with nothing checked (#1378)", () => {
+  const stamp = (input: Json): string =>
+    text(
+      page(input).querySelector(
+        '[data-badge="countersigned"] .cvh-stamp-state',
+      ),
+    );
+
+  it("says there is none when the card carries none", () => {
+    expect(stamp(vector("card-theirs"))).toBe(
+      "○ No countersignature in this card",
+    );
+  });
+
+  it("says not checked here when the card carries one nobody checked", () => {
+    const input = vector("card-yours-partial-stamps");
+    for (const d of Object.values(input["deals"] as Record<string, Json>))
+      d["countersigned"] = { state: "not_checked" };
+    expect(stamp(input)).toBe("○ Not checked here");
+  });
+});

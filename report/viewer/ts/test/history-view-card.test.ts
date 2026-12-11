@@ -591,7 +591,7 @@ describe("#556 H1: X1 and V9", () => {
     one["sample"] = 1;
     one["sample_outcomes"] = { held: 0, did_not_hold: 1, undecided: 0 };
     expect(page(one).querySelector('[data-tile="sample"]')?.textContent).toBe(
-      "1sample deal, not counted above",
+      "1Sample deal, not counted above",
     );
   });
 
@@ -694,7 +694,7 @@ describe("the two perspectives", () => {
     );
     expect(p.textContent).toContain("As Alder Print Co. reported.");
     expect(p.querySelector('[data-tile="sample"]')?.textContent).toBe(
-      "10sample deals, not counted above",
+      "10Sample deals, not counted above",
     );
     expect(
       [
@@ -1004,8 +1004,7 @@ describe("one source with the receipt", () => {
       ["card.proof.interval_coverage", "deal.proof.interval_coverage"],
       ["card.proof.graph_closure", "deal.proof.graph_closure"],
       ["card.proof.checkpoint", "deal.proof.checkpoint"],
-      // The receipt spells "time-stamp" (#1378); the History card's witness line is held equal again when its
-      // words move with the History pack.
+      ["card.proof.witness.failed", "deal.proof.witness.failed"],
       ["card.proof.status.pass", "deal.proof.status.pass"],
       ["card.proof.status.fail", "deal.proof.status.fail"],
       // The card reads a missing or unrun check as "not checked here" in both the badge and its row (#631); the
