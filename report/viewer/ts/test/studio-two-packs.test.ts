@@ -33,7 +33,7 @@ async function packBundle(pack: string) {
     "agent_input"
   ] as Obj;
   (header["statement"] as Obj)["x-pack"] = { pack_id: pack };
-  const { bundle } = await sealEvidenceBundle(source);
+  const { bundle } = await sealEvidenceBundle(source, { signCheckpoint: true });
   return {
     bundle,
     plan: await jsonDigest(plan),
@@ -153,6 +153,7 @@ describe("two packs over the same data", () => {
       JSON.parse(
         readFileSync(resolve("test", "testdata", "week-bundle.json"), "utf8"),
       ) as Obj,
+      { signCheckpoint: true },
     );
     await expect(packCitation(bundle)).rejects.toThrow(
       /not an Evidence Result/u,

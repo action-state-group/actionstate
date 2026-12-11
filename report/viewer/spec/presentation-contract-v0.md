@@ -329,7 +329,8 @@ independently.
 
 Resolution reads a **descriptor** derived from the context and nothing else:
 
-- `verified`: whether the bundle passed the verification gate.
+- `verified`: whether the bundle passed the verification gate. It means the page may be drawn,
+  not that the checkpoint's signature was checked.
 - `bundle_kind`: the bundle's `bundle_kind` string.
 - `profiles`: the root's profile tokens. A token is `<profile key>:<value>`. The profile keys
   in v0 are:

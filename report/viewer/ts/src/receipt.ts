@@ -27,6 +27,7 @@ import {
   type PresentationModule,
 } from "./presentation-registry.js";
 import { dealStandaloneReport } from "./deal-standalone-report.js";
+import { checkpointNotChecked } from "./checkpoint-checked.js";
 import { renderReceiptTechnicalDetails } from "./evidence-graph-view.js";
 import { paymentPreimageCheck } from "./payment-preimage.js";
 import {
@@ -200,7 +201,13 @@ async function verified(bundle: unknown): Promise<Verified | ReceiptResult> {
   return {
     context,
     runtimeLine: runtimeLine(context, banner),
-    records: { total, tied: Math.max(0, total - banner.uncheckpointed) },
+    // A record is tied to a signed checkpoint only where its signature was checked (#1398).
+    records: {
+      total,
+      tied: checkpointNotChecked(context)
+        ? 0
+        : Math.max(0, total - banner.uncheckpointed),
+    },
   };
 }
 

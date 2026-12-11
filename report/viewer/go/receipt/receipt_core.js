@@ -376,30 +376,39 @@
   // What the page's verifier reported, as the kit's VerificationResult.
   function pageVerification(context) {
     var v = map(map(context).verification);
+    var strict = map(map(context).strict);
+    var strictClaim = function (name, status) {
+      return strict.kindOk === true && seq(strict.claims).map(map).some(function (c) { return c.name === name && c.status === status; });
+    };
     var checks = [["graph closure", v.graphClosure], ["interval coverage", v.intervalCoverage], ["per record membership", v.perRecordMembership]]
       .map(function (pair) {
         var c = claim(pair[1]);
-        return { name: pair[0], outcome: own(OUTCOME_OF, c.status) ? OUTCOME_OF[c.status] : "failed", detail: c.findings.map(String).join(", ") };
+        var result = own(OUTCOME_OF, c.status) ? OUTCOME_OF[c.status] : "failed";
+        // A proof against a checkpoint nobody checked is not a verified one (capsule-viewer#1398).
+        if (result === "verified" && c.findings.indexOf("checkpoint_unverified") >= 0) result = "not_checked";
+        return { name: pair[0], outcome: result, detail: c.findings.map(String).join(", ") };
       });
-    var outcome = bundleVerified(v) ? "verified" : "failed";
+    // bundleVerified is the gate for drawing, not the label: a bundle whose checkpoint signature or some record's producer
+    // signature failed or was not checked passes it, and is never labelled "Verified" (capsule-viewer#1398, #1390).
+    // A signature left unchecked beside some other failed strict check reads failed too: "none of the checks failed" is not true.
+    var withheld = ["checkpoint", "signatures"].filter(function (name) { return strictClaim(name, "withheld"); });
+    var signatureFailed = ["checkpoint", "signatures"].some(function (name) { return strictClaim(name, "fail"); }) || (strict.verdict === "INVALID" && withheld.length > 0);
+    var outcome = bundleVerified(v) && !signatureFailed ? "verified" : "failed";
+    var unchecked = outcome === "verified" ? withheld : [];
     // verifier_report._declined_only: capsulectl reads a composition holding a policy_declined
     // refusal INCOMPLETE, which the page's claims do not show, so such a bundle is never
     // "verified" here; the bilateral module still declines unless the refusal's signature
     // verified (missingMember).
-    if (outcome === "verified" && declinedMember(map(map(context).bundle))) {
-      outcome = "incomplete";
-      checks.push({ name: "declined member", outcome: "not_checked", detail: "policy_declined" });
-    }
+    var declined = outcome === "verified" && declinedMember(map(map(context).bundle));
+    if (declined) checks.push({ name: "declined member", outcome: "not_checked", detail: "policy_declined" });
+    if (declined || unchecked.length) outcome = "incomplete";
     // The page's own check ran in full only when the runtime has a strict
     // result: without Ed25519 a producer selection is read on its plain
     // checks alone (agent-action-capsule's buildVerifiedBundleContext).
     // What the strict (Ed25519) checks found, read from their own claims: the producer signatures and the checkpoint signature passed
     // here only when the strict result says "pass" for that claim, never because a strict result exists (agent-action-capsule's
     // check lists mark "producer-signatures" and "checkpoint-signature" as run by the page on exactly these).
-    var strict = map(map(context).strict);
-    var claimPassed = function (name) {
-      return strict.kindOk === true && seq(strict.claims).map(map).some(function (c) { return c.name === name && c.status === "pass"; });
-    };
+    var claimPassed = function (name) { return strictClaim(name, "pass"); };
     // A mesh payment receipt names the checkpoint and signature checks too (Sherlock2, #1356): passed only where
     // the strict result says so, else not checked here.
     if (meshBundle(map(context).bundle)) {
@@ -407,7 +416,47 @@
         checks.push({ name: pair[0], outcome: claimPassed(pair[1]) ? "verified" : "not_checked", detail: "" });
       });
     }
-    return { verifier: VERIFIER, outcome: outcome, checks: checks, here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") } };
+    var out = { verifier: VERIFIER, outcome: outcome, checks: checks, here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") } };
+    // A failed signature changes the label only: the page still draws, with the failed check on it.
+    if (signatureFailed && bundleVerified(v)) out.drawn = true;
+    // Some strict check failed, whatever the label: withCopies must not say "none failed" over it.
+    if (strict.verdict === "INVALID") out.invalid = true;
+    if (unchecked.length) {
+      out.unchecked = unchecked;
+      var unsigned = seq(strict.claims).map(map).filter(function (c) { return c.name === "signatures"; })
+        .reduce(function (all, c) { return all.concat(seq(c.findings)); }, [])
+        .filter(function (f) { return typeof f === "string" && f.indexOf("producer_signature_unclaimed:") === 0; }).length;
+      if (unsigned) out.unsigned = { records: unsigned, total: seq(get(map(map(context).bundle), "records")).length };
+    }
+    return out;
+  }
+
+  // A receipt is no more checked than the copies it carries: one whose signatures failed or were not all checked keeps
+  // the whole receipt from reading "Verified" (capsule-viewer#1398, #1390).
+  function withCopies(own_, copies) {
+    if (own_.outcome !== "verified" && own_.outcome !== "incomplete") return own_;
+    var all = [own_].concat(copies);
+    var some = function (k) { return all.some(function (c) { return c[k]; }); };
+    // A copy's failed signature, or a failed check on one side beside an unchecked signature on another.
+    if (copies.some(function (c) { return c.drawn; }) || (some("invalid") && some("unchecked"))) {
+      var failed = Object.assign({}, own_, { outcome: "failed", drawn: true });
+      delete failed.unchecked;
+      delete failed.unsigned;
+      return failed;
+    }
+    var weak = copies.filter(function (c) { return c.unchecked; });
+    if (!weak.length) return own_;
+    all = [own_].concat(weak);
+    var out = Object.assign({}, own_, {
+      outcome: "incomplete",
+      unchecked: ["checkpoint", "signatures"].filter(function (name) { return all.some(function (c) { return seq(c.unchecked).indexOf(name) >= 0; }); }),
+    });
+    var counted = all.filter(function (c) { return c.unsigned; });
+    if (counted.length) {
+      var sum = function (k) { return counted.reduce(function (n, c) { return n + c.unsigned[k]; }, 0); };
+      out.unsigned = { records: sum("records"), total: sum("total") };
+    }
+    return out;
   }
 
   // A mesh exchange: a record's disclosed input came over the mesh's own channel.
@@ -1151,7 +1200,7 @@
       verification: verification,
       // context.py GATE_OUTCOMES: an incomplete outcome (a producer-selected bundle, which the
       // page supplies only for the top-level bundle) passes the gate as it does there.
-      verified: (verification.outcome === "verified" || verification.outcome === "incomplete") && !mismatch,
+      verified: (verification.outcome === "verified" || verification.outcome === "incomplete" || verification.drawn === true) && !mismatch,
       assurance: env.assurance(context),
     };
   }
@@ -3215,7 +3264,7 @@
         joins: joins,
         composition: composition,
         bundle_digest: v.assurance.bundle_digest,
-        verification: v.verification,
+        verification: withCopies(v.verification, views.map(function (pv) { return pv.verification; })),
         case: missing !== null ? (missing.kind === "refusal" ? "limit" : "one_sided") : twoCopyCase(deal[0], joins),
         missing: missing,
       };
@@ -3981,6 +4030,14 @@
     var state = verSrc("");
     var text = here ? WW("verify.tested_here", { verifier: who, checks: tested }, state)
       : tested ? WW("verify.tested", { verifier: who, checks: tested }, state) : WW("verify.reported", { verifier: who }, state);
+    // What was not checked is said in place of the list of what passed (Sherlock2, #1398, #1390). A signature
+    // withheld for another reason than an unsigned record keeps the list, which says the checks that ran.
+    var unchecked = result.unchecked ? result.unchecked.join("_") : "";
+    if (unchecked === "checkpoint") text = WW("verify.unchecked.checkpoint", {}, state);
+    else if (unchecked && result.unsigned) {
+      var count = function (k) { return V(String(result.unsigned[k]), verSrc("/unsigned/" + k), "text"); };
+      text = WW("verify.unchecked." + unchecked, { n: count("records"), total: count("total") }, state);
+    }
     var note = this.d.el("p", { "data-checked": "true" }, [pill, " ", text]);
     if (!plain || !ran.length) return note;
     // "✓ 4 passed · 1 not checked here" (Sherlock2, #1356): no tick on a zero.

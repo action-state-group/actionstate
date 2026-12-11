@@ -76,6 +76,64 @@ describe("a declined ask, with the page's own verifier", () => {
     expect(model.verification.outcome).toBe("incomplete");
     expect(model.verification.checks.at(-1)).toEqual({ name: "declined member", outcome: "not_checked", detail: "policy_declined" });
   });
+
+  // The model's verification with a strict result added to the page's context, and to each carried copy's.
+  async function underStrict(strict, { name = "one-sided-refusal-keep", copy } = {}) {
+    const c = receiptGolden().cases.find((x) => x.name === name && x.audience === "keep");
+    const { context, env } = caseInputs(c);
+    delete env.verification;
+    const { assurance, memberContext } = env;
+    const originals = new Map();
+    const withStrict = (ctx, result) => {
+      const added = { ...ctx, strict: { kindOk: true, ...result } };
+      originals.set(added, ctx);
+      return added;
+    };
+    env.assurance = (ctx) => (originals.get(ctx) === context ? c.env.assurance : assurance(originals.get(ctx) ?? ctx));
+    let first;
+    if (copy) env.memberContext = (bundle, id) => withStrict(memberContext(bundle, id), (first ??= id) === id ? copy : { claims: [] });
+    const top = withStrict(context, strict);
+    const module = loadScript("bilateral").api.createModule("bilateral", env);
+    expect(await module.canRender(top)).toBe(true);
+    return (await module.buildModel(top)).verification;
+  }
+
+  it("still names the declined member when the checkpoint was not checked either (#1398)", async () => {
+    const verification = await underStrict({ claims: [{ name: "checkpoint", status: "withheld" }] });
+    expect(verification.unchecked).toContain("checkpoint");
+    expect(verification.checks.map((check) => check.name)).toContain("declined member");
+  });
+
+  it("with a failed record signature is still drawn, and labelled failed (#1390)", async () => {
+    expect((await underStrict({ claims: [{ name: "signatures", status: "fail" }] })).outcome).toBe("failed");
+  });
+
+  it("never says nothing failed when another strict check failed beside an unchecked signature (#1390)", async () => {
+    const verification = await underStrict({ verdict: "INVALID", claims: [{ name: "signatures", status: "withheld" }] });
+    expect(verification.outcome).toBe("failed");
+    expect(verification.unchecked).toBeUndefined();
+  });
+
+  it("is Incomplete over a carried copy whose checkpoint was not checked (#1398)", async () => {
+    const verification = await underStrict({ claims: [] }, { name: "bilateral-keep", copy: { claims: [{ name: "checkpoint", status: "withheld" }] } });
+    expect(verification.outcome).toBe("incomplete");
+    expect(verification.unchecked).toEqual(["checkpoint"]);
+  });
+
+  it("never says nothing failed when one side failed a check and the other left one unchecked (#1398)", async () => {
+    const invalid = { verdict: "INVALID", claims: [] };
+    const withheld = { claims: [{ name: "checkpoint", status: "withheld" }] };
+    for (const [outer, copy] of [[invalid, withheld], [withheld, invalid]]) {
+      const verification = await underStrict(outer, { name: "bilateral-keep", copy });
+      expect(verification.outcome).toBe("failed");
+      expect(verification.unchecked).toBeUndefined();
+    }
+  });
+
+  it("is not Verified over a carried copy whose record signature failed (#1390)", async () => {
+    const verification = await underStrict({ claims: [] }, { name: "bilateral-keep", copy: { claims: [{ name: "signatures", status: "fail" }] } });
+    expect(verification.outcome).toBe("failed");
+  });
 });
 
 describe("real copies capsulectl cut, in jsdom", () => {

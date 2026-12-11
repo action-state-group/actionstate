@@ -279,6 +279,7 @@ import {
   signedEvidence,
   withNestedCases,
 } from "./case-nested.js";
+import { markUncheckedCheckpoint, relabelBuilt } from "./checkpoint-checked.js";
 import {
   buildVerificationPageModel,
   CHECKED_ON_THIS_PAGE,
@@ -1872,6 +1873,8 @@ async function memberRecords(
       null,
       group,
     );
+    // A copy's rows also follow the receipt carrying it: under its unchecked checkpoint no row reads "checkpointed" (#1398).
+    markUncheckedCheckpoint(listed.node, member, false);
     out.push({ id, records: listed.node, count: listed.count });
   }
   return out;
@@ -7243,9 +7246,26 @@ export async function renderReceiptTechnicalDetails(
   slot.append(host);
   linkTrustRows(root, slot);
   keepIdsOwn(root);
+  markUncheckedCheckpoint(root, context);
 }
 
 async function renderVerifiedContext(
+  checkedContext: VerifiedBundleContext,
+  root: HTMLElement,
+  options: RenderEvidenceGraphOptions,
+  guestRun: boolean,
+): Promise<void> {
+  const restoreMark = markUncheckedCheckpoint(root, checkedContext);
+  try {
+    await drawVerifiedContext(checkedContext, root, options, guestRun);
+  } catch (error) {
+    restoreMark();
+    throw error;
+  }
+  relabelBuilt(root);
+}
+
+async function drawVerifiedContext(
   checkedContext: VerifiedBundleContext,
   root: HTMLElement,
   options: RenderEvidenceGraphOptions,

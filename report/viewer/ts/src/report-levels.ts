@@ -18,6 +18,7 @@ import {
   type ResultRoot,
 } from "@action-state-group/agent-action-capsule";
 import { isNestedRecord, signedEvidence } from "./case-nested.js";
+import { relabelBuilt } from "./checkpoint-checked.js";
 import type { Words } from "./contract-report-wording.js";
 import { tagSource } from "./report-legend.js";
 
@@ -129,6 +130,7 @@ export function deferBody(
     anchorCases(into);
     openBuiltToDepth(into);
     openSoleCard(into);
+    relabelBuilt(into);
   };
   // A toggle the view opened that the reader then closes is the reader's.
   details.addEventListener("toggle", () => {
@@ -1347,6 +1349,7 @@ export function deferPanel(
     anchorCases(panel);
     openBuiltToDepth(panel);
     afterBuild(panel);
+    relabelBuilt(panel);
   });
 }
 

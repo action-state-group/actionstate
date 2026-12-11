@@ -503,7 +503,8 @@ it("a record no claim cites shows its own seal status and exact log position", a
         dt.nextElementSibling!.textContent,
       ]),
     );
-    expect(values.get("seal status"), id).toBe("checkpointed");
+    // The fixture's checkpoint is unsigned (#1398).
+    expect(values.get("seal status"), id).toBe("checkpoint not checked here");
     expect(values.get("log ID"), id).toBe(String(coordinates.log_id));
     expect(values.get("sequence"), id).toBe(String(coordinates.seq));
     expect(values.get("leaf"), id).toBe(String(coordinates.leaf_index));

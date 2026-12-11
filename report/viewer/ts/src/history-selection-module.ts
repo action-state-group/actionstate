@@ -29,6 +29,10 @@ import {
   jsonDigest,
 } from "@action-state-group/agent-action-capsule";
 import { readerCardSignature } from "./card-signature.js";
+import {
+  checkpointChecked,
+  checkpointNotChecked,
+} from "./checkpoint-checked.js";
 import type { Sourced } from "./history-view-module.js";
 import type {
   PresentationHost,
@@ -149,10 +153,12 @@ export interface SelectionRow {
 /**
  * `pick`: the rows. `refused`: the file does not match what the holder
  * picked. `unverified`: the bundle did not verify, or the root record's
- * signature did not check in this browser, so nothing is drawn from it (the
- * rows and the "sealed" lines are claims the core's checks must stand behind).
+ * signature did not check in this browser. `unchecked`: nothing failed, but
+ * the checkpoint's signature was not checked (capsule-viewer#1398). Nothing is
+ * drawn from either of the last two: the rows and the "sealed" lines are
+ * claims the core's checks must stand behind.
  */
-export type SelectionState = "pick" | "refused" | "unverified";
+export type SelectionState = "pick" | "refused" | "unverified" | "unchecked";
 
 /** Plain JSON, derived and never sealed (it changes with the viewer); the page draws only from it. */
 export interface HistorySelectionModel {
@@ -198,7 +204,9 @@ function sealedPick(context: VerifiedBundleContext): unknown {
 export async function buildHistorySelectionModel(
   context: VerifiedBundleContext,
 ): Promise<HistorySelectionModel> {
-  if (!bundleVerified(context.verification)) return { state: "unverified" };
+  if (checkpointNotChecked(context)) return { state: "unchecked" };
+  if (!checkpointChecked(context) || !bundleVerified(context.verification))
+    return { state: "unverified" };
   // "Sealed" says the pick was signed when it was made: the root record's
   // signature must have checked (strict verification, which needs Ed25519 in
   // this browser), not only its content digests.
@@ -379,19 +387,10 @@ export function renderHistorySelectionModel(
   );
   if (model.state !== "pick") {
     const refused = el("section", undefined, "refused");
+    const mismatch = model.state === "refused";
     refused.append(
-      el(
-        "h2",
-        say(
-          model.state === "unverified"
-            ? "unverified.heading"
-            : "refused.heading",
-        ),
-      ),
-      el(
-        "p",
-        say(model.state === "unverified" ? "unverified.text" : "refused.text"),
-      ),
+      el("h2", say(mismatch ? "refused.heading" : "unverified.heading")),
+      el("p", say(`${model.state}.text`)),
     );
     page.append(refused);
     host.L0.append(page);
