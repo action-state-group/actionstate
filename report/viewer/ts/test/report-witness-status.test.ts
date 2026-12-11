@@ -105,7 +105,8 @@ for (const { card, file } of CARDS) {
     const { banner, witness, notices } = await page(file, []);
     expect(banner.dataset.verify).not.toBe("failed");
     expect(witness.dataset.witness).toBe("absent");
-    expect(witness.textContent).toMatch(/^not stated in this bundle/u);
+    // The row says there is none, once; the statement above says why (#1299).
+    expect(witness.textContent).toMatch(/^None\. Checkpoint: /u);
     expectNotice(notices, banner, "not-witnessed");
   });
 

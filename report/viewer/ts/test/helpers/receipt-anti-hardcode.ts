@@ -322,6 +322,12 @@ export function check<I = Inputs>(
   const resolve: (ref: string, inputs: I) => unknown = adapter
     ? adapter.resolve
     : (ref, i) => resolveV1(ref, i as unknown as Inputs);
+  // A <wbr> says only where a long word may break (the countersignature fact, #1361): the text around it is one run.
+  for (const wbr of Array.from(region.querySelectorAll("wbr"))) {
+    const parent = wbr.parentNode!;
+    wbr.remove();
+    parent.normalize();
+  }
   const problems: Problem[] = [];
   const fail = (what: string, node: Node): void => {
     problems.push({ what, at: where(node) });

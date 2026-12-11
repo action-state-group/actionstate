@@ -366,15 +366,16 @@ describe("the owner page in the v5 layout (#681)", () => {
     ]);
   });
 
-  it("lists each check the input gives, once and in its order, beside no duplicate badge row", () => {
+  it("lists each check the input gives once, in its order but for a reported witness first, beside no duplicate badge row", () => {
     const page = pageOf(run());
     const ids = [...page.querySelectorAll(".cvh-trust-rows > li")].map((li) =>
       li.getAttribute("data-trust-row"),
     );
     // the badge rows carry their check's status: one line per check, and the badge reads the same state
+    // The witness answer is only reported, so its row sits under the statement (#1299).
     expect(ids).toEqual([
-      "signed",
       "witnessed",
+      "signed",
       "countersigned",
       "deal_report",
     ]);
@@ -517,7 +518,7 @@ describe("the owner page in the v5 layout (#681)", () => {
 
   it("lists the checks in the v3 Checks card and folds the sealed records into the Technical details row", () => {
     const page = pageOf(run());
-    const first = page.querySelector(".cvh-trust-rows > li")!;
+    const first = page.querySelector('[data-trust-row="signed"]')!;
     expect(first.querySelector(".cvh-trust-title")?.textContent).toBe(
       "Other side signed each deal's agreement",
     );

@@ -483,12 +483,16 @@
     return entry !== undefined && typeof entry.status === "string" ? entry.status : null;
   }
 
-  // The page's own check of the half the copy carries (counterparty-half.ts), beside capsulectl's status: "pass" or "fail",
-  // else null (the page did not run it). Only a status this page produced is read, never one capsulectl wrote.
+  // The page's own check of the half the copy carries (counterparty-half.ts), beside capsulectl's status: "pass", "fail"
+  // or "checkpoint_not_checked" (nothing found wrong, but the half's checkpoint was not checked, #1407), else null (the
+  // page did not run it). Only a status this page produced is read, never one capsulectl wrote.
   function counterpartyHalfPage(verification) {
     var entry = seq(map(verification).extensions).map(map).find(function (e) { return e.kind === EXTENSION_V1 && e.report === "standalone"; });
     var page = entry !== undefined ? map(entry.counterparty_half).page : null;
-    return page === "pass" || page === "fail" ? page : null;
+    return halfFinding(page);
+  }
+  function halfFinding(page) {
+    return page === "pass" || page === "fail" || page === "checkpoint_not_checked" ? page : null;
   }
 
   // Each line of the page's own check of the half (signature, keys, same deal offer and terms): "pass" or "fail", else null
@@ -2203,7 +2207,7 @@
       countersignatures: v.assurance.countersignatures,
       counterparty_half: or(str(v.assurance.counterparty_half), null),
       // This page's own check of that half (counterpartyHalfPage), null where the page did not run it.
-      counterparty_half_page: v.assurance.counterparty_half_page === "pass" || v.assurance.counterparty_half_page === "fail" ? v.assurance.counterparty_half_page : null,
+      counterparty_half_page: halfFinding(v.assurance.counterparty_half_page),
       // The carried half's own record (carriedHalfRecord), for its page; null where the copy carries none.
       counterparty_half_record: v.assurance.counterparty_half_record || null,
       // This page's own result for each line of that check (counterpartyHalfLines).
@@ -3517,6 +3521,11 @@
       var minor = int(get(v, "price_minor")), currency = str(get(v, "currency"));
       return minor !== null && currency !== null ? formatAmount(minor, currency) : "-";
     },
+    // What a report's term owes ({amount_minor, currency}), in its own currency, never converted.
+    owed: function (v) {
+      var minor = int(get(v, "amount_minor")), currency = str(get(v, "currency"));
+      return minor !== null && currency !== null ? formatAmount(minor, currency) : "-";
+    },
     // A fixed word of the kit, by its name.
     kit: function (v) { return own(KIT_WORDS, v) ? KIT_WORDS[v] : String(v); },
     // A record id's first sixteen characters, as the provider's table shows it.
@@ -4066,7 +4075,7 @@
   P.privateBanner = function (mesh) {
     if (sharedCarrier(this.carrier)) {
       var shared = this.d.el("span", { class: "cv-badge" }, [w("banner.shared.label")]);
-      return this.d.el("p", { "data-banner": "shared" }, [shared, " ", w(this.carrier === "page" ? "banner.page.text" : "banner.shared.text")]);
+      return this.d.el("p", { "data-banner": "shared" }, [shared, " ", w(this.carrier === "page" ? "banner.page.text" : mesh ? "banner.shared.text.payment" : "banner.shared.text")]);
     }
     var label = this.d.el("span", { class: "cv-badge" }, [w("banner.private.label")]);
     return this.d.el("p", { class: "cv-tone--caution", "data-banner": "private" }, [label, " ", w(mesh ? "banner.private.text.payment" : "banner.private.text")]);
@@ -4142,6 +4151,7 @@
     // or none, draws no line (a failed half fails the x-deal-v1 entry, which
     // refuses the copy before it is drawn).
     if (model.counterparty_half_page === "fail") parts.push(this.p(w("counterparty_half.failed.here"), { class: "cv-tone--caution", "data-rung": "counterparty-half" }));
+    else if (model.counterparty_half_page === "checkpoint_not_checked") parts.push(this.p(w("deal.row.counterparty_half.checkpoint_not_checked"), { "data-rung": "counterparty-half" }));
     else if (model.counterparty_half === "verified") parts.push(this.p(w(model.counterparty_half_page === "pass" ? "counterparty_half.verified.here" : "counterparty_half.verified"), { "data-rung": "counterparty-half" }));
     if (model.countersign_reported) parts = parts.concat(this.countersignReported(model.countersign_reported));
     else parts.push(this.p(this.countersign(model), { "data-rung": "countersign" }));
@@ -5121,6 +5131,9 @@
       var facts = [[w("deal.col.due"), settledTerms(model).indexOf(row.id) >= 0 ? self.dash() : self.dateText(row.due, at(row.src, "/due"))],
         [w("deal.col.window_end"), self.dateText(row.window_end, at(row.src, "/window_end"))],
         [w("deal.col.detail"), self.rowDetail(row, model)]];
+      // What the term owes, as the report states it: the only place an unpaid price held in the terms alone is printed
+      // (#1387). Said as owed, never as paid or as the deal's total.
+      if (row.owed.amount_minor !== null && row.owed.currency !== null) facts.unshift([w("deal.col.owed"), self.val(row.owed, at(row.src, "/owed"), "owed")]);
       var basis = row.relied_on.map(function (e) {
         var cells = [d.el("span", { class: "cv-mono" }, [self.val(e.record, at(e.src, "/record"))]), self.sideWord(e.side, at(e.src, "/side"))];
         if (witnessColumns) cells.push(e.time !== null ? self.v1Time(e.time, at(e.src, "/time")) : w("deal.no_time"),
@@ -5189,7 +5202,6 @@
     if (r.counterparty_layer !== null && !(r.counterparty_layer && ownOnly && this.ownPage(model))) notes.push(this.note(w(r.counterparty_layer ? "deal.rests.layer" : "deal.rests.no_layer")));
     if (r.witnesses !== null) notes.push(this.note(w("deal.rests.witnesses", { count: derivedNode(d, "length", r.witnesses, [S.witnesses]) })));
     if (model.audience === "audit") notes = notes.concat(this.auditKeys(model));
-    notes.push(d.el("p", { "data-td-closing": "" }, [w(this.closingKey(model, checks, verdict))]));
     out.push(d.el("div", { "data-td-notes": "" }, notes));
     return out;
   };
@@ -5640,9 +5652,10 @@
   // (assurance.counterparty_half). It covers their agreement only; null means no such check was carried.
   P.bothSides = function (model) {
     var half = model.counterparty_half;
-    if (model.counterparty_half_page === "fail") return { state: "failed" };
+    if (model.counterparty_half_page === "fail" || half === "failed") return { state: "failed" };
+    // The page's own answer wins over capsulectl's pass: it did not check the half's checkpoint (#1407).
+    if (model.counterparty_half_page === "checkpoint_not_checked") return { state: "not_checked" };
     if (half === "verified") return { state: "filled" };
-    if (half === "failed") return { state: "failed" };
     return { state: model.checks === null ? "not_checked" : "open" };
   };
   // The check's state as the page may draw it (#701): "passed" only where capsulectl reported the half verified AND this page's own
@@ -5651,6 +5664,7 @@
   P.halfState = function (model) {
     var half = model.counterparty_half;
     if (model.counterparty_half_page === "fail" || half === "failed") return "failed";
+    if (model.counterparty_half_page === "checkpoint_not_checked") return "not_checked";
     if (half === "verified") return model.counterparty_half_page === "pass" ? "passed" : "reported";
     return "not_checked";
   };
@@ -6172,6 +6186,7 @@
       d.el("a", { class: "cv-rcpt-halfback", href: "#" + id + "-link" }, [w("deal.half.back")]),
       d.el("h3", { class: "cv-rcpt-h" }, [w("deal.else.half")]),
       this.p(this.sideSay(model, "deal.else.half.checked"), {}),
+      model.counterparty_half_page === "checkpoint_not_checked" ? this.p(w("deal.row.counterparty_half.checkpoint_not_checked"), {}) : null,
       d.el("ul", { class: "cv-rcpt-halves", "data-surface": "half-agreement" }, [d.el("li", { class: "cv-rcpt-half", "data-half": "other" }, line)].concat(this.halfChecks(model))),
     ])]);
     return { link: link, page: page };
@@ -6287,14 +6302,6 @@
     return this.partyLine(model);
   };
 
-  // What a History card and its checkpoint are and how to get one, for the witness row and tip (#743). The command is the
-  // row's own closed command (data-command), the one place a tool may be named above "For checkers" (#549, #691).
-  P.historyCardGloss = function () {
-    var command = w("deal.proof.witness.card.command");
-    command.setAttribute("data-command", "row");
-    command.setAttribute("class", "cv-mono");
-    return w("deal.proof.witness.card", { command: command });
-  };
   // The checks, one list: each entry is a trust row and, for the three the issue names, a badge. Built while drawing
   // because what a page may say depends on the page it is drawn on (a shared page never carries the holder's witness
   // time, timeStamp). A state is the issue's word: passed (this page ran it, or the verifier that ran it is named in
@@ -6306,7 +6313,7 @@
     // The verifier's pass is its report, not a check this page ran (§3, #581): "reported, not checked here".
     var stateOf = function (status) { return status === "pass" ? "reported" : status === "fail" ? "failed" : "not_checked"; };
     var out = [];
-    out.push({ key: "counterparty_half", by: this.halfState(model) === "passed" ? "page" : "capsulectl", pageRan: this.halfState(model) === "passed", stamp: "both_sides", detail: this.bothSides(model).state, badge: "signed", state: this.halfState(model), text: model.role === "buyer" && model.seller !== null && this.ownPage(model) ? w("deal.row.counterparty_half.named", { name: this.val(model.seller.name.value, model.seller.name.src, "text") }) : this.sideSay(model, "deal.row.counterparty_half"), note: w("deal.badge.signed.note") });
+    out.push({ key: "counterparty_half", by: this.halfState(model) === "passed" ? "page" : "capsulectl", pageRan: this.halfState(model) === "passed", stamp: "both_sides", detail: this.bothSides(model).state, badge: "signed", state: this.halfState(model), text: model.counterparty_half_page === "checkpoint_not_checked" && this.halfState(model) === "not_checked" ? w("deal.row.counterparty_half.checkpoint_not_checked") : model.role === "buyer" && model.seller !== null && this.ownPage(model) ? w("deal.row.counterparty_half.named", { name: this.val(model.seller.name.value, model.seller.name.src, "text") }) : this.sideSay(model, "deal.row.counterparty_half"), note: model.counterparty_half_page === "checkpoint_not_checked" ? null : w("deal.badge.signed.note") });
     var stamp = this.timeStamp(model);
     // Independence is not a check state: a witness whose directory entry does not list it as independent of the parties is still
     // a passed answer, and the row says so in the pack's own sentence (u650), as the stamp's words do.
@@ -6325,7 +6332,7 @@
       if (this.core) witnessTitle = this.d.el("a", { href: "#" + this.core, "data-cites-core": "witness" }, [witnessTitle]);
     }
     out.push({ key: "witnesses", by: "capsulectl", stamp: "time_stamped", detail: stamp.state, badge: "witnessed", state: stampState, text: witnessText, title: witnessTitle, sub: witnessSub,
-      note: stamp.state === "filled" || stamp.words === "audit" ? null : this.say(model, "deal.proof.witness.note"),
+      note: null,
       stated: stamp.state === "open" });
     var counter = this.countersigned(model);
     // The page checks a countersignature itself (its runtime classifies it, #456), so Countersigned is the one stamp that
@@ -6394,6 +6401,8 @@
       if (c.key === "countersigned") x = { detail: null, more: [c.state === "passed" ? "deal.row.countersigned.more.passed" : c.state === "reported" ? "deal.row.countersigned.more.partial" : c.detail === "open" ? "deal.row.countersigned.more" : "deal.row.countersigned.more.unchecked"], cmd: "deal.row.countersigned.cmd", always: true };
       // A check the verifier gave no answer for opens to why it is not here, not to its state again.
       if (c.state === "not_checked" && (PROOF_ROWS.indexOf(c.key) >= 0 || c.key === "counterparty_half")) x = { detail: null, more: ["deal.row.proof.none.more"], cmd: null, always: true };
+      // The row's own title says why (#1407): nothing to open it to.
+      if (c.key === "counterparty_half" && model.counterparty_half_page === "checkpoint_not_checked" && c.state === "not_checked") x = null;
       if (x === null || (c.state !== "passed" && c.state !== "reported" && !(c.state === "not_checked" && x.always === true) && !(c.key === "witnesses" && c.state === "not_checked"))) return;
       // A line that says "all" is not drawn beside a row whose note says it covers only some (a partial checkpoint).
       if (x.detail !== null && !c.title && !c.note) c.line = x.detail;
@@ -6412,11 +6421,6 @@
     out.push({ key: "key_owner", by: "page", badge: null, state: "not_checked", text: w("deal.row.key_owner"), note: w("deal.row.key_owner.note"), stated: true });
     // The rows that explain themselves are decided now that every row is here.
     out.forEach(applyExtras);
-    // Wherever the witness row's note names a History card, the row's opened part says what one and its checkpoint are, and
-    // how to get one (#743); the note itself stays one sentence, since a row not checked here shows its note on the face.
-    out.forEach(function (c) {
-      if (c.key === "witnesses" && c.note) c.explain = (c.explain || []).concat([self.note(self.historyCardGloss(), { "data-gloss": "history-card" })]);
-    });
     return out;
   };
   // The markup contract of the page-structure checks (ts/test/helpers/page-structure-checks.ts, #556): a state's name
@@ -6432,8 +6436,19 @@
     var node = w(FACT_WORDS[c.key]);
     node.setAttribute("class", cls);
     node.setAttribute("data-fact-words", c.key);
+    breakLongWord(this.d, node);
     return node;
   };
+  // Under its circle the fact reads at the size of the captions beside it (#1361, Sherlock2), so its long word may take a
+  // second line where a third of a phone is too narrow in the reader's font: between "counter" and "signature", never
+  // elsewhere. The text is unchanged.
+  function breakLongWord(d, node) {
+    Array.prototype.slice.call(node.childNodes).forEach(function (child) {
+      if (child.nodeType !== 3) return breakLongWord(d, child);
+      var at = child.data.indexOf("countersignature");
+      if (at >= 0) node.insertBefore(d.el("wbr"), child.splitText(at + "counter".length));
+    });
+  }
   P.badges = function (list, verdict) {
     var d = this.d, self = this;
     // The tips' ids count within one drawing, so the same copy drawn twice has the same markup.
@@ -6465,7 +6480,7 @@
       ]);
       // A fact's tip is the copy's own sentence about the absence, scoped to this copy (another copy may carry one).
       var tipText = isFact ? w("deal.countersign.none") : typeof c.text === "string" ? c.text : c.text.cloneNode(true);
-      var tip = d.el("div", { class: "cv-rcpt-tip", id: id, hidden: "", "data-tip-for": c.key }, [d.el("p", {}, [tipText])].concat(c.note ? [d.el("p", { class: "cv-rcpt-sub" }, [c.note.cloneNode(true)])] : [], c.key === "witnesses" && c.note ? [d.el("p", { class: "cv-rcpt-sub", "data-gloss": "history-card" }, [self.historyCardGloss()])] : []));
+      var tip = d.el("div", { class: "cv-rcpt-tip", id: id, hidden: "", "data-tip-for": c.key }, [d.el("p", {}, [tipText])].concat(c.note ? [d.el("p", { class: "cv-rcpt-sub" }, [c.note.cloneNode(true)])] : []));
       button.addEventListener("click", function () {
         var open = button.getAttribute("aria-expanded") !== "true";
         tips.forEach(function (t) { t.button.setAttribute("aria-expanded", "false"); t.tip.setAttribute("hidden", ""); });

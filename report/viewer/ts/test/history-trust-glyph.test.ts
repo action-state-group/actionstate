@@ -45,10 +45,12 @@ const witnessed = (): Json => {
 };
 
 describe("a History page's trust glyph", () => {
-  for (const entry of ["static", "dom"] as const)
-    it(`${entry}: a page whose every row was witnessed and has no failed check is sealed (no chain needed)`, () => {
-      expect(glyphs(witnessed(), entry)).toEqual(["sealed"]);
-    });
+  it("a page that checked every row's witness itself and has no failed check is sealed (no chain needed)", () => {
+    expect(glyphs(witnessed(), "dom")).toEqual(["sealed"]);
+  });
+  it("the same rows only reported to a static page leave it incomplete, never green (#1299)", () => {
+    expect(glyphs(witnessed(), "static")).toEqual(["incomplete"]);
+  });
   it("a witness that covers only some of a row's steps keeps the page incomplete", () => {
     const input = witnessed();
     (input["rows"] as Json[])[0]!["witness"] = {

@@ -38,10 +38,6 @@ export const RECEIPT_PAGE_WORDS: Readonly<Record<string, string>> = {
   "deal.proof.witness.open": "Witness time-stamp: not checked here: this copy carries no witness time-stamp",
   "deal.proof.witness.not_checked": "Witness time-stamp: not checked here",
   "deal.proof.witness.failed": "Witness time-stamp: didn't verify",
-  "deal.proof.witness.note": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown.",
-  "deal.proof.witness.card": "A History card is a signed count of your own past deals as of one checkpoint (a signed summary of your deal log at that moment); you make one with {command} and open the file it writes in this viewer, because this page cannot attach one.",
-  "deal.proof.witness.card.command": "capsulectl deal standard-history card --out history-card.json",
-  "deal.proof.witness.note.report": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown.",
   "deal.proof.status.pass": "passed",
   "deal.proof.status.fail": "failed",
   "deal.proof.status.withheld": "not checked here: the verifier did not run this test on this copy",
@@ -84,8 +80,6 @@ export const RECEIPT_PAGE_WORDS: Readonly<Record<string, string>> = {
   "rung.book_witness_withheld.deal_v1": "No time-stamp was reported for your book.",
   "rung.book_witness_withheld_named.deal_v1": "No time-stamp was reported for your book.",
   "rung.book_witness_withheld_named_not_listed.deal_v1": "No time-stamp was reported for your book.",
-  "deal.proof.witness.checked": "Public time-stamp · checked by your verifier at {at}",
-  "deal.proof.witness.checked.not_listed": "Public time-stamp · checked by your verifier at {at}. Its directory entry does not list it as independent of the parties.",
-  "deal.proof.witness.note.adjudicator.buyer": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown.",
-  "deal.proof.witness.note.adjudicator.seller": "No History card from the seller is attached to this copy, so no witness time-stamp from one is shown."
+  "deal.proof.witness.checked": "Public time-stamp · checked by your verifier at {at}, not by this page",
+  "deal.proof.witness.checked.not_listed": "Public time-stamp · checked by your verifier at {at}, not by this page. Its directory entry does not list it as independent of the parties."
 };

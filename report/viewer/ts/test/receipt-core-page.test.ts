@@ -15,6 +15,7 @@ import {
   renderEvidenceGraph,
 } from "../src/evidence-graph-view.js";
 import { receiptModules, renderReceipt } from "../src/receipt.js";
+import { WITNESS_CHECKED_BY_VERIFIER } from "../src/evidence-graph-view.js";
 import {
   DEFAULT_PACKS,
   readWordingPack,
@@ -43,7 +44,11 @@ const VERIFIED = {
 async function page(
   copy: string,
   report: Obj | undefined,
-  options: { depth?: "L0" | "L2"; carrier?: "page" | "report" } = {},
+  options: {
+    depth?: "L0" | "L2";
+    carrier?: "page" | "report";
+    guestRun?: boolean;
+  } = {},
 ): Promise<HTMLElement> {
   const registry = createPresentationRegistry();
   for (const module of receiptModules()) registry.register(module);
@@ -58,6 +63,7 @@ async function page(
     depth: options.depth ?? "L2",
     registry,
     ...(report === undefined ? {} : { verifierReport: report }),
+    ...(options.guestRun === true ? { guestRun: true } : {}),
   });
   return root;
 }
@@ -174,7 +180,7 @@ describe("the one witness line is the core's", () => {
     // The file's own log and the holder's book are two things: the banner's details say which is which (#1374).
     const detail = root.querySelector("[data-banner-detail]")!.textContent;
     expect(detail).toContain(
-      "No witness receipt in this file covers its own log. \u201cWitnessed\u201d below is your own book's time-stamp, as your verifier reported it.",
+      "The witness's receipt is in your own book, not in this file. \u201cWitnessed\u201d below is your book's time-stamp, as your verifier checked it.",
     );
     expect(detail).not.toContain("only its producer vouches for it");
     // The ball and its words stand before the trust line, and no trust seal character is drawn beside the receipt's own (#1285).
@@ -278,6 +284,56 @@ describe("the one witness line is the core's", () => {
       ).toContain("not checked here");
       expect(root.textContent).not.toContain("Time-stamped by");
     }
+  });
+
+  // The hand run of #1419: "No outside witness has vouched" above a green stamp contradicts it.
+  it("on the holder's own receipt a stamp their verifier checked is said at the top and in the row, as checked by it and not by the page", async () => {
+    const own = await page(
+      "keep-copy",
+      withWitness(json("keep-copy.verify.json"), VERIFIED),
+    );
+    expect(own.querySelector("[data-verify]")!.textContent).toBe(
+      WITNESS_CHECKED_BY_VERIFIER,
+    );
+    expect(own.textContent).not.toContain("No outside witness has vouched");
+    // The line under it says where the receipt is, and "checked", as the row does.
+    expect(own.textContent).not.toContain("as your verifier reported it");
+    expect(
+      own.querySelector('[data-trust-row="witnesses"]')!.textContent,
+    ).toMatch(/checked by your verifier at .*, not by this page/u);
+  });
+
+  // The hosted ARD demo's guest receipt (evidencebook-skills demo/ard/receipt.py): the guest's own keep copy of a
+  // guest run, its stamp checked by their verifier.
+  it("a guest run's own receipt with a checked stamp takes the same sentence", async () => {
+    const root = await page(
+      "keep-copy",
+      withWitness(json("keep-copy.verify.json"), VERIFIED),
+      { guestRun: true },
+    );
+    expect(root.querySelector("[data-verify]")!.textContent).toBe(
+      WITNESS_CHECKED_BY_VERIFIER,
+    );
+  });
+
+  it("every other receipt keeps the words for no witness: no stamp, a page or report copy, the other side's", async () => {
+    const others = [
+      await page(
+        "keep-copy",
+        withWitness(json("keep-copy.verify.json"), undefined),
+      ),
+      await page(
+        "keep-copy",
+        withWitness(json("keep-copy.verify.json"), VERIFIED),
+        { carrier: "page" },
+      ),
+      await page(
+        "counterparty-copy",
+        withWitness(json("counterparty-copy.verify.json"), VERIFIED),
+      ),
+    ];
+    for (const root of others)
+      expect(root.textContent).not.toContain(WITNESS_CHECKED_BY_VERIFIER);
   });
 
   it('a stamped witness row never reads ✓ passed beside "this page can\'t check it" (#823)', async () => {

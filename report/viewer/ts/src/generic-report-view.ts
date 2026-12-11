@@ -36,7 +36,6 @@ import {
 } from "./report-calibration.js";
 import {
   renderTrustSection,
-  renderClosingLine,
   trustChecks,
   type TrustOptions,
 } from "./report-trust.js";
@@ -812,7 +811,6 @@ export async function drawGeneric(
   );
   levels.L1.append(renderTrustSection(checks, bundle, w, trust, result.claims));
   // The page's last text (#593): after the core's section and the detail.
-  levels.L2.append(renderClosingLine(checks, w, trust));
   return genericViewSource(inForce, w);
 }
 

@@ -174,6 +174,7 @@ import {
   NOT_MET_ROW_ATTRIBUTE,
   renderCoreCounts,
   renderCoreIdentity,
+  renderCoreResultIds,
   renderCoreStrip,
   notMetClaimIds,
   type CoreStripModel,
@@ -280,6 +281,8 @@ import {
   withNestedCases,
 } from "./case-nested.js";
 import { markUncheckedCheckpoint, relabelBuilt } from "./checkpoint-checked.js";
+import { titleParts } from "./title-dates.js";
+import { checkedLine } from "./report-trust.js";
 import {
   buildVerificationPageModel,
   CHECKED_ON_THIS_PAGE,
@@ -547,6 +550,7 @@ function renderVerificationBanner(
   receiptPage = false,
   trust?: TrustGlyphState,
   drawSeal = true,
+  checked?: string,
 ): HTMLElement {
   const bar = element("div");
   // A failed bundle's bar is a callout on every page, with or without a
@@ -642,6 +646,13 @@ function renderVerificationBanner(
     notice.dataset.witnessNotice = witness;
     root.append(notice);
   }
+  // What this page's check of a report shows and does not show (#1299).
+  if (checked !== undefined) {
+    const line = element("p", checked);
+    line.className = "cv-banner-detail";
+    line.dataset.bannerChecked = "";
+    root.append(line);
+  }
   if (model.refusal === undefined) return bar;
   const refusal = element("p", model.refusal);
   refusal.dataset.refusal = "unverified-bundle";
@@ -657,6 +668,17 @@ function renderVerificationBanner(
  * witness to cover. Which notice, from AAC's strict witness status, is
  * `witnessNotice`'s, the decision the "Witnessed by" line draws from too.
  */
+/**
+ * The top line of the holder's own receipt where their verifier checked the
+ * witness's stamp on their own book: a witness did vouch, so "no outside
+ * witness has vouched" would be false, and this page did not check it
+ * (Sherlock2, 2026-12-11). Held here until agent-action-capsule's
+ * `VERIFICATION_BANNER_LINES.witnessCheckedByVerifier` replaces it with the
+ * next library raise.
+ */
+export const WITNESS_CHECKED_BY_VERIFIER =
+  "A witness vouched for this log; your verifier checked it, not this page";
+
 /** AAC's banner sentence for a log with no witness receipt (verification-page `witnessSentence`); a test holds it to AAC's own words. */
 export const AAC_NO_WITNESS_SENTENCE =
   "No witness receipt covers this log's checkpoint, so only its producer vouches for it.";
@@ -666,8 +688,10 @@ export const AAC_NO_WITNESS_SENTENCE =
  * time-stamp, kept beside the file (#1374): the same two facts, each with
  * what it is about.
  */
+// The file's records are the book's own entries: capsulectl accepts a stamp only for this copy's log and checkpoint
+// (evidencebook, deal_v1_witnessed.go stampProofOfCopy). The receipt for it stays in the book (Sherlock2, 2026-12-11).
 const BOOK_WITNESS_SCOPE_WORDS =
-  "No witness receipt in this file covers its own log. \u201cWitnessed\u201d below is your own book's time-stamp, as your verifier reported it.";
+  "The witness's receipt is in your own book, not in this file. \u201cWitnessed\u201d below is your book's time-stamp, as your verifier checked it.";
 const scopedWitnessDetail = (detail: string): string =>
   detail.replace(AAC_NO_WITNESS_SENTENCE, BOOK_WITNESS_SCOPE_WORDS);
 const AAC_SELECTION_SENTENCE =
@@ -1112,7 +1136,17 @@ function renderPresentationHeader(
     }
   }
   if (presentation.title !== undefined) {
-    const title = element(titleIsHeading ? "h1" : "strong", presentation.title);
+    const title = element(titleIsHeading ? "h1" : "strong");
+    // A date in the title stays on one line (#1353).
+    for (const part of titleParts(presentation.title)) {
+      if (!part.date) {
+        title.append(part.text);
+        continue;
+      }
+      const date = element("span", part.text);
+      date.className = "cv-title-date";
+      title.append(date);
+    }
     title.dataset.presentationField = "title";
     header.append(title);
   }
@@ -5666,10 +5700,11 @@ export interface RenderEvidenceGraphOptions {
    */
   readonly wording?: WordingPackInput;
   /**
-   * The contract-report module's closing line: when this page ran its
-   * check (`checkedAt`; left out by a page drawn without a script, which
-   * then claims no check) and whose copy it is (`copy`: a private copy
-   * prints the reader's zone, a shared one UTC; default private).
+   * For the line under a report's trust statement and Technical details:
+   * when the checks ran (`checkedAt`; the runtime stamps the time of this
+   * draw when none is given, so a page built without a script names the
+   * time it was built) and whose copy it is (`copy`: a private copy prints
+   * the reader's zone, a shared one UTC; default private).
    */
   readonly trust?: TrustOptions;
   /**
@@ -7255,7 +7290,13 @@ async function renderVerifiedContext(
   options: RenderEvidenceGraphOptions,
   guestRun: boolean,
 ): Promise<void> {
-  const restoreMark = markUncheckedCheckpoint(root, checkedContext);
+  // The new draw's rows only: what `root` shows now stays as it is if this draw fails.
+  const restoreMark = markUncheckedCheckpoint(
+    root,
+    checkedContext,
+    undefined,
+    false,
+  );
   try {
     await drawVerifiedContext(checkedContext, root, options, guestRun);
   } catch (error) {
@@ -7616,12 +7657,19 @@ async function drawVerifiedContext(
     if (selectionOnly(context))
       detail = detail.replace(AAC_SELECTION_SENTENCE, SELECTION_WORDS);
     const said = { ...bannerModel, detail };
+    // Only the holder's own receipt, with their verifier's pass on the stamp.
+    const line =
+      said.line === VERIFICATION_BANNER_LINES.noWitness &&
+      bannerBook !== undefined &&
+      copyOf(options) !== "shared"
+        ? WITNESS_CHECKED_BY_VERIFIER
+        : said.line;
     bar = renderVerificationBanner(
       root,
       // An Evidence Result page and a count-free receipt draw a trust section: their banner carries no token.
       strip === undefined && !receiptCountFree
-        ? said
-        : { ...said, detail: plainBannerDetail(said.detail) },
+        ? { ...said, line }
+        : { ...said, line, detail: plainBannerDetail(said.detail) },
       coverage,
       // The banner's own line already names the missing witness: one
       // statement, not two (#1298, presentation contract 6.2).
@@ -7635,6 +7683,17 @@ async function drawVerifiedContext(
       trust,
       // A receipt page draws its own seal for the business outcome, so the trust character is not added there.
       receipt === undefined,
+      // A report: a Result page that is not a receipt. A failed one says so in the statement alone.
+      strip === undefined || receipt !== undefined
+        ? undefined
+        : checkedLine(
+            context.strict === undefined
+              ? "not-run"
+              : said.state !== "failed" && said.verdict === "valid"
+                ? "passed"
+                : "unfinished",
+            { ...options.trust, copy: copyOf(options) },
+          ),
     );
     const L2 = region("L2");
     const core = region("L2-core");
@@ -7831,7 +7890,8 @@ async function drawVerifiedContext(
           (part) =>
             part === bar ||
             part.hasAttribute("data-banner-detail") ||
-            part.hasAttribute("data-witness-notice"),
+            part.hasAttribute("data-witness-notice") ||
+            part.hasAttribute("data-banner-checked"),
         ) ?? bar;
     const below =
       jsdom ||
@@ -7922,7 +7982,11 @@ async function drawVerifiedContext(
   // when it has them, in that order.
   const frameOf = () => {
     const parts: Element[] = [bar];
-    for (const mark of ["data-banner-detail", "data-witness-notice"]) {
+    for (const mark of [
+      "data-banner-detail",
+      "data-witness-notice",
+      "data-banner-checked",
+    ]) {
       const next = parts[parts.length - 1]!.nextElementSibling;
       if (next?.hasAttribute(mark)) parts.push(next);
     }
@@ -8051,7 +8115,7 @@ async function drawVerifiedContext(
     const [top, ...below] = at.parts as [HTMLElement, ...Element[]];
     const pill = top.querySelector("[data-verify]");
     const banners = root.querySelectorAll(
-      "[data-verify], [data-banner-detail], [data-witness-notice]",
+      "[data-verify], [data-banner-detail], [data-witness-notice], [data-banner-checked]",
     );
     const expected = [pill, ...below];
     if (
@@ -8390,6 +8454,11 @@ async function drawVerifiedContext(
     groupingOf(bundle),
     dealWithNoReport,
   );
+  // The Result's id and judge pins, under Technical details (#1353).
+  if (verified && identityNode !== undefined)
+    (
+      regions.core.querySelector("[data-technical-details]") ?? regions.core
+    ).append(renderCoreResultIds(strip!));
   if (coreSlot !== null) {
     coreSlot.append(regions.core);
     linkTrustRows(root, coreSlot);
@@ -8402,9 +8471,6 @@ async function drawVerifiedContext(
   ) {
     const L2 = regions.core.parentElement;
     L2?.append(regions.core);
-    // The one-line closing of the trust section stays the page's last text (#593).
-    const close = root.querySelector(".trust-close");
-    if (close !== null) L2?.append(close);
   }
   // The History card module draws a Technical details panel of its own; the page has one (#693), so the card's own
   // checks and identifiers move into it, under the ladder, and the module's panel goes.

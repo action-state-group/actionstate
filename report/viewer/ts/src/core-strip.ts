@@ -78,6 +78,7 @@ export const CORE_STRIP_CSS =
 @media print{.cv-strip,.cv-counts,.cv-core-id{break-inside:avoid}}
 header[data-presentation="header"] .cv-band-label{display:none}
 header[data-presentation="header"] h1[data-presentation-field="title"]{display:inline;margin:0;font:inherit;font-weight:bold}
+header[data-presentation="header"] .cv-title-date{white-space:nowrap}
 ` +
   REPORT_TOKENS_CSS +
   caseSetCoreCss();
@@ -660,9 +661,9 @@ export function packRefs(claims: readonly Claim[]): string[] {
  * The CORE identity line (Terms Pack canvas, "CORE · covers ... "): the
  * facts about this Result the core itself can read, each stated only when
  * the bundle states it. The pack and version are the claims' `contract_ref`;
- * the Result is named by its capsule id and its generation time, never by a
- * "closed" time the Result does not carry; the judge pins are the cited
- * reports'. What the Result and the claims do not carry (coverage window,
+ * the Result is dated by its generation time, never by a "closed" time the
+ * Result does not carry (its capsule id and judge pins are in Technical
+ * details, `renderCoreResultIds`, #1353). What the Result and the claims do not carry (coverage window,
  * pack digest, skills, book, agent key, controller, developer, epoch, model,
  * countersign state) is not drawn and not replaced with a placeholder.
  */
@@ -691,6 +692,23 @@ export function renderCoreIdentity(model: CoreStripModel): HTMLElement {
     kicker.push(
       w.t("front.core.generated", { time: copyTime(at, model.copy) }),
     );
+  const block = el("div", "core-id cv-core-id");
+  block.dataset.section = "core-identity";
+  const top = tagSource(
+    el("p", "agg-note core-kicker", kicker.join(" · ")),
+    "core",
+  );
+  top.dataset.coreKicker = "";
+  block.append(top);
+  return block;
+}
+
+/**
+ * The Result's capsule id and the judge pins the cited reports state: what a
+ * reader checks the page with, drawn in Technical details (#1353).
+ */
+export function renderCoreResultIds(model: CoreStripModel): HTMLElement {
+  const { result, words: w } = model;
   const facts: string[] = [
     w.t("front.core.result", { digest: shortDigest(result.capsuleId) }),
   ];
@@ -701,20 +719,12 @@ export function renderCoreIdentity(model: CoreStripModel): HTMLElement {
     );
   else if (model.pins.length > 1)
     facts.push(w.t(`front.core.pins${stated}`, { n: fmt(model.pins.length) }));
-  const block = el("div", "core-id cv-core-id");
-  block.dataset.section = "core-identity";
-  const top = tagSource(
-    el("p", "agg-note core-kicker", kicker.join(" · ")),
-    "core",
-  );
-  top.dataset.coreKicker = "";
   const rest = tagSource(
     el("p", "agg-note core-facts", facts.join(" · ")),
     "core",
   );
   rest.dataset.coreFacts = "";
-  block.append(top, rest);
-  return block;
+  return rest;
 }
 
 /**

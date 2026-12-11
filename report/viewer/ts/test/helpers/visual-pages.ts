@@ -229,7 +229,6 @@ const CASE_SET_GAPS: readonly GapPair[] = [
   pair(".cv-counts .counts-notmet", ".cv-counts .counts-failed", "group"),
   pair(L0, ".cv-shell-bar"),
   pair(".cv-shell-bar", ".cv-core-id", "group"),
-  pair(".cv-core-id .core-kicker", ".cv-core-id .core-facts", "group"),
   // The legend waits in the proofs drawer (#1282), closed on first view, so it is not measured here.
   // Each summary tile's number and caption never touch: side by side on a phone.
   ...(["met", "not_met", "not_evaluable", "out_of_scope"] as const).map(
@@ -251,12 +250,15 @@ const AIRLINE_CASE_SET_GAPS: readonly GapPair[] = [
 /** A page with evidencebook's case-set notice after #app: the report, then the notice. */
 const NOTICE_AFTER: readonly GapPair[] = [
   pair("#app", ".aac-banner[data-case-set]"),
-  // The report's last line and the notice under it sit one block step apart, not a page's bottom padding more (#1078).
-  { ...pair("p.trust-close", ".aac-banner[data-case-set]"), max: 32 },
+  // The report's last block and the notice under it sit one block step apart, not a page's bottom padding more (#1078).
+  {
+    ...pair('[data-region="L2"]', ".aac-banner[data-case-set]"),
+    max: 32,
+  },
 ];
 /** The last block on a case-set page stands clear of the page's end, and not by a whole screen. */
 const PAGE_END_GAP: GapPair = {
-  above: "p.trust-close, .aac-banner[data-case-set]",
+  above: '[data-region="L2"], .aac-banner[data-case-set]',
   below: PAGE_END,
   max: 64,
 };

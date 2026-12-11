@@ -6,7 +6,10 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildVerifiedBundleContext } from "@action-state-group/agent-action-capsule";
-import { markUncheckedCheckpoint } from "../src/checkpoint-checked.js";
+import {
+  markUncheckedCheckpoint,
+  relabelBuilt,
+} from "../src/checkpoint-checked.js";
 import { renderEvidenceGraph } from "../src/evidence-graph-view.js";
 import { checkReceipt, renderReceipt } from "../src/receipt.js";
 
@@ -121,6 +124,12 @@ it("never says nothing failed on a full page whose record signature failed", asy
   const root = document.createElement("main");
   document.body.replaceChildren(root);
   await renderEvidenceGraph(bundle, root);
+  // #1407: and no row says "checkpointed" under a checkpoint nobody checked.
+  expect(
+    [...root.querySelectorAll("[data-record-status], [data-seal]")].map((row) =>
+      row.textContent?.trim(),
+    ),
+  ).not.toContain("checkpointed");
   expect(root.textContent).not.toContain("checks failed, but");
   expect(root.textContent).toContain("A check failed");
   expect(root.querySelector('[data-outcome="verified"]')).toBe(null);
@@ -201,4 +210,32 @@ it("keeps relabelling what a failed redraw restores", async () => {
   host.append(sealRow());
   await tick();
   expect(host.textContent).toBe("checkpoint not checked here");
+});
+
+// A redraw that fails puts the earlier page back, so nothing of it may be rewritten meanwhile.
+it("leaves an earlier draw's rows alone, even one added while the next is built", async () => {
+  const unsigned = fixture("keep");
+  delete unsigned.checkpoint.cose;
+  const host = document.createElement("div");
+  const earlier = document.createElement("div");
+  earlier.append(sealRow());
+  host.append(earlier);
+  document.body.replaceChildren(host);
+  const restore = markUncheckedCheckpoint(
+    host,
+    await buildVerifiedBundleContext(unsigned),
+    undefined,
+    false,
+  );
+  earlier.append(sealRow());
+  // A fold opened in the earlier page builds its rows and relabels them at once.
+  relabelBuilt(earlier);
+  await tick();
+  expect(earlier.textContent).toBe("checkpointedcheckpointed");
+  host.append(sealRow());
+  await tick();
+  expect(host.lastElementChild!.textContent).toBe(
+    "checkpoint not checked here",
+  );
+  restore();
 });

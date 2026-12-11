@@ -91,6 +91,28 @@ describe("the dealing wording pack", () => {
         "1 deal didn't go as agreed",
       ],
       ["trust.as_offered.absent", {}, "No offer in this copy"],
+      // capsule-viewer#1411: the model check on a Mesh row compares the record with its advertisement; a paid and a
+      // free request alike, so no word of a deal (Sherlock2, Buzz 0092e7f7).
+      [
+        "trust.as_offered.advertised.met.one",
+        {},
+        "Record matches the advertisement",
+      ],
+      [
+        "trust.as_offered.advertised.not_met.one",
+        { k: "1" },
+        "1 record doesn't match its advertisement",
+      ],
+      [
+        "trust.as_offered.advertised.not_met",
+        { k: "5" },
+        "5 records don't match their advertisement",
+      ],
+      [
+        "trust.as_offered.advertised.absent",
+        {},
+        "Not compared with an advertisement",
+      ],
       ["trust.stands_behind.met", { name: "N" }, "Countersigned by N"],
       [
         "trust.stands_behind.met.not_independent",

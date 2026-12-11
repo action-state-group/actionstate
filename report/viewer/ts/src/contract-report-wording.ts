@@ -668,6 +668,20 @@ const CATEGORY_LABEL: Readonly<Record<GuardedCategory, string>> = {
  * the default's is refused (a pack that repeats the default, as a copied
  * file does, changes nothing and passes).
  */
+const EARLIER_LOCKED_WORDS: Readonly<Record<string, string>> = {
+  "prov.witness.none":
+    "not stated in this bundle: it carries no witness receipt for its checkpoint.",
+  "prov.witness.about": "The checkpoint: {facts}.",
+  "prov.witness.about.unchecked":
+    "The checkpoint: {facts}; this page did not check its signature.",
+  "prov.witness.about.unsigned":
+    "The checkpoint: {facts}; the bundle carries no signature for it.",
+};
+/** Whether `text` is the words a locked line had before they changed (#1299). */
+const earlierWords = (key: string, text: string): boolean =>
+  Object.hasOwn(EARLIER_LOCKED_WORDS, key) &&
+  EARLIER_LOCKED_WORDS[key] === text;
+
 export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   // What the page says when the pack's contract text is missing or another
   // contract's (capsule-viewer#97): a pack cannot reword it.
@@ -958,12 +972,6 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "front.trust.records.failed",
   "front.trust.records.partial",
   "front.trust.records.not-checked",
-  "front.trust.close.checked",
-  "front.trust.close.passed",
-  "front.trust.close.not-checked",
-  "front.trust.close.partial",
-  "front.trust.close.failed",
-  "front.trust.close.copy-note",
   "front.findings.label",
   // The front block (report-provenance.ts): who judged, who witnessed, what verified.
   "prov.judge.none",
@@ -1587,7 +1595,7 @@ export function wordingProblems(
     }
     const base = defaults.entries[key]!;
     if (LOCKED_ENTRIES.has(key)) {
-      if (text !== base)
+      if (text !== base && !earlierWords(key, text))
         problems.push(
           `${key}: this line states what the page checked and can't be reworded`,
         );
@@ -1730,9 +1738,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "fb86dfe6287aa01cc5ba324fa1a92db98736db7c391418347a2d60acc482d17b",
-  groups: "433a5c718710f5b75b5c7a4ae12c903c88d6b7a1146650dc2a18b5a19c372d16",
-  generic: "7809d1969760cb78e78b76fd7c081c7edf195b73c9b9d1856a778237f4e4acfb",
+  lines: "ed52387eeb08cb212b27c7c56b5d3a03f429553948879fb16e8d208015738780",
+  groups: "4b8d3bdfa8418bf6d4a1d48fe0974cf4d09fe3fc3cf2c818ba74a0f410319d7d",
+  generic: "ebec20db726c07074b0330913451e6a5c85dd70695c6ab6ee881bf98bcfeef76",
 });
 
 export interface Words {
@@ -1831,10 +1839,14 @@ export function wordsOf(
       ? defaults.entries
       : {
           ...defaults.entries,
-          ...(isGrouping(declared)
-            ? expandSection3(supplied.pack, declared)
-            : supplied.pack
-          ).entries,
+          ...Object.fromEntries(
+            Object.entries(
+              (isGrouping(declared)
+                ? expandSection3(supplied.pack, declared)
+                : supplied.pack
+              ).entries,
+            ).filter(([key, text]) => !earlierWords(key, text)),
+          ),
         };
   const t = (
     key: string,

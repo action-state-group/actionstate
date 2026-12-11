@@ -84,6 +84,30 @@ describe("Both sides signed on the receipt page", () => {
     expect(stampState(root)).toBe("reported");
   });
 
+  it("a half whose checkpoint nobody signed is not checked here, never failed and never capsulectl's pass (#1407)", async () => {
+    const { fixture, bundle } = await edited("kestrel-ruled", (b) => {
+      delete ((b["extensions"] as Obj)[HALF] as { bundle: { checkpoint: Obj } })
+        .bundle.checkpoint["cose"];
+    });
+    const root = await drawPage(fixture, null, bundle);
+    expect(rowState(root)).toBe("not_checked");
+    expect(stampState(root)).toBe("not-checked");
+    // The row's face says why, and claims no match.
+    const row = root.querySelector('[data-trust-row="counterparty_half"]')!;
+    const face = row.querySelector("summary") ?? row;
+    expect(face.textContent).toContain(
+      "Not checked here: this page couldn't check the signature on the checkpoint in their half.",
+    );
+    expect(row.textContent).not.toContain("half matches");
+    expect(row.textContent).not.toContain("Both sides signed the agreement");
+    expect(root.textContent).not.toContain("did not check out on this page");
+    expect(root.textContent).not.toContain("This page checked it itself");
+    // The half's own page says why it shows no checks.
+    expect(
+      root.querySelector('[data-surface="half-page"]')?.textContent,
+    ).toContain("Not checked here:");
+  });
+
   it("a half whose signature was changed is failed, though capsulectl reported it verified", async () => {
     const { fixture, bundle } = await edited("kestrel-ruled", (b) => {
       const records = (

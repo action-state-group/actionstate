@@ -358,7 +358,8 @@ describe("what an admitted member feeds reads as the producer's statement (#1193
   it("the core strip's judge pin line says when the producer's pin is among them", async () => {
     const line = async (src: Obj): Promise<string> => {
       const root = await draw(src);
-      const t = text(root.querySelector('[data-section="core-identity"]'));
+      // The line sits in Technical details (#1353).
+      const t = text(root.querySelector("[data-core-facts]"));
       document.body.replaceChildren();
       return t;
     };

@@ -828,6 +828,14 @@ function readOverlay(r: Reader, v: Json): Record<string, string> {
     // The pack's own id is a fact about the page, never an overlay's words.
     if (base === undefined || s === undefined) continue;
     if (k === "technical.about.words.value") continue;
+    // Nor the trust statement and what it says of a witness: core-owned (#1299).
+    if (
+      k.startsWith("trust.statement.") ||
+      k.startsWith("trust.glyph.") ||
+      k.startsWith("trust.checked_witness") ||
+      k.startsWith("trust.reported_witness")
+    )
+      continue;
     if (placeholders(base).join(",") !== placeholders(s).join(","))
       r.refuse(
         `overlay.entries.${k}`,
@@ -3225,7 +3233,11 @@ function drawCardParts(f: CardFrame): CardParts {
                       ? " cvh-badge-joined"
                       : ""),
                   "data-badge": k,
-                  "data-state": STATE_WORD[st] ?? "not-checked",
+                  // The witness the reader's own verifier checked wears the Checks row's tick: one fact, one mark.
+                  "data-state":
+                    f.v3 && ownRun && st === "reported" && k === "witnessed"
+                      ? "passed"
+                      : (STATE_WORD[st] ?? "not-checked"),
                 },
                 el("span", { class: "cvh-stamp-name" }, say(`card.badge.${k}`)),
                 " ",
@@ -3234,7 +3246,7 @@ function drawCardParts(f: CardFrame): CardParts {
                   { class: "cvh-stamp-state" },
                   // v3 stamps carry one short state word under the name (the kestrel/maya targets); the legend and the
                   // Checks rows keep the full words.
-                  // The owner's witness "Reported" here is the Checks row's own "your verifier's answer": one name (#1376).
+                  // The reader's own witness here is said as its Checks row says it: one name (#1376, #1299).
                   say(
                     k === "countersigned" &&
                       st === "not_checked" &&
@@ -3835,7 +3847,8 @@ function drawCardParts(f: CardFrame): CardParts {
     ),
     proofRow(
       "witnesses",
-      // The row reads as the badge does (V6): capsulectl's pass is "reported", never "passed", on this page.
+      // This technical row says what this page ran: capsulectl's pass is "reported", never "passed" (#631). The
+      // badge and the Checks row above wear a tick where it is the reader's own verifier (#1299).
       badgeChecks.witnessed === "reported" ? "reported" : witnessStatus,
       witnessStatus === "pass" && witnessAt !== undefined
         ? [
@@ -4258,7 +4271,11 @@ function drawCardParts(f: CardFrame): CardParts {
                   ? say("card.checkrow.state.reported_by", {
                       by: inputText("/checked/by", m.checkedBy),
                     })
-                  : say(`card.checkrow.state.${st}`),
+                  : say(
+                      ownRun && k === "witnessed" && st === "passed"
+                        ? "trust.checked_witness"
+                        : `card.checkrow.state.${st}`,
+                    ),
               ),
             ),
           };
@@ -4286,7 +4303,27 @@ function drawCardParts(f: CardFrame): CardParts {
               "p",
               { class: "cvh-trust-line", "data-history": "trust-glyph" },
               ballSvg(glyph, null, 22),
-              say(`trust.glyph.${glyph}`),
+              el(
+                "span",
+                null,
+                say(`trust.glyph.${glyph}`),
+                el(
+                  "span",
+                  { "data-trust-statement": "" },
+                  " · ",
+                  say(
+                    glyph === "conflicting"
+                      ? "trust.statement.failed"
+                      : // The reader's own verifier checked the witness: say so, never that none vouched (#1299).
+                        ownRun &&
+                          checkRows.some(
+                            (r) => r.k === "witnessed" && r.state === "passed",
+                          )
+                        ? "trust.statement.own_verifier"
+                        : "trust.statement.no_witness",
+                  ),
+                ),
+              ),
             );
           })(),
           el(
@@ -4343,7 +4380,7 @@ function drawCardParts(f: CardFrame): CardParts {
             "p",
             { class: "cvh-legend", "data-history": "legend" },
             markedList(
-              (["reported", "not_checked", "fail"] as const)
+              (["passed", "reported", "not_checked", "fail"] as const)
                 .filter((st) =>
                   checkRows.some((r) => r.state === (STATE_WORD[st] ?? "")),
                 )
@@ -4364,7 +4401,23 @@ function drawCardParts(f: CardFrame): CardParts {
                 say("unchecked.note"),
               )
             : null,
-          el("ul", { class: "cvh-trust-rows" }, ...checkRows.map((r) => r.row)),
+          el(
+            "ul",
+            { class: "cvh-trust-rows" },
+            // A witness answer the card passes on sits first, under the statement (#1299).
+            ...[
+              ...checkRows.filter(
+                (r) =>
+                  r.k === "witnessed" &&
+                  (r.state === "passed" || r.state === "reported"),
+              ),
+              ...checkRows.filter(
+                (r) =>
+                  r.k !== "witnessed" ||
+                  (r.state !== "passed" && r.state !== "reported"),
+              ),
+            ].map((r) => r.row),
+          ),
           // One short closing paragraph, as on the target; the trust line and its gloss move into Technical details.
           notProven,
           trustLine === null
@@ -6527,7 +6580,9 @@ export function buildHistoryView(
             ? // The chain's witness counts only where this page ran the chain's checks (the row reads passed).
               chain.witness.state === "passed" &&
               trustRows.find((r) => r.id === "chain")?.state === "passed"
-            : rows.length > 0 &&
+            : // A witness answer this page did not check is a verifier's report, never green (#1299).
+              ranHere &&
+              rows.length > 0 &&
               // A row's witness covers all its steps: a partial one (k of n) leaves the page incomplete.
               rows.every(
                 (x) =>
@@ -6538,6 +6593,46 @@ export function buildHistoryView(
         )
       ? "sealed"
       : "incomplete";
+  // The one trust statement (#1299), in AAC's words: said whenever the page is not sealed.
+  const witnessedInPart =
+    ranHere &&
+    rows.some((x) => x.witness.state === "passed") &&
+    chain === undefined;
+  // A witness whose answer the reader's own verifier checked, over the whole page: it vouched, though this page did
+  // not check it (#1299, Sherlock2).
+  const ownVerifierWitness =
+    !ranHere &&
+    trustRows.some(
+      (r) =>
+        (r.id === "witnessed" || r.id === "witness" || r.id === "chain") &&
+        r.state === "passed",
+    ) &&
+    (chain !== undefined
+      ? chain.witness.state === "passed"
+      : rows.length > 0 &&
+        rows.every(
+          (x) =>
+            x.witness.state === "passed" &&
+            (x.witness.through === undefined ||
+              x.witness.through.k === x.witness.through.n),
+        ));
+  const trustStatement =
+    trustGlyph === "sealed"
+      ? null
+      : el(
+          "span",
+          { "data-trust-statement": "" },
+          " · ",
+          say(
+            trustGlyph === "conflicting"
+              ? "trust.statement.failed"
+              : ownVerifierWitness
+                ? "trust.statement.own_verifier"
+                : witnessedInPart
+                  ? "trust.statement.partial_witness"
+                  : "trust.statement.no_witness",
+          ),
+        );
 
   const tile = (k: string, n: string, label: string): HistoryElement =>
     el(
@@ -6717,7 +6812,24 @@ export function buildHistoryView(
         })
     : trustRows;
   // The row keeps the badge's state (V6: a badge and its row read one state); `none` marks it as a fact.
-  const trustCounted = trustShown.map((r) => ({
+  const isWitnessRow = (r: { id: string }): boolean =>
+    r.id === "witnessed" ||
+    r.id === "witness" ||
+    (r.id === "chain" && chain?.witness.state === "passed");
+  // A page with a witness answer puts its row right under the statement, so a reader sees both together; where the
+  // page only passes the answer on (it did not check it), the row says so in its own words (#1299).
+  const witnessAnswered =
+    chain?.witness.state === "passed" ||
+    rows.some((x) => x.witness.state === "passed");
+  const witnessReported = witnessAnswered && !ranHere;
+  const trustCounted = (
+    witnessAnswered
+      ? [
+          ...trustShown.filter(isWitnessRow),
+          ...trustShown.filter((r) => !isWitnessRow(r)),
+        ]
+      : trustShown
+  ).map((r) => ({
     ...r,
     none: countersignNone && r.id === "countersigned",
   }));
@@ -7027,7 +7139,7 @@ export function buildHistoryView(
             "p",
             { class: "cvh-trust-line", "data-history": "trust-glyph" },
             ballSvg(trustGlyph, null, 22),
-            say(`trust.glyph.${trustGlyph}`),
+            el("span", null, say(`trust.glyph.${trustGlyph}`), trustStatement),
           ),
           (drawRows || chain !== undefined) && lockChecked
             ? el(
@@ -7145,6 +7257,29 @@ export function buildHistoryView(
                         : []),
                       ...link,
                     ]),
+                // A reported witness answer says in its own words that the page did not check it (#1299).
+                ...(!(r.id === "chain" && r.state === "reported") &&
+                isWitnessRow(r) &&
+                witnessReported
+                  ? [
+                      el(
+                        "p",
+                        {
+                          class: "cvh-check-note",
+                          "data-witness-reported": "",
+                        },
+                        say(
+                          r.state === "passed"
+                            ? dealsMode
+                              ? "trust.checked_witness"
+                              : "trust.checked_witness.other"
+                            : dealsMode
+                              ? "trust.reported_witness"
+                              : "trust.reported_witness.other",
+                        ),
+                      ),
+                    ]
+                  : []),
               );
             }),
           ),

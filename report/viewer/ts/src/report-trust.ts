@@ -55,10 +55,10 @@ export interface TrustCheck {
 }
 
 /**
- * Who a copy was made for and when this page last ran. A page drawn without
- * a script (a static file) ran no check, and says so by leaving `checkedAt`
- * out; a shared copy prints its time in UTC and leaves out names, payees and
- * contact, a private copy prints the reader's zone, named (ruling D1).
+ * Who a copy was made for and when its checks ran (`checkedAt`; for a page
+ * built without a script, the time of the build). A shared copy prints its
+ * time in UTC and leaves out names, payees and contact, a private copy prints
+ * the reader's zone, named (ruling D1).
  */
 export interface TrustOptions {
   readonly checkedAt?: Date;
@@ -205,35 +205,46 @@ export function copyTime(at: Date, copy: "private" | "shared"): string {
 }
 
 /**
- * The closing line: what the report proves and what it does not. It follows
- * the records row's state, never the host's say-so alone (Sherlock2): a line
- * that says the results are unchanged and signed is printed only when this
- * page's check of the records passed; a page that did not check them says
- * so, and one whose check failed says the results may have been changed. A
- * passed check with a time (`checkedAt`) names it ("Checked by this page
- * <time>"); a shared copy ends with what it leaves out.
+ * What the top statement adds on a report (#1299): what this page's own check
+ * of the seals shows and does not show. Core-held, never from a wording pack,
+ * so no host or producer can change it (Sherlock2's words, 2026-12-11).
  */
-export function closingLine(
-  w: Words,
-  options: TrustOptions,
-  records: CheckState,
-  partial = false,
-): string {
+export const CHECKED_LINE_WORDS = Object.freeze({
+  timed:
+    "Checked by this page {time}: the sealed results are unchanged and signed by the keys named in this report. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
+  untimed:
+    "This report's sealed results are unchanged and signed by the keys named in it. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
+  notChecked:
+    "This page has not checked the seals. A check shows only that the sealed results are unchanged and signed by the keys named in this report, not that the judgement was right, that items outside its scope were met, or who owns each key.",
+  copyNote: "This copy leaves out names, payees and contact.",
+});
+
+/**
+ * The line under the report's trust statement. `check` is what the page's
+ * check of the seals did: "passed" (all of it passed; a page with no time of
+ * its own, a static file, names none), "not-run" (no verifier ran), or "unfinished" (failed or could not finish: the
+ * statement above already says so, so only a shared copy's note is left).
+ * Undefined when there is nothing to add.
+ */
+export function checkedLine(
+  check: "passed" | "not-run" | "unfinished",
+  options: TrustOptions = {},
+): string | undefined {
   const copy = options.copy ?? "private";
-  const shared = copy === "shared";
-  const tail = shared ? ` ${w.t("front.trust.close.copy-note")}` : "";
-  if (records === "failed") return `${w.t("front.trust.close.failed")}${tail}`;
-  // A verifier that ran but could not finish: not "no check" (Sherlock2's
-  // line says what a full check would show, and that this page does not).
-  if (records !== "passed")
-    return `${w.t(partial ? "front.trust.close.partial" : "front.trust.close.not-checked")}${tail}`;
-  if (options.checkedAt === undefined)
-    return `${w.t("front.trust.close.passed")}${tail}`;
-  // The checked line, then (for a shared copy) the same tail the other
-  // shared lines end with, so every shared line limits the same claims.
-  return `${w.t("front.trust.close.checked", {
-    time: copyTime(options.checkedAt, copy),
-  })}${tail}`;
+  const said =
+    check === "not-run"
+      ? CHECKED_LINE_WORDS.notChecked
+      : check === "unfinished"
+        ? undefined
+        : options.checkedAt === undefined
+          ? CHECKED_LINE_WORDS.untimed
+          : CHECKED_LINE_WORDS.timed.replace(
+              "{time}",
+              copyTime(options.checkedAt, copy),
+            );
+  const note = copy === "shared" ? CHECKED_LINE_WORDS.copyNote : undefined;
+  const line = [said, note].filter((part) => part !== undefined).join(" ");
+  return line === "" ? undefined : line;
 }
 
 /**
@@ -329,29 +340,4 @@ export function renderTrustSection(
   const cites = withheldCitations(claims, w);
   if (cites !== undefined) section.append(cites);
   return section;
-}
-
-/**
- * The closing line as its own node, for the end of the page: after the
- * core's verification section and the module's detail, so it is the last
- * text a reader meets (presentation contract section 9.1 lets a module
- * append after the core's part of L2). It reads the records row's state
- * from the same checks list as the trust section's pills and rows.
- */
-export function renderClosingLine(
-  checks: readonly TrustCheck[],
-  w: Words,
-  options: TrustOptions = {},
-): HTMLElement {
-  const records = checks.find((check) => check.key === "records");
-  const recordsCheck = records?.state ?? "not-checked";
-  const closing = el(
-    "p",
-    "trust-close",
-    closingLine(w, options, recordsCheck, records?.partial === true),
-  );
-  // What the line rests on: the records row's state, and whether a time names the check.
-  closing.dataset.close = records?.partial === true ? "partial" : recordsCheck;
-  if (options.checkedAt !== undefined) closing.dataset.timed = "";
-  return closing;
 }

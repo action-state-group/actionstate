@@ -72,7 +72,7 @@ it("a failed witness fails the witness row and leaves the records row to its own
 });
 
 for (const copy of [undefined, "shared"] as const)
-  it(`a signed checkpoint over unsigned records ends on the partial closing line (${copy ?? "default copy"}): checks ran, one could not be completed, nothing promised`, async () => {
+  it(`a signed checkpoint over unsigned records claims no check under the statement (${copy ?? "default copy"}): checks ran, one could not be completed, nothing promised`, async () => {
     const { bundle } = await sealEvidenceBundle(
       fixture("outcome-report-bundle.json"),
       { signCheckpoint: true },
@@ -83,12 +83,10 @@ for (const copy of [undefined, "shared"] as const)
         ? {}
         : { trust: { checkedAt: new Date("2026-11-28T18:30:00Z"), copy } }),
     });
-    const close = root.querySelector(".trust-close")!;
-    expect(close.getAttribute("data-close")).toBe("partial");
-    expect(close.textContent!.startsWith("This page could not finish")).toBe(
-      true,
+    const line = root.querySelector("[data-banner-checked]");
+    expect(line?.textContent ?? null).toBe(
+      copy === "shared"
+        ? "This copy leaves out names, payees and contact."
+        : null,
     );
-    expect(close.textContent).not.toContain("did not check the records");
-    if (copy === "shared")
-      expect(close.textContent).toContain("leaves out names, payees");
   });

@@ -86,7 +86,6 @@ import {
 } from "./report-calibration.js";
 import {
   renderTrustSection,
-  renderClosingLine,
   trustChecks,
   type TrustOptions,
 } from "./report-trust.js";
@@ -3746,7 +3745,6 @@ export async function drawLines(
   renderProducerNote(levels.L2, model, w);
   renderReportProofs(levels.L2, model, runInfo, bundle, verified, w);
   // The page's last text (#593): after the core's section and the detail.
-  levels.L2.append(renderClosingLine(checks, w, trust));
   return linesViewSource(model, runInfo, w, slice, recorded, subject, caseSet);
 }
 

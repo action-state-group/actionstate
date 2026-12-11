@@ -135,16 +135,16 @@ for (const name of [
   "contract report / result-generic, unsigned",
   "contract report / result-generic-claim-not-carried",
 ])
-  REQUIRES[name] = ["V2", "V5", "V13"];
+  REQUIRES[name] = ["V2", "V5"];
 // The Outcomes report (#633): its Show evidence rows name records, never print an id above the trust section.
-REQUIRES["contract report / outcome"] = ["V2", "V5", "V13"];
+REQUIRES["contract report / outcome"] = ["V2", "V5"];
 // The EU report and the shared copies (#594, #595): nothing above the trust section but plain words.
 for (const name of [
   "contract report / eu-groups",
   "contract report / eu-groups, shared copy",
   "contract report / result-generic, shared copy",
 ])
-  REQUIRES[name] = ["V2", "V5", "V13"];
+  REQUIRES[name] = ["V2", "V5"];
 
 /**
  * Per page that is a shared copy, strings its bytes must not carry, each
@@ -697,33 +697,6 @@ describe.skipIf(executablePath === undefined)(
         expect(sameMultiset(found, known)).toBe(false);
         expect(sameMultiset(found, [...known, found[1]!])).toBe(true);
       });
-    });
-
-    it("a report page's closing line is true for its copy: a shared copy says what it leaves out, a private one does not (#595)", async () => {
-      const shared = "This copy leaves out names, payees and contact.";
-      const pages = (await allPages()).filter((c) =>
-        c.name.startsWith("contract report / "),
-      );
-      const seen: string[] = [];
-      for (const c of pages) {
-        const s = await snapshotOf(
-          browser,
-          directory,
-          c.name,
-          await c.html(),
-          true,
-          c.noWebCrypto === true,
-        );
-        expect(s.closing, c.name).not.toBeNull();
-        expect(s.closing!.text.includes(shared), c.name).toBe(
-          c.name.endsWith("shared copy"),
-        );
-        seen.push(c.name);
-      }
-      expect(seen.filter((n) => n.endsWith("shared copy")).sort()).toEqual([
-        "contract report / eu-groups, shared copy",
-        "contract report / result-generic, shared copy",
-      ]);
     });
 
     // #1282 slice 5: the deal receipt and History draw the five blocks of

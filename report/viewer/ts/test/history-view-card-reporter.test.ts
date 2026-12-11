@@ -85,7 +85,10 @@ describe("who reported a sent card's witness check", () => {
 
   it("leaves the holder's own card as it was", () => {
     const p = page(input("card-yours", by("checker-x")));
-    expect(row(p, "witnessed").textContent).toBe("your verifier's answer");
+    // Said as one thing (#1299, Sherlock2).
+    expect(row(p, "witnessed").textContent).toBe(
+      "Checked by your verifier, not by this page",
+    );
   });
 
   it("draws no Checks row on a failed card, even with a passing witness check", () => {

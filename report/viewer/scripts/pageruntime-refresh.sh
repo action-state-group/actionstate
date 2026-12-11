@@ -184,7 +184,8 @@ for attempt in $(seq 1 "$attempts"); do
     echo "pageruntime-refresh: the record for $sha lacks its local: or review: line; nothing pushed" >&2
     exit 1
   fi
-  { echo "Review record, head $sha."; echo; cat "$record"; } > "$record.comment"
+  # Agents and Ethan share one login: a comment without the prefix reads as a person's reply (#1415).
+  { echo "(Ethan's agent) Review record, head $sha."; echo; cat "$record"; } > "$record.comment"
   if [ "$(elapsed)" -ge "$budget" ]; then
     echo "pageruntime-refresh: the time budget (${budget}s) ran out before the push of $sha; nothing pushed" >&2
     exit 1

@@ -306,13 +306,11 @@ for (const { card, file, page } of CARDS) {
     expect(judge.textContent).not.toMatch(/pin [0-9a-f]/u);
   });
 
-  it(`${card} card: witness absent: "not stated", never a witness the bundle does not name`, async () => {
+  it(`${card} card: witness absent: "None.", never a witness the bundle does not name`, async () => {
     const { bundle } = await sealEvidenceBundle(fixture(file));
     const witness = line(block(await render(bundle), page), "witness");
     expect(witness.dataset.state).toBe("not-stated");
-    expect(witness.textContent).toMatch(
-      /^not stated in this bundle: it carries no witness receipt for its checkpoint\./u,
-    );
+    expect(witness.textContent).toMatch(/^None\. /u);
     const size = (bundle.checkpoint as Obj).mmr_size as number;
     expect(witness.textContent).toContain(`size ${size.toLocaleString()}`);
   });
@@ -555,9 +553,7 @@ it("placeholders and unreadable entries are never named as witnesses", () => {
   ]) {
     const l = witnessLine({ checkpoint: { log_id: "L", witnesses } }, verified);
     expect(l.state).toBe("not-stated");
-    expect(l.text).toMatch(
-      /^not stated in this bundle: it carries no witness receipt/u,
-    );
+    expect(l.text).toMatch(/^None\./u);
     expect(l.text).not.toContain("https://w.example");
     expect(l.text).not.toContain("a witness");
   }
@@ -709,7 +705,7 @@ it("a placeholder AAC withholds is not a witness, even when another receipt pass
   const alone = strictCase("pos-witness-stub");
   const l = witnessLine(alone, await verifyBundle(alone, underDirectory));
   expect(l.witness).toBe("absent");
-  expect(l.text).toMatch(/^not stated in this bundle/u);
+  expect(l.text).toMatch(/^None\./u);
 
   // The passing receipt and a placeholder copy of it: AAC passes one and
   // withholds the other, and only the one it passed is named.

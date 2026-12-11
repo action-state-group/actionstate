@@ -112,6 +112,11 @@ describe("the History view's vectors", () => {
           // Each DOM draw numbers its Technical details ids and record group (#693).
           .replace(/-i\d+(?=")/gu, "")
           .replace(provenance, "")
+          // A static page also says a witness answer it passes on was not checked here (#1299).
+          .replace(
+            /<p class="cvh-check-note" data-witness-reported="">[^<]*<\/p>/gu,
+            "",
+          )
           .replace(/<ul data-checks="page" hidden="">.*?<\/ul>/gu, "")
           .replace(/data-state="(?:passed|reported)"/gu, 'data-state="ran"')
           // The trust glyph (#1285) is sealed only where the chain's checks ran, so a scripted page and a static one can differ in it.
@@ -1454,8 +1459,12 @@ describe("the trust rows and the closing line say only what ran (#556 H2)", () =
       };
       const state = row?.getAttribute("data-state") ?? "";
       expect(row?.textContent, id).toContain(label[state]);
-      if (state === "not-checked")
-        expect(row?.textContent, id).not.toContain("not checked here");
+      if (state === "not-checked") {
+        // But a reported witness answer says in its own words that the page did not check it (#1299).
+        const own = row!.cloneNode(true) as Element;
+        own.querySelector("[data-witness-reported]")?.remove();
+        expect(own.textContent, id).not.toContain("not checked here");
+      }
     }
     const notes = p.querySelectorAll('[data-history="unchecked-note"]');
     expect(notes.length).toBe(

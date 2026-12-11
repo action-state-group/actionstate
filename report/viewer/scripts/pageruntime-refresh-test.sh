@@ -147,7 +147,7 @@ case "$1" in
         want="$(printf '%s\n' "$@" | awk 'f { print; exit } $0 == "--match-head-commit" { f = 1 }')"
         [ "$3" = 7 ] || { echo "stub gh: merge without the pull request number" >&2; exit 1; }
         [ "$4" = -R ] && [ "$5" = o/r ] || { echo "stub gh: merge without -R owner/name" >&2; exit 1; }
-        grep -qx "Review record, head $want." "$STUB_PR.comment" 2>/dev/null || { echo "stub gh: merge without a review record naming $want" >&2; exit 1; }
+        [ "$(head -n 1 "$STUB_PR.comment" 2>/dev/null)" = "(Ethan's agent) Review record, head $want." ] || { echo "stub gh: merge without a review record naming $want" >&2; exit 1; }
         { grep -q '^local: ' "$STUB_PR.comment" && grep -q '^review: ' "$STUB_PR.comment"; } || { echo "stub gh: the record lacks local:/review:" >&2; exit 1; }
         have="$(git --git-dir="$ORIGIN" rev-parse refs/heads/bot/pageruntime-refresh)"
         [ "$want" = "$have" ] || { echo "stub gh: head $have is not $want" >&2; exit 1; }

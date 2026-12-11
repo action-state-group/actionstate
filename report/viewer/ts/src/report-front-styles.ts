@@ -28,7 +28,6 @@ ${s} .trust-rows details.trust-row{border:0;border-top:1px solid var(--line);mar
 ${s} .trust-rows details.trust-row > summary{padding:8px 0;font-weight:500;color:var(--ink)}
 ${s} .trust-state{font-weight:600;margin-left:6px}
 ${s} .trust-text{margin:0 0 10px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
-${s} .trust-close{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--slate)}
 ${s} tr.x{cursor:pointer}
 ${s} tr.x:hover > td{background:var(--aac-lit-paper,#FAF8F4)}
 ${s} tr.x-detail{display:none}
@@ -147,9 +146,7 @@ ${S} :is(.oi, .cc) .cv-legend{padding: 0 4px; margin-bottom: var(--rpt-gap); fon
 ${S} :is(.oi, .cc) .cv-legend-note{text-align: left;}
 ${S} :is(.oi, .cc) :is(.cv-legend-toggles, .cv-legend-note, .cv-legend-sources){margin: 0 0 var(--rpt-gap-sm);}
 ${S} :is(.oi, .cc) .cv-legend-sources{margin-bottom: 0;}
-${S} :is(.oi, .cc) .trust-close{padding: 12px 4px 0; font-size: var(--rpt-fs-xs); color: var(--rpt-muted);}
 /* The closing line a contract report moves under [data-region="L2"] keeps no trailing margin: the page-end gap is the shell's (#1078). */
-${S} [data-region="L2"] > .trust-close{margin-bottom: 0;}
 ${S} :is(.oi, .cc) [data-src="producer"]:not(.cv-src){font-style: normal;}
 ${S} :is(.oi, .cc) :is(p, li, div, h3, h4)[data-src="producer"]:not(.cv-src),${S} :is(.oi, .cc) :is(p, li, div, h3, h4):has(> [data-src="producer"]:not(.cv-src)){box-shadow: inset 2px 0 0 var(--rpt-accent-ink); padding-left: 10px;}
 ${S} :is(.oi, .cc) .rtier{background: var(--rpt-sunken); color: var(--rpt-muted);}

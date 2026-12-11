@@ -4,19 +4,23 @@
 // "How you can trust this report" (capsule-viewer#556, step C): the trust
 // section every contract-report grouping draws, and the judge-calibration
 // section that sits above it. The states come from one checks list, a check
-// is shown passed only when this page's verifier ran it, the closing line
+// is shown passed only when this page's verifier ran it, the line under the statement
 // follows the copy (private: the reader's zone, named; shared: UTC; a page
 // that ran no script claims no check), and the core strip stays first in its region.
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { BundleVerificationResult } from "@action-state-group/agent-action-capsule";
 import { renderEvidenceGraph } from "../src/browser.js";
-import { DEFAULT_WORDS } from "../src/contract-report-wording.js";
+import {
+  contractReportWords,
+  DEFAULT_WORDS,
+} from "../src/contract-report-wording.js";
 import {
   CHECK_STATES,
-  closingLine,
+  checkedLine,
   copyTime,
   recordsState,
   trustChecks,
@@ -145,103 +149,66 @@ describe("the records row's sentence", () => {
   });
 });
 
-describe("the closing line", () => {
+describe("a host pack that copied an earlier locked line", () => {
+  it("still loads, and the page says today's words", async () => {
+    const copied = JSON.parse(
+      readFileSync(
+        resolve(process.cwd(), "src/wording/contract-report-outcomes.en.json"),
+        "utf8",
+      ),
+    ) as { entries: Record<string, string> };
+    copied.entries["prov.witness.about"] = "The checkpoint: {facts}.";
+    copied.entries["front.cal.h"] = "Our blind checks";
+    const pack = JSON.stringify(copied);
+    const words = await contractReportWords("lines", {
+      pack,
+      sha256: createHash("sha256").update(pack).digest("hex"),
+    });
+    expect(words.t("prov.witness.about", { facts: "size 1" })).toBe(
+      "Checkpoint: size 1.",
+    );
+    // The pack was taken, not refused: its own heading is used.
+    expect(words.t("front.cal.h")).toBe("Our blind checks");
+  });
+});
+
+describe("the line under a report's trust statement (#1299)", () => {
   const at = new Date("2026-11-28T18:30:00Z");
 
-  it("states the sealed results as unchanged and signed only when the records check passed", () => {
-    const sealed = "sealed results are unchanged and signed";
-    expect(closingLine(W, {}, "passed")).toContain(sealed);
-    expect(closingLine(W, { checkedAt: at }, "passed")).toContain(sealed);
-    for (const state of ["not-checked", "reported", "failed"] as const)
-      for (const options of [
-        {},
-        { checkedAt: at },
-        { copy: "shared" as const },
-      ]) {
-        const text = closingLine(W, options, state);
-        // The line a not-checked page prints says what a check WOULD show.
-        expect(text.startsWith("This report's sealed results"), state).toBe(
-          false,
-        );
-      }
+  it("says the seals are unchanged and signed only when this page's check passed", () => {
+    expect(checkedLine("passed", { checkedAt: at })).toContain(
+      "Checked by this page",
+    );
+    expect(checkedLine("passed")).toBe(
+      "This report's sealed results are unchanged and signed by the keys named in it. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
+    );
   });
 
-  it("no line for an unfinished or absent check predicts how the check would turn out", () => {
-    for (const partial of [false, true])
-      for (const options of [{}, { copy: "shared" as const }]) {
-        const text = closingLine(W, options, "not-checked", partial);
-        expect(text).not.toMatch(/would show/u);
-        if (!partial) expect(text).toContain("shows whether");
-      }
-  });
-
-  it("a page that did not check the records says so and points at the check it could run", () => {
-    const text = closingLine(W, { checkedAt: at }, "not-checked");
-    expect(text.startsWith("This page did not check the records.")).toBe(true);
-    expect(text).toContain("Check it yourself");
+  it("a page whose verifier did not run claims no check, whatever time the host gives", () => {
+    const text = checkedLine("not-run", { checkedAt: at })!;
+    expect(text.startsWith("This page has not checked the seals.")).toBe(true);
     expect(text).not.toContain("Checked by this page");
   });
 
-  it("a verifier that ran but could not finish says so: it does not show the records unchanged, and says what a full check would show", () => {
-    for (const options of [
-      {},
-      { checkedAt: at },
-      { copy: "shared" as const },
-    ]) {
-      const text = closingLine(W, options, "not-checked", true);
-      expect(text.startsWith("This page could not finish its check")).toBe(
-        true,
-      );
-      expect(text).toContain("could not finish its check of the records");
-      expect(text).toContain("does not show them as unchanged or signed");
-      expect(text).not.toContain("did not check the records");
+  it("adds nothing to a statement that already says the check failed or did not finish", () => {
+    expect(checkedLine("unfinished", { checkedAt: at })).toBeUndefined();
+  });
+
+  it("a shared copy says once what it leaves out, after any line, and prints UTC", () => {
+    const note = "This copy leaves out names, payees and contact.";
+    for (const check of ["passed", "not-run", "unfinished"] as const) {
+      const text = checkedLine(check, { checkedAt: at, copy: "shared" })!;
+      expect(text.endsWith(note)).toBe(true);
+      expect(text.split(note)).toHaveLength(2);
     }
-  });
-
-  it("the closing line and the records row agree on a withheld claim", () => {
-    const [records] = trustChecks(
-      [line("verifier")],
-      verifiedWith("valid", ["pass", "withheld"]),
-      W,
+    expect(checkedLine("passed", { checkedAt: at, copy: "shared" })).toContain(
+      "18:30 UTC",
     );
-    expect(records!.partial).toBe(true);
-    const none = trustChecks([line("verifier")], verifiedWith("none"), W)[0]!;
-    expect(none.partial).toBeUndefined();
-  });
-
-  it("a page whose check failed says the results may have been changed, never the passed line", () => {
-    const text = closingLine(W, { checkedAt: at }, "failed");
-    expect(text).toContain("may have been changed");
-    expect(text).not.toContain("unchanged and signed");
-  });
-
-  it("a passed check names its time: a shared copy prints UTC", () => {
-    const text = closingLine(W, { checkedAt: at, copy: "shared" }, "passed");
-    expect(text).toContain("Checked by this page");
-    expect(text).toContain("UTC");
-    expect(text).toContain("18:30");
-    expect(text).toContain("leaves out names, payees and contact");
-    // Both shared lines limit the same claims: the checked line plus the tail.
-    const body = closingLine(W, { checkedAt: at }, "passed").split(": ")[1]!;
-    expect(text.endsWith(`${body} ${W.t("front.trust.close.copy-note")}`)).toBe(
-      true,
-    );
-  });
-
-  it("a shared copy that did not pass says what it leaves out too", () => {
-    for (const state of ["not-checked", "failed"] as const)
-      expect(closingLine(W, { copy: "shared" }, state)).toContain(
-        "leaves out names, payees and contact",
-      );
   });
 
   it("a private copy names the reader's zone", () => {
-    const text = copyTime(at, "private");
     // Intl names the zone ("UTC", "CST", "GMT+1", ...): a time is never bare.
-    expect(text).toMatch(/[A-Za-z]{3,}|GMT[+-]\d/u);
-    expect(closingLine(W, { checkedAt: at }, "passed")).toContain(
-      "Checked by this page",
-    );
+    expect(copyTime(at, "private")).toMatch(/[A-Za-z]{3,}|GMT[+-]\d/u);
   });
 });
 
@@ -310,19 +277,17 @@ describe.each([
     expect(records.getAttribute("data-state")).not.toBe("passed");
   });
 
-  it("ends on the records row's state, never on the host's say-so alone (these fixtures' records are unsigned: the verifier ran and could not finish)", async () => {
-    for (const trust of [
-      undefined,
-      { checkedAt: new Date("2026-11-28T18:30:00Z"), copy: "shared" as const },
-    ]) {
-      const root = await page(file, trust);
-      const close = root.querySelector(".trust-close")!;
-      expect(close.getAttribute("data-close")).toBe("partial");
-      expect(close.textContent!.startsWith("This page could not finish")).toBe(
-        true,
-      );
-      expect(close.textContent).not.toContain("Checked by this page");
-    }
+  it("claims no check under the statement when the check could not finish (these fixtures' records are unsigned)", async () => {
+    const own = await page(file);
+    expect(own.querySelector("[data-banner-checked]")).toBeNull();
+    const shared = await page(file, {
+      checkedAt: new Date("2026-11-28T18:30:00Z"),
+      copy: "shared",
+    });
+    expect(shared.querySelector("[data-banner-checked]")!.textContent).toBe(
+      "This copy leaves out names, payees and contact.",
+    );
+    expect(shared.querySelector(".trust-close")).toBeNull();
   });
 
   it("puts the judge-calibration section above the trust section, with no blind check sealed said plainly", async () => {
@@ -355,39 +320,6 @@ describe.each([
     expect(root.querySelectorAll('[data-trust-extra="yourself"]')).toHaveLength(
       0,
     );
-  });
-
-  it("ends on the closing line: it is the last text on the page, after the core's verification section, outside the trust section (#593)", async () => {
-    const root = await page(file);
-    const close = root.querySelector(".trust-close")!;
-    expect(close.closest('[data-section="trust"]')).toBeNull();
-    const texts: Text[] = [];
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    for (let n = walker.nextNode(); n !== null; n = walker.nextNode())
-      if (
-        n.parentElement!.closest("style, script") === null &&
-        n.textContent!.trim() !== ""
-      )
-        texts.push(n as Text);
-    expect(close.contains(texts[texts.length - 1]!)).toBe(true);
-    const checked = root.querySelector("[data-checked]")!;
-    expect(
-      checked.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-  });
-
-  it("the runtime stamps the time it ran its checks when the host gives none, and keeps a Date the host gives (#595)", async () => {
-    expect(
-      (await page(file))
-        .querySelector(".trust-close")!
-        .hasAttribute("data-timed"),
-    ).toBe(true);
-    const at = new Date("2026-11-28T18:30:00Z");
-    expect(
-      (await page(file, { checkedAt: at }))
-        .querySelector(".trust-close")!
-        .hasAttribute("data-timed"),
-    ).toBe(true);
   });
 
   it("the strip prints its time in the copy's zone, named, never the bundle's bare ISO text (D1, #593)", async () => {

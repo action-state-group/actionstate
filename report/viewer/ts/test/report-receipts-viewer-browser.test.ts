@@ -185,7 +185,9 @@ describe.skipIf(executablePath === undefined)(
         expect(await page.$(`${claim} [data-banner="private"]`)).toBeNull();
         expect(
           await page.textContent(`${claim} [data-banner="shared"]`),
-        ).toContain("Shared copy The report owner's own record of this deal");
+        ).toContain(
+          "Shared copy The report owner's own record of this payment",
+        );
         // A copy whose report is standalone opens too: the page checked the
         // report itself (#397), so a module takes it, never "no viewer".
         const standalone = '[data-claim-ref^="d2::"]';

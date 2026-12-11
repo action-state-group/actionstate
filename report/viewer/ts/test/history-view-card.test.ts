@@ -648,7 +648,13 @@ describe("#556 H1: X1 and V9", () => {
       for (const k of ["signed", "witnessed", "countersigned"]) {
         const b = p.querySelector(`[data-badge="${k}"]`);
         if (b === null) continue; // a failed card draws no badges
-        const row = p.querySelector(`[data-trust-row="${k}"]`);
+        // A witness the reader's own verifier checked wears the Checks row's tick; the technical row keeps what
+        // this page ran (#1299).
+        const own =
+          k === "witnessed" && b.getAttribute("data-state") === "passed";
+        const row = p.querySelector(
+          own ? `[data-check-row="${k}"]` : `[data-trust-row="${k}"]`,
+        );
         expect(row, `${name} ${k}`).not.toBeNull();
         expect(b.getAttribute("data-state"), `${name} ${k}`).toBe(
           row!.getAttribute("data-state"),
