@@ -150,10 +150,19 @@ describe("the static History page", () => {
     ]);
   });
 
-  it("a card someone was sent keeps the words for none, even where their own agent checked it", () => {
+  // Their own agent checked it, so the tick is theirs to read as on the holder's card (Sherlock2).
+  it("a sent card the reader's own agent checked says their verifier checked the witness", () => {
     const sent = structuredClone(cases["card-theirs"]!);
     sent["checked"] = { ...(sent["checked"] as Obj), readers_own: true };
     const page = drawn(sent);
+    expect(statement(page)).toEqual([WITNESS_CHECKED_BY_VERIFIER]);
+    expect(page.textContent).toContain(
+      "Checked by your verifier, not by this page",
+    );
+  });
+
+  it("a sent card whose checks someone else reported keeps the words for none", () => {
+    const page = drawn(cases["card-theirs"]);
     expect(statement(page)).toEqual([VERIFICATION_BANNER_LINES.noWitness]);
     expect(page.textContent).not.toContain("not by this page");
   });

@@ -127,7 +127,13 @@ describe("a received card checked by the reader's own agent (#872 item 3)", () =
   it("shows the signature and witness checks as the reader's verifier's answer, and counts them", () => {
     const p = page(checked("card-theirs", { readers_own: true }));
     expect(check(p, "signature")).toBe("your verifier's answer");
-    expect(check(p, "witnessed")).toBe("your verifier's answer");
+    expect(check(p, "witnessed")).toBe(
+      "Checked by your verifier, not by this page",
+    );
+    // The badge says the same fact with the same mark (#1299).
+    const badge = p.querySelector('[data-badge="witnessed"]')!;
+    expect(badge.getAttribute("data-state")).toBe("passed");
+    expect(text(badge)).toContain("Checked by your verifier");
     expect(text(p.querySelector('[data-history="ran"]'))).toBe(
       "✓ 2 passed · 0 not checked here",
     );

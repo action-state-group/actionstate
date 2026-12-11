@@ -688,8 +688,10 @@ export const AAC_NO_WITNESS_SENTENCE =
  * time-stamp, kept beside the file (#1374): the same two facts, each with
  * what it is about.
  */
+// The file's records are the book's own entries: capsulectl accepts a stamp only for this copy's log and checkpoint
+// (evidencebook, deal_v1_witnessed.go stampProofOfCopy). The receipt for it stays in the book (Sherlock2, 2026-12-11).
 const BOOK_WITNESS_SCOPE_WORDS =
-  "No witness receipt in this file covers its own log. \u201cWitnessed\u201d below is your own book's time-stamp, as your verifier reported it.";
+  "The witness's receipt is in your own book, not in this file. \u201cWitnessed\u201d below is your book's time-stamp, as your verifier checked it.";
 const scopedWitnessDetail = (detail: string): string =>
   detail.replace(AAC_NO_WITNESS_SENTENCE, BOOK_WITNESS_SCOPE_WORDS);
 const AAC_SELECTION_SENTENCE =

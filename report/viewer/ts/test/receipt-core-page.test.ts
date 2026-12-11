@@ -180,7 +180,7 @@ describe("the one witness line is the core's", () => {
     // The file's own log and the holder's book are two things: the banner's details say which is which (#1374).
     const detail = root.querySelector("[data-banner-detail]")!.textContent;
     expect(detail).toContain(
-      "No witness receipt in this file covers its own log. \u201cWitnessed\u201d below is your own book's time-stamp, as your verifier reported it.",
+      "The witness's receipt is in your own book, not in this file. \u201cWitnessed\u201d below is your book's time-stamp, as your verifier checked it.",
     );
     expect(detail).not.toContain("only its producer vouches for it");
     // The ball and its words stand before the trust line, and no trust seal character is drawn beside the receipt's own (#1285).
@@ -296,6 +296,8 @@ describe("the one witness line is the core's", () => {
       WITNESS_CHECKED_BY_VERIFIER,
     );
     expect(own.textContent).not.toContain("No outside witness has vouched");
+    // The line under it says where the receipt is, and "checked", as the row does.
+    expect(own.textContent).not.toContain("as your verifier reported it");
     expect(
       own.querySelector('[data-trust-row="witnesses"]')!.textContent,
     ).toMatch(/checked by your verifier at .*, not by this page/u);

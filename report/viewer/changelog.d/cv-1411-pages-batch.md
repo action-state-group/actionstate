@@ -14,3 +14,4 @@
 - A deal receipt says its closing sentence once; the copy under "About this file" is gone (#1299).
 - The static History page states trust once at the top of its Checks block, in the same words as the other pages: with no witness it is incomplete; a witness answer it only passes on says it was not checked there; a failed one says so (#1299).
 - Where the holder's own verifier checked the witness, the holder's History pages and deal receipt say so at the top ("A witness vouched for this log; your verifier checked it, not this page") instead of saying no witness vouched, and the witness row says the verifier checked it, not the page (#1299).
+- A History card's "Backed by" badge shows the same tick as its Checks row where the reader's own verifier checked the witness, and the line under a receipt's top statement says the verifier checked the book's time-stamp (#1299).

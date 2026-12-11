@@ -3233,7 +3233,11 @@ function drawCardParts(f: CardFrame): CardParts {
                       ? " cvh-badge-joined"
                       : ""),
                   "data-badge": k,
-                  "data-state": STATE_WORD[st] ?? "not-checked",
+                  // The witness the reader's own verifier checked wears the Checks row's tick: one fact, one mark.
+                  "data-state":
+                    f.v3 && ownRun && st === "reported" && k === "witnessed"
+                      ? "passed"
+                      : (STATE_WORD[st] ?? "not-checked"),
                 },
                 el("span", { class: "cvh-stamp-name" }, say(`card.badge.${k}`)),
                 " ",
@@ -3242,7 +3246,7 @@ function drawCardParts(f: CardFrame): CardParts {
                   { class: "cvh-stamp-state" },
                   // v3 stamps carry one short state word under the name (the kestrel/maya targets); the legend and the
                   // Checks rows keep the full words.
-                  // The owner's witness "Reported" here is the Checks row's own "your verifier's answer": one name (#1376).
+                  // The reader's own witness here is said as its Checks row says it: one name (#1376, #1299).
                   say(
                     k === "countersigned" &&
                       st === "not_checked" &&
@@ -3843,7 +3847,8 @@ function drawCardParts(f: CardFrame): CardParts {
     ),
     proofRow(
       "witnesses",
-      // The row reads as the badge does (V6): capsulectl's pass is "reported", never "passed", on this page.
+      // This technical row says what this page ran: capsulectl's pass is "reported", never "passed" (#631). The
+      // badge and the Checks row above wear a tick where it is the reader's own verifier (#1299).
       badgeChecks.witnessed === "reported" ? "reported" : witnessStatus,
       witnessStatus === "pass" && witnessAt !== undefined
         ? [
@@ -4267,7 +4272,7 @@ function drawCardParts(f: CardFrame): CardParts {
                       by: inputText("/checked/by", m.checkedBy),
                     })
                   : say(
-                      owner && k === "witnessed" && st === "passed"
+                      ownRun && k === "witnessed" && st === "passed"
                         ? "trust.checked_witness"
                         : `card.checkrow.state.${st}`,
                     ),
@@ -4310,7 +4315,7 @@ function drawCardParts(f: CardFrame): CardParts {
                     glyph === "conflicting"
                       ? "trust.statement.failed"
                       : // The reader's own verifier checked the witness: say so, never that none vouched (#1299).
-                        owner &&
+                        ownRun &&
                           checkRows.some(
                             (r) => r.k === "witnessed" && r.state === "passed",
                           )

@@ -245,6 +245,14 @@ describe("card goldens (#631): a badge and its check row read the same state", (
       const badges = [...d.querySelectorAll<HTMLElement>("[data-badge]")];
       for (const b of badges) {
         const k = b.dataset.badge ?? "";
+        // A witness the reader's own verifier checked wears the Checks row's tick (#1299); the technical row
+        // keeps what this page ran (the next test).
+        if (k === "witnessed" && b.dataset.state === "passed") {
+          const check = d.querySelector('[data-check-row="witnessed"]');
+          expect(check?.getAttribute("data-state"), k).toBe("passed");
+          expect(text(b), `${k} badge mark`).toContain("✓ ");
+          continue;
+        }
         const row = d.querySelector<HTMLElement>(
           `.cvh-proof-row[data-trust-row="${k}"]`,
         );
