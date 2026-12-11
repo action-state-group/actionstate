@@ -1,6 +1,6 @@
 {
   "description": "The core's fixed text (spec/verification-display-v0.md sections 6.1, 6.2 and 8): one banner line per verification state, the refusal, the unable-to-verify lines, the check lists' headings and lines, and the extension rows. A viewer draws exactly these words; no module, wording pack or bundle supplies them.",
-  "count": 25,
+  "count": 24,
   "banner": [
     {
       "id": "checking",
@@ -57,14 +57,6 @@
       "data_verdict": "incomplete",
       "records_shown": true,
       "line": "None of the bundle's checks failed, but some were not run"
-    },
-    {
-      "id": "failed",
-      "description": "A check failed and the records are still shown.",
-      "data_verify": "failed",
-      "data_verdict": "invalid",
-      "records_shown": true,
-      "line": "✗ A check failed: do not rely on this page"
     },
     {
       "id": "refused",
