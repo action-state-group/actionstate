@@ -205,47 +205,56 @@ class SellerAgent:
             return {"observed": FULL_SHIP[0], "shipped": FULL_SHIP[1], "states": {}}
         return {k: SELLERS[self.name][k] for k in ("observed", "shipped", "states")}
 
-    def say(self, line: str, once: bool = False) -> None:
+    def say(self, line: str, once: str = "") -> None:
         """One line of this seller's activity, kept in its folder for the next window (:meth:`kept`). A deal step says
-        its line before it marks itself done, so a stop between the two never loses the line, and with ``once`` the step
-        tried again does not say it twice."""
+        its line before it marks itself done, so a stop between the two never loses the line, and ``once`` names that
+        step of that deal, so the step tried again does not say it twice (two deals can read the same line: a price and
+        a count, no deal number). A step's line that cannot be written is not said and raises, so the step is not marked
+        and is tried again; any other line is still shown in this window."""
         with self._lock:
             # the trying-again lines said since the last other line (set here, so an agent made without __init__ has it)
             if not screens.once_per_failure(self.__dict__.setdefault("_failing", set()), line):
                 return
-            if once and any(x.partition("  ")[2] == line for x in self.log):
+            said = self.__dict__.setdefault("_said", set())
+            if once and once in said:
                 return
             shown = f"{_clock(time.time())}  {line}"
-            self.log.append(shown)
             if self.activity:
                 try:
-                    with open(self.activity, "a", encoding="utf-8") as f:
-                        f.write(json.dumps(shown) + "\n")
-                except OSError as exc:  # the line is still shown in this window
+                    _append_line(self.activity, [shown, once])
+                except OSError as exc:
+                    if once:
+                        raise
                     self.party.log(f"keeping an activity line: {exc!r}")
+            if once:
+                said.add(once)
+            self.log.append(shown)
 
     def kept(self) -> list[str]:
-        """The lines :meth:`say` kept, oldest first; a line cut short by a stop is left out."""
+        """The lines :meth:`say` kept, oldest first, noting which steps they were; a line cut short by a stop is left
+        out."""
         try:
             text = self.activity.read_text(encoding="utf-8") if self.activity else ""
         except FileNotFoundError:
             return []
-        out = []
+        out, said = [], self.__dict__.setdefault("_said", set())
         for row in text.split("\n")[:-1]:  # a whole line ends with a newline
             try:
-                line = json.loads(row)
-            except ValueError:
+                line, once = json.loads(row)
+            except (ValueError, TypeError):
                 continue
             if isinstance(line, str):
                 out.append(line)
+                if once:
+                    said.add(once)
         return out
 
-    def event(self, line: str) -> None:
+    def event(self, line: str, once: str = "") -> None:
         """One of the events a seller is told of (evidencebook-skills#336, Sherlock2): deal agreed, paid, dispute
         received, ruling. One line in its activity (a Goose window shows nothing until its agent is asked). A deal step:
         the routine ticks go on (:meth:`routine_ticks`)."""
         self.active = time.monotonic()
-        self.say(line, once=True)
+        self.say(line, once=once or line)  # most events name their deal, so the line itself names the step
 
     def _terms(self, deal_id: str) -> str:
         """What the deal is for and its price, from the buyer's offer this seller kept."""
@@ -369,7 +378,7 @@ class SellerAgent:
         except (ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
             self.party.log(f"a {kind} for deal {deal_id} was not readable: {exc!r}")  # the detail, in the log only
             self.say(f"the buyer's {REJECTED_WORDS.get(kind, kind)} for deal {deal_id[5:13]} could not be read: not taken",
-                     once=True)
+                     once=f"{deal_id}.{kind}.rejected")
             self._mark(deal_id, kind, "rejected")
             if kind == "offer":
                 wire.release(self.home, self.name, deal_id)  # not taken: the buyer may still take it back
@@ -420,7 +429,7 @@ class SellerAgent:
         if refused and not self._done(deal_id, "intent"):
             # released before it is marked: a stop between the two reads the offer again, never leaves it claimed
             wire.release(self.home, self.name, deal_id)  # not taken: the buyer may still take it back
-            self.say(refused)
+            self.say(refused, once=f"{deal_id}.offer.refused")
             self._mark(deal_id, "offer")
             return
         p.receive(f)  # "already kept" on a retry
@@ -458,7 +467,7 @@ class SellerAgent:
             p.receive(f)
             # what this seller knows: the buyer's word; its own wallet is not read by this process (#337, Sherlock2:
             # "if the rail can't show that, it says the buyer says paid")
-            self.event(paid_line(ref))
+            self.event(paid_line(ref), once=f"{deal_id}.paid-kept")
             self._mark(deal_id, "paid-kept")
         leg = self._step(deal_id, "received", lambda: p.received_leg(
             deal_id, ref["amount_msat"], ref["payment_ref"],
@@ -479,7 +488,7 @@ class SellerAgent:
         except pt.Refused as exc:
             if "held by your own check" not in str(exc):
                 raise
-            self.say(str(exc), once=True)
+            self.say(str(exc), once=f"{deal_id}.held")
             self._mark(deal_id, "held")
             self._held_statement(deal_id, to)
             return
@@ -495,7 +504,7 @@ class SellerAgent:
         rows = {pt.PAID: "met", **({} if not_met else {pt.DELIVERED: "met"})}
         st = self._step(deal_id, "statement-sent", lambda: p.statement(deal_id, rows))
         wire.hand_to_buyer(self.home, self.name, to, deal_id, "statement", st)
-        self.say(delivered_line(shipped, not_met), once=True)
+        self.say(delivered_line(shipped, not_met), once=f"{deal_id}.delivered")
         self._mark(deal_id, "paid")
 
     def _held_statement(self, deal_id: str, to: str) -> None:
@@ -512,25 +521,32 @@ class SellerAgent:
             if not self._done(deal_id, "statement"):
                 with self._guard("keeping the buyer's statement", deal_id, "statement"):
                     self.party.receive(f)
-                    self.say(f"the buyer's statement on deal {deal_id[5:13]} kept", once=True)
+                    self.say(f"the buyer's statement on deal {deal_id[5:13]} kept", once=f"{deal_id}.statement")
                     self._mark(deal_id, "statement")
 
     def _disputes(self) -> None:
         for deal_id, f in wire.pending(self.home, self.name, "dispute"):
             if not self._done(deal_id, "dispute"):
                 with self._guard("keeping the dispute", deal_id, "dispute"):
+                    arrived = f.stat().st_mtime  # before it is sealed: the mark's value (desktop_server._disputes_after)
                     self.party.receive(f)
                     self.event(dispute_line(deal_id))
-                    self._mark(deal_id, "dispute")
+                    self._mark(deal_id, "dispute", repr(arrived))
 
     def _requests(self) -> None:
         def say(line: str) -> None:  # the books going to the adjudicator is an event (#336)
-            (self.event if line.startswith("the adjudicator asked for your books") else self.say)(line)
+            if line.startswith("the adjudicator asked for your books"):
+                self.event(line)
+            else:
+                self.say(line, once=line if " deal " in line else "")
         adj.answer_requests(self.home, self.party, self.name, "seller", say)
 
     def _rulings(self) -> None:
         def say(line: str) -> None:  # the ruling entered is the event; its book and stamp lines are activity only
-            (self.event if line.startswith("the adjudicator's ruling on deal") else self.say)(line)
+            if line.startswith("the adjudicator's ruling on deal"):  # one entry per deal, whatever its stamp says then
+                self.event(line, once=line.split(" entered", 1)[0])
+            else:
+                self.say(line, once=line if " deal " in line else "")
         enter_rulings(self.home, self.party, "seller", self.buyer_of, say)
 
     def _named(self) -> None:
@@ -545,12 +561,23 @@ class SellerAgent:
 REJECTED_WORDS = {"offer": "offer", "agree": "agreement", "paid": "payment", "statement": "statement",
                   "dispute": "dispute", "named": "copy of the ruling"}
 
-#: Where a seller's folder keeps its activity lines, one JSON string per line (:meth:`SellerAgent.say`).
+#: Where a seller's folder keeps its activity lines, one ``[line, step]`` per line (:meth:`SellerAgent.say`).
 ACTIVITY = "activity.jsonl"
 
 #: The line a reopened seller window adds after the lines it kept (:meth:`SellerAgent.kept`).
 REOPENED = ("window opened again: the lines above are read from your own records, each at the time it was kept; "
             "the lines below are new")
+
+
+def _append_line(f: Path, value) -> None:
+    """Add ``value`` to a file of one JSON value per line. A line cut short by a stop is ended first, so it never runs
+    into the new one."""
+    with open(f, "a+b") as out:
+        if out.seek(0, os.SEEK_END):
+            out.seek(-1, os.SEEK_END)
+            if out.read(1) != b"\n":
+                out.write(b"\n")  # "a" mode: every write goes to the end
+        out.write((json.dumps(value) + "\n").encode())
 
 
 def _clock(at: float) -> str:

@@ -31,6 +31,8 @@ import party as pt
 import desktop_server as ds
 import screens
 
+REAL_RECORD_SEARCH = buyer.record_search
+
 
 class FakeMaya:
     name = "maya"
@@ -752,3 +754,37 @@ def test_a_kept_search_changes_the_routes_with_the_sellers(s, monkeypatch):
     ds.ard_find_sellers("a new ask")
     # both before the new sellers replace the old; the routes change under the lock that replaces them
     assert seen == [("keep", "the first ask"), ("use", "the first ask", True)] and s.ask == "a new ask"
+
+
+def test_a_search_half_saved_to_her_records_changes_no_route(s, monkeypatch):
+    """#937: the second seller's check fails to save, after the first one's was kept."""
+    kept, used = [], []
+
+    def note(*a, **k):
+        if kept:
+            raise pt.Refused("disk full")
+        kept.append(a)
+        return {"record_id": "r1"}
+    s.maya.note = note
+    monkeypatch.setattr(buyer, "record_search", REAL_RECORD_SEARCH)
+    found = _found("alder")
+    found.entries = [_entry("alder"), _entry("kestrel")]
+    found.use = lambda: used.append("routes")
+    found.keep = lambda: used.append("endpoints")
+    monkeypatch.setattr(ds.finder, "find", lambda home, who: found)
+    assert "could not be saved to your records" in ds.ard_find_sellers("a new ask")
+    assert len(kept) == 1 and used == [] and s.ask == "the first ask"
+
+
+def test_a_card_fetch_reads_the_routes_of_the_search_it_started_under(s, monkeypatch):
+    """A new search installs its routes while an older card fetch runs: the fetch keeps its own."""
+    old, new, read = object(), object(), []
+    monkeypatch.setitem(ds.link.links, s.maya.name, old)
+
+    def gather(home, maya, entry, deals=(), routes=None):
+        read.append(routes)
+        ds.link.links[s.maya.name] = new
+        return buyer.Evidence(entry["id"])
+    monkeypatch.setattr(buyer, "gather", gather)
+    ds.ard_show_history()
+    assert read and all(r is old for r in read)

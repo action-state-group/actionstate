@@ -1703,13 +1703,17 @@ RULINGS_NOW = "Every ruling in your records, as it stands now:"
 def _disputes_after(party_dir: Path, at: str | None) -> list[tuple[str, str]]:
     """``(deal_id, when)`` for each dispute this seller kept after ``at``, its card's time, oldest first
     (evidencebook-skills#871: "0 open" beside a dispute that came after the card read as no dispute). One it rejected
-    was never kept (its mark says so). With no card time nothing is claimed."""
+    was never kept (its mark says so). With no card time nothing is claimed. The time is when it arrived, before it was
+    sealed into the book, so a card that already counts it is never said to leave it out."""
     if not at:
         return []
     found = []
     for mark in (party_dir / "handled").glob("*.dispute"):
-        kept = datetime.fromtimestamp(mark.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
-        if mark.read_text() != "rejected" and _later(kept, at):
+        try:
+            kept = datetime.fromtimestamp(float(mark.read_text()), timezone.utc).isoformat(timespec="seconds")
+        except ValueError:  # "rejected", or a mark with no time: nothing is claimed
+            continue
+        if _later(kept, at):
             found.append((mark.name.removesuffix(".dispute"), kept))
     return sorted(found, key=lambda d: d[1])
 

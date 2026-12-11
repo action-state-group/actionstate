@@ -231,7 +231,7 @@ at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's 
   fi
   head=$(git -C "$dir" rev-parse HEAD)
   # a branch named without origin/ (ARD_SKILLS_REF=my-branch) is that branch on origin, never a local one (#1194)
-  if ! [[ $want =~ ^[0-9a-f]{7,40}$ ]] && [ "$want" = "${want#origin/}" ] \
+  if ! [[ $want =~ ^[0-9a-f]{40}$ ]] && [ "$want" = "${want#origin/}" ] \
     && git -C "$dir" ls-remote --exit-code origin "refs/heads/$want" >/dev/null 2>&1; then
     want=origin/$want
   fi

@@ -96,7 +96,10 @@ class WitnessWaiting(Refused):
 
 def _on_backoff(tick: dict) -> bool:
     """Whether a tick sent the witness nothing because the oldest delivery it holds is waiting for its next try: that one
-    was tried before (``reason`` is not ``not_attempted``) and not this run (``deal tick``'s ``not_tried_this_run``)."""
+    was tried before (``reason`` is not ``not_attempted``) and not this run (``deal tick``'s ``not_tried_this_run``).
+    A tick that delivered an older one did send, and may have skipped the next only for want of time."""
+    if tick.get("delivered"):
+        return False
     pending = tick.get("pending") or []
     oldest = pending[0] if pending and isinstance(pending[0], dict) else {}
     return bool(oldest.get("not_tried_this_run")) and oldest.get("reason") not in (None, "not_attempted")

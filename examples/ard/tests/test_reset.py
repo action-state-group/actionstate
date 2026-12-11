@@ -158,6 +158,15 @@ def test_only_a_process_whose_executable_is_goose_counts_as_goose(monkeypatch):
     assert not reset.goose_running()
 
 
+def test_a_process_that_runs_but_cannot_be_named_refuses(monkeypatch):
+    def run(cmd, **kw):
+        return types.SimpleNamespace(returncode=0 if cmd[0] == "pgrep" else 1, stdout=str(os.getpid()) if cmd[0] == "pgrep" else "",
+                                     stderr="operation not permitted")
+    monkeypatch.setattr(reset.subprocess, "run", run)
+    with pytest.raises(reset.ResetRefused, match="could not check whether Goose runs.*operation not permitted"):
+        reset.goose_pids()
+
+
 @needs_lsof
 def test_a_lock_holder_that_goes_between_the_scan_and_the_refusal_does_not_refuse(mac, tmp_path):
     home, _, _ = mac

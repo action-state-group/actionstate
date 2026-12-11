@@ -173,7 +173,7 @@ def test_a_line_cut_short_by_a_stop_is_left_out(tmp_path, monkeypatch):
     first = _window(tmp_path, monkeypatch)
     first.say("kept whole")
     with open(first.activity, "a") as f:
-        f.write('"10:00:00 CST  cut sho')
+        f.write('["10:00:00 CST  cut sho')
     assert _words(_window(tmp_path, monkeypatch).log) == ["kept whole", flow.REOPENED]
 
 
@@ -210,9 +210,48 @@ def test_a_dispute_kept_after_the_cards_time_is_named_and_a_rejected_one_is_not(
     """#871: the card said "0 open" beside a dispute that arrived after its checkpoint."""
     p = Party(tmp_path / "kestrel")
     at = 1_796_000_000
-    _mark(p, "deal-1111111111111111", "dispute", at - 60)  # before the card's time: the card can count it
-    _mark(p, "deal-2222222222222222", "dispute", at + 13)
+    # each mark holds when its dispute arrived; the mark itself is written later, after it is sealed
+    _mark(p, "deal-1111111111111111", "dispute", at + 5, repr(float(at - 60)))  # arrived before the card's time
+    _mark(p, "deal-2222222222222222", "dispute", at + 13, repr(float(at + 13)))
     _mark(p, "deal-3333333333333333", "dispute", at + 20, "rejected")
     card_time = ds.datetime.fromtimestamp(at, ds.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     assert [d for d, _ in ds._disputes_after(p.dir, card_time)] == ["deal-2222222222222222"]
     assert ds._disputes_after(p.dir, None) == []
+
+
+def test_two_deals_that_read_the_same_line_each_keep_it(tmp_path, monkeypatch):
+    """A payment and a delivery line name no deal: a second order at the same price keeps its own, and a step tried
+    again adds none."""
+    first = _window(tmp_path, monkeypatch)
+    paid = flow.paid_line({"amount_msat": 1000, "simulated": True})
+    for deal_id in ("deal-1111111111111111", "deal-2222222222222222", "deal-2222222222222222"):
+        first.event(paid, once=f"{deal_id}.paid-kept")
+    assert _words(first.log) == [paid, paid]
+    second = _window(tmp_path, monkeypatch)
+    second.event(paid, once="deal-1111111111111111.paid-kept")
+    assert _words(second.log) == [paid, paid, flow.REOPENED]
+
+
+def test_a_line_added_after_one_cut_short_is_kept(tmp_path, monkeypatch):
+    first = _window(tmp_path, monkeypatch)
+    first.say("kept whole")
+    with open(first.activity, "a") as f:
+        f.write('["10:00:00 CST  cut sho')
+    _window(tmp_path, monkeypatch).say("added after")
+    assert _words(_window(tmp_path, monkeypatch).log) == ["kept whole", "added after", flow.REOPENED]
+
+
+def test_a_steps_line_that_cannot_be_written_leaves_the_step_to_be_tried_again(tmp_path, monkeypatch):
+    first = _window(tmp_path, monkeypatch)
+    real = flow._append_line
+
+    def full(*a):
+        raise OSError("disk full")
+    monkeypatch.setattr(flow, "_append_line", full)
+    with pytest.raises(OSError):
+        first.say("the buyer's statement on deal fedcba98 kept", once="d.statement")
+    assert first.log == []
+    first.say("a line of no step")  # still shown in this window
+    monkeypatch.setattr(flow, "_append_line", real)
+    first.say("the buyer's statement on deal fedcba98 kept", once="d.statement")
+    assert _words(first.log) == ["a line of no step", "the buyer's statement on deal fedcba98 kept"]

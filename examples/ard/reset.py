@@ -71,6 +71,9 @@ def goose_pids() -> list[int]:
 
 def _executable(pid: int) -> str:
     run = subprocess.run(["ps", "-ww", "-o", "comm=", "-p", str(pid)], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if not run.stdout.strip() and _alive(pid):  # it runs and cannot be named: never taken to be something else
+        raise ResetRefused(f"could not check whether Goose runs (ps could not name pid {pid}: "
+                           f"{run.stderr.strip() or run.returncode}).")
     return run.stdout.strip()
 
 

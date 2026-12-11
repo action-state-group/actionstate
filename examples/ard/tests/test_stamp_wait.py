@@ -99,7 +99,12 @@ def test_a_stamp_that_only_waits_for_its_next_try_does_not_blame_a_slow_witness(
     assert not issubclass(pt.WitnessWaiting, pt.WitnessSlow)
 
 
-@pytest.mark.parametrize("ticks", [[BUDGET], [FAILED], [FAILED, BACKOFF]], ids=["budget spent", "a failed try", "mixed"])
+#: an older checkpoint delivered this run, then the next one (tried before) skipped for want of time
+SENT_THEN_SKIPPED = {**BACKOFF, "delivered": [1]}
+
+
+@pytest.mark.parametrize("ticks", [[BUDGET], [FAILED], [FAILED, BACKOFF], [SENT_THEN_SKIPPED]],
+                         ids=["budget spent", "a failed try", "mixed", "one delivered, then out of time"])
 def test_a_wait_that_sent_or_may_still_send_is_a_slow_witness(monkeypatch, ticks):
     left = list(ticks)
     with pytest.raises(pt.WitnessSlow):

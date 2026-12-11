@@ -1377,7 +1377,7 @@ def test_a_set_up_run_alone_leaves_no_marker_and_a_failed_one_clears_an_old_mark
     assert mac.run(None, "--main").returncode == 0 and not marker.exists()  # not in testbed mode: nothing to vouch for
 
 
-@pytest.mark.parametrize("ref", ["claude/a-branch", "origin/claude/a-branch", "the commit"])
+@pytest.mark.parametrize("ref", ["claude/a-branch", "origin/claude/a-branch", "deadbeef", "the commit"])
 def test_a_branch_is_tried_by_its_name_alone_as_well(tmp_path, ref):
     """evidencebook-skills#1194: ARD_SKILLS_REF with a bare branch name stopped with git's
     "'--detach' cannot be used with '-b/-B/--orphan'"."""
@@ -1391,7 +1391,8 @@ def test_a_branch_is_tried_by_its_name_alone_as_well(tmp_path, ref):
     git(origin, "init", "-q", "-b", "main")
     git(origin, "commit", "-q", "--allow-empty", "-m", "one")
     git(tmp_path, "clone", "-q", str(origin), str(tmp_path / "demo" / "repo"))
-    git(origin, "checkout", "-q", "-b", "claude/a-branch")
+    branch = "deadbeef" if ref == "deadbeef" else "claude/a-branch"  # a name that looks like a commit's
+    git(origin, "checkout", "-q", "-b", branch)
     git(origin, "commit", "-q", "--allow-empty", "-m", "two")
     tip = git(origin, "rev-parse", "HEAD")
     text = (HERE / "setup.sh").read_text()
