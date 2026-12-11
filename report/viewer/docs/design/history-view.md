@@ -201,7 +201,7 @@ caller passes is drawn as text, never parsed as HTML.
   as one row of "How you can trust this history": "<n> entries in this node's log, last sealed <time> by <witness>", then what one entry is (#506), leading with
   the state of the signature, chain and consistency checks (all `pass`: the
   check's state; one `fail`: failed; otherwise not checked here). A failed
-  witness slot fails the row too and says "the witness's time stamp didn't
+  witness slot fails the row too and says "the witness's time-stamp didn't
   verify". The witness is named only when its slot passed, and is said as "your directory's witness"
   only on the directory's key mark, never from the name (#638). The chain's entries are
   never a deal count.
@@ -624,7 +624,13 @@ holder's own book does not carry.
   own check", even when `verify` says VALID, because `verify` does not read the
   History extension. A deal outside the window is marked "Not counted: outside
   the window."; before /5, a shop purchase the card leaves out is marked "Not
-  counted: a shop purchase paid up front." (#1352).
+  counted: a shop purchase paid up front." (#1352). The bundle module's page marks
+  the same rows with the same words, from the same reading; under /1 it does so only
+  when the card's window passed its check against the policy's (#1403).
+- **The Countersigned stamp** on a card whose bundle and deals carry no
+  countersignature reads "No countersignature in this card"; "Not checked here" is
+  for one the card carries and nobody checked. The stamp always shows, and Checks
+  has no Countersigned row when there is none (Sherlock2 on #1378).
 - **Your History** (`reader: owner`, `audience: private`): the holder's own
   copy, whose `x-standard-history/v0` block carries the deal entries (AAC SH
   §5.2, §11.2). One row per entry, newest first: bought or sold, the item, the
@@ -754,7 +760,7 @@ and shortens the signing key; each raw value is under a closed "Full value".
 **The signature.** "Who signed this card" says what a signature shows only
 when capsulectl verify reported the signature check passed; otherwise it says
 the check failed or was not reported. "Is this record intact?" reads "No" when
-any check it lists failed, the outside time stamp included.
+any check it lists failed, the outside time-stamp included.
 
 **Times.** The static page (TypeScript or Go) draws every time in UTC and says
 "Times are in UTC."; `renderHistoryView` rewrites each `time[data-time]` into
@@ -841,7 +847,7 @@ passed and that key equals the card's full signing key, the key line reads "Sign
 overlay says "ARD listing"); otherwise the key line is unchanged. The caller passes it only where the card's
 signer is the key the listing names; with only a listed name the page still draws
 "History card" where its signature check failed, `holder.name` wins wherever both are given, and the holder's own
-page refuses it. Where the card shows no outcome counts, its sample tile reads "10 sample
+page refuses it. Where the card shows no outcome counts, its sample tile reads "10 Sample
 deals"; "not counted above" is said only under counts (#901). A row has no stamps: the
 holder's book is not in the bundle. No sealed record names the holder
 (evidencebook#1031), so the lines that name one have nameless variants. The

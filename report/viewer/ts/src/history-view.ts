@@ -1581,6 +1581,8 @@ interface CardObject {
   readonly derivation: string;
   readonly keyId: string;
   readonly signedAt: Instant | undefined;
+  /** The bundle itself carries countersignatures (its `countersignatures` member), which this page does not check. */
+  readonly bundleCountersigned?: boolean;
   readonly outcomes: {
     readonly of: number;
     readonly held: number;
@@ -1877,7 +1879,12 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
       });
     }
   }
+  const countersignatures = doc["countersignatures"];
   return {
+    ...(countersignatures === undefined ||
+    (Array.isArray(countersignatures) && countersignatures.length === 0)
+      ? {}
+      : { bundleCountersigned: true }),
     sealed: (Array.isArray(records) ? records : []).flatMap((x, at) =>
       isObj(x) && typeof x["capsule_id"] === "string"
         ? [{ at, id: x["capsule_id"] }]
@@ -3189,11 +3196,13 @@ function drawCardParts(f: CardFrame): CardParts {
           : "absent",
     };
   })();
-  // No deal here carries a countersignature, so there is none to have checked: absence reads as a fact about this
-  // copy, and "not checked here" is left for one it carries (Sherlock2 on #1378).
-  const noCountersign = [...extras.values()].every(
-    (e) => e.countersigned === undefined || e.countersigned.state === "none",
-  );
+  // Neither the bundle nor any deal carries a countersignature, so there is none to have checked: absence reads as a
+  // fact about this copy, and "not checked here" is left for one it carries (Sherlock2 on #1378).
+  const noCountersign =
+    obj.bundleCountersigned !== true &&
+    [...extras.values()].every(
+      (e) => e.countersigned === undefined || e.countersigned.state === "none",
+    );
   const badges =
     answers === undefined || m === undefined
       ? null
@@ -4554,21 +4563,18 @@ function dealStanding(
     windowFrom["all"] === true
       ? { all: true }
       : { months: windowFrom["months"] };
-  // Only when the missing time is all that leaves it out: without it the deal would count.
-  const waiting = waitsForTimeStamp(deal, derivation, windowFrom, anchorTime)
-    ? { waiting: true }
-    : {};
   try {
     const why = dealLeftOutBy(deal as Json, derivation, w as Json, anchorTime);
-    if (why !== undefined) return { counted: false, why, ...waiting };
-    return {
-      counted: dealCounted(deal as Json, derivation, w as Json, anchorTime),
-      ...waiting,
-    };
+    if (why !== undefined) return { counted: false, why };
+    if (dealCounted(deal as Json, derivation, w as Json, anchorTime))
+      return { counted: true };
+    // Only when the missing time is all that leaves it out: without it the deal would count.
+    return waitsForTimeStamp(deal, derivation, windowFrom, anchorTime)
+      ? { counted: false, waiting: true }
+      : { counted: false };
   } catch (e) {
     // The card's strict time reading refuses a time this view reads (an offset, a fraction, a malformed anchor).
-    if (e instanceof StandardHistoryInputError)
-      return { counted: true, ...waiting };
+    if (e instanceof StandardHistoryInputError) return { counted: true };
     throw e;
   }
 }

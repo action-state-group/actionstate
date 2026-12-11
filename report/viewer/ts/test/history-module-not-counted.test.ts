@@ -53,14 +53,14 @@ const WINDOW = "Not counted: outside the window.";
 const SHOP = "Not counted: a shop purchase paid up front.";
 const WAITING = "Not counted yet: waiting for a time-stamp.";
 
-/** Each listed deal's line: why it is not counted, or "counted". Sorted: the claim is per deal, not the order. */
+/** Each listed deal, by the day it was agreed: why it is not counted, or "counted". */
 const standings = (page: Element): string[] =>
   [...page.querySelectorAll('[data-history="row"]')]
-    .map(
-      (r) =>
-        r.querySelector('[data-history="not-counted"]')?.textContent ??
-        "counted",
-    )
+    .map((r) => {
+      const day = r.querySelector("time")?.getAttribute("datetime");
+      const why = r.querySelector('[data-history="not-counted"]')?.textContent;
+      return `${day?.slice(0, 10)} ${why ?? "counted"}`;
+    })
     .sort();
 
 /** The shaped card page of the holder's own card: the vectors' own frame around `bundle`'s canonical text. */
@@ -129,18 +129,26 @@ describe("a deal the card does not count reads the same on both card pages (#140
 
     const rows = shaped(bundle);
     expect(await module_(model)).toEqual(rows);
-    for (const reason of [WINDOW, SHOP, WAITING])
-      expect(rows).toContain(reason);
+    expect(rows.filter((r) => !r.endsWith(" counted"))).toEqual([
+      `2026-06-01 ${WINDOW}`,
+      `2026-10-12 ${WAITING}`,
+      `2026-10-15 ${SHOP}`,
+    ]);
   });
 
   it("a /1 card's shop purchases", async () => {
     const { bundle, verify } = testdata("person-own");
-    expect(await both(bundle, verify)).toContain(SHOP);
+    const rows = await both(bundle, verify);
+    expect(rows.filter((r) => !r.endsWith(" counted"))).toEqual([
+      `2026-07-28 ${WINDOW}`,
+      `2026-09-10 ${SHOP}`,
+      `2026-10-01 ${SHOP}`,
+    ]);
   });
 
   it("a shop purchase under /5 is counted", async () => {
     const { bundle, verify } = testdata("deal-store-v5-own");
-    expect(await both(bundle, verify)).toEqual(["counted"]);
+    expect(await both(bundle, verify)).toEqual(["2026-09-27 counted"]);
   });
 
   it("a /1 card with no policy in the file marks no row on either page", async () => {
@@ -148,6 +156,6 @@ describe("a deal the card does not count reads the same on both card pages (#140
     delete bundle.extensions["x-standard-history/v0"].policy;
     const rows = await both(bundle, verify);
     expect(rows.length).toBeGreaterThan(0);
-    expect(new Set(rows)).toEqual(new Set(["counted"]));
+    for (const row of rows) expect(row.endsWith(" counted")).toBe(true);
   });
 });

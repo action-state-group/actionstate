@@ -9,7 +9,11 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import * as browser from "../src/browser.js";
-import { buildHistoryView, renderHistoryView } from "../src/history-view.js";
+import {
+  buildHistoryView,
+  renderHistoryView,
+  sha256Hex,
+} from "../src/history-view.js";
 
 type Json = Record<string, unknown>;
 const cases = (
@@ -336,6 +340,17 @@ describe("the Countersigned stamp with nothing checked (#1378)", () => {
     expect(stamp(vector("card-theirs"))).toBe(
       "○ No countersignature in this card",
     );
+  });
+
+  it("says not checked here when a received card's bundle carries one", () => {
+    const input = vector("card-theirs");
+    const machine = input["machine"] as Json;
+    const bundle = JSON.parse(machine["text"] as string) as Json;
+    bundle["countersignatures"] = [{}];
+    const changed = JSON.stringify(bundle);
+    machine["text"] = changed;
+    (machine["verify"] as Json)["bundle_digest"] = sha256Hex(changed);
+    expect(stamp(input)).toBe("○ Not checked here");
   });
 
   it("says not checked here when the card carries one nobody checked", () => {
