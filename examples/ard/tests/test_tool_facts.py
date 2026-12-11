@@ -241,18 +241,14 @@ def test_a_line_added_after_one_cut_short_is_kept(tmp_path, monkeypatch):
     assert _words(_window(tmp_path, monkeypatch).log) == ["kept whole", "added after", flow.REOPENED]
 
 
-def test_a_line_that_cannot_be_written_is_written_with_the_next_one(tmp_path, monkeypatch):
+def test_a_line_that_cannot_be_written_is_still_shown_in_this_window(tmp_path, monkeypatch):
     first = _window(tmp_path, monkeypatch)
-    real = flow._append_line
 
     def full(*a):
         raise OSError("disk full")
     monkeypatch.setattr(flow, "_append_line", full)
-    first.say("the signed offer of deal fedcba98 sent to the adjudicator", once="d.offer-sent")  # sent: not tried again
-    monkeypatch.setattr(flow, "_append_line", real)
-    first.say("a later line")
-    assert _words(_window(tmp_path, monkeypatch).log) == [
-        "the signed offer of deal fedcba98 sent to the adjudicator", "a later line", flow.REOPENED]
+    first.say("the buyer's statement on deal fedcba98 kept", once="d.statement")
+    assert _words(first.log) == ["the buyer's statement on deal fedcba98 kept"]
 
 
 def test_a_whole_line_that_lacks_only_its_newline_is_not_said_again(tmp_path, monkeypatch):

@@ -1705,7 +1705,9 @@ def _disputes_after(party_dir: Path, at: str | None) -> list[tuple[str, str]]:
     (evidencebook-skills#871: "0 open" beside a dispute that came after the card read as no dispute). One it rejected
     was never kept (its mark says so). With no card time nothing is claimed. The time is the one just before the seller
     sealed it into its book, so a card that counts it is never said to leave it out, and one that arrived while the
-    window was closed, and was sealed only after the reopened window cut its card, is named."""
+    window was closed, and was sealed only after the reopened window cut its card, is named. It errs to silence: when
+    a first try to seal failed and a later one succeeded, a dispute the card leaves out may go unnamed; a counted one is
+    never called uncounted."""
     if not at:
         return []
     found = []

@@ -209,7 +209,8 @@ class SellerAgent:
         """One line of this seller's activity, kept in its folder for the next window (:meth:`kept`). A deal step says
         its line before it marks itself done, so a stop between the two never loses the line, and ``once`` names that
         step of that deal, so the step tried again does not say it twice (two deals can read the same line: a price and
-        a count, no deal number). A line that cannot be written is written with the next one that can."""
+        a count, no deal number). Keeping it is best effort: a line that cannot be written is logged and shown in this
+        window only."""
         with self._lock:
             # the trying-again lines said since the last other line (set here, so an agent made without __init__ has it)
             if not screens.once_per_failure(self.__dict__.setdefault("_failing", set()), line):
@@ -223,12 +224,8 @@ class SellerAgent:
             self.log.append(shown)
             if not self.activity:
                 return
-            waiting = self.__dict__.setdefault("_unwritten", [])
-            waiting.append([shown, once])
             try:
-                while waiting:
-                    _append_line(self.activity, waiting[0])
-                    waiting.pop(0)
+                _append_line(self.activity, [shown, once])
             except OSError as exc:
                 self.party.log(f"keeping an activity line: {exc!r}")
 
