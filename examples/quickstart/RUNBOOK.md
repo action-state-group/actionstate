@@ -796,8 +796,8 @@ The pack, version and criteria a page prints are read from the sealed claims
 and reports; what they do not state, the page says is
 not stated (for example "not stated" as the action time of each record in the
 proofs). The pack's
-own words (its wording pack, `compiled/wording.en.json`: names of the rules and
-what they mean) are the producer's text, carried in the page and not signed by
+own words (its wording pack, `compiled/wording.en.json`, such as the names of
+the rules) are the producer's text, carried in the page and not signed by
 any record; the report builder refuses a words file that does not match the
 SHA-256 it is given.
 Verdicts and counts always come from the signed claims.

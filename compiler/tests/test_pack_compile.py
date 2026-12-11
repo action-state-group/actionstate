@@ -532,10 +532,9 @@ class CompilePack(unittest.TestCase):
         self.assertEqual(entries["report.contract_ref"], "test-pack@1.0.0")
         self.assertEqual(entries["group.a.title"], "A?")
         self.assertEqual(entries["row.a.one.label"], "one")
-        self.assertEqual(entries["row.a.one.detail"], "one happened.")
+        # No row.<ref>.detail: the rule's own text is read from the sealed claims.
         self.assertEqual(set(entries), {"layout.grouping", "report.contract_ref", "group.a.title", "group.b.title"}
-                         | {f"row.{c}.{m}" for c in ("a.one", "a.two", "b.three", "b.four")
-                            for m in ("label", "detail")})
+                         | {f"row.{c}.label" for c in ("a.one", "a.two", "b.three", "b.four")})
 
     def test_every_rubric_switch_flip_changes_the_pack_source_digest(self):
         # The judge pin carries pack_source_digest (scripts/judge_pin.py), so a

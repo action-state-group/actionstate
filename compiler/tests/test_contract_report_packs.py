@@ -93,12 +93,26 @@ class ShippedPacks(unittest.TestCase):
                     self.assertEqual(entries[f"group.{check['id']}.title"], title)
                     for crit in check["criteria"]:
                         row = f"row.{check['id']}.{crit['id']}"
-                        self.assertEqual(entries[f"{row}.detail"], pack_compile._presented_detail(
-                            source_of(name), f"{check['id']}.{crit['id']}", crit["text"]))
+                        if layout == "groups":
+                            self.assertEqual(entries[f"{row}.detail"], pack_compile._presented_detail(
+                                source_of(name), f"{check['id']}.{crit['id']}", crit["text"]))
                         self.assertEqual(entries[f"{row}.label"],
                                          (layout == "groups" and crit.get("card_label")) or crit["label"])
                         self.assertEqual(f"{row}.not_evaluable" in entries,
                                          layout == "groups" and bool(crit.get("not_evaluable_note")))
+
+    def test_a_lines_pack_never_repeats_the_rules_own_text(self):
+        # The page draws the sealed rule text and then `detail`, so an equal one is printed twice.
+        for name, layout in LAYOUTS.items():
+            if layout != "lines":
+                continue
+            entries = entries_of(name)
+            for check in source_of(name)["checks"]:
+                for crit in check["criteria"]:
+                    ref = f"{check['id']}.{crit['id']}"
+                    with self.subTest(name=name, ref=ref):
+                        detail = entries.get(f"row.{ref}.detail", "")
+                        self.assertNotEqual(" ".join(detail.split()), " ".join(crit["text"].split()))
 
     def test_every_obligation_text_of_the_eu_pack_is_there(self):
         entries = entries_of("eu-ai-act-obligations")

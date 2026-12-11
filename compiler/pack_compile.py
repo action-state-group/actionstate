@@ -160,14 +160,15 @@ def load_source(text):
 # build_wording_pack adds the contract they are written for.
 def _outcome_wording(source):
     """report.template outcome-report/v1: the Outcomes layout (`lines`). A
-    check's question heads its group; each criterion is a row."""
+    check's question heads its group; each criterion is a row, named by its
+    label. No `row.<ref>.detail`: that key is a row's explanation, shown under
+    the rule's own text, which the page reads from the sealed claims, and a
+    pack source of this template has no explanation besides that text."""
     entries = {"layout.grouping": "lines"}
     for check in source["checks"]:
         entries[f"group.{check['id']}.title"] = check["question"]
         for crit in check["criteria"]:
-            ref = f"{check['id']}.{crit['id']}"
-            entries[f"row.{ref}.label"] = crit["label"]
-            entries[f"row.{ref}.detail"] = crit["text"]
+            entries[f"row.{check['id']}.{crit['id']}.label"] = crit["label"]
     return entries
 
 
