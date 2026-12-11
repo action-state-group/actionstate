@@ -1,3 +1,6 @@
 ### Fixed
 
 - A monthly outcome report with calibration claims of its own contract draws its own layout through `contract-report/v1`, the human checks in their own section, instead of the generic Result page (#1417).
+- On a History card, "Both sides signed" opens the other side's check, not the producer envelope (#1421).
+- On a deal receipt, a badge name that wraps starts level with the others (#1421), the second money unit takes its own line on a phone, and "Technical details" lines up with the rows above (#1420).
+- The History page's last tile of an odd count fills its row (#1420).

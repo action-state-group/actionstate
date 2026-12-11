@@ -217,6 +217,11 @@
 [data-receipt-module] .cv-rcpt-halfcheck { display: flex; gap: 0.5rem; align-items: baseline; }
 /* A number and its unit stay together: "1 sat" never splits across lines (Payment tile at 393 px). */
 [data-receipt-module] .cv-rcpt-card__value [data-fmt="amount"], [data-receipt-module] .cv-rcpt-card__value [data-fmt="other_unit"] { white-space: nowrap; }
+/* On a phone the other unit takes its own line, with no separator dot to start it (#1420). */
+@media (max-width: 480px) {
+  [data-receipt-module] .cv-rcpt-card__value .cv-rcpt-unit-sep { display: none; }
+  [data-receipt-module] .cv-rcpt-card__value .cv-rcpt-unit { display: block; }
+}
 
 /* The other side's half as a page of its own (#708): hidden until its link is the target, then it fills the screen. */
 [data-receipt-module] .cv-rcpt-halflink { display: inline-block; margin-top: 0.5rem; font-weight: 600; }
@@ -253,6 +258,8 @@
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] summary::-webkit-details-marker { display: none; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-drilldown > summary, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-id > summary { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 3rem; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-drilldown > summary::after, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-id > summary::after, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name::after { content: "\203A"; content: "\203A" / ""; color: var(--cv-color-text-muted); font-size: 1.25rem; line-height: 1; font-weight: 400; margin-left: 0.25rem; }
+/* The chevron adds no height to a badge's name, so a name that wraps starts level with one that does not (#1421). */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name::after { line-height: 0; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__button[aria-expanded="true"] .cv-rcpt-circle__name::after { display: inline-block; transform: rotate(90deg); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-halflink, [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-halfback, [data-receipt-module="capsuleviewer.receipt.deal/v1"] a[data-cites-core] { text-decoration: underline; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-halflink::after, [data-receipt-module="capsuleviewer.receipt.deal/v1"] a[data-cites-core]::after { content: "\00a0\2192"; content: "\00a0\2192" / ""; }
@@ -379,6 +386,8 @@
 /* Technical details is the card's last row: the same width, joined to the card's bottom edge. */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-level="L2"] { max-width: var(--cv-rcpt-card-width); margin: 0 auto; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-level="L2"] > .cv-drilldown, [data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-level="L2"] > details { margin: -1px 0 0; border-top-color: var(--cv-color-border); border-radius: 0 0 var(--cv-radius-card) var(--cv-radius-card); }
+/* Its title and chevron line up with the rows above (#1420). */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-level="L2"] > .cv-drilldown > summary, [data-receipt-module="capsuleviewer.receipt.deal/v1"] [data-level="L2"] > details > summary { padding-inline: 1.25rem; }
 /* Save proof is a compact pill with its line beside it (the targets' Next block); the line wraps under it on a narrow page. */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-action { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-action .cv-rcpt-button { padding: 0.375rem 1rem; }

@@ -57,7 +57,11 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "1,000 msat · "
+    "text": "1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -770,7 +774,11 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 1,000 msat · "
+    "text": "Payment recorded as settled: 1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -1672,7 +1680,11 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 1,000 msat ·  "
+    "text": "Payment recorded as settled: 1,000 msat "
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -1993,7 +2005,11 @@
    },
    {
     "at": "data-basis=cd44f91fe15362a4ffb7f4c21d40185a70c4ac2d336bfb98200d1462e1ab4d68 data-basis-payment=",
-    "text": "Payment recorded as settled: 1,000 msat ·  · "
+    "text": "Payment recorded as settled: 1,000 msat · "
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -2366,7 +2382,11 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "1,000 msat · "
+    "text": "1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -3070,7 +3090,11 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 1,000 msat · "
+    "text": "Payment recorded as settled: 1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -3890,7 +3914,11 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 1,000 msat ·  "
+    "text": "Payment recorded as settled: 1,000 msat "
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -4203,7 +4231,11 @@
    },
    {
     "at": "data-basis=cd44f91fe15362a4ffb7f4c21d40185a70c4ac2d336bfb98200d1462e1ab4d68 data-basis-payment=",
-    "text": "Payment recorded as settled: 1,000 msat ·  · "
+    "text": "Payment recorded as settled: 1,000 msat · "
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -4544,7 +4576,11 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "1,000 msat · "
+    "text": "1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -5248,7 +5284,11 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 1,000 msat · "
+    "text": "Payment recorded as settled: 1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -6068,7 +6108,11 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 1,000 msat ·  "
+    "text": "Payment recorded as settled: 1,000 msat "
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -6381,7 +6425,11 @@
    },
    {
     "at": "data-basis=cd44f91fe15362a4ffb7f4c21d40185a70c4ac2d336bfb98200d1462e1ab4d68 data-basis-payment=",
-    "text": "Payment recorded as settled: 1,000 msat ·  · "
+    "text": "Payment recorded as settled: 1,000 msat · "
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -10578,7 +10626,11 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "2,000 msat · "
+    "text": "2,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -11225,7 +11277,11 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as received: 2,000 msat · "
+    "text": "Payment recorded as received: 2,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -11888,7 +11944,11 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as received: 2,000 msat ·  "
+    "text": "Payment recorded as received: 2,000 msat "
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -12119,7 +12179,11 @@
    },
    {
     "at": "data-term-payment=8d648a4106698ad8081106b7ca541cb1fbe3c06743c92d479d5b0ecc5f46c2d1",
-    "text": "Payment recorded as received: 2,000 msat ·  · "
+    "text": "Payment recorded as received: 2,000 msat · "
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -12395,7 +12459,11 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "2,000 msat · "
+    "text": "2,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -13042,7 +13110,11 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as received: 2,000 msat · "
+    "text": "Payment recorded as received: 2,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -13705,7 +13777,11 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as received: 2,000 msat ·  "
+    "text": "Payment recorded as received: 2,000 msat "
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -13936,7 +14012,11 @@
    },
    {
     "at": "data-term-payment=8d648a4106698ad8081106b7ca541cb1fbe3c06743c92d479d5b0ecc5f46c2d1",
-    "text": "Payment recorded as received: 2,000 msat ·  · "
+    "text": "Payment recorded as received: 2,000 msat · "
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -14212,7 +14292,11 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "2,000 msat · "
+    "text": "2,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -14859,7 +14943,11 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as received: 2,000 msat · "
+    "text": "Payment recorded as received: 2,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -15522,7 +15610,11 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as received: 2,000 msat ·  "
+    "text": "Payment recorded as received: 2,000 msat "
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -15753,7 +15845,11 @@
    },
    {
     "at": "data-term-payment=8d648a4106698ad8081106b7ca541cb1fbe3c06743c92d479d5b0ecc5f46c2d1",
-    "text": "Payment recorded as received: 2,000 msat ·  · "
+    "text": "Payment recorded as received: 2,000 msat · "
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -96551,7 +96647,11 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "1,000 msat · "
+    "text": "1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -97229,7 +97329,11 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 1,000 msat · "
+    "text": "Payment recorded as settled: 1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -98054,7 +98158,11 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 1,000 msat ·  "
+    "text": "Payment recorded as settled: 1,000 msat "
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -98383,7 +98491,11 @@
    },
    {
     "at": "data-basis=b27ebb508609bb2dda1db78516691ea972581e59b07681848430ae9ffe45f18d data-basis-payment=",
-    "text": "Payment recorded as settled: 1,000 msat ·  · "
+    "text": "Payment recorded as settled: 1,000 msat · "
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -98721,7 +98833,11 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "1,000 msat · "
+    "text": "1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -99399,7 +99515,11 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 1,000 msat · "
+    "text": "Payment recorded as settled: 1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -100224,7 +100344,11 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 1,000 msat ·  "
+    "text": "Payment recorded as settled: 1,000 msat "
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -100553,7 +100677,11 @@
    },
    {
     "at": "data-basis=b27ebb508609bb2dda1db78516691ea972581e59b07681848430ae9ffe45f18d data-basis-payment=",
-    "text": "Payment recorded as settled: 1,000 msat ·  · "
+    "text": "Payment recorded as settled: 1,000 msat · "
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -100891,7 +101019,11 @@
    },
    {
     "at": ".cv-rcpt-card__value",
-    "text": "1,000 msat · "
+    "text": "1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -101569,7 +101701,11 @@
    },
    {
     "at": ".cv-rcpt-step__title",
-    "text": "Payment recorded as settled: 1,000 msat · "
+    "text": "Payment recorded as settled: 1,000 msat"
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -102394,7 +102530,11 @@
    },
    {
     "at": "data-td-cell=name data-td-module=",
-    "text": "Payment recorded as settled: 1,000 msat ·  "
+    "text": "Payment recorded as settled: 1,000 msat "
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
@@ -102723,7 +102863,11 @@
    },
    {
     "at": "data-basis=b27ebb508609bb2dda1db78516691ea972581e59b07681848430ae9ffe45f18d data-basis-payment=",
-    "text": "Payment recorded as settled: 1,000 msat ·  · "
+    "text": "Payment recorded as settled: 1,000 msat · "
+   },
+   {
+    "at": ".cv-rcpt-unit-sep",
+    "text": " · "
    },
    {
     "at": ".cv-muted cv-rcpt-unit",
