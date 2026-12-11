@@ -416,7 +416,9 @@ export const KNOWN: Record<string, string> = {
   // dispute's open page runs a little over 15 phone screens (15.3 measured).
   "R1 ruled dispute|393|V4-screens:open": "#691 item 5",
   // #693: with every toggle open the v15 section also shows every rung's detail and every record's rows at once, which a
-  // reader opens one at a time; this page runs 15.8 phone screens that way.
+  // reader opens one at a time; these two pages run 15.8 phone screens that way (the first just under 15 in a local
+  // Chrome since the batch of #1299 shortened it).
+  "R1 buyer keep copy, paid, with its offer|393|V4-screens:open": "#693",
   "R1 counterparty copy|393|V4-screens:open": "#693",
   // #943: the EU page draws the design's six blocks (header pins, two
   // reports, tiles, one card per decided obligation, the judge checked by
@@ -823,7 +825,11 @@ describe.skipIf(executablePath === undefined)(
     it("lists no KNOWN violation a page no longer has", () => {
       // The ruled dispute's open page is just under 15 screens in a local Chrome and just over (15.1) in the hosted runner's taller one
       // (#713 step 6), so its entry may or may not be seen: it is not stale for being absent.
-      const SOMETIMES = new Set(["R1 ruled dispute|393|V4-screens:open"]);
+      const SOMETIMES = new Set([
+        "R1 ruled dispute|393|V4-screens:open",
+        // 15.6 screens in the hosted runner's taller Chrome, under 15 locally.
+        "R1 buyer keep copy, paid, with its offer|393|V4-screens:open",
+      ]);
       const stale = Object.keys(KNOWN).filter(
         (id) => !seen.has(id) && !SOMETIMES.has(id),
       );

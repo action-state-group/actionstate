@@ -4,7 +4,7 @@
 - The dealing wording pack has words for the model check on a Mesh row, which compares a record with its advertisement and calls no request a deal: `trust.as_offered.advertised.met.one`, `.not_met.one`, `.not_met` and `.absent` (#1411).
 - A Mesh payment receipt carried inside a report calls it a payment, not a deal, in its banner (#1392).
 - The other side's half with an unsigned checkpoint reads as not checked, not as failed, and record rows under an unchecked or invalid checkpoint no longer read "checkpointed" on a bundle that fails for another reason (#1407).
-- The deal receipt in narrow windows and under a large root font: the Sealed words values keep a readable column, and nothing runs past a 320px window (#1361, #1352).
+- The deal receipt in narrow windows and under a large root font: "No countersignature" is the size of the captions beside it, the Sealed words values keep a readable column, and nothing runs past a 320px window (#1361, #1352).
 - A deal receipt's term row prints what the term owes, labelled Owed, so a price held only in the terms is on the page (#1387).
 - A deal receipt with no witness time-stamp says so once under Checks; the sentence about a History card that is not attached, and its gloss, are gone (#1352).
 - The EU report shows the Result's note on its re-grades as quoted record text under the page's own summary (#1352).

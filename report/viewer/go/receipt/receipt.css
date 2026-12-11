@@ -275,15 +275,20 @@
    a date four lines). Side by side, label, value and note share rows, so a label that wraps does not drop one value (#1361). */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-tiles[data-surface="tiles"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8.5rem, 40%)), 1fr)); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-tiles[data-surface="tiles"] > .cv-rcpt-card { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
-/* The fact line under a circle ("No countersignature", #1292): its longest word stays whole, at any width, like the label above it (#689). It may use the button's side padding, and its size follows the window so the word fits a third-width cell at 320 px; it wraps only between words. */
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr[data-fact-words] { overflow-wrap: normal; word-break: normal; hyphens: manual; margin-inline: -0.25rem; max-width: calc(100% + 0.5rem); font-size: min(0.6875rem, 2.7vw); }
+/* The fact line under a circle ("No countersignature", #1292) is the size of the captions beside it (#1361). It may use the button's side padding; its longest word stays whole (#689), wrapping only between words. */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr[data-fact-words] { overflow-wrap: normal; word-break: normal; hyphens: manual; margin-inline: -0.25rem; max-width: calc(100% + 0.5rem); }
+/* On the narrowest phones a third of the row is a few pixels short of the long word at that size: the row takes more of the
+   card's side padding and the word's letters sit a little closer, rather than shrinking it. */
+@media (max-width: 359px) {
+  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles { margin-inline: -1rem; }
+  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr[data-fact-words] { letter-spacing: -0.025em; }
+}
 /* Where three columns are too narrow for their words at the reader's own font size (#1314), the circles stack, at full text size. */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles { container-type: inline-size; }
 @container (max-width: 15rem) {
   [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-badges { grid-template-columns: minmax(0, 1fr); }
   [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle + .cv-rcpt-circle::before { display: none; }
   [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-circle__name { font-size: var(--cv-font-size-sm); }
-  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr[data-fact-words] { font-size: 0.6875rem; }
 }
 
 /* A timeline rail through the who-marks (#713 step 4): the step's icon is its mark (filled for you, outlined for the other

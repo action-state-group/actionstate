@@ -49,6 +49,13 @@ async function measure(width: number, rootFont: number) {
     return {
       scrollWidth: document.documentElement.scrollWidth,
       columns: getComputedStyle(badges).gridTemplateColumns.split(" ").length,
+      captions: [
+        ...new Set(
+          all(".cv-rcpt-circle__name + .cv-rcpt-sr").map((e) =>
+            parseFloat(getComputedStyle(e).fontSize),
+          ),
+        ),
+      ],
       squeezed: all(".cv-rcpt-sealed dd")
         .filter((e) => e.getClientRects().length > 0)
         .map((e) => e.getBoundingClientRect().width)
@@ -72,11 +79,12 @@ describe.skipIf(executablePath === undefined)(
       [320, 16, 3],
       [320, 24, 1],
     ])(
-      "%ipx at a %ipx root font: fits, readable values",
+      "%ipx at a %ipx root font: fits, one caption size, readable values",
       async (width, rootFont, columns) => {
         const found = await measure(width, rootFont);
         expect(found.scrollWidth).toBe(width);
         expect(found.columns).toBe(columns);
+        expect(found.captions).toHaveLength(1);
         expect(found.squeezed).toEqual([]);
       },
     );
