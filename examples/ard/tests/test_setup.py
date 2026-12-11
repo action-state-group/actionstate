@@ -54,11 +54,11 @@ args=" $* "; url=${!#}; out=""; while [ $# -gt 0 ]; do [ "$1" != -o ] || out=$2;
 # curl -O (or -fsSLO) saves the file under the URL's own name in the current folder
 case "$args" in *" -O "*|*" -fsSLO "*) out=${url##*/} ;; esac
 rel=${url#https://github.com/action-state-group/}; rel=${rel/\/releases\/download\//\/}
+# the set's capsule-viewer npm package, served from $STUB_DIR/npm-registry/
+case "$url" in https://registry.npmjs.org/*) f="$STUB_DIR/npm-registry/${url##*/}"; [ -f "$f" ] && { cp "$f" "$out"; exit 0; }; echo "curl: (6) no such package" >&2; exit 6 ;; esac
 # $STUB_DIR/curl-fail holds a URL fragment that cannot be reached (no network); -w asks for the status code of a probe
 [ ! -s "$STUB_DIR/curl-fail" ] || case "$url" in *"$(cat "$STUB_DIR/curl-fail")"*) echo "curl: (6) Could not resolve host" >&2; exit 6 ;; esac
 case "$args" in *" -w "*) if [ "$rel" != "$url" ] && [ -f "$STUB_DIR/releases/$rel" ]; then printf 200; else printf 404; fi; exit 0 ;; esac
-# $STUB_DIR/second-sums: the evidencebook list as every download of it (curl -o) reads it, after the first, printed lookup read the other
-if [ -n "$out" ] && [ -f "$STUB_DIR/second-sums" ] && [ "${url##*/}" = SHA256SUMS ] && [ "$rel" != "${rel#evidencebook/}" ]; then cp "$STUB_DIR/second-sums" "$out"; exit 0; fi
 if [ "$rel" != "$url" ] && [ -f "$STUB_DIR/releases/$rel" ]; then cp "$STUB_DIR/releases/$rel" "${out:-/dev/stdout}"; exit 0; fi
 echo "curl: (6) Could not resolve host" >&2; exit 6''',
     # capsule-viewer's `npm run build` (in its ts/) writes dist/history-view.iife.js and its .sha256, here a script naming the
@@ -211,6 +211,31 @@ def _release(stubs: Path, v: str = CORE_V, cli: str = PIN["CAPSULE_CLI_PIN"], eb
     return paths
 
 
+VIEWER_VERSION = "0.35.0"
+
+
+def _viewer_body(v: str) -> bytes:
+    return f"/* History script of capsulectl {v}'s set */\n".encode()
+
+
+def _set(stubs: Path, number: int, v: str, cli: str, eb: str) -> None:
+    """The stand-in release set naming that release: the sha256 of every file the stand-in release holds, and the
+    stand-in capsule-viewer npm package's History script."""
+    def assets(repo: str, tag: str) -> dict:
+        return {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in (stubs / "releases" / repo / tag).iterdir()}
+    (stubs / "npm-registry").mkdir(exist_ok=True)
+    body = _viewer_body(v)
+    with tarfile.open(stubs / "npm-registry" / f"capsule-viewer-{VIEWER_VERSION}.tgz", "w:gz") as tar:
+        info = tarfile.TarInfo("package/dist/history-view.iife.js")
+        info.size = len(body)
+        tar.addfile(info, io.BytesIO(body))
+    (stubs / "set.json").write_text(json.dumps({"release_set": number, "components": {
+        "capsule-cli": {"commit": cli, "tag": v, "assets": assets("capsule-cli", v)},
+        "capsulectl": {"commit": eb, "tag": f"capsulectl/{v}", "assets": assets("evidencebook", f"capsulectl/{v}")},
+        "capsule-viewer-ts": {"npm": {"package": "@action-state-group/capsule-viewer", "version": VIEWER_VERSION,
+                                      "files": {"dist/history-view.iife.js": hashlib.sha256(body).hexdigest()}}}}}))
+
+
 def _config(provider: str | None, on: bool) -> str:
     lines = ["extensions:"]
     for name in EXTENSIONS:
@@ -270,6 +295,11 @@ exec {sys.executable} "$@"''')
     # a release set-up's engine is the release's asset: this file is that asset's content (the digest is what is compared)
     (demo / "bin" / "capsule-engine").write_text(_engine_body(CORE_V))
     (demo / "bin" / "capsule-engine").chmod(0o755)
+    (demo / "viewer-set").mkdir()  # the History script a release set-up put there, from the set at the start
+    (demo / "viewer-set" / "history-view.iife.js").write_bytes(_viewer_body(CORE_V))
+    (demo / "viewer-set" / "history-view.iife.js.sha256").write_text(
+        f"{hashlib.sha256(_viewer_body(CORE_V)).hexdigest()}  history-view.iife.js\n")
+    (demo / "viewer-set" / "set").write_text("2\n")
     acp = demo / "acp" / "node_modules"
     (acp / "@agentclientprotocol" / "claude-agent-acp").mkdir(parents=True)
     (acp / "@agentclientprotocol" / "claude-agent-acp" / "package.json").write_text(
@@ -302,13 +332,15 @@ exec {sys.executable} "$@"''')
                 link.symlink_to(tool)
 
     env = {"HOME": str(home), "PATH": f"{stubs}:{system}", "STUB_LOG": str(log),
-           "STUB_DIR": str(stubs), "STUB_MAIN": MAIN, "TMPDIR": str(tmp_path)}
+           "STUB_DIR": str(stubs), "STUB_MAIN": MAIN, "TMPDIR": str(tmp_path),
+           "RS_TOOL": str(HERE / "tests" / "fake_release_set")}
 
     class Mac:
         pass
     m = Mac()
     m.home, m.demo, m.stubs, m.log, m.env, m.goose_config = home, demo, stubs, log, env, goose / "config.yaml"
     m.local_bin, m.plugins, m.release = local_bin, plugins, _release(stubs)
+    _set(stubs, 2, CORE_V, PIN["CAPSULE_CLI_PIN"], PIN["EVIDENCEBOOK_PIN"])
 
     def tag(repo: str, name: str, commit: str | None = None) -> None:
         """A tag the stand-in GitHub lists for ``repo``, and the commit it names (none: listed, but no commit)."""
@@ -329,8 +361,12 @@ exec {sys.executable} "$@"''')
     tag("capsule-engine", "go/v0.8.0", "8" * 40)
     tag("capsule-engine", "go/v1.0.0-rc2", "2" * 40)
     tag("capsule-engine", "v7.7.7", "7" * 40)  # not a go/ tag
-    m.add_release = lambda ver, cli, eb: (_release(stubs, ver, cli, eb), tag("evidencebook", f"capsulectl/{ver}", eb),
-                                         tag("capsule-cli", ver, cli))
+    def add_release(ver: str, cli: str, eb: str, number: int = 3) -> None:
+        _release(stubs, ver, cli, eb)
+        tag("evidencebook", f"capsulectl/{ver}", eb)
+        tag("capsule-cli", ver, cli)
+        _set(stubs, number, ver, cli, eb)  # a newer set that carries it
+    m.add_release = add_release
 
     def run(stdin: str | None = None, *args: str, script: Path = SCRIPT, extra_env: dict | None = None) -> subprocess.CompletedProcess:
         log.write_text("")
@@ -357,7 +393,8 @@ def test_shellcheck():
     if not shutil.which("shellcheck"):
         pytest.skip("shellcheck is not installed")
     # setup.sh sources scripts/latest_release.sh from its checkout (#515), so the helper is checked here as well, and so is main_viewer.sh (#525)
-    run = subprocess.run(["shellcheck", str(SCRIPT), str(HERE / "main_viewer.sh"), str(HERE.parents[1] / "scripts" / "latest_release.sh")],
+    run = subprocess.run(["shellcheck", str(SCRIPT), str(HERE / "main_viewer.sh"), str(HERE / "release_set.sh"),
+                          str(HERE.parents[1] / "scripts" / "latest_release.sh")],
                          capture_output=True, text=True)
     assert run.returncode == 0, run.stdout
 
@@ -435,7 +472,7 @@ def _downloads(mac) -> list[str]:
 
 def _release_urls() -> list[str]:
     cli, eb = f"{ORG}/capsule-cli/releases/download/{CORE_V}", f"{ORG}/evidencebook/releases/download/capsulectl/{CORE_V}"
-    return [f"{cli}/SHA256SUMS", f"{cli}/capsulectl-{CORE_V}-darwin-arm64", f"{eb}/SHA256SUMS"] + [
+    return [f"{cli}/capsulectl-{CORE_V}-darwin-arm64"] + [
         f"{eb}/{f}" for f in (f"capsulectl-book-{CORE_V}-darwin-arm64", f"capsulectl-deal-{CORE_V}-darwin-arm64",
                               f"standard-history-{CORE_V}.tar.gz", f"deal-view-{CORE_V}.tar.gz")]
 
@@ -445,6 +482,13 @@ def _installed(mac) -> list[str]:
     out += [subprocess.run([str(mac.plugins / f"capsulectl-{n}"), "--version"], capture_output=True, text=True).stdout
             for n in ("book", "deal")]
     return [line.strip() for line in out]
+
+
+def _unlist(mac, component: str, name: str) -> None:
+    f = mac.stubs / "set.json"
+    doc = json.loads(f.read_text())
+    del doc["components"][component]["assets"][name]
+    f.write_text(json.dumps(doc))
 
 
 def _old_pins(mac) -> None:
@@ -490,8 +534,7 @@ def test_a_release_file_that_does_not_check_out_installs_nothing(mac, fault):
     if fault == "missing":
         deal.unlink()
     elif fault == "not-listed":
-        sums = mac.release["evidencebook/SHA256SUMS"]
-        sums.write_text("".join(line for line in sums.read_text().splitlines(True) if deal.name not in line))
+        _unlist(mac, "capsulectl", deal.name)
     else:
         deal.write_text(deal.read_text() + "# changed\n")
     before = _installed(mac)
@@ -501,7 +544,7 @@ def test_a_release_file_that_does_not_check_out_installs_nothing(mac, fault):
                   run.stderr)
     assert m, run.stderr
     details = Path(m.group(1)).read_text()
-    assert {"missing": "Could not resolve host", "not-listed": f"{deal.name} is not in",
+    assert {"missing": "Could not resolve host", "not-listed": f"release set 2 does not list {deal.name}",
             "changed": f"{deal.name}: FAILED"}[fault] in details
     assert _installed(mac) == before
     assert not [c for c in mac.calls() if c.startswith("capsulectl plugin install")]
@@ -519,7 +562,7 @@ def test_a_release_set_up_gets_the_engine_from_the_release_and_never_clones_or_b
     engine = mac.demo / "bin" / "capsule-engine"
     assert hashlib.sha256(engine.read_bytes()).hexdigest() == _engine_digest() and os.access(engine, os.X_OK)
     eb = f"{ORG}/evidencebook/releases/download/capsulectl/{CORE_V}"
-    assert _downloads(mac) == [f"{eb}/SHA256SUMS", f"{eb}/capsule-engine-{CORE_V}-darwin-arm64"]
+    assert _downloads(mac) == [f"{eb}/capsule-engine-{CORE_V}-darwin-arm64"]
     assert not [c for c in mac.calls() if c.startswith("go build") or c.startswith("git clone") and "capsule-engine" in c]
     assert not (mac.demo / "capsule-engine").exists()
     assert f"Downloading capsule-engine-{CORE_V}-darwin-arm64" in run.stdout
@@ -555,26 +598,25 @@ def test_an_engine_asset_that_does_not_check_out_stops_the_set_up_and_keeps_the_
     engine = mac.demo / "bin" / "capsule-engine"
     engine.write_text(PIN["CAPSULE_ENGINE_PIN"])
     asset = mac.release[f"capsule-engine-{CORE_V}-darwin-arm64"]
-    sums = mac.release["evidencebook/SHA256SUMS"]
     if fault == "missing":
         asset.unlink()
     elif fault == "not-listed":
-        sums.write_text("".join(line for line in sums.read_text().splitlines(True) if asset.name not in line))
+        _unlist(mac, "capsulectl", asset.name)
     else:
         asset.write_text(asset.read_text() + "# changed\n")
     run = mac.run()
     assert run.returncode == 1, run.stdout + run.stderr
-    if fault == "not-listed":  # the release does not name the asset: nothing is resolved, before anything is touched
+    if fault == "not-listed":  # the set does not name the asset: nothing is installed
         assert f"lists no capsule-engine-{CORE_V}-darwin-arm64" in run.stderr
     else:
         assert "downloading and installing capsule-engine-" in run.stderr
     assert engine.read_text() == PIN["CAPSULE_ENGINE_PIN"]  # the engine in place is not replaced by a file that did not check out
 
 
-@pytest.mark.parametrize("fault", ["missing", "changed", "other-list"])
+@pytest.mark.parametrize("fault", ["missing", "changed"])
 def test_an_engine_that_does_not_check_out_stops_an_update_before_anything_is_installed(mac, fault):
     """The update from an older capsulectl downloads and checks everything first: a bad engine leaves the old capsulectl, plugins and
-    engine as they were, not a mix of new and old (a second read of the list that names another digest is a bad engine too)."""
+    engine as they were, not a mix of new and old."""
     _old_pins(mac)
     engine = mac.demo / "bin" / "capsule-engine"
     engine.write_text(PIN["CAPSULE_ENGINE_PIN"])
@@ -582,18 +624,39 @@ def test_an_engine_that_does_not_check_out_stops_an_update_before_anything_is_in
     if fault == "missing":
         asset.unlink()
     else:
-        sums = mac.release["evidencebook/SHA256SUMS"]
         asset.write_text(asset.read_text() + "# changed\n")
-        if fault == "other-list":  # the list as the download reads it names this file; the list this run resolved from named another
-            (mac.stubs / "second-sums").write_text("".join(
-                f"{hashlib.sha256(asset.read_bytes()).hexdigest()}  {asset.name}\n" if asset.name in line else line
-                for line in sums.read_text().splitlines(True)))
     before = _installed(mac)
     run = mac.run()
     assert run.returncode == 1, run.stdout + run.stderr
     assert "Set-up stopped while downloading the capsulectl" in run.stderr
     assert _installed(mac) == before and engine.read_text() == PIN["CAPSULE_ENGINE_PIN"]
     assert not [c for c in mac.calls() if c.startswith("capsulectl plugin install")]
+
+
+def test_a_release_set_up_takes_the_sets_history_script(mac):
+    """The History page's script is the set's capsule-viewer release, checked against the set's digest; a rerun
+    downloads nothing and a changed copy is fetched again."""
+    assert mac.run().returncode == 0
+    script = mac.demo / "viewer-set" / "history-view.iife.js"
+    assert script.read_bytes() == _viewer_body(CORE_V)
+    npm = lambda: [c for c in mac.calls() if c.startswith("curl ") and "registry.npmjs.org" in c]
+    assert mac.run().returncode == 0 and not npm()
+    script.write_text("changed")
+    assert mac.run().returncode == 0 and npm() and script.read_bytes() == _viewer_body(CORE_V)
+
+
+def test_a_history_script_that_cannot_be_downloaded_leaves_the_old_set_up(mac):
+    """The set's History script is downloaded before anything is installed: when npm cannot give it, the old capsulectl
+    and plugins stay."""
+    _old_pins(mac)
+    shutil.rmtree(mac.stubs / "npm-registry")
+    (mac.demo / "viewer-set" / "set").write_text("1\n")  # an earlier set's copy
+    (mac.demo / "evidencebook" / ".git" / "HEAD-stub").write_text("b" * 40 + "\n")  # an earlier set's checkout
+    before = _installed(mac)
+    run = mac.run()
+    assert run.returncode == 1 and "History page's script" in run.stderr, run.stdout + run.stderr
+    assert (mac.demo / "evidencebook" / ".git" / "HEAD-stub").read_text() == "b" * 40 + "\n"
+    assert _installed(mac) == before and not [c for c in mac.calls() if c.startswith("capsulectl plugin install")]
 
 
 def test_a_checkout_with_changes_of_its_own_is_not_moved(mac):
@@ -704,21 +767,36 @@ def test_claude_code_gets_the_pinned_adapter_and_a_sign_in_check(mac):
     assert run.returncode == 1 and "Claude Code adapter is not installed" in run.stderr
 
 
-@pytest.mark.parametrize("keychain", [True, False])
 @pytest.mark.parametrize("failing", ["login", "status"])
-def test_a_sign_in_that_cannot_be_saved_says_so(mac, keychain, failing):
-    # #1126: a HOME with no login keychain: another try cannot help, and the message names the keychain
+def test_a_sign_in_that_does_not_finish_says_to_try_again(mac, failing):
     mac.goose_config.write_text(_config("claude-acp", on=False))
     login = "exit 1" if failing == "login" else "exit 0"
     _exe(mac.stubs / "claude", f'case "$1 $2" in "auth login") {login} ;; "auth status") echo \'{{"loggedIn": false}}\' ;; esac')
-    if not keychain:
-        (mac.stubs / "no-keychain").touch()
     run = mac.run()
     assert run.returncode == 1
     want = "sign-in did not finish." if failing == "login" else "still not signed in."
-    assert want in run.stderr
-    assert ("Run this again to try once more." in run.stderr) is keychain
-    assert ("cannot read a login keychain" in run.stderr) is not keychain
+    assert want in run.stderr and "Run this again to try once more." in run.stderr
+    assert "cannot read a login keychain" not in run.stderr
+
+
+def test_with_no_login_keychain_the_set_up_stops_before_the_sign_in(mac):
+    # #1126 and the PR 1162 hand run: the sign-in would open a browser page and macOS its "Keychain Not Found" dialog
+    mac.goose_config.write_text(_config("claude-acp", on=False))
+    _exe(mac.stubs / "claude", 'echo "claude $*" >>"$STUB_LOG"; [ "$2" != status ] || echo \'{"loggedIn": false}\'')
+    (mac.stubs / "no-keychain").touch()
+    run = mac.run()
+    assert run.returncode == 1
+    assert "Claude Code is not signed in. This macOS session cannot read a login keychain" in run.stderr
+    assert "claude auth status" in mac.calls() and "claude auth login" not in mac.calls()
+    assert "a browser page opens" not in run.stdout
+
+
+def test_a_signed_in_claude_code_needs_no_login_keychain(mac):
+    mac.goose_config.write_text(_config("claude-acp", on=False))
+    _exe(mac.stubs / "claude", '[ "$2" != status ] || echo \'{"loggedIn": true}\'')
+    (mac.stubs / "no-keychain").touch()
+    run = mac.run()
+    assert "Claude Code: already signed in" in run.stdout and "cannot read a login keychain" not in run.stderr
 
 
 def test_a_failed_download_names_the_step_and_keeps_the_details(mac):
@@ -1101,42 +1179,30 @@ def test_main_never_builds_from_a_checkout_with_changes_of_its_own(mainmac, at_t
 
 def test_the_default_is_the_latest_release_and_says_so_in_its_record(mac):
     assert mac.run().returncode == 0
-    assert _resolved(mac) == {"mode": "release", "capsulectl": CORE_V, "capsule-engine-asset": f"capsule-engine-{CORE_V}-darwin-arm64",
+    assert _resolved(mac) == {"mode": "release", "release-set": "2", "capsulectl": CORE_V, "capsule-engine-asset": f"capsule-engine-{CORE_V}-darwin-arm64",
                               "capsule-engine-sha256": _engine_digest(), "evidencebook": PIN["EVIDENCEBOOK_PIN"],
                               "capsule-cli": PIN["CAPSULE_CLI_PIN"]}
 
 
-def test_the_latest_release_both_repositories_published_is_resolved_when_it_runs(fresh):
+def test_the_newest_release_set_is_resolved_when_it_runs(fresh):
     mac = fresh
-    # evidencebook tagged v0.1.8 but capsule-cli has not published it: the newest published by both is still v0.1.7
-    mac.tag("evidencebook", "capsulectl/v0.1.8", "8" * 40)
     run = mac.run()
     assert run.returncode == 0, run.stdout + run.stderr
-    assert _resolved(mac)["capsulectl"] == CORE_V
-    # both publish it: the next run takes it, with its commits, without any change to this repository
+    assert _resolved(mac)["capsulectl"] == CORE_V and _resolved(mac)["release-set"] == "2"
+    # a newer set is published: the next run takes it, with its commits, without any change to this repository
     mac.add_release("v0.1.8", "a" * 40, "b" * 40)
     run = mac.run()
     assert run.returncode == 0, run.stdout + run.stderr
     assert _resolved(mac)["capsulectl"] == "v0.1.8" and _resolved(mac)["capsule-cli"] == "a" * 40
     assert _resolved(mac)["evidencebook"] == "b" * 40 and "capsule-engine" not in _resolved(mac)
-    assert "Latest published: capsulectl v0.1.8" in run.stdout
+    assert "Release set 3: capsulectl v0.1.8" in run.stdout
 
 
-def test_a_common_release_beyond_the_fifth_newest_tag_is_found(fresh):
+def test_a_release_set_that_cannot_be_read_stops_the_set_up_and_changes_nothing(fresh):
     mac = fresh
-    for n in range(8, 14):  # six newer tags that only evidencebook has
-        mac.tag("evidencebook", f"capsulectl/v0.1.{n}", "9" * 40)
+    (mac.stubs / "curl-fail").write_text("github.com")
     run = mac.run()
-    assert run.returncode == 0, run.stdout + run.stderr
-    assert _resolved(mac)["capsulectl"] == CORE_V
-
-
-def test_a_probe_that_fails_stops_the_set_up_and_never_picks_an_older_release(fresh):
-    mac = fresh
-    mac.add_release("v0.1.8", "a" * 40, "b" * 40)
-    (mac.stubs / "curl-fail").write_text("capsulectl/v0.1.8/")  # the newest release cannot be asked about: no network
-    run = mac.run()
-    assert run.returncode != 0 and "could not ask GitHub whether evidencebook capsulectl/v0.1.8 is published" in run.stderr
+    assert run.returncode != 0 and "could not resolve the newest release set" in run.stderr, run.stderr
     assert not (mac.demo / "resolved.txt").exists() and not [c for c in mac.calls() if CHANGES.match(c)]
 
 
@@ -1219,13 +1285,6 @@ def test_the_tau2_readme_stops_when_the_installed_engine_is_not_the_tag(fresh, t
     run = subprocess.run(["/bin/bash", "-c", block + "\necho done-rc=$?"], cwd=work, env=fresh.env, capture_output=True,
                          text=True)
     assert "done-rc=0" not in run.stdout and "is not v0.9.0" in run.stdout and "PATH" not in run.stdout, run.stdout + run.stderr
-
-
-def test_no_published_release_stops_the_set_up_naming_it(fresh):
-    shutil.rmtree(fresh.stubs / "releases")
-    run = fresh.run()
-    assert run.returncode != 0 and "found no capsulectl release that both capsule-cli and evidencebook have published" in run.stderr
-    assert not (fresh.demo / "resolved.txt").exists() and not [c for c in fresh.calls() if CHANGES.match(c)]
 
 
 def test_the_testbed_passes_main_to_the_set_up(mainmac):

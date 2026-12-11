@@ -219,9 +219,11 @@ class NothingIsPinned(unittest.TestCase):
             self.assertIn("scripts/latest_release.sh", text)
             self.assertIn("resolve_latest_capsulectl", text)
 
-    def test_setup_sh_sources_the_helper_and_holds_no_copy_of_the_rule(self):
+    def test_the_ard_set_up_takes_a_release_set_and_holds_no_copy_of_the_rule(self):
+        # evidencebook-skills#1150: the ARD demo installs one release set, not the newest release per component
         text = (ROOT / "demo" / "ard" / "setup.sh").read_text()
-        self.assertIn("scripts/latest_release.sh", text)
+        self.assertIn("demo/ard/release_set.sh", text)
+        self.assertNotIn("latest_release.sh", text)
         for name in ("release_status()", "semver_tags()", "tag_commit()"):
             self.assertNotIn(name, text)
 

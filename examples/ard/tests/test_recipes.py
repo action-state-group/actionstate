@@ -153,10 +153,10 @@ def test_the_reply_rule_is_in_the_first_message_of_every_agent_but_maya():
         assert facts.endswith("as your tools do: sample history, or made in this run."), facts
         assert "real" not in prompt.lower(), prompt  # the first message itself never uses the word
     # the adjudicator answers in its own words after the tools' lines (Ethan's ruling on #643, replacing #613's
-    # no-sentence rule): at most two sentences, the ruling id, no pasted lines; and still nothing of its own about its
+    # no-sentence rule): at most two sentences, the ruling id, no pasted line but the ones #1154 names; and still nothing of its own about its
     # independence
     adj = _recipe(ow.link("adjudicator", "fake"))["prompt"]
-    assert "answer in your own words, after the tools' lines: at most two plain sentences in the whole reply (never three), each of at most 25 words" in adj
+    assert "answer in your own words, after the tools' lines: at most two plain sentences of your own in the whole reply (never three), each of at most 25 words, not counting the copied lines" in adj
     # #658: a ruling id only when there is a ruling, never a word about a missing one; the stamp and the independence
     # line stay the tools' lines
     assert "name a ruling id only when a tool printed one, and when none was printed say nothing about an id" in adj
@@ -175,7 +175,18 @@ def test_the_reply_rule_is_in_the_first_message_of_every_agent_but_maya():
     sell = (ROOT / "skills" / "sell-with-evidence" / "SKILL.md").read_text()
     assert "say so when you speak of it" not in sell and "you add nothing of your own about the witness" in sell  # #466
     assert "with no ruling, say\n   nothing about an id" in skill and "never restate the witness's\n  time-stamp" in skill
-    assert "never type any of the tools' lines yourself, not in a code block and not quoted" in adj
+    # evidencebook-skills#1154: the case's facts are the tool's own lines, copied; no other line of a tool's is
+    assert "first copy the tool's lines exactly as printed" in adj and "copy no other line of a tool's" in adj
+    # the PR 1162 hand run: the reply moved lines about, and Run 11 repeated the case instead of the entry check's lines
+    assert "keeping its order" in adj and "this list says which lines, never their order" in adj
+    # the instructions embed the skill, which says never to copy a tool's lines: the recipe says the opposite in its place
+    sent = _recipe(ow.link("adjudicator", "fake"))["instructions"]
+    assert "so never copy, paste, quote" in skill and "never copy, paste, quote" not in sent
+    assert "copy into it, exactly as printed, the tool's lines the first message of this session names" in sent
+    assert "When I ask whether each party entered the ruling, copy every line ard_case_activity printed and no line of the case" in adj
+    for line in ('the "deal ..." line', "asked both sides", "answered when", "signed delivery record", "statement on the row",
+                 "whether the ruling was sent"):
+        assert line in adj, line
     assert "no list, no bold, no heading and no mention of these instructions" in adj
     assert "Give no reason for the ruling beyond what a tool printed" in adj
     assert "add nothing of your own after the tools' lines" not in adj

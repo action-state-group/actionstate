@@ -21,7 +21,7 @@ import pages
 import screens
 import wording
 
-RECEIVED = "Disputes received from other parties, across all counted deals: "  # the page's line (vendored capsule-viewer 0.34.0)
+RECEIVED = "Disputes received from other parties, across all counted deals: "  # the page's line (the release set's capsule-viewer)
 
 
 def card(of=12, held=12, dnh=0, undecided=0, against=0, open_=0, for_=0, split=0, no_finding=0, withdrawn=0):
@@ -1455,77 +1455,43 @@ def _main_script(folder, body=b"/* capsule-viewer main */ var HistoryView={};"):
     (folder / "history-view.iife.js.sha256").write_text(hashlib.sha256(body).hexdigest() + "  history-view.iife.js\n")
 
 
-def test_the_history_page_draws_with_capsule_viewer_main_in_main_mode_and_with_the_release_otherwise(monkeypatch, tmp_path):
-    """evidencebook-skills#525: ARD_VIEWER_MAIN (or ~/ard-demo/viewer-main, which setup.sh --main builds) is the switch."""
+def test_the_history_page_draws_with_capsule_viewer_main_in_main_mode_and_with_the_release_set_otherwise(monkeypatch, tmp_path):
+    """evidencebook-skills#525: ARD_VIEWER_MAIN (or ~/ard-demo/viewer-main, which setup.sh --main builds) is the switch.
+    Without it the script is the release set's (ARD_VIEWER_SET, or viewer-set under the demo's folder, #1150)."""
     monkeypatch.delenv("ARD_VIEWER_MAIN", raising=False)  # CI's main run sets it for the whole job
-    assert pages.viewer_script() == pages.VIEWER_SCRIPT.read_text()  # the tests' own demo folder has none: the release
-    _main_script(tmp_path / "viewer-main")
-    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path))  # found beside the set-up's other builds ...
-    assert pages.viewer_script().startswith("/* capsule-viewer main */")
-    assert "capsule-viewer main" in pages.history_page({}, "t")
+    monkeypatch.delenv("ARD_VIEWER_SET", raising=False)
+    monkeypatch.setenv("ARD_DEMO_DIR", str(tmp_path))
+    _main_script(tmp_path / "viewer-set")
+    assert pages.viewer_script().startswith("/* capsule-viewer main */")  # no main build: the set's copy under the demo
+    _main_script(tmp_path / "viewer-main", b"/* built */")  # found beside the set-up's other builds ...
+    assert pages.viewer_script().startswith("/* built */")
+    assert "built" in pages.history_page({}, "t")
     monkeypatch.delenv("ARD_DEMO_DIR")
     monkeypatch.setenv("ARD_VIEWER_MAIN", str(tmp_path / "viewer-main"))  # ... or named, as CI does
-    assert pages.viewer_script().startswith("/* capsule-viewer main */")
+    assert pages.viewer_script().startswith("/* built */")
 
 
 @pytest.mark.skipif(not os.environ.get("ARD_VIEWER_MAIN"), reason="only the CI main run builds the script (ARD_VIEWER_MAIN)")
 def test_the_ci_main_run_draws_its_pages_with_the_script_it_built(monkeypatch):
     from pathlib import Path
     folder = Path(os.environ["ARD_VIEWER_MAIN"])
-    # the vendored script is out of reach, so a page drawn at all was drawn with the built one (the two may be the same bytes)
-    monkeypatch.setattr(pages, "VIEWER_SCRIPT", Path("/nonexistent/vendored-history-view.iife.js"))
+    # the set's script is out of reach, so a page drawn at all was drawn with the built one (the two may be the same bytes)
+    monkeypatch.setenv("ARD_VIEWER_SET", "/nonexistent")
     assert pages.viewer_script().encode() == (folder / "history-view.iife.js").read_bytes()
 
 
 @pytest.mark.parametrize("fault", ["no script", "no checksum", "wrong checksum"])
-def test_main_mode_never_falls_back_to_the_vendored_script(monkeypatch, tmp_path, fault):
-    folder = tmp_path / "viewer-main"
+@pytest.mark.parametrize("var, again", [("ARD_VIEWER_MAIN", "setup.sh --main --update"), ("ARD_VIEWER_SET", "setup.sh again")])
+def test_neither_mode_draws_with_a_script_it_cannot_check(monkeypatch, tmp_path, fault, var, again):
+    folder = tmp_path / "script"
     _main_script(folder)
     {"no script": lambda: (folder / "history-view.iife.js").unlink(),
      "no checksum": lambda: (folder / "history-view.iife.js.sha256").unlink(),
      "wrong checksum": lambda: (folder / "history-view.iife.js").write_bytes(b"truncated")}[fault]()
-    monkeypatch.setenv("ARD_VIEWER_MAIN", str(folder))
-    with pytest.raises(pages.PageError, match="setup.sh --main --update"):
+    monkeypatch.delenv("ARD_VIEWER_MAIN", raising=False)
+    monkeypatch.setenv(var, str(folder))
+    with pytest.raises(pages.PageError, match=again):
         pages.viewer_script()
-
-
-def test_the_viewer_drift_check_fails_only_when_the_vendored_copy_is_behind():
-    # evidencebook-skills#316: a vendored History script older than capsule-viewer's newest ts/v* release fails CI
-    import viewer_drift
-    tags = ["abc\trefs/tags/ts/v0.25.0", "def\trefs/tags/ts/v0.27.2", "def\trefs/tags/ts/v0.27.2^{}", "x\trefs/tags/go/v0.30.0",
-            "y\trefs/tags/ts/v0.27.10"]
-    assert viewer_drift.newest(tags) == "0.27.10"
-    assert viewer_drift.behind("0.27.2", tags) == "0.27.10"
-    assert viewer_drift.behind("0.27.10", tags) is None
-    assert viewer_drift.behind("0.25.0", ["refs/tags/ts/v0.25.0"]) is None
-    assert viewer_drift.behind("0.25.0", []) is None
-    assert viewer_drift.vendored_version() == pages.VIEWER.removeprefix("capsule-viewer-")
-
-
-@pytest.mark.parametrize("result,want,said", [
-    ("abc\trefs/tags/ts/v0.27.2\n", 0, "is the newest release (0.27.2)"),
-    ("abc\trefs/tags/ts/v0.27.2\nabd\trefs/tags/ts/v0.28.0\n", 1, "0.28.0 is released"),
-    ("", 2, "no ts/vX.Y.Z release tag found"),
-    ("abc\trefs/tags/go/v0.30.0\n", 2, "no ts/vX.Y.Z release tag found"),
-    ("error", 2, "Could not resolve host"),
-    ("timeout", 2, "cannot read capsule-viewer's releases"),
-])
-def test_the_viewer_drift_command_exits_by_what_it_could_compare(monkeypatch, capsys, result, want, said):
-    # #320 review: the check passes only after comparing with a release it found; no network is a failure, not a pass
-    import subprocess
-    import viewer_drift
-
-    def run(*args, **kwargs):
-        if result == "error":
-            raise subprocess.CalledProcessError(128, args[0], stderr="Could not resolve host")
-        if result == "timeout":
-            raise subprocess.TimeoutExpired(args[0], 60)
-        return subprocess.CompletedProcess(args[0], 0, stdout=result)
-    monkeypatch.setattr(viewer_drift.subprocess, "run", run)
-    monkeypatch.setattr(viewer_drift, "vendored_version", lambda: "0.27.2")
-    assert viewer_drift.main() == want
-    out = capsys.readouterr()
-    assert said in out.out + out.err
 
 
 def test_a_go_names_the_seller_s_open_disputes_from_its_card():

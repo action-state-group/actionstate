@@ -363,7 +363,8 @@ def test_the_report_note_names_the_attribute_the_cases_spans_carry(tmp_path):
     assert "aac.capsule_id" not in modern
 
 
-def test_the_sample_report_page_is_a_fresh_render_that_fits_a_phone():
+def test_the_sample_report_page_is_a_fresh_render_that_fits_a_phone(monkeypatch, viewer_script):
+    monkeypatch.setattr(report, "VIEWER", [viewer_script])  # the committed page words its statuses from this script
     case = HERE / "sample" / "task-40-2026-11-24"
     fresh = report.page(case, json.loads((case / "report" / "summary.json").read_text()))
     assert (case / "report" / "report.html").read_text() == fresh
@@ -375,7 +376,18 @@ def test_the_sample_report_page_is_a_fresh_render_that_fits_a_phone():
 SAMPLE = HERE / "sample" / "task-40-2026-11-24"
 
 
-def test_report_labels_are_read_from_the_cited_pack_and_the_viewer_and_the_raw_value_stays():
+@pytest.fixture(scope="module")
+def viewer_script(tmp_path_factory):
+    """The pinned release set's History script, where the report reads status wording."""
+    folder = tmp_path_factory.mktemp("viewer-set")
+    rs = HERE.parent / "ard" / "release_set.sh"
+    subprocess.run(["bash", str(rs), "pinned", str(folder / "release-set.json")], check=True)
+    subprocess.run(["bash", str(rs), "viewer", str(folder / "release-set.json"), str(folder)], check=True)
+    return folder / "history-view.iife.js"
+
+
+def test_report_labels_are_read_from_the_cited_pack_and_the_viewer_and_the_raw_value_stays(monkeypatch, viewer_script):
+    monkeypatch.setattr(report, "VIEWER", [viewer_script])
     rows, statuses = report.labels(SAMPLE)
     cited = json.loads((SAMPLE / "offer.json").read_text())["agent_input"]["body"]["pack_digest"]
     assert records.sha256_file(SAMPLE / "rubric.json") == cited

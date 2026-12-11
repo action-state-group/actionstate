@@ -7,7 +7,7 @@
 #
 # --main, first, is setup.sh's: our own runs build evidencebook, capsule-cli, capsule-engine and capsule-viewer from their
 # main (evidencebook-skills#513, #525), resolved again on every run; ARD_SETUP_MAIN=1 does the same. Without it the set-up
-# installs the latest published releases.
+# installs the newest published release set.
 #
 # All of it is one function, run on the last line: bash reads the whole file first, so the set-up moving this checkout
 # to its pinned commit cannot change the code that is running. The same fact is the catch: after the set-up moved the

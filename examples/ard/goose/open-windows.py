@@ -81,14 +81,26 @@ PARTIES = {
                  "is not independent of them. The adjudicator rules without a person when the side it would rule "
                  "against has stated, in a record it signed, that the row was not met; you show the case and what it "
                  "ruled, and you decide nothing.",
-        "prompt": "Show me the case. In every reply of this session, answer in your own words, after the tools' lines: "
-                  "at most two plain sentences in the whole reply (never three), each of at most 25 words, that say what they show; name a ruling id only when a tool printed one, and when "
+        # the facts a person needs are the tool's own lines: an agent's retelling dropped the two-minute rule, who answered
+        # and whose copy the signed statement came from (evidencebook-skills#1154)
+        "prompt": "Show me the case. In every reply of this session, first copy the tool's lines exactly as "
+                  "printed, each on its own line with nothing before the first one, going down the tool's output from top to bottom "
+                  "and keeping its order. When I ask whether each party entered the ruling, copy every line ard_case_activity "
+                  "printed and no line of the case. For anything else copy these lines, for every case the tool shows, and no other "
+                  "(this list says which lines, never their order): "
+                  "the \"deal ...\" line that heads the case; the \"asked both sides\" line; the "
+                  "line that begins \"Not ruled yet\", \"Ruled without a person\", \"ruling recorded\" or \"This case needs a "
+                  "person\"; the \"ruling\" line that names its id; each line that says who answered when or that there is no "
+                  "answer yet; each \"signed delivery record\" line and each \"statement on the row\" line; and the line "
+                  "that says whether the ruling was sent to the parties. "
+                  "Then answer in your own words, after the tools' lines: "
+                  "at most two plain sentences of your own in the whole reply (never three), each of at most 25 words, not counting the copied lines, that say what those lines show; name a ruling id only when a tool printed one, and when "
                   "none was printed say nothing about an id, not even that there is none; "
                   "put the id inside the sentence that says what was ruled, never in a sentence of its own (for example "
                   "\"The ruling <id> went <for or against, as the ruling line says> <the party the ruling line names>.\"; never say a direction the ruling line does not give), and never say that a tool printed, showed or returned anything: "
                   "say what the case and the ruling are, not what the tool did; "
-                  "never type any of the tools' lines yourself, not in a code block and not quoted, and no list, no bold, "
-                  "no heading and no mention of these instructions. Give no reason for the ruling beyond what a tool printed. Say nothing of your own about independence, the "
+                  "copy no other line of a tool's, no list, no bold, no heading and no mention of these instructions. "
+                  "Give no reason for the ruling beyond what a tool printed. Say nothing of your own about independence, the "
                   "witness or the time-stamps, even when asked, and never restate a time-stamp, the witness or the independence line: "
                   "only what a tool printed.",
     },
@@ -132,10 +144,22 @@ def registry_url(env=None) -> str:
     return f"http://127.0.0.1:{(os.environ if env is None else env).get('ARD_STAGE_PORT', '47481')}/search"
 
 
+#: The adjudicate-deal skill tells an agent never to copy a tool's lines. In this demo's window the reply must carry them
+#: (evidencebook-skills#1154), so the recipe's instructions say that in the rule's place; the skill itself, which other
+#: hosts follow, is unchanged.
+ADJUDICATOR_SKILL_RULE = "The person already sees the tool's lines, exactly as printed, so never copy, paste, quote, list or bold them, and"
+ADJUDICATOR_DEMO_RULE = ("The person reads your reply, so copy into it, exactly as printed, the tool's lines the first message of "
+                         "this session names, never listed or in bold, and")
+
+
 def instructions(role: str, rail: str, env=None) -> str:
     """The recipe's instructions: the party's facts, this run's rail, and the skill it follows."""
     p = PARTIES[role]
     body, commit = skill_text(p["skill"])
+    if role == "adjudicator":
+        if ADJUDICATOR_SKILL_RULE not in body:  # the skill's words moved: never send both rules
+            raise RuntimeError("the adjudicate-deal skill no longer holds the rule this demo replaces (ADJUDICATOR_SKILL_RULE)")
+        body = body.replace(ADJUDICATOR_SKILL_RULE, ADJUDICATOR_DEMO_RULE)
     facts = p["facts"]
     if p["skill"] == "buy-with-evidence":  # the skill's required input: it has no default registry
         src = os.environ if env is None else env
@@ -253,6 +277,11 @@ QUARTER_MIN = 0.4
 #: evidencebook-skills#736). On a screen under twice this high, Quarters puts the two rows flush to the top and bottom of
 #: the visible area and they overlap by what is missing: that overlap is as tiled as the screen allows, not a failed tile.
 MIN_WINDOW_H = 400
+
+
+#: The tile command as a line a person pastes: AppleScript prints the menu item it clicked, which means nothing to them,
+#: so its output is dropped and its errors still show (evidencebook-skills#1155).
+TILE_LINE = shlex.join(TILE) + " >/dev/null"
 
 
 def _osascript(cmd: list[str]) -> tuple[str | None, str, bool]:
@@ -394,8 +423,8 @@ def tile(say=lambda line: print(line, file=sys.stderr), note: list[str] | None =
                 + (": allow the access macOS asks for." if grant and not locked else "."))
             time.sleep(RETRY_S)
     if locked:
-        return "could not tile the windows: " + LOCKED + "\n\n" + shlex.join(TILE)
-    return f"could not tile the windows ({why}). " + (GRANT if grant else "") + MANUAL + "\n\n" + shlex.join(TILE)
+        return "could not tile the windows: " + LOCKED + "\n\n" + TILE_LINE
+    return f"could not tile the windows ({why}). " + (GRANT if grant else "") + MANUAL + "\n\n" + TILE_LINE
 
 
 #: The demo's own Goose root (reset.GOOSE_ROOT_DEFAULT, which says why), or ARD_GOOSE_ROOT.
@@ -537,6 +566,35 @@ def check_provider(root: Path, env: dict[str, str] | None = None) -> tuple[str |
     return None, provider
 
 
+def recent_dirs_file() -> Path:
+    """Goose Desktop 1.59.2's list of the folders it used, newest first (ui/desktop/src/utils/recentDirs.ts, in its user
+    data folder). ``ARD_GOOSE_USERDATA`` names another folder (the tests, which never write the person's own)."""
+    userdata = os.environ.get("ARD_GOOSE_USERDATA") or Path.home() / "Library" / "Application Support" / "Goose"
+    return Path(userdata) / "recent-dirs.json"
+
+
+def use_demo_folder(root: Path) -> None:
+    """Goose opens a new window, a recipe link's included, in the folder it used last (main.ts: openDir is
+    recentDirs[0]), so a set-up's hello and the demo's windows could describe an unrelated project
+    (evidencebook-skills#1155). Put the demo's own empty folder first. The caller has checked Goose is not running, so
+    nothing else writes the list now; a list that cannot be written is said and the windows open as before."""
+    try:
+        folder = root / "work"
+        folder.mkdir(parents=True, exist_ok=True)
+        folder = folder.resolve()  # Goose drops a symlink from the list
+        path = recent_dirs_file()
+        try:  # a file that cannot be read is left as it is (the outer handler says so); a damaged one starts over, as Goose does
+            dirs = [d for d in json.loads(path.read_text())["dirs"] if isinstance(d, str) and d != str(folder)]
+        except (FileNotFoundError, ValueError, KeyError, TypeError):
+            dirs = []
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(f".{path.name}.{os.getpid()}")
+        tmp.write_text(json.dumps({"dirs": [str(folder), *dirs][:10]}, indent=2))
+        os.replace(tmp, path)
+    except OSError as exc:
+        print(f"note: Goose's last-used folder could not be set ({exc.strerror or exc}); its windows may open in another folder")
+
+
 def launch_goose(root: Path, wait_s: float = 30.0, setup: bool = False, first: str | None = None) -> str | None:
     """Start Goose Desktop on ``root``, opening the recipe link ``first`` as it starts; None once it runs, else why not.
     Started with a link, Goose 1.59.2 opens that recipe's window and no window of its own (ui/desktop/src/main.ts: the
@@ -553,6 +611,7 @@ def launch_goose(root: Path, wait_s: float = 30.0, setup: bool = False, first: s
         print(f"note: {problem}; change it in this Goose's Settings, Models before opening the windows")
     provider = None if setup else checked
     root.mkdir(parents=True, exist_ok=True)
+    use_demo_folder(root)
     # Goose resolves claude-agent-acp from GOOSE_SEARCH_PATHS before /opt/homebrew/bin and PATH
     # (crates/goose/src/config/search_path.rs), and reads that config value from the environment first. It finds the
     # demo's locked adapter (goose/locked, #276), which runs the pinned one under ARD_ACP_PREFIX with each agent limited

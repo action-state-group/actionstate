@@ -21,9 +21,10 @@ import yaml
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CHECK = ROOT / "scripts" / "check.sh"
 FAST = ["unit", "hosted-unit", "hosted-image", "admission-engine", "live-engine", "report-grades", "obligations-report",
-        "obligations-outcomes", "obligations-guide", "terms-studio-v1", "contracts", "neutrality", "ard-demo-unit", "tau2-live-unit"]
+        "obligations-outcomes", "obligations-guide", "terms-studio-v1", "contracts", "neutrality", "release-set",
+        "ard-demo-unit", "tau2-live-unit"]
 HOSTED_SKIP = "hosted-image: skipped (no change under demo/ard outside its tests, as in CI)"
-E2E = ["ard-demo", "tau2-live", "viewer-drift"]
+E2E = ["ard-demo", "tau2-live"]
 GIT_ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid", "GIT_CONFIG_GLOBAL": os.devnull,
            "GIT_CONFIG_NOSYSTEM": "1"}
@@ -283,12 +284,13 @@ class DemoHomes(Stubbed):
     leaves none behind (evidencebook-skills#357): what a job sees does not depend on whether the person has a seeded
     demo home."""
 
-    VARS = ("ARD_HOME", "ARD_GOOSE_ROOT", "ARD_TESTBED", "ARD_ACP_PREFIX", "ARD_CAPSULE_ANCHOR", "ARD_DEMO_DIR")
+    VARS = ("ARD_HOME", "ARD_GOOSE_ROOT", "ARD_TESTBED", "ARD_ACP_PREFIX", "ARD_CAPSULE_ANCHOR", "ARD_DEMO_DIR",
+            "ARD_GOOSE_USERDATA")
     STUBS = r"""
 for j in "${jobs[@]}"; do
   eval "job_${j//-/_}() {
     env | grep '^ARD_' | sort >\"\$OUT/$j.env\"
-    for v in ARD_HOME ARD_GOOSE_ROOT ARD_TESTBED ARD_ACP_PREFIX ARD_CAPSULE_ANCHOR ARD_DEMO_DIR; do
+    for v in ARD_HOME ARD_GOOSE_ROOT ARD_TESTBED ARD_ACP_PREFIX ARD_CAPSULE_ANCHOR ARD_DEMO_DIR ARD_GOOSE_USERDATA; do
       [[ -d \"\${!v}\" && -z \"\$(ls -A \"\${!v}\")\" ]] || { echo \"\$v not a fresh empty folder\"; exit 1; }
       echo seeded >\"\${!v}/left-by-$j\"
     done

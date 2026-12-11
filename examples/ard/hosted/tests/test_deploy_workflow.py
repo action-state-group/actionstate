@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The deploy workflow is a security surface (DESIGN.md "Redeploy workflow"): started by hand only, a permissions block, actions
 pinned to commits, no input in a run line, a protected environment, keyless auth."""
+import json
 import os
 import re
 import shutil
@@ -133,27 +134,35 @@ def bash(script, cwd, fakes, **env):
 
 
 ENGINE_DIGEST = "d" * 64
-RECORD = "\n".join(["evidencebook-skills: " + "a" * 40, "capsulectl: v1.2.3", "capsule-cli: " + "b" * 40,
-                    "evidencebook: " + "c" * 40, "capsule-engine: capsule-engine-v1.2.3-linux-amd64 " + ENGINE_DIGEST])
+SET_DIGEST = "f" * 64
+RECORD = "\n".join(["evidencebook-skills: " + "a" * 40, "release-set: 7 " + SET_DIGEST, "capsulectl: v1.2.3",
+                    "capsule-cli: " + "b" * 40, "evidencebook: " + "c" * 40,
+                    "capsule-engine: capsule-engine-v1.2.3-linux-amd64 " + ENGINE_DIGEST])
 
 
-def test_the_releases_are_resolved_before_the_approval_in_the_image_records_own_format(tmp_path):
+def stand_in_set(root, assets):
+    """A repository root whose pinned set is a stand-in: the helper's calls the resolve step makes."""
+    (root / "demo" / "ard").mkdir(parents=True)
+    (root / "set.json").write_text(json.dumps({"components": {
+        "capsule-cli": {"commit": "b" * 40}, "capsulectl": {"commit": "c" * 40, "tag": "capsulectl/v1.2.3", "assets": assets}}}))
+    (root / "demo" / "ard" / "release_set.sh").write_text(
+        'rs_pin() { if [ "$1" = release_set ]; then echo 7; else echo ' + SET_DIGEST + '; fi; }\n'
+        'rs_pinned() { cp set.json "$1"; }\n'
+        "rs_get() { python3 -c 'import json,sys\nv=json.load(open(sys.argv[1]))\nfor k in sys.argv[2].split(\".\"): v=v[k]\nprint(v)' \"$1\" \"$2\"; }\n")
+
+
+def test_the_set_is_resolved_before_the_approval_in_the_image_records_own_format(tmp_path):
     resolve = load()["jobs"]["resolve"]
     assert resolve["outputs"]["record"] == "${{ steps.release.outputs.record }}"
-    (tmp_path / "scripts").mkdir()
-    (tmp_path / "scripts" / "latest_release.sh").write_text(
-        f"ORG=https://example.test\n"
-        f"resolve_latest_capsulectl() {{ CAPSULECTL_VERSION=v1.2.3 CAPSULE_CLI_COMMIT={'b' * 40} EVIDENCEBOOK_COMMIT={'c' * 40}; }}\n")
+    # the engine asset is the linux-amd64 one, whatever else the set lists
+    stand_in_set(tmp_path, {"capsule-engine-v1.2.3-darwin-arm64": "1" * 64, "capsule-engine-v1.2.3-linux-amd64": ENGINE_DIGEST})
     out, summary = tmp_path / "out", tmp_path / "summary"
-    # the release's SHA256SUMS, as evidencebook publishes it: the engine asset is the linux-amd64 one, whatever else is listed
-    sums = (f"{'1' * 64}  capsule-engine-v1.2.3-darwin-arm64\n{ENGINE_DIGEST}  capsule-engine-v1.2.3-linux-amd64\n"
-            f"{'2' * 64}  capsulectl-book-v1.2.3-linux-amd64\n")
-    curl = f'[ "$*" = "-fsSL https://example.test/evidencebook/releases/download/capsulectl/v1.2.3/SHA256SUMS" ] || exit 9\nprintf \'%s\' \'{sums}\''
-    run = bash(run_of("resolve", "release"), tmp_path, {"curl": curl}, SHA="a" * 40, GITHUB_OUTPUT=str(out), GITHUB_STEP_SUMMARY=str(summary))
+    run = bash(run_of("resolve", "release"), tmp_path, {}, SHA="a" * 40, GITHUB_OUTPUT=str(out), GITHUB_STEP_SUMMARY=str(summary),
+               RUNNER_TEMP=str(tmp_path))
     assert run.returncode == 0, run.stderr
     assert out.read_text() == f"record<<END_OF_RECORD\n{RECORD}\nEND_OF_RECORD\n"
     assert RECORD in summary.read_text()
-    # the same five labels, in the same order, as the build writes into the image
+    # the same six labels, in the same order, as the build writes into the image
     install = (WF.parents[2] / "demo" / "ard" / "hosted" / "install_release.sh").read_text()
     written = next(line for line in install.splitlines() if line.startswith('{ echo "evidencebook-skills:'))
     assert re.findall(r'echo "([\w-]+):', written + install.split(written)[1].splitlines()[1]) == [line.split(":")[0] for line in RECORD.splitlines()]
@@ -162,14 +171,11 @@ def test_the_releases_are_resolved_before_the_approval_in_the_image_records_own_
     assert "go build" not in (WF.parents[2] / "demo" / "ard" / "hosted" / "Dockerfile").read_text()
 
 
-def test_a_release_without_the_engine_asset_approves_nothing(tmp_path):
-    (tmp_path / "scripts").mkdir()
-    (tmp_path / "scripts" / "latest_release.sh").write_text(
-        f"ORG=https://example.test\nresolve_latest_capsulectl() {{ CAPSULECTL_VERSION=v1.2.3 CAPSULE_CLI_COMMIT={'b' * 40} EVIDENCEBOOK_COMMIT={'c' * 40}; }}\n")
+def test_a_set_without_the_engine_asset_approves_nothing(tmp_path):
+    stand_in_set(tmp_path, {"capsule-engine-v1.2.3-darwin-arm64": "1" * 64})
     out = tmp_path / "out"
-    only_darwin = f"printf '%s\\n' '{'1' * 64}  capsule-engine-v1.2.3-darwin-arm64'"
-    run = bash(run_of("resolve", "release"), tmp_path, {"curl": only_darwin}, SHA="a" * 40, GITHUB_OUTPUT=str(out),
-               GITHUB_STEP_SUMMARY=str(tmp_path / "summary"))
+    run = bash(run_of("resolve", "release"), tmp_path, {}, SHA="a" * 40, GITHUB_OUTPUT=str(out),
+               GITHUB_STEP_SUMMARY=str(tmp_path / "summary"), RUNNER_TEMP=str(tmp_path))
     assert run.returncode != 0 and "lists no capsule-engine-v1.2.3-linux-amd64" in run.stdout and not out.exists()
 
 

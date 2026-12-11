@@ -1,0 +1,10 @@
+{
+  "set_pin": {
+    "file": "release-set.pin",
+    "pattern": "^release_set=(\\d+)$",
+    "digest_pattern": "^manifest_sha256=([0-9a-f]{64})$"
+  },
+  "pins": [
+    {"component": "capsulectl", "file": "release-set.pin", "kind": "regex", "pattern": "^repo=(.+)$", "field": "repo"}
+  ]
+}

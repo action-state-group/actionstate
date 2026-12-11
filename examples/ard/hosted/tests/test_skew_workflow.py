@@ -80,86 +80,92 @@ def test_only_a_confirmed_difference_on_main_dispatches_with_no_more_power_than_
     assert "inputs.trigger" in DEPLOY["run-name"]
 
 
-def test_a_crash_of_the_check_is_not_a_difference(monkeypatch, capsys):
+SET = "2 " + "a" * 64
+ENGINE = "capsule-engine: capsule-engine-v0.1.10-linux-amd64 " + "d" * 64
+V = "v0.1.10"
+
+
+def _check_skew():
     import sys
     sys.path.insert(0, str(ROOT / "demo" / "ard" / "hosted"))
     import check_skew
-    monkeypatch.setattr(check_skew, "latest_release", lambda: (_ for _ in ()).throw(OSError("no bash")))
+    return check_skew
+
+
+def test_a_crash_of_the_check_is_not_a_difference(monkeypatch, capsys):
+    check_skew = _check_skew()
+    monkeypatch.setattr(check_skew, "pinned_set", lambda: (_ for _ in ()).throw(OSError("no bash")))
     assert check_skew.run(["https://a"]) == 2 and "failed" in capsys.readouterr().out
-    monkeypatch.setattr(check_skew, "latest_release", lambda: "v0.1.8")
-    monkeypatch.setattr(check_skew, "latest_engine", lambda v: ENGINE)
-    monkeypatch.setattr(check_skew, "built_with", lambda o: ("v0.1.7", ENGINE))
+    monkeypatch.setattr(check_skew, "pinned_set", lambda: (SET, V, ENGINE))
+    monkeypatch.setattr(check_skew, "built_with", lambda o: ("1 " + "b" * 64, V, ENGINE))
     assert check_skew.run(["https://a"]) == 1  # a confirmed difference stays exit 1
 
 
-ENGINE = "capsule-engine: capsule-engine-v0.1.8-linux-amd64 " + "d" * 64
-
-
-def _skew(monkeypatch, capsys, built, engine_lines=ENGINE, release="v0.1.8"):
-    import sys
-    sys.path.insert(0, str(ROOT / "demo" / "ard" / "hosted"))
-    import check_skew
-    monkeypatch.setattr(check_skew, "latest_release", lambda: release)
-    monkeypatch.setattr(check_skew, "latest_engine", lambda v: engine_lines)
+def _skew(monkeypatch, capsys, built):
+    check_skew = _check_skew()
+    monkeypatch.setattr(check_skew, "pinned_set", lambda: (SET, V, ENGINE))
     monkeypatch.setattr(check_skew, "built_with", lambda o: built)
     code = check_skew.run(["https://a"])
     return code, capsys.readouterr().out
 
 
-def test_a_seller_on_the_release_with_its_engine_asset_is_the_same(monkeypatch, capsys):
-    code, out = _skew(monkeypatch, capsys, ("v0.1.8", ENGINE))
-    assert code == 0 and "latest release v0.1.8: same" in out
+def test_a_seller_on_the_pinned_set_with_its_engine_asset_is_the_same(monkeypatch, capsys):
+    code, out = _skew(monkeypatch, capsys, (SET, V, ENGINE))
+    assert code == 0 and "pinned release set 2: same" in out
 
 
-def test_the_same_capsulectl_with_another_engine_is_a_difference_the_workflow_can_read(monkeypatch, capsys):
-    """A seller still on the engine built from source (the old record names a go/ tag and a commit) or on another asset's digest
-    matches the release's capsulectl version, yet it is behind: exit 1, with the line the redeploy step reads the release from."""
+def test_an_older_image_or_another_digest_or_engine_is_a_difference_the_workflow_can_read(monkeypatch, capsys):
+    """An image built before the set was recorded, one on the same set number with another digest, and one with another
+    engine are all behind: exit 1, with the line the redeploy step reads the set from."""
     import re
-    for have in ("capsule-engine: go/v0.9.0 " + "a" * 40, ENGINE.replace("d" * 64, "e" * 64)):
-        code, out = _skew(monkeypatch, capsys, ("v0.1.8", have))
-        assert code == 1 and "latest release v0.1.8: DIFFERENT (same capsulectl, capsule-engine differs)" in out
-        assert re.search(r"latest release (v[0-9][0-9.]*): ", out).group(1) == "v0.1.8"  # hosted-skew.yml's own sed
+    for built in ((None, V, ENGINE), ("2 " + "b" * 64, V, ENGINE), (SET, V, ENGINE.replace("d" * 64, "e" * 64)),
+                  (SET, "v0.1.9", ENGINE), (SET, V, "capsule-engine: go/v0.9.0 " + "a" * 40)):
+        code, out = _skew(monkeypatch, capsys, built)
+        assert code == 1 and "pinned release set 2: DIFFERENT" in out, built
+        assert re.search(r"pinned release set ([0-9][0-9]*): ", out).group(1) == "2"  # hosted-skew.yml's own sed
 
 
-def test_a_damaged_engine_record_is_not_a_difference(monkeypatch, capsys):
-    """/build.json read for real: an empty, malformed or repeated capsule-engine line is a read failure (exit 2), never the confirmed
-    difference (exit 1) that dispatches a deploy and uses up the release's one automatic run."""
+def test_one_seller_on_an_old_image_is_enough(monkeypatch, capsys):
+    check_skew = _check_skew()
+    monkeypatch.setattr(check_skew, "pinned_set", lambda: (SET, V, ENGINE))
+    monkeypatch.setattr(check_skew, "built_with", lambda o: ((None if o == "https://b" else SET), V, ENGINE))
+    assert check_skew.run(["https://a", "https://b"]) == 1
+
+
+def test_a_damaged_record_is_not_a_difference(monkeypatch, capsys):
+    """/build.json read for real: an empty, malformed or repeated line is a read failure (exit 2), never the confirmed
+    difference (exit 1) that dispatches a deploy and uses up the set's one automatic run."""
     import io
     import json
-    import sys
-    sys.path.insert(0, str(ROOT / "demo" / "ard" / "hosted"))
-    import check_skew
-    monkeypatch.setattr(check_skew, "latest_release", lambda: "v0.1.8")
-    monkeypatch.setattr(check_skew, "latest_engine", lambda v: ENGINE)
+    check_skew = _check_skew()
+    monkeypatch.setattr(check_skew, "pinned_set", lambda: (SET, V, ENGINE))
 
-    def seller(*engine_lines):
-        body = json.dumps({"build": ["capsulectl: v0.1.8", *engine_lines]}).encode()
+    def seller(*lines):
+        body = json.dumps({"build": ["capsulectl: v0.1.10", f"release-set: {SET}", *lines]}).encode()
         monkeypatch.setattr(check_skew.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(body))
     for lines in (["capsule-engine: "], ["capsule-engine: go/v0.9.0"], ["capsule-engine: capsule-engine-v0.1.8-linux-amd64 abc"],
-                  ["capsule-engine: go/vbroken " + "a" * 40],
-                  [ENGINE, ENGINE], []):
+                  ["capsule-engine: go/vbroken " + "a" * 40], [ENGINE, ENGINE], [], [ENGINE, "release-set: two"], [ENGINE, f"release-set: {SET}"],
+                  [ENGINE, "capsulectl: v0.1.10"], [ENGINE, "capsulectl: "]):
         seller(*lines)
         assert check_skew.run(["https://a"]) == 2, lines
         assert "could not read /build.json" in capsys.readouterr().out
-    seller("capsule-engine: go/v0.9.0 " + "a" * 40)  # an older image's well-formed line is a difference
-    assert check_skew.run(["https://a"]) == 1
+    seller(ENGINE)
+    assert check_skew.run(["https://a"]) == 0
 
 
-def test_a_release_whose_sums_list_no_engine_asset_is_not_a_difference(monkeypatch, capsys):
+def test_a_set_that_cannot_be_read_is_not_a_difference(monkeypatch, capsys):
     """Nothing to compare with: exit 2 (not 1, which would dispatch a deploy the approval would then refuse)."""
-    import sys
-    sys.path.insert(0, str(ROOT / "demo" / "ard" / "hosted"))
-    import check_skew
+    import subprocess as sp
+
     import pytest
-    monkeypatch.setattr(check_skew, "latest_release", lambda: "v0.1.8")
-    monkeypatch.setattr(check_skew.urllib.request, "urlopen", lambda *a, **k: __import__("io").BytesIO(b"%s  other\n" % (b"1" * 64)))
-    monkeypatch.setattr(check_skew, "built_with", lambda o: ("v0.1.8", ENGINE))
+    check_skew = _check_skew()
+    monkeypatch.setattr(check_skew.subprocess, "run", lambda *a, **k: sp.CompletedProcess(a, 1, "", "release-set/v2 has another digest"))
     with pytest.raises(SystemExit) as stop:
         check_skew.run(["https://a"])
-    assert stop.value.code == 2 and "lists no capsule-engine-v0.1.8-linux-amd64" in capsys.readouterr().out
+    assert stop.value.code == 2 and "could not read release set 2" in capsys.readouterr().out
 
 
-def _dispatch(tmp_path, runs, release="v0.1.8", lookup_fails=False, recheck=1):
+def _dispatch(tmp_path, runs, release="2", lookup_fails=False, recheck=1):
     """Run the dispatch step's own script against a stand-in ``gh`` whose run list is ``runs`` (newest first)."""
     import json
     gh, log = tmp_path / "gh", tmp_path / "gh.log"
@@ -170,7 +176,7 @@ def _dispatch(tmp_path, runs, release="v0.1.8", lookup_fails=False, recheck=1):
     gh.chmod(0o755)
     py = tmp_path / "python3"  # the second probe, right before the dispatch: its exit code is the case
     py.write_text(f'#!/usr/bin/env bash\necho "$0 probe" >> "$GH_LOG"\n'
-                  f'echo "https://a: image v0.1.7, latest release {release}: DIFFERENT"\nexit {recheck}\n')
+                  f'echo "https://a: image release set 1, pinned release set {release}: DIFFERENT"\nexit {recheck}\n')
     py.chmod(0o755)
     env = {**os.environ, "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}", "GH_LOG": str(log), "GH_RUNS": str(tmp_path / "runs.json"),
            "GITHUB_REPOSITORY": "o/r", "GH_TOKEN": "x"}
@@ -183,23 +189,23 @@ def _run(status="completed", title="redeploy hosted sellers (both) from main"):
     return {"status": status, "display_title": title}
 
 
-def test_it_dispatches_once_per_release_and_never_over_an_active_or_failed_automatic_run(tmp_path):
+def test_it_dispatches_once_per_set_and_never_over_an_active_or_failed_automatic_run(tmp_path):
     run, log = _dispatch(tmp_path, [_run()])
-    assert run.returncode == 0 and "workflow run hosted-sellers-deploy.yml --repo o/r --ref main -f trigger=skew v0.1.8" in log
+    assert run.returncode == 0 and "workflow run hosted-sellers-deploy.yml --repo o/r --ref main -f trigger=skew release-set/v2" in log
     lines = log.splitlines()  # the second probe comes before any run lookup, so a deploy started during it is seen
     assert lines[0].endswith("python3 probe") and lines[1].startswith("api ") and lines[-1].startswith("workflow run")
     # the release is the second probe's: a newer one shipped since the first probe is the one dispatched for
-    run, log = _dispatch(tmp_path, [_run()], release="v0.1.9")
-    assert "-f trigger=skew v0.1.9" in log and "v0.1.8" not in log
+    run, log = _dispatch(tmp_path, [_run()], release="3")
+    assert "-f trigger=skew release-set/v3" in log and "release-set/v2" not in log
     for status in ("queued", "waiting", "requested", "pending", "in_progress"):  # a manual run waiting for approval included
         run, log = _dispatch(tmp_path, [_run(status), _run()])
         assert run.returncode == 0 and "workflow run" not in log, status
     # already dispatched for this release, whatever became of it: a person decides the next run
-    run, log = _dispatch(tmp_path, [_run(title="redeploy hosted sellers (both) from main [skew v0.1.8]")])
+    run, log = _dispatch(tmp_path, [_run(title="redeploy hosted sellers (both) from main [skew release-set/v2]")])
     assert run.returncode == 0 and "workflow run" not in log
     # a newer release is answered even when the run for the earlier one failed
-    run, log = _dispatch(tmp_path, [_run(title="redeploy hosted sellers (both) from main [skew v0.1.7]")])
-    assert "-f trigger=skew v0.1.8" in log
+    run, log = _dispatch(tmp_path, [_run(title="redeploy hosted sellers (both) from main [skew release-set/v1]")])
+    assert "-f trigger=skew release-set/v2" in log
 
 
 def test_a_lag_a_manual_deploy_fixed_since_the_probe_is_not_dispatched_again(tmp_path):
@@ -208,13 +214,11 @@ def test_a_lag_a_manual_deploy_fixed_since_the_probe_is_not_dispatched_again(tmp
         assert run.returncode == 0 and "workflow run" not in log and "nothing dispatched" in run.stdout
 
 
-def test_a_seller_cannot_put_anything_but_a_version_into_the_probe_output(monkeypatch):
+def test_a_seller_cannot_put_anything_but_a_set_and_a_digest_into_the_probe_output(monkeypatch):
     import io
     import json
-    import sys
-    sys.path.insert(0, str(ROOT / "demo" / "ard" / "hosted"))
-    import check_skew
-    body = json.dumps({"build": ["capsulectl: v0.1.7\nlatest release v0.1.99: x"]})
+    check_skew = _check_skew()
+    body = json.dumps({"build": ["capsulectl: v0.1.10", "release-set: 2 x\npinned release set 99: x"]})
     monkeypatch.setattr(check_skew.urllib.request, "urlopen", lambda *a, **k: io.StringIO(body))
     try:
         check_skew.built_with("https://a")
@@ -224,7 +228,7 @@ def test_a_seller_cannot_put_anything_but_a_version_into_the_probe_output(monkey
         raise AssertionError("a multi-line value was accepted")
 
 
-def test_a_failed_status_lookup_or_an_unreadable_release_dispatches_nothing(tmp_path):
+def test_a_failed_status_lookup_or_an_unreadable_set_dispatches_nothing(tmp_path):
     run, log = _dispatch(tmp_path, [_run()], lookup_fails=True)
     assert run.returncode != 0 and "workflow run" not in log
     run, log = _dispatch(tmp_path, [_run()], release="")

@@ -3,10 +3,9 @@
 §3.6 item 11).
 
 The page is capsule-viewer's History view (``history-view/v0``, capsule-viewer
-``docs/design/history-view.md``), drawn by the released script itself: ``vendor/capsule-viewer-0.34.0/
-history-view.iife.js`` is ``dist/history-view.iife.js`` of the npm package
-``@action-state-group/capsule-viewer@0.34.0``, copied unchanged with the package's own ``.sha256`` and
-licences, and :data:`VIEWER_SHA256` pins it. The view draws and never verifies: the party builds the
+``docs/design/history-view.md``), drawn by the released script itself: ``dist/history-view.iife.js`` of the npm package
+``@action-state-group/capsule-viewer`` at the release set's version (evidencebook-skills#1150), checked against the digest
+the set names (:func:`viewer_script`); a main run draws with the script built from capsule-viewer main instead. The view draws and never verifies: the party builds the
 view model from its own ``standard_history/5`` card (``capsulectl deal standard-history card``, its own copy, which
 lists the deal entries the card counts), and the page inlines the script and the model, so it opens offline and
 fetches nothing (its Content-Security-Policy is ``default-src 'none'``).
@@ -46,11 +45,6 @@ import party as pt
 from cast import BUYER, HELD_FROM, SAMPLE_DEALS, label as seller_label
 
 HERE = Path(__file__).resolve().parent
-VIEWER = "capsule-viewer-0.34.0"
-VIEWER_DIR = HERE / "vendor" / VIEWER
-VIEWER_SCRIPT = VIEWER_DIR / "history-view.iife.js"
-#: The package's own digest of the script (``dist/history-view.iife.js.sha256``).
-VIEWER_SHA256 = "6c62c5fc5b2222e1a378fbc200b191dc4e802011a9cbe1c0fdbb634cb92911ca"
 DEFAULT_HOME = "~/.config/ard-commerce-demo"
 
 
@@ -67,7 +61,7 @@ def main_viewer_dir() -> Path | None:
 
     ``ARD_VIEWER_MAIN`` names it (CI); unset, it is ``viewer-main`` under the demo's folder (``ARD_DEMO_DIR``, default
     ``~/ard-demo``) when that exists: ``setup.sh --main`` builds it and a release set-up removes it. A main run whose folder
-    has no script fails in :func:`viewer_script`; it never draws the page with the vendored release script."""
+    has no script fails in :func:`viewer_script`; it never draws the page with a release set's script."""
     env = os.environ.get("ARD_VIEWER_MAIN")
     if env:
         return Path(env).expanduser()
@@ -75,23 +69,27 @@ def main_viewer_dir() -> Path | None:
     return default if default.is_dir() else None
 
 
+def set_viewer_dir() -> Path:
+    """The folder holding the History script of the release set's capsule-viewer (evidencebook-skills#1150):
+    ``ARD_VIEWER_SET``, else ``viewer-set`` under the demo's folder, where ``setup.sh`` puts it (release_set.sh ``viewer``)."""
+    env = os.environ.get("ARD_VIEWER_SET")
+    return Path(env).expanduser() if env else Path(os.environ.get("ARD_DEMO_DIR", "~/ard-demo")).expanduser() / "viewer-set"
+
+
 def viewer_script() -> str:
+    """capsule-viewer's History script, checked against the .sha256 file beside it, which main mode's build writes and a
+    release set-up writes from the release set's digest."""
     main = main_viewer_dir()
-    if main is not None:
-        script, sums = main / "history-view.iife.js", main / "history-view.iife.js.sha256"
-        try:
-            data, want = script.read_bytes(), sums.read_text().split()[0]
-        except (OSError, IndexError) as exc:
-            raise PageError(f"main mode: capsule-viewer main's History script is not at {main} ({exc}); run "
-                            "setup.sh --main --update") from None
-        got = hashlib.sha256(data).hexdigest()
-        if got != want:
-            raise PageError(f"{script} is not the script its {sums.name} names (sha256 {got}); run setup.sh --main --update")
-        return data.decode()
-    data = VIEWER_SCRIPT.read_bytes()
+    folder, kind = (main, "capsule-viewer main's") if main is not None else (set_viewer_dir(), "the release set's")
+    again = "run setup.sh --main --update" if main is not None else "run setup.sh again"
+    script, sums = folder / "history-view.iife.js", folder / "history-view.iife.js.sha256"
+    try:
+        data, want = script.read_bytes(), sums.read_text().split()[0]
+    except (OSError, IndexError) as exc:
+        raise PageError(f"{kind} History script is not at {folder} ({exc}); {again}") from None
     got = hashlib.sha256(data).hexdigest()
-    if got != VIEWER_SHA256:
-        raise PageError(f"{VIEWER_SCRIPT} is not the pinned capsule-viewer script (sha256 {got})")
+    if got != want:
+        raise PageError(f"{script} is not the script its {sums.name} names (sha256 {got}); {again}")
     return data.decode()
 
 
@@ -441,10 +439,15 @@ _LISTED_OVERLAY = {"id": "ard-demo.listed-name",
                    "entries": {"card.title.listed": LISTED_TITLE, "card.module.signer.listed": LISTED_SIGNER}}
 
 
-def history_page(view_input: dict, title: str) -> str:
+def history_page(view_input: dict, title: str, lag: str | None = None) -> str:
     """A self-contained page: capsule-viewer's History view drawn by its own script, and nothing above it. The body has no
-    margin, as in capsule-viewer's own page template, so the view's paper reaches the window's edges (no white frame)."""
+    margin, as in capsule-viewer's own page template, so the view's paper reaches the window's edges (no white frame).
+    ``lag`` is a line put at the top of the drawn view itself, so it takes the view's font, colours, margins and column in
+    whichever layout the view draws (evidencebook-skills#1160)."""
     overlay = "," + _script_json(_LISTED_OVERLAY) if view_input.get("holder", {}).get("listed_name") else ""
+    note = ("var root=document.getElementById('history').firstElementChild,p=document.createElement('p');"
+            f"p.id='ard-lag';p.className='cvh-wide';p.style.margin='0';p.textContent={_script_json(lag)};"
+            "(root||document.getElementById('history')).prepend(p);") if lag else ""
     return (
         "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'\">"
@@ -456,7 +459,7 @@ def history_page(view_input: dict, title: str) -> str:
         f"<script type=\"application/json\" id=\"history-input\">{_script_json(view_input)}</script>"
         "<script>(function(){var s=document.createElement('style');s.textContent=HistoryView.historyViewStyles;"
         "document.head.appendChild(s);HistoryView.renderHistoryView(JSON.parse("
-        f"document.getElementById('history-input').textContent),document.getElementById('history'){overlay});}})();</script>"
+        f"document.getElementById('history-input').textContent),document.getElementById('history'){overlay});{note}}})();</script>"
         "</body></html>\n")
 
 
@@ -941,9 +944,8 @@ def card_page(p: pt.Party, label: str, *, rail: str, seller: bool) -> Path:
     if seller and made != SAMPLE_DEALS.get(p.name, 0):  # the seed's count is only a cross-check: a false row is worse
         raise pt.Refused(f"Your History card counts {made} sample deals from before this run, but the seed made "
                          f"{SAMPLE_DEALS.get(p.name, 0)}: run `demo.py reset`, then `demo.py seed` again.")
-    page = history_page(view, f"History · {label}")
-    if ruled and _lacks_a_ruling(doc, ruled, ext["as_of"].get("anchor_time", ""), joined):
-        page = page.replace('<div id="history"></div>', f'<p id="ard-lag">{html.escape(LAG_LINE)}</p><div id="history"></div>')
+    lag = LAG_LINE if ruled and _lacks_a_ruling(doc, ruled, ext["as_of"].get("anchor_time", ""), joined) else None
+    page = history_page(view, f"History · {label}", lag)
     return write(p.name, "history", page)
 
 
