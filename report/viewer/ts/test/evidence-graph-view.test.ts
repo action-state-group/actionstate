@@ -1061,7 +1061,9 @@ it("marks no record checkpointed when the certificate carries no memberships obj
     '[data-coverage="not-established"]',
   )!;
   expect(line.textContent).toBe("coverage not established: memberships_absent");
-  expect(verification.textContent).not.toContain("Sealed, not yet checkpointed: ");
+  expect(verification.textContent).not.toContain(
+    "Sealed, not yet checkpointed: ",
+  );
   const statuses = coverageStatuses(verification);
   expect(Object.keys(statuses)).toHaveLength(4);
   expect(Object.values(statuses)).toEqual(Array(4).fill("unverified"));
@@ -1110,7 +1112,9 @@ it("omits the coverage counts when there is no checkpoint to stand under, and st
   expect(
     verification.querySelector('[data-coverage="uncheckpointed"]'),
   ).toBeNull();
-  expect(verification.textContent).not.toContain("Sealed, not yet checkpointed: ");
+  expect(verification.textContent).not.toContain(
+    "Sealed, not yet checkpointed: ",
+  );
 });
 
 it("evaluation graph: an uncheckpointed act shows its own status and its checkpointed neighbour keeps its coordinates", async () => {
