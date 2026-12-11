@@ -12,8 +12,13 @@
 #     fresh one alone;
 #   the refresh does nothing while ts/ is unchanged; after a ts/ change it
 #     opens a pull request and squash-merges it (bound to its head) only once
-#     the four required checks passed on that commit; it leaves main alone when
-#     one failed, merges over a main that moved only outside ts/, rebuilds on the
+#     every check main's branch protection requires (read from GitHub) passed on
+#     that commit, a check with spaces in its name included, however late it
+#     appears; it pushes and merges nothing when that list cannot be read or is
+#     empty; it tries a refused merge again on the same commit only when waiting
+#     can clear the refusal, a bounded number of times, and starts no second
+#     attempt that its time budget cannot hold; it leaves main alone when a
+#     required check failed, merges over a main that moved only outside ts/, rebuilds on the
 #     new main when ts/ moved meanwhile, and runs its before-push command on the
 #     commit and stops, pushing nothing, when that fails.
 set -euo pipefail
@@ -46,8 +51,14 @@ done
 clone() { git clone --quiet --no-hardlinks "$work/origin.git" "$1" && git -C "$1" checkout --quiet main; }
 tree_of() { git -C "$1" show "$2:go/pageruntime/pageruntime.go" | sed -n 's/^const TsTree = "\([0-9a-f]\{40\}\)"$/\1/p'; }
 
-# A stub gh: required checks answer from $STUB_CHECKS (ok or fail), a pull
-# request create is logged, and $STUB_MOVE (a file) makes the first create or
+# A stub gh: branch protection requires five checks ($STUB_PROTECTION=error or
+# empty breaks that read), answered as GitHub's JSON through the script's own
+# --jq. Checks answer from $STUB_CHECKS (ok or fail); with $STUB_VISUAL (a counter
+# file) the visual check is absent on the first poll, running on the second and
+# passed from the third. A merge is refused with $STUB_REFUSAL as the message,
+# $STUB_REFUSALS times (a counter file holding how many are left); with
+# $STUB_RERUN (a file path) a refusal makes the next poll show the visual check
+# running again. $STUB_HEAD and $STUB_REVIEW answer "pr view". A pull request create is logged, and $STUB_MOVE (a file) makes the first create or
 # list land another commit on origin's main, as a merge would while the checks run.
 mkdir "$work/bin"
 cat > "$work/bin/gh" <<'EOF'
@@ -63,21 +74,54 @@ move() {
     fi
   fi
 }
+# Prints stdin (JSON) through the --jq expression among the arguments.
+answer() { jq -r "$(printf '%s\n' "$@" | awk 'f { print; exit } $0 == "--jq" { f = 1 }')"; }
 case "$1" in
   api)
+    if printf '%s\n' "$@" | grep -qx 'repos/o/r/branches/main/protection/required_status_checks'; then
+      echo "protection" >> "$STUB_LOG"
+      case "${STUB_PROTECTION:-ok}" in
+        error) echo "gh: Not Found (HTTP 404)" >&2; exit 1 ;;
+        empty) echo '{"contexts":[],"checks":[]}' | answer "$@" ;;
+        *) echo '{"strict":false,"contexts":["python","js","go","pageruntime","visual (24, shard 1/1)"],"checks":[{"context":"python","app_id":1},{"context":"js","app_id":1},{"context":"go","app_id":1},{"context":"pageruntime","app_id":1},{"context":"visual (24, shard 1/1)","app_id":1}]}' | answer "$@" ;;
+      esac
+      exit
+    fi
     # Checks exist only on the commit the refresh branch points at (a stale or
     # wrong sha has none, so the script would wait for them forever).
     sha="$(printf '%s\n' "$@" | sed -n 's#^repos/[^/]*/[^/]*/commits/\([0-9a-f]*\)/check-runs.*#\1#p' | head -1)"
     echo "api $sha" >> "$STUB_LOG"
-    [ "$sha" = "$(git --git-dir="$ORIGIN" rev-parse refs/heads/bot/pageruntime-refresh 2>/dev/null)" ] || exit 0
-    for n in python js go pageruntime; do
-      if [ "${STUB_CHECKS:-ok}" = fail ] && [ "$n" = go ]; then echo "2 $n completed failure"; echo "1 $n completed success"; else echo "1 $n completed failure"; echo "2 $n completed success"; fi
-    done ;;
+    [ "$sha" = "$(git --git-dir="$ORIGIN" rev-parse refs/heads/bot/pageruntime-refresh 2>/dev/null)" ] || { echo '{"check_runs":[]}' | answer "$@"; exit; }
+    visual=success
+    if [ -n "${STUB_VISUAL:-}" ]; then
+      polls=$(($(cat "$STUB_VISUAL" 2>/dev/null || echo 0) + 1))
+      echo "$polls" > "$STUB_VISUAL"
+      case "$polls" in 1) visual=absent ;; 2) visual=running ;; esac
+      echo "visual $visual" >> "$STUB_LOG"
+    fi
+    if [ -n "${STUB_RERUN:-}" ] && [ -f "$STUB_RERUN" ]; then rm "$STUB_RERUN"; visual=running; fi
+    run() { printf '{"id":%s,"name":"%s","status":"%s","conclusion":%s}\n' "$@"; }
+    {
+      for n in python js go pageruntime; do
+        if [ "${STUB_CHECKS:-ok}" = fail ] && [ "$n" = go ]; then
+          run 2 "$n" completed '"failure"'; run 1 "$n" completed '"success"'
+        else
+          run 1 "$n" completed '"failure"'; run 2 "$n" completed '"success"'
+        fi
+      done
+      case "$visual" in
+        running) run 3 "visual (24, shard 1/1)" in_progress null ;;
+        success) run 3 "visual (24, shard 1/1)" completed '"success"' ;;
+      esac
+    } | jq -s '{check_runs: .}' | answer "$@" ;;
   pr)
     echo "$*" >> "$STUB_LOG"
     case "$2" in
       list) [ -n "${STUB_MOVE_ON_MERGE:-}" ] || move; [ -f "$STUB_PR" ] && echo 7 || true ;;
       create) : > "$STUB_PR" ;;
+      view)
+        head="${STUB_HEAD:-$(git --git-dir="$ORIGIN" rev-parse refs/heads/bot/pageruntime-refresh)}"
+        printf '{"headRefOid":"%s","reviewDecision":"%s"}' "$head" "${STUB_REVIEW:-}" | answer "$@" ;;
       comment)
         file="$(printf '%s\n' "$@" | awk 'f { print; exit } $0 == "-F" { f = 1 }')"
         cp "$file" "$STUB_PR.comment" ;;
@@ -91,6 +135,13 @@ case "$1" in
         { grep -q '^local: ' "$STUB_PR.comment" && grep -q '^review: ' "$STUB_PR.comment"; } || { echo "stub gh: the record lacks local:/review:" >&2; exit 1; }
         have="$(git --git-dir="$ORIGIN" rev-parse refs/heads/bot/pageruntime-refresh)"
         [ "$want" = "$have" ] || { echo "stub gh: head $have is not $want" >&2; exit 1; }
+        left="$(cat "${STUB_REFUSALS:-/dev/null}" 2>/dev/null)"
+        if [ "${left:-0}" -gt 0 ]; then
+          echo $((left - 1)) > "$STUB_REFUSALS"
+          echo "$STUB_REFUSAL" >&2
+          [ -z "${STUB_RERUN:-}" ] || : > "$STUB_RERUN"
+          exit 1
+        fi
         [ -z "${STUB_MOVE_ON_MERGE:-}" ] || move
         rm -rf "$STUB_PR.clone"
         git clone --quiet --no-hardlinks "$ORIGIN" "$STUB_PR.clone" && cd "$STUB_PR.clone" && git checkout --quiet main \
@@ -275,12 +326,20 @@ git -C "$stale" push --quiet origin HEAD:main
 bp="$work/bp"; clone "$bp"
 if BEFORE_PUSH=false refresh "$bp" > "$work/out" 2>&1; then fail "the refresh went on after its before-push command failed"; fi
 git -C "$work/origin.git" rev-parse --verify --quiet refs/heads/bot/pageruntime-refresh >/dev/null && fail "the refresh pushed its branch after its before-push command failed"
-[ ! -f "$work/gh.log" ] || fail "the refresh called the stub after its before-push command failed"
+grep -q '^pr ' "$work/gh.log" && fail "the refresh touched a pull request after its before-push command failed"
 # Without a before-push command, or when its record lacks the local: or review: line, nothing is pushed.
 if BEFORE_PUSH= refresh "$bp" > "$work/out" 2>&1; then fail "the refresh went on with no before-push command"; fi
 if BEFORE_PUSH='printf "local: only\n" > "$PAGERUNTIME_REFRESH_RECORD"' refresh "$bp" > "$work/out" 2>&1; then fail "the refresh went on with a record lacking its review: line"; fi
 git -C "$work/origin.git" rev-parse --verify --quiet refs/heads/bot/pageruntime-refresh >/dev/null && fail "the refresh pushed its branch without a complete record"
-[ ! -f "$work/gh.log" ] || fail "the refresh called the stub without a complete record"
+grep -q '^pr ' "$work/gh.log" && fail "the refresh touched a pull request without a complete record"
+# When the required checks cannot be read, or there are none, nothing is built or pushed.
+for how in error empty; do
+  : > "$work/gh.log"
+  if STUB_PROTECTION=$how BEFORE_PUSH='echo built >> "$STUB_LOG"' refresh "$bp" > "$work/out" 2>&1; then fail "the refresh went on when the protection read gave $how"; fi
+  grep -q "cannot read the checks" "$work/out" || { cat "$work/out" >&2; fail "the refresh did not say the protection read gave $how"; }
+  grep -qv '^protection$' "$work/gh.log" && fail "the refresh went past a protection read that gave $how"
+  git -C "$work/origin.git" rev-parse --verify --quiet refs/heads/bot/pageruntime-refresh >/dev/null && fail "the refresh pushed though the protection read gave $how"
+done
 
 # ts/ changed on main: failed checks leave main alone and the pull request open.
 moved="$(git -C "$work/origin.git" rev-parse main)"
@@ -292,6 +351,61 @@ grep -q "^pr merge" "$work/gh.log" && fail "a pull request was merged with a req
 [ -f "$work/pr.open" ] || fail "the failed run did not leave its pull request open"
 
 grep -q "^pr comment" "$work/gh.log" && fail "a review record was posted though the checks failed"
+# A refused merge that waiting cannot clear ends the run at once with GitHub's
+# reason: another reason; the policy message with every required check green; a
+# message waiting could clear, but a review is wanted, or the head changed.
+policy="X Pull request o/r#7 is not mergeable: the base branch policy prohibits the merge."
+modified="GraphQL: Base branch was modified. Review and try the merge again. (mergePullRequest)"
+refused() { # label message [env...]
+  local label="$1" message="$2"
+  shift 2
+  : > "$work/gh.log"
+  echo 9 > "$work/refusals"
+  run="$work/refused-$label"; clone "$run"
+  if (
+    for kv in "$@"; do export "${kv?}"; done
+    STUB_REFUSALS="$work/refusals" STUB_REFUSAL="$message" refresh "$run"
+  ) > "$work/out" 2>&1; then fail "$label: the refresh reported success"; fi
+  grep -qF "$message" "$work/out" || { cat "$work/out" >&2; fail "$label: GitHub's reason was not printed"; }
+  [ "$(git -C "$work/origin.git" rev-parse main)" = "$moved" ] || fail "$label: main moved"
+}
+merges() { grep -c '^pr merge' "$work/gh.log"; }
+refused permission "GraphQL: Resource not accessible by personal access token (mergePullRequest)"
+[ "$(merges)" = 1 ] || fail "a permission refusal was tried $(merges) times"
+refused policy "$policy"
+[ "$(merges)" = 1 ] || fail "a policy refusal with every required check green was tried $(merges) times"
+refused review "$modified" STUB_REVIEW=REVIEW_REQUIRED
+[ "$(merges)" = 1 ] || fail "a refusal of a pull request that needs a review was tried $(merges) times"
+refused head "$modified" STUB_HEAD=0000000000000000000000000000000000000000
+[ "$(merges)" = 1 ] || fail "a refusal of a changed head was tried $(merges) times"
+# One that waiting could clear but never does is tried a bounded number of times.
+refused stuck "$modified" PAGERUNTIME_REFRESH_MAX_REFUSALS=3
+[ "$(merges)" = 3 ] || fail "a refusal that never cleared was tried $(merges) times, not 3"
+[ "$(grep -c '^pr comment' "$work/gh.log")" = 1 ] || fail "the review record was posted more than once for one commit"
+rm -f "$work/refusals"
+
+# The visual check, whose name has spaces, is absent, then running, then passed:
+# no merge before it passed. Then two policy refusals, each with the visual check
+# running again, which waiting clears. All on one commit, pushed once.
+cat > "$work/origin.git/hooks/post-receive" <<EOF
+#!/bin/sh
+grep refs/heads/bot/pageruntime-refresh >> "$work/pushes"
+EOF
+chmod +x "$work/origin.git/hooks/post-receive"
+: > "$work/gh.log"
+echo 2 > "$work/refusals"
+run="$work/late"; clone "$run"
+STUB_VISUAL="$work/visual" STUB_RERUN="$work/rerun" STUB_REFUSALS="$work/refusals" STUB_REFUSAL="$policy" refresh "$run" > "$work/out" 2>&1 || { cat "$work/out" >&2; fail "the refresh failed with a late visual check and two passing refusals"; }
+[ "$(grep -E "^(visual |pr merge)" "$work/gh.log" | head -4 | cut -c1-14 | tr '\n' ,)" = "visual absent,visual running,visual success,pr merge 7 -R ," ] || { cat "$work/gh.log" >&2; fail "the merge did not wait for the visual check"; }
+[ "$(merges)" = 3 ] || fail "two refusals and a success took $(merges) merge calls"
+[ "$(wc -l < "$work/pushes" | tr -d ' ')" = 1 ] || fail "the refresh branch was pushed more than once"
+[ "$(grep -c '^pr comment' "$work/gh.log")" = 1 ] || fail "the review record was not posted exactly once"
+grep -q "rebuilding" "$work/out" && fail "a refused merge started a rebuild"
+rm -f "$work/origin.git/hooks/post-receive" "$work/refusals"
+# Back to a stale main with an open pull request, for the cases below.
+git -C "$work/origin.git" update-ref refs/heads/main "$moved"
+: > "$work/pr.open"
+
 # The next run reuses the open pull request and, with the checks passed and
 # main moved by a change outside ts/ while they ran, merges it: no rebuild.
 : > "$work/gh.log"
@@ -325,6 +439,18 @@ grep -q "rebuilding on the new main" "$work/out" || fail "a move in ts/ did not 
 final="$work/final2"; clone "$final"
 [ "$(tree_of "$final" HEAD)" = "$(git -C "$final" rev-parse HEAD:ts)" ] || fail "main's runtime record is not for main's ts/ after the rebuild"
 (cd "$final" && scripts/pageruntime.sh --main) >/dev/null || fail "--main fails on main after the rebuilt refresh"
+# With no time left for a second attempt, the run ends before another push.
+tsmove="$work/tsmove-budget"; clone "$tsmove"
+echo "// ts for the budget case" >> "$tsmove/ts/src/browser.ts"
+git -C "$tsmove" commit --quiet -am "change ts for the budget case"
+git -C "$tsmove" push --quiet origin main
+: > "$work/gh.log"
+echo ok > "$work/move"
+run="$work/budget"; clone "$run"
+# The first attempt takes at least 60 s (its before-push command sleeps) of a 110 s budget.
+if STUB_MOVE="$work/move" STUB_MOVE_TS=1 PAGERUNTIME_REFRESH_BUDGET_SECONDS=110 BEFORE_PUSH="sleep 60; $default_before_push" refresh "$run" > "$work/out" 2>&1; then fail "the refresh went on past its time budget"; fi
+grep -q "no time for another attempt" "$work/out" || { cat "$work/out" >&2; fail "the refresh did not stop for its time budget"; }
+[ "$(grep -c '^pr merge' "$work/gh.log")" = 0 ] || fail "the out-of-time run merged something"
 # ts/ lands on main between the final check and the merge (nothing pins a merge's
 # base): the stale refresh merges, the script sees ts/ moved and rebuilds.
 tsmove="$work/tsmove2"; clone "$tsmove"
