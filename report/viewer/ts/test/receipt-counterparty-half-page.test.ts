@@ -100,6 +100,10 @@ describe("Both sides signed on the receipt page", () => {
     );
     expect(root.textContent).not.toContain("did not check out on this page");
     expect(root.textContent).not.toContain("This page checked it itself");
+    // The half's own page says why it shows no checks.
+    expect(
+      root.querySelector('[data-surface="half-page"]')?.textContent,
+    ).toContain("Not checked here:");
   });
 
   it("a half whose signature was changed is failed, though capsulectl reported it verified", async () => {

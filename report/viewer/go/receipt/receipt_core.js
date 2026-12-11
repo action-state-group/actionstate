@@ -6179,6 +6179,7 @@
       d.el("a", { class: "cv-rcpt-halfback", href: "#" + id + "-link" }, [w("deal.half.back")]),
       d.el("h3", { class: "cv-rcpt-h" }, [w("deal.else.half")]),
       this.p(this.sideSay(model, "deal.else.half.checked"), {}),
+      model.counterparty_half_page === "checkpoint_not_checked" ? this.p(w("deal.row.counterparty_half.checkpoint_not_checked"), {}) : null,
       d.el("ul", { class: "cv-rcpt-halves", "data-surface": "half-agreement" }, [d.el("li", { class: "cv-rcpt-half", "data-half": "other" }, line)].concat(this.halfChecks(model))),
     ])]);
     return { link: link, page: page };
