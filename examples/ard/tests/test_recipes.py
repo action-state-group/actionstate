@@ -179,6 +179,9 @@ def test_the_reply_rule_is_in_the_first_message_of_every_agent_but_maya():
     assert "first copy the tool's lines exactly as printed" in adj and "copy no other line of a tool's" in adj
     # the PR 1162 hand run: the reply moved lines about, and Run 11 repeated the case instead of the entry check's lines
     assert "keeping its order" in adj and "this list says which lines, never their order" in adj
+    # the instructions embed the skill, which says never to copy a tool's lines: the first message says which one holds
+    assert "so never copy, paste, quote" in skill
+    assert "Where your instructions say never to copy, paste or quote a tool's lines, this message overrides them." in adj
     assert "When I ask whether each party entered the ruling, copy every line ard_case_activity printed and no line of the case" in adj
     for line in ('the "deal ..." line', "asked both sides", "answered when", "signed delivery record", "statement on the row",
                  "whether the ruling was sent"):
