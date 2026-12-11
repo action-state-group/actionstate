@@ -1,12 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 """evidencebook-skills#457: each fact an agent said with no tool line behind it is now in a tool's own output. The
 dispute keeps her statement apart from the seller's count; the History cards say they say nothing of her limit; a
-reopened seller window lists its deals from its own records; the delivered count comes from each side's own records.
+reopened seller window shows the lines it kept; the delivered count comes from each side's own records.
 No binary is run."""
 from __future__ import annotations
 
 import json
 import os
+
+import pytest
 
 import buyer
 import desktop_server as ds
@@ -65,7 +67,7 @@ def test_the_cards_say_they_say_nothing_of_her_limit(tmp_path, monkeypatch):
     assert ds.CARDS_NO_LIMIT not in ds.ard_show_history()
 
 
-# -- the delivered count and a reopened seller window, from each party's own records ---------------------
+# -- the delivered count from each party's own records, and a reopened seller window ---------------------
 
 ACT = {"record": {"payload": {"body": {"act": "delivered", "observed": "partial:badges_150_of_200",
                                        "statements": [{"row": "delivered", "value": "not_met"}]}}}}
@@ -113,70 +115,66 @@ def test_the_delivery_record_from_the_sellers_own_file_or_her_copy(tmp_path):
     assert flow.delivery_record(her, "deal-2222222222222222") is None
 
 
-def test_a_reopened_seller_window_lists_its_deals_from_its_own_records(tmp_path):
-    """Re-entry (alder-final.txt:61: "no deal, payment, delivery or dispute yet"): each event from the record that shows
-    it, at that record's time; a deal only offered is not "agreed by both"; a held delivery says held; the sample history
-    (no offer this agent took) is not listed."""
-    s = Seller(tmp_path).agent
-    s.party = Party(tmp_path / "kestrel")
-    home, ruled, offered, held = tmp_path, KESTREL.deal_id, "deal-2222222222222222", "deal-3333333333333333"
-    s._terms = lambda deal_id: "1,000 msat for 200 conference badges"
-    act = tmp_path / "act.json"
-    act.write_text(json.dumps(ACT))
-    for deal_id, at in ((ruled, 100), (held, 300)):
-        _mark(s.party, deal_id, "offer", at)
-        _mark(s.party, deal_id, "agree", at + 1)
-        _mark(s.party, deal_id, "paid-kept", at + 2)
-        ref = json.dumps({"amount_msat": 1000, "simulated": True}).encode()
-        wire.write_atomic(wire.path(home, "kestrel", deal_id, "ref"), ref)
-    _mark(s.party, ruled, "act", 103, str(act))
-    wire.write_atomic(wire.path(home, "maya", ruled, "act"), b"{}")  # the record reached her wire
-    _mark(s.party, held, "act", 302, str(act))  # sealed, but never sent: no delivered line (Codex on #464)
-    _mark(s.party, ruled, "dispute", 104)
-    _mark(s.party, ruled, "adjanswer", 105)
-    wire.write_atomic(wire.path(home, flow.adj.ADJUDICATOR, ruled, "answer-seller"), b"{}")
-    _mark(s.party, held, "held", 303)
-    _mark(s.party, offered, "offer", 200)  # the buyer's agreement never came back
-    lines = s.earlier()
-    words = [line.split("  ", 1)[1] for line in lines]
-    assert words == [
-        "deal agreed: 1,000 msat for 200 conference badges, signed by both (deal fedcba98)",
-        "paid: the buyer says it paid 1,000 msat (simulated rail: no money moved)",
-        "delivered to the buyer: 150 of 200 badges (your delivery record says so, and states the delivery not met)",
-        "dispute received: the buyer disputed the delivery of deal fedcba98; the adjudicator asks for your books, "
-        "which your shop answers in full",
-        "the adjudicator asked for your books of deal fedcba98: sent in full (your own book and the copy you hold of "
-        "the other side's)",
-        "deal agreed: 1,000 msat for 200 conference badges, signed by both (deal 33333333)",
-        "paid: the buyer says it paid 1,000 msat (simulated rail: no money moved)",
-        "the delivery was held by your own check",
-    ], lines
-    assert lines[0].startswith(flow._clock(101))
-    # an offer that went with the answer is on the answer's line; one sent later is not
-    answer, offer = (wire.path(home, flow.adj.ADJUDICATOR, ruled, f"{k}-seller") for k in ("answer", "offer"))
-    wire.write_atomic(offer, b"{}")
-    os.utime(offer, ns=(answer.stat().st_mtime_ns + 10**9,) * 2)
-    assert s.earlier() == lines
-    os.utime(offer, ns=(answer.stat().st_mtime_ns,) * 2)
-    assert any(x.endswith("the other side's, and the deal's signed offer)") for x in s.earlier())
-
-
-def test_a_reopened_window_marks_where_its_own_lines_start(tmp_path, monkeypatch):
-    """#457's hand run: after re-entry Kestrel's agent called the new "advertised" line "later than the current time"."""
-    monkeypatch.setattr(flow.SellerAgent, "earlier", lambda self: ["10:00:47 CST  deal agreed: …"])
+def _window(tmp_path, monkeypatch) -> flow.SellerAgent:
+    """A Kestrel window opened on ``tmp_path``, with nothing published and no loop."""
     for step in ("advertise", "wait_sample_held", "republish"):
         monkeypatch.setattr(flow.SellerAgent, step, lambda self, *a, **k: None)
-    monkeypatch.setattr(flow.pt.Party, "exists", property(lambda self: True))
-    s = flow.SellerAgent(tmp_path, "kestrel", start=False)
-    assert s.log[0] == "10:00:47 CST  deal agreed: …" and s.log[1].endswith(flow.REOPENED)
-    monkeypatch.setattr(flow.SellerAgent, "earlier", lambda self: [])
-    assert flow.SellerAgent(tmp_path, "kestrel", start=False).log == []  # a first window: no such line
+    (tmp_path / "kestrel").mkdir(exist_ok=True)
+    monkeypatch.setattr(Party, "exists", True, raising=False)
+    monkeypatch.setattr(flow.pt, "Party", lambda home, name: Party(tmp_path / "kestrel"))
+    return flow.SellerAgent(tmp_path, "kestrel", start=False)
 
 
-def test_a_new_seller_window_on_a_fresh_home_lists_nothing_earlier(tmp_path):
-    s = Seller(tmp_path).agent
-    s.party = Party(tmp_path / "alder")
-    assert s.earlier() == []
+def _words(log: list[str]) -> list[str]:
+    return [line.partition("  ")[2] for line in log]
+
+
+def test_a_reopened_seller_window_shows_every_line_it_showed_before(tmp_path, monkeypatch):
+    """#1194: the lines about a kept statement, a ruling entered and a book sent were gone after a reopen. Two reopens
+    show the same lines, each once, with one mark of where this window's own start."""
+    first = _window(tmp_path, monkeypatch)
+    assert first.log == []  # a first window: no mark
+    lines = ["deal agreed: 1,000 msat for 200 conference badges, signed by both (deal fedcba98)",
+             "the buyer's statement on deal fedcba98 kept",
+             "the adjudicator's ruling on deal fedcba98 entered in your records",
+             "your book, with the ruling entered, sent to the adjudicator"]
+    for line in lines:
+        first.say(line)
+    second = _window(tmp_path, monkeypatch)
+    assert second.log[:-1] == first.log  # the same lines at the same times
+    assert _words(second.log) == lines + [flow.REOPENED]
+    second.say("a line of the second window")
+    assert _words(_window(tmp_path, monkeypatch).log) == lines + ["a line of the second window", flow.REOPENED]
+
+
+def test_a_rejected_dispute_is_not_shown_as_received_after_a_reopen(tmp_path, monkeypatch):
+    """#835: the reopened window read the dispute's mark, which a rejected dispute has too."""
+    first = _window(tmp_path, monkeypatch)
+    with first._guard("keeping the dispute", KESTREL.deal_id, "dispute"):
+        raise ValueError("not JSON")
+    words = _words(_window(tmp_path, monkeypatch).log)
+    assert words[0] == "the buyer's dispute for deal fedcba98 could not be read: not taken"
+    assert not any(w.startswith("dispute received") for w in words), words
+
+
+def test_a_stop_between_a_steps_line_and_its_mark_loses_nothing_and_repeats_nothing(tmp_path, monkeypatch):
+    first = _window(tmp_path, monkeypatch)
+    monkeypatch.setattr(first, "_mark", lambda *a, **k: (_ for _ in ()).throw(KeyboardInterrupt()))
+    with pytest.raises(KeyboardInterrupt):
+        with first._guard("keeping the dispute", KESTREL.deal_id, "dispute"):
+            raise ValueError("not JSON")
+    second = _window(tmp_path, monkeypatch)
+    with second._guard("keeping the dispute", KESTREL.deal_id, "dispute"):  # the step tried again
+        raise ValueError("not JSON")
+    assert sum("could not be read" in w for w in _words(second.log)) == 1, second.log
+
+
+def test_a_line_cut_short_by_a_stop_is_left_out(tmp_path, monkeypatch):
+    first = _window(tmp_path, monkeypatch)
+    first.say("kept whole")
+    with open(first.activity, "a") as f:
+        f.write('"10:00:00 CST  cut sho')
+    assert _words(_window(tmp_path, monkeypatch).log) == ["kept whole", flow.REOPENED]
 
 
 def test_the_ruling_line_in_the_sellers_window_names_its_own_count(tmp_path, monkeypatch):

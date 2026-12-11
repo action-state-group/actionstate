@@ -586,10 +586,10 @@ def answer_requests(home: Path, p: pt.Party, me: str, side: str, say) -> list[st
         if offer:  # before the answer, so the adjudicator never has an answer still waiting for its offer
             wire.send(home, ADJUDICATOR, deal_id, f"offer-{side}", offer)
         wire.send(home, ADJUDICATOR, deal_id, f"answer-{side}", out)
+        say(books_sent_line(deal_id, bool(offer)))  # before the mark: a stop between the two never loses the line
         mark.parent.mkdir(exist_ok=True)
         mark.touch()
         done.append(deal_id)
-        say(books_sent_line(deal_id, bool(offer)))
     return done
 
 

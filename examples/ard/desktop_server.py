@@ -1679,6 +1679,10 @@ def _await_ruling_stamps(p: pt.Party, stop: float) -> dict:
     return flow.await_ruling_stamps(p, stop, ENTRY_EVERY_S)
 
 
+#: The heading over the rulings in a seller's activity, which are read from its records each time they are shown.
+RULINGS_NOW = "Every ruling in your records, as it stands now:"
+
+
 @_tool("alder", "kestrel", plain=True)
 def ard_seller_activity() -> None:
     """What your owner's shop did on its own, in their words: the offer it published, the deal asked of them, the
@@ -1704,6 +1708,8 @@ def ard_seller_activity() -> None:
     entered_at = {n["statement"]["deal_id"]: n.get("committed_at", "") for n in sel.party.notes(flow.RULING_ENTERED)}
     import receipt
 
+    if entered:  # read from her records now, so said apart from the lines above: an old ruling is not a new one (#1194)
+        print(f"  {RULINGS_NOW}")
     for deal_id, stamped_at in entered.items():
         try:
             rep = receipt.read_report(sel.party, deal_id)  # takes the checkpoint a report needs (#565)

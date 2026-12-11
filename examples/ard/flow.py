@@ -173,11 +173,14 @@ class SellerAgent:
         if not self.party.exists:
             raise pt.Refused("no sample history yet: run `python demo.py seed` first")
         self._lock = threading.Lock()
-        # what this seller did before this window opened, from its own records: a reopened window shows its deals too
-        # (evidencebook-skills#457, Sherlock2: "after re-entry, seller activity rebuilds from the book, not from memory")
-        self.log: list[str] = self.earlier()
-        if self.log:  # where this window's own lines start: its agent read the rebuilt times as wrong (#457's hand run)
-            self.say(REOPENED)
+        # a hosted seller has no window to open again, so it keeps no lines
+        self.activity = None if hosted else self.party.dir / ACTIVITY
+        # every line this seller's windows showed before, as kept in its folder: a reopened window shows them all again
+        # (evidencebook-skills#457, Sherlock2: "after re-entry, seller activity rebuilds from the book, not from memory";
+        # #1194, #835: a second list that rebuilt some lines from other records dropped and misread them)
+        self.log: list[str] = self.kept()
+        if self.log:  # where this window's own lines start: its agent read the earlier times as wrong (#457's hand run)
+            self.log.append(f"{_clock(time.time())}  {REOPENED}")  # about this window, so not kept
         self._stop = threading.Event()
         self.threads: list[threading.Thread] = []
         self.active = time.monotonic()
@@ -191,6 +194,8 @@ class SellerAgent:
 
     #: A hosted seller (hosted/server.py) ships in full: :meth:`delivery`.
     hosted = False
+    #: Where :meth:`say` keeps its lines for the next window; None: they are not kept.
+    activity: Path | None = None
 
     def delivery(self) -> dict:
         """What this seller's delivery record says and states: the cast's story on the local run (Kestrel's short delivery and
@@ -200,19 +205,47 @@ class SellerAgent:
             return {"observed": FULL_SHIP[0], "shipped": FULL_SHIP[1], "states": {}}
         return {k: SELLERS[self.name][k] for k in ("observed", "shipped", "states")}
 
-    def say(self, line: str) -> None:
+    def say(self, line: str, once: bool = False) -> None:
+        """One line of this seller's activity, kept in its folder for the next window (:meth:`kept`). A deal step says
+        its line before it marks itself done, so a stop between the two never loses the line, and with ``once`` the step
+        tried again does not say it twice."""
         with self._lock:
             # the trying-again lines said since the last other line (set here, so an agent made without __init__ has it)
             if not screens.once_per_failure(self.__dict__.setdefault("_failing", set()), line):
                 return
-            self.log.append(f"{_clock(time.time())}  {line}")
+            if once and any(x.partition("  ")[2] == line for x in self.log):
+                return
+            shown = f"{_clock(time.time())}  {line}"
+            self.log.append(shown)
+            if self.activity:
+                try:
+                    with open(self.activity, "a", encoding="utf-8") as f:
+                        f.write(json.dumps(shown) + "\n")
+                except OSError as exc:  # the line is still shown in this window
+                    self.party.log(f"keeping an activity line: {exc!r}")
+
+    def kept(self) -> list[str]:
+        """The lines :meth:`say` kept, oldest first; a line cut short by a stop is left out."""
+        try:
+            text = self.activity.read_text(encoding="utf-8") if self.activity else ""
+        except FileNotFoundError:
+            return []
+        out = []
+        for row in text.split("\n")[:-1]:  # a whole line ends with a newline
+            try:
+                line = json.loads(row)
+            except ValueError:
+                continue
+            if isinstance(line, str):
+                out.append(line)
+        return out
 
     def event(self, line: str) -> None:
         """One of the events a seller is told of (evidencebook-skills#336, Sherlock2): deal agreed, paid, dispute
         received, ruling. One line in its activity (a Goose window shows nothing until its agent is asked). A deal step:
         the routine ticks go on (:meth:`routine_ticks`)."""
         self.active = time.monotonic()
-        self.say(line)
+        self.say(line, once=True)
 
     def _terms(self, deal_id: str) -> str:
         """What the deal is for and its price, from the buyer's offer this seller kept."""
@@ -319,46 +352,6 @@ class SellerAgent:
     def _agreed_line(self, deal_id: str) -> str:
         return f"deal agreed: {self._terms(deal_id)}, signed by both (deal {deal_id[5:13]})"
 
-    def earlier(self) -> list[str]:
-        """This seller's activity lines for each deal of this run, rebuilt from its own records on disk, each at the time
-        that record was kept: the buyer's agreement it took, the payment the buyer says it made, its own sealed delivery
-        record, a delivery its own check held, a dispute it took and its books sent to the adjudicator. The ruling lines
-        come from its records when the activity is shown (``ard_seller_activity``). Only deals this seller's agent took
-        an offer for (a ``handled`` offer mark): never the sample history ``demo.py seed`` made."""
-        handled = self.party.dir / "handled"
-        if not handled.is_dir():
-            return []
-        events: list[tuple[float, str]] = []
-        for offer in handled.glob("*.offer"):
-            deal_id = offer.name.removesuffix(".offer")
-            for kind, line in self._replay(deal_id):
-                events.append(((handled / f"{deal_id}.{kind}").stat().st_mtime, line))
-        return [f"{_clock(at)}  {line}" for at, line in sorted(events, key=lambda e: e[0])]
-
-    def _replay(self, deal_id: str) -> list[tuple[str, str]]:
-        """One deal's activity lines from its own records, each with the ``handled`` mark that dates it."""
-        out = []
-        if self._done(deal_id, "agree"):
-            out.append(("agree", self._agreed_line(deal_id)))
-        ref = wire.path(self.home, self.name, deal_id, "ref")
-        if self._done(deal_id, "paid-kept") and ref.is_file():
-            out.append(("paid-kept", paid_line(json.loads(ref.read_text()))))
-        act = self.party.dir / "handled" / f"{deal_id}.act"
-        # sealed is not delivered: only a record that reached the buyer's wire (Codex on #464)
-        sent = wire.handed_to_buyer(self.home, self.name, self.buyer_of(deal_id), deal_id, "act")
-        body = _record_body(Path(act.read_text())) if act.is_file() and sent else {}
-        if body.get("observed"):
-            out.append(("act", delivered_line(buyer_words(body["observed"]), _states_not_met(body))))
-        if self._done(deal_id, "held"):
-            out.append(("held", "the delivery was held by your own check"))
-        if self._done(deal_id, "dispute"):
-            out.append(("dispute", dispute_line(deal_id)))
-        if self._done(deal_id, "adjanswer") and wire.path(self.home, adj.ADJUDICATOR, deal_id, "answer-seller").is_file():
-            sent_f, offer_f = (wire.path(self.home, adj.ADJUDICATOR, deal_id, f"{k}-seller") for k in ("answer", "offer"))
-            offer = offer_f.is_file() and offer_f.stat().st_mtime_ns <= sent_f.stat().st_mtime_ns  # sent with it
-            out.append(("adjanswer", adj.books_sent_line(deal_id, offer)))
-        return out
-
     def buyer_of(self, deal_id: str) -> str:
         """The buyer's folder on the wire for this deal, as its offer's sidecar names it."""
         f = wire.path(self.home, self.name, deal_id, "from")
@@ -374,11 +367,12 @@ class SellerAgent:
         try:
             yield
         except (ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
+            self.party.log(f"a {kind} for deal {deal_id} was not readable: {exc!r}")  # the detail, in the log only
+            self.say(f"the buyer's {REJECTED_WORDS.get(kind, kind)} for deal {deal_id[5:13]} could not be read: not taken",
+                     once=True)
             self._mark(deal_id, kind, "rejected")
             if kind == "offer":
                 wire.release(self.home, self.name, deal_id)  # not taken: the buyer may still take it back
-            self.party.log(f"a {kind} for deal {deal_id} was not readable: {exc!r}")  # the detail, in the log only
-            self.say(f"the buyer's {REJECTED_WORDS.get(kind, kind)} for deal {deal_id[5:13]} could not be read: not taken")
         except Exception as exc:  # noqa: BLE001
             self.failed(what, exc)
 
@@ -446,8 +440,8 @@ class SellerAgent:
                 continue
             with self._guard("keeping the buyer's agreement", deal_id, "agree"):
                 self.party.receive(f)
-                self._mark(deal_id, "agree")
                 self.event(self._agreed_line(deal_id))
+                self._mark(deal_id, "agree")
 
     def _payments(self) -> None:
         for deal_id, f in wire.pending(self.home, self.name, "paid"):
@@ -462,10 +456,10 @@ class SellerAgent:
         to = self.buyer_of(deal_id)
         if not self._done(deal_id, "paid-kept"):
             p.receive(f)
-            self._mark(deal_id, "paid-kept")
             # what this seller knows: the buyer's word; its own wallet is not read by this process (#337, Sherlock2:
             # "if the rail can't show that, it says the buyer says paid")
             self.event(paid_line(ref))
+            self._mark(deal_id, "paid-kept")
         leg = self._step(deal_id, "received", lambda: p.received_leg(
             deal_id, ref["amount_msat"], ref["payment_ref"],
             # only what the buyer's reference says of the run's rail: a test payment is sealed as one, else nothing
@@ -485,8 +479,8 @@ class SellerAgent:
         except pt.Refused as exc:
             if "held by your own check" not in str(exc):
                 raise
+            self.say(str(exc), once=True)
             self._mark(deal_id, "held")
-            self.say(str(exc))
             self._held_statement(deal_id, to)
             return
         wire.hand_to_buyer(self.home, self.name, to, deal_id, "act", act)
@@ -501,8 +495,8 @@ class SellerAgent:
         rows = {pt.PAID: "met", **({} if not_met else {pt.DELIVERED: "met"})}
         st = self._step(deal_id, "statement-sent", lambda: p.statement(deal_id, rows))
         wire.hand_to_buyer(self.home, self.name, to, deal_id, "statement", st)
+        self.say(delivered_line(shipped, not_met), once=True)
         self._mark(deal_id, "paid")
-        self.say(delivered_line(shipped, not_met))
 
     def _held_statement(self, deal_id: str, to: str) -> None:
         """The payment is in the seller's book whether or not it delivers: it says the payment row met all the same, once
@@ -518,16 +512,16 @@ class SellerAgent:
             if not self._done(deal_id, "statement"):
                 with self._guard("keeping the buyer's statement", deal_id, "statement"):
                     self.party.receive(f)
+                    self.say(f"the buyer's statement on deal {deal_id[5:13]} kept", once=True)
                     self._mark(deal_id, "statement")
-                    self.say(f"the buyer's statement on deal {deal_id[5:13]} kept")
 
     def _disputes(self) -> None:
         for deal_id, f in wire.pending(self.home, self.name, "dispute"):
             if not self._done(deal_id, "dispute"):
                 with self._guard("keeping the dispute", deal_id, "dispute"):
                     self.party.receive(f)
-                    self._mark(deal_id, "dispute")
                     self.event(dispute_line(deal_id))
+                    self._mark(deal_id, "dispute")
 
     def _requests(self) -> None:
         def say(line: str) -> None:  # the books going to the adjudicator is an event (#336)
@@ -551,7 +545,10 @@ class SellerAgent:
 REJECTED_WORDS = {"offer": "offer", "agree": "agreement", "paid": "payment", "statement": "statement",
                   "dispute": "dispute", "named": "copy of the ruling"}
 
-#: The line a reopened seller window adds after the lines rebuilt from its records (:meth:`SellerAgent.earlier`).
+#: Where a seller's folder keeps its activity lines, one JSON string per line (:meth:`SellerAgent.say`).
+ACTIVITY = "activity.jsonl"
+
+#: The line a reopened seller window adds after the lines it kept (:meth:`SellerAgent.kept`).
 REOPENED = ("window opened again: the lines above are read from your own records, each at the time it was kept; "
             "the lines below are new")
 
@@ -649,21 +646,21 @@ def enter_rulings(home: Path, p: pt.Party, side: str, other: str | Callable[[str
                 wire.hand_to_buyer(home, p.name, other(deal_id) if callable(other) else other, deal_id, "named", named)
             else:  # to the seller: through its endpoint
                 link.send(home, p.name, other(deal_id) if callable(other) else other, deal_id, "named", named)
+            say(f"the adjudicator's ruling on deal {deal_id[5:13]} entered in your records"
+                + (f" (time-stamped by {pt.WITNESS_NAME} at {screens.local_time(when, date=True)})" if when else ""))
             p.note(RULING_ENTERED, {"deal_id": deal_id, "stamped_at": when})
             entered[deal_id] = when
             done.append(deal_id)
-            say(f"the adjudicator's ruling on deal {deal_id[5:13]} entered in your records"
-                + (f" (time-stamped by {pt.WITNESS_NAME} at {screens.local_time(when, date=True)})" if when else ""))
         elif not entered[deal_id] and deal_id not in stamped and pt.witnessed():
             mark = p.dir / "handled" / f"{deal_id}.ruling-seen"
             arrived = file.stat().st_mtime
             if not mark.exists() or arrived > mark.stat().st_mtime:
                 when = _stamped(p.receive(file))
                 if when:
-                    p.note(RULING_STAMPED, {"deal_id": deal_id, "stamped_at": when})
-                    stamped.add(deal_id)
                     say(f"the ruling on deal {deal_id[5:13]} was time-stamped by {pt.WITNESS_NAME} at "
                         f"{screens.local_time(when, date=True)}")
+                    p.note(RULING_STAMPED, {"deal_id": deal_id, "stamped_at": when})
+                    stamped.add(deal_id)
                 # marked only once taken and noted, at the version taken: a failure is tried again next round, and a
                 # file that arrives again meanwhile is still newer than the mark
                 mark.parent.mkdir(exist_ok=True)

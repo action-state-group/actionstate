@@ -118,7 +118,7 @@ def test_every_line_the_selling_process_says_speaks_to_its_owner():
     # shown and is left as it is
     tree = ast.parse((HERE / "flow.py").read_text())
     agent = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "SellerAgent")
-    # a line said by name (self.say(REOPENED)) is the module constant's text
+    # a line said by name is the module constant's text
     consts = {t.id: _said_text(n.value) for n in tree.body if isinstance(n, ast.Assign)
               for t in n.targets if isinstance(t, ast.Name)}
     said = []
@@ -129,12 +129,12 @@ def test_every_line_the_selling_process_says_speaks_to_its_owner():
         if (isinstance(f, ast.Attribute) and f.attr in ("say", "event", "failed")
                 and getattr(f.value, "id", "") == "self") or (isinstance(f, ast.Attribute) and f.attr == "Refused"):
             said += [consts.get(a.id, "") if isinstance(a, ast.Name) else _said_text(a) for a in call.args]
-    # the loop's step names, said through self.failed(what, ...), and a reopened window's lines rebuilt from its records
-    # (_replay's (mark, line) pairs)
+    # the mark a reopened window adds to its log itself, and the loop's step names, said through self.failed(what, ...)
+    said.append(consts["REOPENED"])
     for t in ast.walk(agent):
         if isinstance(t, ast.Tuple) and len(t.elts) == 2 and isinstance(t.elts[0], ast.Constant):
             said += [_said_text(t.elts[0]), _said_text(t.elts[1])]
-    # the event lines it says through flow's helpers, which a reopened window rebuilds with too
+    # the event lines it says through flow's helpers
     for fn in tree.body:
         if isinstance(fn, ast.FunctionDef) and fn.name in ("paid_line", "delivered_line", "dispute_line"):
             said += [_said_text(n.value) for n in ast.walk(fn) if isinstance(n, ast.Return)]
