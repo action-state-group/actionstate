@@ -299,7 +299,6 @@ it("every locked line is a default entry, and every default line that states wha
     "generic.verdict.failed",
     "groups.eu.day.not_evaluable",
     "groups.eu.judge.reason.undecided",
-    "groups.eu.judged.body",
     "groups.eu.row.counts",
     "groups.session.undecided",
     "groups.tier.recomputed",
