@@ -452,12 +452,14 @@ def own_ruling(a: Assessment) -> dict | None:
     return next((v for v in a.own.rulings if v["adverse"]), None)
 
 
-def open_disputes_line(name: str, card: dict) -> str:
+def open_disputes_line(name: str, card: dict, holder: str | None = None, unsplit: bool = False) -> str:
     """Under a GO, the disputes still open about this seller, from its card. The pack's open-disputes row only records
     them (pack-source.yaml: anyone can open one), so a bare GO right after the buyer disputed this seller would read as
-    if the dispute had changed nothing without saying why (Sherlock2 on #418, 2026-11-27). Empty when none is open."""
-    counted = wording.received_disputes(card, None)  # the card's words, as its page draws them (#829)
-    if not counted or not card["disputes"]["received"]["by_outcome"].get("open", 0):
+    if the dispute had changed nothing without saying why (Sherlock2 on #418, 2026-11-27). Empty when none is open.
+    ``holder`` and ``unsplit`` are those of the card's History line (:func:`card_line`), so the two word one card one way
+    (#936). Empty too when ``unsplit``: that line withholds the dispute counts, and this one would give them away."""
+    counted = wording.received_disputes(card, holder)  # the card's words, as its page draws them (#829)
+    if unsplit or not counted or not card["disputes"]["received"]["by_outcome"].get("open", 0):
         return ""
     return (f"{name}'s card says: {counted} This pack records open disputes but does not hold for them, since anyone can "
             "open one. A dispute decided against them would lower their limit, and a ruling against them that you hold "

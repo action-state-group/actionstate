@@ -1092,6 +1092,17 @@ def ard_show_listing(seller: str) -> None:
     print("\n".join(screens.listing_lines(found[0])))
 
 
+def _card_basis(e: dict, ev, deals) -> tuple[tuple | None, str, str | None]:
+    """``(samples, state, holder)``: how a seller's checked card is counted and whom it names, the same wherever the chat
+    words that card (#816, #829, #936)."""
+    import pages
+
+    samples, state = (pages.hosted_chat_samples(ev.read, e["id"]) if e.get("hosted")
+                      else (None, "") if pages.single_signer(ev.read) is None
+                      else (_card_samples(e["id"], ev.card, ev.read.anchor_time), ""))
+    return samples, state, pages.chat_holder_name(ev.read, e["id"], deals)  # the page's rule for the holder's name
+
+
 @_tool("maya")
 def ard_show_history() -> None:
     """Step 3: fetch each seller's History card and check it (its signature, the key its commitment names, its witness
@@ -1122,10 +1133,7 @@ def ard_show_history() -> None:
         if ev.card:
             # counted as her received card page counts it (#816): the operator's sample deals apart, for a seeded seller
             # whose card fetch_card verified as signed by the key its commitment names; a hosted seller's cannot be split (#1056)
-            samples, state = (pages.hosted_chat_samples(ev.read, e["id"]) if e.get("hosted")
-                              else (None, "") if pages.single_signer(ev.read) is None
-                              else (_card_samples(e["id"], ev.card, ev.read.anchor_time), ""))
-            holder = pages.chat_holder_name(ev.read, e["id"], deals)  # the page's rule for the holder's name (#829)
+            samples, state, holder = _card_basis(e, ev, deals)
             print(f"  History card: {screens.card_line(ev.card, samples=samples, holder=holder)}")
             own = bool(e.get("hosted")) and "commitment" in e and buyer.has_deal_with(s.maya, e["id"], e["commitment"]["key_id"])
             print(f"  {screens.signed_line(e['name'], e['id'], ev.read is not None and ev.read.witness_status == 'pass', bool(e.get('hosted')), own, counted=samples is not None, listed=not ev.dealt, samples=state)}")
@@ -1173,7 +1181,10 @@ def ard_assess() -> None:
         # the limit words only for a seller that can be paid: a pick that is not GO pays nothing (ard_pick)
         fits = screens.within_limit(a.price_msat, limit) if a.verdict == "GO" else ""
         print(f"  {e['name']:18} {screens.decision_line(a, ev, ceiling)}{'.' if fits else ''}{fits}")
-        caution = screens.open_disputes_line(e["name"], ev.card) if a.verdict == "GO" else ""
+        caution = ""
+        if a.verdict == "GO" and screens.open_disputes_line(e["name"], ev.card):  # only a card with one open
+            samples, _, holder = _card_basis(e, ev, buyer.agreed_deals(s.maya, s.deals))
+            caution = screens.open_disputes_line(e["name"], ev.card, holder, bool(samples) and samples[1] is None)
         if caution:
             print(f"  {'':18} {caution}")
         if a.own.stated_not_met:  # whatever the verdict: it moves neither the card's count nor the assessment (#1074)

@@ -1732,3 +1732,12 @@ def test_the_limit_line_names_the_seller_as_the_card_line_does_where_she_dealt_w
     assert "(1 ruled against Kestrel Print)" in screens.decision_line(assessment("LIMIT", ["disputes-against"], cap=10), ev)
     assert "ruled against Kestrel Print" not in screens.decision_line(
         assessment("NO", ["adverse-adjudication", "disputes-against"], [ruled]), ev)  # #1095: the counts are on the card page
+
+
+def test_the_go_caution_words_the_card_as_its_history_line_does():
+    """#936: the same holder's name, and nothing where the History line withholds the dispute counts."""
+    named = screens.open_disputes_line("Kestrel Print", card(open_=1), "Kestrel Print")
+    assert wording.received_disputes(card(open_=1), "Kestrel Print") in named
+    assert wording.received_disputes(card(open_=1), "Kestrel Print") in screens.card_line(card(open_=1), holder="Kestrel Print")
+    assert screens.open_disputes_line("Kestrel Print", card(open_=1), unsplit=True) == ""
+    assert wording.DISPUTES_NOT_SHOWN in screens.card_line(card(open_=1), samples=(10, None))
