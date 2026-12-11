@@ -647,8 +647,8 @@ checks:
       infrastructure, can get a clear and meaningful explanation of the system's
       role and of the main elements of the decision. This holds where the
       decision has legal or similarly significant effects that the person
-      considers harmful to their health, safety or fundamental rights, unless
-      other law restricts the right or EU law already provides it elsewhere.
+      considers harmful to their health, safety or fundamental rights, subject
+      to the exceptions in Art 86(2) and (3).
     judged_terms: ["“clear and meaningful”"]
     applicability:
       status: future
@@ -809,11 +809,10 @@ checks:
     article: "Art 53(1)(b)"
     title: "The model's downstream documentation is cited"
     plain: >-
-      A provider of a general-purpose AI model must give those who build it into
-      their own AI systems up-to-date documentation of what it can and cannot
-      do, covering at least what Annex XII lists. A model released under a free
-      and open-source licence, with its weights public, is exempt unless it
-      poses systemic risk.
+      A provider of a general-purpose AI model must give those who intend to
+      build it into their own AI systems up-to-date documentation of what it can
+      and cannot do, covering at least what Annex XII lists. Art 53(2) exempts
+      some open-source models.
     judged_terms: []
     applicability:
       status: in_force
@@ -907,9 +906,7 @@ checks:
     plain: >-
       A provider of an AI system that generates audio, images, video or text
       must mark its output in a machine-readable way, so it can be detected as
-      artificially generated or manipulated. Help with standard editing that
-      does not substantially change what the user supplied is exempt, as are
-      uses the law authorises for fighting crime.
+      artificially generated or manipulated. Art 50(2) sets exceptions.
     judged_terms: []
     applicability:
       status: in_force
@@ -954,8 +951,8 @@ checks:
     title: "People exposed to emotion recognition or biometric categorisation are informed"
     plain: >-
       Whoever uses an emotion recognition or biometric categorisation system
-      must tell the people exposed to it that it is operating. Uses the law
-      permits for detecting or investigating crime, with safeguards, are exempt.
+      must tell the people exposed to it that it is operating. Art 50(3) sets
+      exceptions.
     judged_terms: []
     applicability:
       status: in_force
@@ -1002,11 +999,8 @@ checks:
     plain: >-
       Whoever uses an AI system to make or alter a deep fake, or to write or
       alter text published to inform the public on matters of public interest,
-      must disclose that it was artificially generated or manipulated. For an
-      evidently artistic or fictional work, a disclosure that does not spoil it
-      is enough. Uses the law authorises for fighting crime are exempt, as is
-      text that a person has reviewed or edited and for which someone holds
-      editorial responsibility.
+      must disclose that it was artificially generated or manipulated. Art 50(4)
+      sets exceptions, and a lighter rule for some works.
     judged_terms: []
     applicability:
       status: in_force
@@ -1340,9 +1334,10 @@ checks:
     title: "The agent performed consistently through its lifecycle"
     plain: >-
       A high-risk system must stay accurate, robust and secure throughout its
-      life. One that keeps learning after release must remove or reduce as far
-      as possible the risk of biased output feeding back into it, and must
-      counter any such feedback loop that arises.
+      life, and be as resilient as possible to errors, faults and
+      inconsistencies. One that keeps learning after release must remove or
+      reduce as far as possible the risk of biased output feeding back into it,
+      and must counter any such feedback loop that arises.
     judged_terms: []
     applicability:
       status: future
@@ -2003,9 +1998,10 @@ quality_protocol:
   note: >-
     Blind re-grades: each week a sample of the judged results, a few from each
     verdict, is drawn for the rater the user designates to grade again. The
-    rater does not see the judge's answer. Recomputed results are not sampled, because no judge
-    produced them. Each report lists the re-grades it finds for its judged
-    results in the period it searched, or says it found none.
+    rater does not see the judge's answer. Recomputed results are not sampled,
+    because no judge produced them. Each report lists the re-grades it finds
+    for its judged results in the period it searched, or says why it lists
+    none.
 
 sample_policy:
   per_stratum: 3
