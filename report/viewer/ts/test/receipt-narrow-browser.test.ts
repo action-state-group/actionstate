@@ -4,9 +4,10 @@
  * a large root font, measured in Chrome or Chromium on the checked-in page
  * (test/goldens/receipt/both-sides-checked.html, which the real runtime drew).
  */
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { Browser } from "playwright-core";
+import { chromium, type Browser } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { launchChromium } from "./helpers/hang-ceiling.js";
 
@@ -14,9 +15,24 @@ const PAGE = pathToFileURL(
   join(process.cwd(), "test", "goldens", "receipt", "both-sides-checked.html"),
 ).href;
 
+const executablePath = [
+  process.env.CHROME_PATH,
+  process.env.AAC_CHROMIUM_PATH,
+  chromium.executablePath(),
+  "/usr/bin/google-chrome",
+  "/usr/bin/google-chrome-stable",
+  "/usr/bin/chromium",
+  "/usr/bin/chromium-browser",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+].find((c) => c !== undefined && c !== "" && existsSync(c));
+
 let browser: Browser;
 beforeAll(async () => {
-  browser = await launchChromium();
+  if (executablePath === undefined) return;
+  browser = await launchChromium({
+    executablePath,
+    args: ["--use-mock-keychain", "--password-store=basic"],
+  });
 });
 afterAll(async () => {
   await browser?.close();
@@ -51,20 +67,23 @@ async function measure(width: number, rootFont: number) {
   return found;
 }
 
-describe("the deal receipt at narrow widths", () => {
-  it.each([
-    [480, 24, 1],
-    [393, 16, 3],
-    [320, 16, 1],
-    [320, 24, 1],
-  ])(
-    "%ipx at a %ipx root font: fits, one caption size, readable values",
-    async (width, rootFont, columns) => {
-      const found = await measure(width, rootFont);
-      expect(found.scrollWidth).toBe(width);
-      expect(found.columns).toBe(columns);
-      expect(found.captions).toHaveLength(1);
-      expect(found.squeezed).toEqual([]);
-    },
-  );
-});
+describe.skipIf(executablePath === undefined)(
+  "the deal receipt at narrow widths",
+  () => {
+    it.each([
+      [480, 24, 1],
+      [393, 16, 3],
+      [320, 16, 1],
+      [320, 24, 1],
+    ])(
+      "%ipx at a %ipx root font: fits, one caption size, readable values",
+      async (width, rootFont, columns) => {
+        const found = await measure(width, rootFont);
+        expect(found.scrollWidth).toBe(width);
+        expect(found.columns).toBe(columns);
+        expect(found.captions).toHaveLength(1);
+        expect(found.squeezed).toEqual([]);
+      },
+    );
+  },
+);
