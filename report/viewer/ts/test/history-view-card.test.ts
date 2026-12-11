@@ -602,12 +602,13 @@ describe("#556 H1: X1 and V9", () => {
     const notCounted = rows.filter((r) => r.hasAttribute("data-sample"));
     // card-yours lists one deal outside its window and others the card leaves out (SH 11.2).
     expect(notCounted.length).toBeGreaterThan(0);
+    // Each with its reason (#1352 F12).
     for (const r of notCounted)
       expect(r.textContent).toMatch(
-        /\bNot counted(\.| yet: waiting for a time-stamp\.)/u,
+        /\bNot counted(: [^.]+\.| yet: waiting for a time-stamp\.)/u,
       );
     for (const r of rows.filter((r) => !r.hasAttribute("data-sample")))
-      expect(r.textContent).not.toContain("Not counted.");
+      expect(r.textContent).not.toContain("Not counted");
     const head = p.querySelector("[data-headline]");
     expect(head?.getAttribute("data-outcome")).toBe("not met");
     const count = head?.getAttribute("data-headline-count");
