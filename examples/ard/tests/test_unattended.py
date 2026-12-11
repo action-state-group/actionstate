@@ -328,7 +328,7 @@ def test_the_adjudicator_window_has_no_ruling_tool_and_its_case_tool_seals_nothi
     monkeypatch.setattr(adj.Adjudicator, "gather", lambda self, seconds=30: self.cases())
     monkeypatch.setattr(flow, "case_view", lambda raw, names: flow.Case(DEAL, "delivered", decision=raw["decision"]))
     out = ds.ard_case()
-    assert "REFUSED" not in out and "not independent of the parties" in out and "Not ruled yet" in out, out
+    assert "REFUSED" not in out and "not independent of them" in out and "Not ruled yet" in out, out
     assert not p.calls  # it neither checked nor sealed anything
 
 

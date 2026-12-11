@@ -44,6 +44,7 @@ SELLER_PROMPT = ("Call ard_seller_activity to show me what has happened; its lin
                  "page tool in this first reply. The first sentence of your first "
                  "reply says when your shop published its offer and the time your History card is as of, each as the tools' "
                  "lines give it, and the card's counts come next, or that the card does not show them. " + wording.CARD_COUNTS_WORDS
+                 + " " + wording.OWN_SENTENCE
                  + " When a tool's line gives my History card with the time it is as of, your reply says that time, "
                  "and when a tool's line says the card does not count a ruling yet, it says that before any count. "
                  "When, after your first reply, I ask what happened, reply in at most two sentences with what the deal's lines show happened (agreed, "

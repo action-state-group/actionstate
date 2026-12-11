@@ -315,7 +315,7 @@ def test_routine_ticks_end_after_their_bound_and_a_deal_step_starts_them_again(m
     assert agent.party.calls == ["tick", ("wait", flow.CARD_STAMP_WAIT_S)]  # an on-demand stamp still goes
     agent._mark("deal-1", "offer")  # a buyer's offer taken
     agent.republish()
-    assert agent.party.calls[-1] == "tick" and said[-1] == "Routine time-stamps started again with this deal step."
+    assert agent.party.calls[-1] == "tick" and said[-1] == f"This deal step restarted your shop's regular time-stamps from {pt.WITNESS_NAME}."
 
 
 def fake_ctl(tmp_path, stdout: str, code: int):

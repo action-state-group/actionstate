@@ -458,7 +458,7 @@ def test_two_deals_a_ruled_dispute_limits_the_seller_in_deal_2(world):
                                            flow.delivery_record(kestrel, deal.deal_id))
     assert len(seller_line) == 1 and seller_line[0].startswith(
         "The adjudicator ruled against you on your own signed statement that the delivery was not met (150 of 200 "
-        "badges delivered). ")
+        "badges shipped). ")
     # a reopened Kestrel window shows this deal's events again, from the lines it kept (#457, re-entry; #1194)
     earlier = "\n".join(w["agents"]["kestrel"].kept())
     for line in ("deal agreed: ", "paid: the buyer says it paid 1,000 msat",

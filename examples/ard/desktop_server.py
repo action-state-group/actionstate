@@ -42,6 +42,7 @@ import subprocess
 import sys
 import threading
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
@@ -1699,6 +1700,20 @@ def _await_ruling_stamps(p: pt.Party, stop: float) -> dict:
 RULINGS_NOW = "Every ruling in your records, as it stands now:"
 
 
+def _disputes_after(party_dir: Path, at: str | None) -> list[tuple[str, str]]:
+    """``(deal_id, when)`` for each dispute this seller kept after ``at``, its card's time, oldest first
+    (evidencebook-skills#871: "0 open" beside a dispute that came after the card read as no dispute). One it rejected
+    was never kept (its mark says so). With no card time nothing is claimed."""
+    if not at:
+        return []
+    found = []
+    for mark in (party_dir / "handled").glob("*.dispute"):
+        kept = datetime.fromtimestamp(mark.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
+        if mark.read_text() != "rejected" and _later(kept, at):
+            found.append((mark.name.removesuffix(".dispute"), kept))
+    return sorted(found, key=lambda d: d[1])
+
+
 @_tool("alder", "kestrel", plain=True)
 def ard_seller_activity() -> None:
     """What your owner's shop did on its own, in their words: the offer it published, the deal asked of them, the
@@ -1755,6 +1770,9 @@ def ard_seller_activity() -> None:
         # the checkpoint is later than the ruling's entry and the card still holds the dispute open (#727): only what
         # the card's own counts show is said, never why
         print("  A ruling shown above is not on this card yet, so the card still counts that dispute as open.")
+    for deal_id, kept_at in _disputes_after(sel.party.dir, at):
+        print(f"  The dispute on deal {deal_id[5:13]} reached you at {screens.local_time(kept_at, date=True)}, after the "
+              "period this card covers, so the card doesn't count it.")
     print("  " + screens.own_sample_note(sel.name, flow.deals_made(sel.party), _real(), counted=samples is not None))
 
 

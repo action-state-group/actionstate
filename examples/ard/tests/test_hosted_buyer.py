@@ -59,7 +59,7 @@ def test_after_a_hosted_deal_the_guest_is_told_where_it_stands():
     plain = buyer.after_delivery("alder", "200 of 200 badges")
     hosted = buyer.after_delivery("alder", "200 of 200 badges", hosted=True)
     assert hosted.startswith(plain) and hosted.endswith(screens.HOSTED_AFTER_DEAL)
-    assert f"your own card counts it as one that {wording.CAN_STILL_BE_DISPUTED}. {wording.HOSTED_CANNOT_DISPUTE}" in hosted
+    assert f"so until then it counts as not final. {wording.HOSTED_CANNOT_DISPUTE}" in hosted  # #1106
     assert "may be replaced" in hosted and "nobody disputes" not in hosted
 
 

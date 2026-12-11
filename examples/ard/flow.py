@@ -321,7 +321,7 @@ class SellerAgent:
         step, :meth:`_mark`); says once when they stop, and once when a deal step starts them again."""
         if time.monotonic() - self.__dict__.setdefault("active", time.monotonic()) < ROUTINE_TICKS_S:
             if self.__dict__.pop("_ticks_ended", False):
-                self.say("Routine time-stamps started again with this deal step.")
+                self.say(f"This deal step restarted your shop's regular time-stamps from {pt.WITNESS_NAME}.")
             return True
         if not self.__dict__.get("_ticks_ended"):
             self._ticks_ended = True

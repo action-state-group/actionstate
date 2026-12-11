@@ -201,6 +201,18 @@ def test_the_ruling_line_in_the_sellers_window_names_its_own_count(tmp_path, mon
     monkeypatch.setattr(flow, "read_card", lambda f: ({"outcomes": {"of": 11, "did_not_hold": 1}}, None, None))
     out = ds.ard_seller_activity()
     assert (f"ruling on deal fedcba98: The adjudicator ruled against you on your own signed statement that the delivery "
-            f"was not met (150 of 200 badges delivered). It was time-stamped by Action State's witness at "
+            f"was not met (150 of 200 badges shipped). It was time-stamped by Action State's witness at "
             f"{screens.local_time(STAMPED, date=True)}.") in out
 
+
+
+def test_a_dispute_kept_after_the_cards_time_is_named_and_a_rejected_one_is_not(tmp_path):
+    """#871: the card said "0 open" beside a dispute that arrived after its checkpoint."""
+    p = Party(tmp_path / "kestrel")
+    at = 1_796_000_000
+    _mark(p, "deal-1111111111111111", "dispute", at - 60)  # before the card's time: the card can count it
+    _mark(p, "deal-2222222222222222", "dispute", at + 13)
+    _mark(p, "deal-3333333333333333", "dispute", at + 20, "rejected")
+    card_time = ds.datetime.fromtimestamp(at, ds.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    assert [d for d, _ in ds._disputes_after(p.dir, card_time)] == ["deal-2222222222222222"]
+    assert ds._disputes_after(p.dir, None) == []
