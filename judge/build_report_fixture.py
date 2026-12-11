@@ -9,8 +9,9 @@ capsules the run sealed, by capsule_id, via capsulectl_calls.payload().
     python3 scripts/build_report_fixture.py --profile tau2 --capsulectl CTL \\
         --result-v0 RUN_DIR/rollup/result-v0-2026-09-23.json --out OUT.json
 
-The bundle's outcome-report/v1 extension carries presentation settings only
-(percentages); it carries no price, amount or currency. Not part of any skill: a
+The bundle's extensions carry the empty contract-report/v1 opt-in only: the
+page's words come from the pack's wording pack, and it carries no price, amount
+or currency. Not part of any skill: a
 bridge from this repo's output to a renderer's fixture format, run by hand.
 """
 import argparse
@@ -28,7 +29,6 @@ def main(argv):
     ap.add_argument("--capsulectl", default="capsulectl")
     ap.add_argument("--result-v0", required=True, type=pathlib.Path)
     ap.add_argument("--out", required=True, type=pathlib.Path)
-    ap.add_argument("--percentages", action="store_true")
     args = ap.parse_args(argv)
 
     result_doc = json.loads(args.result_v0.read_text())
@@ -52,12 +52,7 @@ def main(argv):
 
     bundle = {
         "root": "result",
-        "extensions": {
-            "outcome-report/v1": {
-                "enabled": True,
-                "percentages": args.percentages,
-            },
-        },
+        "extensions": {"contract-report/v1": {}},
         "records": records,
         "disclosures": disclosures,
     }

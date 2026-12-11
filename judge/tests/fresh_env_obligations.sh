@@ -107,7 +107,7 @@ printf '%s cases over %s to %s, each cited through its case_bundle: %s\n' "$CASE
 
 # The page as a person sees it: the settled page in a headless Chrome (CHROME, or the usual
 # places). The viewer draws the findings in the browser, so only a look at the page's text shows
-# that the v2 finding rows (id, observed, owner and due) are there. No Chrome: NOT RUN, and the
+# that the finding rows (id, observed, owner and due) are there. No Chrome: NOT RUN, and the
 # run fails, never passes.
 CHROME=${CHROME:-}
 for c in "$CHROME" "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" google-chrome chromium chrome; do
@@ -120,37 +120,36 @@ step "the page's finding rows, as Chrome draws them"
   --disable-gpu --window-size=1280,2400 --virtual-time-budget=60000 --dump-dom "file://$work/report.html" \
   >"$work/report.dom" 2>"$work/chrome.log" || true
 [[ -s "$work/report.dom" ]] || fail "Chrome wrote no DOM for the page"
-python3 - "$work/result.json" "$work/report.dom" "$REPO/packs/eu-ai-act-obligations/compiled/presentation.json" <<'PYEOF' || fail "the page's finding rows are not what the sealed Result calls for"
+python3 - "$work/result.json" "$work/report.dom" "$REPO/packs/eu-ai-act-obligations/compiled/wording.en.json" <<'PYEOF' || fail "the page's finding rows are not what the sealed Result calls for"
 import html, json, re, sys
 result = json.load(open(sys.argv[1]))
 text = open(sys.argv[2]).read()
 text = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", text, flags=re.S)
 text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", text)))
-block = json.load(open(sys.argv[3]))["eu-ai-act-obligations-report/v2"]
+words = json.load(open(sys.argv[3]))["entries"]
+rows = {k[len("row."):-len(".label")] for k in words if k.startswith("row.") and k.endswith(".label")}
 not_met = {c["requirement_ref"] for c in result["claims"] if c["verdict"] == "not_met"}
 if not not_met:
     sys.exit("no obligation is read not met in the sealed Result: the finding rows have nothing to show")
 if "The presentation for this bundle failed" in text:
     sys.exit("the viewer refused the presentation")
 problems, shown = [], []
-rows = {row["criterion_id"] for obligation in block["obligations"] for row in obligation["rows"]}
 for ref in sorted(not_met - rows):
-    problems.append(f"{ref} is read not met but the v2 block has no row for it")
-for obligation in block["obligations"]:
-    for row in obligation["rows"]:
-        finding = row.get("finding")
-        if not finding:
-            continue
-        drawn = re.search(r"Finding %s (\d+) sessions?" % re.escape(finding["id"]), text) is not None
-        if row["criterion_id"] in not_met:
-            shown.append(finding["id"])
-            if not drawn:
-                problems.append(f"{finding['id']} ({row['criterion_id']}) is read not met but its finding row is not on the page")
-            for key in ("observed", "owner_due"):
-                if finding[key] not in text:
-                    problems.append(f"{finding['id']}: the page does not carry its {key} text")
-        elif drawn:
-            problems.append(f"{finding['id']} ({row['criterion_id']}) has no not-met claim but its finding row is on the page")
+    problems.append(f"{ref} is read not met but the wording pack has no row for it")
+for ref in sorted(rows):
+    finding_id = words.get(f"row.{ref}.finding_id")
+    if not finding_id:
+        continue
+    drawn = re.search(r"Finding %s (\d+) sessions?" % re.escape(finding_id), text) is not None
+    if ref in not_met:
+        shown.append(finding_id)
+        if not drawn:
+            problems.append(f"{finding_id} ({ref}) is read not met but its finding row is not on the page")
+        for key in ("finding", "finding_owner"):
+            if words[f"row.{ref}.{key}"] not in text:
+                problems.append(f"{finding_id}: the page does not carry its {key} text")
+    elif drawn:
+        problems.append(f"{finding_id} ({ref}) has no not-met claim but its finding row is on the page")
 if not shown:
     problems.append("no not-met requirement has a finding row, so no finding row was checked")
 if problems:
@@ -159,12 +158,12 @@ print("finding rows on the page for the %d not-met requirement(s): %s" % (len(sh
 PYEOF
 # The page quotes the pack's quality-protocol note as the producer's note; the rater is whoever the
 # user designates, so the note never calls it human (#903).
-python3 - "$work/report.dom" "$REPO/packs/eu-ai-act-obligations/compiled/presentation.json" <<'PYEOF' || fail "the page does not quote the pack's quality-protocol note as compiled (#903)"
+python3 - "$work/report.dom" "$REPO/packs/eu-ai-act-obligations/compiled/wording.en.json" <<'PYEOF' || fail "the page does not quote the pack's quality-protocol note as compiled (#903)"
 import html, json, re, sys
 text = open(sys.argv[1]).read()
 text = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", text, flags=re.S)
 text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", text)))
-note = json.load(open(sys.argv[2]))["eu-ai-act-obligations-report/v2"]["quality_protocol"]["note"]
+note = json.load(open(sys.argv[2]))["entries"]["report.quality_note"]
 if note not in text:
     sys.exit("the compiled quality-protocol note is not on the page")
 if re.search(r"\bhuman re-grades\b", text, re.I):

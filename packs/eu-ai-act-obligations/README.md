@@ -16,7 +16,7 @@ Reports sealed under an earlier version (0.5.0, 0.5.1 or 0.5.2) carry its judge 
 
 ## Two columns on every row
 
-Each row states, as typed fields (`binds`, `decidable`), **whom it binds** (`yes`, `only_if_provider`, `only_if_condition`, `only_if_high_risk` or `not_an_ai_act_duty`) and **whether a transcript can decide it** (`yes`, `partly`, `no`), each with its reason and article. The compiled presentation block carries both, the precondition and the retired rows; drawing them as columns on the report page is [capsule-viewer#827](https://github.com/action-state-group/capsule-viewer/issues/827), not this repository.
+Each row states, as typed fields (`binds`, `decidable`), **whom it binds** (`yes`, `only_if_provider`, `only_if_condition`, `only_if_high_risk` or `not_an_ai_act_duty`) and **whether a transcript can decide it** (`yes`, `partly`, `no`), each with its reason and article. They, the precondition and the retired rows are fields of the pack source and are not part of the report page; drawing them as columns there is [capsule-viewer#827](https://github.com/action-state-group/capsule-viewer/issues/827), not this repository.
 
 ## Retired rows
 
