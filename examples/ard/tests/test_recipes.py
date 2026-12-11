@@ -176,7 +176,10 @@ def test_the_reply_rule_is_in_the_first_message_of_every_agent_but_maya():
     assert "say so when you speak of it" not in sell and "you add nothing of your own about the witness" in sell  # #466
     assert "with no ruling, say\n   nothing about an id" in skill and "never restate the witness's\n  time-stamp" in skill
     # evidencebook-skills#1154: the case's facts are the tool's own lines, copied; no other line of a tool's is
-    assert "first copy these of the tools' lines exactly as printed" in adj and "copy no other line of a tool's" in adj
+    assert "first copy the tool's lines exactly as printed" in adj and "copy no other line of a tool's" in adj
+    # the PR 1162 hand run: the reply moved lines about, and Run 11 repeated the case instead of the entry check's lines
+    assert "keeping its order" in adj and "this list says which lines, never their order" in adj
+    assert "When I ask whether each party entered the ruling, copy every line ard_case_activity printed and no line of the case" in adj
     for line in ('the "deal ..." line', "asked both sides", "answered when", "signed delivery record", "statement on the row",
                  "whether the ruling was sent"):
         assert line in adj, line

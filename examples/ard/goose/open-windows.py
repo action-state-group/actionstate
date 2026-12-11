@@ -83,13 +83,17 @@ PARTIES = {
                  "ruled, and you decide nothing.",
         # the facts a person needs are the tool's own lines: an agent's retelling dropped the two-minute rule, who answered
         # and whose copy the signed statement came from (evidencebook-skills#1154)
-        "prompt": "Show me the case. In every reply of this session, first copy these of the tools' lines exactly as "
-                  "printed, each on its own line with nothing before the first one, for every case the tool shows and leaving out any it did not print: "
+        "prompt": "Show me the case. In every reply of this session, first copy the tool's lines exactly as "
+                  "printed, each on its own line with nothing before the first one, going down the tool's output from top to bottom "
+                  "and keeping its order. When I ask whether each party entered the ruling, copy every line ard_case_activity "
+                  "printed and no line of the case. For anything else copy these lines, for every case the tool shows, and no other "
+                  "(this list says which lines, never their order): "
                   "the \"deal ...\" line that heads the case; the \"asked both sides\" line; the "
                   "line that begins \"Not ruled yet\", \"Ruled without a person\", \"ruling recorded\" or \"This case needs a "
-                  "person\"; each line that says who answered when or that there is no answer yet; each \"signed delivery "
-                  "record\" line and each \"statement on the row\" line; the \"ruling\" line that names its id; and the line "
-                  "that says whether the ruling was sent to the parties. Then answer in your own words, after the tools' lines: "
+                  "person\"; the \"ruling\" line that names its id; each line that says who answered when or that there is no "
+                  "answer yet; each \"signed delivery record\" line and each \"statement on the row\" line; and the line "
+                  "that says whether the ruling was sent to the parties. "
+                  "Then answer in your own words, after the tools' lines: "
                   "at most two plain sentences of your own in the whole reply (never three), each of at most 25 words, not counting the copied lines, that say what those lines show; name a ruling id only when a tool printed one, and when "
                   "none was printed say nothing about an id, not even that there is none; "
                   "put the id inside the sentence that says what was ruled, never in a sentence of its own (for example "

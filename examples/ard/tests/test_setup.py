@@ -767,21 +767,36 @@ def test_claude_code_gets_the_pinned_adapter_and_a_sign_in_check(mac):
     assert run.returncode == 1 and "Claude Code adapter is not installed" in run.stderr
 
 
-@pytest.mark.parametrize("keychain", [True, False])
 @pytest.mark.parametrize("failing", ["login", "status"])
-def test_a_sign_in_that_cannot_be_saved_says_so(mac, keychain, failing):
-    # #1126: a HOME with no login keychain: another try cannot help, and the message names the keychain
+def test_a_sign_in_that_does_not_finish_says_to_try_again(mac, failing):
     mac.goose_config.write_text(_config("claude-acp", on=False))
     login = "exit 1" if failing == "login" else "exit 0"
     _exe(mac.stubs / "claude", f'case "$1 $2" in "auth login") {login} ;; "auth status") echo \'{{"loggedIn": false}}\' ;; esac')
-    if not keychain:
-        (mac.stubs / "no-keychain").touch()
     run = mac.run()
     assert run.returncode == 1
     want = "sign-in did not finish." if failing == "login" else "still not signed in."
-    assert want in run.stderr
-    assert ("Run this again to try once more." in run.stderr) is keychain
-    assert ("cannot read a login keychain" in run.stderr) is not keychain
+    assert want in run.stderr and "Run this again to try once more." in run.stderr
+    assert "cannot read a login keychain" not in run.stderr
+
+
+def test_with_no_login_keychain_the_set_up_stops_before_the_sign_in(mac):
+    # #1126 and the PR 1162 hand run: the sign-in would open a browser page and macOS its "Keychain Not Found" dialog
+    mac.goose_config.write_text(_config("claude-acp", on=False))
+    _exe(mac.stubs / "claude", 'echo "claude $*" >>"$STUB_LOG"; [ "$2" != status ] || echo \'{"loggedIn": false}\'')
+    (mac.stubs / "no-keychain").touch()
+    run = mac.run()
+    assert run.returncode == 1
+    assert "Claude Code is not signed in. This macOS session cannot read a login keychain" in run.stderr
+    assert "claude auth status" in mac.calls() and "claude auth login" not in mac.calls()
+    assert "a browser page opens" not in run.stdout
+
+
+def test_a_signed_in_claude_code_needs_no_login_keychain(mac):
+    mac.goose_config.write_text(_config("claude-acp", on=False))
+    _exe(mac.stubs / "claude", '[ "$2" != status ] || echo \'{"loggedIn": true}\'')
+    (mac.stubs / "no-keychain").touch()
+    run = mac.run()
+    assert "Claude Code: already signed in" in run.stdout and "cannot read a login keychain" not in run.stderr
 
 
 def test_a_failed_download_names_the_step_and_keeps_the_details(mac):
