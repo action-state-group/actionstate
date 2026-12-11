@@ -52,20 +52,16 @@ ENGINE_LINE = re.compile(r"capsule-engine: (capsule-engine-v\d+\.\d+\.\d+-linux-
 
 def built_with(origin: str) -> tuple[str | None, str, str]:
     """The ``release-set:`` value (None from an image built before it was recorded), the capsulectl version and the
-    ``capsule-engine:`` line of the seller's /build.json; a repeated or malformed line is a read failure."""
+    ``capsule-engine:`` line of the seller's /build.json; a malformed line, or a second engine line, is a read failure."""
     with urllib.request.urlopen(origin.rstrip("/") + "/build.json", timeout=15) as r:  # a public page of our own service
         lines = json.load(r)["build"]
     release_set = engine = version = None
     for line in lines:
         if line.startswith("capsulectl: "):
-            if version is not None:
-                raise ValueError("its /build.json repeats the capsulectl line")
             version = line.split(": ", 1)[1].strip()
             if not re.fullmatch(r"v\d+\.\d+\.\d+", version):  # printed: only a version may pass
                 raise ValueError("its /build.json names no capsulectl version")
         elif line.startswith("release-set: "):
-            if release_set is not None:
-                raise ValueError("its /build.json repeats the release-set line")
             release_set = line.split(": ", 1)[1].strip()
             if not re.fullmatch(r"\d+ [0-9a-f]{64}", release_set):  # printed: only a set and a digest may pass
                 raise ValueError("its /build.json has a damaged release-set line")

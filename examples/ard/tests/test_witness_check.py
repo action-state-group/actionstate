@@ -93,13 +93,16 @@ def cert(tmp_path_factory):
     return d
 
 
-def serve(cert: Path, status: int, hang: threading.Event | None = None, delay: float = 0):
+def serve(cert: Path, status: int, hang: threading.Event | None = None, delay: float = 0,
+          reading: threading.Event | None = None):
     """A witness on 127.0.0.1 that answers every stamp with ``status`` after ``delay`` seconds (or, with ``hang``, not
-    until it is set); its home page answers 200."""
+    until it is set); its home page answers 200. ``reading`` is set as a stamp's body is about to be read."""
     posts: list[str] = []
 
     class H(http.server.BaseHTTPRequestHandler):
         def do_POST(self):
+            if reading is not None:
+                reading.set()
             self.rfile.read(int(self.headers.get("Content-Length") or 0))
             posts.append(self.path)
             if hang is not None:
@@ -138,24 +141,31 @@ def serve(cert: Path, status: int, hang: threading.Event | None = None, delay: f
 @pytest.mark.parametrize("left", ["while it reads the stamp", "before it answers"])
 def test_a_client_that_leaves_prints_nothing(cert, capsys, left):
     """A check that stops waiting resets its connection; the stub's thread prints no traceback, which would land in
-    a later test's stderr (evidencebook-skills#419)."""
-    srv, posts = serve(cert, 409, delay=0.5)
+    a later test's stderr (evidencebook-skills#419). A read the reset interrupts raises on some Pythons and returns
+    short on others, so the test waits for the request to reach the handler and then to end, not for a whole body
+    (evidencebook-skills#1173)."""
+    reading, ended, answer = threading.Event(), threading.Event(), threading.Event()
+    srv, posts = serve(cert, 409, hang=answer, reading=reading)  # no answer before the reset
+    close = srv.shutdown_request  # the last thing a request's thread does, after any traceback is printed
+    srv.shutdown_request = lambda request: (close(request), ended.set())
     try:
         ctx = ssl.create_default_context()
         ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
         s = ctx.wrap_socket(socket.create_connection(("127.0.0.1", srv.server_address[1])))
-        length = 100000 if left == "while it reads the stamp" else 2
-        s.sendall(b"POST /stamp HTTP/1.1\r\nHost: x\r\nContent-Length: %d\r\n\r\nxx" % length)
-        time.sleep(0.2)
+        half = left == "while it reads the stamp"
+        s.sendall(b"POST /stamp HTTP/1.1\r\nHost: x\r\nContent-Length: %d\r\n\r\nxx" % (100000 if half else 2))
+        assert reading.wait(5)
+        deadline = time.monotonic() + 5
+        while not half and not posts and time.monotonic() < deadline:  # the whole stamp is read, not yet answered
+            time.sleep(0.01)
+        assert half or posts
         s.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))  # close with a reset
         s.close()
-        deadline = time.monotonic() + 5
-        while not posts and time.monotonic() < deadline:
-            time.sleep(0.05)
-        time.sleep(1)  # past the stub's answer, which meets the reset
+        answer.set()
+        assert ended.wait(10)
     finally:
+        answer.set()
         srv.shutdown()
-    assert posts
     assert "Traceback" not in capsys.readouterr().err
 
 

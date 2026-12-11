@@ -383,12 +383,18 @@ def test_the_ruling_tool_says_why_a_case_is_not_ruled(home, monkeypatch, check, 
     assert not p.rulings()
 
 
+def test_the_waits_stay_within_the_about_a_minute_the_agent_says():
+    """#1173: before each of these calls the agent says it can take about a minute (open-windows.py)."""
+    ds = pytest.importorskip("desktop_server")
+    assert ds.RECORDS_WAIT_S + ds.CASE_WAIT_S <= 90 and ds.ENTRY_WAIT_S <= 90
+
+
 def test_the_ruling_tool_with_no_case_says_so(home, monkeypatch):
     ds = pytest.importorskip("desktop_server")
     monkeypatch.setenv("ARD_HOME", str(home))
     a, _ = adjudicator(home, monkeypatch, DECISIVE)
     monkeypatch.setattr(ds, "_adjudicator", lambda: a)
-    assert ds.ard_ruling().strip() == "no case yet: a party has sent no dispute to this adjudicator"
+    assert ds.ard_ruling().strip() == "No case yet: neither side has sent this adjudicator a dispute."
 
 
 def test_the_case_tool_puts_the_ruling_where_goose_shows_it(home, monkeypatch):

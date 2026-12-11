@@ -83,7 +83,19 @@ PARTIES = {
                  "ruled, and you decide nothing.",
         # the facts a person needs are the tool's own lines: an agent's retelling dropped the two-minute rule, who answered
         # and whose copy the signed statement came from (evidencebook-skills#1154)
-        "prompt": "Show me the case. In every reply of this session, first copy the tool's lines exactly as "
+        # one tool for the case: the entry check waits up to a minute for something this question did not ask, and a
+        # reply with no case said so twice (evidencebook-skills#1173). Goose Desktop shows no MCP progress from a tool
+        # that waits, so the agent says in chat that it may take a while, in Sherlock2's words, before it calls
+        "prompt": "Show me the case. To show a case call ard_case only; call ard_case_activity only when I ask whether "
+                  "each party entered the ruling. For this first message call the tool at once, writing nothing before it. "
+                  "Later, each time I ask to see the case, first write exactly this line and only then call ard_case: "
+                  "\"Reading the case. This can take about a minute.\" Each time I ask whether each party entered the ruling, "
+                  "first write exactly this line and only then call ard_case_activity: \"Checking whether both sides entered "
+                  "the ruling. This can take about a minute.\" Never skip that line, write no other before a tool call, and "
+                  "never repeat it after the tool returns. Every other rule here and in your instructions about what a reply "
+                  "holds is about what you write after the tool returns. When the tool's line says there is no case yet, all "
+                  "you write after it returns is that line, copied, with no sentence of your own before or after it; this "
+                  "holds over every rule below and over the skill's. In every reply of this session, first copy the tool's lines exactly as "
                   "printed, each on its own line with nothing before the first one, going down the tool's output from top to bottom "
                   "and keeping its order. When I ask whether each party entered the ruling, copy every line ard_case_activity "
                   "printed and no line of the case. For anything else copy these lines, for every case the tool shows, and no other "
@@ -148,7 +160,9 @@ def registry_url(env=None) -> str:
 #: (evidencebook-skills#1154), so the recipe's instructions say that in the rule's place; the skill itself, which other
 #: hosts follow, is unchanged.
 ADJUDICATOR_SKILL_RULE = "The person already sees the tool's lines, exactly as printed, so never copy, paste, quote, list or bold them, and"
-ADJUDICATOR_DEMO_RULE = ("The person reads your reply, so copy into it, exactly as printed, the tool's lines the first message of "
+ADJUDICATOR_DEMO_RULE = ("Before a tool call, write the line the first message of this session gives for that call, if it "
+                         "gives one; the rules here are about what you write after the tool returns. "
+                         "The person reads your reply, so copy into it, exactly as printed, the tool's lines the first message of "
                          "this session names, never listed or in bold, and")
 
 

@@ -645,7 +645,7 @@ def enter_rulings(home: Path, p: pt.Party, side: str, other: str | Callable[[str
                 wire.hand_to_buyer(home, p.name, other(deal_id) if callable(other) else other, deal_id, "named", named)
             else:  # to the seller: through its endpoint
                 link.send(home, p.name, other(deal_id) if callable(other) else other, deal_id, "named", named)
-            p.note(RULING_ENTERED, {"deal_id": deal_id, "stamped_at": when}, subject_ref=deal_id)
+            p.note(RULING_ENTERED, {"deal_id": deal_id, "stamped_at": when})
             entered[deal_id] = when
             done.append(deal_id)
             say(f"the adjudicator's ruling on deal {deal_id[5:13]} entered in your records"
@@ -656,7 +656,7 @@ def enter_rulings(home: Path, p: pt.Party, side: str, other: str | Callable[[str
             if not mark.exists() or arrived > mark.stat().st_mtime:
                 when = _stamped(p.receive(file))
                 if when:
-                    p.note(RULING_STAMPED, {"deal_id": deal_id, "stamped_at": when}, subject_ref=deal_id)
+                    p.note(RULING_STAMPED, {"deal_id": deal_id, "stamped_at": when})
                     stamped.add(deal_id)
                     say(f"the ruling on deal {deal_id[5:13]} was time-stamped by {pt.WITNESS_NAME} at "
                         f"{screens.local_time(when, date=True)}")
@@ -669,7 +669,7 @@ def enter_rulings(home: Path, p: pt.Party, side: str, other: str | Callable[[str
             what = "sending your book, with the ruling entered, to the adjudicator"
             try:
                 copy = adj.send_book(home, p, deal_id, side, say)
-                p.note(BOOK_SENT, {"deal_id": deal_id, "copy": str(copy)}, subject_ref=deal_id)
+                p.note(BOOK_SENT, {"deal_id": deal_id, "copy": str(copy)})
             except Exception as exc:  # the ruling stays entered; the book goes on a later round
                 p.log(f"{what}: {exc!r}")
                 say(screens.trying_again(what, exc))
@@ -682,7 +682,7 @@ def enter_rulings(home: Path, p: pt.Party, side: str, other: str | Callable[[str
             try:
                 got = adj.send_proof_once_witnessed(home, p, deal_id, copy, side, say)
                 if got and got != adj.GAVE_UP:
-                    p.note(PROOF_SENT, {"deal_id": deal_id, "copy": str(got)}, subject_ref=deal_id)
+                    p.note(PROOF_SENT, {"deal_id": deal_id, "copy": str(got)})
                     proved.add(deal_id)
             except Exception as exc:  # tried again on a later round
                 p.log(f"{what}: {exc!r}")

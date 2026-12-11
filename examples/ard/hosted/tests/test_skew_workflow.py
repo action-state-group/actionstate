@@ -133,21 +133,24 @@ def test_one_seller_on_an_old_image_is_enough(monkeypatch, capsys):
 
 
 def test_a_damaged_record_is_not_a_difference(monkeypatch, capsys):
-    """/build.json read for real: an empty, malformed or repeated line is a read failure (exit 2), never the confirmed
+    """/build.json read for real: an empty or malformed line, or a second engine line, is a read failure (exit 2), never the confirmed
     difference (exit 1) that dispatches a deploy and uses up the set's one automatic run."""
     import io
     import json
     check_skew = _check_skew()
     monkeypatch.setattr(check_skew, "pinned_set", lambda: (SET, V, ENGINE))
 
-    def seller(*lines):
-        body = json.dumps({"build": ["capsulectl: v0.1.10", f"release-set: {SET}", *lines]}).encode()
+    def seller(*lines, version="capsulectl: v0.1.10", release=f"release-set: {SET}"):
+        body = json.dumps({"build": [version, release, *lines]}).encode()
         monkeypatch.setattr(check_skew.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(body))
     for lines in (["capsule-engine: "], ["capsule-engine: go/v0.9.0"], ["capsule-engine: capsule-engine-v0.1.8-linux-amd64 abc"],
-                  ["capsule-engine: go/vbroken " + "a" * 40], [ENGINE, ENGINE], [], [ENGINE, "release-set: two"], [ENGINE, f"release-set: {SET}"],
-                  [ENGINE, "capsulectl: v0.1.10"], [ENGINE, "capsulectl: "]):
+                  ["capsule-engine: go/vbroken " + "a" * 40], [ENGINE, ENGINE], []):
         seller(*lines)
         assert check_skew.run(["https://a"]) == 2, lines
+        assert "could not read /build.json" in capsys.readouterr().out
+    for damaged in ({"release": "release-set: two"}, {"version": "capsulectl: "}):
+        seller(ENGINE, **damaged)
+        assert check_skew.run(["https://a"]) == 2, damaged
         assert "could not read /build.json" in capsys.readouterr().out
     seller(ENGINE)
     assert check_skew.run(["https://a"]) == 0

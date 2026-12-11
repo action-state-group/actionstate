@@ -429,7 +429,7 @@ def send_deal(home: Path, maya: pt.Party, deal: Deal, chosen: Assessment, say: C
     link.send_json(home, me, seller, deal.deal_id, "from", {"buyer": me})  # before the offer: where the seller answers
     link.send(home, me, seller, deal.deal_id, "offer", deal.offer_file)
     maya.note(DEAL_OPENED, {"deal_id": deal.deal_id, "seller": deal.seller_key, "seller_name": seller, "price_msat": deal.price_msat,
-                            "offer": deal.offer, "rail": deal.rail, "me": me}, subject_ref=deal.deal_id)
+                            "offer": deal.offer, "rail": deal.rail, "me": me})
     named = pt.WITNESS_NAME if link.hosted(me, seller) else f"the deal's adjudicator and {pt.WITNESS_NAME}"  # a hosted run has no adjudicator
     say(f"offer sent to {label(seller)}: {deal.price_msat:,} msat for {SELLERS[seller]['item']}; the agreement names {named}")
     try:
@@ -439,7 +439,7 @@ def send_deal(home: Path, maya: pt.Party, deal: Deal, chosen: Assessment, say: C
         # nobody pays (a deal the seller agreed would count on its card as undecided)
         outcome = link.withdraw(home, me, seller, deal.deal_id)
         if outcome == "withdrawn" or outcome == "unknown":
-            maya.note(DEAL_WITHDRAWN, {"deal_id": deal.deal_id}, subject_ref=deal.deal_id)
+            maya.note(DEAL_WITHDRAWN, {"deal_id": deal.deal_id})
             # no cause is named: a seller that refused the offer sends the buyer nothing (#1064), so this side cannot tell it
             # from a closed window; it knows only that no agreement arrived
             raise NoAgreement(f"No agreement from {label(seller)} arrived in {flow.WAIT_S} s: the offer is withdrawn, "
@@ -756,7 +756,7 @@ def take_delivery(home: Path, maya: pt.Party, deal: Deal, refresh: bool = True) 
             mark.parent.mkdir(exist_ok=True)
             mark.touch()
     observed = _observed(json.loads(files["act"].read_text()))
-    maya.note(flow.DELIVERED_SEEN, {"deal_id": deal.deal_id, "observed": observed}, subject_ref=deal.deal_id)
+    maya.note(flow.DELIVERED_SEEN, {"deal_id": deal.deal_id, "observed": observed})
     return observed
 
 
@@ -903,7 +903,7 @@ def close_received(home: Path, maya: pt.Party, deal: Deal) -> None:
         raise pt.Refused("You disputed this delivery: your dispute stands, and nothing was sent")
     link.send(home, maya.name, deal.seller, deal.deal_id, "statement",
               maya.statement(deal.deal_id, {pt.PAID: "met", pt.DELIVERED: "met"}))
-    maya.note(RECEIVED_SAID, {"deal_id": deal.deal_id}, subject_ref=deal.deal_id)
+    maya.note(RECEIVED_SAID, {"deal_id": deal.deal_id})
 
 
 def dispute(home: Path, maya: pt.Party, deal: Deal, say: Callable[[str], None]) -> dict:
@@ -918,7 +918,7 @@ def dispute(home: Path, maya: pt.Party, deal: Deal, say: Callable[[str], None]) 
     d = maya.dispute(deal.deal_id, pt.DELIVERED)
     link.send(home, maya.name, deal.seller, deal.deal_id, "dispute", d["file"])
     adj.send_dispute(home, Path(d["file"]), deal.deal_id, buyer=deal.me, seller=deal.seller)
-    maya.note(flow.CASE, {"deal_id": deal.deal_id}, subject_ref=deal.deal_id)
+    maya.note(flow.CASE, {"deal_id": deal.deal_id})
     say("dispute sent to the seller and to the adjudicator")
     return d
 

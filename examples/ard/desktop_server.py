@@ -847,6 +847,10 @@ def _question_text(job: _Job) -> str:
             "counts.")
 
 
+#: What both case tools say when no party has sent a dispute (Sherlock2's words, #1173).
+NO_CASE_LINE = "No case yet: neither side has sent this adjudicator a dispute."
+
+
 def _run_job(job: _Job, fn, args, kwargs, ctx, token) -> None:
     _call.ctx, _call.job, _call.out, _call.loop = ctx, job, job.buf, token
     try:
@@ -1770,9 +1774,9 @@ def ard_case() -> None:
     The adjudicator rules without a person; this tool decides nothing and records nothing. Its output is the
     whole answer: the person reads it as printed."""
     a = _adjudicator()
-    cases = _settle(a, a.gather(30))
+    cases = _settle(a, a.gather(RECORDS_WAIT_S))
     if not cases:
-        print("no case yet: a party has sent no dispute to this adjudicator")
+        print(NO_CASE_LINE)
         return
     print(screens.ADJUDICATOR_INDEPENDENCE)
     for raw in cases:
@@ -1790,7 +1794,7 @@ def ard_ruling() -> None:
     a = _adjudicator()
     cases = _settle(a, a.cases())
     if not cases:
-        print("no case yet: a party has sent no dispute to this adjudicator")
+        print(NO_CASE_LINE)
         return
     print(screens.ADJUDICATOR_INDEPENDENCE)
     for raw in cases:
@@ -1840,6 +1844,9 @@ SLOW_STAMP_LINE = ("Its time-stamp is not taken yet. While this window is open i
 NOT_SENT_LINE = ("Not sent to the parties yet: while this window is open it keeps sending it to both, with its time-stamp "
                  "if the witness has taken it by then. Ask again to see it sent.")  # no time: a failed send is only retried
 
+#: How long ard_case waits for both sides' records.
+RECORDS_WAIT_S = 30
+
 #: How long ard_case waits for the window's loop to rule a case whose answers are both in.
 CASE_WAIT_S = 30
 
@@ -1870,7 +1877,8 @@ def _entries(a: adj.Adjudicator, case: dict) -> list[dict] | None:
 def ard_case_activity() -> None:
     """Whether each party entered this adjudicator's ruling in its own records, read from the books they sent back:
     the ruling's own time-stamp, then each party's entry and whether it is time-stamped. It waits for them (up to
-    about 60 seconds); a line that still says something is pending is what is pending, and nothing needs asking again."""
+    about 60 seconds); a line that still says something is pending is what is pending, and nothing needs asking again.
+    Call it only when the person asks whether each party entered the ruling, never to show the case."""
     a = _adjudicator()
     stop = time.monotonic() + ENTRY_WAIT_S
     while True:
