@@ -7202,7 +7202,7 @@ export function buildHistoryView(
                       ...link,
                     ]),
                 // A reported witness answer says in its own words that the page did not check it (#1299).
-                ...(isWitnessRow(r) && witnessReported
+                ...(r.id !== "chain" && isWitnessRow(r) && witnessReported
                   ? [
                       el(
                         "p",
