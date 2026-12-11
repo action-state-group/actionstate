@@ -4,3 +4,4 @@
 - The dealing wording pack has words for the model check on a Mesh row, which compares a record with its advertisement and calls no request a deal: `trust.as_offered.advertised.met.one`, `.not_met.one`, `.not_met` and `.absent` (#1411).
 - A Mesh payment receipt carried inside a report calls it a payment, not a deal, in its banner (#1392).
 - The other side's half with an unsigned checkpoint reads as not checked, not as failed, and record rows under an unchecked or invalid checkpoint no longer read "checkpointed" on a bundle that fails for another reason (#1407).
+- The deal receipt in narrow windows and under a large root font: the three badges stack before their captions shrink, the Sealed words values keep a readable column, and nothing runs past a 320px window (#1361, #1352).
