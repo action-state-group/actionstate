@@ -391,19 +391,18 @@ const root = {};
         if (result === "verified" && c.findings.indexOf("checkpoint_unverified") >= 0) result = "not_checked";
         return { name: pair[0], outcome: result, detail: c.findings.map(String).join(", ") };
       });
-    var outcome = bundleVerified(v) ? "verified" : "failed";
     // bundleVerified is the gate for drawing, not the label: a bundle whose checkpoint signature or some record's producer
-    // signature was not checked passes it, and is never labelled "Verified" (capsule-viewer#1398, #1390).
-    var unchecked = ["checkpoint", "signatures"].filter(function (name) { return strictClaim(name, "withheld"); });
-    if (outcome === "verified" && unchecked.length) outcome = "incomplete";
+    // signature failed or was not checked passes it, and is never labelled "Verified" (capsule-viewer#1398, #1390).
+    var signatureFailed = ["checkpoint", "signatures"].some(function (name) { return strictClaim(name, "fail"); });
+    var outcome = bundleVerified(v) && !signatureFailed ? "verified" : "failed";
+    var unchecked = outcome === "verified" ? ["checkpoint", "signatures"].filter(function (name) { return strictClaim(name, "withheld"); }) : [];
     // verifier_report._declined_only: capsulectl reads a composition holding a policy_declined
     // refusal INCOMPLETE, which the page's claims do not show, so such a bundle is never
     // "verified" here; the bilateral module still declines unless the refusal's signature
     // verified (missingMember).
-    if (outcome === "verified" && declinedMember(map(map(context).bundle))) {
-      outcome = "incomplete";
-      checks.push({ name: "declined member", outcome: "not_checked", detail: "policy_declined" });
-    }
+    var declined = outcome === "verified" && declinedMember(map(map(context).bundle));
+    if (declined) checks.push({ name: "declined member", outcome: "not_checked", detail: "policy_declined" });
+    if (declined || unchecked.length) outcome = "incomplete";
     // The page's own check ran in full only when the runtime has a strict
     // result: without Ed25519 a producer selection is read on its plain
     // checks alone (agent-action-capsule's buildVerifiedBundleContext).
@@ -419,12 +418,30 @@ const root = {};
       });
     }
     var out = { verifier: VERIFIER, outcome: outcome, checks: checks, here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") } };
-    if (outcome === "incomplete" && unchecked.length) {
+    if (unchecked.length) {
       out.unchecked = unchecked;
       var unsigned = seq(strict.claims).map(map).filter(function (c) { return c.name === "signatures"; })
         .reduce(function (all, c) { return all.concat(seq(c.findings)); }, [])
         .filter(function (f) { return typeof f === "string" && f.indexOf("producer_signature_unclaimed:") === 0; }).length;
       if (unsigned) out.unsigned = { records: unsigned, total: seq(get(map(map(context).bundle), "records")).length };
+    }
+    return out;
+  }
+
+  // A receipt is no more checked than the copies it carries: one whose signatures were not all checked keeps the whole
+  // receipt from reading "Verified" (capsule-viewer#1398, #1390).
+  function withCopies(own_, copies) {
+    var weak = copies.filter(function (c) { return c.unchecked; });
+    if (!weak.length || (own_.outcome !== "verified" && own_.outcome !== "incomplete")) return own_;
+    var all = [own_].concat(weak);
+    var out = Object.assign({}, own_, {
+      outcome: "incomplete",
+      unchecked: ["checkpoint", "signatures"].filter(function (name) { return all.some(function (c) { return seq(c.unchecked).indexOf(name) >= 0; }); }),
+    });
+    var counted = all.filter(function (c) { return c.unsigned; });
+    if (counted.length) {
+      var sum = function (k) { return counted.reduce(function (n, c) { return n + c.unsigned[k]; }, 0); };
+      out.unsigned = { records: sum("records"), total: sum("total") };
     }
     return out;
   }
@@ -3234,7 +3251,7 @@ const root = {};
         joins: joins,
         composition: composition,
         bundle_digest: v.assurance.bundle_digest,
-        verification: v.verification,
+        verification: withCopies(v.verification, views.map(function (pv) { return pv.verification; })),
         case: missing !== null ? (missing.kind === "refusal" ? "limit" : "one_sided") : twoCopyCase(deal[0], joins),
         missing: missing,
       };
@@ -4003,10 +4020,10 @@ const root = {};
     // What was not checked is said in place of the list of what passed (Sherlock2, #1398, #1390). A signature
     // withheld for another reason than an unsigned record keeps the list, which says the checks that ran.
     var unchecked = result.unchecked ? result.unchecked.join("_") : "";
-    if (unchecked === "checkpoint") text = w("verify.unchecked.checkpoint");
+    if (unchecked === "checkpoint") text = WW("verify.unchecked.checkpoint", {}, state);
     else if (unchecked && result.unsigned) {
-      var count = function (k) { return VD("unsigned_" + k, String(result.unsigned[k]), [verSrc("/unsigned/" + k)]); };
-      text = w("verify.unchecked." + unchecked, { n: count("records"), total: count("total") });
+      var count = function (k) { return V(String(result.unsigned[k]), verSrc("/unsigned/" + k), "text"); };
+      text = WW("verify.unchecked." + unchecked, { n: count("records"), total: count("total") }, state);
     }
     var note = this.d.el("p", { "data-checked": "true" }, [pill, " ", text]);
     if (!plain || !ran.length) return note;
@@ -7913,7 +7930,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "c7788bc0ada4ff8d2e52db8fda2fbb82752e01ae7328997cdca32e0ed0133441",
+      "script_sha256": "3d74804eed767169c548826aa91cfb97aa6a69a3b1cb7f2d3ca380323d2daceb",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7960,7 +7977,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "11d776f64b9e68e3ffe81073d5414de1edefe981b3cd36234ba270fcfde3c7f9",
+      "script_sha256": "0798a6301c54473c26a8bf1209886f7ec2e8677dca866d86f4f7cc72ce7d48e2",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8006,7 +8023,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "80f2cef9ee288b95ef1b71dec989477768e93d52e94d5e78766e972631c1b23f",
+      "script_sha256": "a198271ab3887f2a333f2abb978e54150eabecebd1a9d1696bf5c86df0246cea",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8054,7 +8071,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "b873e3420de76a2791cb74db066e209f79aeb9e7498e8a6d9ce2c03c3b23002a",
+      "script_sha256": "1e39a1b00567a867b4a06d02dd45d9b3a14cebaadd44338ce8195ff3e90cb1a8",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8096,7 +8113,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "b4402e3fc6f15b39acfbce8e8d6d2709d835a27bac56d93918cddd773dd6f606",
+      "script_sha256": "af616aa35863c1597426e2d7459cf770e03d990c38e412f586eefdadcb357988",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

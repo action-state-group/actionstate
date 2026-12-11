@@ -279,7 +279,10 @@ import {
   signedEvidence,
   withNestedCases,
 } from "./case-nested.js";
-import { markUncheckedCheckpoint } from "./checkpoint-checked.js";
+import {
+  markUncheckedCheckpoint,
+  suspendCheckpointMark,
+} from "./checkpoint-checked.js";
 import {
   buildVerificationPageModel,
   CHECKED_ON_THIS_PAGE,
@@ -1873,7 +1876,8 @@ async function memberRecords(
       null,
       group,
     );
-    markUncheckedCheckpoint(listed.node, member);
+    // A copy's rows also follow the receipt carrying it: under its unchecked checkpoint no row reads "checkpointed" (#1398).
+    markUncheckedCheckpoint(listed.node, member, false);
     out.push({ id, records: listed.node, count: listed.count });
   }
   return out;
@@ -7255,8 +7259,13 @@ async function renderVerifiedContext(
   guestRun: boolean,
 ): Promise<void> {
   // A reused root must not relabel this render's rows by the last one's mark.
-  delete root.dataset.checkpointNotChecked;
-  await drawVerifiedContext(checkedContext, root, options, guestRun);
+  const restoreMark = suspendCheckpointMark(root);
+  try {
+    await drawVerifiedContext(checkedContext, root, options, guestRun);
+  } catch (error) {
+    restoreMark();
+    throw error;
+  }
   markUncheckedCheckpoint(root, checkedContext);
 }
 

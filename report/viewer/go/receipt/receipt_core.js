@@ -388,19 +388,18 @@
         if (result === "verified" && c.findings.indexOf("checkpoint_unverified") >= 0) result = "not_checked";
         return { name: pair[0], outcome: result, detail: c.findings.map(String).join(", ") };
       });
-    var outcome = bundleVerified(v) ? "verified" : "failed";
     // bundleVerified is the gate for drawing, not the label: a bundle whose checkpoint signature or some record's producer
-    // signature was not checked passes it, and is never labelled "Verified" (capsule-viewer#1398, #1390).
-    var unchecked = ["checkpoint", "signatures"].filter(function (name) { return strictClaim(name, "withheld"); });
-    if (outcome === "verified" && unchecked.length) outcome = "incomplete";
+    // signature failed or was not checked passes it, and is never labelled "Verified" (capsule-viewer#1398, #1390).
+    var signatureFailed = ["checkpoint", "signatures"].some(function (name) { return strictClaim(name, "fail"); });
+    var outcome = bundleVerified(v) && !signatureFailed ? "verified" : "failed";
+    var unchecked = outcome === "verified" ? ["checkpoint", "signatures"].filter(function (name) { return strictClaim(name, "withheld"); }) : [];
     // verifier_report._declined_only: capsulectl reads a composition holding a policy_declined
     // refusal INCOMPLETE, which the page's claims do not show, so such a bundle is never
     // "verified" here; the bilateral module still declines unless the refusal's signature
     // verified (missingMember).
-    if (outcome === "verified" && declinedMember(map(map(context).bundle))) {
-      outcome = "incomplete";
-      checks.push({ name: "declined member", outcome: "not_checked", detail: "policy_declined" });
-    }
+    var declined = outcome === "verified" && declinedMember(map(map(context).bundle));
+    if (declined) checks.push({ name: "declined member", outcome: "not_checked", detail: "policy_declined" });
+    if (declined || unchecked.length) outcome = "incomplete";
     // The page's own check ran in full only when the runtime has a strict
     // result: without Ed25519 a producer selection is read on its plain
     // checks alone (agent-action-capsule's buildVerifiedBundleContext).
@@ -416,12 +415,30 @@
       });
     }
     var out = { verifier: VERIFIER, outcome: outcome, checks: checks, here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") } };
-    if (outcome === "incomplete" && unchecked.length) {
+    if (unchecked.length) {
       out.unchecked = unchecked;
       var unsigned = seq(strict.claims).map(map).filter(function (c) { return c.name === "signatures"; })
         .reduce(function (all, c) { return all.concat(seq(c.findings)); }, [])
         .filter(function (f) { return typeof f === "string" && f.indexOf("producer_signature_unclaimed:") === 0; }).length;
       if (unsigned) out.unsigned = { records: unsigned, total: seq(get(map(map(context).bundle), "records")).length };
+    }
+    return out;
+  }
+
+  // A receipt is no more checked than the copies it carries: one whose signatures were not all checked keeps the whole
+  // receipt from reading "Verified" (capsule-viewer#1398, #1390).
+  function withCopies(own_, copies) {
+    var weak = copies.filter(function (c) { return c.unchecked; });
+    if (!weak.length || (own_.outcome !== "verified" && own_.outcome !== "incomplete")) return own_;
+    var all = [own_].concat(weak);
+    var out = Object.assign({}, own_, {
+      outcome: "incomplete",
+      unchecked: ["checkpoint", "signatures"].filter(function (name) { return all.some(function (c) { return seq(c.unchecked).indexOf(name) >= 0; }); }),
+    });
+    var counted = all.filter(function (c) { return c.unsigned; });
+    if (counted.length) {
+      var sum = function (k) { return counted.reduce(function (n, c) { return n + c.unsigned[k]; }, 0); };
+      out.unsigned = { records: sum("records"), total: sum("total") };
     }
     return out;
   }
@@ -3231,7 +3248,7 @@
         joins: joins,
         composition: composition,
         bundle_digest: v.assurance.bundle_digest,
-        verification: v.verification,
+        verification: withCopies(v.verification, views.map(function (pv) { return pv.verification; })),
         case: missing !== null ? (missing.kind === "refusal" ? "limit" : "one_sided") : twoCopyCase(deal[0], joins),
         missing: missing,
       };
@@ -4000,10 +4017,10 @@
     // What was not checked is said in place of the list of what passed (Sherlock2, #1398, #1390). A signature
     // withheld for another reason than an unsigned record keeps the list, which says the checks that ran.
     var unchecked = result.unchecked ? result.unchecked.join("_") : "";
-    if (unchecked === "checkpoint") text = w("verify.unchecked.checkpoint");
+    if (unchecked === "checkpoint") text = WW("verify.unchecked.checkpoint", {}, state);
     else if (unchecked && result.unsigned) {
-      var count = function (k) { return VD("unsigned_" + k, String(result.unsigned[k]), [verSrc("/unsigned/" + k)]); };
-      text = w("verify.unchecked." + unchecked, { n: count("records"), total: count("total") });
+      var count = function (k) { return V(String(result.unsigned[k]), verSrc("/unsigned/" + k), "text"); };
+      text = WW("verify.unchecked." + unchecked, { n: count("records"), total: count("total") }, state);
     }
     var note = this.d.el("p", { "data-checked": "true" }, [pill, " ", text]);
     if (!plain || !ran.length) return note;

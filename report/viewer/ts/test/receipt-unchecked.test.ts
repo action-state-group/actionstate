@@ -5,11 +5,15 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { renderReceipt } from "../src/receipt.js";
+import { buildVerifiedBundleContext } from "@action-state-group/agent-action-capsule";
+import { markUncheckedCheckpoint } from "../src/checkpoint-checked.js";
+import { renderEvidenceGraph } from "../src/evidence-graph-view.js";
+import { checkReceipt, renderReceipt } from "../src/receipt.js";
 
 type Bundle = {
   checkpoint: { cose?: string };
   records: { signature?: string; key_id?: string }[];
+  extensions: Record<string, { members?: { bundle?: Bundle }[] }>;
 };
 
 const fixture = (name: string): Bundle =>
@@ -108,4 +112,62 @@ it("still refuses a record signature that does not check", async () => {
   delete bundle.checkpoint.cose;
   bundle.records[0]!.signature = bundle.records[1]!.signature!;
   expect((await draw(bundle)).result.kind).toBe("did_not_verify");
+});
+
+it("never says nothing failed on a full page whose record signature failed", async () => {
+  const bundle = fixture("keep");
+  delete bundle.checkpoint.cose;
+  bundle.records[0]!.signature = bundle.records[1]!.signature!;
+  const root = document.createElement("main");
+  document.body.replaceChildren(root);
+  await renderEvidenceGraph(bundle, root);
+  expect(root.textContent).not.toContain("checks failed, but");
+  expect(root.querySelector('[data-checked] [data-outcome="verified"]')).toBe(
+    null,
+  );
+});
+
+it("is not Verified when a copy it carries has an unchecked checkpoint", async () => {
+  const bundle = fixture("bilateral-keep");
+  const copy = Object.values(bundle.extensions)
+    .flatMap((e) => e.members ?? [])
+    .find((m) => m.bundle !== undefined)!.bundle!;
+  delete copy.checkpoint.cose;
+  const page = await draw(bundle);
+  expect(page.chip).not.toBe("Verified");
+});
+
+it("counts no record as tied to a signed checkpoint nobody checked", async () => {
+  const bundle = fixture("keep");
+  delete bundle.checkpoint.cose;
+  expect(await checkReceipt(JSON.stringify(bundle))).toMatchObject({
+    kind: "checked",
+    records: { total: bundle.records.length, tied: 0 },
+  });
+});
+
+it("relabels rows added later, and leaves a checked bundle inside it alone", async () => {
+  const unsigned = fixture("keep");
+  delete unsigned.checkpoint.cose;
+  const host = document.createElement("div");
+  document.body.replaceChildren(host);
+  markUncheckedCheckpoint(host, await buildVerifiedBundleContext(unsigned));
+  const row = (): HTMLElement => {
+    const node = document.createElement("span");
+    node.dataset.seal = "checkpointed";
+    node.textContent = "checkpointed";
+    return node;
+  };
+  const inner = document.createElement("div");
+  host.append(row(), inner);
+  markUncheckedCheckpoint(
+    inner,
+    await buildVerifiedBundleContext(fixture("keep")),
+  );
+  inner.append(row());
+  await new Promise((done) => setTimeout(done, 0));
+  expect([...host.querySelectorAll("span")].map((e) => e.textContent)).toEqual([
+    "checkpoint not checked here",
+    "checkpointed",
+  ]);
 });
