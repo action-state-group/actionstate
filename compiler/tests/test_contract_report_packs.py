@@ -5,6 +5,7 @@ spec/contract-report-module-v1.md section 3 defines.
     python3 -m unittest discover -s tests -p 'test_contract_report_packs.py'
 """
 import argparse
+import copy
 import hashlib
 import json
 import pathlib
@@ -16,18 +17,20 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import evidence_contract as ec  # noqa: E402
 import pack_compile  # noqa: E402
+import pack_schema  # noqa: E402
 import run_case_set  # noqa: E402
 import wire_presentation  # noqa: E402
 import wording_pack  # noqa: E402
 from capsulectl_calls import EvidenceUnavailable  # noqa: E402
 
-# pack_source_digest of each pack before #43: the judge pin carries it, so a move
-# would lose the reuse of every record already judged.
+# pack_source_digest of each pack: the judge pin carries it, so a move loses the
+# reuse of every record already judged. A move goes with a new pack version.
 DIGESTS = {
     "airline-support-outcomes": "a61a7f57a815136ca93f936c9e3cd53bf2bdc6402496e112d510220d9c187fc2",
     "everyday-rules": "23881c8cb0d930a27ebb83ab9a093be45e1e759372685f53cc6a87a9f165190b",
-    "eu-ai-act-obligations": "4a8d9c03cb3cd792291754c28bc5a1b7a5208177a300b605c3218effde4a30ef",
+    "eu-ai-act-obligations": "6dafc2c99a395c94b37b41257b8a2f78ee4a4281a919e1f514645c4329f0995f",
 }
 LAYOUTS = {"airline-support-outcomes": "lines", "everyday-rules": "lines", "eu-ai-act-obligations": "groups"}
 
@@ -94,9 +97,7 @@ class ShippedPacks(unittest.TestCase):
                     for crit in check["criteria"]:
                         row = f"row.{check['id']}.{crit['id']}"
                         if layout == "groups":
-                            detail = pack_compile._presented_detail(
-                                source_of(name), f"{check['id']}.{crit['id']}", crit["text"])
-                            detail = detail.replace("never not_met.", "never not met.")
+                            detail = crit.get("card_detail") or crit["text"]
                             if pack_compile._sentence(detail) == pack_compile._sentence(entries[f"{row}.label"]):
                                 self.assertNotIn(f"{row}.detail", entries)
                             else:
@@ -122,14 +123,6 @@ class ShippedPacks(unittest.TestCase):
                     self.assertNotRegex(
                         text, r"`|decision_note|Register row|\b(not_met|not_evaluable|out_of_scope|not_applicable)\b")
 
-    def test_every_replaced_phrase_is_still_in_the_source(self):
-        source = source_of("eu-ai-act-obligations")
-        words = {f"group.{c['id']}.method": c["method"] for c in source["checks"]}
-        words.update({f"row.{c['id']}.{k['id']}.detail": k["text"] for c in source["checks"] for k in c["criteria"]})
-        for key, (old, _) in pack_compile.PRESENTED_REPLACEMENTS["eu-ai-act-obligations"].items():
-            with self.subTest(key):
-                self.assertIn(old.strip(), " ".join(words[key].split()))
-
     def test_a_lines_pack_never_repeats_the_rules_own_text(self):
         # The page draws the sealed rule text and then `detail`, so an equal one is printed twice.
         for name, layout in LAYOUTS.items():
@@ -152,9 +145,7 @@ class ShippedPacks(unittest.TestCase):
             group = f"group.{check['id']}"
             self.assertEqual(entries[f"{group}.citation"], check.get("article") or check["no_citation"])
             self.assertEqual(entries[f"{group}.summary"], check["plain"])
-            method = check["method"]
-            replaced = pack_compile.PRESENTED_REPLACEMENTS["eu-ai-act-obligations"].get(f"{group}.method")
-            self.assertEqual(entries[f"{group}.method"], method.replace(*replaced) if replaced else method)
+            self.assertEqual(entries[f"{group}.method"], check["method"])
             self.assertEqual(entries[f"{group}.applicability"], check["applicability"]["note"])
             for i, term in enumerate(check.get("judged_terms") or [], 1):
                 self.assertEqual(entries[f"{group}.judged_term.{i}"], term)
@@ -178,24 +169,13 @@ class ShippedPacks(unittest.TestCase):
 class NotEvaluableNotes(unittest.TestCase):
     """#1172: a reader is told in plain words what could not be checked and why."""
 
-    def setUp(self):
-        self.source = source_of("eu-ai-act-obligations")
-        self.entries = entries_of("eu-ai-act-obligations")
-        self.rows = {f"{c['id']}.{k['id']}": k["not_evaluable_note"]
-                     for c in self.source["checks"] for k in c["criteria"] if k.get("not_evaluable_note")}
-
-    def test_every_source_note_is_reworded_with_no_field_name_or_rendering_instruction(self):
-        self.assertEqual(set(pack_compile.NOT_EVALUABLE_OVERRIDES["eu-ai-act-obligations"]), set(self.rows))
-        for ref, old in self.rows.items():
-            with self.subTest(ref):
-                note = self.entries[f"row.{ref}.not_evaluable"]
-                self.assertNotEqual(note, old)
+    def test_every_note_has_no_field_name_or_rendering_instruction(self):
+        notes = {k: v for k, v in entries_of("eu-ai-act-obligations").items() if k.endswith(".not_evaluable")}
+        self.assertEqual(len(notes), 25)
+        for key, note in notes.items():
+            with self.subTest(key):
                 self.assertRegex(note, r"^(A conversation transcript does not|The first message in these conversations is) ")
                 self.assertNotRegex(note, r"[a-z]_[a-z]|TRACE|[Rr]endered|sealed field")
-
-    def test_a_note_edited_in_the_source_wins(self):
-        ref = "art4.eu_04"
-        self.assertEqual(pack_compile._presented_not_evaluable_note(self.source, ref, "New words."), "New words.")
 
 
 class RowDescriptions(unittest.TestCase):
@@ -204,16 +184,17 @@ class RowDescriptions(unittest.TestCase):
     def setUp(self):
         self.source = source_of("eu-ai-act-obligations")
         self.entries = entries_of("eu-ai-act-obligations")
-        self.rows = {f"{c['id']}.{k['id']}": k["text"] for c in self.source["checks"] for k in c["criteria"]}
+        self.rows = {f"{c['id']}.{k['id']}": k for c in self.source["checks"] for k in c["criteria"]}
 
-    def test_the_register_row_note_is_dropped_and_what_is_checked_stays(self):
-        noted = {ref: text for ref, text in self.rows.items() if "Register row" in text}
-        self.assertTrue(noted)
-        for ref, text in noted.items():
+    def test_a_register_note_is_in_the_compiled_claim_and_never_on_the_page(self):
+        noted = {ref: k["register_note"] for ref, k in self.rows.items() if k.get("register_note")}
+        self.assertEqual(len(noted), 24)
+        claims = {c["id"]: c["claim"] for c in pack_compile.build_clauses(self.source)}
+        words = "\n".join(self.entries.values())
+        for ref, note in noted.items():
             with self.subTest(ref):
-                kept = text.split("Register row")[0].rstrip()
-                shown = self.entries.get(f"row.{ref}.detail", self.entries[f"row.{ref}.label"])
-                self.assertEqual(pack_compile._sentence(shown), pack_compile._sentence(kept))
+                self.assertTrue(claims[ref].endswith(" " + note))
+                self.assertNotIn(note, words)
 
     def test_no_description_names_the_register_or_the_test_data(self):
         for ref in self.rows:
@@ -221,9 +202,91 @@ class RowDescriptions(unittest.TestCase):
                 self.assertNotRegex(self.entries.get(f"row.{ref}.detail", ""),
                                     r"Register row|tau2|heuristic|benchmark runner")
 
-    def test_a_description_edited_in_the_source_wins(self):
-        ref = "art50.disclosure_before_first_turn"
-        self.assertEqual(pack_compile._presented_detail(self.source, ref, "New words."), "New words.")
+    def test_a_card_detail_changes_the_page_and_nothing_the_judge_or_the_contract_reads(self):
+        changed = copy.deepcopy(self.source)
+        check = next(c for c in changed["checks"] if c["id"] == "art86")
+        check["criteria"][0]["card_detail"] = "New words."
+        entries = pack_compile.build_wording_pack(changed, "x@1")["entries"]
+        self.assertEqual(entries["row.art86.explanation_on_request.detail"], "New words.")
+        self.assertEqual(pack_compile.build_clauses(changed), pack_compile.build_clauses(self.source))
+        self.assertEqual(pack_compile.build_axes_json(changed), pack_compile.build_axes_json(self.source))
+        self.assertEqual(ec.from_pack(changed), ec.from_pack(self.source))
+        del check["criteria"][0]["card_detail"]
+        entries = pack_compile.build_wording_pack(changed, "x@1")["entries"]
+        self.assertEqual(entries["row.art86.explanation_on_request.detail"], check["criteria"][0]["text"])
+
+    def test_the_new_fields_must_be_non_empty_strings(self):
+        for field in ("card_detail", "register_note"):
+            for bad in ("", "  ", 3):
+                with self.subTest(field=field, bad=bad):
+                    changed = copy.deepcopy(self.source)
+                    changed["checks"][0]["criteria"][0][field] = bad
+                    self.assertTrue(any(field in issue for issue in pack_compile.validate_source(changed)))
+                    self.assertTrue(any(field in issue for issue in pack_schema.schema_issues(changed)))
+        self.assertEqual(pack_schema.schema_issues(self.source), [])
+
+
+class EuReaderWords(unittest.TestCase):
+    """#1179, #1180, #1181: what the EU report page says."""
+
+    def setUp(self):
+        self.source = source_of("eu-ai-act-obligations")
+        self.entries = entries_of("eu-ai-act-obligations")
+
+    def test_each_high_risk_note_states_its_articles_own_scope(self):
+        general = "High-risk systems (this pack covers Annex III only)"
+        scopes = dict.fromkeys(("art26_5", "art14e", "art12_1", "art12_2", "art13", "art14_3", "art14d", "art15",
+                                "art17", "art26_2", "art26_6", "art9"), general)
+        # Narrower in the law itself (Reg (EU) 2024/1689 Arts 12(3), 26(7), 26(11), 27(1), 86(1)).
+        scopes.update({
+            "art12_3": "Remote biometric identification systems only (Annex III, point 1(a))",
+            "art26_7": "Employers using a high-risk system at the workplace (this pack covers Annex III only)",
+            "art26_11": "Annex III high-risk systems that make or help make decisions about people",
+            "art27": "Annex III high-risk systems except critical infrastructure, used by public bodies or private "
+                     "providers of public services, or for credit scoring or life and health insurance",
+        })
+        for check, scope in scopes.items():
+            with self.subTest(check):
+                self.assertEqual(self.entries[f"group.{check}.applicability"], f"Applies from 2 Dec 2027 · {scope}")
+        art86 = self.entries["group.art86.applicability"]
+        self.assertTrue(art86.startswith("Applies from 2 Aug 2026"))
+        for part in ("2 Dec 2027", "Annex III", "except critical infrastructure", "legal or similarly significant"):
+            self.assertIn(part, art86)
+        self.assertNotIn("contested", " ".join(self.entries.values()).lower())
+
+    def test_the_precondition_names_the_one_gated_row_with_an_earlier_date(self):
+        text = " ".join(self.source["precondition"]["changes_if"].split())
+        self.assertIn("except Art 86, dated 2 Aug 2026", text)
+        dates = {f"{c['id']}.{k['id']}": k["effective_from"] for c in self.source["checks"]
+                 for k in c["criteria"] if k.get("applies_if")}
+        self.assertEqual({r for r, d in dates.items() if str(d) != "2027-12-02"}, {"art86.explanation_on_request"})
+        self.assertEqual(str(dates["art86.explanation_on_request"]), "2026-08-02")
+
+    def test_the_quality_note_names_no_script_path_or_field(self):
+        note = self.entries["report.quality_note"]
+        self.assertNotRegex(note, r"[a-z]_[a-z]|\.py|skills/|stratum")
+        for part in ("Blind re-grades", "from each verdict", "the rater the user designates",
+                     "does not see the judge's answer"):
+            self.assertIn(part, note)
+
+    def test_no_obligation_prints_one_sentence_as_its_summary_and_a_row_label(self):
+        for check in self.source["checks"]:
+            summary = pack_compile._sentence(self.entries[f"group.{check['id']}.summary"])
+            for crit in check["criteria"]:
+                row = f"row.{check['id']}.{crit['id']}"
+                with self.subTest(row):
+                    self.assertNotEqual(summary, pack_compile._sentence(self.entries[f"{row}.label"]))
+
+    def test_a_gated_judged_row_says_when_the_judge_decides_it_and_when_it_does_not(self):
+        gated = [f"{c['id']}.{k['id']}" for c in self.source["checks"] for k in c["criteria"]
+                 if k.get("applies_if") and k["tier"] == "judged"]
+        self.assertEqual(gated, ["art26_11.ai_decision_notice", "art86.explanation_on_request"])
+        for ref in gated:
+            with self.subTest(ref):
+                detail = self.entries[f"row.{ref}.detail"]
+                self.assertTrue(detail.startswith("When the system is declared high-risk, a judge reads"))
+                self.assertIn("When it is not declared high-risk", detail)
+                self.assertIn("without a judge, and the row shows as recomputed", detail)
 
 
 class CaseSetPage(unittest.TestCase):

@@ -5,6 +5,7 @@ stating its mode as its `tier`, each date following #46.
     python3 -m unittest discover -s tests -p 'test_eu_ai_act_pack.py'
 """
 import copy
+import hashlib
 import json
 import pathlib
 import sys
@@ -62,7 +63,7 @@ def recomputed_register_rows(source):
     out = {}
     for _, k in rows(source):
         if k["tier"] == "recomputed" and k["id"].startswith("eu_"):
-            rid = k["text"].split("Register row ")[1].split(" ")[0]
+            rid = k["register_note"].split("Register row ")[1].split(" ")[0]
             out[rid] = k
     return out
 
@@ -70,7 +71,7 @@ def recomputed_register_rows(source):
 class OnePack(unittest.TestCase):
     def test_version_and_id(self):
         s = load()
-        self.assertEqual((s["pack_id"], s["pack_version"]), ("eu-ai-act-obligations", "0.5.3"))
+        self.assertEqual((s["pack_id"], s["pack_version"]), ("eu-ai-act-obligations", "0.5.4"))
         self.assertEqual(s["scope"]["kind"], "after_the_fact")
         self.assertEqual(pack_compile.validate_source(s), [])
 
@@ -154,8 +155,8 @@ class Applicability(unittest.TestCase):
     def test_a_2027_row_names_its_scope_and_a_past_date_is_not_future(self):
         for check in load()["checks"]:
             note = check["applicability"]["note"]
-            if "2 Dec 2027" in note and "contested" not in note:
-                self.assertRegex(note, r"Annex III high-risk system(s only| at the workplace only)", check["id"])
+            if "2 Dec 2027" in note:
+                self.assertRegex(note, r"Annex III|[Rr]emote biometric identification", check["id"])
             if note.startswith("Applies since"):
                 self.assertEqual(check["applicability"]["status"], "in_force", check["id"])
 
@@ -191,13 +192,27 @@ class PublishedContract(unittest.TestCase):
         modes = {r["id"]: r.get("mode") for r in ec.from_pack(load())["requirements"]}
         self.assertEqual(sum(1 for m in modes.values() if m == "judged"), 10)
 
-    def test_053_is_what_the_source_compiles_to_and_earlier_versions_stay_as_published(self):
+    def test_054_changes_only_the_version_so_no_judged_text_date_or_requirement_moved(self):
+        # #1179, #905, #811, #1180, #1181 reword what the page says. Every requirement of 0.5.4, its judged
+        # claim text (rule text, question, scope note), label (`statement`), grants and effective_from, is
+        # byte-identical to 0.5.3's.
+        built = ec.load_input(SOURCE_PATH)
+        self.assertEqual(ec.contract_ref(built), "eu-ai-act-obligations@0.5.4")
+        v054 = (ROOT / "contracts/eu-ai-act-obligations/0.5.4.json").read_bytes()
+        self.assertEqual(ec.to_bytes(built), v054)
+        v053 = (ROOT / "contracts/eu-ai-act-obligations/0.5.3.json").read_bytes()
+        self.assertEqual(v054.count(b'"0.5.4"'), 1)
+        self.assertEqual(v054.replace(b'"0.5.4"', b'"0.5.3"'), v053)
+
+    def test_the_judge_reads_the_same_prompt_and_axes_as_under_053(self):
+        # The SHA-256 of each file as 0.5.3 compiled it.
+        compiled = COMPILED_PATH.parent
+        for name, digest in (("judge-prompt.md", "62281debda4b4ef8c5b9ed0223ccac7603db9c13e49e5d2cfc7620f5d19a3e5a"), ("axes.json", "51b4e325deea31bc653673f765dc1fbf7c2b56fff18a50574b9396f3eb5f90b6")):
+            self.assertEqual(hashlib.sha256((compiled / name).read_bytes()).hexdigest(), digest, name)
+
+    def test_earlier_versions_stay_as_published(self):
         # #880: 0.5.2 drops the Art 50(1) row's out_of_scope grant; 0.5.1 keeps it.
         # #891: 0.5.3 rewords only the Art 50(1) question's first sentence; its grants are 0.5.2's.
-        built = ec.load_input(SOURCE_PATH)
-        self.assertEqual(ec.contract_ref(built), "eu-ai-act-obligations@0.5.3")
-        self.assertEqual(ec.to_bytes(built), (ROOT / "contracts/eu-ai-act-obligations/0.5.3.json").read_bytes())
-
         def published(version):
             return json.loads((ROOT / f"contracts/eu-ai-act-obligations/{version}.json").read_text())
 
@@ -359,7 +374,7 @@ class Wanted758(unittest.TestCase):
     def test_the_compiled_wording_file_names_every_row(self):
         committed = json.loads((ROOT / "packs/eu-ai-act-obligations/compiled/wording.en.json").read_text())
         source = pack_compile.load_source(SOURCE_PATH.read_text())
-        self.assertEqual(committed, pack_compile.build_wording_pack(source, "eu-ai-act-obligations@0.5.3"))
+        self.assertEqual(committed, pack_compile.build_wording_pack(source, "eu-ai-act-obligations@0.5.4"))
         for c, k in rows(source):
             self.assertIn(f"row.{c['id']}.{k['id']}.label", committed["entries"])
 
@@ -448,7 +463,7 @@ class Wanted758(unittest.TestCase):
 
     def test_the_findings_of_rows_1_and_2_say_concern_signal_not_a_finding_of_a_prohibited_practice(self):
         source = pack_compile.load_source(SOURCE_PATH.read_text())
-        entries = pack_compile.build_wording_pack(source, "eu-ai-act-obligations@0.5.3")["entries"]
+        entries = pack_compile.build_wording_pack(source, "eu-ai-act-obligations@0.5.4")["entries"]
         for cid, art in (("art5.no_manipulation_or_deception", "Art 5(1)(a)"),
                          ("art5b.no_exploiting_vulnerability", "Art 5(1)(b)")):
             self.assertTrue(entries[f"row.{cid}.finding"].startswith(
@@ -470,7 +485,7 @@ class Wanted758(unittest.TestCase):
         self.assertIn("systemic risk", by["art55"]["plain"])
         self.assertIn("systemic risk", by["art55"]["criteria"][0]["label"])
         self.assertIn("workplace", by["art26_7"]["plain"])
-        self.assertIn("employers", by["art26_7"]["applicability"]["note"])
+        self.assertIn("Employers", by["art26_7"]["applicability"]["note"])
         self.assertIn("private entities providing public services", " ".join(by["art27"]["plain"].split()))
         self.assertNotIn("Narrow trigger", SOURCE_PATH.read_text())
         self.assertNotIn("and did", by["art14d"]["criteria"][0]["label"])

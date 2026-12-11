@@ -1622,6 +1622,16 @@
                       "minLength": 1,
                       "pattern": "\\S"
                     },
+                    "card_detail": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "\\S"
+                    },
+                    "register_note": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "\\S"
+                    },
                     "recompute_precheck": {
                       "type": "string",
                       "minLength": 1,
