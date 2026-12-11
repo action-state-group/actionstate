@@ -27,6 +27,7 @@ import types
 import pytest
 
 import buyer
+import party as pt
 import desktop_server as ds
 import screens
 
@@ -129,13 +130,17 @@ def s(monkeypatch):
     monkeypatch.setattr(ds, "gate_off", lambda: True)
     monkeypatch.setattr(ds, "_window_running", lambda e: True)  # both windows open; the window tests below say otherwise
     monkeypatch.setattr(ds.finder, "find", lambda home, who: types.SimpleNamespace(
-        entries=list(sess.next_search), registry=None, lines=[]))
+        entries=list(sess.next_search), registry=None, lines=[], keep=lambda: None, use=lambda: None))
     monkeypatch.setattr(buyer, "record_search", lambda *a: None)
     monkeypatch.setattr(buyer, "hosted_problem", lambda *a: None)
     monkeypatch.setattr(buyer, "assess", lambda *a: _assessment())
     monkeypatch.setattr(screens, "decision_line", lambda a, ev, ceiling=None: "GO: line")
     monkeypatch.setattr(screens, "check_lines", lambda ev: ["checked"])
     return sess
+
+
+def _found(key):
+    return types.SimpleNamespace(entries=[_entry(key)], registry=None, lines=[], keep=lambda: None, use=lambda: None)
 
 
 def _search(s, *keys):
@@ -256,8 +261,8 @@ def test_an_older_search_cannot_overwrite_a_newer_one(s, monkeypatch):
         calls.append(len(calls))
         if len(calls) == 1:
             held.wait()
-            return types.SimpleNamespace(entries=[_entry("alder")], registry=None, lines=[])
-        return types.SimpleNamespace(entries=[_entry("kestrel")], registry=None, lines=[])
+            return _found("alder")
+        return _found("kestrel")
     monkeypatch.setattr(ds.finder, "find", find)
     first, _ = _in_thread(ds.ard_find_sellers, "first")
     assert held.arrived.wait(10)
@@ -718,3 +723,32 @@ def test_a_seller_stays_when_lsof_cannot_say_whether_its_window_runs(tmp_path, m
     (tmp_path / ".desktop-alder.lock").write_text("")
     monkeypatch.setattr(shutil, "which", lambda name: None)  # reset._lsof refuses without lsof
     assert ds._window_running({"id": "alder"})
+
+
+@pytest.mark.parametrize("fails", ["the checks", "the endpoints"])
+def test_a_search_that_cannot_be_kept_changes_nothing(s, monkeypatch, fails):
+    """#937: the new endpoints were installed before the search was kept, so the last search's sellers got its routes."""
+    used = []
+
+    def refuse(*a):
+        raise pt.Refused("disk full")
+    found = _found("alder")
+    found.use = lambda: used.append("routes")
+    found.keep = refuse if fails == "the endpoints" else (lambda: used.append("endpoints"))
+    monkeypatch.setattr(ds.finder, "find", lambda home, who: found)
+    if fails == "the checks":
+        monkeypatch.setattr(buyer, "record_search", refuse)
+    entries, ask, evidence = s.entries, s.ask, s.evidence
+    assert "could not be saved to your records" in ds.ard_find_sellers("a new ask")
+    assert used == [] and (s.entries, s.ask, s.evidence) == (entries, ask, evidence)
+
+
+def test_a_kept_search_changes_the_routes_with_the_sellers(s, monkeypatch):
+    seen = []
+    found = _found("alder")
+    found.keep = lambda: seen.append(("keep", s.ask))
+    found.use = lambda: seen.append(("use", s.ask, ds._state_lock._is_owned()))
+    monkeypatch.setattr(ds.finder, "find", lambda home, who: found)
+    ds.ard_find_sellers("a new ask")
+    # both before the new sellers replace the old; the routes change under the lock that replaces them
+    assert seen == [("keep", "the first ask"), ("use", "the first ask", True)] and s.ask == "a new ask"

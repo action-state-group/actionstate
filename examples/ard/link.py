@@ -315,13 +315,24 @@ class SellerLink:
 links: dict[str, SellerLink] = {}
 
 
+def make(home: Path, me: str, endpoint: Callable[[str], str | None], private=None) -> SellerLink | None:
+    """A link to the sellers that nothing uses yet (:func:`install`): None on the ``wire`` transport."""
+    return None if wire.transport() == "wire" else SellerLink(home, me, endpoint, private)
+
+
+def install(me: str, link: SellerLink | None) -> None:
+    """Make ``me``'s code hand sellers files by ``link`` (None: by the shared folder)."""
+    if link is None:
+        links.pop(me, None)
+    else:
+        links[me] = link
+
+
 def use(home: Path, me: str, endpoint: Callable[[str], str | None], private=None) -> SellerLink | None:
     """Make ``me``'s code hand sellers files by MCP (or, on the ``wire`` transport, by the shared folder)."""
-    if wire.transport() == "wire":
-        links.pop(me, None)
-        return None
-    links[me] = SellerLink(home, me, endpoint, private)
-    return links[me]
+    made = make(home, me, endpoint, private)
+    install(me, made)
+    return made
 
 
 # -- what a buyer's code calls: the same on both transports ----------------------------------------------------------

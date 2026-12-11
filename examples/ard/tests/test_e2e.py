@@ -82,7 +82,9 @@ def world(tmp_path_factory):
         st = stage.Stage(home)
         agents = {n: flow.SellerAgent(home, n) for n in SELLERS}
         maya = pt.Party(home, "maya")
-        entries = finder.find(home, maya).entries  # no DNS-AID lookup in a test (ARD_DNSAID=off): the registry path
+        seen = finder.find(home, maya)  # no DNS-AID lookup in a test (ARD_DNSAID=off): the registry path
+        seen.use()
+        entries = seen.entries
         w = {"home": home, "stage": st, "agents": agents, "maya": maya, "adj": adj.Adjudicator(home),
              "pack": packs.starting(), "entries": entries,
              "keys": {e["id"]: e["commitment"]["key_id"] for e in entries}}

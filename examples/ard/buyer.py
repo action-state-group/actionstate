@@ -144,7 +144,7 @@ def record_search(maya: pt.Party, registry_url: str, query: str, entries: list[d
     return ids
 
 
-def gather(home: Path, maya: pt.Party, entry: dict, deals: Sequence = ()) -> Evidence:
+def gather(home: Path, maya: pt.Party, entry: dict, deals: Sequence = (), routes=None) -> Evidence:
     """Fetch one seller's shared History card and check it: VALID under ``verify --bundle``, signed by the key the
     seller's verified commitment names, a ``standard_history/5`` card, its time-stamp receipt checked. ``deals`` are those
     the seller agreed (:func:`agreed_deals`): without one with this seller under that key, her chat says the name is only the listing's."""
@@ -155,7 +155,9 @@ def gather(home: Path, maya: pt.Party, entry: dict, deals: Sequence = ()) -> Evi
     key = entry["commitment"]["key_id"]
     # the commitment's checks stay in Maya's records (the search's checks), never in her chat (#332, Sherlock2)
     try:  # a hosted seller's card is read through its endpoint (its book is not a folder on this computer)
-        remote = (lambda: link.ard_get(maya.name, entry["id"], f"/cards/{entry['id']}.json")) if entry.get("hosted") else None
+        path = f"/cards/{entry['id']}.json"
+        get = (lambda: routes.ard_get(entry["id"], path)) if routes else (lambda: link.ard_get(maya.name, entry["id"], path))
+        remote = get if entry.get("hosted") else None
         r = flow.fetch_card(home, maya, entry["id"], key, **({"remote": remote} if remote else {}))
     except pt.Refused as exc:
         ev.fail("History card", str(exc))

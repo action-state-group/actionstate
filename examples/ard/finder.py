@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import ard
 import dnsaid
@@ -28,6 +28,10 @@ class Found:
     lines: list[str]  # what the person is told about the way discovery went
     registry: str  # what the buyer's record names as the place it searched
     hosted: tuple[str, ...] = ()  # the sellers found at a hosted endpoint (https, under the zone's domain)
+    # nothing of a search is used until its caller has kept it (#937): ``keep`` writes the endpoints to Maya's records,
+    # then ``use`` (which cannot fail) points her link at them
+    keep: Callable[[], None] = lambda: None
+    use: Callable[[], None] = lambda: None
 
 
 class NoHostedSellers(RuntimeError):
@@ -84,31 +88,39 @@ def no_hosted_sellers(d: dnsaid.Decision) -> str | None:
 
 
 def find(home: Path, maya, text: str = stage.QUERY, d: dnsaid.Decision | None = None) -> Found:
-    """Discover the sellers for ``text`` and set up Maya's link to them. ``d`` is the run's own DNS decision when it already
+    """Discover the sellers for ``text``, over a link of its own: Maya's link changes only when the caller calls
+    :attr:`Found.use`, so a search that fails changes nothing. ``d`` is the run's own DNS decision when it already
     has one (``demo.py run --hosted``); without it one is taken here."""
     d = d or decide()
     if refusal := no_hosted_sellers(d):  # the person chose the hosted path: never the local sellers instead
         raise NoHostedSellers(refusal)
     endpoints = d.endpoints if d.path == "dns-aid" else stage.MCP_URLS
     me = getattr(maya, "name", BUYER)
-    link.use(home, me, endpoints.get, link.deal_key(maya) if wire.transport() == "mcp" else None)
+    routes = link.make(home, me, endpoints.get, link.deal_key(maya) if wire.transport() == "mcp" else None)
+
+    def use() -> None:
+        link.install(me, routes)
+
+    def ard_get(seller: str, path: str) -> bytes:
+        if routes is None:
+            raise link.Refused("no MCP link is set up")
+        return routes.ard_get(seller, path)
     if d.path == "dns-aid":
         dom = d.finding.domain
         # a hosted seller's own site is the host its record names; a local one's is this stage's table
         origins = {**stage.ORIGINS, **{ard.publisher(n): d.endpoints[n].removesuffix("/mcp") for n in d.hosted}}
-        entries = ard.lookup_dns(d.endpoints, origins, lambda seller, path: link.ard_get(me, seller, path), stage.CATALOG_ORIGIN)
+        entries = ard.lookup_dns(d.endpoints, origins, ard_get, stage.CATALOG_ORIGIN)
         _refuse_unshowable_names(entries)
         for e in entries:
             if isinstance(e, dict):
                 e["hosted"] = e.get("id") in d.hosted
-        _remember(maya, d)
         return Found(entries, "dns-aid", screens.discovery_lines("dns-aid", dom, d.finding.asked(list(d.endpoints)), [],
                                                                    stage.REGISTRY_URL, text, sorted(d.hosted)),
-                     f"dns-aid:{dom}", tuple(sorted(d.hosted)))
+                     f"dns-aid:{dom}", tuple(sorted(d.hosted)), keep=lambda: _remember(maya, d), use=use)
     entries = ard.lookup(stage.REGISTRY_URL, stage.ORIGINS, text, stage.CATALOG_ORIGIN)
     _refuse_unshowable_names(entries)
     return Found(entries, "registry", screens.discovery_lines("registry", dnsaid.domain(), [], d.reasons,
-                                                               stage.REGISTRY_URL, text), stage.REGISTRY_URL)
+                                                               stage.REGISTRY_URL, text), stage.REGISTRY_URL, use=use)
 
 
 #: Maya's own note of the endpoints her last discovery verified (a window opened again uses them, not the stage's table).

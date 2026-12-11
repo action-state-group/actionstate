@@ -171,6 +171,8 @@ class Script:
         if seen.lines:
             print("\n".join("  " + line for line in seen.lines))
         buyer.record_search(self.maya, seen.registry, stage.QUERY, self.entries)
+        seen.keep()
+        seen.use()
         self.keys = {e["id"]: e["commitment"]["key_id"] for e in self.entries if "commitment" in e}
         for e in self.entries:
             price = screens.msat(e["offer"]["price_msat"]) if "offer" in e else "?"

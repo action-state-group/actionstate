@@ -35,6 +35,7 @@ def test_the_finder_trusts_a_hosted_sellers_own_site_and_flags_it(tmp_path, monk
         return [{"id": "alder"}, {"id": "kestrel"}]
     monkeypatch.setattr(ard, "lookup_dns", lookup)
     f = finder.find(tmp_path, Maya())
+    f.use()
     assert seen["origins"]["alder.test"] == "https://alder-svc.yzhang.io"  # the host its record names
     assert seen["origins"]["kestrel.test"].startswith("http://127.0.0.1:")  # a local seller keeps the stage's table
     assert [e["hosted"] for e in f.entries] == [True, False] and f.hosted == ("alder",)

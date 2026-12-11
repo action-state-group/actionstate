@@ -43,6 +43,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from typing import Callable
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -664,12 +665,14 @@ def _still(s: Session, gen: int, key: str | None = None, *, evidence=_UNREAD, as
             raise RuntimeError(screens.SEARCH_CHANGED)
 
 
-def _commit_search(s: Session, found: list[dict], ask: str) -> None:
+def _commit_search(s: Session, found: list[dict], ask: str, use: Callable[[], None] = lambda: None) -> None:
     """The new search's sellers and ask replace the last search's together with everything that belonged to it: its
     pick, its assessments and its evidence, in one step under the lock (a card or assessment from the last search never
-    lets a seller through ard_pick: #929)."""
+    lets a seller through ard_pick: #929). ``use`` points Maya's link at the new search's endpoints in the same step,
+    so no call sees one search's sellers with another's routes (#937)."""
     global _generation
     with _state_lock:
+        use()
         s.entries, s.ask, s.picked, s.assessed, s.evidence = found, ask, {}, {}, {}
         _generation += 1
 
@@ -991,6 +994,7 @@ def ard_find_sellers(ask: str, per_order_msat: int | None = None, weekly_msat: i
         found = seen.entries
         try:  # the checks, kept in her own records before the search's results are used (#345)
             buyer.record_search(s.maya, seen.registry, stage.QUERY, found)
+            seen.keep()  # the endpoints, only once the checks are kept (#937)
         except Exception as exc:  # noqa: BLE001
             _log(f"keeping the search's checks: {exc!r}")
             raise RuntimeError("The search could not be saved to your records, so its results are not used. The reason "
@@ -999,7 +1003,7 @@ def ard_find_sellers(ask: str, per_order_msat: int | None = None, weekly_msat: i
         # her ask and the sellers found replace the last search's only once this one is kept; a pick, an assessment and
         # a card belong to the search they came from, so a new search clears them (Codex on #361: a pick never pays
         # under another search's ask; #929: nor on another search's assessment)
-        _commit_search(s, found, ask)
+        _commit_search(s, found, ask, seen.use)
     if seen.lines:
         print("\n".join(seen.lines))
     for e in found:
@@ -1100,13 +1104,14 @@ def ard_show_history() -> None:
     import pages
 
     s = session()
-    with _state_lock:
+    with _state_lock:  # the search's sellers and the routes it found them by, read together (#937)
         gen, entries, seen = _generation, list(s.entries), dict(s.evidence)
+        routes = link.links.get(getattr(s.maya, "name", BUYER))
     if not entries:
         raise RuntimeError(screens.REOPENED)
     for e in entries:
         deals = buyer.agreed_deals(s.maya, s.deals)
-        ev = buyer.gather(s.home, s.maya, e, deals)
+        ev = buyer.gather(s.home, s.maya, e, deals, **({"routes": routes} if routes else {}))
         with _state_lock:  # a card fetched again stands for the seller's card: what was assessed or picked on the old one does not
             _still(s, gen, e["id"], evidence=seen.get(e["id"]))
             s.evidence[e["id"]] = ev
