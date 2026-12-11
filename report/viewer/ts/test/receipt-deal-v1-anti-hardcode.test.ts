@@ -772,7 +772,7 @@ describe("an audit copy drawn by the receipt module alone (no page core)", () =>
       });
       expect(result.kind).toBe("checked");
       const text = textOf(host);
-      expect(text).toContain("Witness time stamp: left out of this copy");
+      expect(text).toContain("Witness time-stamp: left out of this copy");
       expect(text).not.toMatch(/\[deal\.[a-z_.]+\]/);
       expect(text).not.toMatch(/not witnessed|History card/i);
     });

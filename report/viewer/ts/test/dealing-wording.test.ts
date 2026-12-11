@@ -37,6 +37,15 @@ describe("the dealing wording pack", () => {
       "Countersigned by N",
     );
     expect(dealingSay("noun.deal")).toBe("Deal");
+    // A Mesh exchange is a payment, not a deal (capsules-plugin#504).
+    expect(dealingSay("noun.payment")).toBe("Payment");
+    expect(dealingSay("noun.payments.lower")).toBe("payments");
+    expect(dealingSay("wallet_paid.deal", { amounts: "1,000 msat" })).toBe(
+      "your wallet paid for this deal: 1,000 msat",
+    );
+    expect(dealingSay("wallet_paid.payment", { amounts: "1,000 msat" })).toBe(
+      "your wallet made this payment: 1,000 msat",
+    );
     expect(dealingSay("layer.caveats")).toBe("What this does not show");
     expect(dealingSay("layer.technical")).toBe("Technical details");
   });

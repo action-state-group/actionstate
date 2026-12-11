@@ -221,7 +221,7 @@ export function closingLine(
 ): string {
   const copy = options.copy ?? "private";
   const shared = copy === "shared";
-  const tail = shared ? ` ${w.t("front.trust.close.shared-tail")}` : "";
+  const tail = shared ? ` ${w.t("front.trust.close.copy-note")}` : "";
   if (records === "failed") return `${w.t("front.trust.close.failed")}${tail}`;
   // A verifier that ran but could not finish: not "no check" (Sherlock2's
   // line says what a full check would show, and that this page does not).

@@ -238,7 +238,7 @@ describe("the holder's x-deal-v1 keep copy on a page, with capsulectl's report",
     expect(root.querySelector('[data-rung="witness"]')).toBeNull();
     expect(root.querySelector("[data-witness-notice]")).toBeNull();
     const line = root.querySelector('[data-tip-for="witnesses"]')?.textContent;
-    expect(line).toContain("Witness time stamp: ");
+    expect(line).toContain("Witness time-stamp: ");
     expect(line).toContain(" at ");
     // With no verified time-stamp reported there is no notice above the headline either, and the row says so.
     const none = await keepPage(keepReport());

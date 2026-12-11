@@ -223,9 +223,9 @@ describe("the closing line", () => {
     expect(text).toContain("leaves out names, payees and contact");
     // Both shared lines limit the same claims: the checked line plus the tail.
     const body = closingLine(W, { checkedAt: at }, "passed").split(": ")[1]!;
-    expect(
-      text.endsWith(`${body} ${W.t("front.trust.close.shared-tail")}`),
-    ).toBe(true);
+    expect(text.endsWith(`${body} ${W.t("front.trust.close.copy-note")}`)).toBe(
+      true,
+    );
   });
 
   it("a shared copy that did not pass says what it leaves out too", () => {

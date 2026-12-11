@@ -4057,7 +4057,10 @@
   P.headline = function (model) {
     var h = model.headline;
     var state = h.state ? this.enumText("state", h.state, h.sources && h.sources.state) : w("l0.state.missing");
-    var dealType = this.d.el("p", { "data-deal-type": "true" }, [w(model.mesh_payment ? "l0.deal_type.payment" : "l0.deal_type"), ": ", this.part(h.deal_type, "deal_type", h.part_steps && h.part_steps.deal_type)]);
+    // "Payment for a service" reads as one phrase, not "Payment: Service" (#1383).
+    var paymentFor = model.mesh_payment && h.deal_type && h.deal_type.value === "service";
+    var typePart = this.part(h.deal_type, paymentFor ? "deal_type_payment" : "deal_type", h.part_steps && h.part_steps.deal_type);
+    var dealType = this.d.el("p", { "data-deal-type": "true" }, paymentFor ? [typePart] : [w(model.mesh_payment ? "l0.deal_type.payment" : "l0.deal_type"), ": ", typePart]);
     // No Amount card when no signed field carries an amount: a deal that
     // records its payment only in prose (a Mesh node's outcome and close) must
     // not show "not present" beside a paid deal, and prose is never parsed
@@ -4230,7 +4233,10 @@
     if (kindLine(step) !== null) parts.push(this.p(w(kindLine(step)), { "data-step-kind-line": step.line }));
     else if (step.line) parts.push(this.p(w("step.line", { text: VS(step.line, S.line) }), { "data-sealed-text": "step-line" }));
     if (step.disclosure === "disclosed") {
-      var list = step.facts.filter(function (f) { return !(testMoneyOnly && isRail(f)); }).map(function (f) {
+      // A mesh payment's opening step names the item twice (asked and terms): once is enough (#1378).
+      var item = this.meshPayment && step.facts.filter(function (f) { return f.name === "item"; })[0];
+      var shown = step.facts.filter(function (f) { return !(f.name === "asked.item" && item && JSON.stringify(f.value) === JSON.stringify(item.value)); });
+      var list = shown.filter(function (f) { return !(testMoneyOnly && isRail(f)); }).map(function (f) {
         return [d.el("dt", {}, [self.factLabel(f.name)]), self.factValue(f)];
       });
       if (step.record_type) list.unshift([d.el("dt", {}, [w("step.type")]), d.el("dd", { class: "cv-mono", "data-fact": "record_type" }, [VS(step.record_type, S.record_type)])]);
@@ -4402,9 +4408,13 @@
     out.push(kit.section(w("section.authorized"), [this.committed(model.asked, "asked"), this.sectionSteps(model, "authorized")]));
     if (model.authority_sealed) out.push(this.authoritySealed(model, model.authority_sealed));
     out = out.concat(this.journey(model));
-    out.push(kit.section(w("section.proposed"), this.sectionSteps(model, "proposed")));
-    out.push(kit.section(w("section.approved"), this.sectionSteps(model, "approved")));
-    out.push(kit.section(w("section.merchant"), this.merchant(model)));
+    // A mesh payment has no merchant and its headings with nothing under them say nothing (#1378).
+    var mesh = this.meshPayment;
+    ["proposed", "approved"].forEach(function (name) {
+      var steps = self.sectionSteps(model, name);
+      if (steps.length || !mesh) out.push(kit.section(w("section." + name), steps));
+    });
+    if (r.merchant.length || !mesh) out.push(kit.section(w("section.merchant"), this.merchant(model)));
 
     var acted = [this.note(w("summary.lines", { producer: this.producer(model) }))];
     var did = r.did.map(function (i) { return self.item(model, i); });
@@ -4461,7 +4471,8 @@
     var other = this.sectionSteps(model, "other");
     if (other.length) out.push(kit.section(w("section.other"), other));
 
-    var keys = ["claims.tamper", "claims.reported", "claims.merchant"];
+    var keys = ["claims.tamper", "claims.reported"];
+    if (r.merchant.length || !mesh) keys.push("claims.merchant");
     if (model.steps.some(function (s) { return s.disclosure === "withheld"; })) keys.push("claims.withheld");
     out.push(kit.section(w("section.claims"), this.claims(keys)));
     return out;

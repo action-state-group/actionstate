@@ -407,7 +407,9 @@ export function ladder(input: RecordPageInput, w: Words): Rung[] {
         ? "PASS"
         : strict.signature === "invalid"
           ? "FAIL"
-          : "NOT_PRESENT",
+          : strict.signature === "unchecked"
+            ? "NOT_CHECKED"
+            : "NOT_PRESENT",
     strict === undefined && envelope ? t("record.rung.3.unchecked") : undefined,
     t("record.rung.3.sub"),
   );
@@ -607,6 +609,8 @@ export function el(
 
 const ALG_NAMES: ReadonlyMap<number, string> = new Map([
   [-8, "EdDSA, Ed25519"],
+  [-49, "ML-DSA-65"],
+  [-50, "ML-DSA-87"],
 ]);
 
 /** The envelope card: protected header, unprotected header, payload, signature. */

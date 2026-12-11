@@ -1056,16 +1056,18 @@ function renderSummary(
         names(row.criterionId, "span", ""),
         w.t("groups.exceptions.sep"),
       );
-      (row.sessionsByVerdict.get("not_met") ?? []).forEach((id, i) => {
-        if (i > 0) item.append(", ");
-        item.append(
-          sessionLink(
-            id,
-            caseParts(id, w, sessionIdRef(model, id)).label,
-            row.criterionId,
-          ),
-        );
-      });
+      [...(row.sessionsByVerdict.get("not_met") ?? [])]
+        .sort(byCaseNumber)
+        .forEach((id, i) => {
+          if (i > 0) item.append(", ");
+          item.append(
+            sessionLink(
+              id,
+              caseParts(id, w, sessionIdRef(model, id)).label,
+              row.criterionId,
+            ),
+          );
+        });
       list.append(item);
     }
     box.append(list);
@@ -1309,7 +1311,7 @@ function renderSummary(
           ...(test.sessionsByVerdict.get("not_met") ?? []),
           ...(test.sessionsByVerdict.get("unverified") ?? []),
           ...(test.sessionsByVerdict.get("not_evaluable") ?? []),
-        ];
+        ].sort(byCaseNumber);
         const checkedIn = el("td", "n");
         checkedIn.dataset.column = "checked-in";
         checkedIn.append(

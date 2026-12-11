@@ -699,7 +699,7 @@ describe("review round 1: payments, the summary, countersignatures and withheld 
     expect(q(host.L0, "[data-proof]").getAttribute("data-proof")).toBe("partial");
   });
 
-  it("a failed outside time stamp makes the summary say a test failed, a withheld check beside it or not", async () => {
+  it("a failed outside time-stamp makes the summary say a test failed, a withheld check beside it or not", async () => {
     const { host } = await draw(bundleOf(SELLER, asKeep), { assurance: { book_witnessed: { status: "failed" } } });
     expect(q(host.L0, "[data-proof]").getAttribute("data-proof")).toBe("failed");
     const withheld = { ...ALL_PASS, interval_coverage: { status: "withheld", findings: ["selection_not_checkable"] } };
@@ -1125,7 +1125,7 @@ const GOLDEN_PAGES = [
     assurance: { deal_offer: JSON.parse(readFileSync(join(DATA, "offer", "offer.json"), "utf8")) },
     seller: { name: "Alder Goods Cooperative Marketplace and Distribution Ltd", domain: "shop.alder-goods-cooperative-marketplace.example.com" },
   },
-  // The same copy with the witness time stamp capsulectl could not verify (#557; the answer is stated, as the own page's
+  // The same copy with the witness time-stamp capsulectl could not verify (#557; the answer is stated, as the own page's
   // is: a standalone keep copy carries no witness receipt for capsulectl to fail). The one failed copy that reaches the
   // receipt: the page refuses a copy whose checks or agreement fail, and the other three failure goldens are that refusal.
   {
@@ -1835,7 +1835,7 @@ describe("#556 step 2: review round 1 (Codex)", () => {
 });
 
 // capsule-viewer#557: a failed deal receipt says on its first screen that the record can't be trusted and which part
-// failed, in Sherlock2's words; nothing on it reads settled, done or verified. Only the failed witness time stamp reaches
+// failed, in Sherlock2's words; nothing on it reads settled, done or verified. Only the failed witness time-stamp reaches
 // the receipt through the page runtime (a copy whose checks or agreement fail is refused: ts/test/deal-failure-goldens.test.ts);
 // the module still holds every other failed answer to the same rule, for the embedders that hand it one. On the R1 template
 // (#556) a failed copy draws no item, no state, no challenge date and no positive badge or row.
@@ -1861,9 +1861,9 @@ describe("a failed deal receipt (#557)", () => {
     expect(q(host.L0, '[data-surface="closing"]').textContent).toMatch(/^A check failed/);
   };
 
-  it("a bad witness time stamp: the first screen says so; no stamp or trust answer says 'Changed after sealing' or 'Doesn't match its log'", async () => {
+  it("a bad witness time-stamp: the first screen says so; no stamp or trust answer says 'Changed after sealing' or 'Doesn't match its log'", async () => {
     const { host } = await draw(page.bundle(), { assurance: page.assurance, depth: "L0" });
-    failedFirstScreen(host, ["The witness time stamp didn't verify."]);
+    failedFirstScreen(host, ["The witness time-stamp didn't verify."]);
     expect(host.L0.textContent).not.toMatch(/Changed after sealing|Doesn't match its log/);
     expect([...host.L0.querySelectorAll("[data-trust-row]")].map((r) => r.getAttribute("data-trust-row"))).toEqual(["witnesses"]);
     // The same page read as the happy path is untouched.
@@ -1890,7 +1890,7 @@ describe("a failed deal receipt (#557)", () => {
     expect(invalid.host.L0.textContent).not.toMatch(/\bYes\./);
     // More than one cause: one sentence each, the record's first.
     const both = await failedOf({ checks: fail("producer_signatures"), counterparty_half: "failed", book_witnessed: page.assurance.book_witnessed });
-    failedFirstScreen(both.host, ["A step was changed after it was sealed.", "The seller's signed agreement didn't verify.", "The witness time stamp didn't verify."]);
+    failedFirstScreen(both.host, ["A step was changed after it was sealed.", "The seller's signed agreement didn't verify.", "The witness time-stamp didn't verify."]);
   });
 
   it("the other side is named by the holder's side: a seller's copy says the buyer's agreement", async () => {

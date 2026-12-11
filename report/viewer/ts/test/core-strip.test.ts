@@ -146,19 +146,23 @@ describe("the strip opens its region, after the banner, on every Result page", (
       // Every bucket the Result seals, each with its count of the
       // evaluated population.
       const tiles = [...s.querySelectorAll<HTMLElement>("[data-bucket]")];
-      expect(tiles.map((t) => t.dataset.bucket)).toEqual(
+      // Recomputed rows nothing could check have their own tile, split out of
+      // "not decided" (#1383): the two add up to the sealed bucket.
+      const shown = tiles.filter((t) => t.dataset.bucket !== "not_checked");
+      expect(shown.map((t) => t.dataset.bucket)).toEqual(
         Object.keys(aggregate.buckets as Obj),
       );
-      // The Outcomes page counts rule checks; the others evaluations.
-      const unit =
-        root.querySelector('[data-page="outcome-report"]') === null
-          ? "evaluations"
-          : "rule checks";
-      for (const tile of tiles) {
+      const unchecked = tiles.find((t) => t.dataset.bucket === "not_checked");
+      const unit = "rule checks";
+      for (const tile of shown) {
         const ids = (aggregate.buckets as Obj)[
           tile.dataset.bucket!
         ] as unknown[];
-        expect(tile.dataset.count).toBe(String(ids.length));
+        const split =
+          tile.dataset.bucket === "not_evaluable"
+            ? Number(unchecked?.dataset.count ?? 0)
+            : 0;
+        expect(Number(tile.dataset.count) + split).toBe(ids.length);
         expect(tile.dataset.of).toBe(String(population));
         expect(tile.querySelector(".agg-of")!.textContent).toBe(
           `of ${population.toLocaleString("en-US")} ${unit}`,
@@ -619,20 +623,43 @@ describe("calibration claims are cited on their own line, not counted as evaluat
     const root = await render(withCalibration(4));
     const s = strip(root)!;
     const line = s.querySelector<HTMLElement>(".agg-line")!;
-    expect(line.textContent).toContain("3 evaluations of 3 requirements");
+    expect(line.textContent).toContain("3 rule checks of 3 requirements");
     expect(line.dataset.evaluated).toBe("3");
-    expect(
-      s.querySelector<HTMLElement>('[data-bucket="not_evaluable"]')!.dataset
-        .count,
-    ).toBe("1");
-    expect(
-      s.querySelector<HTMLElement>('[data-bucket="not_evaluable"]')!.dataset.of,
-    ).toBe("3");
+    // The undecided row was recomputed, so it is in its own tile (#1383); the
+    // calibration claim is in neither.
+    const bucket = (name: string): DOMStringMap =>
+      s.querySelector<HTMLElement>(`[data-bucket="${name}"]`)!.dataset;
+    expect(bucket("not_checked").count).toBe("1");
+    expect(bucket("not_evaluable").count).toBe("0");
+    expect(bucket("not_evaluable").of).toBe("3");
     expect(s.querySelector(".agg-calibration")!.textContent).toBe(
-      "1 calibration check of the judge, not counted as evaluations",
+      "1 calibration check of the judge, not counted as rule checks",
     );
     expect(s.querySelector("[data-count-mismatch]")).toBeNull();
     expect(refused(root)).toBe(false);
+  });
+
+  it("marks no gap on the other tile when an unchecked row failed verification (#1383)", async () => {
+    const source = fixture("result-root-bundle.json");
+    const claim = (resultDoc(source).claims as Obj[])[2]!;
+    // A Close the claim's evidence does not list fails verification.
+    claim.type = "close";
+    claim.close = {
+      close_state: "AGREED",
+      close_ref: { digest: "a".repeat(64) },
+    };
+    const s = strip(await render(source))!;
+    const bucket = (name: string): HTMLElement =>
+      s.querySelector<HTMLElement>(`[data-bucket="${name}"]`)!;
+    expect(bucket("not_checked").dataset.count).toBe("1");
+    expect(bucket("not_evaluable").dataset.count).toBe("0");
+    expect(
+      bucket("not_evaluable").querySelector("[data-count-mismatch]"),
+    ).toBeNull();
+    expect(
+      bucket("not_checked").querySelector<HTMLElement>("[data-count-mismatch]")!
+        .dataset.recomputed,
+    ).toBe("0");
   });
 
   it("still marks a real gap: a sealed total that is not the strip plus the calibration claims", async () => {
@@ -750,7 +777,9 @@ describe("the strip says imported for a backfill-only Result", () => {
     const root = await withReport([[source(3, 0, 3)], [source(2, 0, 2)]]);
     const note = imported(root)!;
     expect(note).not.toBeNull();
-    expect(note.textContent).toMatch(/^Imported:/u);
+    expect(note.textContent).toBe(
+      "Imported: the records behind this result were all backfilled after the fact; none was recorded at the time. Other records may exist that this result does not cover.",
+    );
     // The first thing in the strip.
     const kids = [...strip(root)!.children].filter(
       (c) => c.tagName !== "STYLE",

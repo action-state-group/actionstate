@@ -69,7 +69,7 @@ megabyte, too large for a shared vector.
 - `result-generic-claim-not-carried`: the Result without `claim-3`. Its tiles
   and rows are those of two claims, and neither `claim-3` nor `req-3` appears
   anywhere in the page.
-- `result-generic`: the claim the judge could not decide (`not_evaluable`,
-  claim) is counted only in the "could not decide" tile and its
-  row says `not_evaluable`: shown as such, never omitted and never upgraded
-  to met.
+- `result-generic`: the `not_evaluable` claim is recomputed, so it is counted
+  only in the "Could not be checked" tile, not in "Not decided", and its row
+  says `not_evaluable`: shown as such, never omitted and never upgraded to
+  met.

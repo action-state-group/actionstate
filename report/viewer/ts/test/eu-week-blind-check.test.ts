@@ -75,7 +75,7 @@ describe("round 3's EU week page: 12 sealed re-grades, 0 comparable pairs", () =
     );
     expect(counts).toEqual({ claims: "1", ratings: "12", pairs: "0" });
     expect(text(section)).toContain(
-      "Calibration checks of the judge (weekly blind checks, not counted as evaluations)",
+      "Calibration checks of the judge (weekly blind checks, not counted as rule checks)",
     );
     expect(text(section)).toContain("Re-grades sealed in those checks");
   });

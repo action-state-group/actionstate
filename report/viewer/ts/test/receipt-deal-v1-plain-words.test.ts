@@ -50,7 +50,7 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
     expect(seen).toBeGreaterThan(0);
   });
 
-  it("says where a witness time stamp would be found, not that a History card on this page has it", async () => {
+  it("says where a witness time-stamp would be found, not that a History card on this page has it", async () => {
     let seen = 0;
     for (const fixture of FIXTURES.filter(
       (f) => !f.name.startsWith("audit/"),
@@ -63,7 +63,7 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
       });
       expect(result.kind, fixture.name).toBe("checked");
       // The witness note's claim is the one under test; the seller line's closed sentence on a copy with no seller name
-      // also says what a History card shows (#741), which is not about a witness time stamp.
+      // also says what a History card shows (#741), which is not about a witness time-stamp.
       const rest = host.cloneNode(true) as HTMLElement;
       rest.querySelectorAll("[data-party-more]").forEach((e) => e.remove());
       const text = rest.textContent ?? "";
@@ -74,7 +74,7 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
         seen += 1;
         // It says plainly that none is attached (one sentence, #699).
         expect(text, fixture.name).toMatch(
-          /No History card (of yours|from the (holder|buyer|seller)) is attached to this copy, so no witness time stamp from one is shown\./,
+          /No History card (of yours|from the (holder|buyer|seller)) is attached to this copy, so no witness time-stamp from one is shown\./,
         );
         expect(text, fixture.name).not.toContain("does not link to");
       }
@@ -143,9 +143,9 @@ describe("the x-deal-v1 receipt explains its dates and terms", () => {
     expect(e["deal.drawer.leaf"]).toBe("checkpoint position {leaf}");
     expect(e["deal.drawer.record"]).toBe("Record ID");
     // #639 gave the long gloss of a History card; Sherlock2 cut it to one sentence (#699, 2026-11-30): each form says only that none is attached,
-    // so no witness time stamp from one is shown.
+    // so no witness time-stamp from one is shown.
     const cut = (who: string): string =>
-      `No History card ${who} is attached to this copy, so no witness time stamp from one is shown.`;
+      `No History card ${who} is attached to this copy, so no witness time-stamp from one is shown.`;
     expect(e["deal.proof.witness.note"]).toBe(cut("of yours"));
     expect(e["deal.proof.witness.note.report"]).toBe(cut("from the holder"));
     expect(e["deal.proof.witness.note.adjudicator.buyer"]).toBe(

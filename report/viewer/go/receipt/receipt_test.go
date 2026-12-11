@@ -259,7 +259,7 @@ func TestFrozenPythonCopiesStayFrozen(t *testing.T) {
 // a third party re-checking a bundle (the countersign.* lines), never the
 // other party signing, so no provider.* line uses the word.
 // The witness check has one name across the module and the core (#494,
-// Sherlock2 on #493): "Witness time stamp", as receipt_page.check.witnesses
+// Sherlock2 on #493, spelled "time-stamp" since #1378): "Witness time-stamp", as receipt_page.check.witnesses
 // says it. "Outside" read as someone independent of the parties, while the
 // default witness is ours and not independent (u523).
 func TestWitnessCheckHasOneName(t *testing.T) {
@@ -270,7 +270,7 @@ func TestWitnessCheckHasOneName(t *testing.T) {
 	}
 	require.NoError(t, json.Unmarshal(b, &pack))
 	noun := pack.Entries["receipt_page.check.witnesses"]
-	require.Equal(t, "Witness time stamp", noun)
+	require.Equal(t, "Witness time-stamp", noun)
 	// rung.unwitnessed is the v0 pages' line, which keeps the frozen Python
 	// pack's words (TestFrozenPythonCopiesStayFrozen); the deal page says
 	// deal.rung.unwitnessed instead.
@@ -278,7 +278,7 @@ func TestWitnessCheckHasOneName(t *testing.T) {
 		if key == "rung.unwitnessed" {
 			continue
 		}
-		assert.NotContains(t, strings.ToLower(words), "outside time stamp", key)
+		assert.NotContains(t, strings.ToLower(words), "outside time-stamp", key)
 	}
 	assert.True(t, strings.HasPrefix(pack.Entries["deal.rung.unwitnessed"], "No "+strings.ToLower(noun[:1])+noun[1:]+":"))
 	for _, state := range []string{"filled", "open", "not_checked", "failed", "filled_checked"} {

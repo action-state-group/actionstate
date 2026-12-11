@@ -37,7 +37,7 @@ const caveat = (root: HTMLElement, name: string): string | undefined =>
 it("says how many counted evaluations are for obligations the producer marks as applying later, and that the totals count them (#541.1)", async () => {
   const root = await page();
   expect(caveat(root, "later")).toBe(
-    "3 of the 9 evaluations in the sealed totals (3 Met, 0 Not met, 0 Could not decide) are for obligations whose own applicability note says they apply from a later date. That note is the producer's, not checked here, and the sealed totals above count these evaluations.",
+    "3 of the 9 rule checks in the sealed totals (3 Met, 0 Not met, 0 Not decided) are for obligations whose own applicability note says they apply from a later date. That note is the producer's, not checked here, and the sealed totals above count these rule checks.",
   );
   // The old line no longer calls every counted requirement "in force".
   expect(
@@ -66,7 +66,7 @@ it("separates recomputed Met results from judged ones, in the singular for one, 
 it("says beside the totals what the producer says about quality sampling, and that this page cannot check it ran (#541.4)", async () => {
   const root = await page();
   expect(caveat(root, "quality")).toBe(
-    '6 of the evaluations in the sealed totals were judged by a model. The producer\'s note on its quality sampling: "Not run in this mock build.". This page cannot check that a sampling ran; the protocol is under "Quality of judged results" below.',
+    '6 of the rule checks in the sealed totals were judged by a model. The producer\'s note on its quality sampling: "Not run in this mock build.". This page cannot check that a sampling ran; the protocol is under "Quality of judged results" below.',
   );
 });
 
@@ -78,7 +78,7 @@ it("falls back to a line without the note when the protocol carries none (#541.4
     ).note;
   });
   expect(caveat(root, "quality")).toMatch(
-    /^6 of the evaluations in the sealed totals were judged by a model\. Whether any were quality-sampled/u,
+    /^6 of the rule checks in the sealed totals were judged by a model\. Whether any were quality-sampled/u,
   );
 });
 
@@ -88,26 +88,26 @@ it("says the report declares no quality sampling when it has no protocol (#541.4
       .quality_protocol;
   });
   expect(caveat(root, "quality")).toBe(
-    "6 of the evaluations in the sealed totals were judged by a model. This report declares no quality sampling of them.",
+    "6 of the rule checks in the sealed totals were judged by a model. This report declares no quality sampling of them.",
   );
 });
 
-it("explains an unknown result against Could not decide beside the coverage line (#541.2), and says no more than the zero when there is none", async () => {
+it("explains an unknown result against Not decided beside the coverage line (#541.2), and says no more than the zero when there is none", async () => {
   const none = await page();
   const line = none.querySelector("[data-unknown]")?.textContent;
-  expect(line).toContain("0 evaluations with an unknown result");
+  expect(line).toContain("0 rule checks with an unknown result");
   expect(line).not.toContain("the producer marked its evidence as unknown");
   // The explanation stays for a nonzero count, in each default pack.
   for (const grouping of ["lines", "groups", "generic"] as const) {
     const entries = DEFAULT_PACKS[grouping].entries;
     expect(entries["front.agg.unknown.other"]).toContain(
-      "the producer marked its evidence as unknown; not the same as Could not decide",
+      "the producer marked its evidence as unknown; not the same as Not decided",
     );
     // Each grouping counts its own unit: rule checks on the Outcomes page.
     expect(entries["front.agg.unknown.none"]).toBe(
       grouping === "lines"
         ? "{n} rule checks with an unknown result"
-        : "{n} evaluations with an unknown result",
+        : "{n} rule checks with an unknown result",
     );
   }
 });
@@ -189,13 +189,13 @@ it("a session link reveals its card again after the reader closed the requiremen
 const MOCK = "jev-1.13.0 (mock backend, no model read the conversation)";
 const LIVE = "judge-model-1.2.3";
 const ALL_MOCK =
-  "6 of the evaluations in the sealed totals are placeholder verdicts from a mock judge, not a model's judgment.";
+  "6 of the rule checks in the sealed totals are placeholder verdicts from a mock judge, not a model's judgment.";
 const SOME_MOCK =
-  "6 of the evaluations in the sealed totals were judged, some by a mock judge whose verdicts are placeholders, not a model's judgment.";
+  "6 of the rule checks in the sealed totals were judged, some by a mock judge whose verdicts are placeholders, not a model's judgment.";
 const SPLIT =
-  "6 of the evaluations in the sealed totals were judged: 5 by a model and 1 by a mock judge, whose verdicts are placeholders, not a model's judgment.";
+  "6 of the rule checks in the sealed totals were judged: 5 by a model and 1 by a mock judge, whose verdicts are placeholders, not a model's judgment.";
 const BY_MODEL =
-  "6 of the evaluations in the sealed totals were judged by a model.";
+  "6 of the rule checks in the sealed totals were judged by a model.";
 
 const pinFor = async (
   model: string,
@@ -383,7 +383,7 @@ it("ignores a mock pin on an evaluation the totals do not count (#1143)", async 
     },
   );
   expect(caveat(root, "quality")).toContain(
-    `${6 - later} of the evaluations in the sealed totals were judged by a model.`,
+    `${6 - later} of the rule checks in the sealed totals were judged by a model.`,
   );
 });
 
@@ -399,7 +399,7 @@ it("the real eu-week case set, judged by the mock, never says a model judged it 
     read("eu-case-set-week.options.json") as never,
   );
   expect(caveat(root, "quality")).toContain(
-    "80 of the evaluations in the sealed totals are placeholder verdicts from a mock judge, not a model's judgment.",
+    "80 of the rule checks in the sealed totals are placeholder verdicts from a mock judge, not a model's judgment.",
   );
   expect(root.textContent).not.toContain("judged by a model");
 });
@@ -412,7 +412,7 @@ it("ignores a mock pin on a calibration claim that sits in a bucket (#1143)", as
     },
   );
   expect(caveat(root, "quality")).toContain(
-    "5 of the evaluations in the sealed totals were judged by a model.",
+    "5 of the rule checks in the sealed totals were judged by a model.",
   );
 });
 
@@ -425,7 +425,7 @@ it("says one mock evaluation in the singular (#1143)", async () => {
     },
   );
   expect(caveat(root, "quality")).toContain(
-    "1 of the evaluations in the sealed totals is a placeholder verdict from a mock judge, not a model's judgment.",
+    "1 of the rule checks in the sealed totals is a placeholder verdict from a mock judge, not a model's judgment.",
   );
 });
 
@@ -433,9 +433,9 @@ it("says one mock evaluation in the singular (#1143)", async () => {
 
 const ECHO = "jev-1.13.0 (EchoBackend backend, no model read the evidence)";
 const ALL_STAND_IN =
-  "6 of the evaluations in the sealed totals are placeholder verdicts from a stand-in judge (no model read the evidence), not a model's judgment.";
+  "6 of the rule checks in the sealed totals are placeholder verdicts from a stand-in judge (no model read the evidence), not a model's judgment.";
 const SOME_STAND_IN =
-  "6 of the evaluations in the sealed totals were judged, some by a stand-in judge whose verdicts are placeholders, not a model's judgment.";
+  "6 of the rule checks in the sealed totals were judged, some by a stand-in judge whose verdicts are placeholders, not a model's judgment.";
 
 const protocolCases: readonly [string, (source: Obj) => void, string][] = [
   ["a note", () => {}, "The producer's note"],
@@ -487,14 +487,14 @@ it.each(protocolCases)(
       mutate,
     );
     expect(caveat(all, "quality")).toContain(
-      `6 of the evaluations in the sealed totals are placeholder verdicts from a mock judge or a stand-in judge, not a model's judgment. ${next}`,
+      `6 of the rule checks in the sealed totals are placeholder verdicts from a mock judge or a stand-in judge, not a model's judgment. ${next}`,
     );
     const some = await reportPins(
       (i) => ({ model: i === 0 ? MOCK : i === 1 ? ECHO : LIVE }),
       mutate,
     );
     expect(caveat(some, "quality")).toContain(
-      `6 of the evaluations in the sealed totals were judged, some by a mock judge or a stand-in judge, whose verdicts are placeholders, not a model's judgment. ${next}`,
+      `6 of the rule checks in the sealed totals were judged, some by a mock judge or a stand-in judge, whose verdicts are placeholders, not a model's judgment. ${next}`,
     );
   },
 );
@@ -533,7 +533,7 @@ it("says one stand-in evaluation in the singular (#1150)", async () => {
     },
   );
   expect(caveat(root, "quality")).toContain(
-    "1 of the evaluations in the sealed totals is a placeholder verdict from a stand-in judge (no model read the evidence), not a model's judgment.",
+    "1 of the rule checks in the sealed totals is a placeholder verdict from a stand-in judge (no model read the evidence), not a model's judgment.",
   );
 });
 
@@ -676,7 +676,7 @@ it("still says Some when only an uncounted calibration verdict is a stand-in's (
   );
   expect(notice(root)).toBe(SOME_STAND_IN_NOTICE);
   expect(caveat(root, "quality")).toContain(
-    "5 of the evaluations in the sealed totals were judged by a model.",
+    "5 of the rule checks in the sealed totals were judged by a model.",
   );
 });
 

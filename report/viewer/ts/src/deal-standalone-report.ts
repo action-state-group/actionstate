@@ -32,6 +32,7 @@
  * page does not run, so a v1 copy gets no answer and its receipt declines.
  */
 
+import { readEnvelope } from "./record-page.js";
 import {
   ed25519Available,
   verifyDisclosureEnvelope,
@@ -57,7 +58,7 @@ const obj = (value: unknown): Obj => (isObj(value) ? value : {});
  * The status of a copy's standalone x-deal-v0 report: `pass` or `fail` as
  * `capsulectl deal verify --bundle` would report it, or null when the bundle
  * carries none this page checks (no `x-deal-report/v0`, an x-deal-v1 copy),
- * or when this browser cannot verify Ed25519.
+ * or when a signature cannot be checked here and nothing else fails.
  */
 export async function dealStandaloneReport(
   bundle: unknown,
@@ -94,14 +95,13 @@ export async function dealStandaloneReportFailures(
   const value = obj(bundle);
   const extensions = obj(value["extensions"]);
   if (!(STANDALONE in extensions) || DEAL_V1 in extensions) return null;
-  if (!ed25519Available()) return null;
   return standaloneReportFailures(value, extensions);
 }
 
 async function standaloneReportFailures(
   value: Obj,
   extensions: Obj,
-): Promise<StandaloneReportFailure[]> {
+): Promise<StandaloneReportFailure[] | null> {
   const failed = new Set<StandaloneReportFailure>();
   // 1. A pointer-only section naming the record the extension carries.
   const section = extensions[DEAL_V0];
@@ -120,13 +120,18 @@ async function standaloneReportFailures(
   )
     return ["report"];
 
-  // 2. Signed by the deal's last step's key.
+  // 2. Signed by the deal's last step's key. A signature this page cannot
+  // check (ML-DSA with no key or no verifier here) is not a failed one: with
+  // no other failure the report gets no answer (#1066).
   const reportKey = await verifiedProducerKey(record);
   const last = await lastStepRecord(value);
+  const lastKey = last && (await verifiedProducerKey(last));
+  const unchecked = reportKey === NOT_CHECKED || lastKey === NOT_CHECKED;
+  // What is already known to be wrong fails whatever the other side is.
   if (
     reportKey === undefined ||
-    last === undefined ||
-    (await verifiedProducerKey(last)) !== reportKey
+    lastKey === undefined ||
+    (!unchecked && lastKey !== reportKey)
   )
     failed.add("signer");
 
@@ -183,21 +188,45 @@ async function standaloneReportFailures(
   if (asOf === undefined || signed === undefined || asOf !== signed)
     failed.add("checkpoint");
 
+  if (unchecked && failed.size === 0) return null;
   // In the order the page runs them, for the lines it draws.
   return (
     ["report", "second", "signer", "capsule", "checkpoint"] as const
   ).filter((f) => failed.has(f));
 }
 
+const NOT_CHECKED = Symbol("not checked");
+
 /** A record's producer key, hex, when its signature verifies under its own key_id. */
-async function verifiedProducerKey(record: Obj): Promise<string | undefined> {
+async function verifiedProducerKey(
+  record: Obj,
+): Promise<string | undefined | typeof NOT_CHECKED> {
   const id = record["capsule_id"];
   const signature = hexBytes(record["signature"]);
   const key = record["key_id"];
   if (typeof id !== "string" || id === "" || signature === undefined)
     return undefined;
   if (typeof key !== "string" || hexBytes(key) === undefined) return undefined;
+  // What is not an envelope at all fails with no crypto to run.
+  if (!ed25519Available())
+    return readEnvelope(record["signature"] as string) === undefined
+      ? undefined
+      : NOT_CHECKED;
   const result = await verifyProducerEnvelope(id, signature);
+  if (
+    result.signatureNotChecked !== undefined ||
+    result.findings[0]?.code === "envelope_key_unresolved"
+  ) {
+    // Two ids of one length name one key only when they are equal, so a
+    // key_id that differs from the envelope's kid fails with no key needed.
+    const named = hexBytes(key)!;
+    const kid = result.kid;
+    return kid !== undefined &&
+      kid.length === named.length &&
+      kid.some((b, i) => b !== named[i])
+      ? undefined
+      : NOT_CHECKED;
+  }
   if (!result.ok || result.publicKey === undefined) return undefined;
   const verified = Array.from(result.publicKey, (b) =>
     b.toString(16).padStart(2, "0"),

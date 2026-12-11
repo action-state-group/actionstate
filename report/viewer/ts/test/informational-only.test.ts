@@ -358,8 +358,8 @@ describe("the totals line and the banner's text", () => {
         DEFAULT_WORDS[grouping].p(`${grouping}.rtier.totals.${kind}`, n, {
           n: String(n),
         });
-      // Each grouping counts its own unit.
-      const unit = grouping === "lines" ? "rule check" : "evaluation";
+      // One unit on every report (capsule-viewer#1384).
+      const unit = "rule check";
       expect(say("must-have", 1)).toBe(`1 must-have ${unit}`);
       expect(say("informational", 1)).toBe(
         `1 informational ${unit} is reported apart.`,
@@ -405,9 +405,7 @@ describe("the totals line and the banner's text", () => {
       expect(
         root.querySelector("[data-must-have-totals]")?.textContent,
       ).toMatch(
-        name === "example-support-outcomes"
-          ? /, of \d+ must-have rule checks\. 1 informational rule check is reported apart\./u
-          : /, of \d+ must-have evaluations\. 1 informational evaluation is reported apart\./u,
+        /, of \d+ must-have rule checks\. 1 informational rule check is reported apart\./u,
       );
     },
   );

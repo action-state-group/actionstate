@@ -91,7 +91,7 @@ describe("the fixtures are the copies the modes name (#556)", () => {
     expect(model.headline.amount).toBe("not_present");
     // A mesh payment is no deal (#1372): the lines under "Why" say payment.
     const text = host.L0.textContent + host.L1.textContent + host.L2.textContent;
-    expect(text).toContain("The payment's opening step is not in this report.");
+    expect(text).toContain("The payment's opening step is not in this receipt.");
     expect(text).toContain("Payment type");
     expect(text).toContain("Where this payment stands");
     expect(text).toContain("this payment's log");

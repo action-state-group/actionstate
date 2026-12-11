@@ -131,22 +131,22 @@ describe("the provider receipt's trust section (#832)", () => {
   it("no witness evidence in this record: a fact line, not a row, and not counted", async () => {
     const p = await draw();
     expect(p.row("witnesses")).toBeNull();
-    expect(p.section.querySelector('[data-trust-fact="witnesses"]').textContent).toBe("No witness time stamp");
+    expect(p.section.querySelector('[data-trust-fact="witnesses"]').textContent).toBe("No witness time-stamp");
   });
 
   it("a witness named but not verified here is told apart from no evidence", async () => {
     const p = await draw({ edit: (b) => { b.checkpoint.witnesses = [RECEIPT]; } });
     expect(p.state("witnesses")).toBe("not_checked");
-    expect(p.note("witnesses")).toContain("This file carries a time stamp from https://witness.example/ts, but this page did not check it.");
+    expect(p.note("witnesses")).toContain("This file carries a time-stamp from https://witness.example/ts, but this page did not check it.");
     expect(p.note("witnesses")).not.toContain("No witness evidence");
   });
 
   it("a failed witness is named only when the receipt that failed is one this page names", async () => {
     const edit = (b) => { b.checkpoint.witnesses = [RECEIPT, { ...RECEIPT, ts_url: "https://other.example/ts" }]; };
     const second = await draw({ edit, witnesses: { status: "fail", receipts: [{ status: "withheld" }, { status: "fail" }] } });
-    expect(second.note("witnesses")).toContain("The time stamp from https://other.example/ts did not verify.");
+    expect(second.note("witnesses")).toContain("The time-stamp from https://other.example/ts did not verify.");
     const unmatched = await draw({ edit, witnesses: { status: "fail", receipts: [] } });
-    expect(unmatched.note("witnesses")).toContain("A witness time stamp in this file did not verify.");
+    expect(unmatched.note("witnesses")).toContain("A witness time-stamp in this file did not verify.");
   });
 
   it("a witness list that is not a list is unreadable, not no evidence", async () => {
@@ -161,7 +161,7 @@ describe("the provider receipt's trust section (#832)", () => {
     expect(passed.state("witnesses")).toBe("passed");
     const failed = await draw({ edit, witnesses: { status: "fail", receipts: [{ status: "fail" }] } });
     expect(failed.state("witnesses")).toBe("failed");
-    expect(failed.note("witnesses")).toContain("The time stamp from https://witness.example/ts did not verify.");
+    expect(failed.note("witnesses")).toContain("The time-stamp from https://witness.example/ts did not verify.");
   });
 
   it("a witness entry the page cannot read is not called no evidence", async () => {

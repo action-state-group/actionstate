@@ -186,7 +186,7 @@
    },
    {
     "at": "data-cites-core=witness",
-    "text": "Witness time stamp: Action State's witness at , on your own book"
+    "text": "Witness time-stamp: Action State's witness at , on your own book"
    },
    {
     "at": "data-time=2026-11-27T14:51:23Z",
@@ -241,7 +241,7 @@
    },
    {
     "at": ".cv-muted",
-    "text": "Your verifier checked this time stamp on your own book. The witness's receipt is in your book, not in this file, so someone you send this file to can't check it from the file. A stamp shows the book existed by the stamp's time."
+    "text": "Your verifier checked this time-stamp on your own book. The witness's receipt is in your book, not in this file, so someone you send this file to can't check it from the file. A stamp shows the book existed by the stamp's time."
    },
    {
     "at": "data-command=row",
@@ -2176,7 +2176,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -2189,7 +2189,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -2487,11 +2487,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -2823,11 +2823,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -2839,7 +2839,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -4370,7 +4370,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -4383,7 +4383,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -4685,11 +4685,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -5021,11 +5021,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -5037,7 +5037,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -6568,7 +6568,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -6581,7 +6581,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -6886,11 +6886,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -7226,11 +7226,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -7242,7 +7242,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -8001,7 +8001,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -8014,7 +8014,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -8211,11 +8211,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -8547,11 +8547,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -8563,7 +8563,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -9279,7 +9279,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -9292,7 +9292,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -9497,11 +9497,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -9833,11 +9833,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -9849,7 +9849,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -10565,7 +10565,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -10578,7 +10578,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -10799,11 +10799,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -11135,11 +11135,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -11151,7 +11151,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -12398,7 +12398,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -12411,7 +12411,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -12636,11 +12636,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -12972,11 +12972,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -12988,7 +12988,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -14235,7 +14235,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -14248,7 +14248,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -14473,11 +14473,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -14809,11 +14809,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -14825,7 +14825,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -16072,7 +16072,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -16085,7 +16085,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -16313,11 +16313,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -16653,11 +16653,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -16669,7 +16669,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -17581,7 +17581,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -17594,7 +17594,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -17872,11 +17872,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -18208,11 +18208,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -18224,7 +18224,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -19085,7 +19085,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -19098,7 +19098,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -19380,11 +19380,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -19716,11 +19716,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -19732,7 +19732,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -20593,7 +20593,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -20606,7 +20606,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -20919,11 +20919,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -21259,11 +21259,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -21275,7 +21275,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -22195,7 +22195,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -22208,7 +22208,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -22486,11 +22486,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -22822,11 +22822,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -22838,7 +22838,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -23699,7 +23699,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -23712,7 +23712,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -23994,11 +23994,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -24330,11 +24330,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -24346,7 +24346,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -25207,7 +25207,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -25220,7 +25220,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -25521,11 +25521,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -25861,11 +25861,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -25877,7 +25877,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -26789,7 +26789,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -26802,7 +26802,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -27080,11 +27080,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -27416,11 +27416,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -27432,7 +27432,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -28293,7 +28293,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -28306,7 +28306,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -28588,11 +28588,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -28924,11 +28924,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -28940,7 +28940,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -29801,7 +29801,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -29814,7 +29814,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -30107,11 +30107,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -30447,11 +30447,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -30463,7 +30463,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -31500,7 +31500,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -31513,7 +31513,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -31791,11 +31791,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -32127,11 +32127,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -32143,7 +32143,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -33121,7 +33121,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -33134,7 +33134,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -33416,11 +33416,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -33752,11 +33752,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -33768,7 +33768,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -34746,7 +34746,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -34759,7 +34759,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -35084,11 +35084,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -35424,11 +35424,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -35440,7 +35440,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -36681,7 +36681,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -36694,7 +36694,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -36984,11 +36984,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -37320,11 +37320,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -37336,7 +37336,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -38537,7 +38537,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -38550,7 +38550,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -38844,11 +38844,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -39180,11 +39180,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -39196,7 +39196,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -40397,7 +40397,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -40410,7 +40410,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -40703,11 +40703,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the buyer is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -41039,11 +41039,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -41055,7 +41055,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the buyer is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -41848,7 +41848,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -41861,7 +41861,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -42081,11 +42081,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the buyer is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -42417,11 +42417,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -42433,7 +42433,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the buyer is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -43226,7 +43226,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -43239,7 +43239,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -43459,11 +43459,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the buyer is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -43795,11 +43795,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -43811,7 +43811,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the buyer is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -44604,7 +44604,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -44617,7 +44617,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -44837,11 +44837,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the buyer is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -45173,11 +45173,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -45189,7 +45189,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the buyer is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -46076,7 +46076,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -46089,7 +46089,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -46305,11 +46305,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the buyer is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -46641,11 +46641,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -46657,7 +46657,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the buyer is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -47544,7 +47544,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -47557,7 +47557,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -47773,11 +47773,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the buyer is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -48109,11 +48109,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -48125,7 +48125,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the buyer is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the buyer is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -49012,7 +49012,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -49025,7 +49025,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -49273,11 +49273,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -49613,11 +49613,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -49629,7 +49629,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -50862,7 +50862,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -50875,7 +50875,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -51165,11 +51165,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -51501,11 +51501,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -51517,7 +51517,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -52710,7 +52710,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -52723,7 +52723,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -53017,11 +53017,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -53353,11 +53353,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -53369,7 +53369,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -54562,7 +54562,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -54575,7 +54575,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -54900,11 +54900,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -55240,11 +55240,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -55256,7 +55256,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -56489,7 +56489,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -56502,7 +56502,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -56792,11 +56792,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -57128,11 +57128,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -57144,7 +57144,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -58337,7 +58337,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -58350,7 +58350,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -58644,11 +58644,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -58980,11 +58980,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -58996,7 +58996,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -60189,7 +60189,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -60202,7 +60202,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -60527,11 +60527,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -60867,11 +60867,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -60883,7 +60883,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -62116,7 +62116,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -62129,7 +62129,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -62419,11 +62419,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -62755,11 +62755,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -62771,7 +62771,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -63964,7 +63964,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -63977,7 +63977,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -64271,11 +64271,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -64607,11 +64607,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -64623,7 +64623,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -65816,7 +65816,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -65829,7 +65829,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -66134,11 +66134,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -66474,11 +66474,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -66490,7 +66490,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -67780,7 +67780,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -67793,7 +67793,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -68071,11 +68071,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -68407,11 +68407,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -68423,7 +68423,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -69642,7 +69642,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -69655,7 +69655,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -69937,11 +69937,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -70273,11 +70273,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -70289,7 +70289,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -71508,7 +71508,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -71521,7 +71521,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -71826,11 +71826,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -72166,11 +72166,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -72182,7 +72182,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -73472,7 +73472,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -73485,7 +73485,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -73763,11 +73763,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -74099,11 +74099,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -74115,7 +74115,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -75334,7 +75334,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -75347,7 +75347,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -75629,11 +75629,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -75965,11 +75965,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -75981,7 +75981,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -77200,7 +77200,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -77213,7 +77213,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -77542,11 +77542,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -77882,11 +77882,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -77898,7 +77898,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -79139,7 +79139,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -79152,7 +79152,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -79442,11 +79442,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -79778,11 +79778,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -79794,7 +79794,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -80991,7 +80991,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -81004,7 +81004,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -81298,11 +81298,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -81634,11 +81634,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -81650,7 +81650,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -82847,7 +82847,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -82860,7 +82860,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -83185,7 +83185,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -83509,11 +83509,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -84471,7 +84471,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -84484,7 +84484,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -84748,7 +84748,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -85072,11 +85072,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -86034,7 +86034,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -86047,7 +86047,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -86311,7 +86311,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -86635,11 +86635,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -87597,7 +87597,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -87610,7 +87610,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -87866,7 +87866,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -88190,11 +88190,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -89144,7 +89144,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -89157,7 +89157,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -89413,7 +89413,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -89737,11 +89737,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -90691,7 +90691,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -90704,7 +90704,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -90960,7 +90960,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -91284,11 +91284,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -92238,7 +92238,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -92251,7 +92251,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -92522,7 +92522,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -92846,11 +92846,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -93932,7 +93932,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -93945,7 +93945,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -94220,7 +94220,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -94544,11 +94544,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -95630,7 +95630,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -95643,7 +95643,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -95918,7 +95918,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -96242,11 +96242,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -97328,7 +97328,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -97341,7 +97341,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -97636,7 +97636,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -97960,11 +97960,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -99502,7 +99502,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -99515,7 +99515,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -99806,7 +99806,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -100130,11 +100130,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -101672,7 +101672,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -101685,7 +101685,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -101976,7 +101976,7 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=countersigned",
@@ -102300,11 +102300,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: left out of this copy"
+    "text": "Witness time-stamp: left out of this copy"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-rcpt-proof__note",
@@ -103842,7 +103842,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -103855,7 +103855,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -104099,11 +104099,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -104478,11 +104478,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -104494,7 +104494,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card of yours is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card of yours is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -105414,7 +105414,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -105427,7 +105427,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -105709,11 +105709,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -106088,11 +106088,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -106104,7 +106104,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -106938,7 +106938,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -106951,7 +106951,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {
@@ -107237,11 +107237,11 @@
    },
    {
     "at": ".cv-rcpt-tip data-tip-for=witnesses",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-rcpt-sub",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": ".cv-rcpt-sub data-gloss=history-card",
@@ -107616,11 +107616,11 @@
    },
    {
     "at": ".cv-rcpt-proof__label cv-rcpt-stamp__text",
-    "text": "Witness time stamp: not checked here"
+    "text": "Witness time-stamp: not checked here"
    },
    {
     "at": ".cv-muted",
-    "text": "A witness's time stamp shows that the book existed by the stamp's time. This copy carries no witness time stamp for this book, so this page shows none."
+    "text": "A witness's time-stamp shows that the book existed by the stamp's time. This copy carries no witness time-stamp for this book, so this page shows none."
    },
    {
     "at": ".cv-muted data-gloss=history-card",
@@ -107632,7 +107632,7 @@
    },
    {
     "at": ".cv-rcpt-proof__note",
-    "text": "No History card from the holder is attached to this copy, so no witness time stamp from one is shown."
+    "text": "No History card from the holder is attached to this copy, so no witness time-stamp from one is shown."
    },
    {
     "at": "data-opens-rung=7",
@@ -108466,7 +108466,7 @@
    },
    {
     "at": "data-td-module=",
-    "text": "capsuleviewer.receipt.wording.en/v1 e4309062… · capsuleviewer.dealing.wording/v0 6fec536c…"
+    "text": "capsuleviewer.receipt.wording.en/v1 17fe59cc… · capsuleviewer.dealing.wording/v0 1b8663c9…"
    },
    {
     "at": "span",
@@ -108479,7 +108479,7 @@
     "at": "span",
     "text": "",
     "attrs": {
-     "title": "6fec536c8ad54166ecd3c62ec45a478f2184d7cd584c1884c4c714352562e878"
+     "title": "1b8663c9f69eb22b99b625469c51d014e8752b102ae3c3b6243b1c5c874f8e02"
     }
    },
    {

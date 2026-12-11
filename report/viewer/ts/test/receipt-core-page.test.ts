@@ -183,7 +183,7 @@ describe("the one witness line is the core's", () => {
     expect(root.querySelector("[data-trust-seal]")).toBeNull();
     expect(
       root.querySelector('[data-tip-for="witnesses"]')?.textContent,
-    ).toMatch(/Witness time stamp: .+ at /u);
+    ).toMatch(/Witness time-stamp: .+ at /u);
     const section = core(root);
     expect(section.querySelector('[data-witness="self"]')).toBeNull();
     // Said once in L2, as the note of the ladder's rung 7 (#693 step 5; Codex, #493).
@@ -289,7 +289,7 @@ describe("the one witness line is the core's", () => {
     expect(row.getAttribute("data-state")).toBe("passed");
     // The opened body says who checked it and what someone sent the file cannot do (the sense of rung.book_witnessed.deal_v1).
     expect(row.textContent).toContain(
-      "Your verifier checked this time stamp on your own book.",
+      "Your verifier checked this time-stamp on your own book.",
     );
     expect(row.textContent).toContain(
       "someone you send this file to can't check it from the file",
@@ -303,7 +303,7 @@ describe("the one witness line is the core's", () => {
     const notChecked = none.querySelector('[data-trust-row="witnesses"]')!;
     expect(notChecked.getAttribute("data-state")).not.toBe("passed");
     expect(notChecked.textContent).not.toContain(
-      "Your verifier checked this time stamp",
+      "Your verifier checked this time-stamp",
     );
   });
 
@@ -379,8 +379,8 @@ describe("the ladder once per page, in the receipt pack's words", () => {
     expect(text).not.toContain("the other party's signature over the Result");
     // One name for the witness check on the page: the module's proof rows
     // are not drawn beside the core, and since #494 they use its noun too.
-    expect(text).not.toContain("Outside time stamp");
-    expect(text).toContain("Witness time stamp");
+    expect(text).not.toContain("Outside time-stamp");
+    expect(text).toContain("Witness time-stamp");
     const rung11 = root.querySelector('[data-l3="ladder"] [data-rung="11"]')!;
     expect(rung11.textContent).toContain(
       "a countersigner's signature over this file",

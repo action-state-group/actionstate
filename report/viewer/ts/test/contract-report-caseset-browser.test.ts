@@ -401,9 +401,7 @@ describe.skipIf(executablePath === undefined)(
         );
         expect(seen.legendDrawn).toBe(false);
         // The strip's words (#891).
-        expect(seen.strip).toContain(
-          "left out before judging (not applicable)",
-        );
+        expect(seen.strip).toContain("did not apply (not applicable)");
         expect(seen.strip).not.toContain("excluded as not applicable");
       }, 90000);
 
@@ -436,9 +434,7 @@ describe.skipIf(executablePath === undefined)(
         // Out of scope (#891): its own words, still counted in the sealed
         // evaluations, and the contract line without "switch".
         expect(seen.strip).toContain("Out of scope (did not arise)");
-        expect(seen.strip).toContain(
-          "left out before judging (not applicable)",
-        );
+        expect(seen.strip).toContain("did not apply (not applicable)");
         expect(seen.strip).toContain(
           "Which dates each rule applies from, and which rules may be judged out of scope, come from the producer's copy of the contract; this page does not re-check them.",
         );

@@ -95,7 +95,7 @@ it("a claim not yet in force is shown in its own section, after the in-force buc
     "[data-core-strip] .agg-line",
   )!;
   expect(coverage.dataset.notYetInForce).toBe("1");
-  expect(coverage.textContent).toContain("1 evaluation not yet in force");
+  expect(coverage.textContent).toContain("1 rule check not yet in force");
   const copied = root.querySelector<HTMLElement>("[data-copied-facts]")!;
   expect(copied.dataset.asOf).toBe("2026-09-16");
   expect(copied.textContent).toBe(

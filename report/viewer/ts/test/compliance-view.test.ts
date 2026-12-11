@@ -1223,7 +1223,7 @@ it("an obligation's worst line: not met, then could not be verified, then could 
     ]),
   ).toEqual({
     kind: "undecided",
-    text: "worst: could not be decided, 4 of 10 conversations · derived",
+    text: "worst: not decided, 4 of 10 conversations · derived",
   });
   expect(worst([met])).toEqual({
     kind: "clean",

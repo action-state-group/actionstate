@@ -73,7 +73,7 @@ export class WordingPackError extends Error {
   }
 }
 
-/** Shape-check a parsed pack (contract 7.4): id, locale and non-empty string entries, nothing else. */
+/** Shape-check a parsed pack (contract 7.4): a non-empty id, locale and non-empty string entries, no invisible characters, nothing else. */
 export function readWordingPack(pack: unknown): WordingPack {
   const p = pack as Record<string, unknown>;
   const entries = p?.entries as Record<string, unknown> | undefined;
@@ -86,6 +86,7 @@ export function readWordingPack(pack: unknown): WordingPack {
     ) ||
     p.wording_pack_version !== WORDING_PACK_VERSION ||
     typeof p.id !== "string" ||
+    p.id === "" ||
     INVISIBLE.test(p.id) ||
     typeof p.locale !== "string" ||
     !LOCALE.test(p.locale) ||
@@ -94,7 +95,11 @@ export function readWordingPack(pack: unknown): WordingPack {
     Array.isArray(entries) ||
     Object.keys(entries).length === 0 ||
     Object.entries(entries).some(
-      ([k, v]) => !WORDING_KEY.test(k) || typeof v !== "string" || v === "",
+      ([k, v]) =>
+        !WORDING_KEY.test(k) ||
+        typeof v !== "string" ||
+        v === "" ||
+        INVISIBLE.test(v),
     )
   )
     throw new WordingPackError(
@@ -588,6 +593,8 @@ const GUARDED_CATEGORY: Readonly<Record<string, GuardedCategory>> = {
   "groups.row.none-decided": "unchecked",
   // Not covered: the run did not cover the rule (Result v0 section 3).
   "lines.rules.not-run": "unchecked",
+  // The top tile of recomputed rows nothing could check (#1383).
+  "front.agg.bucket.not_checked": "unchecked",
 
   // did-not-apply: no rule or test applied, so nothing was checked; never
   // a met or a missed result.
@@ -956,7 +963,7 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "front.trust.close.not-checked",
   "front.trust.close.partial",
   "front.trust.close.failed",
-  "front.trust.close.shared-tail",
+  "front.trust.close.copy-note",
   "front.findings.label",
   // The front block (report-provenance.ts): who judged, who witnessed, what verified.
   "prov.judge.none",
@@ -1723,9 +1730,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "8569e14e7445635363361ab752a4ef593af2391473dc09476a5c18454803d9a7",
-  groups: "2011fe9fb88bfb5ff6daaa78ec03e86fdb1774848bdf768ebb8dccdf30260d79",
-  generic: "91608cb69d3bbe2f79e23efc03ca809623481ec4c25b186d3fedf3864b0cad1f",
+  lines: "fb86dfe6287aa01cc5ba324fa1a92db98736db7c391418347a2d60acc482d17b",
+  groups: "433a5c718710f5b75b5c7a4ae12c903c88d6b7a1146650dc2a18b5a19c372d16",
+  generic: "7809d1969760cb78e78b76fd7c081c7edf195b73c9b9d1856a778237f4e4acfb",
 });
 
 export interface Words {

@@ -488,7 +488,7 @@
             "requirements": "3",
             "unknown": "0"
           },
-          "coverage_text": "3 evaluations of 3 requirements in force · 1 left out before judging (not applicable) · 0 evaluations with an unknown result",
+          "coverage_text": "3 rule checks of 3 requirements in force · 1 did not apply (not applicable) · 0 rule checks with an unknown result",
           "tiles": [
             {
               "bucket": "met",
@@ -504,9 +504,15 @@
             },
             {
               "bucket": "not_evaluable",
+              "count": "0",
+              "of": "3",
+              "label": "Not decided"
+            },
+            {
+              "bucket": "not_checked",
               "count": "1",
               "of": "3",
-              "label": "Could not decide"
+              "label": "Could not be checked"
             }
           ]
         },
@@ -1006,7 +1012,7 @@
             "requirements": "2",
             "unknown": "0"
           },
-          "coverage_text": "2 evaluations of 2 requirements in force · 1 left out before judging (not applicable) · 0 evaluations with an unknown result",
+          "coverage_text": "2 rule checks of 2 requirements in force · 1 did not apply (not applicable) · 0 rule checks with an unknown result",
           "tiles": [
             {
               "bucket": "met",
@@ -1024,7 +1030,7 @@
               "bucket": "not_evaluable",
               "count": "0",
               "of": "2",
-              "label": "Could not decide"
+              "label": "Not decided"
             }
           ]
         },
@@ -2054,7 +2060,7 @@
             "requirements": "5",
             "unknown": "0"
           },
-          "coverage_text": "9 evaluations of 5 requirements in force · 1 left out before judging (not applicable) · 0 evaluations with an unknown result",
+          "coverage_text": "9 rule checks of 5 requirements in force · 1 did not apply (not applicable) · 0 rule checks with an unknown result",
           "tiles": [
             {
               "bucket": "met",
@@ -2070,9 +2076,15 @@
             },
             {
               "bucket": "not_evaluable",
+              "count": "0",
+              "of": "9",
+              "label": "Not decided"
+            },
+            {
+              "bucket": "not_checked",
               "count": "2",
               "of": "9",
-              "label": "Could not decide"
+              "label": "Could not be checked"
             }
           ]
         },
