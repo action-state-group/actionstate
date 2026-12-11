@@ -1,6 +1,11 @@
-# The release set the ARD demo and its hosted sellers install (docs: evidencebook docs/RELEASE-SET.md).
-# demo/ard/release_set.sh reads this file; the drift check compares the manifest it names with release-set-pins.json.
+# The ARD demo's versions, in one place (evidencebook-skills#942).
+# The release set it and its hosted sellers install (docs: evidencebook docs/RELEASE-SET.md), whose manifest names the
+# one capsulectl version. demo/ard/release_set.sh reads this file; the drift check compares the manifest it names with
+# release-set-pins.json. goose and acp are the third-party tools the demo is checked at: Goose Desktop and the Claude
+# Code ACP adapter, read by demo/ard/setup.sh and demo/ard/goose/open-windows.py.
 repo=action-state-group/evidencebook
 release_set=2
 manifest_sha256=44f33f4c7417a64f13334abd96ed58e650f9d12104a4f702a69703dbfa194498
 tool_commit=8800be306d06b994330fc809ea6f5eaea87231de
+goose=1.59.2
+acp=0.108.0

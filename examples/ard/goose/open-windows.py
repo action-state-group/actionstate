@@ -447,8 +447,9 @@ GOOSE_ROOT_DEFAULT = reset.GOOSE_ROOT_DEFAULT
 
 #: The Claude Code ACP adapter the demo's Goose uses, installed under the demo's own prefix and never globally: a
 #: global install replaces the version other ACP clients on the Mac rely on (one broke above 0.94.0). 0.108.0 is the
-#: version Goose 1.59.2 ran with on the Mac the demo was built on.
-ACP_PIN = "0.108.0"
+#: version Goose 1.59.2 ran with on the Mac the demo was built on. The number is release-set.pin's (#942).
+ACP_PIN = next(line.partition("=")[2] for line in (HERE.parents[2] / "release-set.pin").read_text().splitlines()
+               if line.startswith("acp="))
 #: The demo's adapter wrapper (evidencebook-skills#276): the folder Goose searches first for claude-agent-acp.
 LOCKED_DIR = HERE / "locked"
 ACP_PREFIX_DEFAULT = "~/ard-demo/acp"
