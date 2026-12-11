@@ -57,7 +57,7 @@ const obj = (value: unknown): Obj => (isObj(value) ? value : {});
  * The status of a copy's standalone x-deal-v0 report: `pass` or `fail` as
  * `capsulectl deal verify --bundle` would report it, or null when the bundle
  * carries none this page checks (no `x-deal-report/v0`, an x-deal-v1 copy),
- * or when this browser cannot verify Ed25519.
+ * or when a signature cannot be checked here and nothing else fails.
  */
 export async function dealStandaloneReport(
   bundle: unknown,
@@ -94,7 +94,6 @@ export async function dealStandaloneReportFailures(
   const value = obj(bundle);
   const extensions = obj(value["extensions"]);
   if (!(STANDALONE in extensions) || DEAL_V1 in extensions) return null;
-  if (!ed25519Available()) return null;
   return standaloneReportFailures(value, extensions);
 }
 
@@ -127,9 +126,11 @@ async function standaloneReportFailures(
   const last = await lastStepRecord(value);
   const lastKey = last && (await verifiedProducerKey(last));
   const unchecked = reportKey === NOT_CHECKED || lastKey === NOT_CHECKED;
+  // What is already known to be wrong fails whatever the other side is.
   if (
-    !unchecked &&
-    (reportKey === undefined || lastKey === undefined || lastKey !== reportKey)
+    reportKey === undefined ||
+    lastKey === undefined ||
+    (!unchecked && lastKey !== reportKey)
   )
     failed.add("signer");
 
@@ -205,12 +206,22 @@ async function verifiedProducerKey(
   if (typeof id !== "string" || id === "" || signature === undefined)
     return undefined;
   if (typeof key !== "string" || hexBytes(key) === undefined) return undefined;
+  if (!ed25519Available()) return NOT_CHECKED;
   const result = await verifyProducerEnvelope(id, signature);
   if (
     result.signatureNotChecked !== undefined ||
     result.findings[0]?.code === "envelope_key_unresolved"
-  )
-    return NOT_CHECKED;
+  ) {
+    // Two ids of one length name one key only when they are equal, so a
+    // key_id that differs from the envelope's kid fails with no key needed.
+    const named = hexBytes(key)!;
+    const kid = result.kid;
+    return kid !== undefined &&
+      kid.length === named.length &&
+      kid.some((b, i) => b !== named[i])
+      ? undefined
+      : NOT_CHECKED;
+  }
   if (!result.ok || result.publicKey === undefined) return undefined;
   const verified = Array.from(result.publicKey, (b) =>
     b.toString(16).padStart(2, "0"),

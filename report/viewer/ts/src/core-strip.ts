@@ -513,14 +513,29 @@ function renderAggregate(
     // Undecided rows this page recomputed and could not check have no judge:
     // they get their own tile, so no judge label covers them (#1383). The two
     // tiles add up to the sealed figure.
-    const unchecked =
+    const rows =
       verdict === "not_evaluable"
         ? countedClaims(result)(ids).filter((c) => c.tier === "recomputed")
-            .length
-        : 0;
+        : [];
+    const unchecked = rows.length;
     const split = unchecked > 0 && unchecked <= figure.drawn;
     const judgeHere = split && !onlyJudged(result, ids) ? undefined : judge;
-    if (split) figure = { ...figure, drawn: figure.drawn - unchecked };
+    // Each tile is compared with what the claims give for its own rows: a
+    // claim that failed verification is not in the claims' figure.
+    let apart: FieldCount | undefined;
+    if (split) {
+      const kept = rows.filter((c) => !c.failed).length;
+      const rest = {
+        drawn: figure.drawn - unchecked,
+        recomputed: figure.recomputed - kept,
+      };
+      apart = {
+        drawn: unchecked,
+        recomputed: kept,
+        gap: figure.gap && unchecked !== kept,
+      };
+      figure = { ...rest, gap: figure.gap && rest.drawn !== rest.recomputed };
+    }
     const box = el("div", `agg-bucket ${verdict}`);
     box.dataset.bucket = verdict;
     box.dataset.count = String(figure.drawn);
@@ -552,7 +567,12 @@ function renderAggregate(
       fact.dataset.contractFact = "out-of-scope";
     }
     buckets.append(box);
-    if (split) buckets.append(uncheckedTile(unchecked, stated, w, of));
+    if (apart !== undefined) {
+      const tile = uncheckedTile(unchecked, stated, w, of);
+      const differs = mismatchMarker(apart, field, w);
+      if (differs !== undefined) tile.append(differs);
+      buckets.append(tile);
+    }
   }
   out.append(buckets);
   if (fact !== undefined) out.append(fact);

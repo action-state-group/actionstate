@@ -639,6 +639,29 @@ describe("calibration claims are cited on their own line, not counted as evaluat
     expect(refused(root)).toBe(false);
   });
 
+  it("marks no gap on the other tile when an unchecked row failed verification (#1383)", async () => {
+    const source = fixture("result-root-bundle.json");
+    const claim = (resultDoc(source).claims as Obj[])[2]!;
+    // A Close the claim's evidence does not list fails verification.
+    claim.type = "close";
+    claim.close = {
+      close_state: "AGREED",
+      close_ref: { digest: "a".repeat(64) },
+    };
+    const s = strip(await render(source))!;
+    const bucket = (name: string): HTMLElement =>
+      s.querySelector<HTMLElement>(`[data-bucket="${name}"]`)!;
+    expect(bucket("not_checked").dataset.count).toBe("1");
+    expect(bucket("not_evaluable").dataset.count).toBe("0");
+    expect(
+      bucket("not_evaluable").querySelector("[data-count-mismatch]"),
+    ).toBeNull();
+    expect(
+      bucket("not_checked").querySelector<HTMLElement>("[data-count-mismatch]")!
+        .dataset.recomputed,
+    ).toBe("0");
+  });
+
   it("still marks a real gap: a sealed total that is not the strip plus the calibration claims", async () => {
     const root = await render(withCalibration(9));
     const marker = strip(root)!.querySelector<HTMLElement>(

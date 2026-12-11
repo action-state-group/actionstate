@@ -1311,7 +1311,7 @@ function renderSummary(
           ...(test.sessionsByVerdict.get("not_met") ?? []),
           ...(test.sessionsByVerdict.get("unverified") ?? []),
           ...(test.sessionsByVerdict.get("not_evaluable") ?? []),
-        ];
+        ].sort(byCaseNumber);
         const checkedIn = el("td", "n");
         checkedIn.dataset.column = "checked-in";
         checkedIn.append(

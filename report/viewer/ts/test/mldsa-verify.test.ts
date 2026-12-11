@@ -11,7 +11,7 @@ import * as aac from "@action-state-group/agent-action-capsule";
 import { contractReportWords } from "../src/contract-report-wording.js";
 import { readerCardSignature } from "../src/card-signature.js";
 import { dealStandaloneReportFailures } from "../src/deal-standalone-report.js";
-import { ladder } from "../src/record-page.js";
+import { ladder, renderRecordPage } from "../src/record-page.js";
 
 vi.mock("@action-state-group/agent-action-capsule", async (original) => {
   const real =
@@ -135,4 +135,62 @@ it("without crypto.subtle, an ML-DSA record's signature is not checked", async (
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+it("fails the signer when the other record is known bad, though one is unchecked", async () => {
+  vi.mocked(aac.verifyProducerEnvelope)
+    .mockResolvedValueOnce(notChecked)
+    .mockResolvedValueOnce({ ok: false, findings: [] } as never);
+  expect(await dealStandaloneReportFailures(keep())).toEqual(["signer"]);
+});
+
+it("fails the signer when key_id cannot name the envelope's kid", async () => {
+  vi.mocked(aac.verifyProducerEnvelope).mockResolvedValue({
+    ok: false,
+    kid: new Uint8Array(32),
+    findings: [{ code: "envelope_key_unresolved", detail: "no key" }],
+  } as never);
+  expect(await dealStandaloneReportFailures(keep())).toEqual(["signer"]);
+});
+
+it("without crypto.subtle, still reports a wrong checkpoint", async () => {
+  vi.stubGlobal("crypto", {
+    getRandomValues: crypto.getRandomValues.bind(crypto),
+  });
+  try {
+    expect(await dealStandaloneReportFailures(keep())).toBeNull();
+    const bundle = keep();
+    bundle.checkpoint.root = "0".repeat(64);
+    expect(await dealStandaloneReportFailures(bundle)).toEqual(["checkpoint"]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each([
+  ["3830", "-49 · ML-DSA-65"],
+  ["3831", "-50 · ML-DSA-87"],
+])("names the ML-DSA algorithm of an envelope (%s)", async (cbor, name) => {
+  const bundle = read(
+    "test",
+    "fixtures",
+    "mldsa",
+    "key-unresolved.bundle.json",
+  );
+  bundle.records[0].signature = bundle.records[0].signature.replace(
+    "013830",
+    `01${cbor}`,
+  );
+  const context = await aac.buildVerifiedBundleContext(bundle);
+  const page = renderRecordPage(
+    {
+      context,
+      capsuleId: bundle.records[0].capsule_id,
+      stamps: [],
+      result: undefined,
+      voice: "shared",
+    },
+    await contractReportWords("generic"),
+  );
+  expect(page.textContent).toContain(name);
 });
