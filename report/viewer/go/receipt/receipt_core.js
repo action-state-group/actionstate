@@ -6436,8 +6436,19 @@
     var node = w(FACT_WORDS[c.key]);
     node.setAttribute("class", cls);
     node.setAttribute("data-fact-words", c.key);
+    breakLongWord(this.d, node);
     return node;
   };
+  // Under its circle the fact reads at the size of the captions beside it (#1361, Sherlock2), so its long word may take a
+  // second line where a third of a phone is too narrow in the reader's font: between "counter" and "signature", never
+  // elsewhere. The text is unchanged.
+  function breakLongWord(d, node) {
+    Array.prototype.slice.call(node.childNodes).forEach(function (child) {
+      if (child.nodeType !== 3) return breakLongWord(d, child);
+      var at = child.data.indexOf("countersignature");
+      if (at >= 0) node.insertBefore(d.el("wbr"), child.splitText(at + "counter".length));
+    });
+  }
   P.badges = function (list, verdict) {
     var d = this.d, self = this;
     // The tips' ids count within one drawing, so the same copy drawn twice has the same markup.

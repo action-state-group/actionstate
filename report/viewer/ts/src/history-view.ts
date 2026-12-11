@@ -832,6 +832,7 @@ function readOverlay(r: Reader, v: Json): Record<string, string> {
     if (
       k.startsWith("trust.statement.") ||
       k.startsWith("trust.glyph.") ||
+      k.startsWith("trust.checked_witness") ||
       k.startsWith("trust.reported_witness")
     )
       continue;
@@ -4265,7 +4266,11 @@ function drawCardParts(f: CardFrame): CardParts {
                   ? say("card.checkrow.state.reported_by", {
                       by: inputText("/checked/by", m.checkedBy),
                     })
-                  : say(`card.checkrow.state.${st}`),
+                  : say(
+                      owner && k === "witnessed" && st === "passed"
+                        ? "trust.checked_witness"
+                        : `card.checkrow.state.${st}`,
+                    ),
               ),
             ),
           };
@@ -4293,15 +4298,25 @@ function drawCardParts(f: CardFrame): CardParts {
               "p",
               { class: "cvh-trust-line", "data-history": "trust-glyph" },
               ballSvg(glyph, null, 22),
-              say(`trust.glyph.${glyph}`),
               el(
                 "span",
-                { "data-trust-statement": "" },
-                " · ",
-                say(
-                  glyph === "conflicting"
-                    ? "trust.statement.failed"
-                    : "trust.statement.no_witness",
+                null,
+                say(`trust.glyph.${glyph}`),
+                el(
+                  "span",
+                  { "data-trust-statement": "" },
+                  " · ",
+                  say(
+                    glyph === "conflicting"
+                      ? "trust.statement.failed"
+                      : // The reader's own verifier checked the witness: say so, never that none vouched (#1299).
+                        owner &&
+                          checkRows.some(
+                            (r) => r.k === "witnessed" && r.state === "passed",
+                          )
+                        ? "trust.statement.own_verifier"
+                        : "trust.statement.no_witness",
+                  ),
                 ),
               ),
             );
@@ -4360,7 +4375,7 @@ function drawCardParts(f: CardFrame): CardParts {
             "p",
             { class: "cvh-legend", "data-history": "legend" },
             markedList(
-              (["reported", "not_checked", "fail"] as const)
+              (["passed", "reported", "not_checked", "fail"] as const)
                 .filter((st) =>
                   checkRows.some((r) => r.state === (STATE_WORD[st] ?? "")),
                 )
@@ -6578,6 +6593,24 @@ export function buildHistoryView(
     ranHere &&
     rows.some((x) => x.witness.state === "passed") &&
     chain === undefined;
+  // A witness whose answer the reader's own verifier checked, over the whole page: it vouched, though this page did
+  // not check it (#1299, Sherlock2).
+  const ownVerifierWitness =
+    !ranHere &&
+    trustRows.some(
+      (r) =>
+        (r.id === "witnessed" || r.id === "witness" || r.id === "chain") &&
+        r.state === "passed",
+    ) &&
+    (chain !== undefined
+      ? chain.witness.state === "passed"
+      : rows.length > 0 &&
+        rows.every(
+          (x) =>
+            x.witness.state === "passed" &&
+            (x.witness.through === undefined ||
+              x.witness.through.k === x.witness.through.n),
+        ));
   const trustStatement =
     trustGlyph === "sealed"
       ? null
@@ -6588,9 +6621,11 @@ export function buildHistoryView(
           say(
             trustGlyph === "conflicting"
               ? "trust.statement.failed"
-              : witnessedInPart
-                ? "trust.statement.partial_witness"
-                : "trust.statement.no_witness",
+              : ownVerifierWitness
+                ? "trust.statement.own_verifier"
+                : witnessedInPart
+                  ? "trust.statement.partial_witness"
+                  : "trust.statement.no_witness",
           ),
         );
 
@@ -7099,8 +7134,7 @@ export function buildHistoryView(
             "p",
             { class: "cvh-trust-line", "data-history": "trust-glyph" },
             ballSvg(trustGlyph, null, 22),
-            say(`trust.glyph.${trustGlyph}`),
-            trustStatement,
+            el("span", null, say(`trust.glyph.${trustGlyph}`), trustStatement),
           ),
           (drawRows || chain !== undefined) && lockChecked
             ? el(
@@ -7230,9 +7264,13 @@ export function buildHistoryView(
                           "data-witness-reported": "",
                         },
                         say(
-                          dealsMode
-                            ? "trust.reported_witness"
-                            : "trust.reported_witness.other",
+                          r.state === "passed"
+                            ? dealsMode
+                              ? "trust.checked_witness"
+                              : "trust.checked_witness.other"
+                            : dealsMode
+                              ? "trust.reported_witness"
+                              : "trust.reported_witness.other",
                         ),
                       ),
                     ]

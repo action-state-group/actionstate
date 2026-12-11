@@ -483,7 +483,9 @@ describe.skipIf(executablePath === undefined)(
             });
             if (root !== undefined) expect(result.rootPx).toBe(`${root}px`);
             expect(result.count).toBeGreaterThan(0);
-            expect(result.words).toContain("countersignature");
+            // The long word may break only between "counter" and "signature" (a <wbr>, #1361, Sherlock2): each half
+            // is whole and inside its button.
+            expect(result.words.join(" ")).toContain("counter signature");
             expect(result.problems).toEqual([]);
           } finally {
             await page.context().close();

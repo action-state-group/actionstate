@@ -668,6 +668,17 @@ function renderVerificationBanner(
  * witness to cover. Which notice, from AAC's strict witness status, is
  * `witnessNotice`'s, the decision the "Witnessed by" line draws from too.
  */
+/**
+ * The top line of the holder's own receipt where their verifier checked the
+ * witness's stamp on their own book: a witness did vouch, so "no outside
+ * witness has vouched" would be false, and this page did not check it
+ * (Sherlock2, 2026-12-11). Held here until agent-action-capsule's
+ * `VERIFICATION_BANNER_LINES.witnessCheckedByVerifier` replaces it with the
+ * next library raise.
+ */
+export const WITNESS_CHECKED_BY_VERIFIER =
+  "A witness vouched for this log; your verifier checked it, not this page";
+
 /** AAC's banner sentence for a log with no witness receipt (verification-page `witnessSentence`); a test holds it to AAC's own words. */
 export const AAC_NO_WITNESS_SENTENCE =
   "No witness receipt covers this log's checkpoint, so only its producer vouches for it.";
@@ -7644,12 +7655,19 @@ async function drawVerifiedContext(
     if (selectionOnly(context))
       detail = detail.replace(AAC_SELECTION_SENTENCE, SELECTION_WORDS);
     const said = { ...bannerModel, detail };
+    // Only the holder's own receipt, with their verifier's pass on the stamp.
+    const line =
+      said.line === VERIFICATION_BANNER_LINES.noWitness &&
+      bannerBook !== undefined &&
+      copyOf(options) !== "shared"
+        ? WITNESS_CHECKED_BY_VERIFIER
+        : said.line;
     bar = renderVerificationBanner(
       root,
       // An Evidence Result page and a count-free receipt draw a trust section: their banner carries no token.
       strip === undefined && !receiptCountFree
-        ? said
-        : { ...said, detail: plainBannerDetail(said.detail) },
+        ? { ...said, line }
+        : { ...said, line, detail: plainBannerDetail(said.detail) },
       coverage,
       // The banner's own line already names the missing witness: one
       // statement, not two (#1298, presentation contract 6.2).

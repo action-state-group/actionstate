@@ -8,6 +8,7 @@ import { resolve } from "node:path";
 import { VERIFICATION_BANNER_LINES } from "@action-state-group/agent-action-capsule";
 import { describe, expect, it } from "vitest";
 import { renderEvidenceGraph } from "../src/browser.js";
+import { WITNESS_CHECKED_BY_VERIFIER } from "../src/evidence-graph-view.js";
 import { PresentationRegistry } from "../src/presentation-registry.js";
 import { historyViewHtml } from "../src/history-view.js";
 import HISTORY_WORDS from "../src/wording/history-view.en.json" with { type: "json" };
@@ -116,6 +117,45 @@ describe("the static History page", () => {
     expect(first.textContent).toMatch(
       /Reported by (your|a) verifier; not checked here/u,
     );
+  });
+
+  const drawn = (input: unknown): HTMLElement => {
+    const page = document.createElement("div");
+    page.innerHTML = historyViewHtml(input);
+    return page;
+  };
+
+  // The hand run of #1419: a green witness row under "no outside witness has vouched" contradicts it.
+  it.each([
+    ["the owner's page", "owner-deals-v5"],
+    ["the owner's card", "card-yours"],
+  ])(
+    "on %s, a witness their verifier checked is said so at the top and in its row, never as none",
+    (_name, id) => {
+      const page = drawn(cases[id]);
+      expect(statement(page)).toEqual([WITNESS_CHECKED_BY_VERIFIER]);
+      const row = page.querySelector(
+        '[data-section="trust"] .cvh-trust-rows > li',
+      )!;
+      expect(row.textContent).toContain(
+        "Checked by your verifier, not by this page",
+      );
+      expect(row.textContent).not.toContain("not checked here");
+    },
+  );
+
+  it("a witness answer only reported keeps the words for none", () => {
+    expect(statement(drawn(cases["owner-deals-run"]))).toEqual([
+      VERIFICATION_BANNER_LINES.noWitness,
+    ]);
+  });
+
+  it("a card someone was sent keeps the words for none, even where their own agent checked it", () => {
+    const sent = structuredClone(cases["card-theirs"]!);
+    sent["checked"] = { ...(sent["checked"] as Obj), readers_own: true };
+    const page = drawn(sent);
+    expect(statement(page)).toEqual([VERIFICATION_BANNER_LINES.noWitness]);
+    expect(page.textContent).not.toContain("not by this page");
   });
 
   it("takes neither the statement nor its label from a wording overlay", () => {

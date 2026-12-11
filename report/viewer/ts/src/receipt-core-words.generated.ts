@@ -80,6 +80,6 @@ export const RECEIPT_PAGE_WORDS: Readonly<Record<string, string>> = {
   "rung.book_witness_withheld.deal_v1": "No time-stamp was reported for your book.",
   "rung.book_witness_withheld_named.deal_v1": "No time-stamp was reported for your book.",
   "rung.book_witness_withheld_named_not_listed.deal_v1": "No time-stamp was reported for your book.",
-  "deal.proof.witness.checked": "Public time-stamp · checked by your verifier at {at}",
-  "deal.proof.witness.checked.not_listed": "Public time-stamp · checked by your verifier at {at}. Its directory entry does not list it as independent of the parties."
+  "deal.proof.witness.checked": "Public time-stamp · checked by your verifier at {at}, not by this page",
+  "deal.proof.witness.checked.not_listed": "Public time-stamp · checked by your verifier at {at}, not by this page. Its directory entry does not list it as independent of the parties."
 };
