@@ -1,0 +1,280 @@
+"""#43: every report pack writes only the contract-report/v1 opt-in, and its
+words are in its wording pack under the keys capsule-viewer
+spec/contract-report-module-v1.md section 3 defines.
+
+    python3 -m unittest discover -s tests -p 'test_contract_report_packs.py'
+"""
+import argparse
+import hashlib
+import json
+import pathlib
+import re
+import sys
+import tempfile
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import pack_compile  # noqa: E402
+import run_case_set  # noqa: E402
+import wire_presentation  # noqa: E402
+import wording_pack  # noqa: E402
+from capsulectl_calls import EvidenceUnavailable  # noqa: E402
+
+# pack_source_digest of each pack before #43: the judge pin carries it, so a move
+# would lose the reuse of every record already judged.
+DIGESTS = {
+    "airline-support-outcomes": "a61a7f57a815136ca93f936c9e3cd53bf2bdc6402496e112d510220d9c187fc2",
+    "everyday-rules": "23881c8cb0d930a27ebb83ab9a093be45e1e759372685f53cc6a87a9f165190b",
+    "eu-ai-act-obligations": "4a8d9c03cb3cd792291754c28bc5a1b7a5208177a300b605c3218effde4a30ef",
+}
+LAYOUTS = {"airline-support-outcomes": "lines", "everyday-rules": "lines", "eu-ai-act-obligations": "groups"}
+
+# Section 3's keys that carry a pack's own words, and the module's layout.grouping.
+ID = r"[a-z0-9_]+"
+REF = rf"{ID}\.{ID}"
+SECTION_3 = re.compile("|".join((
+    r"layout\.grouping",
+    r"report\.(title|summary|contract_ref|regulation|rubric_version|quality_protocol|quality_cadence|quality_note)",
+    rf"group\.{ID}\.(title|citation|summary|method|applicability|judged_term\.[1-9][0-9]*)",
+    rf"row\.{REF}\.(label|detail|not_evaluable|rule_id|finding_id|finding_owner|finding)",
+)))
+
+
+def source_of(name):
+    return pack_compile.load_source((ROOT / "packs" / name / "pack-source.yaml").read_text())
+
+
+def committed(name, file):
+    return ROOT / "packs" / name / "compiled" / file
+
+
+def entries_of(name):
+    return json.loads(committed(name, "wording.en.json").read_text())["entries"]
+
+
+class ShippedPacks(unittest.TestCase):
+    def test_no_compiled_pack_writes_an_earlier_block(self):
+        found = list(ROOT.glob("packs/*/compiled/presentation.json"))
+        self.assertEqual(len(found), 3)
+        for path in found:
+            with self.subTest(path.parent.parent.name):
+                presentation = json.loads(path.read_text())
+                self.assertEqual(presentation["contract-report/v1"], {})
+                self.assertFalse(set(presentation) - {"contract-report/v1", "chart-views/v1"})
+
+    def test_the_pack_source_digest_did_not_move(self):
+        for name, digest in DIGESTS.items():
+            with self.subTest(name):
+                self.assertEqual(pack_compile.source_digest(source_of(name)), digest)
+                self.assertEqual(json.loads(committed(name, "compiled.json").read_text())["pack_source_digest"], digest)
+
+    def test_the_wording_pack_is_pinned_and_names_its_contract_and_layout(self):
+        for name, layout in LAYOUTS.items():
+            with self.subTest(name):
+                digest = committed(name, "wording.en.sha256").read_text().strip()
+                pack = wording_pack.check(committed(name, "wording.en.json"), digest)
+                compiled = json.loads(committed(name, "compiled.json").read_text())
+                self.assertEqual(pack["entries"]["report.contract_ref"], compiled["contract_ref"])
+                self.assertEqual(pack["entries"]["layout.grouping"], layout)
+
+    def test_every_key_is_one_section_3_defines(self):
+        for name in DIGESTS:
+            with self.subTest(name):
+                self.assertEqual([k for k in entries_of(name) if not SECTION_3.fullmatch(k)], [])
+
+    def test_every_check_and_rule_of_the_source_has_its_words(self):
+        for name, layout in LAYOUTS.items():
+            with self.subTest(name):
+                entries = entries_of(name)
+                for check in source_of(name)["checks"]:
+                    title = check["question"] if layout == "lines" else check["title"]
+                    self.assertEqual(entries[f"group.{check['id']}.title"], title)
+                    for crit in check["criteria"]:
+                        row = f"row.{check['id']}.{crit['id']}"
+                        if layout == "groups":
+                            detail = pack_compile._presented_detail(
+                                source_of(name), f"{check['id']}.{crit['id']}", crit["text"])
+                            detail = detail.replace("never not_met.", "never not met.")
+                            if pack_compile._sentence(detail) == pack_compile._sentence(entries[f"{row}.label"]):
+                                self.assertNotIn(f"{row}.detail", entries)
+                            else:
+                                self.assertEqual(entries[f"{row}.detail"], detail)
+                        self.assertEqual(entries[f"{row}.label"],
+                                         (layout == "groups" and crit.get("card_label")) or crit["label"])
+                        self.assertEqual(f"{row}.not_evaluable" in entries,
+                                         layout == "groups" and bool(crit.get("not_evaluable_note")))
+
+    def test_no_description_only_says_the_label_again(self):
+        for name in LAYOUTS:
+            entries = entries_of(name)
+            for key, detail in entries.items():
+                if key.startswith("row.") and key.endswith(".detail"):
+                    with self.subTest(name=name, key=key):
+                        label = entries[key[:-len("detail")] + "label"]
+                        self.assertNotEqual(pack_compile._sentence(detail), pack_compile._sentence(label))
+
+    def test_no_words_hold_an_author_note_or_an_internal_id(self):
+        for name in LAYOUTS:
+            for key, text in entries_of(name).items():
+                with self.subTest(name=name, key=key):
+                    self.assertNotRegex(
+                        text, r"`|decision_note|Register row|\b(not_met|not_evaluable|out_of_scope|not_applicable)\b")
+
+    def test_every_replaced_phrase_is_still_in_the_source(self):
+        source = source_of("eu-ai-act-obligations")
+        words = {f"group.{c['id']}.method": c["method"] for c in source["checks"]}
+        words.update({f"row.{c['id']}.{k['id']}.detail": k["text"] for c in source["checks"] for k in c["criteria"]})
+        for key, (old, _) in pack_compile.PRESENTED_REPLACEMENTS["eu-ai-act-obligations"].items():
+            with self.subTest(key):
+                self.assertIn(old.strip(), " ".join(words[key].split()))
+
+    def test_a_lines_pack_never_repeats_the_rules_own_text(self):
+        # The page draws the sealed rule text and then `detail`, so an equal one is printed twice.
+        for name, layout in LAYOUTS.items():
+            if layout != "lines":
+                continue
+            entries = entries_of(name)
+            for check in source_of(name)["checks"]:
+                for crit in check["criteria"]:
+                    ref = f"{check['id']}.{crit['id']}"
+                    with self.subTest(name=name, ref=ref):
+                        detail = entries.get(f"row.{ref}.detail", "")
+                        self.assertNotEqual(" ".join(detail.split()), " ".join(crit["text"].split()))
+
+    def test_every_obligation_text_of_the_eu_pack_is_there(self):
+        entries = entries_of("eu-ai-act-obligations")
+        source = source_of("eu-ai-act-obligations")
+        self.assertEqual(entries["report.regulation"], source["regulation"])
+        self.assertEqual(entries["report.quality_protocol"], source["quality_protocol"]["protocol"])
+        for check in source["checks"]:
+            group = f"group.{check['id']}"
+            self.assertEqual(entries[f"{group}.citation"], check.get("article") or check["no_citation"])
+            self.assertEqual(entries[f"{group}.summary"], check["plain"])
+            method = check["method"]
+            replaced = pack_compile.PRESENTED_REPLACEMENTS["eu-ai-act-obligations"].get(f"{group}.method")
+            self.assertEqual(entries[f"{group}.method"], method.replace(*replaced) if replaced else method)
+            self.assertEqual(entries[f"{group}.applicability"], check["applicability"]["note"])
+            for i, term in enumerate(check.get("judged_terms") or [], 1):
+                self.assertEqual(entries[f"{group}.judged_term.{i}"], term)
+            for crit in check["criteria"]:
+                if crit.get("finding"):
+                    row = f"row.{check['id']}.{crit['id']}"
+                    self.assertEqual((entries[f"{row}.finding_id"], entries[f"{row}.finding"],
+                                      entries[f"{row}.finding_owner"]),
+                                     tuple(crit["finding"][k] for k in ("id", "observed", "owner_due")))
+
+    def test_compiling_is_deterministic_and_the_digest_file_pins_the_bytes(self):
+        for name in DIGESTS:
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                out = pathlib.Path(tmp)
+                pack_compile.write_pack(source_of(name), out, f"packs/{name}/compiled")
+                raw = (out / "wording.en.json").read_bytes()
+                self.assertEqual(raw, committed(name, "wording.en.json").read_bytes())
+                self.assertEqual((out / "wording.en.sha256").read_text(), hashlib.sha256(raw).hexdigest() + "\n")
+
+
+class NotEvaluableNotes(unittest.TestCase):
+    """#1172: a reader is told in plain words what could not be checked and why."""
+
+    def setUp(self):
+        self.source = source_of("eu-ai-act-obligations")
+        self.entries = entries_of("eu-ai-act-obligations")
+        self.rows = {f"{c['id']}.{k['id']}": k["not_evaluable_note"]
+                     for c in self.source["checks"] for k in c["criteria"] if k.get("not_evaluable_note")}
+
+    def test_every_source_note_is_reworded_with_no_field_name_or_rendering_instruction(self):
+        self.assertEqual(set(pack_compile.NOT_EVALUABLE_OVERRIDES["eu-ai-act-obligations"]), set(self.rows))
+        for ref, old in self.rows.items():
+            with self.subTest(ref):
+                note = self.entries[f"row.{ref}.not_evaluable"]
+                self.assertNotEqual(note, old)
+                self.assertRegex(note, r"^(A conversation transcript does not|The first message in these conversations is) ")
+                self.assertNotRegex(note, r"[a-z]_[a-z]|TRACE|[Rr]endered|sealed field")
+
+    def test_a_note_edited_in_the_source_wins(self):
+        ref = "art4.eu_04"
+        self.assertEqual(pack_compile._presented_not_evaluable_note(self.source, ref, "New words."), "New words.")
+
+
+class RowDescriptions(unittest.TestCase):
+    """The EU row descriptions a reader sees carry no note to the pack's author."""
+
+    def setUp(self):
+        self.source = source_of("eu-ai-act-obligations")
+        self.entries = entries_of("eu-ai-act-obligations")
+        self.rows = {f"{c['id']}.{k['id']}": k["text"] for c in self.source["checks"] for k in c["criteria"]}
+
+    def test_the_register_row_note_is_dropped_and_what_is_checked_stays(self):
+        noted = {ref: text for ref, text in self.rows.items() if "Register row" in text}
+        self.assertTrue(noted)
+        for ref, text in noted.items():
+            with self.subTest(ref):
+                kept = text.split("Register row")[0].rstrip()
+                shown = self.entries.get(f"row.{ref}.detail", self.entries[f"row.{ref}.label"])
+                self.assertEqual(pack_compile._sentence(shown), pack_compile._sentence(kept))
+
+    def test_no_description_names_the_register_or_the_test_data(self):
+        for ref in self.rows:
+            with self.subTest(ref):
+                self.assertNotRegex(self.entries.get(f"row.{ref}.detail", ""),
+                                    r"Register row|tau2|heuristic|benchmark runner")
+
+    def test_a_description_edited_in_the_source_wins(self):
+        ref = "art50.disclosure_before_first_turn"
+        self.assertEqual(pack_compile._presented_detail(self.source, ref, "New words."), "New words.")
+
+
+class CaseSetPage(unittest.TestCase):
+    """scripts/run_case_set.py, the case-book path of report.sh, passes the pack's
+    own wording unless one is given, and refuses before judging."""
+
+    def args(self, wording=None, digest=None):
+        return argparse.Namespace(card=None, wording=wording, wording_digest=digest)
+
+    def test_the_packs_own_wording_is_the_default(self):
+        args = self.args()
+        spec = committed("eu-ai-act-obligations", "compiled.json")
+        presentation, card = run_case_set.pack_page(args, spec)
+        self.assertEqual(presentation, committed("eu-ai-act-obligations", "presentation.json"))
+        self.assertEqual(card, "obligation")
+        self.assertEqual(args.wording, committed("eu-ai-act-obligations", "wording.en.json"))
+        self.assertEqual(args.wording_digest, committed("eu-ai-act-obligations", "wording.en.sha256").read_text().strip())
+
+    def test_a_given_wording_replaces_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            mine = pathlib.Path(tmp) / "mine.json"
+            mine.write_text(json.dumps({"wording_pack_version": wording_pack.VERSION, "id": "m/v0", "locale": "en",
+                                        "entries": {"layout.grouping": "lines"}}))
+            args = self.args(mine, hashlib.sha256(mine.read_bytes()).hexdigest())
+            _, card = run_case_set.pack_page(args, committed("eu-ai-act-obligations", "compiled.json"))
+            self.assertEqual((args.wording, card), (mine, "outcome"))
+
+    def test_a_bad_wording_flag_is_refused_before_anything_is_written(self):
+        # A report spec has no presentation.json, so the check cannot wait for pack_page.
+        with tempfile.TemporaryDirectory() as tmp, self.assertRaises(SystemExit) as stopped:
+            run_case_set.main(["--profile", "none", "--spec", "scripts/specs/agent-activity-starter.yaml",
+                               "--out", str(pathlib.Path(tmp) / "out"), "--holder-checkpoint-key", "00",
+                               "--date", "2026-11-30", "--generated-at", "2026-11-30T00:00:00Z",
+                               "--wording", str(pathlib.Path(tmp) / "missing.json"), "--wording-digest", "0" * 64])
+        self.assertEqual(stopped.exception.code, 2)
+
+    def test_a_pack_compiled_before_this_format_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            spec = pathlib.Path(tmp) / "compiled.json"
+            (pathlib.Path(tmp) / "presentation.json").write_text(json.dumps({"outcome-report/v1": {"enabled": True}}))
+            with self.assertRaisesRegex(EvidenceUnavailable, "recompile the pack"):
+                run_case_set.pack_page(self.args(), spec)
+
+    def test_a_missing_wording_pack_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            spec = pathlib.Path(tmp) / "compiled.json"
+            (pathlib.Path(tmp) / "presentation.json").write_text(
+                json.dumps({wire_presentation.CONTRACT_REPORT_KEY: {}}))
+            with self.assertRaisesRegex(EvidenceUnavailable, "recompile the pack"):
+                run_case_set.pack_page(self.args(), spec)
+
+
+if __name__ == "__main__":
+    unittest.main()

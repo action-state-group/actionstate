@@ -617,9 +617,9 @@ open ./tfr-report/report.html
 
 On another system, open `tfr-report/report.html` in any browser.
 
-**Expect:** "10 rules in 4 groups", the fourth "Funds transfers", and in
-"Results rule by rule" the row "Transfer carries payer and payee". The page
-says "no contract was given to separate the must-have ones", as a pack version
+**Expect:** "10 rules in 4 groups", the fourth "Funds transfers carried the
+required details?", and in "Results rule by rule" the row "Transfer carries
+payer and payee". The page says "no contract was given to separate the must-have ones", as a pack version
 of your own does. On the mock backend the row's counts are placeholders like
 every other; a live judge should find the rule out of scope, since no transfer
 happens.
@@ -792,26 +792,28 @@ none; `./eu-rated/run.json` counts them under `adjudication_rows`
 
 ## 10. What the pages show
 
-Every term a page prints (pack, version, criteria and their wording) is read
-from the sealed claims and reports; what they do not state, the page says is
+The pack, version and criteria a page prints are read from the sealed claims
+and reports; what they do not state, the page says is
 not stated (for example "not stated" as the action time of each record in the
 proofs). The pack's
-`presentation.json` block (wording of the questions and criteria) is the
-producer's text, carried outside the signed records; the sealed Result pins
-its SHA-256, so a block changed after sealing reads as unsigned producer text.
+own words (its wording pack, `compiled/wording.en.json`, such as the names of
+the rules) are the producer's text, carried in the page and not signed by
+any record; the report builder refuses a words file that does not match the
+SHA-256 it is given.
 Verdicts and counts always come from the signed claims.
 
-- **Could not decide, and could not be checked.** A requirement the judge
-  could not decide on a conversation is counted "Could not decide"; it is never
-  counted as met. A requirement the pack recomputes from data a tau2
-  transcript does not carry reads "Could not be checked", with the reason
-  ("Not evaluable against the agent on tau2 data: ..."), which is not the same
-  as not met. The EU page also counts fewer requirements as evaluated than the
-  pack holds: under the pack's sample declaration that the agent is not
-  high-risk, the high-risk-only requirements are out of scope, and a
-  requirement whose date is after the page's date is listed under "Not yet in
-  force" (the pack's README says which). The EU page's finding texts are the pack's sample placeholders:
-  presentation text, not evidence.
+- **Could not decide, and could not be checked.** A requirement the judge could
+  not decide on a conversation is counted "Could not decide"; it is never
+  counted as met. A requirement the pack recomputes from data a tau2 transcript
+  does not carry reads "Could not be checked", with the reason (for example
+  "The first message in these conversations is a fixed greeting from the test
+  setup, ..."), which is not the same as not met. The EU page also counts fewer
+  requirements as evaluated than the pack holds: under the pack's sample
+  declaration that the agent is not high-risk, the high-risk-only requirements
+  are out of scope, and a requirement whose date is after the page's date is
+  listed under "Not yet in force" (the pack's README says which). The EU page's
+  finding texts are the pack's sample placeholders: presentation text, not
+  evidence.
 - **The calendar.** Each page covers one day, 5 June 2025, because the source
   recorded every conversation on that day. Its calendar entry reads "Thursday,
   June 5 · 50 cases" with the day's verdict counts. The calendar dates records

@@ -14,7 +14,7 @@ dataset, which the compiler never sees: evidencebook's report builder adds them
 before the viewer checks the chart. A spec emitted here is otherwise complete.
 
 The views live here, keyed by pack_id, and not in pack-source.yaml for the reason
-pack_compile.CONTRACT_REPORT_PACKS is kept out of it: the judge pin carries
+pack_compile.QUALITY_NOTE_OVERRIDES is kept out of it: the judge pin carries
 pack_source_digest, so a presentation-only field in a pack source would move the
 pin of work already judged. Adding a pack's views changes presentation.json only.
 

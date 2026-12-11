@@ -445,7 +445,7 @@ for p in pairs:
         sys.exit(f"pair {p}: its rating's rater_ref is {rating.get('rater_ref')!r}, not demo-model-session")
 PYEOF2
 echo "eu rated report: x-human-regrades rated, $rated pairs"
-grep -q "Could not be checked Not evaluable against the agent on tau2 data" "$work/eu-rated.txt" \
+grep -q "Could not be checked The first message in these conversations is a fixed greeting" "$work/eu-rated.txt" \
   || fail "eu rated report: the recomputed requirements do not read could-not-be-checked"
 n=$(jq '.clauses | length' "$EU")
 grep -q "checked against $n requirements" "$work/eu-rated.txt" || fail "eu rated report: the page does not state the pack's $n requirements"
