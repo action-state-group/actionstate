@@ -17,10 +17,13 @@ SETUP = (HERE / "setup.sh").read_text()
 CI = (HERE.parents[1] / ".github" / "workflows" / "tests.yml").read_text()
 
 
+PINS = (HERE.parents[1] / "release-set.pin").read_text()
+
+
 def _pin(name: str) -> str:
-    """A pin setup.sh sets at its top (``NAME=value``)."""
-    m = re.search(rf"^{name}=(\S+)$", SETUP, re.M)
-    assert m, f"setup.sh sets no {name}"
+    """A version release-set.pin names (``name=value``)."""
+    m = re.search(rf"^{name}=(\S+)$", PINS, re.M)
+    assert m, f"release-set.pin names no {name}"
     return m.group(1)
 
 
@@ -73,9 +76,17 @@ def test_the_code_pins_are_in_the_header():
     spec = importlib.util.spec_from_file_location("ow", HERE / "goose" / "open-windows.py")
     ow = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ow)
-    assert f"adapter {ow.ACP_PIN}" in HEADER and _pin("ACP_VERSION") == ow.ACP_PIN
+    assert f"adapter {ow.ACP_PIN}" in HEADER and _pin("acp") == ow.ACP_PIN
     assert f"ln-pay-local {envhelp.LN_PAY_LOCAL_COMMIT[:7]}" in HEADER
-    assert f"Goose Desktop {_pin('GOOSE_VERSION')}" in HEADER
+    assert f"Goose Desktop {_pin('goose')}" in HEADER
+
+
+def test_the_third_party_versions_are_written_in_release_set_pin_only():
+    """evidencebook-skills#942: set-up and the window launcher read them there; neither holds a number of its own."""
+    assert re.search(r'^GOOSE_VERSION=""$', SETUP, re.M) and re.search(r'^ACP_VERSION=""$', SETUP, re.M)
+    launcher = (HERE / "goose" / "open-windows.py").read_text()
+    assert f'"{_pin("acp")}"' not in launcher and "release-set.pin" in launcher
+    assert not re.search(r"^capsulectl=", PINS, re.M), "the release set's manifest names the capsulectl version"
 
 
 def test_ci_and_the_local_check_follow_capsule_anchor_main_and_the_testbed_keeps_its_pin():

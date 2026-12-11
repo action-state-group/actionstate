@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 
 import yaml
+
+sys.path.append(str(Path(__file__).resolve().parents[2] / "scripts"))
+import disclosure_pack  # noqa: E402  the pack compiler's disclosure kind
 
 #: What Maya asks for (her words, sealed as each deal's intent).
 ASK = "I need 200 conference badges by Friday, under 3,000 msat."
@@ -24,7 +28,7 @@ SHIPS = {"alder": FULL_SHIP,
 #: Kestrel states its delivery not met, so the adjudicator rules on Kestrel's own signed word, without a person
 #: (evidencebook ``xdealv1.DecideCase``; evidencebook-skills#416). Alder states its rows in a statement of its own.
 STATES = {"kestrel": {"delivered": "not_met"}}
-DISCLOSES = ("subjects", "derivations", "human_gated", "answers_within")
+DISCLOSES = ("pack", "subjects", "derivations", "human_gated", "answers_within")
 
 
 #: A product id: what the stage's catalog route serves (``stage.CATALOG_PATH``).
@@ -77,6 +81,28 @@ def terms_pack_ref(pack: str, seller_file_path: Path) -> dict[str, str]:
     return {"terms_pack_id": pack_id, "terms_pack_version": version, "terms_pack_digest": digest}
 
 
+def disclosure_policy(pack: str, seller_file_path: Path) -> dict:
+    """The ``disclosure-pack/0`` member the seller signs as its disclosure policy (evidencebook-skills#949): what the
+    compiler makes of ``packs/<pack>/pack-source.yaml``, so nothing read from the compiled file reaches the signer and
+    whatever the compiler refuses (all a signer must refuse, scripts/disclosure_pack.py) is never signed. The committed
+    ``compiled/compiled.json``, which a reader opens, must be byte for byte that."""
+    bad = f"{seller_file_path}: discloses.pack {pack!r}"
+    if not isinstance(pack, str) or not PACK_NAME.fullmatch(pack):
+        raise ValueError(f"{bad} is not a pack folder name (a-z, 0-9, - and _)")
+    folder = PACKS_DIR / pack
+    try:
+        source = yaml.safe_load((folder / "pack-source.yaml").read_text())
+        compiled = (folder / "compiled" / "compiled.json").read_bytes()
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        raise ValueError(f"{bad}: cannot read it: {exc}") from None
+    if not disclosure_pack.is_disclosure(source) or disclosure_pack.validate_disclosure(source):
+        raise ValueError(f"{bad}: {folder / 'pack-source.yaml'} is not a valid disclosure pack source")
+    if compiled != disclosure_pack.compiled_bytes(source):
+        raise ValueError(f"{bad}: {folder / 'compiled' / 'compiled.json'} is not what its pack source compiles to. Rebuild "
+                         f"it: python3 scripts/pack_compile.py compile packs/{pack}/pack-source.yaml --out packs/{pack}/compiled")
+    return disclosure_pack.member(source)
+
+
 def seller_file(name: str, products: dict[str, dict[str, dict]] | None = None) -> dict:
     """One seller's file, refused unless it has exactly the members the commitment and the ARD entry read; its offer's
     title and price come from the catalog stand-in, by the product id the file names."""
@@ -95,14 +121,18 @@ def seller_file(name: str, products: dict[str, dict[str, dict]] | None = None) -
     if not ok:
         raise ValueError(f"{f}: needs label, offer (product), terms_pack and discloses ({', '.join(DISCLOSES)}) only")
     if "history_card/2" not in discloses["derivations"]:
-        # the signed disclosure policy and the card stapled to the commitment are always history_card/2 (evidencebook
-        # commitment.POLICY and build): a list without it would contradict them
+        # the card stapled to the commitment is always history_card/2 (evidencebook commitment.build): a list without it
+        # would contradict it
         raise ValueError(f"{f}: discloses.derivations keeps history_card/2, the card the commitment staples")
+    policy = disclosure_policy(discloses["pack"], f)
+    unlisted = [a for a in policy["tiers"]["stranger"]["answers"] if a not in discloses["subjects"] + discloses["derivations"]]
+    if unlisted:
+        raise ValueError(f"{f}: its disclosure pack answers anyone {', '.join(unlisted)}, which subjects and derivations do not list")
     listed = products.get(name, {}).get(offer["product"])
     if listed is None:
         raise ValueError(f"{f}: offers product {offer['product']!r}, which {CATALOG.name} does not list for {name}")
     return {"label": s["label"], "product": offer["product"], "item": listed["title"], "price_msat": listed["price_msat"],
-            "discloses": discloses, "terms_pack": terms_pack_ref(s["terms_pack"], f)}
+            "discloses": discloses, "policy": policy, "terms_pack": terms_pack_ref(s["terms_pack"], f)}
 
 
 SELLERS = {n: {**seller_file(n), "observed": observed, "shipped": shipped, "states": STATES.get(n, {})}

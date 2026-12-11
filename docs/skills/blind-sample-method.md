@@ -1,10 +1,11 @@
 # Blind sample: the method every Terms Pack report uses
 
 One method, reused by every Terms Pack (pack). A pack names its own numbers in
-`sample_policy`; everything else here is the same for every pack. The draw rule and the
-record shapes are defined in [`calibration-sampling-spec.md`](calibration-sampling-spec.md)
-and run by [`../skills/weekly-blind-expert/SKILL.md`](../skills/weekly-blind-expert/SKILL.md);
-this page does not restate or fork them. A report states which parts of this method it
+`sample_policy`; everything else here is the same for every pack. The draw's ordering rule
+and the blinding rules are defined in [`calibration-sampling-spec.md`](calibration-sampling-spec.md);
+the records the run seals are described by
+[`../skills/weekly-blind-expert/SKILL.md`](../skills/weekly-blind-expert/SKILL.md), which runs them.
+This page does not fork them. A report states which parts of this method it
 followed; one that did not run a sample says so rather than leaving the line out.
 
 ## Sample size

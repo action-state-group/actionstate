@@ -26,7 +26,8 @@ TEXT = SCRIPT.read_text()
 # What the stand-in GitHub says is the latest (setup.sh floats what is ours, #513); the third-party versions are the script's own.
 PIN = {"CAPSULECTL_VERSION": "v0.1.7", "EVIDENCEBOOK_PIN": "e" * 40, "CAPSULE_CLI_PIN": "c" * 40,
        "CAPSULE_ENGINE_PIN": "d" * 40, "CAPSULE_ENGINE_TAG": "go/v0.9.0",
-       **{k: re.search(rf"^{k}=(\S+)$", TEXT, re.M).group(1) for k in ("GOOSE_VERSION", "ACP_VERSION")}}
+       **{k: re.search(rf"^{name}=(\S+)$", (HERE.parents[1] / "release-set.pin").read_text(), re.M).group(1)
+          for k, name in (("GOOSE_VERSION", "goose"), ("ACP_VERSION", "acp"))}}
 CORE_V = PIN["CAPSULECTL_VERSION"]
 OLD_V, OLD_CLI, OLD_EB = "v0.1.0-main.052a8a6a", "052a8a6a7de4360a9e18b1269ba558bf71d0fef2", "f" * 40  # the pins before #435
 ORG = "https://github.com/action-state-group"
@@ -271,6 +272,7 @@ def mac(tmp_path):
     (skills / ".git").mkdir(parents=True)
     (skills / ".git" / "HEAD-stub").write_text(MAIN + "\n")
     (skills / "demo").symlink_to(HERE.parent)  # the checkout's copy of the script is the one under test
+    (skills / "release-set.pin").symlink_to(HERE.parents[1] / "release-set.pin")
     (skills / "scripts").symlink_to(HERE.parents[1] / "scripts")  # and the helper it sources for the latest release
     (skills / ".venv" / "bin").mkdir(parents=True)
     # with $STUB_DIR/venv-cut the venv was cut short: no pip and no packages, until pip installs them

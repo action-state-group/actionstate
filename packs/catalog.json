@@ -72,6 +72,16 @@
       "label": "example"
     },
     {
+      "path": "packs/ard-demo-disclosure",
+      "id": "ard-demo-disclosure",
+      "version": "0.1.0",
+      "scope": "disclosure",
+      "definition_digest": "c1014ca1a8d1035065a0789f1a6b2b9a256d645612b9eab9c36ebd75f08eeec9",
+      "source": "packs/ard-demo-disclosure/pack-source.yaml",
+      "compiled": "packs/ard-demo-disclosure/compiled",
+      "label": "example"
+    },
+    {
       "path": "packs/ard-demo-seller",
       "id": "demo/ard_seller_admission/1.0.0",
       "version": "1.0.0",

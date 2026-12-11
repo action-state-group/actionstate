@@ -825,7 +825,7 @@ class Refusals(unittest.TestCase):
 
     def test_an_unknown_scope_kind_still_names_admission(self):
         issues = pack_compile.validate_source(load(baseline_text().replace("kind: admission", "kind: admit")))
-        self.assertIn("scope.kind 'admit' must be one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct']", issues)
+        self.assertIn("scope.kind 'admit' must be one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure']", issues)
 
 
 class GoNoPack(unittest.TestCase):

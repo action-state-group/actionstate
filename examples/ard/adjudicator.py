@@ -514,9 +514,9 @@ class Adjudicator:
             return
         wire.send_json(self.home, buyer, case["deal_id"], "binding", binding_record(self.key_file, seed))
 
-    def entries(self, case: dict) -> list[dict]:
+    def entries(self, case: dict, deadline: float | None = None) -> list[dict]:
         """Whether each party entered the ruling, from the copies they sent back after entering it
-        (``deal ruling entries``)."""
+        (``deal ruling entries``). With ``deadline`` (``time.monotonic``) the read is over by then or refused."""
         args = ["ruling", "entries", "--deal", case["deal_id"], "--ruling", case["ruling"]["ruling"]]
         sent = 0
         for side in ("buyer", "seller"):
@@ -527,6 +527,8 @@ class Adjudicator:
                 sent += 1
         if not sent:
             return []
+        if deadline is not None:
+            return self.party.run_by(deadline, *args)["entries"]
         return self.party.run(*args)["entries"]
 
 

@@ -39,6 +39,7 @@ SAMPLES = {
     "conduct": ROOT / "tests/fixtures/terms-samples/conduct/pack-source.yaml",
     "live": ROOT / "tests/fixtures/live-pack/airline-engagement-1.0.1/pack-source.yaml",
     "after_the_fact": ROOT / "packs/airline-support-outcomes/pack-source.yaml",
+    "disclosure": ROOT / "packs/ard-demo-disclosure/pack-source.yaml",
 }
 EVERY_PACK = sorted(glob.glob(str(ROOT / "packs/*/pack-source.yaml"))
                     + glob.glob(str(ROOT / "tests/fixtures/**/pack-source.yaml"), recursive=True))
@@ -68,6 +69,11 @@ class EveryExistingPackPasses(unittest.TestCase):
                 code, res = lint(path)
                 self.assertEqual((code, res["issues"]), (0, []))
                 self.assertTrue(res["valid"])
+
+    def test_terms_test_refuses_a_disclosure_pack_by_name(self):
+        code, res = run_test(SAMPLES["disclosure"])
+        self.assertEqual((code, res["passed"]), (1, False))
+        self.assertIn("no rows to run cases on", res["issues"][0])
 
     def test_lint_names_the_kind(self):
         for kind, path in SAMPLES.items():
@@ -184,7 +190,7 @@ class BreakingTheSchema(unittest.TestCase):
         source = load(SAMPLES["deal"])
         source["scope"]["kind"] = "receipt"
         self.assertEqual(pack_schema.schema_issues(source),
-                         ["scope.kind 'receipt' must be one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct']"])
+                         ["scope.kind 'receipt' must be one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure']"])
 
     def test_not_a_mapping(self):
         self.assertEqual(pack_schema.schema_issues(["a"]), ["pack source must be a mapping"])

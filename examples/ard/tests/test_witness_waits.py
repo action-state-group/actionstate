@@ -1,6 +1,8 @@
 """Steps 8 to 11 of the RUNBOOK need no retyping when the witness is slow (evidencebook-skills#630): the tools wait for
 the stamp, and what is still pending after the wait is said as what is pending."""
 import re
+import threading
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -43,7 +45,7 @@ class Adj:
     def cases(self):
         return self._cases.pop(0) if len(self._cases) > 1 else self._cases[0]
 
-    def entries(self, c):
+    def entries(self, c, deadline=None):
         self.reads += 1
         got = self._entries.pop(0) if len(self._entries) > 1 else self._entries[0]
         if isinstance(got, Exception):
@@ -280,3 +282,83 @@ def test_the_activity_skips_the_stamp_wait_when_an_arrived_ruling_never_enters(m
         {"outcomes": {"of": 10, "held": 10, "did_not_hold": 0, "undecided": 0}}, {"anchor_time": AT}, None))
     out = ds.ard_seller_activity()
     assert sel.party.calls == [] and "your History card" in out, out
+
+
+def test_the_wait_is_not_stretched_by_the_pause_between_reads(monkeypatch):
+    a = Adj([[case(True)]], [PENDING])
+    monkeypatch.setattr(ds, "_adjudicator", lambda: a)
+    monkeypatch.setattr(ds, "ENTRY_WAIT_S", 0.2)
+    monkeypatch.setattr(ds, "ENTRY_EVERY_S", 30)
+    monkeypatch.setattr(flow, "case_names", lambda c: NAMES)
+    began = time.monotonic()
+    out = ds.ard_case_activity()
+    assert time.monotonic() - began < 5 and a.reads == 1 and "could not be read" not in out, out
+
+
+def _slow_party(tmp_path):
+    """A party whose capsulectl-deal hangs on ``ruling`` and answers anything else."""
+    p = pt.Party(tmp_path, "adjudicator")
+    binary = tmp_path / "capsulectl-deal"
+    binary.write_text('#!/bin/sh\ncase "$*" in *ruling*) exec sleep 30;; esac\necho \'{"ok": true}\'\n')
+    binary.chmod(0o755)
+    p.ctl.binary = str(binary)
+    return p
+
+
+@pytest.mark.parametrize("held_s", [0.0, 0.8])
+def test_a_slow_read_ends_at_the_deadline_and_leaves_the_lock_free(tmp_path, held_s):
+    """evidencebook-skills#1192: also when waiting for the lock used most of the time."""
+    p = _slow_party(tmp_path)
+    holding = threading.Event()
+
+    def hold():
+        with p._lock:
+            holding.set()
+            time.sleep(held_s)
+
+    other = threading.Thread(target=hold)
+    other.start()
+    holding.wait()
+    began = time.monotonic()
+    with pytest.raises(pt.Refused, match="did not finish in time"):
+        p.run_by(began + 1.2, "ruling", "entries")
+    assert time.monotonic() - began < 4
+    other.join()
+    assert p.run("deal", "list") == {"ok": True}  # a ruling can still be sent
+
+
+def test_a_lock_held_past_the_deadline_refuses_without_running(tmp_path):
+    p = _slow_party(tmp_path)
+    release, holding = threading.Event(), threading.Event()
+
+    def hold():
+        with p._lock:
+            holding.set()
+            release.wait(10)
+
+    other = threading.Thread(target=hold)
+    other.start()
+    holding.wait()
+    began = time.monotonic()
+    with pytest.raises(pt.Refused, match="did not finish in time"):
+        p.run_by(began + 0.3, "ruling", "entries")
+    assert time.monotonic() - began < 3
+    release.set()
+    other.join()
+
+
+def test_a_slow_case_does_not_hide_what_another_case_read(monkeypatch):
+    """The slow case comes first: it uses only its share of the wait, and the other case's entries are still shown."""
+    slow, quick = case(True, "deal-aaaaaaaaaaaa"), case(True, "deal-bbbbbbbbbbbb")
+
+    class Two(Adj):
+        def entries(self, c, deadline=None):
+            self.reads += 1
+            if c["deal_id"] == slow["deal_id"]:
+                time.sleep(max(0.0, deadline - time.monotonic()))
+                raise pt.Refused("capsulectl-deal ruling did not finish in time")
+            assert deadline - time.monotonic() > 0.05, "the quick case was left no time"
+            return SETTLED
+
+    out = activity(monkeypatch, Two([[slow, quick]], [SETTLED]), wait=0.6)
+    assert "deal aaaaaaaa: the entries could not be read just now" in out and "Maya: entered it" in out, out

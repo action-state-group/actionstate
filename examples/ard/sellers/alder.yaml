@@ -8,9 +8,12 @@ offer:
 # The deal terms pack (a folder under packs/) every offer to this seller names; it takes no offer without it.
 terms_pack: ard-demo-deal-terms
 discloses:
+  # The disclosure pack (a folder under packs/) whose compiled member this seller signs as its disclosure policy:
+  # who it answers, with what, and each tier's budget for other asks. The commitment pins that policy file by digest.
+  pack: ard-demo-disclosure
   # What a buyer can ask this seller for (the commitment's answers.subjects and answers.derivations). The
   # derivations keep history_card/2: the commitment staples that card and its signed policy names it.
-  subjects: [checkpoints, full_history]
+  subjects: [checkpoints]
   derivations: [history_card/2]
   # Whether a person approves each answer before it goes out, and how soon an answer comes (ISO 8601).
   human_gated: false

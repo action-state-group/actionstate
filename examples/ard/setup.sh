@@ -39,9 +39,10 @@ EVIDENCEBOOK_COMMIT=""
 CAPSULE_CLI_COMMIT=""
 CAPSULE_ENGINE_COMMIT=""
 VIEWER_COMMIT=""  # --main only: capsule-viewer, which a release brings with its capsulectl
-# The versions of the third-party tools stay fixed: they are not ours to float.
-GOOSE_VERSION=1.59.2
-ACP_VERSION=0.108.0
+# The versions of the third-party tools stay fixed, in the checkout's release-set.pin (read_tool_pins): they are not ours
+# to float.
+GOOSE_VERSION=""
+ACP_VERSION=""
 
 ORG=https://github.com/action-state-group
 DEMO="${ARD_DEMO_DIR:-$HOME/ard-demo}"  # ARD_DEMO_DIR: another folder, which reset.py and pages.py read as well
@@ -205,6 +206,17 @@ viewer_publish() {
 engine_label() {  # what this run's capsule-engine is, for the lines that name versions: a release's asset, or main's commit
   if [ "$MAIN_MODE" = 1 ]; then printf 'capsule-engine %s' "${CAPSULE_ENGINE_COMMIT:0:7}"
   else printf 'capsule-engine asset %s (sha256 %s)' "$ENGINE_ASSET" "${ENGINE_DIGEST:0:7}"; fi
+}
+
+read_tool_pins() {
+  # shellcheck disable=SC1091  # the helper is checked on its own (demo/ard/tests/test_setup.py, test_shellcheck)
+  . "$SKILLS/demo/ard/release_set.sh"
+  # shellcheck disable=SC2034  # read by release_set.sh's functions
+  RS_ROOT=$SKILLS
+  GOOSE_VERSION=$(rs_pin goose)
+  ACP_VERSION=$(rs_pin acp)
+  # shellcheck disable=SC2015  # `stop` ends the script, so it runs only when one of the two is missing
+  [ -n "$GOOSE_VERSION" ] && [ -n "$ACP_VERSION" ] || stop "$SKILLS/release-set.pin names no Goose and adapter version."
 }
 
 # ---- Step 2: the code ----------------------------------------------------------------------------------------------
@@ -683,6 +695,7 @@ main() {
     rm -f "$LOG"
     exec /bin/bash "$SKILLS/demo/ard/setup.sh" --continue ${1+"$@"}
   fi
+  read_tool_pins
   if [ "$MAIN_MODE" = 1 ]; then
     say "Resolving evidencebook, capsule-cli, capsule-engine and capsule-viewer at main ..."
     at_commit evidencebook origin/main built

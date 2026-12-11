@@ -163,6 +163,19 @@ def _who(name: str, domain: str, profile_id: str) -> dict:
     return {"name": name, "domain": domain or f"{name[:12]}.invalid", **({"profile_id": profile_id} if profile_id else {})}
 
 
+def _printed(done: subprocess.CompletedProcess, verb: str) -> Any:
+    """The JSON a finished verb printed; a non-zero exit raises :class:`Refused` with the verb's own words."""
+    text = done.stdout.decode("utf-8", "replace").strip()
+    try:
+        out = json.loads(text) if text else {}
+    except ValueError:
+        out = {}
+    if done.returncode != 0:
+        why = out.get("error") if isinstance(out, dict) else None
+        raise Refused(why or done.stderr.decode("utf-8", "replace").strip() or f"{verb} failed")
+    return out
+
+
 class Party:
     """A party's directory under the demo home (its profile's ``HOME``)."""
 
@@ -238,6 +251,29 @@ class Party:
         with self._lock:
             return self.ctl.run(*args)
 
+    def run_by(self, deadline: float, *args: str) -> Any:
+        """:meth:`run` that is over by ``deadline`` (``time.monotonic``): it waits for this party's lock only until then,
+        and a verb still running then is killed, so it never holds the lock past it (evidencebook-skills#1192).
+        ``Ctl.run`` takes no time limit, so the call is made here, with the same binary, profile and environment."""
+        late = f"capsulectl-deal {args[0]} did not finish in time"
+        if not self._lock.acquire(timeout=max(0.0, deadline - time.monotonic())):
+            raise Refused(late)
+        try:
+            if (left := deadline - time.monotonic()) <= 0:
+                raise Refused(late)
+            env = {**os.environ, "HOME": str(self.ctl.home), "XDG_CONFIG_HOME": str(self.ctl.home / ".config")}
+            try:
+                done = subprocess.run([self.ctl.binary, "--profile", self.ctl.profile, *args], env=env,
+                                      capture_output=True, timeout=left, stdin=subprocess.DEVNULL, check=False)
+            except FileNotFoundError:
+                raise Refused(f"{self.ctl.binary} is not installed: install the capsulectl-deal plugin "
+                              "(`capsulectl plugin install`) or set GOOSE_CAPSULECTL_DEAL") from None
+            except subprocess.TimeoutExpired:
+                raise Refused(late) from None
+        finally:
+            self._lock.release()
+        return _printed(done, f"capsulectl-deal {args[0]}")
+
     def core(self, *args: str, env: dict[str, str] | None = None) -> Any:
         """Run capsule-cli's own ``capsulectl`` (``CAPSULECTL``, else ``capsulectl`` on the PATH, else the one setup.sh
         installs in ``~/.local/bin``, which a person's terminal need not have on its PATH) on this party's profile, for the verbs the deal plugin does not carry (``countersign request``, ``profile update``), and return
@@ -253,15 +289,7 @@ class Party:
             raise Refused(f"{binary} is not installed: install capsulectl (the RUNBOOK's set-up) or set CAPSULECTL") from None
         except subprocess.TimeoutExpired:
             raise Refused(f"capsulectl {args[0]} did not finish in {CORE_TIMEOUT_S}s") from None
-        text = done.stdout.decode("utf-8", "replace").strip()
-        try:
-            out = json.loads(text) if text else {}
-        except ValueError:
-            out = {}
-        if done.returncode != 0:
-            why = out.get("error") if isinstance(out, dict) else None
-            raise Refused(why or done.stderr.decode("utf-8", "replace").strip() or f"capsulectl {args[0]} failed")
-        return out
+        return _printed(done, f"capsulectl {args[0]}")
 
     def close(self) -> None:
         self.node.close()
