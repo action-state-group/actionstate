@@ -308,7 +308,7 @@ class SellerAgent:
             if now:
                 try:
                     self.party.wait_checkpoint(CARD_STAMP_WAIT_S)
-                except pt.WitnessSlow:
+                except (pt.WitnessSlow, pt.WitnessWaiting):
                     pass  # published without its receipt; a later round publishes it once the witness takes it
             elif self.routine_ticks():
                 self.party.tick()

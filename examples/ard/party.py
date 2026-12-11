@@ -38,7 +38,7 @@ from ctl import Ctl, Refused  # noqa: E402
 os.environ.setdefault("GOOSE_CAPSULECTL_DEAL", os.environ.get("CAPSULECTL_DEAL", "capsulectl-deal"))
 os.environ.setdefault("GOOSE_CAPSULE_ENGINE", os.environ.get("CAPSULE_ENGINE", "capsule-engine"))
 
-__all__ = ["Party", "Refused", "WitnessSlow", "HOSTED_WITNESS_KEY", "HOSTED_WITNESS_URL", "WITNESS_KEY", "WITNESS_URL",
+__all__ = ["Party", "Refused", "WitnessSlow", "WitnessWaiting", "HOSTED_WITNESS_KEY", "HOSTED_WITNESS_URL", "WITNESS_KEY", "WITNESS_URL",
            "WITNESS_NAME", "witnessed", "profile_exists"]
 
 #: Action State's hosted witness, ``deal init``'s default (capsulectl ``DealDefaultWitness``, ``DealDefaultWitnessKey``,
@@ -87,6 +87,19 @@ CURRENCY = "BTC"  # capsulectl reads a BTC amount_minor in msat (deal_rules.go m
 class WitnessSlow(Refused):
     """The witness took no stamp of this party's within a wait. Its words are a person's (evidencebook-skills#327): the
     last tick's output goes to the party's own log (:meth:`Party.log`), never into a chat."""
+
+
+class WitnessWaiting(Refused):
+    """No stamp was taken within a wait because none was sent: capsulectl holds a delivery that did not get through until
+    its next try is due. Not :class:`WitnessSlow`: the witness may be answering by now (evidencebook-skills#692)."""
+
+
+def _on_backoff(tick: dict) -> bool:
+    """Whether a tick sent the witness nothing because the oldest delivery it holds is waiting for its next try: that one
+    was tried before (``reason`` is not ``not_attempted``) and not this run (``deal tick``'s ``not_tried_this_run``)."""
+    pending = tick.get("pending") or []
+    oldest = pending[0] if pending and isinstance(pending[0], dict) else {}
+    return bool(oldest.get("not_tried_this_run")) and oldest.get("reason") not in (None, "not_attempted")
 
 
 #: The card bundle's extension that carries its witness's receipt for its anchor (evidencebook#957).
@@ -353,7 +366,7 @@ class Party:
         ``seconds``, so the whole wait stays near ``seconds``; a try already under way is not cut off (capsulectl is
         then mid-delivery), and what it did not deliver goes with the next tick."""
         stop, wait, failed = time.monotonic() + seconds, StampWait(), None
-        tries = 0
+        tries, sent = 0, False
         while True:
             try:  # the first checkpoint is the step's; each one cut while the witness is behind is a retry (#728)
                 t, failed = self.stamp("deal" if not tries else "retry"), None
@@ -362,11 +375,15 @@ class Party:
                 t, failed = {"error": str(exc)}, exc
             if wait.add(t):
                 return t
+            sent = sent or not _on_backoff(t)
             time.sleep(1)
             if stop - time.monotonic() < STAMP_TRY_S:
                 self.log(f"no stamp taken in {int(seconds)} s; last tick: {json.dumps(t)}")
                 if failed is not None and wait.first is None:  # no checkpoint was cut: this party's own failure
                     raise failed
+                if not sent:
+                    raise WitnessWaiting(f"the stamp waits for its next try: nothing was sent to {WITNESS_NAME} "
+                                         f"in {int(seconds)} s")
                 raise WitnessSlow(f"{WITNESS_NAME} took no stamp within {int(seconds)} s")
             if say:
                 say("your checkpoint did not go through; trying again")
@@ -550,7 +567,7 @@ class Party:
                     raise
             try:
                 self.wait_checkpoint(max(stop - time.monotonic(), 1), say)
-            except WitnessSlow:
+            except (WitnessSlow, WitnessWaiting):
                 # the stamp was cut, and a report needs only that checkpoint, not the witness's receipt of it (a proof
                 # sent later carries the receipt, adjudicator.send_proof_once_witnessed): the report is tried once more
                 stop = time.monotonic()
