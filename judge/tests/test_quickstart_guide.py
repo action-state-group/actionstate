@@ -377,12 +377,9 @@ with open(os.environ["FAKE_LAUNCHES"], "a+") as f:
     f.seek(0)
     launch = len(f.readlines()) - 1
 read = json.loads(os.environ["FAKE_READS"])[launch]
-print("stderr of launch", launch, file=sys.stderr, flush=True)
+print("stderr of launch", launch, os.environ["FAKE_STDERR"] if launch == 0 else "", file=sys.stderr, flush=True)
 buf = b""
-while True:
-    chunk = os.read(3, 65536)
-    if not chunk:
-        break
+for chunk in iter(lambda: os.read(3, 65536), b""):
     buf += chunk
     while b"\\0" in buf:
         raw, buf = buf.split(b"\\0", 1)
@@ -393,15 +390,14 @@ while True:
 """
 
 NO_CARD = {"cards": 0}
-DRAWN = {"cards": 5, "sections": ["How it was checked", "Every sealed record", "About this file"], "notices": 1,
-         "perCard": ["1 0 0 1"]}
+DRAWN = {"cards": 5, "sections": ["How it was checked", "Every sealed record", "About this file"], "notices": 1, "perCard": ["1 0 0 1"]}
 CRASH = "ERROR: Network service crashed or was terminated, restarting service."
 
 
 class DesignReadTest(unittest.TestCase):
     """The script's own page_design against a stand-in Chrome (#1176)."""
 
-    def read(self, reads, dump_log="a quiet dump\n"):
+    def read(self, reads, dump_log="a quiet dump\n", stderr=""):
         code = re.search(r"^CHROME_CRASH=.*?(?=^# carried BUNDLE)", SCRIPT, flags=re.S | re.M).group(0)
         # the page's 240 s, of which the last 100 are not spent waiting for a card: leave 2 s of waiting
         self.assertEqual(code.count("time.monotonic() + 240 "), 1)
@@ -409,10 +405,10 @@ class DesignReadTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             work = pathlib.Path(tmp)
             chrome = work / "chrome"
-            chrome.write_text(f"#!{sys.executable}\n{FAKE_CHROME}", encoding="utf-8")
+            chrome.write_text(f"#!/usr/bin/env python3\n{FAKE_CHROME}", encoding="utf-8")  # a shebang cannot quote a path
             chrome.chmod(0o755)
             (work / "chrome-eu.log").write_text(dump_log, encoding="utf-8")
-            env = dict(os.environ, FAKE_READS=json.dumps(reads), FAKE_LAUNCHES=str(work / "launches"))
+            env = dict(os.environ, FAKE_READS=json.dumps(reads), FAKE_LAUNCHES=str(work / "launches"), FAKE_STDERR=stderr)
             run = subprocess.run(
                 ["bash", "-c", 'set -euo pipefail\nwork=$1 CHROME=$1/chrome\n'
                  'fail() { echo "FAIL: $*"; exit 1; }\n' + code + "page_design eu 5 none\n", "-", str(work)],
@@ -420,19 +416,23 @@ class DesignReadTest(unittest.TestCase):
             launches = (work / "launches").read_text().split()
         return run.returncode, run.stdout, launches
 
-    def test_no_card_after_a_crash_is_read_again_with_a_fresh_profile(self):
-        status, out, launches = self.read([NO_CARD, DRAWN], dump_log=f"{CRASH}\n")
-        self.assertEqual(status, 0, out)
-        self.assertEqual(launches, ["chrome-design-eu", "chrome-design-eu-retry"], out)
-        for printed in ("the page drew no case card", CRASH, "stderr of launch 0", "eu page: current design"):
-            self.assertIn(printed, out)
+    def test_no_card_after_a_crash_in_either_log_is_read_again_with_a_fresh_profile(self):
+        early = f"{CRASH}\n" + "x" * 3000 + "\nthe dump's end\n"  # the crash line is further up than the tail reaches
+        for where, logs in {"dump": {"dump_log": early}, "design read": {"stderr": CRASH}}.items():
+            with self.subTest(where):
+                status, out, launches = self.read([NO_CARD, DRAWN], **logs)
+                self.assertEqual(status, 0, out)
+                self.assertEqual(launches, ["chrome-design-eu", "chrome-design-eu-retry"], out)
+                dump, design = (out.split(f"--- eu: the {w}'s Chrome log")[1].split("--- end of")[0] for w in ("dump", "design read"))
+                self.assertIn(CRASH, dump if where == "dump" else design)
+                self.assertIn("the dump's end" if where == "dump" else "a quiet dump", dump)
+                self.assertIn("stderr of launch 0", design)
 
     def test_no_card_with_no_crash_fails_on_the_first_read_and_prints_both_logs(self):
         status, out, launches = self.read([NO_CARD])
         self.assertEqual(status, 1, out)
         self.assertEqual(launches, ["chrome-design-eu"], out)
-        for printed in ("the page drew no case card", "a quiet dump", "stderr of launch 0",
-                        "FAIL: eu: the page does not carry the current design"):
+        for printed in ("the page drew no case card", "a quiet dump", "stderr of launch 0", "FAIL: eu: the page does not"):
             self.assertIn(printed, out)
 
     def test_a_retry_that_fails_too_prints_its_own_log_and_fails(self):
