@@ -184,12 +184,12 @@ case "$output" in *"check passed"*) fail "a failing listing: says passed" ;; esa
 { cat "$tmp/related"; echo test/direct.test.ts-more.test.ts; } > "$tmp/related.more"
 mv "$tmp/related.more" "$tmp/related"
 local_run
-case "$output" in *"leaving 99 to "*) ;; *) fail "a path that contains a named one is counted as left" ;; esac
+case "$output" in *"giving vitest the 2 "*"leaving 99 to "*) ;; *) fail "a path that contains a named one is counted as left" ;; esac
 
 # A direct file vitest does not relate runs too, and is not subtracted.
 { echo test/direct.test.ts; for ((i = 2; i <= 101; i++)); do echo "test/indirect-$i.test.ts"; done; } > "$tmp/related"
 local_run
-case "$output" in *"running the 2 "*"leaving 100 to "*) ;; *) fail "the count left, from the two sets" ;; esac
+case "$output" in *"giving vitest the 2 "*"leaving 100 to "*) ;; *) fail "the count left, from the two sets" ;; esac
 
 # No file to name: vitest with no filter would run them all.
 git -C "$repo" checkout -q ts/test/changed.test.ts
@@ -198,7 +198,7 @@ git -C "$repo" -c user.name=t -c user.email=t@example.test commit -qm "no import
 related 101
 local_run
 [ "$status" = 0 ] && [ -z "$args" ] || fail "no direct file: vitest still ran (exit $status)"
-case "$output" in *"running the 0 "*"leaving 101 to "*) ;; *) fail "no direct file: the count" ;; esac
+case "$output" in *"giving vitest the 0 "*"leaving 101 to "*) ;; *) fail "no direct file: the count" ;; esac
 case "$output" in *"beside the ts/ tests"*) fail "no direct file: the other suites got a part of the share" ;; esac
 
 echo '{}' > "$repo/ts/package-lock.json"

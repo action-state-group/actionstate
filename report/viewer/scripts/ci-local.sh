@@ -351,7 +351,7 @@ elif [ "$(cat "$tmp/ts-tests")" = ALL ]; then
   (cd ts && env "${vitest_env[@]}" npx -y -p node@24 -- npx vitest run) || ts_status=$?
 elif $ts_capped; then
   selected ts-direct
-  phase "ts/ tests: the change reaches $ts_related test files, over $ts_limit: running the ${#files[@]} that changed, name a changed file or import one; leaving $ts_left to CI's ts job (.github/workflows/ci.yml)"
+  phase "ts/ tests: the change reaches $ts_related test files, over $ts_limit: giving vitest the ${#files[@]} that changed, name a changed file or import one; leaving $ts_left to CI's ts job (.github/workflows/ci.yml)"
   # With no file named, vitest would run them all.
   if [ ${#files[@]} -gt 0 ]; then
     (cd ts && env "${vitest_env[@]}" npx -y -p node@24 -- npx vitest run "${files[@]}") || ts_status=$?
