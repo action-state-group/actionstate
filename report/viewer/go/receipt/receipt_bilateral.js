@@ -348,22 +348,31 @@
     return { status: typeof o.status === "string" ? o.status : "", findings: Array.isArray(o.findings) ? o.findings : [] };
   }
 
-  // The runtime's gate (presentation-registry.ts re-exports
-  // agent-action-capsule's bundleVerified; 0.16.0, verification-page.ts): a
-  // producer-selected bundle, whose interval coverage is withheld as
-  // selection_not_checkable (a Mesh node's receipt), passes the gate on its
-  // other checks, as the page's own verdict does (#383).
+  // The runtime's draw gate (agent-action-capsule's bundleDrawable,
+  // verification-page.ts): a producer-selected bundle, whose interval coverage
+  // is withheld as selection_not_checkable (a Mesh node's receipt), passes on
+  // its other checks, as the page's own verdict does (#383); a claim withheld
+  // only because the checkpoint was not checked does not stop a page drawing,
+  // and such a page reads Incomplete (capsule-viewer#1399); a Bundle the strict
+  // checks refuse is never drawn (#1406).
   function producerSelection(v) {
     var coverage = claim(v.intervalCoverage);
     return coverage.status === "withheld" && coverage.findings.indexOf("selection_not_checkable") >= 0;
   }
 
-  function bundleVerified(verification) {
+  function overStatedCheckpoint(c) {
+    var read = claim(c);
+    return read.status === "withheld" && read.findings.length === 1 && read.findings[0] === "checkpoint_unverified"
+      ? { status: "pass", findings: read.findings } : read;
+  }
+
+  function bundleDrawable(verification) {
     var v = map(verification);
-    var membership = claim(v.perRecordMembership);
+    var membership = overStatedCheckpoint(v.perRecordMembership);
     var results = map(v.capsuleResults);
-    return claim(v.graphClosure).status === "pass" &&
-      (claim(v.intervalCoverage).status === "pass" || producerSelection(v)) &&
+    return seq(map(v.strict).refusals).length === 0 &&
+      claim(v.graphClosure).status === "pass" &&
+      (overStatedCheckpoint(v.intervalCoverage).status === "pass" || producerSelection(v)) &&
       (membership.status === "pass" || (membership.status === "fail" && membership.findings.length > 0 &&
         membership.findings.every(function (f) { return typeof f === "string" && f.indexOf("membership_record_unbound:") === 0; }))) &&
       Object.keys(results).every(function (id) { return map(results[id]).ok === true; }) &&
@@ -387,12 +396,12 @@
         if (result === "verified" && c.findings.indexOf("checkpoint_unverified") >= 0) result = "not_checked";
         return { name: pair[0], outcome: result, detail: c.findings.map(String).join(", ") };
       });
-    // bundleVerified is the gate for drawing, not the label: a bundle whose checkpoint signature or some record's producer
-    // signature failed or was not checked passes it, and is never labelled "Verified" (capsule-viewer#1398, #1390).
+    // bundleDrawable is the gate for drawing, not the label: a bundle whose checkpoint signature or some record's producer
+    // signature failed or was not checked may pass it, and is never labelled "Verified" (capsule-viewer#1398, #1390).
     // A signature left unchecked beside some other failed strict check reads failed too: "none of the checks failed" is not true.
     var withheld = ["checkpoint", "signatures"].filter(function (name) { return strictClaim(name, "withheld"); });
     var signatureFailed = ["checkpoint", "signatures"].some(function (name) { return strictClaim(name, "fail"); }) || (strict.verdict === "INVALID" && withheld.length > 0);
-    var outcome = bundleVerified(v) && !signatureFailed ? "verified" : "failed";
+    var outcome = bundleDrawable(v) && !signatureFailed ? "verified" : "failed";
     var unchecked = outcome === "verified" ? withheld : [];
     // verifier_report._declined_only: capsulectl reads a composition holding a policy_declined
     // refusal INCOMPLETE, which the page's claims do not show, so such a bundle is never
@@ -417,7 +426,7 @@
     }
     var out = { verifier: VERIFIER, outcome: outcome, checks: checks, here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") } };
     // A failed signature changes the label only: the page still draws, with the failed check on it.
-    if (signatureFailed && bundleVerified(v)) out.drawn = true;
+    if (signatureFailed && bundleDrawable(v)) out.drawn = true;
     // The checkpoint signature did not pass here (failed, or not checked): no record's place in the log is verified.
     if (strict.kindOk === true && seq(strict.claims).map(map).some(function (c) { return c.name === "checkpoint" && c.status !== "pass"; })) out.checkpoint_open = true;
     // Some strict check failed, whatever the label: withCopies must not say "none failed" over it.
@@ -7927,7 +7936,7 @@
     // What the page's checks gave a module (the page's own verification and what it was told besides): the anti-hardcode test
     // resolves a "checked" source against them (capsule-viewer#533).
     reading: { verification: function (context) { return pageVerification(context); }, assurance: function (context, kind) { return pageAssurance(context, kind === "deal" ? EXTENSION_V1 : EXTENSION); } },
-    bundleVerified: bundleVerified,
+    bundleDrawable: bundleDrawable,
   };
   if (typeof root.EvidenceGraph !== "undefined" && root.EvidenceGraph && typeof root.EvidenceGraph.registerPresentation === "function") {
     root.EvidenceGraph.registerPresentation(module);

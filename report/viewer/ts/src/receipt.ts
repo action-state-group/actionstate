@@ -15,7 +15,7 @@ import { addRecordScope } from "./record-scope.js";
 import { revealRecordsByHash } from "./report-levels.js";
 import {
   buildVerifiedBundleContext,
-  bundleVerified,
+  bundleDrawable,
   Sha256UnavailableError,
   VERIFICATION_BANNER_LINES,
   verificationBanner,
@@ -190,7 +190,7 @@ async function verified(bundle: unknown): Promise<Verified | ReceiptResult> {
   const banner = verificationBanner(context, []);
   if (banner.state === "failed")
     return { kind: "did_not_verify", line: banner.line };
-  if (!bundleVerified(context.verification) || composedFailed(context))
+  if (!bundleDrawable(context.verification) || composedFailed(context))
     return refused;
   // A deal copy whose standalone report fails the page's own check did not
   // verify, and says so, never as a receipt that is simply not there

@@ -225,6 +225,7 @@ import {
 } from "./compliance-presentation.js";
 import { readPresentationBlock } from "@action-state-group/agent-action-capsule";
 import {
+  bundleDrawable,
   bundleVerified,
   PresentationAmbiguityError,
   PresentationRegistry,
@@ -1342,7 +1343,8 @@ function renderParentWitness(
 const COVERAGE_LABEL: Readonly<Record<RecordCoverageStatus, string>> =
   Object.freeze({
     checkpointed: "checkpointed",
-    uncheckpointed: "uncheckpointed",
+    uncheckpointed: "Sealed, not yet checkpointed",
+    checkpoint_not_checked: "checkpoint not checked here",
     membership_invalid: "membership invalid",
     unverified: "membership unverified",
   });
@@ -1387,7 +1389,9 @@ function coverageLine(
   if (coverage.status === "established") {
     const count = element(
       "p",
-      `${recordsWord(uncheckpointed)} uncheckpointed of ${recordsWord(records.length)} supplied`,
+      uncheckpointed === 0
+        ? `0 records uncheckpointed of ${recordsWord(records.length)} supplied`
+        : `${COVERAGE_LABEL.uncheckpointed}: ${uncheckpointed} of ${recordsWord(records.length)} supplied`,
     );
     count.dataset.coverage = "uncheckpointed";
     count.dataset.count = String(uncheckpointed);
@@ -1853,7 +1857,7 @@ async function memberRecords(
     const { id, bundle } = object(raw);
     if (typeof id !== "string" || bundle === undefined) continue;
     const member = await buildVerifiedBundleContext(bundle);
-    if (!bundleVerified(member.verification)) continue;
+    if (!bundleDrawable(member.verification)) continue;
     // A copy made for someone else shows no record time, as its own page would not (#482).
     const hidden =
       shared ||
@@ -2693,7 +2697,7 @@ async function renderVerificationPage(
   const { bundle, verification: verified } = context;
   // The bundle's own checks passed but its standalone report did not: the
   // page refuses it (#412), and says so wherever it says the bundle verified.
-  const passed = bundleVerified(verified) && reportFailed.length === 0;
+  const passed = bundleDrawable(verified) && reportFailed.length === 0;
   const technical =
     tail === "report" ||
     (tail === "page" &&
@@ -3787,7 +3791,7 @@ function renderProvenance(
   details.append(element("dt", "seal status"));
   const seal = element(
     "dd",
-    coordinates === undefined ? "uncheckpointed" : "checkpointed",
+    coordinates === undefined ? COVERAGE_LABEL.uncheckpointed : "checkpointed",
   );
   seal.dataset.seal =
     coordinates === undefined ? "uncheckpointed" : "checkpointed";
@@ -5529,7 +5533,7 @@ const noAggregateModule: PresentationModule<readonly ListedRecord[]> = {
       const item = element("li");
       item.dataset.capsuleId = record.capsuleId;
       const status = record.checkpointed ? "checkpointed" : "uncheckpointed";
-      const seal = element("span", status);
+      const seal = element("span", COVERAGE_LABEL[status]);
       seal.className = `seal-${status}`;
       seal.dataset.seal = status;
       item.append(
@@ -7115,7 +7119,7 @@ async function openReceipt(
   )
     // A bundle that does not pass its checks is a finding, not a receipt this
     // page merely lacks a viewer for.
-    return bundleVerified(context.verification) ? "no-module" : "unverified";
+    return bundleDrawable(context.verification) ? "no-module" : "unverified";
   panel.setAttribute(RECEIPT_CARRIER_ATTRIBUTE, "report");
   await renderEvidenceGraph(context, panel, undefined, {
     audience: DEFAULT_AUDIENCE,
@@ -7362,7 +7366,7 @@ async function drawVerifiedContext(
   // fails this page's check is refused like one that did not verify: no
   // module, no fallback page, AAC's refused banner, and the failed
   // conditions in the checks (#412).
-  const reportFailed: PageReportFailure[] = bundleVerified(verification)
+  const reportFailed: PageReportFailure[] = bundleDrawable(verification)
     ? [
         ...(reading?.kind === "fail"
           ? ([
@@ -7382,7 +7386,7 @@ async function drawVerifiedContext(
           : []),
       ]
     : [];
-  const verified = bundleVerified(verification) && reportFailed.length === 0;
+  const verified = bundleDrawable(verification) && reportFailed.length === 0;
   const registry = options.registry ?? defaultRegistry;
   let refusal: keyof typeof PRESENTATION_REFUSALS | undefined;
   let selected: { module: PresentationModule; model: unknown } | undefined;

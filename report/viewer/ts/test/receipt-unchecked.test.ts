@@ -105,6 +105,29 @@ describe.each(["keep", "bilateral-keep", "seller-keep"])("%s", (name) => {
   });
 });
 
+// A producer-selected bundle (a Mesh node's receipt) reads the same (#1399):
+// drawn, incomplete, never "did not verify". The provider's receipt has no
+// chip of its own, so the page runtime's line says it.
+describe.each(["mesh-payer-selected", "mesh-provider-selected"])(
+  "%s",
+  (name) => {
+    it("with an unsigned checkpoint: drawn as incomplete", async () => {
+      const bundle = fixture(name);
+      delete bundle.checkpoint.cose;
+      const page = await draw(bundle);
+      expect(page.result).toMatchObject({
+        kind: "checked",
+        runtimeLine: expect.stringContaining(
+          "This page did not check the checkpoint signature",
+        ),
+        records: { tied: 0 },
+      });
+      expect(page.chip ?? "Incomplete").toBe("Incomplete");
+      expect(page.rows).not.toContain("checkpointed");
+    });
+  },
+);
+
 it("says both when neither the checkpoint nor every record was checked", async () => {
   const bundle = fixture("seller-keep");
   delete bundle.checkpoint.cose;
@@ -138,7 +161,9 @@ it("never says nothing failed on a full page whose record signature failed", asy
     ),
   ).not.toContain("checkpointed");
   expect(root.textContent).not.toContain("checks failed, but");
-  expect(root.textContent).toContain("A check failed");
+  // A signature that does not verify makes the strict verdict INVALID, which
+  // refuses the page (#1406).
+  expect(root.textContent).toContain("This bundle did not verify");
   expect(root.querySelector('[data-outcome="verified"]')).toBe(null);
 });
 
