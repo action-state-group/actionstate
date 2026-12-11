@@ -1881,10 +1881,10 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
   }
   const countersignatures = doc["countersignatures"];
   return {
-    ...(countersignatures === undefined ||
-    (Array.isArray(countersignatures) && countersignatures.length === 0)
-      ? {}
-      : { bundleCountersigned: true }),
+    // A non-empty list, as the bundle verifier reads the member.
+    ...(Array.isArray(countersignatures) && countersignatures.length > 0
+      ? { bundleCountersigned: true }
+      : {}),
     sealed: (Array.isArray(records) ? records : []).flatMap((x, at) =>
       isObj(x) && typeof x["capsule_id"] === "string"
         ? [{ at, id: x["capsule_id"] }]

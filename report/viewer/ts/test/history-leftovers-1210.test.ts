@@ -342,15 +342,24 @@ describe("the Countersigned stamp with nothing checked (#1378)", () => {
     );
   });
 
-  it("says not checked here when a received card's bundle carries one", () => {
+  const received = (countersignatures: unknown): Json => {
     const input = vector("card-theirs");
     const machine = input["machine"] as Json;
     const bundle = JSON.parse(machine["text"] as string) as Json;
-    bundle["countersignatures"] = [{}];
+    bundle["countersignatures"] = countersignatures;
     const changed = JSON.stringify(bundle);
     machine["text"] = changed;
     (machine["verify"] as Json)["bundle_digest"] = sha256Hex(changed);
-    expect(stamp(input)).toBe("○ Not checked here");
+    return input;
+  };
+
+  it("says not checked here when a received card's bundle carries one", () => {
+    expect(stamp(received([{}]))).toBe("○ Not checked here");
+  });
+
+  it("reads anything but a non-empty list as none", () => {
+    for (const value of [[], null, {}])
+      expect(stamp(received(value))).toBe("○ No countersignature in this card");
   });
 
   it("says not checked here when the card carries one nobody checked", () => {

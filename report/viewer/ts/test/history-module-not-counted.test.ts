@@ -53,13 +53,13 @@ const WINDOW = "Not counted: outside the window.";
 const SHOP = "Not counted: a shop purchase paid up front.";
 const WAITING = "Not counted yet: waiting for a time-stamp.";
 
-/** Each listed deal, by the day it was agreed: why it is not counted, or "counted". */
+/** Each listed deal, by when it was agreed: why it is not counted, or "counted". */
 const standings = (page: Element): string[] =>
   [...page.querySelectorAll('[data-history="row"]')]
     .map((r) => {
-      const day = r.querySelector("time")?.getAttribute("datetime");
+      const at = r.querySelector("time")?.getAttribute("datetime");
       const why = r.querySelector('[data-history="not-counted"]')?.textContent;
-      return `${day?.slice(0, 10)} ${why ?? "counted"}`;
+      return `${at} ${why ?? "counted"}`;
     })
     .sort();
 
@@ -130,9 +130,9 @@ describe("a deal the card does not count reads the same on both card pages (#140
     const rows = shaped(bundle);
     expect(await module_(model)).toEqual(rows);
     expect(rows.filter((r) => !r.endsWith(" counted"))).toEqual([
-      `2026-06-01 ${WINDOW}`,
-      `2026-10-12 ${WAITING}`,
-      `2026-10-15 ${SHOP}`,
+      `2026-06-01T10:00:00.000Z ${WINDOW}`,
+      `2026-10-12T10:00:00.000Z ${WAITING}`,
+      `2026-10-15T10:00:00.000Z ${SHOP}`,
     ]);
   });
 
@@ -140,15 +140,19 @@ describe("a deal the card does not count reads the same on both card pages (#140
     const { bundle, verify } = testdata("person-own");
     const rows = await both(bundle, verify);
     expect(rows.filter((r) => !r.endsWith(" counted"))).toEqual([
-      `2026-07-28 ${WINDOW}`,
-      `2026-09-10 ${SHOP}`,
-      `2026-10-01 ${SHOP}`,
+      `2026-07-28T11:59:59.000Z ${WINDOW}`,
+      `2026-09-10T10:00:00.000Z ${SHOP}`,
+      `2026-10-01T10:00:00.000Z ${SHOP}`,
     ]);
+    // One second inside the window's edge is counted; one second before it is not.
+    expect(rows).toContain("2026-07-28T12:00:00.000Z counted");
   });
 
   it("a shop purchase under /5 is counted", async () => {
     const { bundle, verify } = testdata("deal-store-v5-own");
-    expect(await both(bundle, verify)).toEqual(["2026-09-27 counted"]);
+    expect(await both(bundle, verify)).toEqual([
+      "2026-09-27T18:00:00.000Z counted",
+    ]);
   });
 
   it("a /1 card with no policy in the file marks no row on either page", async () => {
