@@ -1806,9 +1806,9 @@ function readCardDoc(r: Reader, doc: Json): CardObject | undefined {
         ? { all: true }
         : { months: windowFrom["months"] };
     try {
-      if (dealCounted(d, derivation, w, anchorTime)) return { counted: true };
       const why = dealLeftOutBy(d, derivation, w, anchorTime);
-      return { counted: false, ...(why === undefined ? {} : { why }) };
+      if (why !== undefined) return { counted: false, why };
+      return { counted: dealCounted(d, derivation, w, anchorTime) };
     } catch (e) {
       // The card's strict time reading refuses a time this view reads (an offset, a fraction, a malformed anchor):
       // the row is listed as counted, and the card's own check is what refuses such a card.
@@ -2430,7 +2430,7 @@ interface MachineFrame {
   /** `checked.by`: who ran the checks, as the input names it. */
   readonly checkedBy: string;
   /** `checked.readers_own`: the reader's own agent ran them, so a pass is "your verifier's answer" (#872). */
-  readonly readersOwn?: true | false;
+  readonly readersOwn?: boolean;
 }
 
 /** What the module's page shows beside the card: the checks this page ran on it (history-view-module.ts). */
@@ -3973,7 +3973,6 @@ function drawCardParts(f: CardFrame): CardParts {
     ),
   );
 
-  // The module page's Technical details is its core's (#1151): it takes these parts into its own section.
   // "About this file" says what a reader can read: the card's format in words and the key shortened, each raw value
   // under its own closed toggle to open and copy (#1352 F10).
   const withRaw = (plain: string, raw: string): HistoryElement =>
@@ -4021,6 +4020,7 @@ function drawCardParts(f: CardFrame): CardParts {
         ),
       ]),
     );
+  // The module page's Technical details is its core's (#1151): it takes these parts into its own section.
   const moduleTechnical = el(
     "details",
     { class: "cvh-technical", "data-history": "technical" },
@@ -4317,12 +4317,29 @@ function drawCardParts(f: CardFrame): CardParts {
                       }),
                     ]
                   : []),
+                // A check that failed ran, so it is not among the unchecked.
+                ...(checkRows.some((r) => r.state === "failed")
+                  ? [
+                      say("deals.trust.failed", {
+                        n: inputDerived(
+                          "tally:failed",
+                          [""],
+                          String(
+                            checkRows.filter((r) => r.state === "failed")
+                              .length,
+                          ),
+                        ),
+                      }),
+                    ]
+                  : []),
                 say("card.checks.not_checked", {
                   n: inputDerived(
-                    "checks:unchecked",
+                    "tally:unchecked",
                     [""],
                     String(
-                      checkRows.filter((r) => r.state !== "passed").length,
+                      checkRows.filter(
+                        (r) => r.state !== "passed" && r.state !== "failed",
+                      ).length,
                     ),
                   ),
                 }),
@@ -6547,7 +6564,13 @@ export function buildHistoryView(
                     badgeStates[k] === "passed" &&
                     countersigned < nRows
                   ? // A book countersigned for some deals only reads its count, not "passed" (evidencebook-skills#641).
-                    say("badge.partial", kCounter)
+                    [
+                      el(
+                        "span",
+                        { class: "cvh-frac" },
+                        say("badge.partial", kCounter),
+                      ),
+                    ]
                   : // The v3 stamp: its state, then how many deals it covers ("Unchecked · 11 of 11" in the target; #713 step 8b).
                     [
                       // A stamp not checked here leads with its mark alone; the legend beside the stamps names it (#815 item 2,
@@ -7056,8 +7079,10 @@ export function buildHistoryView(
                               ]
                             : []),
                           el("p", { class: "cvh-check-line" }, r.line),
-                          // What the check does not prove (Steven's v5 mock, #685).
-                          ...(r.id === "signed" || r.id === "witnessed"
+                          // What a check that passed, or is reported to have, does not prove (Steven's v5 mock, #685). Under a failed or unrun one the words
+                          // would read as if it had proven the rest.
+                          ...((r.id === "signed" || r.id === "witnessed") &&
+                          (r.state === "passed" || r.state === "reported")
                             ? [
                                 el(
                                   "p",
@@ -7360,6 +7385,7 @@ export function buildHistoryView(
           say("card.row.receipt"),
         ),
       );
+    const opens = (x: ReadDeal): boolean => !x.sample && isRuledResult(x);
     const dealRow = (x: ReadDeal): HistoryElement =>
       el(
         "li",
@@ -7421,7 +7447,7 @@ export function buildHistoryView(
         ),
         // A ruled deal leads with the caller's own words, its result small beneath; any other deal leads with its result and keeps
         // the caller's words beneath (#713 step 8, the target's order).
-        !x.sample && isRuledResult(x)
+        opens(x)
           ? ruledOpen(x)
           : el("p", { class: "cvh-deal-what" }, mainLine(x)),
         ...(() => {
@@ -7469,9 +7495,7 @@ export function buildHistoryView(
               say("row.last", { at: minuteV(x.last) }),
             )
           : null,
-        x.receipt !== undefined && !(!x.sample && isRuledResult(x))
-          ? receiptLink(x.receipt)
-          : null,
+        x.receipt !== undefined && !opens(x) ? receiptLink(x.receipt) : null,
       );
     // Ruled deals first, the ones ruled against the holder before those ruled for them.
     const isRuled = (x: ReadDeal): boolean =>

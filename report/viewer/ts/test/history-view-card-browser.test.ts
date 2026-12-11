@@ -569,6 +569,19 @@ describe.skipIf(executablePath === undefined)(
           const input = structuredClone(cases["owner-deals-v5"]) as Json;
           const rows = input["rows"] as Json[];
           const first = rows.find((x) => x["sample"] !== true)!;
+          // One of them countersigned, so the third stamp reads its partial count.
+          first["second_signature"] = {
+            state: "passed",
+            by: "another key",
+            at: "2026-11-30T02:30:00Z",
+          };
+          for (const c of input["checks"] as Json[])
+            if (c["id"] === "second_signature")
+              Object.assign(c, {
+                status: "pass",
+                by: "capsulectl",
+                at: "2026-11-30T02:30:05Z",
+              });
           // Twelve counted deals, so each fraction reads in two digits.
           for (let i = 0; i < 11; i++)
             rows.push({
@@ -603,7 +616,7 @@ describe.skipIf(executablePath === undefined)(
               },
             ),
           }));
-          expect(seen.fractions.length).toBeGreaterThanOrEqual(2);
+          expect(seen.fractions.length).toBe(3);
           expect(seen.fractions[0]!.text).toMatch(/of 12$/u);
           for (const f of seen.fractions) expect(f.lines).toBe(1);
           for (let i = 1; i < seen.captions.length; i++)
@@ -614,6 +627,65 @@ describe.skipIf(executablePath === undefined)(
           await context.close();
         });
       }
+      it("a ruled deal opens by keyboard to its receipt link, which takes focus (#685)", async () => {
+        const input = structuredClone(cases["owner-deals-v5"]) as Json;
+        (input["rows"] as Json[])[0]!["receipt"] = "receipt-1.html";
+        const url = write("ruled-open.html", scriptedPage(iife, input));
+        const context = await browser.newContext({
+          viewport: { width: 393, height: 900 },
+        });
+        const page = await context.newPage();
+        await page.goto(url);
+        const link = page.locator('.cvh-deal-open a[data-history="receipt"]');
+        await page.waitForSelector(".cvh-deal-open");
+        expect(await link.isVisible()).toBe(false);
+        await page.locator(".cvh-deal-open>summary").press("Enter");
+        expect(await link.isVisible()).toBe(true);
+        await link.focus();
+        expect(await link.evaluate((a) => a === document.activeElement)).toBe(
+          true,
+        );
+        await context.close();
+      });
+      it("About this file's raw values open by keyboard (#1352 F10)", async () => {
+        const url = write(
+          "about.html",
+          scriptedPage(iife, cases["card-yours"]),
+        );
+        const context = await browser.newContext({
+          viewport: { width: 393, height: 900 },
+        });
+        const page = await context.newPage();
+        await page.goto(url);
+        await page.waitForSelector("details.cvh-raw", { state: "attached" });
+        const raws = page.locator("details.cvh-raw");
+        expect(await raws.count()).toBe(2);
+        for (let i = 0; i < 2; i++) {
+          const raw = raws.nth(i);
+          const value = raw.locator("code");
+          expect(await value.isVisible()).toBe(false);
+          // Each closed section around it, outermost first, then its own toggle.
+          const depth = await raw.evaluate((e) => {
+            let n = 0;
+            for (let d: Element | null = e; d; d = d.parentElement)
+              if (d.tagName === "DETAILS")
+                d.setAttribute("data-step", `${n++}`);
+            return n;
+          });
+          for (let step = depth - 1; step >= 0; step--) {
+            const d = page.locator(`details[data-step="${step}"]`);
+            if ((await d.getAttribute("open")) === null)
+              await d.locator(":scope>summary").press("Enter");
+          }
+          expect(await value.isVisible()).toBe(true);
+          await page.evaluate(() =>
+            document
+              .querySelectorAll("[data-step]")
+              .forEach((d) => d.removeAttribute("data-step")),
+          );
+        }
+        await context.close();
+      });
       it("the opened lines say the words the issue and the rulings give", async () => {
         const { page, context } = await ownerPage("owner-deals-v5", 393);
         const text = async (k: string): Promise<string> => {

@@ -392,7 +392,9 @@ the panel):
 The values are the node's own (`share_policy.rs`: `history_segments` is
 `off`, `counterparties` or `peers`; `record_at_completion` is `counterparty`
 or `off`; `adjudications` is `deliver_to_subjects` or `off` (the input also takes `when_asked`, #1391);
-`exchange_corroboration` and `adjudicate_differing_twins` are on/off). Every
+`exchange_corroboration` and `adjudicate_differing_twins` are on/off; the
+input also takes `"signed_requesters"` for `standard_history` and
+`exchange_corroboration`, #1391). Every
 member is optional, because a node's advertised policy (`disclosure-policy/0`,
 what Goose reads) carries only `share_deal_half` and `stranger_safe`, none of
 these members; the five that mesh nodes advertise (`standard_history`,
@@ -881,7 +883,7 @@ history"; the closing line; the zone line.
   `ruled_for_holder`. `met` means closed as agreed, the dispute window over; a deal still open to dispute arrives as `open`.
   A ruled deal's own line opens (#685): "Your side recorded the ruling against you." (or "for you"), the record's
   short id, "Other side signed the agreement · <time>, by their clock" when the row's `both_sides_signed` passed with
-  a time, and the receipt link only when the row names a `receipt`. The trust rows also say what they do not prove.
+  a time, and the receipt link only when the row names a `receipt`. A trust row that passed, or is reported to have, also says what it does not prove.
   The hero's Done rests on `result`, not on a per-row `settle`. Optional members of the owner page (#692, Sherlock2's door confirmation; Ethan: the viewer writes every
   word, so each carries raw data only; each is refused on any other page, and without it nothing is drawn):
   `holder.site` (the site's address) with `holder.demo` (true only when the producer says it is a demo; the page

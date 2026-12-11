@@ -139,10 +139,10 @@ describe("a received card checked by the reader's own agent (#872 item 3)", () =
     expect(text(p.querySelector('[data-history="ran"]'))).not.toContain("✓");
   });
 
-  it("never turns a check that failed or did not run into a pass", () => {
-    for (const [answer, state] of [
-      ["fail", "failed"],
-      ["withheld", "not-checked"],
+  it("never turns a check that failed or did not run into a pass, and counts a failed one as failed", () => {
+    for (const [answer, state, ran] of [
+      ["fail", "failed", "✓ 1 passed · 1 failed · 0 not checked here"],
+      ["withheld", "not-checked", "✓ 1 passed · 1 not checked here"],
     ] as const) {
       const input = checked("card-theirs", { readers_own: true });
       const verify = (input["machine"] as Json)["verify"] as Json;
@@ -155,9 +155,7 @@ describe("a received card checked by the reader's own agent (#872 item 3)", () =
           .querySelector('[data-check-row="witnessed"]')
           ?.getAttribute("data-state"),
       ).toBe(state);
-      expect(text(p.querySelector('[data-history="ran"]'))).toBe(
-        "✓ 1 passed · 1 not checked here",
-      );
+      expect(text(p.querySelector('[data-history="ran"]'))).toBe(ran);
     }
   });
 
@@ -225,6 +223,33 @@ describe("what an owner page's rows open to (#685)", () => {
     expect(trust("deal_report")).toContain(
       "This page reads each deal's outcome; it doesn't re-run each deal's own checks.",
     );
+  });
+});
+
+describe("a trust row that did not pass (#685)", () => {
+  it("claims nothing about what it does or does not prove", () => {
+    for (const status of ["fail", "not_run"]) {
+      const input = vector("owner-deals-v5");
+      for (const c of input["checks"] as Json[])
+        if (c["id"] === "witness") {
+          c["status"] = status;
+          if (status === "not_run") {
+            delete c["by"];
+            delete c["at"];
+          }
+        }
+      for (const row of rowsOf(input))
+        row["witness"] = { state: status === "fail" ? "failed" : "none" };
+      const p = page(input);
+      expect(
+        p
+          .querySelector('[data-trust-row="witnessed"]')
+          ?.getAttribute("data-state"),
+      ).toMatch(/^(failed|not-checked)$/u);
+      expect(
+        text(p.querySelector('[data-trust-row="witnessed"]')),
+      ).not.toContain("only that its record existed");
+    }
   });
 });
 
