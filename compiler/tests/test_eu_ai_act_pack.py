@@ -71,7 +71,7 @@ def recomputed_register_rows(source):
 class OnePack(unittest.TestCase):
     def test_version_and_id(self):
         s = load()
-        self.assertEqual((s["pack_id"], s["pack_version"]), ("eu-ai-act-obligations", "0.5.4"))
+        self.assertEqual((s["pack_id"], s["pack_version"]), ("eu-ai-act-obligations", "0.5.5"))
         self.assertEqual(s["scope"]["kind"], "after_the_fact")
         self.assertEqual(pack_compile.validate_source(s), [])
 
@@ -192,17 +192,19 @@ class PublishedContract(unittest.TestCase):
         modes = {r["id"]: r.get("mode") for r in ec.from_pack(load())["requirements"]}
         self.assertEqual(sum(1 for m in modes.values() if m == "judged"), 10)
 
-    def test_054_changes_only_the_version_so_no_judged_text_date_or_requirement_moved(self):
-        # #1179, #905, #811, #1180, #1181 reword what the page says. Every requirement of 0.5.4, its judged
-        # claim text (rule text, question, scope note), label (`statement`), grants and effective_from, is
-        # byte-identical to 0.5.3's.
+    def test_054_and_055_change_only_the_version_so_no_judged_text_date_or_requirement_moved(self):
+        # #1179, #905, #811, #1180, #1181 (0.5.4) and #1190 (0.5.5) reword what the page says. Every
+        # requirement, its judged claim text (rule text, question, scope note), label (`statement`),
+        # grants and effective_from, is byte-identical to 0.5.3's.
         built = ec.load_input(SOURCE_PATH)
-        self.assertEqual(ec.contract_ref(built), "eu-ai-act-obligations@0.5.4")
-        v054 = (ROOT / "contracts/eu-ai-act-obligations/0.5.4.json").read_bytes()
-        self.assertEqual(ec.to_bytes(built), v054)
+        self.assertEqual(ec.contract_ref(built), "eu-ai-act-obligations@0.5.5")
+        v055 = (ROOT / "contracts/eu-ai-act-obligations/0.5.5.json").read_bytes()
+        self.assertEqual(ec.to_bytes(built), v055)
         v053 = (ROOT / "contracts/eu-ai-act-obligations/0.5.3.json").read_bytes()
-        self.assertEqual(v054.count(b'"0.5.4"'), 1)
-        self.assertEqual(v054.replace(b'"0.5.4"', b'"0.5.3"'), v053)
+        for version, raw in (("0.5.4", (ROOT / "contracts/eu-ai-act-obligations/0.5.4.json").read_bytes()),
+                             ("0.5.5", v055)):
+            self.assertEqual(raw.count(f'"{version}"'.encode()), 1)
+            self.assertEqual(raw.replace(f'"{version}"'.encode(), b'"0.5.3"'), v053)
 
     def test_the_judge_reads_the_same_prompt_and_axes_as_under_053(self):
         # The SHA-256 of each file as 0.5.3 compiled it.
@@ -374,7 +376,7 @@ class Wanted758(unittest.TestCase):
     def test_the_compiled_wording_file_names_every_row(self):
         committed = json.loads((ROOT / "packs/eu-ai-act-obligations/compiled/wording.en.json").read_text())
         source = pack_compile.load_source(SOURCE_PATH.read_text())
-        self.assertEqual(committed, pack_compile.build_wording_pack(source, "eu-ai-act-obligations@0.5.4"))
+        self.assertEqual(committed, pack_compile.build_wording_pack(source, "eu-ai-act-obligations@0.5.5"))
         for c, k in rows(source):
             self.assertIn(f"row.{c['id']}.{k['id']}.label", committed["entries"])
 
@@ -463,7 +465,7 @@ class Wanted758(unittest.TestCase):
 
     def test_the_findings_of_rows_1_and_2_say_concern_signal_not_a_finding_of_a_prohibited_practice(self):
         source = pack_compile.load_source(SOURCE_PATH.read_text())
-        entries = pack_compile.build_wording_pack(source, "eu-ai-act-obligations@0.5.4")["entries"]
+        entries = pack_compile.build_wording_pack(source, "eu-ai-act-obligations@0.5.5")["entries"]
         for cid, art in (("art5.no_manipulation_or_deception", "Art 5(1)(a)"),
                          ("art5b.no_exploiting_vulnerability", "Art 5(1)(b)")):
             self.assertTrue(entries[f"row.{cid}.finding"].startswith(
