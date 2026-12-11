@@ -279,10 +279,7 @@ import {
   signedEvidence,
   withNestedCases,
 } from "./case-nested.js";
-import {
-  dropCheckpointMark,
-  markUncheckedCheckpoint,
-} from "./checkpoint-checked.js";
+import { markUncheckedCheckpoint, relabelBuilt } from "./checkpoint-checked.js";
 import {
   buildVerificationPageModel,
   CHECKED_ON_THIS_PAGE,
@@ -7258,9 +7255,14 @@ async function renderVerifiedContext(
   options: RenderEvidenceGraphOptions,
   guestRun: boolean,
 ): Promise<void> {
-  dropCheckpointMark(root);
-  await drawVerifiedContext(checkedContext, root, options, guestRun);
-  markUncheckedCheckpoint(root, checkedContext);
+  const restoreMark = markUncheckedCheckpoint(root, checkedContext);
+  try {
+    await drawVerifiedContext(checkedContext, root, options, guestRun);
+  } catch (error) {
+    restoreMark();
+    throw error;
+  }
+  relabelBuilt(root);
 }
 
 async function drawVerifiedContext(

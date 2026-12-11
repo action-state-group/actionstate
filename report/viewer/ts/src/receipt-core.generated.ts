@@ -393,9 +393,11 @@ const root = {};
       });
     // bundleVerified is the gate for drawing, not the label: a bundle whose checkpoint signature or some record's producer
     // signature failed or was not checked passes it, and is never labelled "Verified" (capsule-viewer#1398, #1390).
-    var signatureFailed = ["checkpoint", "signatures"].some(function (name) { return strictClaim(name, "fail"); });
+    // A signature left unchecked beside some other failed strict check reads failed too: "none of the checks failed" is not true.
+    var withheld = ["checkpoint", "signatures"].filter(function (name) { return strictClaim(name, "withheld"); });
+    var signatureFailed = ["checkpoint", "signatures"].some(function (name) { return strictClaim(name, "fail"); }) || (strict.verdict === "INVALID" && withheld.length > 0);
     var outcome = bundleVerified(v) && !signatureFailed ? "verified" : "failed";
-    var unchecked = outcome === "verified" ? ["checkpoint", "signatures"].filter(function (name) { return strictClaim(name, "withheld"); }) : [];
+    var unchecked = outcome === "verified" ? withheld : [];
     // verifier_report._declined_only: capsulectl reads a composition holding a policy_declined
     // refusal INCOMPLETE, which the page's claims do not show, so such a bundle is never
     // "verified" here; the bilateral module still declines unless the refusal's signature
@@ -430,11 +432,18 @@ const root = {};
     return out;
   }
 
-  // A receipt is no more checked than the copies it carries: one whose signatures were not all checked keeps the whole
-  // receipt from reading "Verified" (capsule-viewer#1398, #1390).
+  // A receipt is no more checked than the copies it carries: one whose signatures failed or were not all checked keeps
+  // the whole receipt from reading "Verified" (capsule-viewer#1398, #1390).
   function withCopies(own_, copies) {
+    if (own_.outcome !== "verified" && own_.outcome !== "incomplete") return own_;
+    if (copies.some(function (c) { return c.drawn; })) {
+      var failed = Object.assign({}, own_, { outcome: "failed", drawn: true });
+      delete failed.unchecked;
+      delete failed.unsigned;
+      return failed;
+    }
     var weak = copies.filter(function (c) { return c.unchecked; });
-    if (!weak.length || (own_.outcome !== "verified" && own_.outcome !== "incomplete")) return own_;
+    if (!weak.length) return own_;
     var all = [own_].concat(weak);
     var out = Object.assign({}, own_, {
       outcome: "incomplete",
@@ -7932,7 +7941,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "ac5bae853015150b3f2c12350fb1b543978c450c9623490f35aef636ac17a5bf",
+      "script_sha256": "3941b21798f42201ce9b8980747baaf072855071c329593ca9fba2456777f63c",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7979,7 +7988,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "b396732d9ebd228ce0bb80f49ad970847172e0874f8abd8180d0e573dedda165",
+      "script_sha256": "db7decfb4eb81de8278efe8668c349ebe6a2d9ae3fee897906a584b827c08be8",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8025,7 +8034,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "81a07e7aaae41d8d7b70f7a560ae535a6a430ba15a1d8db25e87d90fe0e6d9c7",
+      "script_sha256": "4474e42646390596acdcd691563ea01a79ef2e0680d7148669206800494ec7ea",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8073,7 +8082,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "04c99a5949e23a3ddf7890da5778836267a081414661235736cdf48b5f7ae591",
+      "script_sha256": "6899e7cec9d15423d55d99621a528c552fa548dc7197f22c64716d5dba77f474",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8115,7 +8124,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "ff0ba7b97399138863f00f619dcda00e195d104214aaa760c80d4f19dfcd6636",
+      "script_sha256": "d4509a58ae067b76d5034bc03f92bbf3e0cc2a29ab5b882dfe6ddec34d2aee89",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

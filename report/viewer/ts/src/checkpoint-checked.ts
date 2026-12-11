@@ -70,9 +70,19 @@ function relabelRows(node: HTMLElement): void {
     line.remove();
 }
 
-/** Relabels now, and whatever a click or a fold adds to `host` later. */
-function watch(host: HTMLElement): void {
-  host.setAttribute(ROWS, NOT_CHECKED);
+/**
+ * Sets `host`'s answer, dropping any earlier one: `NOT_CHECKED` relabels its
+ * rows now and whatever a draw, a click or a fold adds later.
+ */
+function setMark(host: HTMLElement, mark: string | null): void {
+  watching.get(host)?.disconnect();
+  watching.delete(host);
+  if (mark === null) {
+    host.removeAttribute(ROWS);
+    return;
+  }
+  host.setAttribute(ROWS, mark);
+  if (mark !== NOT_CHECKED) return;
   relabelRows(host);
   const view = host.ownerDocument.defaultView ?? globalThis.window;
   if (view === undefined) return;
@@ -81,26 +91,25 @@ function watch(host: HTMLElement): void {
   watching.set(host, observer);
 }
 
-/** Drops `host`'s mark, so a reused host is not relabelled by its last bundle. */
-export function dropCheckpointMark(host: HTMLElement): void {
-  watching.get(host)?.disconnect();
-  watching.delete(host);
-  host.removeAttribute(ROWS);
-}
-
 /**
  * Under a checkpoint nobody checked, no row of `host` reads "checkpointed"
- * (capsule-viewer#1398). Call it once `host` is drawn. `inside` says `host`
- * will sit within another bundle's page, so a checked one must say so too.
+ * (capsule-viewer#1398). Call it before `host` is drawn, so a page around it
+ * never relabels a checked bundle's rows. `inside` says `host` sits within
+ * another bundle's page, so a checked one must say so too. The returned
+ * function puts the earlier mark back, for a draw that fails and restores what
+ * `host` showed.
  */
 export function markUncheckedCheckpoint(
   host: HTMLElement,
   context: VerifiedBundleContext,
   inside = host.parentElement?.closest(`[${ROWS}]`) != null,
-): void {
-  dropCheckpointMark(host);
-  if (checkpointNotChecked(context)) watch(host);
-  else if (inside) host.setAttribute(ROWS, "checked");
+): () => void {
+  const before = host.getAttribute(ROWS);
+  setMark(
+    host,
+    checkpointNotChecked(context) ? NOT_CHECKED : inside ? "checked" : null,
+  );
+  return () => setMark(host, before);
 }
 
 /**

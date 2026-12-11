@@ -170,3 +170,45 @@ it("relabels rows added later, and leaves a checked bundle inside it alone", asy
     "checkpointed",
   ]);
 });
+
+const sealRow = (): HTMLElement => {
+  const node = document.createElement("span");
+  node.dataset.seal = "checkpointed";
+  node.textContent = "checkpointed";
+  return node;
+};
+const tick = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
+
+it("never relabels a checked receipt while it is drawn inside an unchecked one", async () => {
+  const unsigned = fixture("keep");
+  delete unsigned.checkpoint.cose;
+  const outer = document.createElement("div");
+  const inner = document.createElement("div");
+  outer.append(inner);
+  document.body.replaceChildren(outer);
+  markUncheckedCheckpoint(outer, await buildVerifiedBundleContext(unsigned));
+  markUncheckedCheckpoint(
+    inner,
+    await buildVerifiedBundleContext(fixture("keep")),
+  );
+  // The draw awaits after adding rows, so the outer observer runs meanwhile.
+  inner.append(sealRow());
+  await tick();
+  expect(inner.textContent).toBe("checkpointed");
+});
+
+it("keeps relabelling what a failed redraw restores", async () => {
+  const unsigned = fixture("keep");
+  delete unsigned.checkpoint.cose;
+  const host = document.createElement("div");
+  document.body.replaceChildren(host);
+  markUncheckedCheckpoint(host, await buildVerifiedBundleContext(unsigned));
+  const restore = markUncheckedCheckpoint(
+    host,
+    await buildVerifiedBundleContext(fixture("keep")),
+  );
+  restore();
+  host.append(sealRow());
+  await tick();
+  expect(host.textContent).toBe("checkpoint not checked here");
+});

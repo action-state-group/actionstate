@@ -390,9 +390,11 @@
       });
     // bundleVerified is the gate for drawing, not the label: a bundle whose checkpoint signature or some record's producer
     // signature failed or was not checked passes it, and is never labelled "Verified" (capsule-viewer#1398, #1390).
-    var signatureFailed = ["checkpoint", "signatures"].some(function (name) { return strictClaim(name, "fail"); });
+    // A signature left unchecked beside some other failed strict check reads failed too: "none of the checks failed" is not true.
+    var withheld = ["checkpoint", "signatures"].filter(function (name) { return strictClaim(name, "withheld"); });
+    var signatureFailed = ["checkpoint", "signatures"].some(function (name) { return strictClaim(name, "fail"); }) || (strict.verdict === "INVALID" && withheld.length > 0);
     var outcome = bundleVerified(v) && !signatureFailed ? "verified" : "failed";
-    var unchecked = outcome === "verified" ? ["checkpoint", "signatures"].filter(function (name) { return strictClaim(name, "withheld"); }) : [];
+    var unchecked = outcome === "verified" ? withheld : [];
     // verifier_report._declined_only: capsulectl reads a composition holding a policy_declined
     // refusal INCOMPLETE, which the page's claims do not show, so such a bundle is never
     // "verified" here; the bilateral module still declines unless the refusal's signature
@@ -427,11 +429,18 @@
     return out;
   }
 
-  // A receipt is no more checked than the copies it carries: one whose signatures were not all checked keeps the whole
-  // receipt from reading "Verified" (capsule-viewer#1398, #1390).
+  // A receipt is no more checked than the copies it carries: one whose signatures failed or were not all checked keeps
+  // the whole receipt from reading "Verified" (capsule-viewer#1398, #1390).
   function withCopies(own_, copies) {
+    if (own_.outcome !== "verified" && own_.outcome !== "incomplete") return own_;
+    if (copies.some(function (c) { return c.drawn; })) {
+      var failed = Object.assign({}, own_, { outcome: "failed", drawn: true });
+      delete failed.unchecked;
+      delete failed.unsigned;
+      return failed;
+    }
     var weak = copies.filter(function (c) { return c.unchecked; });
-    if (!weak.length || (own_.outcome !== "verified" && own_.outcome !== "incomplete")) return own_;
+    if (!weak.length) return own_;
     var all = [own_].concat(weak);
     var out = Object.assign({}, own_, {
       outcome: "incomplete",
