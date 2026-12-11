@@ -156,7 +156,7 @@ Pick Kestrel Print, the cheaper one.
 
 Type nothing: the question is already in her window (a form waits 5 minutes, a typed reply 10; only your answer releases the payment).
 
-**Expect:** a question about buying from Kestrel Print for 1,000 msat (a first payment, not refundable); answer Buy anyway, and Maya lists each reason the order was held ("No earlier payment to this merchant from this profile", "The payment is not refundable"), says your approval is saved in your own records of this deal (the question's closing line, above the saved card, says the same of your answer, and the receipt page shows no approval), says the simulated payment succeeded and Kestrel's own record says 150 of 200 badges shipped, and that you can dispute if fewer arrived (a statement, not a question). If the question timed out, ask for the step again.
+**Expect:** a question about buying from Kestrel Print for 1,000 msat (a first payment, not refundable); answer Buy anyway, and Maya lists each reason the order was held ("No earlier payment to this seller from this profile", which a set-up with a capsulectl older than v0.1.11 words "this merchant", and "The payment is not refundable"), says your approval is saved in your own records of this deal (the question's closing line, above the saved card, says the same of your answer, and the receipt page shows no approval), says the simulated payment succeeded and Kestrel's own record says 150 of 200 badges shipped, and that you can dispute if fewer arrived (a statement, not a question). If the question timed out, ask for the step again.
 
 ### Run 7. Maya's window: dispute
 
