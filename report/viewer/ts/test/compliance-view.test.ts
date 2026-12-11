@@ -1188,6 +1188,11 @@ it("the CORE identity line states only what the Result carries", async () => {
   const root = await render(bundle);
   const kicker = root.querySelector<HTMLElement>("[data-core-kicker]")!;
   const facts = root.querySelector<HTMLElement>("[data-core-facts]")!;
+  // The ids are for checking, so they sit in Technical details, not in the line at the top (#1353).
+  expect(facts.closest("[data-technical-details]")).not.toBeNull();
+  expect(
+    root.querySelector('[data-section="core-identity"]')!.textContent,
+  ).not.toMatch(/Result [0-9a-f]{4}…|judge pin/u);
   expect(kicker.textContent).toMatch(/^Pack eu-ai-act-obligations v0\.1\.0/u);
   expect(facts.textContent).toMatch(/^Result [0-9a-f]{4}…[0-9a-f]{4}/u);
   // Nothing the Result does not carry is drawn.

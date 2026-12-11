@@ -174,6 +174,7 @@ import {
   NOT_MET_ROW_ATTRIBUTE,
   renderCoreCounts,
   renderCoreIdentity,
+  renderCoreResultIds,
   renderCoreStrip,
   notMetClaimIds,
   type CoreStripModel,
@@ -8390,6 +8391,11 @@ async function drawVerifiedContext(
     groupingOf(bundle),
     dealWithNoReport,
   );
+  // The Result's id and judge pins, under Technical details (#1353).
+  if (verified && identityNode !== undefined)
+    (
+      regions.core.querySelector("[data-technical-details]") ?? regions.core
+    ).append(renderCoreResultIds(strip!));
   if (coreSlot !== null) {
     coreSlot.append(regions.core);
     linkTrustRows(root, coreSlot);
