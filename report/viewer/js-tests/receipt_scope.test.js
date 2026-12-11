@@ -19,7 +19,8 @@ async function scope(edit = () => {}, strict) {
   lib.document.body.appendChild(root);
   module.render(model, { L0: root, L1: root, L2: root, depth: "L2" });
   const note = root.querySelector("[data-scope]");
-  return { said: note.getAttribute("data-scope"), text: note.textContent, steps: model.steps };
+  const all = [...root.querySelectorAll("p")].some((p) => p.textContent.includes(FULL));
+  return { said: note?.getAttribute("data-scope") ?? (all ? "all" : null), text: (note ?? root).textContent, steps: model.steps };
 }
 
 const cited = (steps) => steps.find((s) => s.section !== "report").capsule_id;
@@ -28,7 +29,6 @@ describe("what the receipt says its verification covers", () => {
   it("says every step when each record is here with its place in the log", async () => {
     const page = await scope();
     expect(page.said).toBe("all");
-    expect(page.text).toContain(FULL);
   });
 
   it("counts the steps when a step's record is not in this copy", async () => {
@@ -39,7 +39,7 @@ describe("what the receipt says its verification covers", () => {
     });
     expect(page.said).toBe("some");
     expect(page.text).not.toContain(FULL);
-    expect(page.text).toMatch(/covers \d+ of \d+ steps/);
+    expect(page.text).toMatch(/only some steps \(\d+ of them\)/);
   });
 
   it("counts the steps when a record has no place in the log", async () => {
@@ -49,7 +49,7 @@ describe("what the receipt says its verification covers", () => {
       delete b.completeness_certificate.memberships[gone];
     });
     expect(page.said).toBe("some");
-    expect(page.text).toContain(`covers ${steps.length - 1} of ${steps.length} steps`);
+    expect(page.text).toContain(`only some steps (${steps.length - 1} of them)`);
   });
 
   it("claims no step when the page did not check the checkpoint", async () => {

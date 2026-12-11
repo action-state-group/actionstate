@@ -308,6 +308,11 @@ function derive(
         : null;
     case "count":
       return Array.isArray(got[0]) ? String(got[0].length) : null;
+    // How many sources are named, each of which resolves (the receipt's covered steps, #1422).
+    case "listed":
+      return got.every((g) => g !== undefined && g !== null)
+        ? String(got.length)
+        : null;
     // A mesh payment receipt's strip: the checks of one outcome, the witness aside.
     case "checks_verified":
     case "checks_not_checked":

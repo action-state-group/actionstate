@@ -84,6 +84,7 @@ const sameList = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const DERIVED = (api) => ({
   amount: (value, got) => value === api.formatAmount(got[0], got[1]),
   count: (value, got) => Array.isArray(got[0]) && value === String(got[0].length),
+  listed: (value, got) => got.every((g) => g !== undefined && g !== null) && value === String(got.length),
   join: (value, got) => Array.isArray(got[0]) && value === got[0].map(String).join(", "),
   // The whole told line and deadline, rebuilt from the entry (the core's own reader).
   told: (value, got) => isObj(got[0]) && sameValue(value, api.entryReaders.told(got[0])),

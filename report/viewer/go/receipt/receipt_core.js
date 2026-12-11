@@ -4404,14 +4404,13 @@
       seq(v.checks).map(map).some(function (c) { return c.name === "per record membership" && c.outcome === "verified"; });
     var steps = model.steps;
     var covered = places ? steps.filter(function (s) { return s.disclosure !== "not_present" && s.log; }) : [];
-    if (places && covered.length === steps.length) return this.note(this.dealWord("claims.scope"), { "data-scope": "all" });
+    // The full claim carries no mark of its own: the frozen Python page draws the same element.
+    if (places && covered.length === steps.length) return this.note(this.dealWord("claims.scope"));
     if (!covered.length) return this.note(this.dealWord("claims.scope.none"), { "data-scope": "none" });
-    // Each count is read from the steps' places in the log, which the page checked.
-    var count = function (list) {
-      return V(String(list.length), { derived: "count", from: list.map(function (s) { return s.sources.log; }) }, "text");
-    };
+    // The count is of the places in the log the page checked, each named as its source.
+    var k = VD("listed", String(covered.length), covered.map(function (s) { return s.sources.log; }));
     var key = this.meshPayment ? "claims.scope.partial.payment" : "claims.scope.partial";
-    return this.note(w(key, { k: count(covered), n: count(steps) }), { "data-scope": "some" });
+    return this.note(w(key, { k: k }), { "data-scope": "some" });
   };
   P.deadlineList = function (deadlines) {
     var d = this.d;
