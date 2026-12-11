@@ -55,10 +55,10 @@ export interface TrustCheck {
 }
 
 /**
- * Who a copy was made for and when this page last ran. A page drawn without
- * a script (a static file) ran no check, and says so by leaving `checkedAt`
- * out; a shared copy prints its time in UTC and leaves out names, payees and
- * contact, a private copy prints the reader's zone, named (ruling D1).
+ * Who a copy was made for and when its checks ran (`checkedAt`; for a page
+ * built without a script, the time of the build). A shared copy prints its
+ * time in UTC and leaves out names, payees and contact, a private copy prints
+ * the reader's zone, named (ruling D1).
  */
 export interface TrustOptions {
   readonly checkedAt?: Date;

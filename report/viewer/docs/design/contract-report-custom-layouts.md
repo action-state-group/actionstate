@@ -101,7 +101,9 @@ The layout controls the module's own body. It does not control:
   refused-wording notice and the must-have totals note (or the note that totals
   count every requirement). What the page's check shows and does not show is not among them: the core
   says it once, under its trust statement, in fixed words no wording pack changes; a module that
-  changes, moves or hides that line is discarded like one that does so to the banner (capsule-viewer#1299). These are the module's **frame**: drawn by the module in fixed
+  changes, moves or hides that line is discarded like one that does so to the banner (capsule-viewer#1299).
+  The Result's id and judge pin line, with the producer's-statement wording the module spec asks of a pin the
+  producer states, is the core's too, in Technical details rather than in the core strip (capsule-viewer#1353). These are the module's **frame**: drawn by the module in fixed
   places whatever the layout, with words from the pack. Today they are drawn
   for all three groupings (`contract-report.ts:462-517`), so moving them out
   of the layout's reach changes no built-in page;

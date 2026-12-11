@@ -5687,10 +5687,11 @@ export interface RenderEvidenceGraphOptions {
    */
   readonly wording?: WordingPackInput;
   /**
-   * The contract-report module's closing line: when this page ran its
-   * check (`checkedAt`; left out by a page drawn without a script, which
-   * then claims no check) and whose copy it is (`copy`: a private copy
-   * prints the reader's zone, a shared one UTC; default private).
+   * For the line under a report's trust statement and Technical details:
+   * when the checks ran (`checkedAt`; the runtime stamps the time of this
+   * draw when none is given, so a page built without a script names the
+   * time it was built) and whose copy it is (`copy`: a private copy prints
+   * the reader's zone, a shared one UTC; default private).
    */
   readonly trust?: TrustOptions;
   /**
