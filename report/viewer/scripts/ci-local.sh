@@ -20,7 +20,8 @@
 #
 # Under the machine gate (asg-gate) ASG_GATE_CPUS holds this run's CPU share,
 # and each vitest run gets that many workers; unset, vitest keeps its default.
-# Each phase starts with a "== <UTC time>" line.
+# Each phase starts with a "== <UTC time>" line. With a share of 4 CPUs or more,
+# the other suites run on a quarter of it, beside the ts/ tests.
 #
 # Needs python3, Node and npm, Go, Google Chrome (the browser tests skip
 # without one; CI fails instead, and so does this), network access to
@@ -40,7 +41,17 @@ while [ $# -gt 0 ]; do
 done
 
 tmp="$(mktemp -d)"
+# The other suites, when they run beside the ts/ tests (below). They
+# stay in this script's process group, so a signal to the group (the gate's,
+# a terminal's) reaches them; the script only ever waits for them.
+side_pid=
 cleanup() {
+  # A second signal must not cut the wait or the restore below short.
+  trap '' HUP INT TERM
+  # An early exit lets them finish before anything they read is removed.
+  # A bare wait: a signal can arrive before its pid is stored.
+  wait
+  [ -z "$side_pid" ] || cat "$tmp/side.log" || true
   # Put back the runtime and record the staging step below replaced, with
   # whatever uncommitted edits they carried.
   if [ -f "$tmp/pageruntime.go" ]; then
@@ -124,89 +135,39 @@ if touched '^(ci/visual/|scripts/tests/visual)'; then
   scripts/tests/visual-run-memory-test.sh
 fi
 
+# ci.yml: ts, on one Node version. Installed and checked ahead of the other
+# suites, whose regen test reads this install.
+phase "ts/ npm ci"
+(cd ts && npx -y -p node@24 -- npm ci --no-audit --no-fund)
+# vitest starts its longest files first, by the times its last run recorded
+# under node_modules, which `npm ci` has just removed (capsule-viewer#1368).
+# They are kept in the clone, shared by its worktrees. Losing them only changes
+# the order the files run in, so no error here fails the check.
+timings="$(git rev-parse --git-common-dir)/ci-local/vitest"
+vitest_cache=ts/node_modules/.vite/vitest
+copy_timings() { # from to: each results.json, replaced whole
+  local f dest
+  for f in "$1"/*/results.json; do
+    [ -f "$f" ] || continue
+    dest="$2/$(basename "$(dirname "$f")")"
+    mkdir -p "$dest" && cp "$f" "$dest/results.json.$$" \
+      && mv "$dest/results.json.$$" "$dest/results.json" \
+      || echo "warning: could not copy vitest's file times to $dest" >&2
+  done
+}
+phase "ts/ format:check and typecheck"
+(cd ts && npx -y -p node@24 -- npm run format:check && npx -y -p node@24 -- npm run typecheck)
+
 # ci.yml: python
 phase "python: ruff"
 python3 -m venv .venv >/dev/null 2>&1 || true
 .venv/bin/pip install -q -e ".[dev]"
 .venv/bin/ruff check src tests
-if [ ! -s "$tmp/py-tests" ]; then
-  phase "python tests: the change touches none"
-elif [ "$(cat "$tmp/py-tests")" = ALL ]; then
-  phase "python tests: all"
-  .venv/bin/pytest -q
-  .venv/bin/pytest -q .github/test_release.py
-  .venv/bin/pytest -q .github/test_leak_lint.py
-else
-  selected py
-  phase "python tests: ${files[*]}"
-  .venv/bin/pytest -q "${files[@]}"
-fi
-
-# The pinned comparisons with agent-action-capsule, when the change touches what
-# they compare.
-if touched '^(schemas/|spec/|scripts/check-|ts/test/testdata/(aac-vectors|charts)/)'; then
-  phase "schema and agent-action-capsule checks"
-  .venv/bin/python schemas/check_presentation_manifest_examples.py
-  .venv/bin/python schemas/check_contract_report_examples.py
-  rev="$(.venv/bin/python scripts/check-moved-spec.py --rev)"
-  vendored="$(.venv/bin/python scripts/check-vendored-aac.py --print-rev)"
-  git init -q "$tmp/aac"
-  git -C "$tmp/aac" fetch -q --depth 1 "$aac" "$rev" "$vendored"
-  .venv/bin/python scripts/check-moved-spec.py --aac "$tmp/aac"
-  .venv/bin/python scripts/check-vendored-aac.py --aac "$tmp/aac" --rev "$vendored"
-  rev="$(.venv/bin/python scripts/check-chart-golden.py --rev)"
-  git init -q "$tmp/aac-charts"
-  git -C "$tmp/aac-charts" fetch -q --depth 1 "$aac" "$rev"
-  .venv/bin/python scripts/check-chart-golden.py --aac "$tmp/aac-charts"
-  # Warns, never fails, as in CI: a failed clone or comparison only warns.
-  if ! { git clone -q --depth 1 "$aac" "$tmp/aac-main" \
-    && .venv/bin/python scripts/check-vendored-aac.py --aac "$tmp/aac-main"; }; then
-    echo "warning: vendored agent-action-capsule files differ from its main, or its main could not be fetched; re-vendor them with the next AAC pin bump" >&2
-  fi
-fi
-
-# ci.yml: js, with AAC's source at the tag of the version ts/package.json
-# depends on, for the vendored AAC shape comparisons
-if [ ! -s "$tmp/js-tests" ]; then
-  phase "js tests: the change touches none"
-else
-  npm install --no-audit --no-fund
-  version="$(node -p 'require("./ts/package.json").dependencies["@action-state-group/agent-action-capsule"]')"
-  git init -q "$tmp/aac-ts"
-  git -C "$tmp/aac-ts" fetch -q --depth 1 "$aac" "refs/tags/ts/v$version"
-  git -C "$tmp/aac-ts" checkout -q FETCH_HEAD
-  export AAC_TS_SRC="$tmp/aac-ts/ts/src"
-  if [ "$(cat "$tmp/js-tests")" = ALL ]; then
-    phase "js tests: all"
-    npm test -- "${root_workers[@]+"${root_workers[@]}"}"
-  else
-    selected js
-    phase "js tests related to: ${files[*]}"
-    npx vitest related --run --passWithNoTests "${root_workers[@]+"${root_workers[@]}"}" "${files[@]}"
-  fi
-fi
 
 # ci.yml: go's formatting and module-file check, before the staging below
 # changes go/pageruntime.
 phase "go fmt and go mod tidy"
 (cd go && test -z "$(gofmt -l .)" && go mod tidy && test -z "$(git status --porcelain -- .)")
-
-# ci.yml: go, the receipt regen script's own test (a clone, Go and python3 only)
-if touched '^(scripts/(tests/)?regen-receipt|scripts/regen-goldens|go/receipt/)'; then
-  phase "regen-receipt-test.sh"
-  scripts/tests/regen-receipt-test.sh
-fi
-
-# ci.yml: ts, on one Node version
-phase "ts/ npm ci"
-(cd ts && npx -y -p node@24 -- npm ci --no-audit --no-fund)
-# The regen script's own test runs on the ts/ install above (a clone linked to it).
-if touched '^(scripts/(tests/)?regen-(goldens|receipt)|ts/scripts/write-pack-digests|ts/test/emitter-csp)'; then
-  phase "regen-goldens-test.sh"
-  (cd ts && npx -y -p node@24 -- ../scripts/tests/regen-goldens-test.sh)
-fi
-phase "ts/ format:check and typecheck"
-(cd ts && npx -y -p node@24 -- npm run format:check && npx -y -p node@24 -- npm run typecheck)
 
 # Page-code pull requests do not commit go/pageruntime's runtime (#623): the
 # go and ts tests read one built from this tree, unless the committed one is
@@ -218,30 +179,143 @@ cp go/emitter/runtime-style-hashes.txt "$tmp/runtime-style-hashes.txt"
 phase "pageruntime.sh --stage"
 scripts/pageruntime.sh --stage
 
-# ci.yml: go
-phase "go vet"
-(cd go && go vet ./...)
-if [ ! -s "$tmp/go-tests" ]; then
-  phase "go tests: the change touches none"
+# Every suite but ts/'s, in turn. With a CPU share of 4 or more and ts/ tests
+# to run, they run beside the ts/ tests on a quarter of the share, and ts/ gets
+# the rest; otherwise here, ahead of them. Nothing above this line may move
+# below it: they read the install and the staged runtime.
+other_suites() {
+  if [ ! -s "$tmp/py-tests" ]; then
+    phase "python tests: the change touches none"
+  elif [ "$(cat "$tmp/py-tests")" = ALL ]; then
+    phase "python tests: all"
+    .venv/bin/pytest -q
+    .venv/bin/pytest -q .github/test_release.py
+    .venv/bin/pytest -q .github/test_leak_lint.py
+  else
+    selected py
+    phase "python tests: ${files[*]}"
+    .venv/bin/pytest -q "${files[@]}"
+  fi
+
+  # The pinned comparisons with agent-action-capsule, when the change touches what
+  # they compare.
+  if touched '^(schemas/|spec/|scripts/check-|ts/test/testdata/(aac-vectors|charts)/)'; then
+    phase "schema and agent-action-capsule checks"
+    .venv/bin/python schemas/check_presentation_manifest_examples.py
+    .venv/bin/python schemas/check_contract_report_examples.py
+    rev="$(.venv/bin/python scripts/check-moved-spec.py --rev)"
+    vendored="$(.venv/bin/python scripts/check-vendored-aac.py --print-rev)"
+    git init -q "$tmp/aac"
+    git -C "$tmp/aac" fetch -q --depth 1 "$aac" "$rev" "$vendored"
+    .venv/bin/python scripts/check-moved-spec.py --aac "$tmp/aac"
+    .venv/bin/python scripts/check-vendored-aac.py --aac "$tmp/aac" --rev "$vendored"
+    rev="$(.venv/bin/python scripts/check-chart-golden.py --rev)"
+    git init -q "$tmp/aac-charts"
+    git -C "$tmp/aac-charts" fetch -q --depth 1 "$aac" "$rev"
+    .venv/bin/python scripts/check-chart-golden.py --aac "$tmp/aac-charts"
+    # Warns, never fails, as in CI: a failed clone or comparison only warns.
+    if ! { git clone -q --depth 1 "$aac" "$tmp/aac-main" \
+      && .venv/bin/python scripts/check-vendored-aac.py --aac "$tmp/aac-main"; }; then
+      echo "warning: vendored agent-action-capsule files differ from its main, or its main could not be fetched; re-vendor them with the next AAC pin bump" >&2
+    fi
+  fi
+
+  # ci.yml: js, with AAC's source at the tag of the version ts/package.json
+  # depends on, for the vendored AAC shape comparisons
+  if [ ! -s "$tmp/js-tests" ]; then
+    phase "js tests: the change touches none"
+  else
+    npm install --no-audit --no-fund
+    version="$(node -p 'require("./ts/package.json").dependencies["@action-state-group/agent-action-capsule"]')"
+    git init -q "$tmp/aac-ts"
+    git -C "$tmp/aac-ts" fetch -q --depth 1 "$aac" "refs/tags/ts/v$version"
+    git -C "$tmp/aac-ts" checkout -q FETCH_HEAD
+    export AAC_TS_SRC="$tmp/aac-ts/ts/src"
+    if [ "$(cat "$tmp/js-tests")" = ALL ]; then
+      phase "js tests: all"
+      npm test -- "${root_workers[@]+"${root_workers[@]}"}"
+    else
+      selected js
+      phase "js tests related to: ${files[*]}"
+      npx vitest related --run --passWithNoTests "${root_workers[@]+"${root_workers[@]}"}" "${files[@]}"
+    fi
+  fi
+
+  # ci.yml: go, the receipt regen script's own test (a clone, Go and python3 only)
+  if touched '^(scripts/(tests/)?regen-receipt|scripts/regen-goldens|go/receipt/)'; then
+    phase "regen-receipt-test.sh"
+    scripts/tests/regen-receipt-test.sh
+  fi
+
+  # ci.yml: go
+  phase "go vet"
+  (cd go && go vet ./...)
+  if [ ! -s "$tmp/go-tests" ]; then
+    phase "go tests: the change touches none"
+  else
+    if [ "$(cat "$tmp/go-tests")" = ALL ]; then files=(./...); else selected go; fi
+    phase "go tests: ${files[*]}"
+    (cd go && go test "${files[@]}" && go test -race "${files[@]}")
+  fi
+
+  # The regen script's own test runs on the ts/ install above (a clone linked
+  # to it).
+  if touched '^(scripts/(tests/)?regen-(goldens|receipt)|ts/scripts/write-pack-digests|ts/test/emitter-csp)'; then
+    phase "regen-goldens-test.sh"
+    (cd ts && npx -y -p node@24 -- ../scripts/tests/regen-goldens-test.sh)
+  fi
+}
+
+side_cpus=0
+if [ -s "$tmp/ts-tests" ] && [ "${ASG_GATE_CPUS:-0}" -ge 4 ]; then
+  side_cpus=$((ASG_GATE_CPUS / 4))
 else
-  if [ "$(cat "$tmp/go-tests")" = ALL ]; then files=(./...); else selected go; fi
-  phase "go tests: ${files[*]}"
-  (cd go && go test "${files[@]}" && go test -race "${files[@]}")
+  other_suites
+fi
+# Restored here, in place of whatever a regen test that ran first recorded.
+rm -rf "$vitest_cache"
+copy_timings "$timings" "$vitest_cache"
+if [ "$side_cpus" -gt 0 ]; then
+  phase "the other suites, beside the ts/ tests (output after them)"
+  # shellcheck disable=SC2030 # the subshell's own share
+  (
+    export VITEST_MAX_WORKERS="$side_cpus" GOMAXPROCS="$side_cpus"
+    export GOFLAGS="${GOFLAGS:-} -p=$side_cpus"
+    root_workers=(--minWorkers=1 "--maxWorkers=$side_cpus")
+    other_suites
+  ) > "$tmp/side.log" 2>&1 < /dev/null &
+  side_pid=$!
+  # The ts/ tests start Go commands too: they get the rest of the share.
+  # shellcheck disable=SC2031 # this shell never saw the subshell's values
+  export GOMAXPROCS="$((ASG_GATE_CPUS - side_cpus))"
+  # shellcheck disable=SC2031
+  export GOFLAGS="${GOFLAGS:-} -p=$GOMAXPROCS"
 fi
 
 # ci.yml: ts, on one Node version
 vitest_env=(-u VITEST_MAX_WORKERS)
-[ -z "${ASG_GATE_CPUS+set}" ] || vitest_env=(VITEST_MAX_WORKERS="$ASG_GATE_CPUS")
+[ -z "${ASG_GATE_CPUS+set}" ] || vitest_env=(VITEST_MAX_WORKERS="$((ASG_GATE_CPUS - side_cpus))")
+ts_status=0
 if [ ! -s "$tmp/ts-tests" ]; then
   phase "ts/ tests: the change touches none"
 elif [ "$(cat "$tmp/ts-tests")" = ALL ]; then
   phase "ts/ tests: all"
-  (cd ts && env "${vitest_env[@]}" npx -y -p node@24 -- npx vitest run)
+  (cd ts && env "${vitest_env[@]}" npx -y -p node@24 -- npx vitest run) || ts_status=$?
 else
   selected ts
   phase "ts/ tests related to: ${files[*]}"
-  (cd ts && env "${vitest_env[@]}" npx -y -p node@24 -- npx vitest related --run --passWithNoTests "${files[@]}")
+  (cd ts && env "${vitest_env[@]}" npx -y -p node@24 -- npx vitest related --run --passWithNoTests "${files[@]}") || ts_status=$?
 fi
+[ ! -s "$tmp/ts-tests" ] || copy_timings "$vitest_cache" "$timings"
+side_status=0
+if [ -n "$side_pid" ]; then
+  wait "$side_pid" || side_status=$?
+  side_pid=
+  phase "the other suites' output (exit $side_status)"
+  cat "$tmp/side.log"
+fi
+[ "$ts_status" -eq 0 ] || exit "$ts_status"
+[ "$side_status" -eq 0 ] || exit "$side_status"
 if $full; then
   phase "ts/ build and check:package"
   (cd ts && npx -y -p node@24 -- npm run build && npx -y -p node@24 -- npm run check:package)

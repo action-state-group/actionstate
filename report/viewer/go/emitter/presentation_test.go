@@ -40,7 +40,7 @@ func wordingOf(text string) *Wording {
 	return &Wording{Pack: text, SHA256: hex.EncodeToString(sum[:])}
 }
 
-// The token and the offline file come from ts/test/presentation-builder.test.ts
+// The token and the offline file come from ts/test/presentation-builder-goldens.test.ts
 // ("the Go twin's goldens"): a sealed Result bundle scoped to its root for a
 // counterparty, at depth L1, with a theme and a wording pack.
 func TestOfflineHTMLFromFragmentMatchesTypeScript(t *testing.T) {
@@ -290,7 +290,7 @@ func TestBuildOfflineHTMLRefusesABadContract(t *testing.T) {
 	require.ErrorContains(t, err, "do not hash to its contract_sha256")
 }
 
-// The token and the offline file come from ts/test/presentation-builder.test.ts
+// The token and the offline file come from ts/test/presentation-builder-goldens.test.ts
 // ("the Go twin's goldens", with a contract): the same build with the
 // compiled contract as a setting.
 func TestOfflineHTMLWithContractMatchesTypeScript(t *testing.T) {

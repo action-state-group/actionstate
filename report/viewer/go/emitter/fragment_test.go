@@ -95,7 +95,7 @@ func TestBuildPresentationFragmentMatchesTypeScript(t *testing.T) {
 	}
 }
 
-// The golden fragment from ts/test/presentation-builder.test.ts rebuilds to
+// The golden fragment from ts/test/presentation-builder-goldens.test.ts rebuilds to
 // itself: the same scoped bundle and settings give the same token.
 func TestBuildPresentationFragmentRebuildsTheGolden(t *testing.T) {
 	token := strings.TrimSpace(readTestdata(t, "offline-fragment.txt"))
