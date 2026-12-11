@@ -140,7 +140,7 @@ it("a missing or refused transcript says so in plain words and points to the cas
 it("result words: plain in the default pack; the grade ladder is a pack, inconclusive only when a judge ran", () => {
   expect(ruleWord("met", "yes", W).word).toBe("met");
   expect(ruleWord("not_applicable", "yes", W).word).toBe("did not apply");
-  expect(ruleWord("not_evaluable", "yes", W).word).toBe("could not decide");
+  expect(ruleWord("not_evaluable", "yes", W).word).toBe("not decided");
   expect(ruleWord("met", "yes", L).word).toBe("established");
   expect(ruleWord("not_met", "yes", L).word).toBe("failed");
   expect(ruleWord("not_applicable", "yes", L).word).toBe("not present");

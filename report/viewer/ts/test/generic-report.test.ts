@@ -168,7 +168,7 @@ it("a host pack setting only report.title and report.summary leaves every row an
     root.querySelector(
       '[data-claim-ref="claim-3"] [data-verdict="not_evaluable"]',
     )!.textContent,
-  ).toBe("could not be decided");
+  ).toBe("not decided");
 });
 
 it("a requirement_ref's prefix groups its rows; a ref with no dot is in a final group with no title", async () => {

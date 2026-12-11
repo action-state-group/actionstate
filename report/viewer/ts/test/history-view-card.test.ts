@@ -1003,7 +1003,8 @@ describe("one source with the receipt", () => {
       ["card.proof.interval_coverage", "deal.proof.interval_coverage"],
       ["card.proof.graph_closure", "deal.proof.graph_closure"],
       ["card.proof.checkpoint", "deal.proof.checkpoint"],
-      ["card.proof.witness.failed", "deal.proof.witness.failed"],
+      // The receipt spells "time-stamp" (#1378); the History card's witness line is held equal again when its
+      // words move with the History pack.
       ["card.proof.status.pass", "deal.proof.status.pass"],
       ["card.proof.status.fail", "deal.proof.status.fail"],
       // The card reads a missing or unrun check as "not checked here" in both the badge and its row (#631); the

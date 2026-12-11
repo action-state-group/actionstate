@@ -102,7 +102,7 @@ describe("the provider receipt's trust section on the real page (#832)", () => {
         [...(section?.querySelectorAll("[data-trust-fact]") ?? [])].map(
           (n) => n.textContent,
         ),
-      ).toEqual(["No witness time stamp", "No countersignature"]);
+      ).toEqual(["No witness time-stamp", "No countersignature"]);
       root.remove();
     }
   });

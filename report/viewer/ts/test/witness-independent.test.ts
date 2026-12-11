@@ -112,7 +112,7 @@ const proofRow = (root: ParentNode): string =>
     .map((n) => n.textContent ?? "")
     .find(
       (t) =>
-        t.includes("Witness time stamp") || t.includes("Public time-stamp"),
+        t.includes("Witness time-stamp") || t.includes("Public time-stamp"),
     ) ?? "";
 
 describe("listsParties, shared with the countersigned copy", () => {
@@ -196,7 +196,7 @@ describe("the witness's directory entry on an x-deal-v1 keep page (#508)", () =>
     }
   });
 
-  it("a failed or withheld time stamp names the witness capsulectl names, and its directory entry the same way", async () => {
+  it("a failed or withheld time-stamp names the witness capsulectl names, and its directory entry the same way", async () => {
     const both: [string, Obj, boolean][] = [
       ["not listed", { witness: "Example Witness", independent_of: [] }, true],
       [
@@ -212,14 +212,14 @@ describe("the witness's directory entry on an x-deal-v1 keep page (#508)", () =>
     const states: [string, string, string, string][] = [
       [
         "failed",
-        "Witness time stamp from Example Witness: didn't verify",
-        "Witness time stamp from Example Witness: didn't verify",
+        "Witness time-stamp from Example Witness: didn't verify",
+        "Witness time-stamp from Example Witness: didn't verify",
         "Your verifier could not confirm the witness's time-stamp on your own book.",
       ],
       [
         "withheld",
-        "Witness time stamp from Example Witness: not checked here: this copy carries no witness time-stamp",
-        "Witness time stamp from Example Witness: not checked here: this copy carries no witness time-stamp",
+        "Witness time-stamp from Example Witness: not checked here: this copy carries no witness time-stamp",
+        "Witness time-stamp from Example Witness: not checked here: this copy carries no witness time-stamp",
         "No time-stamp was reported for your book.",
       ],
     ];
@@ -243,11 +243,11 @@ describe("the witness's directory entry on an x-deal-v1 keep page (#508)", () =>
       }
   });
 
-  it("an unnamed failed time stamp is as before", async () => {
+  it("an unnamed failed time-stamp is as before", async () => {
     const witnessed = { status: "failed", independent_of: [] };
     const host = await alone(v1Copy(), v1Report(witnessed));
-    expect(stampText(host)).toBe("Witness time stamp: didn't verify");
-    expect(proofRow(host)).toContain("Witness time stamp: didn't verify");
+    expect(stampText(host)).toBe("Witness time-stamp: didn't verify");
+    expect(proofRow(host)).toContain("Witness time-stamp: didn't verify");
     expect(host.textContent).not.toContain(NOT_LISTED);
     const root = await fullPage(v1Report(witnessed));
     expect(checkRow(root)).toContain(

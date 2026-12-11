@@ -386,7 +386,7 @@ describe("the Outcomes report (lines)", () => {
     );
     expect(root.querySelector("[data-must-have-totals]")?.textContent).toMatch(
       new RegExp(
-        `: 0 Met · 0 Not met · 0 Could not decide, of 0 must-have rule checks\\. 0 informational rule checks are reported apart\\. Rule checks this contract gives no tier, in neither count: ${evaluated}\\.$`,
+        `: 0 Met · 0 Not met · 0 Not decided, of 0 must-have rule checks\\. 0 informational rule checks are reported apart\\. Rule checks this contract gives no tier, in neither count: ${evaluated}\\.$`,
         "u",
       ),
     );
@@ -421,7 +421,7 @@ describe("the EU AI Act Results (groups)", () => {
     const withContract = totals(await render(bundle, contract));
     expect(withContract).not.toBeNull();
     expect(withContract!.textContent).toMatch(
-      /^Must-have only, under contract \S+: \d+ Met · \d+ Not met · \d+ Could not decide(?: · \d+ Out of scope)?, of \d+ must-have evaluations\. \d+ informational evaluations are reported apart\./u,
+      /^Must-have only, under contract \S+: \d+ Met · \d+ Not met · \d+ Not decided(?: · \d+ Out of scope)?, of \d+ must-have rule checks\. \d+ informational rule checks are reported apart\./u,
     );
     // The figures add up: the decided counts sum to the must-have total, and
     // must-have + informational + unstated is the core strip's own population.
@@ -431,7 +431,7 @@ describe("the EU AI Act Results (groups)", () => {
     expect(
       n(/: (\d+) Met/u) +
         n(/(\d+) Not met/u) +
-        n(/(\d+) Could not decide/u) +
+        n(/(\d+) Not decided/u) +
         (n(/(\d+) Out of scope/u) || 0),
     ).toBe(must);
     const evaluated = Number(
@@ -1024,7 +1024,7 @@ describe("a requirement row whose claims read different tiers (groups)", () => {
       );
       expect(row(root).dataset.exceptions).toBe("2");
       expect(note(root, "unstated")).toBe(
-        "The contract given for this page states no tier for these, or only for some of their evaluations. Of the evaluations that applied and are in force, those it marks informational stay out of the answer; the others stay in.",
+        "The contract given for this page states no tier for these, or only for some of their rule checks. Of the rule checks that applied and are in force, those it marks informational stay out of the answer; the others stay in.",
       );
       expect(
         root.querySelector("tr.ob [data-worst]")?.getAttribute("data-worst"),

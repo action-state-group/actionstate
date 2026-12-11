@@ -2442,7 +2442,7 @@ it("the proofs say how to read the judge's notes once, after the last case: deri
   );
 });
 
-it("an undecided rule whose report is withheld reads 'could not decide', with the note that the report is withheld, never 'not checked'", async () => {
+it("an undecided rule whose report is withheld reads 'not decided', with the note that the report is withheld, never 'not checked'", async () => {
   const source = fixture("outcome-report-bundle.json");
   const resultDoc = ((source.disclosures as Obj).result as Obj)
     .agent_input as Obj;
@@ -2463,7 +2463,7 @@ it("an undecided rule whose report is withheld reads 'could not decide', with th
     'details.conv tr[data-crit-verdict="not_evaluable"]',
   )!;
   const pill = row.querySelector<HTMLElement>("[data-pill]")!;
-  expect(pill.textContent).toBe("could not decide");
+  expect(pill.textContent).toBe("not decided");
   expect(row.textContent).toContain("the judge's report is withheld");
   for (const p of root.querySelectorAll("details.conv [data-pill]"))
     expect(p.textContent).not.toBe("not checked");
