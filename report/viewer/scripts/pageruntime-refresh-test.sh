@@ -61,7 +61,10 @@ tree_of() { git -C "$1" show "$2:go/pageruntime/pageruntime.go" | sed -n 's/^con
 # $STUB_RERUN (a file path) a refusal makes the next poll show the visual check
 # running again. $STUB_HEAD and $STUB_REVIEW answer "pr view". $STUB_BROKEN=1
 # makes the check-run read print a green answer and then fail, as a later page of
-# it would. $STUB_CLOCK_JUMP is added to the clock (the stub date) at a poll. A pull request create is logged, and $STUB_MOVE (a file) makes the first create or
+# it would. $STUB_CLOCK_JUMP is added to the clock (the stub date) at a poll,
+# $STUB_CLOCK_JUMP_COMMENT when a comment is posted. With $STUB_ADDED (a file path)
+# a refusal adds a required check, "added", which is absent at the next poll and
+# passed after it. A pull request create is logged, and $STUB_MOVE (a file) makes the first create or
 # list land another commit on origin's main, as a merge would while the checks run.
 mkdir "$work/bin"
 cat > "$work/bin/gh" <<'EOF'
@@ -86,7 +89,8 @@ case "$1" in
       case "${STUB_PROTECTION:-ok}" in
         error) echo "gh: Not Found (HTTP 404)" >&2; exit 1 ;;
         empty) echo '{"contexts":[],"checks":[]}' | answer "$@" ;;
-        *) echo '{"strict":false,"contexts":["python","js","go","pageruntime","visual (24, shard 1/1)"],"checks":[{"context":"python","app_id":1},{"context":"js","app_id":1},{"context":"go","app_id":1},{"context":"pageruntime","app_id":1},{"context":"visual (24, shard 1/1)","app_id":1}]}' | answer "$@" ;;
+        *) { [ -z "${STUB_ADDED:-}" ] || [ ! -f "$STUB_ADDED" ]; } || { echo '{"contexts":["python","js","go","pageruntime","visual (24, shard 1/1)","added"]}' | answer "$@"; exit; }
+           echo '{"strict":false,"contexts":["python","js","go","pageruntime","visual (24, shard 1/1)"],"checks":[{"context":"python","app_id":1},{"context":"js","app_id":1},{"context":"go","app_id":1},{"context":"pageruntime","app_id":1},{"context":"visual (24, shard 1/1)","app_id":1}]}' | answer "$@" ;;
       esac
       exit
     fi
@@ -104,6 +108,11 @@ case "$1" in
       echo "visual $visual" >> "$STUB_LOG"
     fi
     if [ -n "${STUB_RERUN:-}" ] && [ -f "$STUB_RERUN" ]; then rm "$STUB_RERUN"; visual=running; fi
+    added=""
+    if [ -n "${STUB_ADDED:-}" ] && [ -f "$STUB_ADDED" ]; then
+      if [ -s "$STUB_ADDED" ]; then added=success; else echo polled > "$STUB_ADDED"; added=absent; fi
+      echo "added $added" >> "$STUB_LOG"
+    fi
     run() { printf '{"id":%s,"name":"%s","status":"%s","conclusion":%s}\n' "$@"; }
     {
       for n in python js go pageruntime; do
@@ -113,6 +122,7 @@ case "$1" in
           run 1 "$n" completed '"failure"'; run 2 "$n" completed '"success"'
         fi
       done
+      [ "$added" != success ] || run 4 added completed '"success"'
       case "$visual" in
         running) run 3 "visual (24, shard 1/1)" in_progress null ;;
         success) run 3 "visual (24, shard 1/1)" completed '"success"' ;;
@@ -129,7 +139,8 @@ case "$1" in
         printf '{"headRefOid":"%s","reviewDecision":"%s"}' "$head" "${STUB_REVIEW:-}" | answer "$@" ;;
       comment)
         file="$(printf '%s\n' "$@" | awk 'f { print; exit } $0 == "-F" { f = 1 }')"
-        cp "$file" "$STUB_PR.comment" ;;
+        cp "$file" "$STUB_PR.comment"
+        [ -z "${STUB_CLOCK_JUMP_COMMENT:-}" ] || echo "$STUB_CLOCK_JUMP_COMMENT" > "$STUB_CLOCK" ;;
       merge)
         # A squash merge of the branch onto origin's main, refused unless the
         # head commit is the one named by --match-head-commit.
@@ -145,6 +156,7 @@ case "$1" in
           echo $((left - 1)) > "$STUB_REFUSALS"
           echo "$STUB_REFUSAL" >&2
           [ -z "${STUB_RERUN:-}" ] || : > "$STUB_RERUN"
+          [ -z "${STUB_ADDED:-}" ] || [ -f "$STUB_ADDED" ] || : > "$STUB_ADDED"
           exit 1
         fi
         [ -z "${STUB_MOVE_ON_MERGE:-}" ] || move
@@ -405,6 +417,13 @@ if BEFORE_PUSH="echo 7000 > \"\$STUB_CLOCK\"; $default_before_push" refresh "$ru
 grep -q "ran out before the push" "$work/out" || { cat "$work/out" >&2; fail "the refresh did not stop for its time budget before the push"; }
 git -C "$work/origin.git" rev-parse --verify --quiet refs/heads/bot/pageruntime-refresh >/dev/null && fail "the refresh pushed after its time ran out"
 rm -f "$work/clock"
+# Nor is a merge tried once the time ran out after the last poll.
+: > "$work/gh.log"
+run="$work/late-merge"; clone "$run"
+if STUB_CLOCK_JUMP_COMMENT=7000 refresh "$run" > "$work/out" 2>&1; then fail "the refresh succeeded past its time budget"; fi
+grep -q '^pr comment' "$work/gh.log" || { cat "$work/out" >&2; fail "the late-merge case never reached the comment"; }
+[ "$(merges)" = 0 ] || fail "the refresh tried to merge after its time ran out"
+rm -f "$work/clock"
 # One that waiting could clear but never does is tried a bounded number of times.
 refused stuck "$modified" PAGERUNTIME_REFRESH_MAX_REFUSALS=3
 [ "$(merges)" = 3 ] || fail "a refusal that never cleared was tried $(merges) times, not 3"
@@ -429,6 +448,15 @@ STUB_VISUAL="$work/visual" STUB_RERUN="$work/rerun" STUB_REFUSALS="$work/refusal
 [ "$(grep -c '^pr comment' "$work/gh.log")" = 1 ] || fail "the review record was not posted exactly once"
 grep -q "rebuilding" "$work/out" && fail "a refused merge started a rebuild"
 rm -f "$work/origin.git/hooks/post-receive" "$work/refusals"
+# A check that branch protection gained after the push is waited for before the
+# merge is tried again.
+git -C "$work/origin.git" update-ref refs/heads/main "$moved"
+: > "$work/gh.log"
+echo 1 > "$work/refusals"
+run="$work/added"; clone "$run"
+STUB_ADDED="$work/added.flag" STUB_REFUSALS="$work/refusals" STUB_REFUSAL='GraphQL: Required status check "added" is expected. (mergePullRequest)' refresh "$run" > "$work/out" 2>&1 || { cat "$work/out" >&2; fail "the refresh failed when a required check was added"; }
+[ "$(grep -E '^(added |pr merge)' "$work/gh.log" | cut -c1-13 | tr '\n' ,)" = "pr merge 7 -R,added absent,added success,pr merge 7 -R," ] || { cat "$work/gh.log" >&2; fail "the retry did not wait for the added check"; }
+rm -f "$work/refusals" "$work/added.flag"
 # Back to a stale main with an open pull request, for the cases below.
 git -C "$work/origin.git" update-ref refs/heads/main "$moved"
 : > "$work/pr.open"

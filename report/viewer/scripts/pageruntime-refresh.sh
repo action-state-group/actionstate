@@ -214,6 +214,8 @@ for attempt in $(seq 1 "$attempts"); do
       gh pr comment "$pr" -R "$GITHUB_REPOSITORY" -F "$record.comment" >/dev/null
       posted=yes
     fi
+    # The fetch and the comment take time too: no merge once the budget is gone.
+    [ "$(elapsed)" -lt "$budget" ] || break
     if reason="$(gh pr merge "$pr" -R "$GITHUB_REPOSITORY" --squash --match-head-commit "$sha" \
         --subject "build(pageruntime): refresh the shipped runtime at ${base:0:8} (#$pr)" 2>&1)"; then
       merged=yes
