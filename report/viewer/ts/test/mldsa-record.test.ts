@@ -7,7 +7,6 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   buildVerifiedBundleContext,
-  mldsaAvailable,
   parseCoseKey,
 } from "@action-state-group/agent-action-capsule";
 import { renderEvidenceGraph } from "../src/browser.js";
@@ -38,7 +37,14 @@ async function draw(bundle: unknown, keys?: typeof candidateKeys) {
 }
 
 describe("an ML-DSA-65 record", async () => {
-  const capable = await mldsaAvailable();
+  // The library reports ML-DSA as available until its first probe, so this
+  // asks WebCrypto itself (Node before 24.7 has none: CI's Node 22).
+  const capable = await crypto.subtle
+    .generateKey({ name: "ML-DSA-65" }, false, ["sign"])
+    .then(
+      () => true,
+      () => false,
+    );
 
   it.runIf(capable)("is verified with its key", async () => {
     expect((await signatures(vector.bundle)).status).toBe("pass");
