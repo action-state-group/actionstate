@@ -110,7 +110,6 @@ import {
 } from "./report-calibration.js";
 import {
   renderTrustSection,
-  renderClosingLine,
   trustChecks,
   type TrustOptions,
 } from "./report-trust.js";
@@ -3735,7 +3734,6 @@ export async function drawGroups(
         stripMarks(datingStatement(model.dating, model.totalSessions, w) ?? ""),
   );
   // The page's last text (#593): after the core's section and the detail.
-  levels.L2.append(renderClosingLine(checks, w, trust));
   return groupsViewSource(model, presentation, w, tierOf, caseSet);
 }
 

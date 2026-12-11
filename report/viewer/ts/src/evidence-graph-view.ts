@@ -282,6 +282,7 @@ import {
 } from "./case-nested.js";
 import { markUncheckedCheckpoint, relabelBuilt } from "./checkpoint-checked.js";
 import { titleParts } from "./title-dates.js";
+import { checkedLine } from "./report-trust.js";
 import {
   buildVerificationPageModel,
   CHECKED_ON_THIS_PAGE,
@@ -549,6 +550,7 @@ function renderVerificationBanner(
   receiptPage = false,
   trust?: TrustGlyphState,
   drawSeal = true,
+  checked?: string,
 ): HTMLElement {
   const bar = element("div");
   // A failed bundle's bar is a callout on every page, with or without a
@@ -643,6 +645,13 @@ function renderVerificationBanner(
     notice.className = "cv-banner-detail cv-witness-notice";
     notice.dataset.witnessNotice = witness;
     root.append(notice);
+  }
+  // What this page's check of a report shows and does not show (#1299).
+  if (checked !== undefined) {
+    const line = element("p", checked);
+    line.className = "cv-banner-detail";
+    line.dataset.bannerChecked = "";
+    root.append(line);
   }
   if (model.refusal === undefined) return bar;
   const refusal = element("p", model.refusal);
@@ -7647,6 +7656,17 @@ async function drawVerifiedContext(
       trust,
       // A receipt page draws its own seal for the business outcome, so the trust character is not added there.
       receipt === undefined,
+      // A report: a Result page that is not a receipt. A failed one says so in the statement alone.
+      strip === undefined || receipt !== undefined
+        ? undefined
+        : checkedLine(
+            options.noScript === true
+              ? "not-run"
+              : said.state !== "failed" && said.verdict === "valid"
+                ? "passed"
+                : "unfinished",
+            { ...options.trust, copy: copyOf(options) },
+          ),
     );
     const L2 = region("L2");
     const core = region("L2-core");
@@ -7843,7 +7863,8 @@ async function drawVerifiedContext(
           (part) =>
             part === bar ||
             part.hasAttribute("data-banner-detail") ||
-            part.hasAttribute("data-witness-notice"),
+            part.hasAttribute("data-witness-notice") ||
+            part.hasAttribute("data-banner-checked"),
         ) ?? bar;
     const below =
       jsdom ||
@@ -7934,7 +7955,11 @@ async function drawVerifiedContext(
   // when it has them, in that order.
   const frameOf = () => {
     const parts: Element[] = [bar];
-    for (const mark of ["data-banner-detail", "data-witness-notice"]) {
+    for (const mark of [
+      "data-banner-detail",
+      "data-witness-notice",
+      "data-banner-checked",
+    ]) {
       const next = parts[parts.length - 1]!.nextElementSibling;
       if (next?.hasAttribute(mark)) parts.push(next);
     }
@@ -8063,7 +8088,7 @@ async function drawVerifiedContext(
     const [top, ...below] = at.parts as [HTMLElement, ...Element[]];
     const pill = top.querySelector("[data-verify]");
     const banners = root.querySelectorAll(
-      "[data-verify], [data-banner-detail], [data-witness-notice]",
+      "[data-verify], [data-banner-detail], [data-witness-notice], [data-banner-checked]",
     );
     const expected = [pill, ...below];
     if (
@@ -8419,9 +8444,6 @@ async function drawVerifiedContext(
   ) {
     const L2 = regions.core.parentElement;
     L2?.append(regions.core);
-    // The one-line closing of the trust section stays the page's last text (#593).
-    const close = root.querySelector(".trust-close");
-    if (close !== null) L2?.append(close);
   }
   // The History card module draws a Technical details panel of its own; the page has one (#693), so the card's own
   // checks and identifiers move into it, under the ladder, and the module's panel goes.

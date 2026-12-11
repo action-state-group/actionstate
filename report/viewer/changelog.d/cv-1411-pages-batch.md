@@ -10,3 +10,4 @@
 - The EU report shows the Result's note on its re-grades as quoted record text under the page's own summary (#1352).
 - A report's top line names the pack and when it was built; the Result id and judge pin moved to Technical details (#1353).
 - A report title no longer breaks inside a date on a phone (#1353).
+- A report's closing paragraph is gone: what this page's check shows and does not show, and what a shared copy leaves out, is one core line under the trust statement; the "Witnessed by" row says "None." without repeating why (#1299).

@@ -85,15 +85,11 @@ describe.each(WEEKS)("%s: Technical details", (name) => {
     const root = await drawWeek(name);
     expect(shared.renderTechnicalDetails).toHaveBeenCalledTimes(1);
     expect(section(root)).not.toBeNull();
-    // The page's L2 is the module's content, then the core with Technical details, then the trust closing line.
+    // The page's L2 is the module's content, then the core with Technical details.
     const L2 = root.querySelector<HTMLElement>('[data-region="L2"]')!;
     expect(
-      [...L2.children].map((c) =>
-        c.classList.contains("trust-close")
-          ? "trust-close"
-          : (c as HTMLElement).dataset.region,
-      ),
-    ).toEqual(["L2-module", "L2-core", "trust-close"]);
+      [...L2.children].map((c) => (c as HTMLElement).dataset.region),
+    ).toEqual(["L2-module", "L2-core"]);
     expect(L2.children[1]!.contains(section(root))).toBe(true);
     // The old long tail is gone: no second list of checks and no per-record checkpoint listing.
     expect(root.querySelector('[data-checks="page"]')).toBeNull();

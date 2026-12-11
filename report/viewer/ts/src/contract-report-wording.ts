@@ -958,12 +958,6 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   "front.trust.records.failed",
   "front.trust.records.partial",
   "front.trust.records.not-checked",
-  "front.trust.close.checked",
-  "front.trust.close.passed",
-  "front.trust.close.not-checked",
-  "front.trust.close.partial",
-  "front.trust.close.failed",
-  "front.trust.close.copy-note",
   "front.findings.label",
   // The front block (report-provenance.ts): who judged, who witnessed, what verified.
   "prov.judge.none",
@@ -1730,9 +1724,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "fb86dfe6287aa01cc5ba324fa1a92db98736db7c391418347a2d60acc482d17b",
-  groups: "2471bfe8896dd13fe2d1b19fa05d5139bb757e92e3eaae42be5604ca52d8bec2",
-  generic: "7809d1969760cb78e78b76fd7c081c7edf195b73c9b9d1856a778237f4e4acfb",
+  lines: "ed52387eeb08cb212b27c7c56b5d3a03f429553948879fb16e8d208015738780",
+  groups: "4b8d3bdfa8418bf6d4a1d48fe0974cf4d09fe3fc3cf2c818ba74a0f410319d7d",
+  generic: "ebec20db726c07074b0330913451e6a5c85dd70695c6ab6ee881bf98bcfeef76",
 });
 
 export interface Words {
