@@ -1,4 +1,4 @@
 - Reports: rule checks are counted as "rule checks" and read "not decided" on every page; recomputed rows the page could not check get their own tile; an imported result says other records may exist.
 - Receipts: a Mesh payment's page reads as a payment, without the empty merchant and approval parts; "time-stamp" is spelled one way.
-- Records signed with ML-DSA draw as not checked rather than failed where the page cannot check them (#1066).
+- A record signature the verifier reports as unchecked (ML-DSA) draws as not checked, never absent (#1066). With the pinned agent-action-capsule 0.18.0, an ML-DSA record with no key still reads as failed until the library's next release.
 - Wording packs with an empty id or invisible characters in a value are refused (#1386).

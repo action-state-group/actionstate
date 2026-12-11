@@ -9,6 +9,7 @@ import { resolve } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 import * as aac from "@action-state-group/agent-action-capsule";
 import { contractReportWords } from "../src/contract-report-wording.js";
+import { readerCardSignature } from "../src/card-signature.js";
 import { dealStandaloneReportFailures } from "../src/deal-standalone-report.js";
 import { ladder } from "../src/record-page.js";
 
@@ -18,6 +19,7 @@ vi.mock("@action-state-group/agent-action-capsule", async (original) => {
   return {
     ...real,
     verifyProducerEnvelope: vi.fn(real.verifyProducerEnvelope),
+    isVerifiedBundleContext: vi.fn(real.isVerifiedBundleContext),
   };
 });
 
@@ -98,4 +100,39 @@ it("draws an unchecked record signature as not checked, and names ML-DSA", async
     await contractReportWords("generic"),
   ).find((r) => r.n === 3)!;
   expect(rung.status).toBe("NOT_CHECKED");
+});
+
+it("keeps the History card's signature not checked for an unchecked record", async () => {
+  vi.mocked(aac.isVerifiedBundleContext).mockReturnValueOnce(true);
+  const context = {
+    root: "r",
+    strict: { records: [{ capsuleId: "r", signature: "unchecked" }] },
+  };
+  expect((await readerCardSignature(context)).status).toBe("NOT_CHECKED");
+});
+
+it("without crypto.subtle, an ML-DSA record's signature is not checked", async () => {
+  vi.stubGlobal("crypto", {
+    getRandomValues: crypto.getRandomValues.bind(crypto),
+  });
+  try {
+    const context = await aac.buildVerifiedBundleContext(
+      read("test", "fixtures", "mldsa", "key-unresolved.bundle.json"),
+    );
+    const [first] = context.recordIndex.keys();
+    const rung = ladder(
+      {
+        context,
+        capsuleId: first!,
+        stamps: [],
+        result: undefined,
+        voice: "shared",
+      },
+      await contractReportWords("generic"),
+    ).find((r) => r.n === 3)!;
+    expect(rung.status).toBe("NOT_CHECKED");
+    expect((await readerCardSignature(context)).status).toBe("NOT_CHECKED");
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
