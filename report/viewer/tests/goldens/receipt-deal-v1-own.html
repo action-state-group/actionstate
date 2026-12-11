@@ -494,15 +494,15 @@ body.cv-kit { margin: 0; }
    a date four lines). Side by side, label, value and note share rows, so a label that wraps does not drop one value (#1361). */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-tiles[data-surface="tiles"] { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8.5rem, 40%)), 1fr)); }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-tiles[data-surface="tiles"] > .cv-rcpt-card { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
-/* The fact line under a circle ("No countersignature", #1292): its longest word stays whole, at any width, like the label above it (#689). It may use the button's side padding, and its size follows the window so the word fits a third-width cell at 320 px; it wraps only between words. */
-[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr[data-fact-words] { overflow-wrap: normal; word-break: normal; hyphens: manual; margin-inline: -0.25rem; max-width: calc(100% + 0.5rem); font-size: min(0.6875rem, 2.7vw); }
-/* Where three columns are too narrow for their words at the reader's own font size (#1314), the circles stack, at full text size. */
+/* The fact line under a circle ("No countersignature", #1292): its longest word stays whole, at any width, like the label above it (#689), at the size of the captions beside it (#1361). It may use the button's side padding; it wraps only between words. */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr[data-fact-words] { overflow-wrap: normal; word-break: normal; hyphens: manual; margin-inline: -0.25rem; max-width: calc(100% + 0.5rem); }
+/* Where three columns are too narrow for their words at full size, at the reader's own font size (#1314, #1361: a 320px
+   window at 16px, a 480px one at 24px), the circles stack. */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles { container-type: inline-size; }
-@container (max-width: 15rem) {
+@container (max-width: 17rem) {
   [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-badges { grid-template-columns: minmax(0, 1fr); }
   [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle + .cv-rcpt-circle::before { display: none; }
   [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circles .cv-rcpt-circle__name { font-size: var(--cv-font-size-sm); }
-  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-circle__name + .cv-rcpt-sr[data-fact-words] { font-size: 0.6875rem; }
 }
 
 /* A timeline rail through the who-marks (#713 step 4): the step's icon is its mark (filled for you, outlined for the other
@@ -606,6 +606,12 @@ body.cv-kit { margin: 0; }
    part, whether the full words are in this copy, is a pill. */
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__drawer .cv-rcpt-field { grid-template-columns: minmax(4.5rem, 0.8fr) minmax(0, 1.2fr); gap: 0.5rem; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__drawer .cv-rcpt-field dt { font-size: var(--cv-font-size-sm); }
+/* The Sealed words block puts each value under its name where two columns leave the value no room (#1352: at a 24px root
+   font in a 320px window the value's column was 0px wide, one character to a line). */
+[data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-sealed { container-type: inline-size; }
+@container (max-width: 11rem) {
+  [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-step__drawer .cv-rcpt-sealed .cv-rcpt-field { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-record__pill { display: inline-block; max-width: 100%; border-radius: var(--cv-radius-pill); padding: 0 0.5rem; margin-inline-start: 0.25rem; background: var(--cv-color-neutral-bg); color: var(--cv-color-neutral-fg); font-size: 0.75rem; }
 [data-receipt-module="capsuleviewer.receipt.deal/v1"] .cv-rcpt-record__pill [data-key="deal.sep.dot"] { display: none; }
 /* The card's lower corners are square: Technical details, drawn right under it, is the card's own last row and rounds the whole card's foot. */
