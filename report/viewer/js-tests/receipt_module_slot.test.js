@@ -114,6 +114,22 @@ describe("a declined ask, with the page's own verifier", () => {
     expect(verification.unchecked).toBeUndefined();
   });
 
+  it("is Incomplete over a carried copy whose checkpoint was not checked (#1398)", async () => {
+    const verification = await underStrict({ claims: [] }, { name: "bilateral-keep", copy: { claims: [{ name: "checkpoint", status: "withheld" }] } });
+    expect(verification.outcome).toBe("incomplete");
+    expect(verification.unchecked).toEqual(["checkpoint"]);
+  });
+
+  it("never says nothing failed when one side failed a check and the other left one unchecked (#1398)", async () => {
+    const invalid = { verdict: "INVALID", claims: [] };
+    const withheld = { claims: [{ name: "checkpoint", status: "withheld" }] };
+    for (const [outer, copy] of [[invalid, withheld], [withheld, invalid]]) {
+      const verification = await underStrict(outer, { name: "bilateral-keep", copy });
+      expect(verification.outcome).toBe("failed");
+      expect(verification.unchecked).toBeUndefined();
+    }
+  });
+
   it("is not Verified over a carried copy whose record signature failed (#1390)", async () => {
     const verification = await underStrict({ claims: [] }, { name: "bilateral-keep", copy: { claims: [{ name: "signatures", status: "fail" }] } });
     expect(verification.outcome).toBe("failed");

@@ -419,6 +419,8 @@
     var out = { verifier: VERIFIER, outcome: outcome, checks: checks, here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") } };
     // A failed signature changes the label only: the page still draws, with the failed check on it.
     if (signatureFailed && bundleVerified(v)) out.drawn = true;
+    // Some strict check failed, whatever the label: withCopies must not say "none failed" over it.
+    if (strict.verdict === "INVALID") out.invalid = true;
     if (unchecked.length) {
       out.unchecked = unchecked;
       var unsigned = seq(strict.claims).map(map).filter(function (c) { return c.name === "signatures"; })
@@ -433,7 +435,10 @@
   // the whole receipt from reading "Verified" (capsule-viewer#1398, #1390).
   function withCopies(own_, copies) {
     if (own_.outcome !== "verified" && own_.outcome !== "incomplete") return own_;
-    if (copies.some(function (c) { return c.drawn; })) {
+    var all = [own_].concat(copies);
+    var some = function (k) { return all.some(function (c) { return c[k]; }); };
+    // A copy's failed signature, or a failed check on one side beside an unchecked signature on another.
+    if (copies.some(function (c) { return c.drawn; }) || (some("invalid") && some("unchecked"))) {
       var failed = Object.assign({}, own_, { outcome: "failed", drawn: true });
       delete failed.unchecked;
       delete failed.unsigned;
@@ -441,7 +446,7 @@
     }
     var weak = copies.filter(function (c) { return c.unchecked; });
     if (!weak.length) return own_;
-    var all = [own_].concat(weak);
+    all = [own_].concat(weak);
     var out = Object.assign({}, own_, {
       outcome: "incomplete",
       unchecked: ["checkpoint", "signatures"].filter(function (name) { return all.some(function (c) { return seq(c.unchecked).indexOf(name) >= 0; }); }),

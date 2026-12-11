@@ -126,16 +126,6 @@ it("never says nothing failed on a full page whose record signature failed", asy
   expect(root.querySelector('[data-outcome="verified"]')).toBe(null);
 });
 
-it("is not Verified when a copy it carries has an unchecked checkpoint", async () => {
-  const bundle = fixture("bilateral-keep");
-  const copy = Object.values(bundle.extensions)
-    .flatMap((e) => e.members ?? [])
-    .find((m) => m.bundle !== undefined)!.bundle!;
-  delete copy.checkpoint.cose;
-  const page = await draw(bundle);
-  expect(page.chip).not.toBe("Verified");
-});
-
 it("counts no record as tied to a signed checkpoint nobody checked", async () => {
   const bundle = fixture("keep");
   delete bundle.checkpoint.cose;

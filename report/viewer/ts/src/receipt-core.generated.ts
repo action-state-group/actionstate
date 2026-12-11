@@ -422,6 +422,8 @@ const root = {};
     var out = { verifier: VERIFIER, outcome: outcome, checks: checks, here: map(context).strict !== undefined, strict_pass: { signatures: claimPassed("signatures"), checkpoint: claimPassed("checkpoint") } };
     // A failed signature changes the label only: the page still draws, with the failed check on it.
     if (signatureFailed && bundleVerified(v)) out.drawn = true;
+    // Some strict check failed, whatever the label: withCopies must not say "none failed" over it.
+    if (strict.verdict === "INVALID") out.invalid = true;
     if (unchecked.length) {
       out.unchecked = unchecked;
       var unsigned = seq(strict.claims).map(map).filter(function (c) { return c.name === "signatures"; })
@@ -436,7 +438,10 @@ const root = {};
   // the whole receipt from reading "Verified" (capsule-viewer#1398, #1390).
   function withCopies(own_, copies) {
     if (own_.outcome !== "verified" && own_.outcome !== "incomplete") return own_;
-    if (copies.some(function (c) { return c.drawn; })) {
+    var all = [own_].concat(copies);
+    var some = function (k) { return all.some(function (c) { return c[k]; }); };
+    // A copy's failed signature, or a failed check on one side beside an unchecked signature on another.
+    if (copies.some(function (c) { return c.drawn; }) || (some("invalid") && some("unchecked"))) {
       var failed = Object.assign({}, own_, { outcome: "failed", drawn: true });
       delete failed.unchecked;
       delete failed.unsigned;
@@ -444,7 +449,7 @@ const root = {};
     }
     var weak = copies.filter(function (c) { return c.unchecked; });
     if (!weak.length) return own_;
-    var all = [own_].concat(weak);
+    all = [own_].concat(weak);
     var out = Object.assign({}, own_, {
       outcome: "incomplete",
       unchecked: ["checkpoint", "signatures"].filter(function (name) { return all.some(function (c) { return seq(c.unchecked).indexOf(name) >= 0; }); }),
@@ -7941,7 +7946,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "3941b21798f42201ce9b8980747baaf072855071c329593ca9fba2456777f63c",
+      "script_sha256": "e99655b45b4585e4a916a204849d7d93453d7935865949bc52cbe953a48aaa0e",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -7988,7 +7993,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "db7decfb4eb81de8278efe8668c349ebe6a2d9ae3fee897906a584b827c08be8",
+      "script_sha256": "569e75ebda54c85f6c1aa5a4238c4e7962405e5feae7bc4dc83a7709cc32d19f",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8034,7 +8039,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "4474e42646390596acdcd691563ea01a79ef2e0680d7148669206800494ec7ea",
+      "script_sha256": "b981675ea8206617a47d1e4400065997583a1d687d9129e9c86e7e5544581393",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8082,7 +8087,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "6899e7cec9d15423d55d99621a528c552fa548dc7197f22c64716d5dba77f474",
+      "script_sha256": "da0f6b2febc4ffee9f4fe676d6b6c6bdf1bb0037b2f8e5d04124747bdd392da4",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8124,7 +8129,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "d4509a58ae067b76d5034bc03f92bbf3e0cc2a29ab5b882dfe6ddec34d2aee89",
+      "script_sha256": "2ad254a25cd4971fcfc59bc458cee968d00f8731a149aad56f9ed74de0df62f4",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
