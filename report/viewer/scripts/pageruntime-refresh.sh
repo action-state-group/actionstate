@@ -6,24 +6,32 @@
 # reaches main. It does nothing unless ts/ on main is no longer the tree the
 # recorded runtime was built from (pageruntime.TsTree).
 #
-# GitHub rejects a push to main past its required checks (python, js, go and
-# pageruntime: "4 of 4 required status checks are expected" even when they
-# passed on the commit), and a refresh made inside GitHub Actions cannot get them
-# either: the checks of a dispatched run do not count as required checks, and the
-# pull_request runs of a pull request made with GITHUB_TOKEN wait for a person's
-# approval. So this runs where a person's gh login exists, not in a workflow. It
-# builds the refresh commit on origin/main, pushes it to the branch
+# GitHub rejects a push to main past its required checks ("required status checks
+# are expected" even when they passed on the commit), and a refresh made inside
+# GitHub Actions cannot get them either: the checks of a dispatched run do not
+# count as required checks, and the pull_request runs of a pull request made with
+# GITHUB_TOKEN wait for a person's approval. So this runs where a person's gh
+# login exists, not in a workflow. It builds the refresh commit on origin/main, pushes it to the branch
 # bot/pageruntime-refresh, opens a pull request to main (or reuses the open one),
-# waits for the four required checks on that exact head (the push starts the
-# pull_request run), posts the review record on the pull request, and
-# squash-merges it, bound to that head, when ts/ on main is still the tree the
-# refresh was built from. A ts/ change can land between that check and the merge
+# waits for every check main's branch protection requires on that exact head (the
+# push starts the pull_request run), posts the review record on the pull request,
+# and squash-merges it, bound to that head, when ts/ on main is still the tree the
+# refresh was built from. The list of required checks is read from GitHub, never
+# kept here; if it cannot be read, or is empty, nothing is built, pushed or
+# merged. A refused merge keeps the same commit and record: it is tried again,
+# PAGERUNTIME_REFRESH_MAX_REFUSALS times at most, only when waiting can clear it
+# (a required check still pending, or the base branch moved during the merge);
+# any other refusal ends the run with GitHub's reason. Only a ts/ change on main
+# rebuilds. All attempts share PAGERUNTIME_REFRESH_BUDGET_SECONDS, which is under
+# the caller's time limit. A ts/ change can land between that check and the merge
 # (nothing pins the base of a merge); the script looks again after the merge and,
 # if ts/ moved, rebuilds from the new main, so main is stale only until the next
 # attempt, not until the next ts/ merge. The merge deletes the branch (the
 # repository's delete-branch-on-merge setting). One run per clone at a time.
 #
-# Needs gh logged in with write access to the repository. GITHUB_REPOSITORY
+# Needs gh logged in with write access to the repository and the right to read
+# main's branch protection (admin; "Administration: read" for a fine-grained
+# token). GITHUB_REPOSITORY
 # (owner/name) is taken from the origin remote unless set.
 #
 # A merge needs a review record on the pull request that names the head commit
@@ -44,8 +52,10 @@ cd "$root"
 attempts="${PAGERUNTIME_REFRESH_ATTEMPTS:-3}"
 wait_seconds="${PAGERUNTIME_REFRESH_POLL_SECONDS:-120}"
 max_waits="${PAGERUNTIME_REFRESH_MAX_POLLS:-15}"
+max_refusals="${PAGERUNTIME_REFRESH_MAX_REFUSALS:-5}"
+budget="${PAGERUNTIME_REFRESH_BUDGET_SECONDS:-6300}"
 branch=bot/pageruntime-refresh
-required=(python js go pageruntime)
+required=()
 source_go=go/pageruntime/pageruntime.go
 
 if [ -z "${PAGERUNTIME_REFRESH_BEFORE_PUSH:-}" ]; then
@@ -73,14 +83,27 @@ trap cleanup EXIT
 
 recorded_tree() { sed -n 's/^const TsTree = "\([0-9a-f]\{40\}\)"$/\1/p' "$source_go"; }
 
-# Prints ok, failed or pending for the four required checks on a commit. When a
-# check was run again, the newest run (highest id) of that name counts.
+# Fills `required` with the names of the checks main's branch protection
+# requires. Fails when they cannot be read or there are none.
+read_required() {
+  local names name
+  names="$(gh api "repos/$GITHUB_REPOSITORY/branches/main/protection/required_status_checks" \
+    --jq '((.contexts // []) + [(.checks // [])[].context]) | unique | .[]')" || return 1
+  [ -n "$names" ] || return 1
+  required=()
+  while IFS= read -r name; do required+=("$name"); done <<<"$names"
+}
+
+# Prints ok, failed or pending for the required checks on a commit, or unknown
+# when its check runs cannot be read whole. When a check was run again, the newest
+# run (highest id) of that name counts.
 required_state() {
   local sha="$1" runs name verdict state=ok
   runs="$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$sha/check-runs?per_page=100" \
-    --jq '.check_runs[] | "\(.id) \(.name) \(.status) \(.conclusion)"')"
+    --jq '.check_runs[] | [.id, .name, .status, .conclusion // ""] | @tsv')" || { echo unknown; return; }
   for name in "${required[@]}"; do
-    verdict="$(printf '%s\n' "$runs" | awk -v n="$name" '$2 == n { print $1 " " $3 " " $4 }' | sort -n | tail -1 | cut -d' ' -f2-)"
+    # A check's name may hold spaces ("visual (24, shard 1/1)"): fields are tabs.
+    verdict="$(printf '%s\n' "$runs" | n="$name" awk -F'\t' '$2 "" == ENVIRON["n"] "" { print $1 "\t" $3 " " $4 }' | sort -n | tail -1 | cut -f2)"
     case "$verdict" in
       "completed success") ;;
       "completed "*) echo failed; return ;;
@@ -88,6 +111,28 @@ required_state() {
     esac
   done
   echo "$state"
+}
+
+# Whether waiting can clear GitHub's refusal ($3) to merge pull request $1 at
+# head $2. Never when the head changed, a review is wanted or the list of required
+# checks cannot be read again (the next polls use that fresh list: a check may
+# have been added). GitHub's "base branch policy prohibits the merge" says nothing
+# about why, so it counts only while a required check is still pending.
+clearable() {
+  local pr="$1" sha="$2" why="$3" view
+  view="$(gh pr view "$pr" -R "$GITHUB_REPOSITORY" --json headRefOid,reviewDecision \
+    --jq '"\(.headRefOid) \(.reviewDecision)"')" || return 1
+  case "$view" in
+    "$sha REVIEW_REQUIRED" | "$sha CHANGES_REQUESTED") return 1 ;;
+    "$sha "*) ;;
+    *) return 1 ;;
+  esac
+  read_required || return 1
+  if grep -qiE 'base branch was modified|required status checks? .*(expected|pending|in progress|queued)' <<<"$why"; then
+    return 0
+  fi
+  grep -qi 'base branch policy prohibits the merge' <<<"$why" || return 1
+  [ "$(required_state "$sha")" = pending ]
 }
 
 # Prints the number of the open refresh pull request, opening one if there is none
@@ -98,13 +143,18 @@ open_pr() {
   if [ -z "$n" ]; then
     gh pr create -R "$GITHUB_REPOSITORY" --head "$branch" --base main \
       --title "build(pageruntime): refresh the shipped runtime" \
-      --body "Rebuilt by scripts/pageruntime-refresh.sh; page-code pull requests do not commit it (#623). Merged by the script once python, js, go and pageruntime pass on this head." >/dev/null
+      --body "Rebuilt by scripts/pageruntime-refresh.sh; page-code pull requests do not commit it (#623). Merged by the script once the checks main's branch protection requires pass on this head." >/dev/null
     n="$(gh pr list -R "$GITHUB_REPOSITORY" --head "$branch" --base main --state open --json number --jq '.[0].number')"
   fi
   echo "$n"
 }
 
+# Seconds since the run began. date, not bash's SECONDS, so the test can move it.
+begin="$(date +%s)"
+elapsed() { echo $(($(date +%s) - begin)); }
+last_attempt=0
 for attempt in $(seq 1 "$attempts"); do
+  started="$(elapsed)"
   git fetch --quiet --tags origin main
   git checkout --quiet --detach origin/main
   base="$(git rev-parse HEAD)"
@@ -112,6 +162,14 @@ for attempt in $(seq 1 "$attempts"); do
   if [ "$(recorded_tree)" = "$base_ts" ]; then
     echo "pageruntime-refresh: ts/ is unchanged since the recorded runtime at $base; nothing to do"
     exit 0
+  fi
+  if [ "$attempt" -gt 1 ] && [ $(($(elapsed) + last_attempt)) -ge "$budget" ]; then
+    echo "pageruntime-refresh: no time for another attempt ($(elapsed)s used, the last took ${last_attempt}s, budget ${budget}s); pull request #$pr stays open" >&2
+    exit 1
+  fi
+  if ! read_required; then
+    echo "pageruntime-refresh: cannot read the checks main's branch protection requires; nothing built, pushed or merged" >&2
+    exit 1
   fi
   scripts/pageruntime.sh --write
   git add go/pageruntime/evidence-graph.iife.js go/pageruntime/evidence-graph.iife.js.sha256 go/emitter/runtime-style-hashes.txt "$source_go"
@@ -127,30 +185,62 @@ for attempt in $(seq 1 "$attempts"); do
     exit 1
   fi
   { echo "Review record, head $sha."; echo; cat "$record"; } > "$record.comment"
-  git push --quiet --force origin "HEAD:refs/heads/$branch"
-  pr="$(open_pr)"
-  echo "pageruntime-refresh: attempt $attempt: refresh $sha on $branch (pull request #$pr); waiting for ${required[*]}"
-
-  state=pending
-  for _ in $(seq 1 "$max_waits"); do
-    sleep "$wait_seconds" 9>&-
-    state="$(required_state "$sha")"
-    [ "$state" = pending ] || break
-  done
-  if [ "$state" != ok ]; then
-    echo "pageruntime-refresh: the required checks did not pass on $sha ($state); pull request #$pr stays open, main is not changed" >&2
+  if [ "$(elapsed)" -ge "$budget" ]; then
+    echo "pageruntime-refresh: the time budget (${budget}s) ran out before the push of $sha; nothing pushed" >&2
     exit 1
   fi
-  git fetch --quiet origin main
-  if [ "$(git rev-parse origin/main:ts)" != "$base_ts" ]; then
+  git push --quiet --force origin "HEAD:refs/heads/$branch"
+  pr="$(open_pr)"
+  echo "pageruntime-refresh: attempt $attempt: refresh $sha on $branch (pull request #$pr); waiting for$(printf ' "%s"' "${required[@]}")"
+
+  state=pending
+  merged=""
+  moved=""
+  posted=""
+  refusals=0
+  reason=""
+  for _ in $(seq 1 "$max_waits"); do
+    sleep "$wait_seconds" 9>&-
+    [ "$(elapsed)" -lt "$budget" ] || break
+    state="$(required_state "$sha")"
+    case "$state" in pending | unknown) continue ;; esac
+    [ "$state" = ok ] || break
+    git fetch --quiet origin main
+    if [ "$(git rev-parse origin/main:ts)" != "$base_ts" ]; then
+      moved=yes
+      break
+    fi
+    if [ -z "$posted" ]; then
+      gh pr comment "$pr" -R "$GITHUB_REPOSITORY" -F "$record.comment" >/dev/null
+      posted=yes
+    fi
+    # The fetch and the comment take time too: no merge once the budget is gone.
+    [ "$(elapsed)" -lt "$budget" ] || break
+    if reason="$(gh pr merge "$pr" -R "$GITHUB_REPOSITORY" --squash --match-head-commit "$sha" \
+        --subject "build(pageruntime): refresh the shipped runtime at ${base:0:8} (#$pr)" 2>&1)"; then
+      merged=yes
+      break
+    fi
+    refusals=$((refusals + 1))
+    echo "pageruntime-refresh: GitHub refused to merge pull request #$pr: $reason" >&2
+    if ! clearable "$pr" "$sha" "$reason"; then
+      echo "pageruntime-refresh: waiting cannot clear that; pull request #$pr stays open, main is not changed: $reason" >&2
+      exit 1
+    fi
+    [ "$refusals" -lt "$max_refusals" ] || break
+  done
+  last_attempt=$(($(elapsed) - started))
+  if [ -n "$moved" ]; then
     echo "pageruntime-refresh: ts/ moved on main while the checks ran; rebuilding on the new main" >&2
     continue
   fi
-  gh pr comment "$pr" -R "$GITHUB_REPOSITORY" -F "$record.comment" >/dev/null
-  if ! gh pr merge "$pr" -R "$GITHUB_REPOSITORY" --squash --match-head-commit "$sha" \
-      --subject "build(pageruntime): refresh the shipped runtime at ${base:0:8} (#$pr)"; then
-    echo "pageruntime-refresh: pull request #$pr was not merged on attempt $attempt; rebuilding on the new main" >&2
-    continue
+  if [ -z "$merged" ]; then
+    if [ "$refusals" -gt 0 ]; then
+      echo "pageruntime-refresh: pull request #$pr was not merged after $refusals refusals (checks: $state); it stays open, main is not changed: $reason" >&2
+    else
+      echo "pageruntime-refresh: the required checks did not pass on $sha ($state); pull request #$pr stays open, main is not changed" >&2
+    fi
+    exit 1
   fi
   echo "pageruntime-refresh: pull request #$pr merged"
   git fetch --quiet origin main
