@@ -176,8 +176,10 @@ class SellerAgent:
         # a hosted seller has no window to open again, so it keeps no lines
         self.activity = None if hosted else self.party.dir / ACTIVITY
         # every line this seller's windows showed before, as kept in its folder: a reopened window shows them all again
-        # (evidencebook-skills#457, Sherlock2: "after re-entry, seller activity rebuilds from the book, not from memory";
-        # #1194, #835: a second list that rebuilt some lines from other records dropped and misread them)
+        # (#1194, #835: a second list that rebuilt some lines from other records dropped and misread them). Sherlock2 on
+        # PR 1197: this meets #457 ("rebuilds from the book, not from memory", aimed at the agent's chat memory), since
+        # the rulings are still read from the records each time, and the REOPENED mark and each line's own time keep an
+        # old line from reading as the current state.
         self.log: list[str] = self.kept()
         if self.log:  # where this window's own lines start: its agent read the earlier times as wrong (#457's hand run)
             self.log.append(f"{_clock(time.time())}  {REOPENED}")  # about this window, so not kept
@@ -562,7 +564,8 @@ class SellerAgent:
 REJECTED_WORDS = {"offer": "offer", "agree": "agreement", "paid": "payment", "statement": "statement",
                   "dispute": "dispute", "named": "copy of the ruling"}
 
-#: Where a seller's folder keeps its activity lines, one ``[line, step]`` per line (:meth:`SellerAgent.say`).
+#: Where a seller's folder keeps its activity lines, one ``[line, step]`` per line (:meth:`SellerAgent.say`). A display
+#: log only: unsigned and editable, so nothing that counts, assesses, rules or builds a card may read it.
 ACTIVITY = "activity.jsonl"
 
 #: The line a reopened seller window adds after the lines it kept (:meth:`SellerAgent.kept`).
