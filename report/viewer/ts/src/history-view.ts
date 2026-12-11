@@ -4105,15 +4105,10 @@ function drawCardParts(f: CardFrame): CardParts {
     // a verifier's pass.
     say1(
       9,
-      badgeChecks.signed === "reported"
-        ? "withheld"
-        : badgeChecks.signed === "fail"
-          ? "fail"
-          : undefined,
+      // A failed badge may come from another check (graph closure, membership), so it is left to its own row.
+      badgeChecks.signed === "reported" ? "withheld" : undefined,
       say("card.proof.badge.signed"),
-      badgeChecks.signed === "reported"
-        ? say("technical.reported.copy")
-        : verifier,
+      say("technical.reported.copy"),
     );
     // A witness that passed with its time is one sentence: who stamped, when, and who reports it.
     if (proof["witnesses"] === "pass" && witnessAt !== undefined)

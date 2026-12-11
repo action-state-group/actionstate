@@ -7325,7 +7325,7 @@ async function drawVerifiedContext(
   // refuses it too (#1135, below); any other report is ignored.
   const reading =
     options.verifierReport === undefined ||
-    !bundleVerified(checkedContext.verification)
+    !bundleDrawable(checkedContext.verification)
       ? null
       : await verifierReportReading(checkedContext, options.verifierReport);
   // The page's own verification is the checked context's; only the receipt

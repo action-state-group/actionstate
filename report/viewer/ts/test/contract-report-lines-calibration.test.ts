@@ -81,3 +81,23 @@ it("a calibration claim of another contract still draws the generic Result page"
   expect(root.querySelector('[data-notice="card-unfit"]')).not.toBeNull();
   expect(root.querySelector('[data-page="result"]')).not.toBeNull();
 });
+
+it("a calibration claim the library fails is never drawn as read, even when it cites a valid summary", async () => {
+  const root = await draw(
+    await calibrationBundle(SUMMARY, undefined, paired, (source) => {
+      optIn(source);
+      const doc = (
+        ((source.disclosures as Obj).result as Obj).agent_input as Obj
+      ).claims as Obj[];
+      const claim = doc.find((c) => c.type === "calibration")!;
+      // A cited record this bundle does not carry fails the claim.
+      (claim.evidence as Obj[]).push({
+        digest_alg: "SHA-256",
+        digest: "f".repeat(64),
+      });
+    }),
+  );
+  const section = root.querySelector('[data-section="human-checks"]')!;
+  expect(section.querySelector('table[data-calibration="read"]')).toBeNull();
+  expect(section.querySelector('[data-calibration="unread"]')).not.toBeNull();
+});

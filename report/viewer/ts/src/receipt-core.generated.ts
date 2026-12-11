@@ -413,7 +413,14 @@ const root = {};
     // verified (missingMember).
     var declined = outcome === "verified" && declinedMember(map(map(context).bundle));
     if (declined) checks.push({ name: "declined member", outcome: "not_checked", detail: "policy_declined" });
-    if (declined || unchecked.length) outcome = "incomplete";
+    // The one INVALID a page still draws: records that claim no log position under a checkpoint that did not fail (strict
+    // refusals are empty, which bundleDrawable read). It reads incomplete, never verified (agent-action-capsule#913).
+    var notYet = outcome === "verified" && strict.kindOk === true && strict.verdict === "INVALID";
+    if (notYet) {
+      var unbound = claim(v.perRecordMembership).findings.filter(function (f) { return typeof f === "string" && f.indexOf("membership_record_unbound:") === 0; }).length;
+      checks.push({ name: "records not yet checkpointed", outcome: "not_checked", detail: String(unbound) });
+    }
+    if (declined || unchecked.length || notYet) outcome = "incomplete";
     // The page's own check ran in full only when the runtime has a strict
     // result: without Ed25519 a producer selection is read on its plain
     // checks alone (agent-action-capsule's buildVerifiedBundleContext).
@@ -439,7 +446,7 @@ const root = {};
       out.unchecked = unchecked;
       var unsigned = seq(strict.claims).map(map).filter(function (c) { return c.name === "signatures"; })
         .reduce(function (all, c) { return all.concat(seq(c.findings)); }, [])
-        .filter(function (f) { return typeof f === "string" && f.indexOf("producer_signature_unclaimed:") === 0; }).length;
+        .filter(function (f) { return typeof f === "string" && (f.indexOf("producer_signature_unclaimed:") === 0 || f.indexOf("producer_signature_unchecked:") === 0); }).length;
       if (unsigned) out.unsigned = { records: unsigned, total: seq(get(map(map(context).bundle), "records")).length };
     }
     return out;
@@ -4410,10 +4417,13 @@ const root = {};
   };
   // What the verification covers, said only of what this page checked (capsule-viewer#1422): a step counts when its
   // record is in this copy with a place in the log, and the page verified those places under a checkpoint it checked.
-  P.scopeNote = function (model) {
+  P.placesChecked = function (model) {
     var v = map(model.verification);
-    var places = v.here !== false && v.checkpoint_open !== true && this.checkpointOpen !== true &&
+    return v.here !== false && v.checkpoint_open !== true && this.checkpointOpen !== true &&
       seq(v.checks).map(map).some(function (c) { return c.name === "per record membership" && c.outcome === "verified"; });
+  };
+  P.scopeNote = function (model) {
+    var places = this.placesChecked(model);
     var steps = model.steps;
     var covered = places ? steps.filter(function (s) { return s.disclosure !== "not_present" && s.log; }) : [];
     // The full claim carries no mark of its own: the frozen Python page draws the same element.
@@ -4570,7 +4580,7 @@ const root = {};
 
     var keys = ["claims.tamper", "claims.reported"];
     if (r.merchant.length || !mesh) keys.push("claims.merchant");
-    if (model.steps.some(function (s) { return s.disclosure === "withheld"; })) keys.push("claims.withheld");
+    if (this.placesChecked(model) && model.steps.some(function (s) { return s.disclosure === "withheld"; })) keys.push("claims.withheld");
     out.push(kit.section(w("section.claims"), this.claims(keys, model)));
     return out;
   };
@@ -4748,7 +4758,7 @@ const root = {};
     if (other.length) out.push(kit.section(w("section.other"), other));
 
     var keys = ["claims.tamper", "claims.reported", "seller.claims.handover"];
-    if (r.steps.some(function (s) { return s.disclosure === "withheld"; })) keys.push("claims.withheld");
+    if (this.placesChecked(r) && r.steps.some(function (s) { return s.disclosure === "withheld"; })) keys.push("claims.withheld");
     out.push(kit.section(w("section.claims"), this.claims(keys, r)));
     return out;
   };
@@ -7991,7 +8001,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "047293297abcfe55b7379e4c279897e89b0a6c3eacc93475879a4dbf2560a879",
+      "script_sha256": "1d90fb11d83768c8b93c0050fe4226cdbc6717016367fefa120dae006c60942d",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8038,7 +8048,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "36bb985b0d9af3df6f0e74944e3a060deefb98283ef124088477fc6ee61ee8fc",
+      "script_sha256": "929df1e6dbfcc699648a39bd160c2249f4854b018a771b751686ac42ce65c279",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8084,7 +8094,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "89a41d926f55267ca773cb7ed3caf8ee6d4e1429d39b3d52eb751feb27cdf4bf",
+      "script_sha256": "034d7a0dfe7f095df9101c5ff8cb0e199d473b2207e3a4d4ca489514df560c0d",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8132,7 +8142,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "2082363b76218d5b0bb2fa11afbf57b05fd9e8b0442e76fc9ed578f0c6093356",
+      "script_sha256": "a26dc674d269403e8d4d7932993398ffc833834c479dbae922c98ed07183214f",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8174,7 +8184,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "81e5e5b5e6c1635bb7237e2ed8b66bd6c736be039e415a6f4bd2ded4281e1f88",
+      "script_sha256": "619fc52d1ba8b334595977c3ecc52bbcce76fd2256bd5caf70a62230d0a796ec",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

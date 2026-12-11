@@ -20,7 +20,7 @@ async function scope(edit = () => {}, strict) {
   module.render(model, { L0: root, L1: root, L2: root, depth: "L2" });
   const note = root.querySelector("[data-scope]");
   const all = [...root.querySelectorAll("p")].some((p) => p.textContent.includes(FULL));
-  return { said: note?.getAttribute("data-scope") ?? (all ? "all" : null), text: (note ?? root).textContent, steps: model.steps };
+  return { said: note?.getAttribute("data-scope") ?? (all ? "all" : null), text: (note ?? root).textContent, steps: model.steps, verification: model.verification, page: root.textContent };
 }
 
 const cited = (steps) => steps.find((s) => s.section !== "report").capsule_id;
@@ -56,5 +56,30 @@ describe("what the receipt says its verification covers", () => {
     const page = await scope(undefined, { verdict: "INCOMPLETE", claims: [{ name: "checkpoint", status: "withheld", findings: [] }] });
     expect(page.said).toBe("none");
     expect(page.text).toContain("did not verify any step's place");
+  });
+
+  it("claims no WITHHELD step is at its place in the log when the checkpoint was not checked", async () => {
+    const page = await scope(undefined, { verdict: "INCOMPLETE", claims: [{ name: "checkpoint", status: "withheld", findings: [] }] });
+    expect(page.page).not.toContain("proven present and unchanged, at their place in the log");
+  });
+
+  it("reads incomplete, never verified, with records not yet checkpointed", async () => {
+    const page = await scope(undefined, {
+      verdict: "INVALID",
+      refusals: [],
+      claims: [{ name: "checkpoint", status: "pass", findings: [] }],
+    });
+    expect(page.verification.outcome).toBe("incomplete");
+    expect(page.verification.checks.at(-1)).toMatchObject({ name: "records not yet checkpointed", outcome: "not_checked" });
+  });
+
+  it("counts a signature it could not check (an ML-DSA record without its key) beside the unsigned ones", async () => {
+    const id = "ab".repeat(32);
+    const page = await scope(undefined, {
+      verdict: "INCOMPLETE",
+      claims: [{ name: "signatures", status: "withheld", findings: [`producer_signature_unchecked:${id}`] }],
+    });
+    expect(page.verification.outcome).toBe("incomplete");
+    expect(page.verification.unsigned).toMatchObject({ records: 1 });
   });
 });

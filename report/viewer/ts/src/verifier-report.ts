@@ -174,12 +174,15 @@ export const PROVIDER_RECEIPT = "capsuleviewer.receipt.provider/v0";
 export async function pageCountersignatureStamps(
   context: VerifiedBundleContext,
 ): ReturnType<typeof classifyCountersignatures> {
+  // No countersignature: nothing to classify, and no record signature to
+  // verify again for its keys.
+  const entries = context.countersignatures.map((entry) => entry.value);
   return classifyCountersignatures(
-    context.countersignatures.map((entry) => entry.value),
+    entries,
     context.verification.bundleDigest,
     // The declared key and every key that signed a record of the Bundle:
     // none of them is ever an independent countersigner (#1418).
-    await bundleProducerKeys(context.bundle),
+    entries.length === 0 ? [] : await bundleProducerKeys(context.bundle),
     context.countersigners,
   );
 }

@@ -1067,7 +1067,9 @@ async function packageStatic(
   const stamps = await classifyCountersignatures(
     context.countersignatures.map((entry) => entry.value),
     context.verification.bundleDigest,
-    await bundleProducerKeys(context.bundle),
+    context.countersignatures.length === 0
+      ? []
+      : await bundleProducerKeys(context.bundle),
     undefined,
   );
   const shown = [...root.querySelectorAll("[data-verify]")].map((e) =>

@@ -409,7 +409,14 @@
     // verified (missingMember).
     var declined = outcome === "verified" && declinedMember(map(map(context).bundle));
     if (declined) checks.push({ name: "declined member", outcome: "not_checked", detail: "policy_declined" });
-    if (declined || unchecked.length) outcome = "incomplete";
+    // The one INVALID a page still draws: records that claim no log position under a checkpoint that did not fail (strict
+    // refusals are empty, which bundleDrawable read). It reads incomplete, never verified (agent-action-capsule#913).
+    var notYet = outcome === "verified" && strict.kindOk === true && strict.verdict === "INVALID";
+    if (notYet) {
+      var unbound = claim(v.perRecordMembership).findings.filter(function (f) { return typeof f === "string" && f.indexOf("membership_record_unbound:") === 0; }).length;
+      checks.push({ name: "records not yet checkpointed", outcome: "not_checked", detail: String(unbound) });
+    }
+    if (declined || unchecked.length || notYet) outcome = "incomplete";
     // The page's own check ran in full only when the runtime has a strict
     // result: without Ed25519 a producer selection is read on its plain
     // checks alone (agent-action-capsule's buildVerifiedBundleContext).
@@ -435,7 +442,7 @@
       out.unchecked = unchecked;
       var unsigned = seq(strict.claims).map(map).filter(function (c) { return c.name === "signatures"; })
         .reduce(function (all, c) { return all.concat(seq(c.findings)); }, [])
-        .filter(function (f) { return typeof f === "string" && f.indexOf("producer_signature_unclaimed:") === 0; }).length;
+        .filter(function (f) { return typeof f === "string" && (f.indexOf("producer_signature_unclaimed:") === 0 || f.indexOf("producer_signature_unchecked:") === 0); }).length;
       if (unsigned) out.unsigned = { records: unsigned, total: seq(get(map(map(context).bundle), "records")).length };
     }
     return out;
@@ -4406,10 +4413,13 @@
   };
   // What the verification covers, said only of what this page checked (capsule-viewer#1422): a step counts when its
   // record is in this copy with a place in the log, and the page verified those places under a checkpoint it checked.
-  P.scopeNote = function (model) {
+  P.placesChecked = function (model) {
     var v = map(model.verification);
-    var places = v.here !== false && v.checkpoint_open !== true && this.checkpointOpen !== true &&
+    return v.here !== false && v.checkpoint_open !== true && this.checkpointOpen !== true &&
       seq(v.checks).map(map).some(function (c) { return c.name === "per record membership" && c.outcome === "verified"; });
+  };
+  P.scopeNote = function (model) {
+    var places = this.placesChecked(model);
     var steps = model.steps;
     var covered = places ? steps.filter(function (s) { return s.disclosure !== "not_present" && s.log; }) : [];
     // The full claim carries no mark of its own: the frozen Python page draws the same element.
@@ -4566,7 +4576,7 @@
 
     var keys = ["claims.tamper", "claims.reported"];
     if (r.merchant.length || !mesh) keys.push("claims.merchant");
-    if (model.steps.some(function (s) { return s.disclosure === "withheld"; })) keys.push("claims.withheld");
+    if (this.placesChecked(model) && model.steps.some(function (s) { return s.disclosure === "withheld"; })) keys.push("claims.withheld");
     out.push(kit.section(w("section.claims"), this.claims(keys, model)));
     return out;
   };
@@ -4744,7 +4754,7 @@
     if (other.length) out.push(kit.section(w("section.other"), other));
 
     var keys = ["claims.tamper", "claims.reported", "seller.claims.handover"];
-    if (r.steps.some(function (s) { return s.disclosure === "withheld"; })) keys.push("claims.withheld");
+    if (this.placesChecked(r) && r.steps.some(function (s) { return s.disclosure === "withheld"; })) keys.push("claims.withheld");
     out.push(kit.section(w("section.claims"), this.claims(keys, r)));
     return out;
   };

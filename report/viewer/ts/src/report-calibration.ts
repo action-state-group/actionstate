@@ -44,10 +44,23 @@ export function calibrationOf(
   result: ResultRoot,
 ): readonly CalibrationReading[] {
   try {
-    return buildOutcomeReportModel(result, { percentages: false }).calibration;
+    return readable(
+      buildOutcomeReportModel(result, { percentages: false }).calibration,
+    );
   } catch {
     return [];
   }
+}
+
+/**
+ * A claim the library fails (a cited record the bundle does not carry, a
+ * second summary) is never drawn as read, whatever summary it cites (#1417):
+ * it is drawn as one whose summary cannot be read.
+ */
+export function readable(
+  readings: readonly CalibrationReading[],
+): readonly CalibrationReading[] {
+  return readings.filter((r) => !(r.state === "read" && r.claim.failed));
 }
 
 /** How many calibration claims `result` makes, read or not. */
@@ -88,6 +101,13 @@ export function renderHumanChecks(
     section.append(none);
     host.append(section);
     return;
+  }
+  // A cited claim with no reading at all (dropped by the reader, or failed)
+  // is not silent beside the ones that were read.
+  if (cited > calibration.length) {
+    const unread = el("p", "", w.t("front.cal.unread"));
+    unread.dataset.calibration = "unread";
+    section.append(unread);
   }
   // One table per calibration claim, one row per clause the summary tallies.
   // Every figure is k of n as the record states it; no rate is computed. A
