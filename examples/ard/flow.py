@@ -209,8 +209,7 @@ class SellerAgent:
         """One line of this seller's activity, kept in its folder for the next window (:meth:`kept`). A deal step says
         its line before it marks itself done, so a stop between the two never loses the line, and ``once`` names that
         step of that deal, so the step tried again does not say it twice (two deals can read the same line: a price and
-        a count, no deal number). A step's line that cannot be written is not said and raises, so the step is not marked
-        and is tried again; any other line is still shown in this window."""
+        a count, no deal number). A line that cannot be written is written with the next one that can."""
         with self._lock:
             # the trying-again lines said since the last other line (set here, so an agent made without __init__ has it)
             if not screens.once_per_failure(self.__dict__.setdefault("_failing", set()), line):
@@ -218,17 +217,20 @@ class SellerAgent:
             said = self.__dict__.setdefault("_said", set())
             if once and once in said:
                 return
-            shown = f"{_clock(time.time())}  {line}"
-            if self.activity:
-                try:
-                    _append_line(self.activity, [shown, once])
-                except OSError as exc:
-                    if once:
-                        raise
-                    self.party.log(f"keeping an activity line: {exc!r}")
             if once:
                 said.add(once)
+            shown = f"{_clock(time.time())}  {line}"
             self.log.append(shown)
+            if not self.activity:
+                return
+            waiting = self.__dict__.setdefault("_unwritten", [])
+            waiting.append([shown, once])
+            try:
+                while waiting:
+                    _append_line(self.activity, waiting[0])
+                    waiting.pop(0)
+            except OSError as exc:
+                self.party.log(f"keeping an activity line: {exc!r}")
 
     def kept(self) -> list[str]:
         """The lines :meth:`say` kept, oldest first, noting which steps they were; a line cut short by a stop is left
@@ -238,7 +240,7 @@ class SellerAgent:
         except FileNotFoundError:
             return []
         out, said = [], self.__dict__.setdefault("_said", set())
-        for row in text.split("\n")[:-1]:  # a whole line ends with a newline
+        for row in text.split("\n"):  # a line cut short is not whole JSON; one that lacks only its newline is
             try:
                 line, once = json.loads(row)
             except (ValueError, TypeError):
@@ -528,10 +530,12 @@ class SellerAgent:
         for deal_id, f in wire.pending(self.home, self.name, "dispute"):
             if not self._done(deal_id, "dispute"):
                 with self._guard("keeping the dispute", deal_id, "dispute"):
-                    arrived = f.stat().st_mtime  # before it is sealed: the mark's value (desktop_server._disputes_after)
+                    # the time just before it is first sealed into the book, so a card as of an earlier time cannot
+                    # count it (desktop_server._disputes_after); kept first, so a step tried again keeps that time
+                    sealing = self._step(deal_id, "dispute-sealing", lambda: repr(time.time()))
                     self.party.receive(f)
                     self.event(dispute_line(deal_id))
-                    self._mark(deal_id, "dispute", repr(arrived))
+                    self._mark(deal_id, "dispute", sealing)
 
     def _requests(self) -> None:
         def say(line: str) -> None:  # the books going to the adjudicator is an event (#336)

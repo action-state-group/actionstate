@@ -1703,8 +1703,9 @@ RULINGS_NOW = "Every ruling in your records, as it stands now:"
 def _disputes_after(party_dir: Path, at: str | None) -> list[tuple[str, str]]:
     """``(deal_id, when)`` for each dispute this seller kept after ``at``, its card's time, oldest first
     (evidencebook-skills#871: "0 open" beside a dispute that came after the card read as no dispute). One it rejected
-    was never kept (its mark says so). With no card time nothing is claimed. The time is when it arrived, before it was
-    sealed into the book, so a card that already counts it is never said to leave it out."""
+    was never kept (its mark says so). With no card time nothing is claimed. The time is the one just before the seller
+    sealed it into its book, so a card that counts it is never said to leave it out, and one that arrived while the
+    window was closed, and was sealed only after the reopened window cut its card, is named."""
     if not at:
         return []
     found = []

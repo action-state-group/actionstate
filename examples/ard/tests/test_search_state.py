@@ -788,3 +788,18 @@ def test_a_card_fetch_reads_the_routes_of_the_search_it_started_under(s, monkeyp
     monkeypatch.setattr(buyer, "gather", gather)
     ds.ard_show_history()
     assert read and all(r is old for r in read)
+
+
+def test_the_card_fetch_asks_the_seller_through_the_routes_it_was_given(monkeypatch):
+    asked = []
+    routes = types.SimpleNamespace(ard_get=lambda seller, path: asked.append((seller, path)) or b"{}")
+    monkeypatch.setattr(ds.link, "ard_get", lambda *a: pytest.fail("the shared link was read"))
+
+    def fetch_card(home, reader, seller, key, remote=None):
+        remote()
+        raise pt.Refused("no card here")
+    monkeypatch.setattr(ds.flow, "fetch_card", fetch_card)
+    entry = {"id": "kestrel", "hosted": True, "commitment": {"key_id": "k" * 64}}
+    buyer.gather(None, types.SimpleNamespace(name="maya", notes=lambda *a: []), entry, routes=routes)
+    assert asked == [("kestrel", "/cards/kestrel.json")]
+

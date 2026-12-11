@@ -241,17 +241,38 @@ def test_a_line_added_after_one_cut_short_is_kept(tmp_path, monkeypatch):
     assert _words(_window(tmp_path, monkeypatch).log) == ["kept whole", "added after", flow.REOPENED]
 
 
-def test_a_steps_line_that_cannot_be_written_leaves_the_step_to_be_tried_again(tmp_path, monkeypatch):
+def test_a_line_that_cannot_be_written_is_written_with_the_next_one(tmp_path, monkeypatch):
     first = _window(tmp_path, monkeypatch)
     real = flow._append_line
 
     def full(*a):
         raise OSError("disk full")
     monkeypatch.setattr(flow, "_append_line", full)
-    with pytest.raises(OSError):
-        first.say("the buyer's statement on deal fedcba98 kept", once="d.statement")
-    assert first.log == []
-    first.say("a line of no step")  # still shown in this window
+    first.say("the signed offer of deal fedcba98 sent to the adjudicator", once="d.offer-sent")  # sent: not tried again
     monkeypatch.setattr(flow, "_append_line", real)
-    first.say("the buyer's statement on deal fedcba98 kept", once="d.statement")
-    assert _words(first.log) == ["a line of no step", "the buyer's statement on deal fedcba98 kept"]
+    first.say("a later line")
+    assert _words(_window(tmp_path, monkeypatch).log) == [
+        "the signed offer of deal fedcba98 sent to the adjudicator", "a later line", flow.REOPENED]
+
+
+def test_a_whole_line_that_lacks_only_its_newline_is_not_said_again(tmp_path, monkeypatch):
+    first = _window(tmp_path, monkeypatch)
+    first.say("kept", once="d.statement")
+    first.activity.write_text(first.activity.read_text().rstrip("\n"))
+    second = _window(tmp_path, monkeypatch)
+    second.say("kept", once="d.statement")
+    assert _words(_window(tmp_path, monkeypatch).log) == ["kept", flow.REOPENED]
+
+
+def test_a_dispute_that_arrived_while_the_window_was_closed_is_dated_when_it_is_sealed(tmp_path, monkeypatch):
+    """#871's own case: the file came before the reopened window's card, and was sealed after it."""
+    agent = _window(tmp_path, monkeypatch)
+    f = wire.path(tmp_path, "kestrel", KESTREL.deal_id, "dispute")
+    wire.write_atomic(f, b"{}")
+    os.utime(f, (1_000, 1_000))
+    agent.party.receive = lambda file: None
+    clock = [5_000.0]
+    monkeypatch.setattr(flow.time, "time", lambda: clock[0])
+    agent._disputes()
+    mark = agent.party.dir / "handled" / f"{KESTREL.deal_id}.dispute"
+    assert float(mark.read_text()) == 5_000.0
