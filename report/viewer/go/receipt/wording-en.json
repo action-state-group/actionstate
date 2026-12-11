@@ -37,7 +37,7 @@
     "shared.counterparty.none": "A shared copy for the other party. The file lists nothing as left out.",
     "shared.adjudicator.none": "A shared copy for an adjudicator. The file lists nothing as left out.",
     "rung.witness_verified": "Witness receipt checked: the verifier checked a witness receipt in this file. Which steps that receipt covers is not shown here; capsulectl verify reports it. It does not confirm what the agent did.",
-    "rung.unwitnessed": "No outside time-stamp: this copy carries no witness receipt.",
+    "rung.unwitnessed": "No outside time stamp: this copy carries no witness receipt.",
     "rung.witness_failed": "A witness receipt is in this file and did not verify.",
     "countersign.none": "Not countersigned in this copy. A signature from the other party, if there is one, is in their own copy.",
     "countersign.none.two_sided": "No countersignature in this copy (a separate signature over the whole copy). The other party's own signed agreement is the line above.",
