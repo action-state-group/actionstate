@@ -249,7 +249,7 @@ export const OUTCOME_REPORT_CSS =
 .oi table.pft > thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .oi table.pft > tbody,.oi table.pft > tbody > tr,.oi table.pft > tbody > tr > td{display:block;min-width:0}
 .oi table.pft > tbody > tr{border-bottom:1px solid var(--line);padding:0 0 10px}
-.oi table.crit.pft > tbody > tr > td{border-bottom:0;padding:8px 0 0;text-align:left}
+.oi table.crit.pft > tbody > tr > td,.oi table.hct.pft > tbody > tr > td{border-bottom:0;padding:8px 0 0;text-align:left}
 .oi table.pft > tbody > tr > td[data-head]::before{content:attr(data-head);display:block;margin:0 0 2px;font-family:system-ui,sans-serif;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--slate);white-space:normal;word-break:normal;overflow-wrap:anywhere}
 }
 .oi table.rules tr.grp td{font-family:inherit;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--slate);padding-top:22px;border-bottom:1px solid var(--line)}

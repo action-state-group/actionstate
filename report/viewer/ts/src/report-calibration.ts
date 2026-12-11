@@ -128,9 +128,16 @@ export function renderHumanChecks(
       continue;
     }
     const table = document.createElement("table");
-    table.className = "hct";
+    // `pft`: on a phone each row stacks, its cells under their column's name,
+    // rather than clipping the table at the page's edge (#1417).
+    table.className = "hct pft";
     table.dataset.calibration = "read";
     table.dataset.clauses = String(reading.clauses.length);
+    // A cell's column name, for the stacked rows of a phone.
+    const headed = (cell: HTMLElement, key: string): HTMLElement => {
+      cell.dataset.head = w.t(key);
+      return cell;
+    };
     const thead = document.createElement("thead");
     const headRow = document.createElement("tr");
     headRow.append(
@@ -149,24 +156,33 @@ export function renderHumanChecks(
       tr.dataset.n = String(clause.agreement.n);
       tr.dataset.agreementCheck = clause.agreementCheck;
       tr.append(
-        el("td", "", clause.clauseRef),
-        el(
-          "td",
-          "n",
-          w.t("front.cal.agreed", {
-            k: String(clause.agreement.k),
-            n: String(clause.agreement.n),
-          }),
+        headed(el("td", "", clause.clauseRef), "front.cal.col.clause"),
+        headed(
+          el(
+            "td",
+            "n",
+            w.t("front.cal.agreed", {
+              k: String(clause.agreement.k),
+              n: String(clause.agreement.n),
+            }),
+          ),
+          "front.cal.col.agreed",
         ),
-        el(
-          "td",
-          "n",
-          w.t("front.cal.drift", {
-            k: String(clause.drift.k),
-            n: String(clause.drift.n),
-          }),
+        headed(
+          el(
+            "td",
+            "n",
+            w.t("front.cal.drift", {
+              k: String(clause.drift.k),
+              n: String(clause.drift.n),
+            }),
+          ),
+          "front.cal.col.drift",
         ),
-        el("td", "", w.t(`front.cal.recount.${clause.agreementCheck}`)),
+        headed(
+          el("td", "", w.t(`front.cal.recount.${clause.agreementCheck}`)),
+          "front.cal.col.recount",
+        ),
       );
       tbody.append(tr);
     }
