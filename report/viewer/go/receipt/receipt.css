@@ -217,10 +217,12 @@
 [data-receipt-module] .cv-rcpt-halfcheck { display: flex; gap: 0.5rem; align-items: baseline; }
 /* A number and its unit stay together: "1 sat" never splits across lines (Payment tile at 393 px). */
 [data-receipt-module] .cv-rcpt-card__value [data-fmt="amount"], [data-receipt-module] .cv-rcpt-card__value [data-fmt="other_unit"] { white-space: nowrap; }
-/* On a phone the other unit takes its own line, with no separator dot to start it (#1420). */
+/* On a phone the other unit takes its own line, with no separator dot to start it (#1420): the separator is the list's
+   own (text, or an element between the two), so only the two amounts are shown, each on its own line. */
 @media (max-width: 480px) {
-  [data-receipt-module] .cv-rcpt-card__value .cv-rcpt-unit-sep { display: none; }
-  [data-receipt-module] .cv-rcpt-card__value .cv-rcpt-unit { display: block; }
+  [data-receipt-module] .cv-rcpt-card__value [data-src="list"]:has(> .cv-rcpt-unit) { display: block; font-size: 0; }
+  [data-receipt-module] .cv-rcpt-card__value [data-src="list"]:has(> .cv-rcpt-unit) > * { display: none; }
+  [data-receipt-module] .cv-rcpt-card__value [data-src="list"]:has(> .cv-rcpt-unit) > :first-child, [data-receipt-module] .cv-rcpt-card__value [data-src="list"] > .cv-rcpt-unit { display: block; font-size: var(--cv-font-size-lg); }
 }
 
 /* The other side's half as a page of its own (#708): hidden until its link is the target, then it fills the screen. */

@@ -5499,11 +5499,9 @@
     var recorded = this.val(money, src, "amount");
     if (otherUnitOf(money) === "") return recorded;
     var grey = this.val(money, src, "other_unit", { class: "cv-muted cv-rcpt-unit" });
-    // Its own separator ("deal.sep.unit"): a dot then a no-break space, so a line breaks before the dot and never
-    // leaves it at the end of a line (#705). It is an element so a narrow tile can put the other unit on a line of its
-    // own without it (#1420).
-    var sep = this.d.el("span", { class: "cv-rcpt-unit-sep" }, [w("deal.sep.unit")]);
-    return this.d.el("span", { "data-src": "list" }, [recorded, sep, grey]);
+    // Its own separator ("deal.sep.unit"): a dot then a no-break space, so a narrow tile breaks before the dot and never
+    // leaves it at the end of a line (#705).
+    return this.joined([recorded, grey], "unit");
   };
   P.surfaceHeader = function (model) {
     var d = this.d;
