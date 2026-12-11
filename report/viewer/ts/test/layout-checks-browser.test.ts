@@ -416,8 +416,7 @@ export const KNOWN: Record<string, string> = {
   // dispute's open page runs a little over 15 phone screens (15.3 measured).
   "R1 ruled dispute|393|V4-screens:open": "#691 item 5",
   // #693: with every toggle open the v15 section also shows every rung's detail and every record's rows at once, which a
-  // reader opens one at a time; these two pages run 15.8 phone screens that way.
-  "R1 buyer keep copy, paid, with its offer|393|V4-screens:open": "#693",
+  // reader opens one at a time; this page runs 15.8 phone screens that way.
   "R1 counterparty copy|393|V4-screens:open": "#693",
   // #943: the EU page draws the design's six blocks (header pins, two
   // reports, tiles, one card per decided obligation, the judge checked by

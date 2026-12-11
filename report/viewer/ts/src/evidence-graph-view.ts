@@ -517,16 +517,6 @@ const topLevelRecordsWord = (count: number): string =>
  * scoped the bundle for its audience, says so with `trust.copy`; a page that
  * says nothing is the holder's own copy. The runtime never infers it.
  */
-/** The caller's trust options as this draw may say them: a page written for no script names no time of a check (#1299). */
-function trustOptions(
-  options: RenderEvidenceGraphOptions,
-): RenderEvidenceGraphOptions["trust"] {
-  if (options.noScript !== true || options.trust === undefined)
-    return options.trust;
-  const { checkedAt: _checkedAt, ...rest } = options.trust;
-  return rest;
-}
-
 function copyOf(options: RenderEvidenceGraphOptions): "private" | "shared" {
   return options.trust?.copy ?? "private";
 }
@@ -6254,14 +6244,10 @@ export async function renderEvidenceGraph(
     });
     // This runtime ran the checks just now: the report's closing line names
     // that time (#595). A host that gives its own `checkedAt` keeps it.
-    // A page written for no script names no time of this run: nothing runs
-    // when it is read (#1299).
     const checkedAt =
       options.trust?.checkedAt instanceof Date
         ? options.trust.checkedAt
-        : options.noScript === true
-          ? undefined
-          : new Date();
+        : new Date();
     // As `{ ...options }`, but without reading guestRun again: any binding or spread of it would.
     const rest = Object.fromEntries(
       Object.keys(options)
@@ -6271,13 +6257,7 @@ export async function renderEvidenceGraph(
     await renderVerifiedContext(
       verifiedContext,
       root,
-      {
-        ...rest,
-        trust: {
-          ...options.trust,
-          ...(checkedAt === undefined ? {} : { checkedAt }),
-        },
-      },
+      { ...rest, trust: { ...options.trust, checkedAt } },
       guestRun === true,
     );
   } catch (err) {
@@ -7691,7 +7671,7 @@ async function drawVerifiedContext(
               : said.state !== "failed" && said.verdict === "valid"
                 ? "passed"
                 : "unfinished",
-            { ...trustOptions(options), copy: copyOf(options) },
+            { ...options.trust, copy: copyOf(options) },
           ),
     );
     const L2 = region("L2");
@@ -8159,7 +8139,7 @@ async function drawVerifiedContext(
       ...(options.wording === undefined ? {} : { wording: options.wording }),
       ...(guestRun ? { guestRun } : {}),
       trust: {
-        ...trustOptions(options),
+        ...options.trust,
         copy: copyOf(options),
         ...(options.verifierHint === undefined
           ? {}
@@ -8437,8 +8417,8 @@ async function drawVerifiedContext(
         },
     copyOf(options) === "shared",
     explain,
-    trustOptions(options)?.checkedAt instanceof Date
-      ? trustOptions(options)!.checkedAt
+    options.trust?.checkedAt instanceof Date
+      ? options.trust.checkedAt
       : undefined,
     // An Outcomes or EU report (the contract report template) sets its chrome class.
     chrome !== undefined

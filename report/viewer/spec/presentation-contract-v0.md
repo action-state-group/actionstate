@@ -597,13 +597,8 @@ while no outside witness has vouched for its log is `incomplete` (`data-verdict=
 verified: the statement draws no green tick and never "Unchanged since it was sealed" alone, and no
 module changes, moves or hides it.
 
-On a report (a Result page that is not a receipt) the core adds one line under the statement:
-what its check of the seals shows and does not show, and, on a shared copy, what the copy leaves
-out. It is the core's own fixed text, never a wording pack's; a failed or unfinished check adds
-only the shared copy's note, and a page written for no script names no time (capsule-viewer#1299).
-
-A viewer discards a module that changes, moves or hides the banner, its details line, its
-witness notice or that line while it renders, as it discards one whose `render` fails.
+A viewer discards a module that changes, moves or hides the banner, its details line or its
+witness notice while it renders, as it discards one whose `render` fails.
 
 ## 7. The text-binding rule
 

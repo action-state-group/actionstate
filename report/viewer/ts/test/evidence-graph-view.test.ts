@@ -789,16 +789,19 @@ it("renders records that sit outside the checkpoint as uncheckpointed, one statu
   const page = root.querySelector<HTMLElement>('[data-page="report-rows"]')!;
   expect(page.querySelectorAll("[data-row-id]")).toHaveLength(3);
 
-  // each cited record carries ITS OWN seal status in its provenance panel;
-  // the root's own panel (always present on the rows page) is checkpointed
+  // each cited record carries ITS OWN seal status in its provenance panel.
+  // The checkpoint here is not signed, so a record under it reads "not
+  // checked", never "checkpointed", though the bundle fails too (#1407)
   const panelFor = (capsuleId: string): HTMLElement =>
     Array.from(page.querySelectorAll("dl")).find((list) =>
       list.textContent?.includes(capsuleId),
     )!;
-  const sealOf = (rowId: string, capsuleId: string): string => {
+  const sealOf = async (rowId: string, capsuleId: string): Promise<string> => {
     Array.from(page.querySelectorAll<HTMLElement>("[data-row-id]"))
       .find((button) => button.dataset.rowId === rowId)!
       .click();
+    // The relabel of a panel a click builds runs just after it.
+    await new Promise((done) => setTimeout(done, 0));
     // exactly two panels: the root's and the clicked row's one citation
     expect(page.querySelectorAll("[data-seal]")).toHaveLength(2);
     return panelFor(capsuleId).querySelector<HTMLElement>("[data-seal]")!
@@ -806,18 +809,20 @@ it("renders records that sit outside the checkpoint as uncheckpointed, one statu
   };
   expect(
     panelFor(ids.root!).querySelector<HTMLElement>("[data-seal]")!.dataset.seal,
-  ).toBe("checkpointed");
-  expect(sealOf("grounded-live", ids["act-live"]!)).toBe("checkpointed");
+  ).toBe("not_checked");
+  expect(await sealOf("grounded-live", ids["act-live"]!)).toBe("not_checked");
   expect(page.textContent).toContain("evidence from a checkpointed turn");
   expect(page.textContent).toContain("action timenot stated");
-  expect(sealOf("grounded-backfilled", ids["act-backfilled"]!)).toBe(
+  expect(await sealOf("grounded-backfilled", ids["act-backfilled"]!)).toBe(
     "uncheckpointed",
   );
   expect(page.textContent).toContain("evidence from a backfilled turn");
   expect(page.textContent).toContain(
     "2026-08-26T05:34:57.860343 (timezone not stated)",
   );
-  expect(sealOf("grounded-late", ids["act-late"]!)).toBe("uncheckpointed");
+  expect(await sealOf("grounded-late", ids["act-late"]!)).toBe(
+    "uncheckpointed",
+  );
   expect(page.textContent).toContain("evidence from a late turn");
 
   // the verification page: the count in words, and one row per record
@@ -843,8 +848,9 @@ it("renders records that sit outside the checkpoint as uncheckpointed, one statu
     ]),
   );
   expect(statuses).toEqual({
-    [ids.root!]: "checkpointed",
-    [ids["act-live"]!]: "checkpointed",
+    // Under the unsigned checkpoint (#1407).
+    [ids.root!]: "not_checked",
+    [ids["act-live"]!]: "not_checked",
     [ids["act-backfilled"]!]: "uncheckpointed",
     [ids["act-late"]!]: "uncheckpointed",
   });

@@ -54,12 +54,10 @@ describe.each(WEEKS)("%s: a report with no outside witness", (name) => {
       noScript: true,
       trust: { checkedAt: new Date("2026-11-28T18:30:00Z") },
     });
-    expect(root.querySelector("[data-banner-checked]")!.textContent).toBe(
-      "This report's sealed results are unchanged and signed by the keys named in it. Not that the judgement was right, that items outside its scope were met, or who owns each key.",
+    expect(root.querySelector("[data-banner-checked]")!.textContent).toMatch(
+      /^Checked by this page .*: the sealed results are unchanged and signed/u,
     );
     expect(words(root)).not.toContain("This page has not checked the seals");
-    expect(words(root)).not.toContain("Checked by this page");
-    expect(words(root)).not.toContain("The checks ran on");
   });
 
   it("says what its own check shows and does not show once, and ends on no closing paragraph", async () => {
