@@ -1,7 +1,7 @@
 # Third-party notices: evidence-graph.iife.js
 
 `evidence-graph.iife.js` is a build artifact: esbuild bundles capsule-viewer's
-page code with the five npm packages below (`ts/scripts/build-iife.mjs`, at
+page code with the six npm packages below (`ts/scripts/build-iife.mjs`, at
 the commit `pageruntime.Commit` names, with the versions `ts/package-lock.json`
 pins there). Each keeps its own license, reproduced below. Every page that
 embeds the file carries these components.
@@ -14,6 +14,7 @@ embeds the file carries these components.
 | cborg | 6.1.2 | Apache-2.0 | github.com/rvagg/cborg |
 | @noble/curves | 2.4.0 | MIT | github.com/paulmillr/noble-curves |
 | @noble/hashes | 2.4.0 | MIT | github.com/paulmillr/noble-hashes |
+| @noble/post-quantum | 0.7.1 | MIT | github.com/paulmillr/noble-post-quantum |
 
 ## capsule-viewer (Apache-2.0 AND BSD-3-Clause)
 
@@ -312,6 +313,32 @@ THE SOFTWARE.
 The MIT License (MIT)
 
 Copyright (c) 2022 Paul Miller (https://paulmillr.com)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the “Software”), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
+## @noble/post-quantum (MIT)
+
+```
+The MIT License (MIT)
+
+Copyright (c) 2024 Paul Miller (https://paulmillr.com)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the “Software”), to deal
