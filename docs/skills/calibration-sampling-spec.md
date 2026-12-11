@@ -1,12 +1,25 @@
 # Statistical calibration of the judge via blind-rated sampling
 
-> **Superseded in part.** The estimators below (the judge accuracy `Â`, the error rates
-> and the bias-corrected pass rate `p̂`) and the `calibration-summary/v1` payload they
-> feed are superseded: `calibration-summary/v1` reports agreement as k of n per judge pin,
-> with the drawn sample and any shortfall, and never a score (see
-> `skills/weekly-blind-expert/SKILL.md`). The sampling design, the blinding rules and the
-> `sample-manifest/v1` shape still stands, and a human rating is `human-rating/v1` as AAC's schema defines it (`schemas/judge/human-rating-v1.json`; the example record below is the older capsule-chain form, superseded: the weekly run seals `record_version`, `rater_ref`, a `case` citation of the audited report with `citation_purpose: rated_case`, `label`, and `rater {role, qualification, stated_by}`, as stated and never verified, with no rater id); the weekly skill uses the
-> deterministic sampling rule defined here.
+> **Superseded in part.** Two things here still stand and the weekly skill uses them: the
+> deterministic ordering rule of the draw (the SHA-256 ordering under
+> [Sampling design](#sampling-design-stratify-by-the-judges-verdict)) and the
+> [blinding rules](#blinding). The rest is the earlier design and is not what the code
+> writes today (`skills/weekly-blind-expert/SKILL.md` describes that):
+>
+> - **Strata.** The run makes one stratum per verdict present in the frame, not the two
+>   (pass, fail) described below (`scripts/run_weekly.py`).
+> - **Records.** The `sample-manifest/v1` and `human-rating/v1` shapes below are the older
+>   capsule-chain form. A rating is `human-rating/v1` as AAC's schema defines it
+>   (`schemas/judge/human-rating-v1.json`): `record_version`, `record_id`, `epistemic_type`,
+>   `rated_at`, `blind`, `rater_ref`, `rater {role, qualification, stated_by}` (as stated,
+>   never verified, with no rater id), `label`, and `case`, which cites the rated report
+>   (`scripts/human_rating.py`). It names no sample manifest and has no chain parent.
+> - **The join.** The run joins a rating to its report by `case.digest` and counts it only
+>   when that report is in the week's sealed sample (`scripts/run_weekly.py`), not through
+>   `chain.parent_capsule_id`.
+> - **Estimators.** The judge accuracy `Â`, the error rates and the corrected pass rate `p̂`
+>   are not computed: `calibration-summary/v1` reports agreement as k of n per judge pin,
+>   with the drawn sample and any shortfall, and never a score.
 
 ## Problem
 
@@ -107,6 +120,8 @@ alone; keep drift detection separate from pooling.
 
 ## Capsule: `sample-manifest/v1`
 
+*Earlier design; see the note at the top.*
+
 The sampling skill publishes one manifest Capsule per period before rating, sealed and
 read back like any Capsule (`ActionType=fyi`; standalone, no `chain`). Payload:
 
@@ -124,6 +139,8 @@ its `period_window`, `cohort`, `audited_quantity`, strata sizes, `seed` and
 just the envelope. A mismatch is a verification error.
 
 ## Capsule: `human-rating/v1`
+
+*Earlier design; see the note at the top.*
 
 One Capsule per human rating, appended to the same CLL, chained to the
 `case-evaluation/v1` Capsule it audits (reuse of the `chain` mechanism, as the retired
