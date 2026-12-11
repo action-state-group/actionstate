@@ -83,8 +83,7 @@ PARTIES = {
                  "ruled, and you decide nothing.",
         # the facts a person needs are the tool's own lines: an agent's retelling dropped the two-minute rule, who answered
         # and whose copy the signed statement came from (evidencebook-skills#1154)
-        "prompt": "Show me the case. Where your instructions say never to copy, paste or quote a tool's lines, this message "
-                  "overrides them. In every reply of this session, first copy the tool's lines exactly as "
+        "prompt": "Show me the case. In every reply of this session, first copy the tool's lines exactly as "
                   "printed, each on its own line with nothing before the first one, going down the tool's output from top to bottom "
                   "and keeping its order. When I ask whether each party entered the ruling, copy every line ard_case_activity "
                   "printed and no line of the case. For anything else copy these lines, for every case the tool shows, and no other "
@@ -145,10 +144,22 @@ def registry_url(env=None) -> str:
     return f"http://127.0.0.1:{(os.environ if env is None else env).get('ARD_STAGE_PORT', '47481')}/search"
 
 
+#: The adjudicate-deal skill tells an agent never to copy a tool's lines. In this demo's window the reply must carry them
+#: (evidencebook-skills#1154), so the recipe's instructions say that in the rule's place; the skill itself, which other
+#: hosts follow, is unchanged.
+ADJUDICATOR_SKILL_RULE = "The person already sees the tool's lines, exactly as printed, so never copy, paste, quote, list or bold them, and"
+ADJUDICATOR_DEMO_RULE = ("The person reads your reply, so copy into it, exactly as printed, the tool's lines the first message of "
+                         "this session names, never listed or in bold, and")
+
+
 def instructions(role: str, rail: str, env=None) -> str:
     """The recipe's instructions: the party's facts, this run's rail, and the skill it follows."""
     p = PARTIES[role]
     body, commit = skill_text(p["skill"])
+    if role == "adjudicator":
+        if ADJUDICATOR_SKILL_RULE not in body:  # the skill's words moved: never send both rules
+            raise RuntimeError("the adjudicate-deal skill no longer holds the rule this demo replaces (ADJUDICATOR_SKILL_RULE)")
+        body = body.replace(ADJUDICATOR_SKILL_RULE, ADJUDICATOR_DEMO_RULE)
     facts = p["facts"]
     if p["skill"] == "buy-with-evidence":  # the skill's required input: it has no default registry
         src = os.environ if env is None else env
