@@ -30,7 +30,7 @@ from capsulectl_calls import EvidenceUnavailable  # noqa: E402
 DIGESTS = {
     "airline-support-outcomes": "a61a7f57a815136ca93f936c9e3cd53bf2bdc6402496e112d510220d9c187fc2",
     "everyday-rules": "23881c8cb0d930a27ebb83ab9a093be45e1e759372685f53cc6a87a9f165190b",
-    "eu-ai-act-obligations": "230baef0353b8c27e796f1beb642e82eb25601d13faa827e006fb3a089a14ada",
+    "eu-ai-act-obligations": "22662f1585665bed3aea334c118ad186ebbc863522544de3f6cde87cfadd878a",
 }
 LAYOUTS = {"airline-support-outcomes": "lines", "everyday-rules": "lines", "eu-ai-act-obligations": "groups"}
 
@@ -292,9 +292,12 @@ class EuReaderWords(unittest.TestCase):
         for ref in gated:
             with self.subTest(ref):
                 detail = self.entries[f"row.{ref}.detail"]
-                self.assertTrue(detail.startswith("When the system is declared high-risk, a judge reads"))
-                self.assertIn("When it is not declared high-risk", detail)
-                self.assertIn("without a judge, and the row shows as recomputed", detail)
+                # #1190: the page prints this as the row's conditions while it is not yet in force, so
+                # the scope comes first, in the words of the applicability note.
+                note = self.entries[f"group.{ref.split('.')[0]}.applicability"]
+                self.assertTrue(detail.startswith(f"Applies to {note.split(' · ', 1)[1]}. "), detail)
+                self.assertIn("A judge decides it only when the system is declared high-risk", detail)
+                self.assertIn("otherwise a fixed check marks it not applicable, and the row shows as recomputed", detail)
 
 
 class CaseSetPage(unittest.TestCase):

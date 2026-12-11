@@ -1240,7 +1240,7 @@ class RecoveryAfterThePackBump(unittest.TestCase):
         # not. A rollup under the current pack skips the 0.5.1 reports and gives the rerun command;
         # the rerun seals the row as not_evaluable, with no out_of_scope grant.
         current = json.loads(self.current_spec.read_text())
-        self.assertEqual(current["contract_ref"], "eu-ai-act-obligations@0.5.4")
+        self.assertEqual(current["contract_ref"], "eu-ai-act-obligations@0.5.5")
         self.assertTrue(next(c for c in current["clauses"] if c["id"] == self.ART50)["never_out_of_scope"])
         run = self._run_daily([sys.executable, str(REPO / "scripts" / "run_daily.py"), "--profile", "p",
                                "--spec", str(self.new_spec), "--capsulectl", self.ctl, "--judge-cmd",
@@ -1272,12 +1272,12 @@ class RecoveryAfterThePackBump(unittest.TestCase):
         self.assertNotIn(claim["evidence"][0]["digest"], old_reports)
         RESULT_SCHEMA.validate(doc)
 
-    def test_a_report_sealed_under_0_5_3_is_listed_for_rerun_under_0_5_4(self):
-        # 0.5.4 rewords only the page, but the pack digest and so the judge pin move: a rollup under it
+    def test_a_report_sealed_under_0_5_3_is_listed_for_rerun_under_the_current_pack(self):
+        # 0.5.4 and 0.5.5 reword only the page, but the pack digest and so the judge pin move: a rollup under it
         # skips a 0.5.3 judged report on the pin and a recomputed one on the pack digest, and the rerun
         # recovers the day with the same dates.
         current = json.loads(self.current_spec.read_text())
-        self.assertEqual(current["contract_ref"], "eu-ai-act-obligations@0.5.4")
+        self.assertEqual(current["contract_ref"], "eu-ai-act-obligations@0.5.5")
         spec_053 = self.tmp / "compiled-0.5.3.json"
         spec_053.write_text(json.dumps(dict(current, contract_ref="eu-ai-act-obligations@0.5.3",
                                             pack_source_digest=self.DIGEST_053)))
@@ -1298,7 +1298,7 @@ class RecoveryAfterThePackBump(unittest.TestCase):
         (day,) = summary["day_results"]
         doc = json.loads(pathlib.Path(day["out"]).read_text())
         RESULT_SCHEMA.validate(doc)
-        later = self.assert_dated(doc, "eu-ai-act-obligations@0.5.4")
+        later = self.assert_dated(doc, "eu-ai-act-obligations@0.5.5")
         self.assertEqual(later, self.LATER)
 
     def test_a_report_sealed_under_0_5_2_is_listed_for_rerun_under_the_current_pack(self):
@@ -1306,7 +1306,7 @@ class RecoveryAfterThePackBump(unittest.TestCase):
         # under a later version skips every 0.5.2 report and gives the rerun command; the rerun
         # recovers the day.
         current = json.loads(self.current_spec.read_text())
-        self.assertEqual(current["contract_ref"], "eu-ai-act-obligations@0.5.4")
+        self.assertEqual(current["contract_ref"], "eu-ai-act-obligations@0.5.5")
         self.assertNotEqual(current["pack_source_digest"], self.DIGEST_052)
         run = self._run_daily([sys.executable, str(REPO / "scripts" / "run_daily.py"), "--profile", "p",
                                "--spec", str(self.spec_052), "--capsulectl", self.ctl, "--judge-cmd",
