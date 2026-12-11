@@ -2,3 +2,4 @@
 
 - The EU report's row conditions for Art 12(3), 26(11) and 27 state each article's own scope (#1410).
 - The dealing wording pack has words for the model check on a Mesh row, which compares a record with its advertisement and calls no request a deal: `trust.as_offered.advertised.met.one`, `.not_met.one`, `.not_met` and `.absent` (#1411).
+- A Mesh payment receipt carried inside a report calls it a payment, not a deal, in its banner (#1392).

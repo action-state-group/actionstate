@@ -247,9 +247,10 @@ describe("the receipt export (#383)", () => {
       carrier: "report",
     });
     expect(carried.querySelector('[data-banner="private"]')).toBeNull();
-    expect(
-      carried.querySelector('[data-banner="shared"]')?.textContent,
-    ).toContain("Shared copy");
+    // A Mesh exchange is a payment, not a deal (#1392).
+    expect(carried.querySelector('[data-banner="shared"]')?.textContent).toBe(
+      'Shared copy The report owner\'s own record of this payment, included in this report because their "Receipts in the settlement report" setting is on. It is not the counterparty\'s copy.',
+    );
 
     // The same host drawn again without the mark is the owner's copy again.
     await renderReceipt(fixture("mesh-payer-selected"), carried);

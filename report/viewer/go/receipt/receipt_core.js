@@ -4066,7 +4066,7 @@
   P.privateBanner = function (mesh) {
     if (sharedCarrier(this.carrier)) {
       var shared = this.d.el("span", { class: "cv-badge" }, [w("banner.shared.label")]);
-      return this.d.el("p", { "data-banner": "shared" }, [shared, " ", w(this.carrier === "page" ? "banner.page.text" : "banner.shared.text")]);
+      return this.d.el("p", { "data-banner": "shared" }, [shared, " ", w(this.carrier === "page" ? "banner.page.text" : mesh ? "banner.shared.text.payment" : "banner.shared.text")]);
     }
     var label = this.d.el("span", { class: "cv-badge" }, [w("banner.private.label")]);
     return this.d.el("p", { class: "cv-tone--caution", "data-banner": "private" }, [label, " ", w(mesh ? "banner.private.text.payment" : "banner.private.text")]);
