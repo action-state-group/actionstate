@@ -4100,16 +4100,20 @@ function drawCardParts(f: CardFrame): CardParts {
       say("card.proof.producer_signatures"),
       verifier,
     );
-    // Both sides' signatures are the other side's rung, where "Both sides signed" opens (#1421).
+    // Both sides' signatures are the other side's rung, where "Both sides signed" opens (#1421). The card's own
+    // statement per deal, which no verifier checked (Sherlock2 on #1376): "not checked", reported by this copy, never
+    // a verifier's pass.
     say1(
       9,
       badgeChecks.signed === "reported"
-        ? "pass"
+        ? "withheld"
         : badgeChecks.signed === "fail"
           ? "fail"
           : undefined,
       say("card.proof.badge.signed"),
-      verifier,
+      badgeChecks.signed === "reported"
+        ? say("technical.reported.copy")
+        : verifier,
     );
     // A witness that passed with its time is one sentence: who stamped, when, and who reports it.
     if (proof["witnesses"] === "pass" && witnessAt !== undefined)

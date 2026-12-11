@@ -124,8 +124,9 @@ describe("a shaped History's reported checks (#693)", () => {
       .querySelector(`[id="${link.getAttribute("href")!.slice(1)}"]`)!
       .closest("li[data-rung]")!;
     expect(rung.getAttribute("data-rung")).toBe("9");
-    expect(rung.querySelector("[data-reported]")?.textContent).toContain(
-      "Both sides signed",
+    // The card's statement, never a verifier's pass (Sherlock2 on #1376).
+    expect(rung.querySelector("[data-reported]")?.textContent).toBe(
+      "Both sides signed the agreement, not its outcome. Result: not checked. Reported by this copy.",
     );
     expect(
       page.querySelector('[data-rung="3"] [data-reported]')?.textContent,
