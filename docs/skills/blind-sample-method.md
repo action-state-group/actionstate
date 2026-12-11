@@ -27,7 +27,7 @@ gap is never filled from another stratum. A report that states k of n also state
    those in the case books of the covered days: a case belongs to the UTC day of its first
    source row (the earliest source time among the rows imported into its book), so a ticket
    imported weeks later belongs to the frame of the week it happened in (`scripts/run_weekly.py`,
-   evidencebook-skills#833). n is the frame when the week's `sample-manifest/v1` is sealed: a case
+   evidencebook-skills#833). The frame is fixed when the week's `sample-manifest/v1` is sealed: a case
    judged into that week afterwards is outside that sample and its k of n; drawing again to take it
    in is a second sample, under step 3's rule for a redraw.
 2. Draw per stratum by the rule in `calibration-sampling-spec.md`: order by the hex of
@@ -114,10 +114,11 @@ reports are drawn like any other verdict:
 
 ## What the report states
 
-Agreement as **k of n** per judge pin. n is the pin's rated cases where the verdict and the
-rating are each `met` or `not_met`, and k those where they are the same
-(`counted_cases` in `scripts/human_rating.py`). Beside it, the drawn n,
-the shortfall and its reasons, the manifest's capsule id, and the grader's role and
+Agreement as **k of n** per judge pin, which the sealed summary breaks down by clause. n counts
+the pin's pairs of one report and its rating where the verdict and the rating are each `met` or
+`not_met`, and k those where they are the same (`counted_cases` in `scripts/human_rating.py`).
+Beside it, the drawn n, any stratum short of `per_stratum`, any drawn case not rated (the run
+log's `shortfall`), the reasons, the manifest's capsule id, and the grader's role and
 qualification as [Who grades](#who-grades) says.
 Never a score, a rate presented as accuracy, or a rating of the agent.
 
