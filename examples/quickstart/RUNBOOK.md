@@ -798,7 +798,8 @@ not stated (for example "not stated" as the action time of each record in the
 proofs). The pack's
 own words (its wording pack, `compiled/wording.en.json`: names of the rules and
 what they mean) are the producer's text, carried in the page and not signed by
-any record; the page is built only from words that match their pinned SHA-256.
+any record; the report builder refuses a words file that does not match the
+SHA-256 it is given.
 Verdicts and counts always come from the signed claims.
 
 - **Could not decide, and could not be checked.** A requirement the judge

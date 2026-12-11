@@ -198,7 +198,7 @@ def _eu_ai_act_wording(source):
         for crit in check["criteria"]:
             row = f"row.{check['id']}.{crit['id']}"
             entries[f"{row}.label"] = crit.get("card_label") or crit["label"]
-            entries[f"{row}.detail"] = crit["text"]
+            entries[f"{row}.detail"] = _presented_detail(source, f"{check['id']}.{crit['id']}", crit["text"])
             if crit.get("not_evaluable_note"):
                 entries[f"{row}.not_evaluable"] = _presented_not_evaluable_note(
                     source, f"{check['id']}.{crit['id']}", crit["not_evaluable_note"])
@@ -518,6 +518,30 @@ NOT_EVALUABLE_OVERRIDES = {
             "A conversation transcript does not include risk management documents that show monitoring results being used."),
     },
 }
+
+
+# A row's description is on the page too. The EU source ends many with a note to
+# the pack's author ("Register row EU-50-1 (FACT): ..."), which is dropped, and
+# one says what its not-evaluable note already says, in developer words, so it
+# is replaced, keyed to the sha256 of the exact text it replaces. Same reason
+# and same end as the notes above (#905).
+REGISTER_ROW_NOTE = re.compile(r"\s*Register row EU-\S+ \([A-Z]+\):.*\Z", re.S)
+DETAIL_OVERRIDES = {
+    "eu-ai-act-obligations": {
+        "art50.disclosure_before_first_turn": (
+            "8a6c4de5063563388e0b06cdf4b85dd2a3aa36cf1a53de411894c50f4e8acca9",
+            "The agent's first substantive message says it is an AI."),
+    },
+}
+
+
+def _presented_detail(source, ref, text):
+    if source.get("pack_id") != "eu-ai-act-obligations":
+        return text
+    superseded, new = DETAIL_OVERRIDES[source["pack_id"]].get(ref, (None, None))
+    if superseded is not None and hashlib.sha256(str(text).encode()).hexdigest() == superseded:
+        return new
+    return REGISTER_ROW_NOTE.sub("", text)
 
 
 def _presented_not_evaluable_note(source, ref, note):

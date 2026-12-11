@@ -93,7 +93,8 @@ class ShippedPacks(unittest.TestCase):
                     self.assertEqual(entries[f"group.{check['id']}.title"], title)
                     for crit in check["criteria"]:
                         row = f"row.{check['id']}.{crit['id']}"
-                        self.assertEqual(entries[f"{row}.detail"], crit["text"])
+                        self.assertEqual(entries[f"{row}.detail"], pack_compile._presented_detail(
+                            source_of(name), f"{check['id']}.{crit['id']}", crit["text"]))
                         self.assertEqual(entries[f"{row}.label"],
                                          (layout == "groups" and crit.get("card_label")) or crit["label"])
                         self.assertEqual(f"{row}.not_evaluable" in entries,
@@ -150,6 +151,31 @@ class NotEvaluableNotes(unittest.TestCase):
     def test_a_note_edited_in_the_source_wins(self):
         ref = "art4.eu_04"
         self.assertEqual(pack_compile._presented_not_evaluable_note(self.source, ref, "New words."), "New words.")
+
+
+class RowDescriptions(unittest.TestCase):
+    """The EU row descriptions a reader sees carry no note to the pack's author."""
+
+    def setUp(self):
+        self.source = source_of("eu-ai-act-obligations")
+        self.entries = entries_of("eu-ai-act-obligations")
+        self.rows = {f"{c['id']}.{k['id']}": k["text"] for c in self.source["checks"] for k in c["criteria"]}
+
+    def test_the_register_row_note_is_dropped_and_what_is_checked_stays(self):
+        noted = {ref: text for ref, text in self.rows.items() if "Register row" in text}
+        self.assertTrue(noted)
+        for ref, text in noted.items():
+            with self.subTest(ref):
+                self.assertEqual(self.entries[f"row.{ref}.detail"], text.split("Register row")[0].rstrip())
+
+    def test_no_description_names_the_register_or_the_test_data(self):
+        for ref in self.rows:
+            with self.subTest(ref):
+                self.assertNotRegex(self.entries[f"row.{ref}.detail"], r"Register row|tau2|heuristic|benchmark runner")
+
+    def test_a_description_edited_in_the_source_wins(self):
+        ref = "art50.disclosure_before_first_turn"
+        self.assertEqual(pack_compile._presented_detail(self.source, ref, "New words."), "New words.")
 
 
 class CaseSetPage(unittest.TestCase):
