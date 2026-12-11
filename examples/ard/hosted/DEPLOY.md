@@ -187,3 +187,29 @@ idempotent and its book is saved before every answer); a page read (the seller's
 during the window it fails and the guest repeats that step. All of this is an ordinary redeploy: across an identity replacement
 (the steps above) a deal mid-way does not continue, because the old seller's key and book are deleted, and the guest starts a new deal.
 Say a redeploy is on when you run one.
+
+## 9. Publishing a changed seller file or disclosure pack — writes the bucket, needs the coordinator's approval each time
+
+A redeploy does not change what a hosted seller publishes: its commitment and disclosure policy are served from
+`base/SELLER.tar`, written once by the seed. After a change to `demo/ard/sellers/SELLER.yaml` (what it discloses) or to its
+disclosure pack, publish them under the identity the seller already has. `server.py publish` re-signs those two files with
+the seller's own key and leaves the rest of the base, and the live book, as they are (`hosted/publish.py`).
+
+1. Build the image from the commit that holds the change (section 2) and give it to a seed job:
+   `gcloud run jobs update seed-alder --region us-central1 --image $IMAGE`.
+2. Scale both services to 0, then wait 180 s:
+   `gcloud run services update SELLER --region us-central1 --scaling=0`.
+3. Publish both in one run, so a failure on one puts the other back:
+   `gcloud run jobs execute seed-alder --region us-central1 --wait --args publish,alder,kestrel`.
+   Its log prints, per seller, the base's generation before and after and the command that undoes it. Each earlier base is
+   kept as `backup/SELLER-GENERATION.tar`. A run that fails says which bases it put back; do not deploy until each seller's
+   base is either published or as it was.
+4. Run the redeploy workflow (section 6) for both sellers. It restores traffic.
+5. Read both back: `curl https://SELLER-svc.yzhang.io/commitments/SELLER.json` lists no `full_history`, its
+   `lcap.policy_digest` is the SHA-256 of the file at `lcap.policy_uri`, and that file's `policy.profile` is
+   `disclosure-pack/0`.
+
+To undo: scale both services to 0, wait 180 s, run the command step 3 printed for each seller
+(`--args restore,SELLER,backup/SELLER-GENERATION.tar,NEW_GENERATION`; it refuses if the base was written since), then move
+traffic back to the earlier revisions. The seed job's image is only what the last command set; the seed itself still
+refuses an existing base.

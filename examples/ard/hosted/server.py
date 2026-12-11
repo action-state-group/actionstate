@@ -268,9 +268,24 @@ def seed_one(seller: str, home: Path, store: state.ObjectStore, say=print) -> No
     say(f"{seller}: base published (sample history {SAMPLE_DEALS[seller]} deals)")
 
 
+USAGE = ("usage: server.py serve|seed <alder|kestrel>\n"
+         "       server.py publish <alder|kestrel> ...\n"
+         "       server.py restore <alder|kestrel> <backup object> <generation>")
+
+
 def main(argv: list[str]) -> None:
+    if len(argv) >= 3 and argv[1] == "publish" and set(argv[2:]) <= {"alder", "kestrel"}:
+        import publish
+
+        publish.publish(store_from_env(), argv[2:])
+        return
+    if len(argv) == 5 and argv[1] == "restore" and argv[2] in ("alder", "kestrel") and argv[4].isdigit():
+        import publish
+
+        print(f"restored; base generation {publish.restore(store_from_env(), argv[2], argv[3], int(argv[4]))}")
+        return
     if len(argv) != 3 or argv[1] not in ("serve", "seed"):
-        raise SystemExit("usage: server.py serve|seed <alder|kestrel>")
+        raise SystemExit(USAGE)
     cmd, seller = argv[1], argv[2]
     root = Path(os.environ.get("ARD_HOSTED_ROOT", "/srv/ard"))
     store = store_from_env()
