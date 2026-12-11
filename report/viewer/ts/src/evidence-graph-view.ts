@@ -54,6 +54,7 @@ import {
   withCountersigners,
   type BundleVerificationResult,
   type VerifiedBundleContext,
+  type VerifiedBundleContextOptions,
 } from "@action-state-group/agent-action-capsule";
 import type { PresentationManifest } from "./presentation-registry.js";
 import type {
@@ -5676,6 +5677,12 @@ const DEFAULT_AUDIENCE = "*";
 const DEFAULT_FORMAT: PresentationFormat = "html";
 
 export interface RenderEvidenceGraphOptions {
+  /**
+   * The reader's COSE_Key public keys for ML-DSA records, passed to the
+   * verifier, a receipt opened from the page included. Without the key such a
+   * record's signature reads not checked, never failed (#1066).
+   */
+  readonly candidateKeys?: VerifiedBundleContextOptions["candidateKeys"];
   /** Resolves the presentation; the default registry when omitted. */
   readonly registry?: PresentationResolver;
   /** Resolves the section after the page; the built-in sections when omitted. */
@@ -6248,6 +6255,9 @@ export async function renderEvidenceGraph(
   try {
     const verifiedContext = await buildVerifiedBundleContext(input, {
       ...(countersigners === undefined ? {} : { countersigners }),
+      ...(options.candidateKeys === undefined
+        ? {}
+        : { candidateKeys: options.candidateKeys }),
     });
     // This runtime ran the checks just now: the report's closing line names
     // that time (#595). A host that gives its own `checkedAt` keeps it.
@@ -7091,7 +7101,12 @@ async function openReceipt(
   } catch {
     return "unreadable";
   }
-  const context = await buildVerifiedBundleContext(bundle);
+  const context = await buildVerifiedBundleContext(
+    bundle,
+    options.candidateKeys === undefined
+      ? {}
+      : { candidateKeys: options.candidateKeys },
+  );
   // A deal copy whose standalone report fails the page's own check did not
   // pass its checks: said as such, never as a kind with no viewer.
   if (((await dealStandaloneReportFailures(bundle)) ?? []).length > 0)

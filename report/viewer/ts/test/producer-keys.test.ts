@@ -64,9 +64,11 @@ describe("a countersignature by the records' own key", () => {
 
   it("is not drawn as independent on the page", async () => {
     const root = document.createElement("main");
-    await renderEvidenceGraph(await countersigned("a"), root, undefined, {
-      countersigners: countersigners as never,
-    });
+    await renderEvidenceGraph(
+      await countersigned("a"),
+      root,
+      countersigners as never,
+    );
     expect(root.textContent).toMatch(/not independent/iu);
   });
 });

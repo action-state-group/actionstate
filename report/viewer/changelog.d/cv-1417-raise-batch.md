@@ -8,3 +8,4 @@
 - A receipt or page whose checkpoint signature was not checked is drawn and reads Incomplete, Mesh receipts included (#1399).
 - A Bundle strict verification calls INVALID is refused; records not yet in a checkpoint read "Sealed, not yet checkpointed" (#1406).
 - A countersignature by a key that signed the Bundle's own records is not drawn as independent, and a signed empty history reads "No history" (#1418).
+- An ML-DSA record is verified when the reader gives its key (`candidateKeys`), and otherwise reads not checked, never failed (#1066).
