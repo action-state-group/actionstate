@@ -334,6 +334,38 @@ class GuideAndScript(unittest.TestCase):
         steps = [int(n) for n in re.findall(r"^## (\d+)\. ", GUIDE, flags=re.M)]
         self.assertEqual(steps, list(range(1, 11)))
 
+    def test_the_calendar_check_passes_only_the_recorded_day_with_every_case(self):
+        """The script's own calendar_days and comparison, on a page as drawn and on changed copies (#1167, #1174)."""
+        reader = re.search(r"^calendar_days\(\) \{\n.*?^\}\n", SCRIPT, flags=re.S | re.M).group(0)
+        self.assertIn('[[ "$dated" == "$DAY Thursday, June 5 · $count" ]]', SCRIPT)
+
+        def section(day, counted, shown="Thursday, June 5"):
+            return (f'<section class="cv-day-section" data-day-section="{day}">'
+                    f'<h3 id="h">{shown} · {counted} · judged · 48 not met</h3></section>')
+
+        recorded = section("2025-06-05", "50 conversations")
+        pages = {
+            "main's words": (recorded, True),
+            "a release's words": (section("2025-06-05", "50 cases"), True),
+            "no day": ("<p>Thursday, June 5 · 50 conversations</p>", False),
+            "a day only in a script": (f"<script>{recorded}</script>", False),
+            "a day only in a comment": (f"<!-- {recorded} -->", False),
+            "another date shown": (section("2025-06-05", "50 conversations", "Friday, June 6"), False),
+            "another year": (section("2026-06-05", "50 conversations"), False),
+            "a replay day too": (recorded + section("2026-12-10", "50 conversations"), False),
+            "a replay day with no count": (recorded + section("2026-12-10", "Not run"), False),
+            "a replay day with no heading": (recorded + '<section data-day-section="2026-12-10"></section>', False),
+            "a case missing": (section("2025-06-05", "49 conversations"), False),
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            dom = pathlib.Path(tmp) / "page.dom"
+            for what, (page, passes) in pages.items():
+                with self.subTest(what):
+                    dom.write_text(page, encoding="utf-8")
+                    run = subprocess.run(["bash", "-c", reader + 'calendar_days "$1"', "-", str(dom)],
+                                         capture_output=True, text=True, check=True, timeout=60)
+                    self.assertEqual(run.stdout.rstrip("\n") == "2025-06-05 Thursday, June 5 · 50", passes, run.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

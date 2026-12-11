@@ -178,9 +178,9 @@ PYEOF
   [[ -s "$work/$name.dom" ]] || fail "$name: Chrome wrote no DOM for the page"
   printf '(%s s: Chrome dump done)\n' "$SECONDS"
   page_text "$work/$name.dom" >"$work/$name.txt"
-  # the calendar's day entries ("Thursday, June 5 · 50 cases"): only the day the results file records (#1167)
-  dated=$({ grep -oE "[A-Z][a-z]+day, [A-Z][a-z]+ [0-9]+ · [0-9]+ cases?" "$work/$name.txt" || true; } | sort -u)
-  [[ "$dated" == "Thursday, June 5 · $count cases" ]] || fail "$name: the calendar's days with cases are: $dated"
+  # the calendar draws one day, the one the results file records, with every case on it (#1167)
+  dated=$(calendar_days "$work/$name.dom") || fail "$name: the calendar could not be read"
+  [[ "$dated" == "$DAY Thursday, June 5 · $count" ]] || fail "$name: the calendar's days and their counts are: ${dated:-none}"
   read -r nb nc < <(carried "./$name/work/bundle.json" "$payloads") || fail "$name: the bundle's case bundles"
   [[ "$nb" -eq "$count" ]] || fail "$name: the bundle holds $nb case bundles, not $count"
   if [[ "$payloads" == none ]]; then
@@ -331,6 +331,20 @@ print(len(cases), carried)
 PYEOF
 }
 
+# calendar_days DOMFILE: each day section the calendar draws, as "<ISO date> <date its heading shows> · <its count>",
+# "?" for a heading with no count. capsule-viewer's releases count "cases", its main "conversations" (#1174).
+calendar_days() {
+  python3 - "$1" <<'PYEOF'
+import re, sys
+t = re.sub(r"<!--.*?-->|<(script|style)\b[^>]*>.*?</\1>", " ", open(sys.argv[1]).read(), flags=re.S)
+days = set()
+for day, heading in re.findall(r'<section\b[^>]*\sdata-day-section="([^"]*)"[^>]*>(?:\s*<h3\b[^>]*>(.*?)</h3>)?', t, flags=re.S):
+    n = re.search(r"· (\d+) (?:cases?|conversations?)\b", heading)
+    days.add(f"{day} {heading.split(' · ')[0]} · {n.group(1) if n else '?'}")
+print("\n".join(sorted(days)))
+PYEOF
+}
+
 # page_text DOMFILE: the page's visible text
 page_text() {
   python3 - "$1" <<'PYEOF'
@@ -348,7 +362,7 @@ AIRLINE=$REPO/packs/airline-support-outcomes/compiled/compiled.json
 EU=$REPO/packs/eu-ai-act-obligations/compiled/compiled.json
 run_pack airline-report "$AIRLINE" "$DAY" "$DAY" 50 selected
 grep -q "Could not decide" "$work/airline-report.txt" || fail "airline report: the page has no could-not-decide tally"
-grep -q "0 evaluations with an unknown result" "$work/airline-report.txt" || fail "airline report: the page does not say how many evaluations are unknown"
+grep -qE "(^|[^0-9])0 (evaluations|rule checks) with an unknown result" "$work/airline-report.txt" || fail "airline report: the page does not say how many evaluations are unknown"
 grep -q "of 50" "$work/airline-report.txt" || fail "airline report: the page does not count its 50 conversations"
 echo "airline report page: 50 case lines, tallies drawn"
 
