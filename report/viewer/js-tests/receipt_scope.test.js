@@ -8,10 +8,12 @@ import { loadScript, readBundle, readVerify } from "./receiptScripts.js";
 const NAME = "main-buyer-keep";
 const FULL = "covers every step's sealed record";
 
-async function scope(edit = () => {}, strict) {
+async function scope(edit = () => {}, strict, editVerify = () => {}) {
   const bundle = readBundle(NAME);
   edit(bundle);
-  const context = standInContext(bundle, { verify: readVerify(NAME) });
+  const verify = readVerify(NAME);
+  editVerify(verify);
+  const context = standInContext(bundle, { verify });
   const lib = loadScript("unilateral");
   const module = lib.registered[0];
   const model = await module.buildModel(strict ? { ...context, strict: { kindOk: true, ...strict } } : context);
@@ -95,5 +97,20 @@ describe("what the receipt says its verification covers", () => {
     });
     expect(page.verification.outcome).toBe("incomplete");
     expect(page.verification.checks.map((c) => c.outcome)).not.toContain("failed");
+  });
+
+  it("does not say a WITHHELD step is at its place in the log when that step has none", async () => {
+    const { steps } = await scope();
+    const id = steps.find((x) => x.section !== "report").capsule_id;
+    const strict = { verdict: "INVALID", refusals: [], claims: [{ name: "checkpoint", status: "pass", findings: [] }] };
+    const withheld = (verify) => {
+      for (const d of verify.disclosures) if (d.capsule_id === id) d.status = "withheld";
+    };
+    // The step is WITHHELD and has its place: the sentence is said.
+    const placed = await scope((b) => {}, strict, withheld);
+    expect(placed.page).toContain("proven present and unchanged, at their place in the log");
+    // The same step has no place in the log (not yet in a checkpoint): it is not said.
+    const unplaced = await scope((b) => { delete b.completeness_certificate.memberships[id]; }, strict, withheld);
+    expect(unplaced.page).not.toContain("proven present and unchanged, at their place in the log");
   });
 });

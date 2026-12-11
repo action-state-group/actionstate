@@ -4427,6 +4427,12 @@ const root = {};
       (v.not_yet_checkpointed === true ||
         seq(v.checks).map(map).some(function (c) { return c.name === "per record membership" && c.outcome === "verified"; }));
   };
+  // The WITHHELD sentence says those steps are at their place in the log: only where the page checked the places and every
+  // WITHHELD step has one (a step not yet in a checkpoint has none).
+  P.withheldAtPlace = function (model) {
+    var withheld = model.steps.filter(function (s) { return s.disclosure === "withheld"; });
+    return withheld.length > 0 && this.placesChecked(model) && withheld.every(function (s) { return !!s.log; });
+  };
   P.scopeNote = function (model) {
     var places = this.placesChecked(model);
     var steps = model.steps;
@@ -4585,7 +4591,7 @@ const root = {};
 
     var keys = ["claims.tamper", "claims.reported"];
     if (r.merchant.length || !mesh) keys.push("claims.merchant");
-    if (this.placesChecked(model) && model.steps.some(function (s) { return s.disclosure === "withheld"; })) keys.push("claims.withheld");
+    if (this.withheldAtPlace(model)) keys.push("claims.withheld");
     out.push(kit.section(w("section.claims"), this.claims(keys, model)));
     return out;
   };
@@ -4763,7 +4769,7 @@ const root = {};
     if (other.length) out.push(kit.section(w("section.other"), other));
 
     var keys = ["claims.tamper", "claims.reported", "seller.claims.handover"];
-    if (this.placesChecked(r) && r.steps.some(function (s) { return s.disclosure === "withheld"; })) keys.push("claims.withheld");
+    if (this.withheldAtPlace(r)) keys.push("claims.withheld");
     out.push(kit.section(w("section.claims"), this.claims(keys, r)));
     return out;
   };
@@ -8006,7 +8012,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "572810da0b832af054fa302d7ac6e12bf7f6274aaf694d634ba7a505cf23db10",
+      "script_sha256": "59de9b5ad32f34fdc454167279b8aaf6475027fee5e296af68ecaa1f6fb0bcf7",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8053,7 +8059,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "3f5089e7e846ada7991888ffa56b6992d574976378d6bdfb7a861ce9dcc56f26",
+      "script_sha256": "9bc34579916113781fa55c682bacb046515e5db45ed90d9c0fe7c8360bdb33fe",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8099,7 +8105,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "d79650baf2bbd0c483a8e9d6a4139e69fd0e3ef49114a2dda07a76699679e139",
+      "script_sha256": "2a8f2b5113b0f80347bcad8d1d69da03a44ec10f6f6612d976a0ffb540a01d99",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8147,7 +8153,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "58571fa373254967f39a55a12e46d8a8d631f6dd0ad89dda93b9cf1aaa8d657b",
+      "script_sha256": "a59ecce6c7e5fc5ed585bc0c2df248f7b21433b05a3c972e59269ac4e534f221",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",
@@ -8189,7 +8195,7 @@ export const RECEIPT_MANIFESTS = {
     "priority": 1,
     "executable": {
       "carrier": "module-slot",
-      "script_sha256": "32f1f73b5e8bcade5fca2a76ac832051883a866389de5c49caef327b00c627c0",
+      "script_sha256": "1f746786b549c4c12655e824166285dd8166559a5d71125d604e79c6362f11ed",
       "style_sha256": [
         "11cc1af90605dc7567ca9adef6ecd937548a497a7aff64606377080c40d16c75",
         "332a1c5ddffa8046274721f01d23cce872daa0bb7fe903b9ef03eb1067f38f5c",

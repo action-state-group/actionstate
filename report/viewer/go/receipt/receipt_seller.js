@@ -4423,6 +4423,12 @@
       (v.not_yet_checkpointed === true ||
         seq(v.checks).map(map).some(function (c) { return c.name === "per record membership" && c.outcome === "verified"; }));
   };
+  // The WITHHELD sentence says those steps are at their place in the log: only where the page checked the places and every
+  // WITHHELD step has one (a step not yet in a checkpoint has none).
+  P.withheldAtPlace = function (model) {
+    var withheld = model.steps.filter(function (s) { return s.disclosure === "withheld"; });
+    return withheld.length > 0 && this.placesChecked(model) && withheld.every(function (s) { return !!s.log; });
+  };
   P.scopeNote = function (model) {
     var places = this.placesChecked(model);
     var steps = model.steps;
@@ -4581,7 +4587,7 @@
 
     var keys = ["claims.tamper", "claims.reported"];
     if (r.merchant.length || !mesh) keys.push("claims.merchant");
-    if (this.placesChecked(model) && model.steps.some(function (s) { return s.disclosure === "withheld"; })) keys.push("claims.withheld");
+    if (this.withheldAtPlace(model)) keys.push("claims.withheld");
     out.push(kit.section(w("section.claims"), this.claims(keys, model)));
     return out;
   };
@@ -4759,7 +4765,7 @@
     if (other.length) out.push(kit.section(w("section.other"), other));
 
     var keys = ["claims.tamper", "claims.reported", "seller.claims.handover"];
-    if (this.placesChecked(r) && r.steps.some(function (s) { return s.disclosure === "withheld"; })) keys.push("claims.withheld");
+    if (this.withheldAtPlace(r)) keys.push("claims.withheld");
     out.push(kit.section(w("section.claims"), this.claims(keys, r)));
     return out;
   };
