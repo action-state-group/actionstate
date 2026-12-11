@@ -216,8 +216,10 @@ EOF
   ts_related="$(($(wc -l < "$tmp/ts-related")))"
   if [ "$ts_related" -gt "$ts_limit" ]; then
     ts_capped=true
-    scripts/ts-touched.sh ts-direct < "$tmp/changed" | LC_ALL=C sort -u > "$tmp/ts-direct"
-    ts_left="$(($(LC_ALL=C sort -u "$tmp/ts-related" | LC_ALL=C comm -23 - "$tmp/ts-direct" | wc -l)))"
+    scripts/ts-touched.sh ts-direct < "$tmp/changed" > "$tmp/ts-direct-tests"
+    # vitest runs every file whose path contains a name it is given, in either
+    # case: the files left are the related ones that contain none.
+    ts_left="$(grep -civF -f "$tmp/ts-direct-tests" "$tmp/ts-related" || true)"
   fi
 fi
 
@@ -310,7 +312,10 @@ other_suites() {
 }
 
 side_cpus=0
-if [ -s "$tmp/ts-tests" ] && [ "${ASG_GATE_CPUS:-0}" -ge 4 ]; then
+ts_runs=false
+[ ! -s "$tmp/ts-tests" ] || ts_runs=true
+if $ts_capped && [ ! -s "$tmp/ts-direct-tests" ]; then ts_runs=false; fi
+if $ts_runs && [ "${ASG_GATE_CPUS:-0}" -ge 4 ]; then
   if $ts_capped; then side_cpus=$((ASG_GATE_CPUS / 3)); else side_cpus=$((ASG_GATE_CPUS / 4)); fi
 else
   other_suites
@@ -345,10 +350,7 @@ elif [ "$(cat "$tmp/ts-tests")" = ALL ]; then
   phase "ts/ tests: all"
   (cd ts && env "${vitest_env[@]}" npx -y -p node@24 -- npx vitest run) || ts_status=$?
 elif $ts_capped; then
-  # Absolute paths: vitest reads a relative one as a substring filter.
-  ts_dir="$(cd ts && pwd -P)"
-  files=()
-  while IFS= read -r f; do files+=("$ts_dir/$f"); done < "$tmp/ts-direct"
+  selected ts-direct
   phase "ts/ tests: the change reaches $ts_related test files, over $ts_limit: running the ${#files[@]} that changed, name a changed file or import one; leaving $ts_left to CI's ts job (.github/workflows/ci.yml)"
   # With no file named, vitest would run them all.
   if [ ${#files[@]} -gt 0 ]; then

@@ -113,7 +113,10 @@ cat > "$bin/npx" <<'EOF'
 while [ $# -gt 0 ] && [ "$1" != -- ]; do shift; done
 shift
 case "$1 $2" in
-  "node --input-type=module") cat > /dev/null; cp "$FAKE_RELATED" "$4" ;;
+  "node --input-type=module")
+    cat > /dev/null
+    [ -z "${FAKE_LIST_EXIT:-}" ] || exit "$FAKE_LIST_EXIT"
+    cp "$FAKE_RELATED" "$4" ;;
   "npx vitest")
     shift 2
     printf '%s\n' "$@" > "$FAKE_LOG"
@@ -151,7 +154,6 @@ local_run() { # extra environment assignments; sets status, output and args
   workers="$(cat "$tmp/vitest.workers" 2>/dev/null || true)"
 }
 fail() { printf 'ts-touched-test: ci-local %s\n%s\n--- vitest got:\n%s\n' "$1" "$output" "$args" >&2; exit 1; }
-ts_dir="$(cd "$repo/ts" && pwd -P)"
 today=$'related\n--run\n--passWithNoTests\nsrc/a.ts\ntest/changed.test.ts'
 left="CI's ts job (.github/workflows/ci.yml)"
 
@@ -165,7 +167,7 @@ case "$output" in *"did not run here"*) fail "a small change: says files were le
 related 101
 local_run
 [ "$status" = 0 ] || fail "a wide change: exit $status"
-[ "$args" = $'run\n'"$ts_dir/test/changed.test.ts"$'\n'"$ts_dir/test/direct.test.ts" ] \
+[ "$args" = $'run\ntest/changed.test.ts\ntest/direct.test.ts' ] \
   || fail "a wide change: not the changed and importing files"
 [ "$workers" = 5 ] || fail "a wide change: $workers workers, want 5"
 case "$output" in *"leaving 99 to $left"*"ci-local: 99 ts/ test files"*"$left runs them"*) ;; *) fail "a wide change: the count left to CI" ;; esac
@@ -173,6 +175,16 @@ case "$output" in *"leaving 99 to $left"*"ci-local: 99 ts/ test files"*"$left ru
 local_run FAKE_EXIT=3
 [ "$status" = 3 ] || fail "a failing wide run: exit $status, want 3"
 case "$output" in *"check passed"*) fail "a failing wide run: says passed" ;; esac
+
+local_run FAKE_LIST_EXIT=4
+[ "$status" != 0 ] && [ -z "$args" ] || fail "a failing listing: exit $status, or vitest ran"
+case "$output" in *"check passed"*) fail "a failing listing: says passed" ;; esac
+
+# A related file whose path contains a named one runs too, so it is not left.
+{ cat "$tmp/related"; echo test/direct.test.ts-more.test.ts; } > "$tmp/related.more"
+mv "$tmp/related.more" "$tmp/related"
+local_run
+case "$output" in *"leaving 99 to "*) ;; *) fail "a path that contains a named one is counted as left" ;; esac
 
 # A direct file vitest does not relate runs too, and is not subtracted.
 { echo test/direct.test.ts; for ((i = 2; i <= 101; i++)); do echo "test/indirect-$i.test.ts"; done; } > "$tmp/related"
@@ -187,6 +199,7 @@ related 101
 local_run
 [ "$status" = 0 ] && [ -z "$args" ] || fail "no direct file: vitest still ran (exit $status)"
 case "$output" in *"running the 0 "*"leaving 101 to "*) ;; *) fail "no direct file: the count" ;; esac
+case "$output" in *"beside the ts/ tests"*) fail "no direct file: the other suites got a part of the share" ;; esac
 
 echo '{}' > "$repo/ts/package-lock.json"
 local_run
