@@ -243,7 +243,8 @@ class SellerAgent:
             p.note(JOINED, {"operator": p.profile, "key_id": p.key_id})
         d = SELLERS[self.name]["discloses"]
         settings = cm.Settings(endpoint="ard:stage", subjects=tuple(d["subjects"]), derivations=tuple(d["derivations"]),
-                               human_gated=d["human_gated"], answers_within=d["answers_within"])
+                               human_gated=d["human_gated"], answers_within=d["answers_within"],
+                               policy=SELLERS[self.name]["policy"])
         doc, policy = cm.build(p.node, settings=settings)
         out = stage_dir(self.home) / "commitments"
         wire.write_atomic(out / doc["lcap"]["policy_uri"], policy)  # first, so a served commitment's policy resolves

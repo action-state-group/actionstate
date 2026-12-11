@@ -69,6 +69,7 @@ import yaml
 
 import admission_pack
 import deal_pack
+import disclosure_pack
 import chart_views
 import live_pack
 import wire_presentation
@@ -468,6 +469,8 @@ def validate_source(source, base_dir=None):
         return admission_pack.validate_admission(source) or admission_pack.compile_issues(source)
     if deal_pack.is_deal(source):
         return deal_pack.validate_deal(source)
+    if disclosure_pack.is_disclosure(source):
+        return disclosure_pack.validate_disclosure(source)
 
     def require_str(key):
         v = source.get(key)
@@ -1238,6 +1241,19 @@ def write_compiled(source, source_dir, out_abs, out_rel):
             "out": out_rel,
             "files": [f"{out_rel}/compiled.json"],
             "definition_digest": compiled["definition_digest"],
+        }
+
+    if disclosure_pack.is_disclosure(source):
+        out_abs.mkdir(parents=True, exist_ok=True)
+        (out_abs / "compiled.json").write_text(json.dumps(disclosure_pack.member(source), indent=2) + "\n")
+        return {
+            "valid": True,
+            "pack_id": source["pack_id"],
+            "pack_version": source["pack_version"],
+            "scope": "disclosure",
+            "out": out_rel,
+            "files": [f"{out_rel}/compiled.json"],
+            "definition_digest": disclosure_pack.policy_digest(source),
         }
 
     compiled = write_pack(source, out_abs, out_rel)

@@ -3,19 +3,28 @@
 signed disclosure policy its commitment's ``lcap.policy_uri`` names is served where that URI points."""
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
+import shutil
+import sys
 import urllib.error
 import urllib.parse
 import urllib.request
 
 import pytest
+import rfc8785
+import yaml
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 import ard
 import cast
 import commitment as cm
 from discovery import Discovery
+
+sys.path.insert(0, str(cast.PACKS_DIR.parent / "scripts"))
+import disclosure_pack  # noqa: E402
 
 needs_ctl = pytest.mark.skipif(not os.environ.get("CAPSULECTL_DEAL"), reason="CAPSULECTL_DEAL names capsulectl-deal")
 
@@ -24,8 +33,9 @@ def test_each_seller_file_holds_the_terms_the_code_used_to_fix():
     for name, price in (("alder", 2000), ("kestrel", 1000)):
         s = cast.SELLERS[name]
         assert s["price_msat"] == price and s["item"] == "200 conference badges, delivered by Friday"
-        assert s["discloses"] == {"subjects": ["checkpoints", "full_history"], "derivations": ["history_card/2"],
-                                  "human_gated": False, "answers_within": "PT1H"}
+        assert s["discloses"] == {"pack": "ard-demo-disclosure", "subjects": ["checkpoints"],
+                                  "derivations": ["history_card/2"], "human_gated": False, "answers_within": "PT1H"}
+        assert s["policy"]["profile"] == "disclosure-pack/0"
     assert cast.SELLERS["kestrel"]["shipped"] == "150 of 200 badges"  # the run's story stays in the code, not the file
 
 
@@ -37,11 +47,15 @@ def test_each_seller_file_says_it_holds_placeholders_and_only_disclosure_terms_a
 
 
 GOOD_FILE = ("label: X\noffer: {product: p}\nterms_pack: ard-demo-deal-terms\n"
-             "discloses: {subjects: [a], derivations: [history_card/2], human_gated: false, answers_within: PT1H}\n")
+             "discloses: {pack: ard-demo-disclosure, subjects: [checkpoints], derivations: [history_card/2], "
+             "human_gated: false, answers_within: PT1H}\n")
 
 
 @pytest.mark.parametrize("was,now", [
-    ("subjects: [a]", "subjects: []"),
+    ("subjects: [checkpoints]", "subjects: []"),
+    ("subjects: [checkpoints]", "subjects: [a]"),  # the pack answers anyone checkpoints, which this no longer lists
+    ("pack: ard-demo-disclosure, ", ""),
+    ("pack: ard-demo-disclosure", "pack: ard-demo-deal-terms"),
     ("human_gated: false", "human_gated: 'no'"),
     ("{product: p}", "{product: p, discount: 1}"),
     ("{product: p}", "{item: x, price_msat: 5}"),
@@ -57,19 +71,19 @@ def test_a_seller_file_with_a_wrong_or_extra_member_is_refused(tmp_path, monkeyp
     assert cast.seller_file("x", products)["item"] == "t"
     assert was in GOOD_FILE
     (tmp_path / "x.yaml").write_text(GOOD_FILE.replace(was, now))
-    with pytest.raises(ValueError, match="needs label, offer|keeps history_card/2"):
+    with pytest.raises(ValueError, match="needs label, offer|keeps history_card/2|do not list|is not a disclosure pack|cannot read"):
         cast.seller_file("x", products)
 
 
 def test_an_edited_seller_file_is_what_the_sellers_own_entry_lists(tmp_path, monkeypatch):
     (tmp_path / "alder.yaml").write_text(
         "label: Alder Print Co.\noffer: {product: lanyards-300}\nterms_pack: ard-demo-deal-terms\n"
-        "discloses: {subjects: [checkpoints], derivations: [history_card/2], human_gated: true, answers_within: PT2H}\n")
+        "discloses: {pack: ard-demo-disclosure, subjects: [checkpoints], derivations: [history_card/2], human_gated: true, answers_within: PT2H}\n")
     monkeypatch.setattr(cast, "SELLERS_DIR", tmp_path)
     alder = cast.seller_file("alder", {"alder": {"lanyards-300": {"title": "300 lanyards", "price_msat": 1500}}})
     assert (alder["product"], alder["item"], alder["price_msat"]) == ("lanyards-300", "300 lanyards", 1500)
-    assert alder["discloses"] == {"subjects": ["checkpoints"], "derivations": ["history_card/2"], "human_gated": True,
-                                  "answers_within": "PT2H"}
+    assert alder["discloses"] == {"pack": "ard-demo-disclosure", "subjects": ["checkpoints"], "derivations": ["history_card/2"],
+                                  "human_gated": True, "answers_within": "PT2H"}
     monkeypatch.setattr(cm, "verify", lambda doc: None)
     d = Discovery({"alder": alder}, lambda n: {"key_id": "k", "profile": cm.PROFILE})
     try:
@@ -162,7 +176,7 @@ def test_a_seller_offers_only_a_product_the_catalog_lists_for_it(tmp_path, monke
     # evidencebook-skills#382: the offer's title and price are the catalog stand-in's, by the product id the file names
     (tmp_path / "alder.yaml").write_text(
         "label: Alder Print Co.\noffer: {product: mugs}\nterms_pack: ard-demo-deal-terms\n"
-        "discloses: {subjects: [checkpoints], derivations: [history_card/2], human_gated: true, answers_within: PT2H}\n")
+        "discloses: {pack: ard-demo-disclosure, subjects: [checkpoints], derivations: [history_card/2], human_gated: true, answers_within: PT2H}\n")
     monkeypatch.setattr(cast, "SELLERS_DIR", tmp_path)
     with pytest.raises(ValueError, match="does not list for alder"):
         cast.seller_file("alder", {"alder": {"badges-200": {"title": "t", "price_msat": 1}}})
@@ -188,3 +202,47 @@ def test_a_catalog_with_a_wrong_or_extra_member_is_refused(tmp_path, body):
 def test_the_shipped_catalog_lists_each_sellers_offer():
     assert {n: (s["product"], s["price_msat"]) for n, s in cast.SELLERS.items()} == {
         "alder": ("badges-200", 2000), "kestrel": ("badges-200", 1000)}
+
+
+def _signed_by(doc: dict) -> None:
+    """The signature checked with RFC 8785 and the key the file names, not with the signer's own canonicalization."""
+    body = {k: v for k, v in doc.items() if k != "sig"}
+    sig = base64.urlsafe_b64decode(doc["sig"]["value"] + "=" * (-len(doc["sig"]["value"]) % 4))
+    Ed25519PublicKey.from_public_bytes(bytes.fromhex(doc["key_id"])).verify(sig, rfc8785.dumps(body))
+
+
+@needs_ctl
+def test_a_changed_pack_setting_changes_both_sellers_signed_policies(tmp_path, monkeypatch):
+    # evidencebook-skills#949: the source is recompiled, and what each seller signs and serves follows it
+    import flow
+    import party as pt
+
+    packs = tmp_path / "packs"
+    shutil.copytree(cast.PACKS_DIR / "ard-demo-deal-terms", packs / "ard-demo-deal-terms")
+    source = yaml.safe_load((cast.PACKS_DIR / "ard-demo-disclosure" / "pack-source.yaml").read_text())
+    monkeypatch.setattr(cast, "PACKS_DIR", packs)
+    signed = {}
+    for asks in (3, 4):
+        source["tiers"]["stranger"]["budget"]["asks"] = asks
+        out = packs / "ard-demo-disclosure" / "compiled"
+        out.mkdir(parents=True, exist_ok=True)
+        assert disclosure_pack.validate_disclosure(source) == []
+        (out / "compiled.json").write_text(json.dumps(disclosure_pack.member(source)))
+        sellers = {n: {**cast.SELLERS[n], **cast.seller_file(n)} for n in cast.SHIPS}
+        monkeypatch.setattr(flow, "SELLERS", sellers)
+        for name in cast.SHIPS:
+            home = tmp_path / f"{name}-{asks}"
+            pt.Party(home, name).create("node", neutral=True, witness=False)
+            flow.SellerAgent(home, name, start=False)
+            commitments = flow.stage_dir(home) / "commitments"
+            doc = json.loads((commitments / f"{name}.json").read_bytes())
+            raw = (commitments / doc["lcap"]["policy_uri"]).read_bytes()
+            policy = json.loads(raw)
+            assert hashlib.sha256(raw).hexdigest() == doc["lcap"]["policy_digest"]
+            assert policy["key_id"] == doc["key_id"] and "full_history" not in doc["answers"]["subjects"]
+            _signed_by(policy)
+            _signed_by(doc)
+            signed[name, asks] = policy["policy"]
+    for name in cast.SHIPS:
+        assert signed[name, 3]["tiers"]["stranger"]["budget"]["asks"] == 3
+        assert signed[name, 4]["tiers"]["stranger"]["budget"]["asks"] == 4

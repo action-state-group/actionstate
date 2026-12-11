@@ -39,6 +39,7 @@ SAMPLES = {
     "conduct": ROOT / "tests/fixtures/terms-samples/conduct/pack-source.yaml",
     "live": ROOT / "tests/fixtures/live-pack/airline-engagement-1.0.1/pack-source.yaml",
     "after_the_fact": ROOT / "packs/airline-support-outcomes/pack-source.yaml",
+    "disclosure": ROOT / "packs/ard-demo-disclosure/pack-source.yaml",
 }
 EVERY_PACK = sorted(glob.glob(str(ROOT / "packs/*/pack-source.yaml"))
                     + glob.glob(str(ROOT / "tests/fixtures/**/pack-source.yaml"), recursive=True))
@@ -184,7 +185,7 @@ class BreakingTheSchema(unittest.TestCase):
         source = load(SAMPLES["deal"])
         source["scope"]["kind"] = "receipt"
         self.assertEqual(pack_schema.schema_issues(source),
-                         ["scope.kind 'receipt' must be one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct']"])
+                         ["scope.kind 'receipt' must be one of ['live', 'after_the_fact', 'admission', 'deal', 'conduct', 'disclosure']"])
 
     def test_not_a_mapping(self):
         self.assertEqual(pack_schema.schema_issues(["a"]), ["pack source must be a mapping"])

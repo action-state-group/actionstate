@@ -142,6 +142,7 @@ class NoPack(unittest.TestCase):
         self.assertEqual(set(listed), {d.parent.name for d in (ROOT / "packs").glob("*/pack-source.yaml")
                                        if packs.is_report_pack(d)} | set(packs.SPEC_PACKS))
         self.assertNotIn("admission-baseline", listed)
+        self.assertNotIn("ard-demo-disclosure", listed)
         for p in listed.values():
             self.assertTrue((ROOT / p["spec"]).is_file(), p)
         self.assertEqual(listed["eu-ai-act-obligations"]["card"], "obligation")

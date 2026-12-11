@@ -1,0 +1,27 @@
+# ard-demo-disclosure -- the ARD two-seller demo's disclosure pack
+# (evidencebook-skills#949). A DEMO pack: every setting and number is a
+# placeholder for the demo only, never a recommendation.
+#
+# Both demo sellers sign it (demo/ard/sellers/*.yaml) as the `policy` member of
+# the disclosure policy their commitment pins. It compiles to evidencebook's
+# `disclosure-pack/0` member (compiled/compiled.json).
+scope:
+  kind: disclosure
+pack_id: ard-demo-disclosure
+pack_version: 0.1.0
+title: ARD demo disclosure (placeholder)
+statement: >-
+  Placeholder settings for the demo only. Anyone may ask for the seller's
+  History card and checkpoints; the other side of a deal may also have its half
+  of that deal.
+tiers:
+  stranger:
+    answers: [checkpoints, history_card/2]
+    budget: {asks: 3, per: P7D}
+  identified:
+    answers: []
+    budget: {asks: null, per: P7D}
+  counterparty:
+    answers: [deal_half]
+    budget: {asks: null, per: P7D}
+max_request_bytes: 65536
