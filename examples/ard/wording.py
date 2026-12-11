@@ -135,8 +135,8 @@ HOSTED_CANNOT_DISPUTE = "You cannot dispute a deal in the guest run."
 #: After a guest's deal with a hosted seller: where it stands, and what this demo cannot show. The deal is the subject
 #: (Sherlock2, buzz ec98a3d6).
 HOSTED_AFTER_DEAL = ("Your deal is on this seller's card within about a minute. "
-                     f"Its record keeps a {DISPUTE_DAYS}-day dispute window, so until then it counts as not final, "
-                     f"and your own card counts it as one that {CAN_STILL_BE_DISPUTED}. {HOSTED_CANNOT_DISPUTE} "
+                     f"Its record keeps a {DISPUTE_DAYS}-day dispute window, so until then it counts as not final. "
+                     f"{HOSTED_CANNOT_DISPUTE} "
                      f"It counts as final after {DISPUTE_DAYS} days; this demo cannot show you that, and the seller may be replaced "
                      "before then. This seller's history is shared by every guest and grows with each deal.")
 #: A hosted seller takes this many deals from one buyer key in 24 hours (hosted/hostlimits.py).
@@ -173,6 +173,14 @@ CARD_COUNTS_WORDS = ("When you say a History card's counts, say them whole, exac
                      "sentences of yours, so they are outside the limit on your sentences and on their words; add no count "
                      "the card does not print.")
 
+#: A seller's agent quoted a card line inside a sentence of its own ("Your card shows No deals yet ..."; #870,
+#: Sherlock2's words).
+OWN_SENTENCE = "When you repeat a line a tool printed, give it as its own sentence; never put it inside one of yours."
+
+#: What a delivery record says is what was shipped; both agents retold it as delivered (the hand run of PR 1197).
+SAY_SHIPPED = ("What a delivery record says is what was shipped: say shipped, never delivered or arrived; only the buyer "
+               "can say what arrived.")
+
 #: Phrasings the rulings retired. ``tests/test_wording.py`` scans every prompt, skill, recipe, doc and source under
 #: ``demo/ard`` and ``skills`` and fails on a match. Each is (label, regex).
 _NUM = r"(?:\d+|N|one|two|three|none)"
@@ -190,6 +198,6 @@ RETIRED = (
 DOC_PINS = {
     "RUNBOOK.md": (f"{CAN_STILL_BE_DISPUTED}", "you fell short on"),
     "RUNBOOK-DNS.md": (f"not final for {DISPUTE_DAYS} days", NOT_FINAL_YET),
-    "hosted/DESIGN.md": (CAN_STILL_BE_DISPUTED, NOT_FINAL_YET, DEAL_STILL_OPEN.capitalize()),
+    "hosted/DESIGN.md": (NOT_FINAL_YET, DEAL_STILL_OPEN.capitalize()),
     "hosted/DEPLOY.md": (f"not final for {DISPUTE_DAYS} days", NOT_FINAL_YET),
 }

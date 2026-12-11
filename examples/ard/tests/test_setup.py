@@ -41,7 +41,9 @@ STUBS = {
     "uname": 'case "$1" in -s) echo Darwin ;; -m) echo arm64 ;; *) echo Darwin ;; esac',
     "lsof": "exit 0",
     # Goose runs while $STUB_DIR/running is there: open -a starts it, a quit through osascript ends it
-    "pgrep": '[ -f "$STUB_DIR/running" ]',
+    "pgrep": '[ -f "$STUB_DIR/running" ] && echo 4242',
+    # reset reads the executable of each process pgrep lists (#1014)
+    "ps": 'case "$*" in *"comm= -p 4242") echo /Applications/Goose.app/Contents/MacOS/Goose ;; *) exec /bin/ps "$@" ;; esac',
     "osascript": 'echo "osascript $*" >>"$STUB_LOG"; rm -f "$STUB_DIR/running"',
     # the person's step 8: the demo Goose starts, and the provider is chosen in it on the try $STUB_DIR/choose-on names
     "open": r'''echo "open $1 $2" >>"$STUB_LOG"; touch "$STUB_DIR/running"
@@ -1373,3 +1375,34 @@ def test_a_set_up_run_alone_leaves_no_marker_and_a_failed_one_clears_an_old_mark
     assert run.returncode != 0 and not marker.exists()
     (mac.stubs / "witness-rc").write_text("0\n")
     assert mac.run(None, "--main").returncode == 0 and not marker.exists()  # not in testbed mode: nothing to vouch for
+
+
+@pytest.mark.parametrize("ref", ["claude/a-branch", "origin/claude/a-branch", "deadbeef", "the commit"])
+def test_a_branch_is_tried_by_its_name_alone_as_well(tmp_path, ref):
+    """evidencebook-skills#1194: ARD_SKILLS_REF with a bare branch name stopped with git's
+    "'--detach' cannot be used with '-b/-B/--orphan'"."""
+    env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.invalid"}
+
+    def git(where, *args):
+        return subprocess.run(["git", "-C", str(where), *args], env=env, check=True, capture_output=True, text=True).stdout.strip()
+    origin = tmp_path / "origin"
+    origin.mkdir()
+    git(origin, "init", "-q", "-b", "main")
+    git(origin, "commit", "-q", "--allow-empty", "-m", "one")
+    git(tmp_path, "clone", "-q", str(origin), str(tmp_path / "demo" / "repo"))
+    branch = "deadbeef" if ref == "deadbeef" else "claude/a-branch"  # a name that looks like a commit's
+    git(origin, "checkout", "-q", "-b", branch)
+    git(origin, "commit", "-q", "--allow-empty", "-m", "two")
+    tip = git(origin, "rev-parse", "HEAD")
+    text = (HERE / "setup.sh").read_text()
+    at_commit = text[text.index("at_commit() {"):]
+    at_commit = at_commit[:at_commit.index("\n}\n") + 3]
+    script = ('set -eu\nsay() { :; }\nalready() { :; }\nstop() { echo "$*" >&2; exit 1; }\nrun() { "$@"; }\n'
+              f'DEMO={tmp_path / "demo"}\n{at_commit}\nat_commit repo "$1"\n')
+    if ref == "the commit":
+        git(tmp_path / "demo" / "repo", "fetch", "-q", "origin")
+        ref = tip
+    done = subprocess.run(["bash", "-c", script, "bash", ref], env=env, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+    assert git(tmp_path / "demo" / "repo", "rev-parse", "HEAD") == tip

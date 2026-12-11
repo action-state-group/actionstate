@@ -248,3 +248,15 @@ def test_both_sellers_first_answers_are_asked_for_the_same_facts():
     assert ("When, after your first reply, I ask what happened, reply in at most two sentences") in ow.SELLER_PROMPT
     assert "with no card time and no card counts" in ow.SELLER_PROMPT and "overrides every card rule in this prompt" in ow.SELLER_PROMPT
     assert ow.PARTIES["alder"]["prompt"] is ow.PARTIES["kestrel"]["prompt"]
+
+
+def test_the_adjudicator_copies_the_independence_line_and_both_agents_say_shipped():
+    """The hand run of PR 1197: no reply carried the independence line, which the list of lines to copy left out, and
+    both agents retold "shipped" as "delivered"."""
+    import screens
+    adj = _recipe(ow.link("adjudicator", "fake"))["prompt"]
+    start = "The operator runs this adjudicator"
+    assert screens.ADJUDICATOR_INDEPENDENCE.startswith(start)  # the line the prompt names by its first words
+    assert f'the line that begins "{start}", once' in adj
+    for role in ("adjudicator", "alder", "kestrel"):
+        assert wording.SAY_SHIPPED in _recipe(ow.link(role, "fake"))["prompt"], role

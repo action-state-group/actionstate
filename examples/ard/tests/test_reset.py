@@ -12,6 +12,7 @@ import signal
 import socket
 import subprocess
 import sys
+import time
 import types
 from pathlib import Path
 
@@ -120,6 +121,7 @@ def test_the_stage_lock_name_is_the_stages_own():
 def test_refuses_while_goose_runs_and_changes_nothing(mac, monkeypatch):
     home, hashes, saved = mac
     monkeypatch.setattr(reset, "goose_running", lambda: True)
+    monkeypatch.setattr(reset, "goose_pids", lambda: [])  # never this computer's own Goose
     monkeypatch.setattr(reset, "GOOSE_WAIT_S", 0.2)
     with pytest.raises(reset.ResetRefused, match="still running after 0 s: quit it first"):
         reset.reset(home, say=lambda *_: None)
@@ -141,6 +143,51 @@ def test_a_failed_goose_check_refuses(monkeypatch):
     monkeypatch.setattr(reset.subprocess, "run", lambda *a, **k: types.SimpleNamespace(returncode=3, stderr="boom", stdout=""))
     with pytest.raises(reset.ResetRefused, match="could not check whether Goose runs"):
         reset.goose_running()
+
+
+def test_only_a_process_whose_executable_is_goose_counts_as_goose(monkeypatch):
+    """#1014: pgrep -f lists any process whose arguments name the path, so reset said Goose ran when it did not."""
+    ran = {"11": "/Applications/Goose.app/Contents/MacOS/Goose", "22": "/bin/zsh",
+           "33": "/Applications/Goose.app/Contents/Frameworks/Goose Helper.app/Contents/MacOS/Goose Helper"}
+
+    def run(cmd, **kw):
+        out = "\n".join(ran) if cmd[0] == "pgrep" else ran.get(cmd[-1], "")
+        return types.SimpleNamespace(returncode=0, stdout=out, stderr="")
+    monkeypatch.setattr(reset.subprocess, "run", run)
+    assert reset.goose_pids() == [11] and reset.goose_running()
+    del ran["11"]
+    assert not reset.goose_running()
+
+
+def test_a_process_that_runs_but_cannot_be_named_refuses(monkeypatch):
+    def run(cmd, **kw):
+        return types.SimpleNamespace(returncode=0 if cmd[0] == "pgrep" else 1, stdout=str(os.getpid()) if cmd[0] == "pgrep" else "",
+                                     stderr="operation not permitted")
+    monkeypatch.setattr(reset.subprocess, "run", run)
+    with pytest.raises(reset.ResetRefused, match="could not check whether Goose runs.*operation not permitted"):
+        reset.goose_pids()
+
+
+@needs_lsof
+def test_a_lock_holder_that_goes_between_the_scan_and_the_refusal_does_not_refuse(mac, tmp_path):
+    home, _, _ = mac
+    lock = home / "stage" / reset.STAGE_LOCK
+    lock.write_text("")
+    reader = _holder(tmp_path, "tail.py", "-f", str(lock), hold=lock)
+    _done(reader)
+    reset._refuse_on({reader.pid: "a lock file of this home"}, {reader.pid}, home, set())  # gone: nothing to refuse on
+
+
+def test_an_exited_process_not_yet_reaped_is_not_there():
+    child = subprocess.Popen([sys.executable, "-c", "pass"])
+    try:
+        deadline = time.monotonic() + 10
+        while reset._there(child.pid):
+            assert time.monotonic() < deadline
+            time.sleep(0.05)
+        assert reset._alive(child.pid)  # it still takes a signal until it is reaped
+    finally:
+        child.wait()
 
 
 @pytest.mark.parametrize("target", ["/", "HOME", "HOME_PARENT"])
@@ -522,6 +569,7 @@ def test_a_home_another_app_holds_names_the_ways_out(monkeypatch, tmp_path):
     # way out; the refusal now says how an app lets go, and that a new ARD_HOME avoids it
     monkeypatch.setattr(reset, "_listeners", lambda: {})
     monkeypatch.setattr(reset, "_command", lambda pid: "/Applications/Claude.app/Contents/MacOS/Claude")
+    monkeypatch.setattr(reset, "_there", lambda pid: True)  # the holder still runs
     with pytest.raises(reset.ResetRefused) as e:
         reset._refuse_on({4242: str(tmp_path / "pages")}, set(), tmp_path, set())
     said = str(e.value)
@@ -591,8 +639,9 @@ def test_a_refused_reset_does_not_touch_main(mac, monkeypatch, tmp_path):
     (tmp_path / "demo" / "resolved.txt").write_text("mode: main\n")
     calls = _fake_setup(monkeypatch)
     monkeypatch.setattr(reset, "goose_running", lambda: True)
+    monkeypatch.setattr(reset, "goose_pids", lambda: [4242])
     monkeypatch.setattr(reset, "GOOSE_WAIT_S", 0.2)
-    with pytest.raises(reset.ResetRefused):
+    with pytest.raises(reset.ResetRefused, match="pid 4242"):
         reset.main(["--home", str(home)])
     assert calls == [] and home.exists()
 

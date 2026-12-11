@@ -53,9 +53,8 @@ def sample_note(seller: str) -> str:
     return f"Its first {SAMPLE_DEALS[seller]} deals are sample history the operator made before this run."
 WITNESS_LINE = f"time-stamped by {pt.WITNESS_NAME}."
 #: The adjudicator's conflict determination, as the ruling records it and the dialog shows it.
-ADJUDICATOR_INDEPENDENCE = ("This adjudicator is run by the operator, who also runs every party here: it is not "
-                            "independent of the parties. It matters: the operator runs the adjudicator and both "
-                            "parties, so its rulings show what the records say, not that anyone independent agreed.")
+ADJUDICATOR_INDEPENDENCE = ("The operator runs this adjudicator and every party here, so it is not independent of "
+                            "them. Its rulings show what the records say, not that anyone independent agreed.")
 
 
 def own_sample_note(seller: str, made: int, real: bool, counted: bool = False) -> str:
@@ -219,7 +218,7 @@ def _ground(row: dict, record, whose: str) -> str:
         return ""
     on = ("own signed statement that the delivery was not met" if record.states_not_met
           else "own signed delivery record")
-    return f"on {whose} {on} ({record.shipped} delivered). "
+    return f"on {whose} {on} ({record.shipped} shipped). "  # the record's own word (Sherlock2 on #1141)
 
 
 def ruled_for_seller(report: dict, stamped_at: str, record=None) -> list[str]:
@@ -230,7 +229,7 @@ def ruled_for_seller(report: dict, stamped_at: str, record=None) -> list[str]:
     it took the ruling (``stamped_at``, "" while it holds no receipt); and, for a ruling against it, the remedy Maya's card
     (:data:`NO_REFUND`). A ruled row whose id :data:`ROW_WORDS` does not know reads :data:`UNKNOWN_ROW`: the line is
     never dropped, which would hide a ruling from the party it went against (Sherlock2 on #489). Sherlock2 on #457 (buzz 7e446929, 79366361): "The adjudicator ruled against you on your
-    own signed statement that the delivery was not met (150 of 200 badges delivered). Action State's witness
+    own signed statement that the delivery was not met (150 of 200 badges shipped). Action State's witness
     time-stamped it at ..." (its agent had said the witness ruled, for not delivering, then "because"); since #686 the
     second sentence reads "It was time-stamped by <witness> at ...", so the local witness's lower-case name never starts one."""
     out = []
@@ -452,12 +451,14 @@ def own_ruling(a: Assessment) -> dict | None:
     return next((v for v in a.own.rulings if v["adverse"]), None)
 
 
-def open_disputes_line(name: str, card: dict) -> str:
+def open_disputes_line(name: str, card: dict, holder: str | None = None, unsplit: bool = False) -> str:
     """Under a GO, the disputes still open about this seller, from its card. The pack's open-disputes row only records
     them (pack-source.yaml: anyone can open one), so a bare GO right after the buyer disputed this seller would read as
-    if the dispute had changed nothing without saying why (Sherlock2 on #418, 2026-11-27). Empty when none is open."""
-    counted = wording.received_disputes(card, None)  # the card's words, as its page draws them (#829)
-    if not counted or not card["disputes"]["received"]["by_outcome"].get("open", 0):
+    if the dispute had changed nothing without saying why (Sherlock2 on #418, 2026-11-27). Empty when none is open.
+    ``holder`` and ``unsplit`` are those of the card's History line (:func:`card_line`), so the two word one card one way
+    (#936). Empty too when ``unsplit``: that line withholds the dispute counts, and this one would give them away."""
+    counted = wording.received_disputes(card, holder)  # the card's words, as its page draws them (#829)
+    if unsplit or not counted or not card["disputes"]["received"]["by_outcome"].get("open", 0):
         return ""
     return (f"{name}'s card says: {counted} This pack records open disputes but does not hold for them, since anyone can "
             "open one. A dispute decided against them would lower their limit, and a ruling against them that you hold "

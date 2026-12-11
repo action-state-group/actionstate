@@ -115,7 +115,7 @@ def row_lines(report: dict, record=None, real: bool = False, guest: bool = False
         elif row.get("status") in ("agreed", "agreed_so_far"):
             # A row both sides said was not met says that, never "met ... (not met)" (Sherlock2 on #997)
             if row.get("value") == "not_met":
-                count = f" ({record.shipped} delivered)" if record is not None and row["id"] == pt.DELIVERED else ""
+                count = f" ({record.shipped} shipped)" if record is not None and row["id"] == pt.DELIVERED else ""
                 line = f"{what}: both sides said it was not met{count}"
             elif row["status"] == "agreed_so_far":
                 line = f"{what}: {MET_SO_FAR}"
@@ -146,7 +146,7 @@ def _waiting(what: str, said: str, row: dict, record, guest: bool) -> str:
     if buyer_said:
         return f"{what}: you said it was {said}; waiting for the seller to say"
     if row["id"] == pt.DELIVERED and said == "not met":
-        count = f" ({record.shipped} delivered)" if record is not None else ""
+        count = f" ({record.shipped} shipped)" if record is not None else ""
         offer = "" if guest else f"; you can agree or raise a problem{_until(row)}"
         return f"{what}: the seller said it was not met{count}{offer}"
     return f"{what}: the seller said it was {said}; waiting for you to say"

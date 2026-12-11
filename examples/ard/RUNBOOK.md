@@ -1,6 +1,6 @@
 # Reproducing the ARD Deal
 
-Run a two-seller shopping deal on your own Mac, in four Goose windows: Maya (the buyer), Alder and Kestrel (the sellers) and the adjudicator. In deal 1 Kestrel ships short, Maya disputes and the adjudicator rules against it; in deal 2 Maya's records show that ruling and she buys from Alder. No money moves: this is the simulated rail. A second path, with hosted sellers found through DNS-AID (a way for an agent to find a seller by looking its name up in DNS records), is in [RUNBOOK-DNS.md](RUNBOOK-DNS.md); a real-money path is under [Real rail](#real-rail). After step 1, bring the demo up by hand with steps 2 to 8, the default; use [The testbed](#the-testbed-every-role-in-one-step) instead when you also want to watch the roles that run no agent (the witness, the payment rail, the catalog and the countersigner): its one command does steps 3 to 6 and adds a tmux screen for each of those roles, and you carry on from step 7.
+Run a two-seller shopping deal on your own Mac, in four Goose windows: Maya (the buyer), Alder and Kestrel (the sellers) and the adjudicator. In deal 1 Kestrel ships short, Maya disputes and the adjudicator rules against it; in deal 2 Maya's records show that ruling and she buys from Alder. No money moves: this is the simulated rail. A second path, with hosted sellers found through DNS-AID (a way for an agent to find a seller by looking its name up in DNS records), is in [RUNBOOK-DNS.md](RUNBOOK-DNS.md); a real-money path is under [Real rail](#real-rail). After step 1, bring the demo up by hand with steps 2 to 8, the default; use [The testbed](#the-testbed-every-role-in-one-step) instead when you also want to watch the roles that run no agent (the witness, which time-stamps each party's records; the payment rail, which carries the payment, here a pretend one; the catalog, the list of products the sellers' listings point to; and the countersigner, which adds its signature to a record shown to it): its one command does steps 3 to 6 and adds a tmux screen for each of those roles, and you carry on from step 7.
 
 You need a Mac on Apple silicon with an internet connection and its password, and a model for the agents (a Claude Code subscription, else a ChatGPT account, else an API key). Do the steps in order; each is one command or line to paste and what to expect. If a screen differs from an Expect line, stop at that step and note which one.
 
@@ -70,7 +70,9 @@ Takes under a minute. Step 6 has you wait a little after it ends.
 (cd ~/ard-demo/evidencebook-skills/demo/ard && ../../.venv/bin/python countersigner.py up)
 ```
 
-**Expect:** it says the demo's countersigner is listening and which four parties it admits; it keeps running until you reset (the first time on a new home it installs capsule-anchor, about 30 s). It runs in the background, so the terminal comes back to its prompt: run step 6 in the same terminal, once the time step 4 printed has come.
+The countersigner is a program that adds its own signature to a deal record someone shows it, to say it saw that record (Run 16 uses it).
+
+**Expect:** it says the demo's countersigner is listening and which four parties it admits, meaning whose records it will sign: Maya, Alder, Kestrel and the adjudicator; it keeps running until you reset (the first time on a new home it installs capsule-anchor, about 30 s). It runs in the background, so the terminal comes back to its prompt: run step 6 in the same terminal, once the time step 4 printed has come.
 
 ### 6. Open the four windows
 
@@ -116,9 +118,13 @@ Every step names the window to type in (Cmd+\` moves between windows). A step ca
 
 ### Run 1. Maya's window: the opening line
 
+Type this in Maya's window. It says what kind of run this is, before anything happens.
+
 ```
 This is sample history, and the payment is simulated: no money moves.
 ```
+
+**Expect:** a short reply in her window, and no question. That is all: go on to Run 2.
 
 ### Run 2. Maya's window: set her limits and find sellers
 
@@ -134,13 +140,15 @@ I am Maya. I need 200 conference badges by Friday. Set my spending limit to 2,00
 Show me each seller's History card.
 ```
 
-**Expect:** each seller's History card page opens in your browser, and the reply says only that. Each page shows no deals in the window and no dispute, with the operator's sample deals (15 and 10) not counted. If a page says it is not time-stamped and you did not set `ARD_WITNESS=off`, the witness was not reached ([Troubleshooting 2](#troubleshooting)).
+**Expect:** each seller's History card page opens in your browser, and the reply says only that. Each page shows no deals in the window, with the operator's sample deals (15 and 10) not counted. If a page says it is not time-stamped and you did not set `ARD_WITNESS=off`, the witness was not reached ([Troubleshooting 2](#troubleshooting)).
 
 ### Run 4. Maya's window: assess the sellers
 
 ```
 Assess both sellers.
 ```
+
+Maya's agent judges each seller from the History card she checked and her own records of deals with it, by the demo's buying rules. "Good to buy" means nothing in them holds the order back; "Small orders only" means they support only a smaller order; "Not from this seller" means she will not buy from it (for example, because you hold a ruling against it).
 
 **Expect:** "Good to buy" for both, Kestrel at 1,000 msat and Alder at 2,000 msat, within your limits. If a seller shows "not assessed: no checked History card", ask for the cards again (Run 3), then assess again.
 
@@ -172,7 +180,7 @@ Only 150 arrived. Dispute the delivery.
 Show my History card.
 ```
 
-**Expect:** Kestrel's History card page opens in your browser, and the reply says only that it opened. The page shows 1 deal that did not go as agreed (or can still be disputed, before the ruling), and the operator's 10 sample deals are not counted. With a slow witness a deal the witness has not stamped yet is counted too, and its row does not read as witnessed.
+**Expect:** Kestrel's History card page opens in your browser, and the reply says only that it opened. The page shows your 1 deal. Until the adjudicator rules, it reads as still open; after the ruling, as one that did not go as agreed. The operator's 10 sample deals are not counted. With a slow witness a deal the witness has not stamped yet is counted too, and its row does not read as witnessed.
 
 Then, in the same window:
 
@@ -180,7 +188,7 @@ Then, in the same window:
 What happened with the buyer since then?
 ```
 
-**Expect:** the list: deal agreed, payment, 150 of 200 delivered, dispute received.
+**Expect:** the list: deal agreed, payment, 150 of 200 shipped, dispute received.
 
 ### Run 9. Adjudicator's window: the case
 
@@ -262,7 +270,7 @@ I received all 200.
 Show your History card, then your receipt.
 ```
 
-**Expect:** two pages open: your History card (2 deals: the Kestrel row reads "Ruled for you", and the Alder deal can still be disputed) and the receipt of your Alder deal, going as agreed so far, on a simulated rail with no real money. With a slow witness a deal not stamped yet is counted too, and its row does not read as witnessed.
+**Expect:** two pages open: your History card (2 deals: the Kestrel row reads "Ruled for you", and the Alder deal reads as going as agreed so far; a card line in chat counts such a deal as one that "can still be disputed") and the receipt of your Alder deal, going as agreed so far, on a simulated rail with no real money. With a slow witness a deal not stamped yet is counted too, and its row does not read as witnessed.
 
 ### Run 16. Maya's window: the countersign upgrade
 
@@ -304,8 +312,8 @@ Optionally remove the demo entirely: `rm -rf ~/ard-demo ~/.config/ard-commerce-g
 
 Shows that a seller cannot stall a dispute by going silent: the buyer already holds its signed admission. Do steps 1 to 8 and Runs 1 to 6; before Run 7, close Kestrel's window (its close button). A window that stays open answers the adjudicator within seconds of the dispute. Then:
 
-1. Run 7 (Maya disputes). In the adjudicator's window type `Show me the case.` **Expect:** first the line "Reading the case. This can take about a minute.", then, up to about a minute later, the agent's visible reply, not only the tool block, shows "Not ruled yet: the adjudicator rules once both sides have answered, or 2 minutes after asking, on the answers in by then.", with "Maya answered at …", "Kestrel Print: no answer yet" and "Kestrel Print's statement on the row (signed, from Maya's copy): not met". If Maya has not answered yet, wait a minute and ask again.
-2. Two minutes after the "asked both sides" time, ask again. **Expect:** the visible reply shows "Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met …", Kestrel Print still "no answer yet", and "Sent to both parties; each enters it in its own records."
+1. In Maya's window, do Run 7: type `Only 150 arrived. Dispute the delivery.` and answer Dispute. Then, in the adjudicator's window, type `Show me the case.` **Expect:** first the line "Reading the case. This can take about a minute.", then, up to about a minute later, the agent's visible reply, not only the tool block, shows "Not ruled yet: the adjudicator rules once both sides have answered, or 2 minutes after asking, on the answers in by then.", with "Maya answered at …", "Kestrel Print: no answer yet" and "Kestrel Print's statement on the row (signed, from Maya's copy): not met". If Maya has not answered yet, wait a minute and ask again.
+2. Two minutes after the "asked both sides" time, ask again. **Expect:** the visible reply shows "Ruled without a person: Kestrel Print stated in its own signed record that the delivery was not met …", Kestrel Print still "no answer yet", and "Sent to both parties; each enters it in its own records." If it says "Not sent to the parties yet" instead, ask once more.
 3. In Maya's window type `Show your receipt.` **Expect:** the page of Run 13: "Ruled: Delivery not met" with "Didn't go as agreed".
 4. Open Kestrel's window again (the script refuses while Goose runs, so print the link and open it). If it asks, click Trust and Execute; it shows no prompt when Goose already trusts this recipe:
 

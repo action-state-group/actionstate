@@ -69,7 +69,9 @@ def test_run_hosted_looks_dns_up_once_and_uses_its_endpoints(stage_closed, monke
     lookups, asked, linked = [], [], []
     monkeypatch.setattr(dnsaid, "discover", lambda ports: lookups.append(ports) or decision)
     monkeypatch.setattr(demo.buyer, "build_difference", lambda origin: asked.append(origin))
-    monkeypatch.setattr(demo.finder.link, "use", lambda home, me, endpoint, key: linked.append({n: endpoint(n) for n in hosted}))
+    monkeypatch.setattr(demo.finder.link, "make",
+                        lambda home, me, endpoint, key: linked.append({n: endpoint(n) for n in hosted}))
+    monkeypatch.setattr(demo.finder.link, "install", lambda me, routes: None)
     monkeypatch.setattr(demo.finder.link, "deal_key", lambda maya: None)
     monkeypatch.setattr(demo.finder.ard, "lookup_dns", lambda endpoints, *a: asked.append(endpoints) or [])
     monkeypatch.setattr(demo.buyer, "record_search", lambda *a: None)

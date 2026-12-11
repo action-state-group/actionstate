@@ -70,3 +70,42 @@ def test_the_first_checkpoint_of_a_wait_is_the_steps_and_each_one_cut_again_is_a
             pass
     pt.Party.wait_checkpoint(P(), 600)
     assert kinds == ["deal", "retry", "retry"], kinds
+
+
+def _waited(monkeypatch, tick):
+    """``wait_checkpoint`` for a party whose every tick prints ``tick``'s next answer."""
+    monkeypatch.setenv("ARD_WITNESS", "public")
+    clock = [0.0]
+    monkeypatch.setattr(pt.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(pt.time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s))
+    p = pt.Party.__new__(pt.Party)
+    p.name, p.stamp, p.log = "x", lambda *a: tick(), lambda line: None
+    return p.wait_checkpoint(pt.STAMP_WAIT_S)
+
+
+def _tick(**row):
+    return {"state": "ticked", "checkpoint": 5, "delivered": [], "pending": [{"checkpoint": 1, **row}]}
+
+
+BACKOFF = _tick(reason="witness_timeout", not_tried_this_run=True)
+BUDGET = _tick(reason="not_attempted", not_tried_this_run=True)  # never sent yet: this run's time ran out
+FAILED = _tick(reason="witness_timeout")  # sent this run, and not taken
+
+
+def test_a_stamp_that_only_waits_for_its_next_try_does_not_blame_a_slow_witness(monkeypatch):
+    """#692: the log said the witness took no stamp while nothing was being sent to it."""
+    with pytest.raises(pt.WitnessWaiting, match="waits for its next try"):
+        _waited(monkeypatch, lambda: BACKOFF)
+    assert not issubclass(pt.WitnessWaiting, pt.WitnessSlow)
+
+
+#: an older checkpoint delivered this run, then the next one (tried before) skipped for want of time
+SENT_THEN_SKIPPED = {**BACKOFF, "delivered": [1]}
+
+
+@pytest.mark.parametrize("ticks", [[BUDGET], [FAILED], [FAILED, BACKOFF], [SENT_THEN_SKIPPED]],
+                         ids=["budget spent", "a failed try", "mixed", "one delivered, then out of time"])
+def test_a_wait_that_sent_or_may_still_send_is_a_slow_witness(monkeypatch, ticks):
+    left = list(ticks)
+    with pytest.raises(pt.WitnessSlow):
+        _waited(monkeypatch, lambda: left.pop(0) if len(left) > 1 else left[0])

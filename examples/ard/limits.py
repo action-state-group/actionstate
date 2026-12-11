@@ -187,6 +187,7 @@ class Held:
     reasons: list[str] = field(default_factory=list)  # every finding that holds it, in capsulectl's words
     limits: dict = field(default_factory=dict)  # each failing caps finding's (limit, value): "weekly", "per_order"
     over_limit: bool = False  # every finding that holds it is a spending limit: the question shows the limit's figures
+    unchecked_only: bool = False  # no rule failed: it is held only because a rule could not be checked
 
 
 def _period(finding: dict) -> str:
@@ -205,6 +206,13 @@ def _words(finding: dict) -> str:
     if not isinstance(words, str) or not words.strip():
         raise LimitError(UNUSABLE + f"capsulectl gave no words for rule {finding.get('id') or '?'} (its deal check is too old).")
     return words
+
+
+def _unchecked(finding: dict) -> bool:
+    """A rule the checker could not evaluate on this order, which capsulectl pauses on (``rules_not_evaluable``). One the
+    ruleset only declares and no check measures (that reason, and no check named) never does (``isDeclaredRule``)."""
+    declared = finding.get("reason") == DECLARED and not finding.get("check")
+    return finding.get("verdict") == "not_evaluable" and not declared
 
 
 def _history_alone(check: dict) -> bool:
@@ -249,8 +257,9 @@ def read(check: dict, limits: Limits | None) -> Held | None:
             raise LimitError(UNUSABLE + f"rule {f.get('id') or '?'} refuses this order, yet the check asked for your OK.")
     if rules.get("verdict") == "deny" and not history_alone:  # a deny is never asked about unless History alone caused it
         raise LimitError(UNUSABLE + "the rules refuse this order, yet the check asked for your OK.")
-    if rules.get("verdict") != "escalate" and not history_alone:
-        return None  # a pause for another reason (evidencebook-skills#904): the payment question, with the card
+    unasked = rules.get("verdict") != "escalate" and not history_alone  # no rule asked for her OK
+    if unasked and not any(map(_unchecked, findings)):
+        return None  # a pause for another reason: the payment question, with the card
     # which findings hold the order is capsule-engine's to say (each finding's disposition, capsule-engine#347), and how
     # each reads is capsulectl's (its words, evidencebook#1241): output without either is refused before the question,
     # so a hold never reads as an ordinary payment and nothing is paid on it
@@ -259,14 +268,15 @@ def read(check: dict, limits: Limits | None) -> Held | None:
         failed = f.get("verdict") == "fail"
         if failed and f.get("disposition") is None:  # a failing finding always moved the decision, so it says how
             raise LimitError(UNUSABLE + f"rule {f.get('id') or '?'} has no ask or deny (an older capsule-engine).")
-        if failed or (f.get("verdict") == "not_evaluable" and f.get("reason") != DECLARED):
+        # with no rule asking, only what could not be checked holds it (Sherlock2 on #904)
+        if (failed and not unasked) or _unchecked(f):
             held.append(f)  # an unevaluated one is never dropped and never read as passed (Sherlock2 on #783)
     if not held:
         raise LimitError(UNUSABLE + "the rules held the order but named no rule.")
     # one line per failing sentence (two rules on one check can fail with the same words), and one per finding that could
     # not be checked, even when two say the same: each is a check that was not made (Sherlock2 on #783: its own line)
     failing = list(dict.fromkeys(_words(f) for f in held if f.get("verdict") == "fail"))
-    out = Held(reasons=failing + [_words(f) for f in held if f.get("verdict") != "fail"])
+    out = Held(reasons=failing + [_words(f) for f in held if f.get("verdict") != "fail"], unchecked_only=not failing)
     for f in held:
         period = CAPS_PERIODS.get(_period(f), "")
         if f.get("verdict") == "fail" and period and limits.get(period) is not None and isinstance(f.get("limit"), int) \

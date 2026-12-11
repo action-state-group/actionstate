@@ -572,6 +572,8 @@ def test_a_payment_by_typed_reply_is_one_question_asked_by_the_step_and_a_no_is_
     done = ds.ard_confirm()
     assert "Say if you want to order from Alder Print Co. again, or choose the other seller." in done, done
     assert ("Nothing was paid. Say if" in done) == (not hold)  # a held order's hold sentence already says it
+    # #959: she reads it once, and no label of the agent's
+    assert done.lower().count("nothing was paid") == 1 and "The statement" not in done, done
     if hold:  # #591: the typed-reply path carries the reason line too, on its own line before the sentence
         assert ("\n" + ds.HELD_REASONS + "\nNo earlier payment to this merchant from this profile\n"
                 "Say if you want to order from Alder Print Co. again") in done, done

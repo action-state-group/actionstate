@@ -42,7 +42,9 @@ import subprocess
 import sys
 import threading
 import time
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import Callable
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -664,12 +666,14 @@ def _still(s: Session, gen: int, key: str | None = None, *, evidence=_UNREAD, as
             raise RuntimeError(screens.SEARCH_CHANGED)
 
 
-def _commit_search(s: Session, found: list[dict], ask: str) -> None:
+def _commit_search(s: Session, found: list[dict], ask: str, use: Callable[[], None] = lambda: None) -> None:
     """The new search's sellers and ask replace the last search's together with everything that belonged to it: its
     pick, its assessments and its evidence, in one step under the lock (a card or assessment from the last search never
-    lets a seller through ard_pick: #929)."""
+    lets a seller through ard_pick: #929). ``use`` points Maya's link at the new search's endpoints in the same step,
+    so no call sees one search's sellers with another's routes (#937)."""
     global _generation
     with _state_lock:
+        use()
         s.entries, s.ask, s.picked, s.assessed, s.evidence = found, ask, {}, {}, {}
         _generation += 1
 
@@ -816,7 +820,7 @@ def _own_stdout() -> None:
 
 
 #: The answers of a question that moves money, whose silence is told as "nothing will be paid" (Sherlock2 on #1101).
-PAYMENT_YES = ("Pay", "Buy anyway")
+PAYMENT_YES = ("Pay", "Buy anyway", "Buy")
 
 
 def clock_words(epoch: float, whole_minutes: bool = True) -> str:
@@ -991,6 +995,7 @@ def ard_find_sellers(ask: str, per_order_msat: int | None = None, weekly_msat: i
         found = seen.entries
         try:  # the checks, kept in her own records before the search's results are used (#345)
             buyer.record_search(s.maya, seen.registry, stage.QUERY, found)
+            seen.keep()  # the endpoints, only once the checks are kept (#937)
         except Exception as exc:  # noqa: BLE001
             _log(f"keeping the search's checks: {exc!r}")
             raise RuntimeError("The search could not be saved to your records, so its results are not used. The reason "
@@ -999,7 +1004,7 @@ def ard_find_sellers(ask: str, per_order_msat: int | None = None, weekly_msat: i
         # her ask and the sellers found replace the last search's only once this one is kept; a pick, an assessment and
         # a card belong to the search they came from, so a new search clears them (Codex on #361: a pick never pays
         # under another search's ask; #929: nor on another search's assessment)
-        _commit_search(s, found, ask)
+        _commit_search(s, found, ask, seen.use)
     if seen.lines:
         print("\n".join(seen.lines))
     for e in found:
@@ -1088,6 +1093,17 @@ def ard_show_listing(seller: str) -> None:
     print("\n".join(screens.listing_lines(found[0])))
 
 
+def _card_basis(e: dict, ev, deals) -> tuple[tuple | None, str, str | None]:
+    """``(samples, state, holder)``: how a seller's checked card is counted and whom it names, the same wherever the chat
+    words that card (#816, #829, #936)."""
+    import pages
+
+    samples, state = (pages.hosted_chat_samples(ev.read, e["id"]) if e.get("hosted")
+                      else (None, "") if pages.single_signer(ev.read) is None
+                      else (_card_samples(e["id"], ev.card, ev.read.anchor_time), ""))
+    return samples, state, pages.chat_holder_name(ev.read, e["id"], deals)  # the page's rule for the holder's name
+
+
 @_tool("maya")
 def ard_show_history() -> None:
     """Step 3: fetch each seller's History card and check it (its signature, the key its commitment names, its witness
@@ -1100,13 +1116,14 @@ def ard_show_history() -> None:
     import pages
 
     s = session()
-    with _state_lock:
+    with _state_lock:  # the search's sellers and the routes it found them by, read together (#937)
         gen, entries, seen = _generation, list(s.entries), dict(s.evidence)
+        routes = link.links.get(getattr(s.maya, "name", BUYER))
     if not entries:
         raise RuntimeError(screens.REOPENED)
     for e in entries:
         deals = buyer.agreed_deals(s.maya, s.deals)
-        ev = buyer.gather(s.home, s.maya, e, deals)
+        ev = buyer.gather(s.home, s.maya, e, deals, **({"routes": routes} if routes else {}))
         with _state_lock:  # a card fetched again stands for the seller's card: what was assessed or picked on the old one does not
             _still(s, gen, e["id"], evidence=seen.get(e["id"]))
             s.evidence[e["id"]] = ev
@@ -1117,10 +1134,7 @@ def ard_show_history() -> None:
         if ev.card:
             # counted as her received card page counts it (#816): the operator's sample deals apart, for a seeded seller
             # whose card fetch_card verified as signed by the key its commitment names; a hosted seller's cannot be split (#1056)
-            samples, state = (pages.hosted_chat_samples(ev.read, e["id"]) if e.get("hosted")
-                              else (None, "") if pages.single_signer(ev.read) is None
-                              else (_card_samples(e["id"], ev.card, ev.read.anchor_time), ""))
-            holder = pages.chat_holder_name(ev.read, e["id"], deals)  # the page's rule for the holder's name (#829)
+            samples, state, holder = _card_basis(e, ev, deals)
             print(f"  History card: {screens.card_line(ev.card, samples=samples, holder=holder)}")
             own = bool(e.get("hosted")) and "commitment" in e and buyer.has_deal_with(s.maya, e["id"], e["commitment"]["key_id"])
             print(f"  {screens.signed_line(e['name'], e['id'], ev.read is not None and ev.read.witness_status == 'pass', bool(e.get('hosted')), own, counted=samples is not None, listed=not ev.dealt, samples=state)}")
@@ -1168,7 +1182,10 @@ def ard_assess() -> None:
         # the limit words only for a seller that can be paid: a pick that is not GO pays nothing (ard_pick)
         fits = screens.within_limit(a.price_msat, limit) if a.verdict == "GO" else ""
         print(f"  {e['name']:18} {screens.decision_line(a, ev, ceiling)}{'.' if fits else ''}{fits}")
-        caution = screens.open_disputes_line(e["name"], ev.card) if a.verdict == "GO" else ""
+        caution = ""
+        if a.verdict == "GO" and screens.open_disputes_line(e["name"], ev.card):  # only a card with one open
+            samples, _, holder = _card_basis(e, ev, buyer.agreed_deals(s.maya, s.deals))
+            caution = screens.open_disputes_line(e["name"], ev.card, holder, bool(samples) and samples[1] is None)
         if caution:
             print(f"  {'':18} {caution}")
         if a.own.stated_not_met:  # whatever the verdict: it moves neither the card's count nor the assessment (#1074)
@@ -1365,7 +1382,7 @@ def declined_next(name: str, reasons: list[str] | None = None, other: bool = Tru
 _RAIL_WORDS = ("over Lightning: this moves real money, to a wallet {shared} share", "on the simulated rail: no money moves")
 _PAY = ("Step 6: pay the picked seller on the {rail}. ard_pick already does this for the seller it picks, so call this only when Maya asks to order from the same seller again. A dialog appears in this window first and this call "
         "blocks, for up to 5 minutes, until Maya answers it (Pay or Cancel; Buy anyway or Don't buy when the "
-        "Everyday Rules hold the order; with Claude Code ACP it returns the question to show instead): do not retry or "
+        "Everyday Rules hold the order, Buy or Don't buy when only a rule that could not be checked holds it; with Claude Code ACP it returns the question to show instead): do not retry or "
         "call it again while it waits. You cannot answer the dialog. If the step hands you a question to show, show it "
         "word for word, end your turn, and call ard_confirm after the person replies. Only after that yes does it send "
         "the order to the seller (the agreement names the deal's adjudicator and "
@@ -1679,6 +1696,31 @@ def _await_ruling_stamps(p: pt.Party, stop: float) -> dict:
     return flow.await_ruling_stamps(p, stop, ENTRY_EVERY_S)
 
 
+#: The heading over the rulings in a seller's activity, which are read from its records each time they are shown.
+RULINGS_NOW = "Every ruling in your records, as it stands now:"
+
+
+def _disputes_after(party_dir: Path, at: str | None) -> list[tuple[str, str]]:
+    """``(deal_id, when)`` for each dispute this seller kept after ``at``, its card's time, oldest first
+    (evidencebook-skills#871: "0 open" beside a dispute that came after the card read as no dispute). One it rejected
+    was never kept (its mark says so). With no card time nothing is claimed. The time is the one just before the seller
+    sealed it into its book, so a card that counts it is never said to leave it out, and one that arrived while the
+    window was closed, and was sealed only after the reopened window cut its card, is named. It errs to silence: when
+    a first try to seal failed and a later one succeeded, a dispute the card leaves out may go unnamed; a counted one is
+    never called uncounted."""
+    if not at:
+        return []
+    found = []
+    for mark in (party_dir / "handled").glob("*.dispute"):
+        try:
+            kept = datetime.fromtimestamp(float(mark.read_text()), timezone.utc).isoformat(timespec="seconds")
+        except ValueError:  # "rejected", or a mark with no time: nothing is claimed
+            continue
+        if _later(kept, at):
+            found.append((mark.name.removesuffix(".dispute"), kept))
+    return sorted(found, key=lambda d: d[1])
+
+
 @_tool("alder", "kestrel", plain=True)
 def ard_seller_activity() -> None:
     """What your owner's shop did on its own, in their words: the offer it published, the deal asked of them, the
@@ -1704,6 +1746,8 @@ def ard_seller_activity() -> None:
     entered_at = {n["statement"]["deal_id"]: n.get("committed_at", "") for n in sel.party.notes(flow.RULING_ENTERED)}
     import receipt
 
+    if entered:  # read from her records now, so said apart from the lines above: an old ruling is not a new one (#1194)
+        print(f"  {RULINGS_NOW}")
     for deal_id, stamped_at in entered.items():
         try:
             rep = receipt.read_report(sel.party, deal_id)  # takes the checkpoint a report needs (#565)
@@ -1733,6 +1777,9 @@ def ard_seller_activity() -> None:
         # the checkpoint is later than the ruling's entry and the card still holds the dispute open (#727): only what
         # the card's own counts show is said, never why
         print("  A ruling shown above is not on this card yet, so the card still counts that dispute as open.")
+    for deal_id, kept_at in _disputes_after(sel.party.dir, at):
+        print(f"  The dispute on deal {deal_id[5:13]} reached you at {screens.local_time(kept_at, date=True)}, after the "
+              "period this card covers, so the card doesn't count it.")
     print("  " + screens.own_sample_note(sel.name, flow.deals_made(sel.party), _real(), counted=samples is not None))
 
 

@@ -35,6 +35,7 @@ def test_the_finder_trusts_a_hosted_sellers_own_site_and_flags_it(tmp_path, monk
         return [{"id": "alder"}, {"id": "kestrel"}]
     monkeypatch.setattr(ard, "lookup_dns", lookup)
     f = finder.find(tmp_path, Maya())
+    f.use()
     assert seen["origins"]["alder.test"] == "https://alder-svc.yzhang.io"  # the host its record names
     assert seen["origins"]["kestrel.test"].startswith("http://127.0.0.1:")  # a local seller keeps the stage's table
     assert [e["hosted"] for e in f.entries] == [True, False] and f.hosted == ("alder",)
@@ -58,7 +59,7 @@ def test_after_a_hosted_deal_the_guest_is_told_where_it_stands():
     plain = buyer.after_delivery("alder", "200 of 200 badges")
     hosted = buyer.after_delivery("alder", "200 of 200 badges", hosted=True)
     assert hosted.startswith(plain) and hosted.endswith(screens.HOSTED_AFTER_DEAL)
-    assert f"your own card counts it as one that {wording.CAN_STILL_BE_DISPUTED}. {wording.HOSTED_CANNOT_DISPUTE}" in hosted
+    assert f"so until then it counts as not final. {wording.HOSTED_CANNOT_DISPUTE}" in hosted  # #1106
     assert "may be replaced" in hosted and "nobody disputes" not in hosted
 
 

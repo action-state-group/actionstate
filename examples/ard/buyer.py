@@ -144,7 +144,7 @@ def record_search(maya: pt.Party, registry_url: str, query: str, entries: list[d
     return ids
 
 
-def gather(home: Path, maya: pt.Party, entry: dict, deals: Sequence = ()) -> Evidence:
+def gather(home: Path, maya: pt.Party, entry: dict, deals: Sequence = (), routes=None) -> Evidence:
     """Fetch one seller's shared History card and check it: VALID under ``verify --bundle``, signed by the key the
     seller's verified commitment names, a ``standard_history/5`` card, its time-stamp receipt checked. ``deals`` are those
     the seller agreed (:func:`agreed_deals`): without one with this seller under that key, her chat says the name is only the listing's."""
@@ -155,7 +155,9 @@ def gather(home: Path, maya: pt.Party, entry: dict, deals: Sequence = ()) -> Evi
     key = entry["commitment"]["key_id"]
     # the commitment's checks stay in Maya's records (the search's checks), never in her chat (#332, Sherlock2)
     try:  # a hosted seller's card is read through its endpoint (its book is not a folder on this computer)
-        remote = (lambda: link.ard_get(maya.name, entry["id"], f"/cards/{entry['id']}.json")) if entry.get("hosted") else None
+        path = f"/cards/{entry['id']}.json"
+        get = (lambda: routes.ard_get(entry["id"], path)) if routes else (lambda: link.ard_get(maya.name, entry["id"], path))
+        remote = get if entry.get("hosted") else None
         r = flow.fetch_card(home, maya, entry["id"], key, **({"remote": remote} if remote else {}))
     except pt.Refused as exc:
         ev.fail("History card", str(exc))
@@ -541,14 +543,16 @@ class Question:
 
 def question(deal: Deal, check: dict, held: limits.Held | None, summary: str, rail_words: str = "") -> Question:
     """The dialog for the checked payment. Held by the rules: the held-order question (:func:`screens.hold_question`,
-    Steven's design in evidencebook-skills#270), Buy anyway or Don't buy. Otherwise the payment dialog, Pay or Cancel.
+    Steven's design in evidencebook-skills#270), Buy anyway or Don't buy (Buy when no rule failed and one could not be
+    checked, #904). Otherwise the payment dialog, Pay or Cancel.
     A check that paused shows capsulectl's card in full below (:func:`screens.with_card`), since the person's answer is
     sealed with it (Sherlock2's ruling on evidencebook#890, Option A)."""
     card = "" if check.get("proceed") else check.get("card", "")
     if held is not None:
         title, text = screens.hold_question(SELLERS[deal.seller]["item"], deal.price_msat, held.limits, held.reasons,
                                             held.over_limit, label(deal.seller), rail_words or None)
-        return Question(title, screens.with_card(text, card), "Buy anyway", "Don't buy", held)
+        # "anyway" only when she overrides a rule that failed (Sherlock2 on evidencebook-skills#904)
+        return Question(title, screens.with_card(text, card), "Buy" if held.unchecked_only else "Buy anyway", "Don't buy", held)
     return Question("Approve this payment", screens.with_card(summary, card), "Pay", "Cancel")
 
 

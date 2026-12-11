@@ -116,7 +116,7 @@ class Seller:
 def test_each_seller_event_is_one_line_in_its_activity(tmp_path):
     s = Seller(tmp_path).agent
     s.event("dispute received: the buyer disputed the delivery of deal 01234567")
-    s.say("delivered to the buyer: 150 of 200 badges")
+    s.say("shipped to the buyer: 150 of 200 badges")
     assert len(s.log) == 2 and s.log[0].endswith("dispute received: the buyer disputed the delivery of deal 01234567")
 
 
@@ -223,10 +223,10 @@ def test_a_ruling_against_the_seller_says_the_witness_time_and_no_refund():
     # Sherlock2's form on #457, with the count from its own delivery record
     assert screens.ruled_for_seller(AGAINST_SELLER, STAMPED, flow.DeliveryRecord("150 of 200 badges", True)) == [
         f"The adjudicator ruled against you on your own signed statement that the delivery was not met (150 of 200 "
-        f"badges delivered). It was time-stamped by Action State's witness at {at}. No refund: this deal was agreed as not "
+        f"badges shipped). It was time-stamped by Action State's witness at {at}. No refund: this deal was agreed as not "
         "refundable."]
     assert screens.ruled_for_seller(AGAINST_SELLER, "", flow.DeliveryRecord("150 of 200 badges", False)) == [
-        "The adjudicator ruled against you on your own signed delivery record (150 of 200 badges delivered). It is "
+        "The adjudicator ruled against you on your own signed delivery record (150 of 200 badges shipped). It is "
         "not time-stamped yet by Action State's witness. No refund: this deal was agreed as not refundable."]
     # a ruling for the seller names no ground of the buyer's: only the outcome
     assert screens.ruled_for_seller(FOR_SELLER, "", flow.DeliveryRecord("200 of 200 badges", False)) == [

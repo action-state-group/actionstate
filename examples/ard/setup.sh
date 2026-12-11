@@ -220,8 +220,8 @@ read_tool_pins() {
 }
 
 # ---- Step 2: the code ----------------------------------------------------------------------------------------------
-at_commit() {  # at_commit <repository> <commit, or origin/<branch>> [built]: clone it if missing; move it there unless it is
-  # already there. "built" (a checkout the demo builds from) is refused when it has changes of its own, even at the target.
+at_commit() {  # at_commit <repository> <commit, origin/<branch>, or a branch's name> [built]: clone it if missing; move it
+  # there unless it is already there. "built" (a checkout the demo builds from) is refused when it has changes of its own, even at the target.
   local name=$1 want=$2 dir="$DEMO/$1" head target
   if [ ! -d "$dir/.git" ]; then
     [ ! -e "$dir" ] || stop "$dir is there but is not a git checkout. Move it aside, then run this again."
@@ -230,6 +230,11 @@ at_commit() {  # at_commit <repository> <commit, or origin/<branch>> [built]: cl
     run git clone -q "$ORG/$name" "$dir"
   fi
   head=$(git -C "$dir" rev-parse HEAD)
+  # a branch named without origin/ (ARD_SKILLS_REF=my-branch) is that branch on origin, never a local one (#1194)
+  if ! [[ $want =~ ^[0-9a-f]{40}$ ]] && [ "$want" = "${want#origin/}" ] \
+    && git -C "$dir" ls-remote --exit-code origin "refs/heads/$want" >/dev/null 2>&1; then
+    want=origin/$want
+  fi
   if [ "$want" = "${want#origin/}" ]; then  # a commit: no network when it is there already
     target=$want
     # the demo is built from these checkouts, so one with changes of its own is never built from, at the pin or not

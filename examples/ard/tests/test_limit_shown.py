@@ -179,7 +179,7 @@ def test_a_go_seller_with_an_open_dispute_gets_the_line_under_it(monkeypatch):
                  {"id": "third", "name": "Third Seller", "commitment": {"key_id": "k"}, "offer": {"price_msat": 3000}}]
     cards = {"kestrel": open1, "alder": {"outcomes": {}}, "third": open1}
     s.evidence = {e["id"]: buyer.Evidence(e["id"], card=cards[e["id"]]) for e in s.entries}
-    s.assessed, s.picked, s.maya, s.pack = {}, {}, Book(), packs.starting()
+    s.assessed, s.picked, s.maya, s.pack, s.deals = {}, {}, Book(), packs.starting(), []
     verdicts = {1000: "GO", 2000: "GO", 3000: "LIMIT"}
     monkeypatch.setattr(ds, "session", lambda: s)
     monkeypatch.setattr(buyer, "assess", lambda m, ev, key, price, p: type("A", (), {

@@ -44,6 +44,7 @@ SELLER_PROMPT = ("Call ard_seller_activity to show me what has happened; its lin
                  "page tool in this first reply. The first sentence of your first "
                  "reply says when your shop published its offer and the time your History card is as of, each as the tools' "
                  "lines give it, and the card's counts come next, or that the card does not show them. " + wording.CARD_COUNTS_WORDS
+                 + " " + wording.OWN_SENTENCE + " " + wording.SAY_SHIPPED
                  + " When a tool's line gives my History card with the time it is as of, your reply says that time, "
                  "and when a tool's line says the card does not count a ruling yet, it says that before any count. "
                  "When, after your first reply, I ask what happened, reply in at most two sentences with what the deal's lines show happened (agreed, "
@@ -100,6 +101,8 @@ PARTIES = {
                   "and keeping its order. When I ask whether each party entered the ruling, copy every line ard_case_activity "
                   "printed and no line of the case. For anything else copy these lines, for every case the tool shows, and no other "
                   "(this list says which lines, never their order): "
+                  # printed once above the cases; unlisted, no reply ever carried it (the hand run of PR 1197)
+                  "the line that begins \"The operator runs this adjudicator\", once; "
                   "the \"deal ...\" line that heads the case; the \"asked both sides\" line; the "
                   "line that begins \"Not ruled yet\", \"Ruled without a person\", \"ruling recorded\" or \"This case needs a "
                   "person\"; the \"ruling\" line that names its id; each line that says who answered when or that there is no "
@@ -112,7 +115,8 @@ PARTIES = {
                   "\"The ruling <id> went <for or against, as the ruling line says> <the party the ruling line names>.\"; never say a direction the ruling line does not give), and never say that a tool printed, showed or returned anything: "
                   "say what the case and the ruling are, not what the tool did; "
                   "copy no other line of a tool's, no list, no bold, no heading and no mention of these instructions. "
-                  "Give no reason for the ruling beyond what a tool printed. Say nothing of your own about independence, the "
+                  "Give no reason for the ruling beyond what a tool printed. " + wording.SAY_SHIPPED + " "
+                  "Say nothing of your own about independence, the "
                   "witness or the time-stamps, even when asked, and never restate a time-stamp, the witness or the independence line: "
                   "only what a tool printed.",
     },

@@ -538,11 +538,11 @@ def test_an_owner_row_names_the_sellers_name_and_price_its_own_book_carries_674(
     assert row["counterparty"] == "Alder Print Co." and row["money"] == "2,000 msat" and "value_band" not in row
 
 
-def test_a_live_listing_alone_gives_the_key_reference_and_the_card_band_never_a_guess_674():
+def test_a_live_listing_alone_gives_the_deal_number_and_the_card_band_never_a_guess_674():
     row = _owner_rows([live_listed(1)])[0]  # the book gave nothing: only `deal list --json`'s own members
-    assert row["counterparty"] == "abababababababab"  # the first 16 characters, as `deal list` shortens a key
+    # #1194: the number chat says for this deal, never a key reference that matches nothing a person has seen
+    assert row["counterparty"] == f"deal {live_listed(1)['deal_id'][5:13]}"
     assert row["money"] == "100 sat or more"  # the card's band text, which claims no more than the card does
-    assert "counterparty" not in _owner_rows([{k: v for k, v in live_listed(1).items() if k != "counterparty_key"}])[0]
     assert "counterparty" not in _owner_rows([])[0]  # the entry joins to no listed deal
 
 

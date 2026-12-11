@@ -215,8 +215,11 @@ def test_the_finder_takes_the_dns_path_only_when_dns_returned_the_stage_endpoint
     monkeypatch.setattr(ard, "lookup_dns", lambda *a: ["dns-entries"])
     monkeypatch.setattr(finder.dnsaid, "discover", lambda ports: dnsaid.Decision(
         "dns-aid", dict(stage.MCP_URLS), dnsaid.Finding("yzhang.io", {"alder": {}, "kestrel": {}})))
+    monkeypatch.setattr(link, "links", {})
     f = finder.find(tmp_path, Maya())
     assert f.path == "dns-aid" and f.entries == ["dns-entries"] and f.registry == "dns-aid:yzhang.io"
+    assert "maya" not in link.links  # nothing is used until the caller has kept the search (#937)
+    f.use()
     assert link.links["maya"].endpoint("alder") == stage.MCP_URLS["alder"]
     monkeypatch.setattr(finder.dnsaid, "discover", lambda ports: dnsaid.Decision("registry", reasons=["no records"]))
     f = finder.find(tmp_path, Maya())
@@ -224,6 +227,7 @@ def test_the_finder_takes_the_dns_path_only_when_dns_returned_the_stage_endpoint
     assert f.lines[1] == "DNS-AID lookup not used: no records"
     monkeypatch.setenv("ARD_TRANSPORT", "wire")  # the shared folder: no DNS lookup, no link
     f = finder.find(tmp_path, Maya())
+    f.use()
     assert f.path == "registry" and "maya" not in link.links and "shared folder" in f.lines[1]
 
 

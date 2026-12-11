@@ -162,11 +162,9 @@ def test_our_own_witness_is_never_said_not_independent():
     countersigner) say they are not independent of the parties."""
     assert screens.WITNESS_LINE == f"time-stamped by {screens.pt.WITNESS_NAME}."
     assert "not independent" in screens.ADJUDICATOR_INDEPENDENCE
-    # Sherlock2's line (#567, PR 570): the adjudicator's independence output says that it matters, so an agent has
-    # nothing to add about it
-    assert screens.ADJUDICATOR_INDEPENDENCE.endswith(
-        "It matters: the operator runs the adjudicator and both parties, so its rulings show what the records say, "
-        "not that anyone independent agreed.")
+    # Sherlock2's line (#567, PR 570; said once since #1141): the output says why it matters, so an agent has nothing
+    # to add about it
+    assert screens.ADJUDICATOR_INDEPENDENCE.endswith("Its rulings show what the records say, not that anyone independent agreed.")
     for line in (screens.WITNESS_LINE,):
         assert "independent" not in line and "operator" not in line
     assert "independent" not in screens.signed_line("Kestrel Print", "kestrel", True)
@@ -1732,3 +1730,12 @@ def test_the_limit_line_names_the_seller_as_the_card_line_does_where_she_dealt_w
     assert "(1 ruled against Kestrel Print)" in screens.decision_line(assessment("LIMIT", ["disputes-against"], cap=10), ev)
     assert "ruled against Kestrel Print" not in screens.decision_line(
         assessment("NO", ["adverse-adjudication", "disputes-against"], [ruled]), ev)  # #1095: the counts are on the card page
+
+
+def test_the_go_caution_words_the_card_as_its_history_line_does():
+    """#936: the same holder's name, and nothing where the History line withholds the dispute counts."""
+    named = screens.open_disputes_line("Kestrel Print", card(open_=1), "Kestrel Print")
+    assert wording.received_disputes(card(open_=1), "Kestrel Print") in named
+    assert wording.received_disputes(card(open_=1), "Kestrel Print") in screens.card_line(card(open_=1), holder="Kestrel Print")
+    assert screens.open_disputes_line("Kestrel Print", card(open_=1), unsplit=True) == ""
+    assert wording.DISPUTES_NOT_SHOWN in screens.card_line(card(open_=1), samples=(10, None))
