@@ -30,7 +30,7 @@ from capsulectl_calls import EvidenceUnavailable  # noqa: E402
 DIGESTS = {
     "airline-support-outcomes": "a61a7f57a815136ca93f936c9e3cd53bf2bdc6402496e112d510220d9c187fc2",
     "everyday-rules": "23881c8cb0d930a27ebb83ab9a093be45e1e759372685f53cc6a87a9f165190b",
-    "eu-ai-act-obligations": "6dafc2c99a395c94b37b41257b8a2f78ee4a4281a919e1f514645c4329f0995f",
+    "eu-ai-act-obligations": "30f0138df090d788293edbbf4cc1dea4445f094876ad26628d71d09210cee429",
 }
 LAYOUTS = {"airline-support-outcomes": "lines", "everyday-rules": "lines", "eu-ai-act-obligations": "groups"}
 
@@ -234,16 +234,18 @@ class EuReaderWords(unittest.TestCase):
         self.entries = entries_of("eu-ai-act-obligations")
 
     def test_each_high_risk_note_states_its_articles_own_scope(self):
-        general = "High-risk systems (this pack covers Annex III only)"
+        covered = "(this pack covers Annex III only; for Annex I products, from 2 Aug 2028)"
+        general = f"High-risk systems {covered}"
         scopes = dict.fromkeys(("art26_5", "art14e", "art12_1", "art12_2", "art13", "art14_3", "art14d", "art15",
                                 "art17", "art26_2", "art26_6", "art9"), general)
         # Narrower in the law itself (Reg (EU) 2024/1689 Arts 12(3), 26(7), 26(11), 27(1), 86(1)).
         scopes.update({
             "art12_3": "Remote biometric identification systems only (Annex III, point 1(a))",
-            "art26_7": "Employers using a high-risk system at the workplace (this pack covers Annex III only)",
+            "art26_7": f"Employers using a high-risk system at the workplace {covered}",
             "art26_11": "Annex III high-risk systems that make or help make decisions about people",
-            "art27": "Annex III high-risk systems except critical infrastructure, used by public bodies or private "
-                     "providers of public services, or for credit scoring or life and health insurance",
+            "art27": "Annex III high-risk systems except critical infrastructure, when used by public bodies or "
+                     "private providers of public services, or by anyone to assess creditworthiness or credit "
+                     "scores, or to assess risk and set prices in life and health insurance",
         })
         for check, scope in scopes.items():
             with self.subTest(check):
@@ -270,12 +272,18 @@ class EuReaderWords(unittest.TestCase):
             self.assertIn(part, note)
 
     def test_no_obligation_prints_one_sentence_as_its_summary_and_a_row_label(self):
+        def sentences(text):
+            return {pack_compile._sentence(s) for s in re.split(r"(?<=\.)\s+(?=[A-Z])", " ".join(text.split()))}
+
         for check in self.source["checks"]:
-            summary = pack_compile._sentence(self.entries[f"group.{check['id']}.summary"])
+            summary = self.entries[f"group.{check['id']}.summary"]
             for crit in check["criteria"]:
                 row = f"row.{check['id']}.{crit['id']}"
+                label = self.entries[f"{row}.label"]
                 with self.subTest(row):
-                    self.assertNotEqual(summary, pack_compile._sentence(self.entries[f"{row}.label"]))
+                    self.assertNotEqual(pack_compile._sentence(summary), pack_compile._sentence(label))
+                    # Nor does the summary open with the label and go on.
+                    self.assertFalse(sentences(summary) & sentences(label))
 
     def test_a_gated_judged_row_says_when_the_judge_decides_it_and_when_it_does_not(self):
         gated = [f"{c['id']}.{k['id']}" for c in self.source["checks"] for k in c["criteria"]

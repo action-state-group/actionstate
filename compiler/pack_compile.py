@@ -607,7 +607,7 @@ def validate_source(source, base_dir=None):
             if "card_detail" in crit and (not isinstance(crit["card_detail"], str) or not crit["card_detail"].strip()):
                 issues.append(f"{cwhere}.card_detail must be a non-empty string")
             # What the evidence for this row must hold: part of the compiled claim
-            # and so of the contract's evidence rule, never shown on the report card.
+            # and so of the contract's evidence rule, never one of the report card's words.
             if "register_note" in crit and (not isinstance(crit["register_note"], str)
                                             or not crit["register_note"].strip()):
                 issues.append(f"{cwhere}.register_note must be a non-empty string")
