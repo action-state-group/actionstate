@@ -338,8 +338,8 @@ export async function checkCounterpartyHalfLines(
     return unchecked && signature !== "fail"
       ? notChecked
       : signature === null
-      ? null
-      : { finding: null, lines: { signature, keys: null, same: null } };
+        ? null
+        : { finding: null, lines: { signature, keys: null, same: null } };
   const found = agreeLines(mine, theirs);
   const lines: CounterpartyHalfLines = {
     signature,
@@ -353,7 +353,8 @@ export async function checkCounterpartyHalfLines(
           : null,
   };
   const finding = agree(mine, theirs);
-  if (unchecked && finding !== "fail" && signature !== "fail") return notChecked;
+  if (unchecked && finding !== "fail" && signature !== "fail")
+    return notChecked;
   return { finding: finding === "unknown" ? null : finding, lines };
 }
 
