@@ -201,25 +201,30 @@ Before anything is switched off:
   the middle), and approve none until step 3 has finished.
 - Check you may do all of it on project `fluxxom`: update a job, execute it with `--args` (Cloud Run Developer; Invoker is
   not enough) and change a service's scaling.
-- Note the commit each seller runs now (`curl https://SELLER-svc.yzhang.io/build.json`): an undo redeploys it.
+- For each seller, note what it runs and publishes now; an undo goes back to it: the commit
+  (`curl https://SELLER-svc.yzhang.io/build.json`), and the SHA-256 of the commitment
+  (`curl -s https://SELLER-svc.yzhang.io/commitments/SELLER.json | shasum -a 256`).
+- Run one publish or restore at a time, and no second operator alongside.
 
 1. Build the image from that commit (section 2) and give it to a seed job:
    `gcloud run jobs update seed-alder --project fluxxom --region us-central1 --image $IMAGE`.
 2. Scale both services to 0, then wait 180 s:
    `gcloud run services update SELLER --project fluxxom --region us-central1 --scaling=0`.
-3. Publish both in one run, so a failure on one puts the other back:
+3. Publish both:
    `gcloud run jobs execute seed-alder --project fluxxom --region us-central1 --wait --args publish,alder,kestrel`.
    Its log prints, per seller, the base's generation before and after and the command that undoes it. Each earlier base is
-   kept as `backup/SELLER-GENERATION.tar`. A run that fails says which bases it put back; do not deploy until each seller's
-   base is either published or as it was.
+   kept as `backup/SELLER-GENERATION.tar`. If the run fails, keep both services off and run the same command again: it
+   leaves a published base alone and finishes the rest. Deploy only after a run that ends without an error.
 4. Run the redeploy workflow (section 6) for both sellers with `ref` set to that full SHA. It switches them on again.
 5. Read both back: `curl https://SELLER-svc.yzhang.io/commitments/SELLER.json` lists no `full_history`; its
    `lcap.policy_digest` is the SHA-256 of the file at `lcap.policy_uri`; and that file's `policy` member equals
    `packs/ard-demo-disclosure/compiled/compiled.json` at that commit.
-6. Once both read back right, delete the backups (`gcloud storage rm gs://fluxxom-ard-demo-state/backup/SELLER-*`): each
-   holds the seller's key.
+6. Once both read back right, delete the backups the log named (`gcloud storage rm
+   "gs://fluxxom-ard-demo-state/backup/SELLER-GENERATION.tar" --project fluxxom`): each holds the seller's key.
 
-To undo (before step 6): scale both services to 0, wait 180 s, run for each seller the command step 3 printed
-(`--args restore,SELLER,backup/SELLER-GENERATION.tar,NEW_GENERATION`; it refuses if the base was written since), then run
-the redeploy workflow with `ref` set to the commit the sellers ran before. Only that run switches them on again: do not set
-`--scaling=auto` by hand. Read both back as in step 5.
+To undo (before step 6): scale both services to 0, wait 180 s, and run, for each seller the run published, the command
+step 3 printed (`--args restore,SELLER,backup/SELLER-GENERATION.tar,NEW_GENERATION`; it refuses if the base was written
+since). Then run the redeploy workflow with `ref` set to the commit you noted: once for `both` if the two ran the same
+commit, else once per seller with its own. Only that run switches a seller on again: do not set `--scaling=auto` by hand.
+Each seller's commitment must now have the SHA-256 you noted before step 1 (the checks of step 5 are for the new
+publication, not for this one).

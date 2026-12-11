@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Publishing a hosted seller's changed file under the identity it has (``hosted/publish.py``, evidencebook-skills#949):
-only the commitment and its policy in the base change, the book still opens, and a run that fails on one seller puts
-back only what it wrote."""
+only the commitment and its policy in the base change, the book still opens, a run that fails part way is finished by
+running it again, and a restore takes only that seller's own backup."""
 from __future__ import annotations
 
 import hashlib
@@ -80,24 +80,29 @@ def test_only_the_commitment_and_its_policy_change(tmp_path, monkeypatch, store)
     assert store.get("base/alder.tar")[1] == now and "nothing written" in said[-1]
 
 
-def test_a_conflict_on_the_second_seller_puts_the_first_back_and_keeps_the_seconds_newer_base(tmp_path, monkeypatch, store):
+@pytest.mark.parametrize("landed", [False, True])
+def test_a_run_that_fails_on_the_second_seller_is_finished_by_running_it_again(tmp_path, monkeypatch, store, landed):
     for name in ("alder", "kestrel"):
         _seeded(tmp_path, store, name, monkeypatch)
-    alder, kestrel = store.get("base/alder.tar")[0], store.get("base/kestrel.tar")[0]
-    put = store.put
+    put, failed = store.put, []
 
-    def put_after_another_writer(name, data, if_generation_match):
-        if name == "base/kestrel.tar":
-            put(name, kestrel + b"\0" * 512, if_generation_match)  # someone else writes first
+    def fail_once(name, data, if_generation_match):
+        if name == "base/kestrel.tar" and not failed:
+            failed.append(name)
+            if landed:
+                put(name, data, if_generation_match)  # the write is there although its answer is lost
+            raise TimeoutError("no answer")
         return put(name, data, if_generation_match)
 
-    monkeypatch.setattr(store, "put", put_after_another_writer)
+    monkeypatch.setattr(store, "put", fail_once)
     said = []
-    with pytest.raises(state.Conflict):
+    with pytest.raises(TimeoutError):
         publish.publish(store, ["alder", "kestrel"], said.append)
-    assert store.get("base/alder.tar")[0] == alder
-    assert store.get("base/kestrel.tar")[0] == kestrel + b"\0" * 512
-    assert any(line.startswith("alder: put back") for line in said)
+    assert "kestrel: publishing FAILED" in said[-1] and "Published by this run: alder." in said[-1]
+    publish.publish(store, ["alder", "kestrel"], said.append)
+    for name in ("alder", "kestrel"):
+        doc = json.loads(_members(store.get(f"base/{name}.tar")[0])[f"stage/commitments/{name}.json"])
+        assert doc["answers"]["subjects"] == ["checkpoints"]
 
 
 def test_a_restore_refuses_a_base_written_since(tmp_path, monkeypatch, store):
@@ -108,25 +113,6 @@ def test_a_restore_refuses_a_base_written_since(tmp_path, monkeypatch, store):
     backup = next(p.name for p in store.root.iterdir() if p.name.startswith("backup__") and not p.name.endswith(".gen"))
     with pytest.raises(state.Conflict):
         publish.restore(store, "alder", backup.replace("__", "/"), now)
-
-
-def test_a_write_that_landed_but_reported_an_error_is_put_back_too(tmp_path, monkeypatch, store):
-    for name in ("alder", "kestrel"):
-        _seeded(tmp_path, store, name, monkeypatch)
-    before = {n: store.get(f"base/{n}.tar")[0] for n in ("alder", "kestrel")}
-    put, lost = store.put, []
-
-    def put_then_lose_the_answer(name, data, if_generation_match):
-        gen = put(name, data, if_generation_match)
-        if name == "base/kestrel.tar" and not lost:
-            lost.append(name)
-            raise TimeoutError("no answer")
-        return gen
-
-    monkeypatch.setattr(store, "put", put_then_lose_the_answer)
-    with pytest.raises(TimeoutError):
-        publish.publish(store, ["alder", "kestrel"], lambda line: None)
-    assert {n: store.get(f"base/{n}.tar")[0] for n in ("alder", "kestrel")} == before
 
 
 def test_a_restore_takes_only_this_sellers_backup_under_this_identity(tmp_path, monkeypatch, store):

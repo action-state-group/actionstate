@@ -88,7 +88,9 @@ def disclosure_policy(pack: str, seller_file_path: Path) -> dict:
         member = json.loads(compiled.read_text())
         # what a signer must refuse (evidencebook's profile, sections 3 and 5) is refused here too, before any signing
         ok = (member["profile"] == "disclosure-pack/0" and isinstance(member["tiers"]["stranger"]["answers"], list)
-              and member["judged"] == [] and member["tiers"]["under_contract"]["answers"] == [])
+              and member["judged"] == [] and member["tiers"]["under_contract"]["answers"] == []
+              # a derivation named by its definition's digest is signed only by a holder of that definition: none here
+              and not any(re.fullmatch(r"[0-9a-f]{64}", a) for t in member["tiers"].values() for a in t["answers"]))
     except (OSError, ValueError, KeyError, TypeError) as exc:
         raise ValueError(f"{bad}: cannot read {compiled}: {exc}") from None
     if not ok:

@@ -250,6 +250,7 @@ def test_a_changed_pack_setting_changes_both_sellers_signed_policies(tmp_path, m
 @pytest.mark.parametrize("change,says", [
     (lambda m: m.__setitem__("judged", [{"id": "r"}]), "a seller can sign"),
     (lambda m: m["tiers"]["under_contract"].__setitem__("answers", ["range"]), "a seller can sign"),
+    (lambda m: m["tiers"]["identified"].__setitem__("answers", ["a" * 64]), "a seller can sign"),
     (lambda m: m["tiers"]["stranger"].__setitem__("answers", ["standard_history/5"]), "do not list"),
 ])
 def test_a_member_a_seller_cannot_sign_is_refused_when_its_file_is_read(tmp_path, monkeypatch, change, says):

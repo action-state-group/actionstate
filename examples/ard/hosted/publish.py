@@ -7,8 +7,10 @@ policy, with the seller's own key, and leaves every other byte of the base, and 
 starts the seller's agent or builds a commitment afresh: both cut a checkpoint, and a book that diverges from what the
 witness accepted is refused for ever (DESIGN.md 3). The commitment keeps its checkpoint and its card.
 
-Each base is copied to ``backup/<seller>-<generation>.tar`` first and replaced only if it is still that generation. When
-one seller of a run fails, the bases this run wrote are put back, each only if nothing has written it since."""
+Each base is copied to ``backup/<seller>-<generation>.tar`` first and replaced only if it is still that generation.
+Publishing is repeatable: a base that already says what the file says is left alone, so a run that failed part way (or
+whose write answered with an error although it landed) is finished by running it again, with the services still off.
+Nothing is undone by itself; :func:`restore` puts one backup back when a person decides to."""
 from __future__ import annotations
 
 import hashlib
@@ -103,11 +105,11 @@ def restore(store: state.ObjectStore, seller: str, backup: str, written: int) ->
 
 
 def publish(store: state.ObjectStore, sellers: list[str], say=print) -> None:
-    """Publish each of ``sellers`` anew; all or, for the ones nothing else wrote meanwhile, none."""
-    written: list[tuple[str, str, int]] = []
-    try:
-        for seller in sellers:
-            name = f"base/{seller}.tar"
+    """Publish each of ``sellers`` anew, in turn; the first failure stops the run and says which bases it wrote."""
+    done: list[str] = []
+    for seller in sellers:
+        name = f"base/{seller}.tar"
+        try:
             got = store.get(name)
             if got is None:
                 raise PublishError(f"no {name}: run `server.py seed {seller}` first")
@@ -119,26 +121,14 @@ def publish(store: state.ObjectStore, sellers: list[str], say=print) -> None:
             backup = f"backup/{seller}-{gen}.tar"
             try:
                 store.put(backup, data, 0)
-            except state.Conflict:
+            except state.Conflict:  # an earlier run's backup of the same generation
                 held = store.get(backup)
                 if held is None or held[0] != data:
                     raise
-            try:
-                now = store.put(name, new, gen)
-            except BaseException:
-                # the write may have landed although its answer was lost: if the base is what this run wrote, it is
-                # put back with the others
-                after = store.get(name)
-                if after is not None and after[0] == new:
-                    written.append((seller, backup, after[1]))
-                raise
-            written.append((seller, backup, now))
-            say(f"{seller}: published; base generation {gen} -> {now}; undo: server.py restore {seller} {backup} {now}")
-    except BaseException:
-        for seller, backup, now in reversed(written):
-            try:
-                restore(store, seller, backup, now)
-                say(f"{seller}: put back as it was ({backup})")
-            except Exception as exc:  # noqa: BLE001: the others are still put back, and this one is named
-                say(f"{seller}: NOT put back, its base changed since ({exc!r}); its earlier base is {backup}")
-        raise
+            now = store.put(name, new, gen)
+        except Exception:
+            say(f"{seller}: publishing FAILED; its base may or may not be written. Published by this run: "
+                f"{', '.join(done) or 'none'}. Leave the services off and run publish again, which finishes what is left.")
+            raise
+        done.append(seller)
+        say(f"{seller}: published; base generation {gen} -> {now}; undo: server.py restore {seller} {backup} {now}")
