@@ -52,6 +52,7 @@ describe.each(WEEKS)("%s: a report with no outside witness", (name) => {
     const root = await draw(testdata(`${name}.bundle.json`), {
       ...testdata(`${name}.options.json`),
       noScript: true,
+      trust: { checkedAt: new Date("2026-11-28T18:30:00Z") },
     });
     expect(root.querySelector("[data-banner-checked]")!.textContent).toBe(
       "This report's sealed results are unchanged and signed by the keys named in it. Not that the judgement was right, that items outside its scope were met, or who owns each key.",

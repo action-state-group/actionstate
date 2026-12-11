@@ -517,6 +517,16 @@ const topLevelRecordsWord = (count: number): string =>
  * scoped the bundle for its audience, says so with `trust.copy`; a page that
  * says nothing is the holder's own copy. The runtime never infers it.
  */
+/** The caller's trust options as this draw may say them: a page written for no script names no time of a check (#1299). */
+function trustOptions(
+  options: RenderEvidenceGraphOptions,
+): RenderEvidenceGraphOptions["trust"] {
+  if (options.noScript !== true || options.trust === undefined)
+    return options.trust;
+  const { checkedAt: _checkedAt, ...rest } = options.trust;
+  return rest;
+}
+
 function copyOf(options: RenderEvidenceGraphOptions): "private" | "shared" {
   return options.trust?.copy ?? "private";
 }
@@ -7681,7 +7691,7 @@ async function drawVerifiedContext(
               : said.state !== "failed" && said.verdict === "valid"
                 ? "passed"
                 : "unfinished",
-            { ...options.trust, copy: copyOf(options) },
+            { ...trustOptions(options), copy: copyOf(options) },
           ),
     );
     const L2 = region("L2");
@@ -8149,7 +8159,7 @@ async function drawVerifiedContext(
       ...(options.wording === undefined ? {} : { wording: options.wording }),
       ...(guestRun ? { guestRun } : {}),
       trust: {
-        ...options.trust,
+        ...trustOptions(options),
         copy: copyOf(options),
         ...(options.verifierHint === undefined
           ? {}
@@ -8427,8 +8437,8 @@ async function drawVerifiedContext(
         },
     copyOf(options) === "shared",
     explain,
-    options.trust?.checkedAt instanceof Date
-      ? options.trust.checkedAt
+    trustOptions(options)?.checkedAt instanceof Date
+      ? trustOptions(options)!.checkedAt
       : undefined,
     // An Outcomes or EU report (the contract report template) sets its chrome class.
     chrome !== undefined

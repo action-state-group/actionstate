@@ -48,18 +48,22 @@ const NOT_CHECKED = "not-checked";
 const FAILED = "failed";
 const watching = new WeakMap<HTMLElement, MutationObserver>();
 
+// What a host held when it was marked ahead of a redraw: an earlier draw's, under no new mark.
+const earlierDraw = new WeakMap<Element, readonly Node[]>();
+
 /** The mark `node`'s rows answer to when it says they are not under a verified checkpoint, else null. */
 const unverifiedMark = (node: Element): string | null => {
-  const mark = node.closest(`[${ROWS}]`)?.getAttribute(ROWS);
+  const host = node.closest(`[${ROWS}]`);
+  if (host === null || earlierDraw.get(host)?.some((old) => old.contains(node)))
+    return null;
+  const mark = host.getAttribute(ROWS);
   return mark === NOT_CHECKED || mark === FAILED ? mark : null;
 };
 
-function relabelRows(node: HTMLElement, earlier: readonly Node[] = []): void {
+function relabelRows(node: HTMLElement): void {
   const own = (selector: string): HTMLElement[] =>
     [...node.querySelectorAll<HTMLElement>(selector)].filter(
-      (found) =>
-        unverifiedMark(found) !== null &&
-        !earlier.some((old) => old.contains(found)),
+      (found) => unverifiedMark(found) !== null,
     );
   const words = (found: Element): [string, string] =>
     unverifiedMark(found) === FAILED
@@ -100,11 +104,12 @@ function setMark(host: HTMLElement, mark: string | null, now = true): void {
   if (mark !== NOT_CHECKED && mark !== FAILED) return;
   // An earlier draw's rows, and what a reader opens in them while the new one
   // is built, are never relabelled.
-  const earlier = now ? [] : [...host.childNodes];
-  relabelRows(host, earlier);
+  if (now) earlierDraw.delete(host);
+  else earlierDraw.set(host, [...host.childNodes]);
+  relabelRows(host);
   const view = host.ownerDocument.defaultView ?? globalThis.window;
   if (view === undefined) return;
-  const observer = new view.MutationObserver(() => relabelRows(host, earlier));
+  const observer = new view.MutationObserver(() => relabelRows(host));
   observer.observe(host, { childList: true, subtree: true });
   watching.set(host, observer);
 }

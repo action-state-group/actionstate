@@ -6,7 +6,10 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildVerifiedBundleContext } from "@action-state-group/agent-action-capsule";
-import { markUncheckedCheckpoint } from "../src/checkpoint-checked.js";
+import {
+  markUncheckedCheckpoint,
+  relabelBuilt,
+} from "../src/checkpoint-checked.js";
 import { renderEvidenceGraph } from "../src/evidence-graph-view.js";
 import { checkReceipt, renderReceipt } from "../src/receipt.js";
 
@@ -225,6 +228,8 @@ it("leaves an earlier draw's rows alone, even one added while the next is built"
     false,
   );
   earlier.append(sealRow());
+  // A fold opened in the earlier page builds its rows and relabels them at once.
+  relabelBuilt(earlier);
   await tick();
   expect(earlier.textContent).toBe("checkpointedcheckpointed");
   host.append(sealRow());
