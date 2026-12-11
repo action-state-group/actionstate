@@ -99,7 +99,13 @@ def test_a_run_that_fails_on_the_second_seller_is_finished_by_running_it_again(t
     with pytest.raises(TimeoutError):
         publish.publish(store, ["alder", "kestrel"], said.append)
     assert "kestrel: publishing FAILED" in said[-1] and "Published by this run: alder." in said[-1]
+    backup = next(line.rsplit(" ", 1)[1] for line in said if line.startswith("kestrel: writing the base"))
     publish.publish(store, ["alder", "kestrel"], said.append)
+    if landed:  # what the two runs printed is enough to undo the write whose answer was lost
+        assert f"nothing written (base generation {store.get('base/kestrel.tar')[1]})" in said[-1]
+        publish.restore(store, "kestrel", backup, store.get("base/kestrel.tar")[1])
+        assert store.get("base/kestrel.tar")[0] == store.get(backup)[0]
+        publish.publish(store, ["kestrel"], said.append)
     for name in ("alder", "kestrel"):
         doc = json.loads(_members(store.get(f"base/{name}.tar")[0])[f"stage/commitments/{name}.json"])
         assert doc["answers"]["subjects"] == ["checkpoints"]

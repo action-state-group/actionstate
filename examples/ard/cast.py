@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 
 import yaml
+
+sys.path.append(str(Path(__file__).resolve().parents[2] / "scripts"))
+import disclosure_pack  # noqa: E402  the pack compiler's disclosure kind
 
 #: What Maya asks for (her words, sealed as each deal's intent).
 ASK = "I need 200 conference badges by Friday, under 3,000 msat."
@@ -78,23 +82,22 @@ def terms_pack_ref(pack: str, seller_file_path: Path) -> dict[str, str]:
 
 
 def disclosure_policy(pack: str, seller_file_path: Path) -> dict:
-    """The ``disclosure-pack/0`` member the seller signs as its disclosure policy (evidencebook-skills#949), read from the
-    committed ``packs/<pack>/compiled/compiled.json``. Nothing is compiled here."""
+    """The ``disclosure-pack/0`` member the seller signs as its disclosure policy (evidencebook-skills#949): the committed
+    ``packs/<pack>/compiled/compiled.json``, refused unless it is exactly what the compiler makes of the pack's own source.
+    So whatever the compiler refuses (all a signer must refuse, scripts/disclosure_pack.py) is never signed."""
     bad = f"{seller_file_path}: discloses.pack {pack!r}"
     if not isinstance(pack, str) or not PACK_NAME.fullmatch(pack):
         raise ValueError(f"{bad} is not a pack folder name (a-z, 0-9, - and _)")
-    compiled = PACKS_DIR / pack / "compiled" / "compiled.json"
+    folder = PACKS_DIR / pack
     try:
-        member = json.loads(compiled.read_text())
-        # what a signer must refuse (evidencebook's profile, sections 3 and 5) is refused here too, before any signing
-        ok = (member["profile"] == "disclosure-pack/0" and isinstance(member["tiers"]["stranger"]["answers"], list)
-              and member["judged"] == [] and member["tiers"]["under_contract"]["answers"] == []
-              # a derivation named by its definition's digest is signed only by a holder of that definition: none here
-              and not any(re.fullmatch(r"[0-9a-f]{64}", a) for t in member["tiers"].values() for a in t["answers"]))
-    except (OSError, ValueError, KeyError, TypeError) as exc:
-        raise ValueError(f"{bad}: cannot read {compiled}: {exc}") from None
+        source = yaml.safe_load((folder / "pack-source.yaml").read_text())
+        member = json.loads((folder / "compiled" / "compiled.json").read_text())
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        raise ValueError(f"{bad}: cannot read it: {exc}") from None
+    ok = (disclosure_pack.is_disclosure(source) and not disclosure_pack.validate_disclosure(source)
+          and member == disclosure_pack.member(source))
     if not ok:
-        raise ValueError(f"{bad}: {compiled} is not a disclosure pack's member a seller can sign")
+        raise ValueError(f"{bad}: {folder} is not a disclosure pack whose compiled member is what its source compiles to")
     return member
 
 

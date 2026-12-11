@@ -70,7 +70,7 @@ def test_a_seller_file_with_a_wrong_or_extra_member_is_refused(tmp_path, monkeyp
     assert cast.seller_file("x", products)["item"] == "t"
     assert was in GOOD_FILE
     (tmp_path / "x.yaml").write_text(GOOD_FILE.replace(was, now))
-    with pytest.raises(ValueError, match="needs label, offer|keeps history_card/2|disclosure pack's member|cannot read"):
+    with pytest.raises(ValueError, match="needs label, offer|keeps history_card/2|is not a disclosure pack|cannot read"):
         cast.seller_file("x", products)
 
 
@@ -203,6 +203,14 @@ def test_the_shipped_catalog_lists_each_sellers_offer():
         "alder": ("badges-200", 2000), "kestrel": ("badges-200", 1000)}
 
 
+def _write_pack(folder, source: dict) -> None:
+    """The pack folder as the compiler leaves it: the source and its compiled member."""
+    (folder / "compiled").mkdir(parents=True, exist_ok=True)
+    (folder / "pack-source.yaml").write_text(yaml.safe_dump(source))
+    assert disclosure_pack.validate_disclosure(source) == []
+    (folder / "compiled" / "compiled.json").write_text(json.dumps(disclosure_pack.member(source)))
+
+
 def _signed_by(doc: dict) -> None:
     """The signature checked with RFC 8785 and the key the file names, not with the signer's own canonicalization."""
     body = {k: v for k, v in doc.items() if k != "sig"}
@@ -223,10 +231,7 @@ def test_a_changed_pack_setting_changes_both_sellers_signed_policies(tmp_path, m
     signed = {}
     for asks in (3, 4):
         source["tiers"]["stranger"]["budget"]["asks"] = asks
-        out = packs / "ard-demo-disclosure" / "compiled"
-        out.mkdir(parents=True, exist_ok=True)
-        assert disclosure_pack.validate_disclosure(source) == []
-        (out / "compiled.json").write_text(json.dumps(disclosure_pack.member(source)))
+        _write_pack(packs / "ard-demo-disclosure", source)
         sellers = {n: {**cast.SELLERS[n], **cast.seller_file(n)} for n in cast.SHIPS}
         monkeypatch.setattr(flow, "SELLERS", sellers)
         for name in cast.SHIPS:
@@ -247,13 +252,14 @@ def test_a_changed_pack_setting_changes_both_sellers_signed_policies(tmp_path, m
         assert signed[name, 4]["tiers"]["stranger"]["budget"]["asks"] == 4
 
 
-@pytest.mark.parametrize("change,says", [
-    (lambda m: m.__setitem__("judged", [{"id": "r"}]), "a seller can sign"),
-    (lambda m: m["tiers"]["under_contract"].__setitem__("answers", ["range"]), "a seller can sign"),
-    (lambda m: m["tiers"]["identified"].__setitem__("answers", ["a" * 64]), "a seller can sign"),
-    (lambda m: m["tiers"]["stranger"].__setitem__("answers", ["standard_history/5"]), "do not list"),
+@pytest.mark.parametrize("change", [
+    lambda m: m.__setitem__("judged", [{"id": "r"}]),
+    lambda m: m["tiers"]["under_contract"].__setitem__("answers", ["range"]),
+    lambda m: m["tiers"]["identified"].__setitem__("answers", ["a" * 64]),
+    lambda m: m["tiers"].pop("identified"),
+    lambda m: m["tiers"]["stranger"]["budget"].__setitem__("asks", 1000),
 ])
-def test_a_member_a_seller_cannot_sign_is_refused_when_its_file_is_read(tmp_path, monkeypatch, change, says):
+def test_a_compiled_member_that_is_not_what_its_source_compiles_to_is_never_signed(tmp_path, monkeypatch, change):
     packs = tmp_path / "packs"
     shutil.copytree(cast.PACKS_DIR / "ard-demo-deal-terms", packs / "ard-demo-deal-terms")
     shutil.copytree(cast.PACKS_DIR / "ard-demo-disclosure", packs / "ard-demo-disclosure")
@@ -262,5 +268,16 @@ def test_a_member_a_seller_cannot_sign_is_refused_when_its_file_is_read(tmp_path
     change(member)
     compiled.write_text(json.dumps(member))
     monkeypatch.setattr(cast, "PACKS_DIR", packs)
-    with pytest.raises(ValueError, match=says):
+    with pytest.raises(ValueError, match="is not a disclosure pack whose compiled member"):
+        cast.seller_file("alder")
+
+
+def test_a_pack_that_answers_anyone_what_the_seller_does_not_list_is_refused(tmp_path, monkeypatch):
+    packs = tmp_path / "packs"
+    shutil.copytree(cast.PACKS_DIR / "ard-demo-deal-terms", packs / "ard-demo-deal-terms")
+    source = yaml.safe_load((cast.PACKS_DIR / "ard-demo-disclosure" / "pack-source.yaml").read_text())
+    source["tiers"]["stranger"]["answers"] = ["history_card/1"]
+    _write_pack(packs / "ard-demo-disclosure", source)
+    monkeypatch.setattr(cast, "PACKS_DIR", packs)
+    with pytest.raises(ValueError, match="do not list"):
         cast.seller_file("alder")

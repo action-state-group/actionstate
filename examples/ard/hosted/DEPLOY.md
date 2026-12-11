@@ -202,8 +202,8 @@ Before anything is switched off:
 - Check you may do all of it on project `fluxxom`: update a job, execute it with `--args` (Cloud Run Developer; Invoker is
   not enough) and change a service's scaling.
 - For each seller, note what it runs and publishes now; an undo goes back to it: the commit
-  (`curl https://SELLER-svc.yzhang.io/build.json`), and the SHA-256 of the commitment
-  (`curl -s https://SELLER-svc.yzhang.io/commitments/SELLER.json | shasum -a 256`).
+  (`curl -fsS https://SELLER-svc.yzhang.io/build.json`), and the SHA-256 of the commitment
+  (`curl -fsS -o SELLER.json https://SELLER-svc.yzhang.io/commitments/SELLER.json && shasum -a 256 SELLER.json`).
 - Run one publish or restore at a time, and no second operator alongside.
 
 1. Build the image from that commit (section 2) and give it to a seed job:
@@ -212,8 +212,9 @@ Before anything is switched off:
    `gcloud run services update SELLER --project fluxxom --region us-central1 --scaling=0`.
 3. Publish both:
    `gcloud run jobs execute seed-alder --project fluxxom --region us-central1 --wait --args publish,alder,kestrel`.
-   Its log prints, per seller, the base's generation before and after and the command that undoes it. Each earlier base is
-   kept as `backup/SELLER-GENERATION.tar`. If the run fails, keep both services off and run the same command again: it
+   Its log prints, per seller, the backup it keeps of the earlier base (`backup/SELLER-GENERATION.tar`) before it writes,
+   and after the write the new generation and the command that undoes it. Keep the logs of every run: if a write's answer
+   was lost, the rerun prints the generation and the failed run's log names the backup. If the run fails, keep both services off and run the same command again: it
    leaves a published base alone and finishes the rest. Deploy only after a run that ends without an error.
 4. Run the redeploy workflow (section 6) for both sellers with `ref` set to that full SHA. It switches them on again.
 5. Read both back: `curl https://SELLER-svc.yzhang.io/commitments/SELLER.json` lists no `full_history`; its

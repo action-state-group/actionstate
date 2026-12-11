@@ -116,7 +116,8 @@ def publish(store: state.ObjectStore, sellers: list[str], say=print) -> None:
             data, gen = got
             new = republished(data, seller)
             if new is None:
-                say(f"{seller}: its base already says what its file says; nothing written")
+                say(f"{seller}: its base already says what its file says; nothing written (base generation {gen}). If an "
+                    f"earlier run wrote it, undo: server.py restore {seller} <the backup that run named> {gen}")
                 continue
             backup = f"backup/{seller}-{gen}.tar"
             try:
@@ -125,6 +126,8 @@ def publish(store: state.ObjectStore, sellers: list[str], say=print) -> None:
                 held = store.get(backup)
                 if held is None or held[0] != data:
                     raise
+            # said before the write: if its answer is lost, this line still names what an undo needs
+            say(f"{seller}: writing the base (generation {gen}); its backup is {backup}")
             now = store.put(name, new, gen)
         except Exception:
             say(f"{seller}: publishing FAILED; its base may or may not be written. Published by this run: "
