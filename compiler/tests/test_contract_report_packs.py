@@ -30,7 +30,7 @@ from capsulectl_calls import EvidenceUnavailable  # noqa: E402
 DIGESTS = {
     "airline-support-outcomes": "a61a7f57a815136ca93f936c9e3cd53bf2bdc6402496e112d510220d9c187fc2",
     "everyday-rules": "23881c8cb0d930a27ebb83ab9a093be45e1e759372685f53cc6a87a9f165190b",
-    "eu-ai-act-obligations": "ff16a0bf082db9f079d6dccef7736ce8d5b03f7a55d0977197cf7a25ad590dd8",
+    "eu-ai-act-obligations": "230baef0353b8c27e796f1beb642e82eb25601d13faa827e006fb3a089a14ada",
 }
 LAYOUTS = {"airline-support-outcomes": "lines", "everyday-rules": "lines", "eu-ai-act-obligations": "groups"}
 

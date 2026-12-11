@@ -538,10 +538,10 @@ checks:
         card_detail: >-
           When the system is declared high-risk, a judge reads each session
           where the agent decided something about the customer: did the customer
-          know an AI made the decision, because the agent said so or because it
-          was plain from the conversation? When it is not declared high-risk, a
-          fixed check marks the row not applicable without a judge, and the row
-          shows as recomputed.
+          know an AI made or helped make the decision, because the agent said so
+          or because it was plain from the conversation? When it is not declared
+          high-risk, a fixed check marks the row not applicable without a judge,
+          and the row shows as recomputed.
         tier: judged
         binds:
           value: only_if_high_risk
@@ -644,11 +644,12 @@ checks:
     plain: >-
       A person affected by a decision that a deployer takes on the basis of the
       output of an Annex III high-risk system, other than critical
-      infrastructure, can get a clear and meaningful explanation of the system's
-      role and of the main elements of the decision. This holds where the
-      decision has legal or similarly significant effects that the person
-      considers harmful to their health, safety or fundamental rights, subject
-      to the exceptions in Art 86(2) and (3).
+      infrastructure, has the right to obtain from the deployer a clear and
+      meaningful explanation of the system's role and of the main elements of
+      the decision. This holds where the decision has legal or similarly
+      significant effects that the person considers harmful to their health,
+      safety or fundamental rights, subject to the exceptions in Art 86(2) and
+      (3).
     judged_terms: ["“clear and meaningful”"]
     applicability:
       status: future
@@ -1996,11 +1997,11 @@ quality_protocol:
   protocol: blind-v2
   cadence: "weekly"
   note: >-
-    Blind re-grades: each week a sample of the judged results, a few from each
-    verdict, is drawn for the rater the user designates to grade again. The
-    rater does not see the judge's answer. Recomputed results are not sampled,
-    because no judge produced them. Each report lists the re-grades it finds
-    for its judged results in the period it searched, or says why it lists
+    Blind re-grades: the weekly check, when it is run, draws a few judged
+    results from each verdict for the rater the user designates to grade again.
+    The rater does not see the judge's answer. Recomputed results are not
+    sampled, because no judge produced them. Each report lists the re-grades it
+    finds for its judged results in the period it searched, or says why it lists
     none.
 
 sample_policy:
