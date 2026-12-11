@@ -95,34 +95,39 @@ report counts withheld cases in the frame, by reason, beside the sample.
 - **Drawn:** they are a stratum of their own, drawn by the same rule up to `per_stratum`,
   on top of the `met`/`not_met` cases.
 - **Shown:** each drawn one gets a packet, so the grader sees it.
-- **Counted:** each is in the drawn n and, when it is not rated, in the shortfall. Once
-  rated, it is in the n of the k of n for its judge pin, and it agrees only when the
-  grader answers `not_evaluable`.
+- **Counted:** each is in the drawn n and, when it is not rated, in the shortfall. It is
+  in neither the k nor the n of the k of n, whatever the grader answers
+  ([What the report states](#what-the-report-states)).
 
 ## Out-of-scope cases
 
 With `switches.out_of_scope_verdict` on, the judge can answer `out_of_scope`, and those
-reports are drawn and counted like any other verdict:
+reports are drawn like any other verdict:
 
 - **Stratified:** the draw stratifies by verdict, so `out_of_scope` reports are a stratum
   of their own, drawn by the same rule up to `per_stratum` (3 today in `airline-support-outcomes` and
   `eu-ai-act-obligations`, 10 at launch; `everyday-rules` sets none). They
   are never taken from the `met`/`not_met` cases; they are drawn on top of them.
 - **Counted:** each drawn `out_of_scope` case is in the drawn n and, when it is not
-  rated, in the shortfall. A rating agrees with the judge only when it is the same word as
-  the verdict: an `out_of_scope` report agrees only when the grader answers
-  `out_of_scope`, and a `met` or `not_met` report the grader calls `out_of_scope` is
-  rated and does not agree. Agreement stays one k of n per judge pin over the rated cases
-  of every drawn stratum, `not_evaluable` included; no stratum is reported apart.
+  rated, in the shortfall. Like `not_evaluable`, it is in neither the k nor the n,
+  whether the verdict or the grader's answer is `out_of_scope`.
 
 ## What the report states
 
-Agreement as **k of n** per judge pin (n is the rated cases for that pin), the drawn n,
+Agreement as **k of n** per judge pin. n is the pin's rated cases where the verdict and the
+rating are each `met` or `not_met`, and k those where they are the same
+(`counted_cases` in `scripts/human_rating.py`). Beside it, the drawn n,
 the shortfall and its reasons, the manifest's capsule id, and the grader's role and
 qualification as [Who grades](#who-grades) says.
 Never a score, a rate presented as accuracy, or a rating of the agent.
 
 ## Not yet run
+
+Run so far for `eu-ai-act-obligations`: the weekly check of week 2025-W23, on 2026-12-11, at 3 per
+stratum, 11 reports drawn from 5 conversations. The rater was a model the maintainers designated
+(a Codex session), not a person, so no person reviewed it:
+[result](blind-checks/eu-ai-act-obligations-2025-W23.md). That run did not use the 20-case
+method. Still open:
 
 - `scripts/run_weekly.py` draws per week. A report covering more than one week draws the
   20 over the whole report period; the script has no period argument yet.
@@ -134,9 +139,8 @@ Never a score, a rate presented as accuracy, or a rating of the agent.
   per stratum. Raising it is a separate pack change, because it moves the judge pin.
 - `everyday-rules`' compiled `sample_policy` is `{}`, so `run_weekly.py` stops with a
   `KeyError` on that pack rather than a clean refusal.
-- The 20 is meant to be `met` and `not_met` only. Today `not_evaluable` reports are drawn,
-  shown and counted as [Withheld cases](#withheld-cases) says, so a report states k of n
-  with them in it until the runner leaves them out.
+- The 20 is meant to be `met` and `not_met` only. Today `not_evaluable` reports are drawn
+  and shown as [Withheld cases](#withheld-cases) says, though k of n leaves them out.
 - A pack whose `disclosure.suppress` names anything (it withholds `agent_input` or
   `agent_output` from disclosures) has no blind packets: `run_weekly.py` refuses it before the
   sample is sealed, since a blind check needs the whole case and the rule. Such a pack's weeks
