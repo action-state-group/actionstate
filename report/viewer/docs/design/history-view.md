@@ -275,7 +275,9 @@ members in `v0`; a change of meaning is `v1`.
 
 Every History drawn from a shaped input, the card page included, ends on the shared Technical details section
 (`ts/src/technical-details-tree.ts`, capsule-viewer#693): 1 "How it was checked", 2 "Every sealed record", 4 "About
-this file"; a History has no deal terms. The input holds no record bytes, so every rung reads NOT_CHECKED. What the
+this file"; a History has no deal terms. The page runs none of the ladder, so every rung reads NOT_CHECKED: a shaped
+input holds no record bytes, and the card page, which does carry its bundle for
+download, shows results it was given and who reported them. What the
 input reports is said with who reported it: both sides' signatures on rung 3, the witness on rung 7, the second
 signature on rung 11, any other check in a line under the ladder. The three check rows link to their rungs. Record
 rows open one at a time, and the page needs no script for any of it.

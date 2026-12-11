@@ -58,19 +58,19 @@ const READ = `(() => {
   };
 })()`;
 
-/** The pages of each kind that draw the section, by the fixture list's names. */
-const KINDS: Readonly<Record<string, number>> = {
-  "History card": 16,
-  historyViewDocument: 29,
-  historyViewHtml: 29,
-  "history selection/v0": 5,
-  "receipt unilateral/v0": 5,
-  "receipt bilateral/v0": 3,
-  "receipt seller/v0": 3,
-  "receipt provider/v0": 2,
-  "receipt deal/v1": 5,
-  "contract report": 7,
-  "core (no module)": 3,
+/** Each kind's pages that draw the section, and how many of them list records. */
+const KINDS: Readonly<Record<string, readonly [number, number]>> = {
+  "History card": [16, 16],
+  historyViewDocument: [29, 12],
+  historyViewHtml: [29, 12],
+  "history selection/v0": [5, 5],
+  "receipt unilateral/v0": [5, 5],
+  "receipt bilateral/v0": [3, 3],
+  "receipt seller/v0": [3, 3],
+  "receipt provider/v0": [2, 2],
+  "receipt deal/v1": [5, 5],
+  "contract report": [7, 7],
+  "core (no module)": [3, 3],
 };
 const WORDS = ["PASS", "FAIL", "NOT_PRESENT", "NOT_CHECKED", "INCONCLUSIVE"];
 
@@ -113,11 +113,13 @@ describe.skipIf(executablePath === undefined)(
         if (outline !== null) found.set(name, outline);
       }
       await context.close();
-      for (const [kind, count] of Object.entries(KINDS))
-        expect(
-          [...found.keys()].filter((n) => n.startsWith(`${kind} / `)).length,
-          kind,
-        ).toBe(count);
+      for (const [kind, [pages, listing]] of Object.entries(KINDS)) {
+        const of = [...found].filter(([n]) => n.startsWith(`${kind} / `));
+        expect(of.length, kind).toBe(pages);
+        expect(of.filter(([, o]) => o.records.length > 0).length, kind).toBe(
+          listing,
+        );
+      }
       // The ladder is one component everywhere. Its re-check commands are the
       // words of the page's pack, and the core names no host's command
       // (capsule-viewer#532): a page has either the dealing pack's commands or
@@ -143,8 +145,6 @@ describe.skipIf(executablePath === undefined)(
         expect(commands, name).toContainEqual(o.rungs);
         for (const row of o.records)
           expect(row, name).toBe("true td-cov,td-chev");
-        if (!/^(History card|historyView|history selection)/u.test(name))
-          expect(o.records.length, name).toBeGreaterThan(0);
         expect(o.statuses.length, name).toBeGreaterThan(0);
         expect(o.about, name).toBe("dt,dd");
         for (const status of o.statuses) expect(WORDS, name).toContain(status);
