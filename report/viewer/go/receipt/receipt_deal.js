@@ -5201,7 +5201,6 @@
     if (r.counterparty_layer !== null && !(r.counterparty_layer && ownOnly && this.ownPage(model))) notes.push(this.note(w(r.counterparty_layer ? "deal.rests.layer" : "deal.rests.no_layer")));
     if (r.witnesses !== null) notes.push(this.note(w("deal.rests.witnesses", { count: derivedNode(d, "length", r.witnesses, [S.witnesses]) })));
     if (model.audience === "audit") notes = notes.concat(this.auditKeys(model));
-    notes.push(d.el("p", { "data-td-closing": "" }, [w(this.closingKey(model, checks, verdict))]));
     out.push(d.el("div", { "data-td-notes": "" }, notes));
     return out;
   };

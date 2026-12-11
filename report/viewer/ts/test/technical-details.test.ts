@@ -473,7 +473,7 @@ describe.each(ENTRIES)(
       }
     });
 
-    it("lists the payment record on its term's row, ends with the receipt's caveat, and repeats nothing", async () => {
+    it("lists the payment record on its term's row, leaves the receipt's caveat to its closing line, and repeats nothing", async () => {
       const host = await drawn();
       const paid = section(host).querySelector(
         'details[data-td-term="paid_as_agreed"] [data-basis-payment]',
@@ -481,9 +481,11 @@ describe.each(ENTRIES)(
       expect(paid.getAttribute("data-basis")).toMatch(/^1640dbc0/u);
       // Every record of this log is covered: the column says it, and no line under the table repeats it.
       expect(section(host).querySelector("p[data-coverage]")).toBeNull();
+      // The receipt's caveat is its closing line, said once (#1299).
       expect(
-        section(host).querySelector("[data-td-closing]")!.textContent,
+        host.querySelector('[data-surface="closing"]')!.textContent,
       ).toContain("that the goods arrived");
+      expect(section(host).textContent).not.toContain("that the goods arrived");
       const text = section(host).textContent!;
       expect(text.split("covers their agreement only").length).toBeLessThan(3);
       // The table lists the other side's records, so nothing says only this side's are here, and its card counts them all.
