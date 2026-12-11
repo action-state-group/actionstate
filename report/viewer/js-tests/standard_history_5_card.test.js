@@ -132,10 +132,10 @@ describe("a /5 card in the page", () => {
       const all = text(host);
       expect(host.L0.querySelector("[data-sh-not-counted-line]").textContent).toBe("The one deal in the window is counted.");
       expect(host.L0.textContent).toContain(`${1 - n} of 1 deal in the window went as agreed.`);
-      expect(host.L0.querySelector("[data-sh-shop-preauth]").textContent).toBe(`${n} of 1 counted deal was a shop purchase paid up front. That is how the holder's records say it was paid; nobody else checked it.`);
+      expect(host.L0.querySelector("[data-sh-shop-preauth]").textContent).toBe(`${n} of 1 counted deal was a shop purchase paid up front. That count is from how the holder's records say the deal was paid; nobody else checked it.`);
       expect(all).toContain(`${n} of 1 counted deal rests at least partly on times`);
       expect(all).toContain("1 of 1 counted deal doesn't say what kind of party it was with. It is counted.");
-      expect(all).toContain("stamped: 1 of 1 deal ·");
+      expect(all).toContain("stamped: 1 of 1 deal · your agent’s receipt checks whether the other side’s record points at yours");
       if (n === 1) {
         expect(all).toContain("Put right: 1 of 1 deal that didn't go as agreed.");
         expect(all).toContain("Ruling not honoured: 1 of 1 deal that didn't go as agreed.");

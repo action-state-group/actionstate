@@ -721,7 +721,7 @@ if (m.canRender(ctx)) m.buildModel(ctx).then(function (model) { m.render(model, 
         // Ruled words (Sherlock2, capsule-viewer#372): every deal is counted, and the shop figure is the recording party's statement.
         expect(m.text).toContain("The one deal in the window is counted.");
         expect(m.text).toContain("Every deal in the window is counted: 1 of 1.");
-        expect(m.text).toContain("1 of 1 counted deal was a shop purchase paid up front. That is how the holder's records say it was paid; nobody else checked it.");
+        expect(m.text).toContain("1 of 1 counted deal was a shop purchase paid up front. That count is from how the holder's records say the deal was paid; nobody else checked it.");
         expect(m.text).not.toMatch(/not counted|are not counted|left out/);
         await tab.evaluate(`document.querySelectorAll("details").forEach((d) => { d.open = true; })`);
         const shot = await tab.screenshot();

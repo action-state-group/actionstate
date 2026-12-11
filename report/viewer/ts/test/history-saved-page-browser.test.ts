@@ -9,7 +9,8 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium, type Browser } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { historyViewDocument } from "../src/history-view.js";
+import { JSDOM } from "jsdom";
+import { historyViewStyles, renderHistoryView } from "../src/history-view.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
 import vectors from "../../vectors/history-view/cases.json" with { type: "json" };
 
@@ -23,6 +24,14 @@ const executablePath = [
 ].find((c) => c !== undefined && c !== "" && existsSync(c));
 
 type Json = Record<string, unknown>;
+
+/** The page as the plugin draws it: through the DOM entry, which says "passed". */
+const drawn = (input: Json): string => {
+  const doc = new JSDOM("<body><div id=r></div></body>").window.document;
+  const host = doc.getElementById("r")!;
+  expect(renderHistoryView(input, host)).toBe(true);
+  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${historyViewStyles}</style><body>${host.innerHTML}</body>`;
+};
 
 /** The shape the Mesh plugin saves: the page ran the checkpoint checks. */
 const saved = (): Json => {
@@ -54,7 +63,7 @@ describe.skipIf(executablePath === undefined)(
       });
       dir = mkdtempSync(join(tmpdir(), "cv-1381-"));
       const file = join(dir, "saved.html");
-      writeFileSync(file, historyViewDocument(saved()));
+      writeFileSync(file, drawn(saved()));
       url = pathToFileURL(file).href;
     });
     afterAll(async () => {
@@ -95,6 +104,8 @@ describe.skipIf(executablePath === undefined)(
           }),
         );
         expect(lines.length).toBeGreaterThan(0);
+        // The checks above read passed while the ladder below ran nothing.
+        expect(lines.every((l) => l.text.startsWith("✓ passed: "))).toBe(true);
         for (const line of lines) {
           // "passed: " and what follows it start on one line: no ":" on its own row.
           expect(line.second, line.text).toBe(line.first);

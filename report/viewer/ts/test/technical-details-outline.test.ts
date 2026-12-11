@@ -58,20 +58,20 @@ const READ = `(() => {
   };
 })()`;
 
-/** Each page kind the comparison must reach, by the fixture list's names. */
-const KINDS = [
-  "History card",
-  "historyViewDocument",
-  "historyViewHtml",
-  "history selection/v0",
-  "receipt unilateral/v0",
-  "receipt bilateral/v0",
-  "receipt seller/v0",
-  "receipt provider/v0",
-  "receipt deal/v1",
-  "contract report",
-  "core (no module)",
-];
+/** The pages of each kind that draw the section, by the fixture list's names. */
+const KINDS: Readonly<Record<string, number>> = {
+  "History card": 16,
+  historyViewDocument: 29,
+  historyViewHtml: 29,
+  "history selection/v0": 5,
+  "receipt unilateral/v0": 5,
+  "receipt bilateral/v0": 3,
+  "receipt seller/v0": 3,
+  "receipt provider/v0": 2,
+  "receipt deal/v1": 5,
+  "contract report": 7,
+  "core (no module)": 3,
+};
 const WORDS = ["PASS", "FAIL", "NOT_PRESENT", "NOT_CHECKED", "INCONCLUSIVE"];
 
 describe.skipIf(executablePath === undefined)(
@@ -105,15 +105,19 @@ describe.skipIf(executablePath === undefined)(
       const tab = await context.newPage();
       for (const [name, url] of urls) {
         await tab.goto(url);
+        // A bundle page draws after it verifies.
+        await tab.evaluate(
+          () => (globalThis as unknown as { __drawn?: Promise<void> }).__drawn,
+        );
         const outline = (await tab.evaluate(READ)) as Outline | null;
         if (outline !== null) found.set(name, outline);
       }
       await context.close();
-      for (const kind of KINDS)
+      for (const [kind, count] of Object.entries(KINDS))
         expect(
-          [...found.keys()].some((n) => n.startsWith(kind)),
+          [...found.keys()].filter((n) => n.startsWith(`${kind} / `)).length,
           kind,
-        ).toBe(true);
+        ).toBe(count);
       // The ladder is one component everywhere. Its re-check commands are the
       // words of the page's pack, and the core names no host's command
       // (capsule-viewer#532): a page has either the dealing pack's commands or
@@ -125,21 +129,23 @@ describe.skipIf(executablePath === undefined)(
       const base = first("receipt deal/v1");
       const commands = [base.rungs, first("core (no module)").rungs];
       for (const [name, o] of found) {
-        // Terms is the one section a page may lack: it is drawn only with a deal.
-        expect(
-          o.headings.filter((h) => h !== "Terms"),
-          name,
-        ).toEqual([
+        // Terms is drawn only with a deal, and a deal copy with a verifier
+        // report has terms.
+        const terms =
+          name.startsWith("receipt deal/v1") && !name.endsWith("no report");
+        expect(o.headings, name).toEqual([
           "How it was checked",
           "Every sealed record",
+          ...(terms ? ["Terms"] : []),
           "About this file",
         ]);
-        if (o.headings.includes("Terms"))
-          expect(name).toMatch(/^receipt deal\/v1/u);
         expect(o.rungs.map(shape), name).toEqual(base.rungs.map(shape));
         expect(commands, name).toContainEqual(o.rungs);
         for (const row of o.records)
           expect(row, name).toBe("true td-cov,td-chev");
+        if (!/^(History card|historyView|history selection)/u.test(name))
+          expect(o.records.length, name).toBeGreaterThan(0);
+        expect(o.statuses.length, name).toBeGreaterThan(0);
         expect(o.about, name).toBe("dt,dd");
         for (const status of o.statuses) expect(WORDS, name).toContain(status);
       }

@@ -4094,7 +4094,7 @@ function drawCardParts(f: CardFrame): CardParts {
         voice: owner ? "own" : "shared",
         inclusionSub: say("technical.inclusion"),
         reported,
-        ladderNote: say("technical.ladder.none_run"),
+        ladderNote: say("technical.ladder.none_run.card"),
         rungId: (n) => `cvh-rung-${key}-${n}`,
         checks: [signed, proofPanel],
         recordsLede:
@@ -5645,7 +5645,7 @@ export function buildHistoryView(
   // A node page takes the name its caller passes (#1382), else its short key.
   if (isNode)
     title =
-      name !== undefined
+      name !== undefined && namesSomeone(name)
         ? say("header.title.person", { name: nameV })
         : say("header.title.node", {
             node: inputDerived("short12", ["/holder/node"], short(node ?? "")),
