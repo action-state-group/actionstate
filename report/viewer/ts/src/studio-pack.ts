@@ -16,6 +16,10 @@ import {
   isResultRoot,
 } from "@action-state-group/agent-action-capsule";
 import { resultDatasetRefs } from "./chart-dataset.js";
+import {
+  checkpointChecked,
+  checkpointNotChecked,
+} from "./checkpoint-checked.js";
 
 export interface PackCitation {
   readonly bundle_digest: string;
@@ -26,10 +30,15 @@ export interface PackCitation {
   };
 }
 
-/** Refuses a bundle that does not verify or whose root is not an Evidence Result. */
+/**
+ * Refuses a bundle that does not verify, whose checkpoint signature was not
+ * checked, or whose root is not an Evidence Result.
+ */
 export async function packCitation(bundle: unknown): Promise<PackCitation> {
   const context = await buildVerifiedBundleContext(bundle);
-  if (!bundleVerified(context.verification))
+  if (checkpointNotChecked(context))
+    throw new Error("packCitation: the bundle's checkpoint was not checked");
+  if (!checkpointChecked(context) || !bundleVerified(context.verification))
     throw new Error("packCitation: the bundle does not verify");
   const digest = context.verification.bundleDigest;
   if (typeof digest !== "string")

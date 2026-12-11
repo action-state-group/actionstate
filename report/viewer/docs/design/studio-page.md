@@ -89,7 +89,8 @@ each carrying its own bundle, each citing its own pack digest and judge and the 
 - A bundle has one `root` and its digest covers it (draft-mih-zhang-agent-disclosure-bundle-03.md:225, :1452), so two Results are
   two bundles with two digests.
 - `packCitation(bundle)` (`ts/src/studio-pack.ts`) reads a page's own bundle digest and the Result's `dataset_ref` and `plan_ref`
-  from the verified bundle, so a caller that builds the input from it cites what the page's bundle carries. The view only draws what it is given (it checks the form, not the bundle).
+  from the verified bundle, so a caller that builds the input from it cites what the page's bundle carries. It refuses a bundle
+  whose checkpoint signature was not checked. The view only draws what it is given (it checks the form, not the bundle).
 - `ts/test/studio-two-packs.test.ts` builds two packs over the one dataset, checks the two bundle digests differ and the two
   citations match, builds both report pages, and checks the switch cites the same dataset and plan digests for both.
 - End to end: the `terms run` Result now sets `plan_ref` and `dataset_ref` (evidencebook-skills#146, merged as aeb12f3 `scripts/studio/terms.py:203-204`), so two `terms` packs run over the same sales name the same pair; `capsulectl result build --plan` (evidencebook) sets both too. Not run here: two real `terms run` bundles through `packCitation`; the test uses the charts book fixture.

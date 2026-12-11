@@ -3,7 +3,7 @@
   "id": "capsuleviewer.history-selection.wording/v0",
   "locale": "en",
   "provenance": {
-    "_comment": "Carried over from actionstate-muse's wording/history.json (the plugin's sent-History page, row 8 of docs/design/one-viewer.md, capsule-viewer#524) with one change: refused.text no longer says 'Check it with capsulectl verify', since nothing above 'For checkers' names a tool (section 2.2 point 1). The core's For checkers line gives the command. Also: the countersignature line is dropped (the module reads no countersignature, so it cannot say there is none); unverified.heading and unverified.text are new, for a file whose bundle or signature did not check (it never compared the pick, so it may not say it does not match). The lines that said each receipt has its own sealed record or is sealed in this file (hero.label, seal.text, proof.line) are reworded: the module checks that each carried copy is the one the signed pick sealed by digest, not that the copy has a signature of its own. Sherlock2's wording check (buzz 9f0948db): unverified.text gives a reason and a next step; seal.gloss is the one gloss on the first Sealed; row.date puts UTC on each row's date (a sent copy prints UTC, D1 of #556). Sherlock2 (buzz 1d5ca318): refused.text gives a next step; seal.sub points to For checkers.",
+    "_comment": "Carried over from actionstate-muse's wording/history.json (the plugin's sent-History page, row 8 of docs/design/one-viewer.md, capsule-viewer#524) with one change: refused.text no longer says 'Check it with capsulectl verify', since nothing above 'For checkers' names a tool (section 2.2 point 1). The core's For checkers line gives the command. Also: the countersignature line is dropped (the module reads no countersignature, so it cannot say there is none); unverified.heading and unverified.text are new, for a file whose bundle or signature did not check (it never compared the pick, so it may not say it does not match). The lines that said each receipt has its own sealed record or is sealed in this file (hero.label, seal.text, proof.line) are reworded: the module checks that each carried copy is the one the signed pick sealed by digest, not that the copy has a signature of its own. Sherlock2's wording check (buzz 9f0948db): unverified.text gives a reason and a next step; seal.gloss is the one gloss on the first Sealed; row.date puts UTC on each row's date (a sent copy prints UTC, D1 of #556). Sherlock2 (buzz 1d5ca318): refused.text gives a next step; seal.sub points to For checkers. unchecked.text is new (capsule-viewer#1398, Sherlock2, buzz 3b164850): a file whose checkpoint signature was not checked is refused without saying a check failed.",
     "muse_commit": "origin/main of actionstate-muse on 2026-11-28 (wording/history.json)"
   },
   "entries": {
@@ -45,6 +45,7 @@
     "proof.line": "copy {id}… · as the pick sealed it",
     "unverified.heading": "This page could not confirm this file",
     "unverified.text": "Its signature or proof did not check on this page, so no receipts are shown from it. Technical details, below, says how to check it yourself.",
+    "unchecked.text": "This page did not check this file's checkpoint signature, so no receipts are shown from it.",
     "seal.gloss": "Sealed: signed when it was made.",
     "row.date": "{date} UTC"
   }
