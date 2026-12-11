@@ -130,6 +130,7 @@ def hand_to_buyer(home: Path, seller: str, to: str, deal_id: str, kind: str, fil
     return dest
 
 
+@contextlib.contextmanager
 def slot(home: Path, seller: str, deal_id: str):
     """One deal's offer slot at a seller, held while the seller claims the offer or the buyer withdraws it, so exactly
     one of them wins (:func:`claimed`, :func:`withdraw`)."""
