@@ -11,12 +11,11 @@ pack_id: ard-demo-disclosure
 pack_version: 0.1.0
 title: ARD demo disclosure (placeholder)
 statement: >-
-  Placeholder settings for the demo only. Anyone may ask for the seller's
-  History card and checkpoints; the other side of a deal may also have its half
-  of that deal.
+  Placeholder settings for the demo only. Anyone may have the seller's History
+  card; the other side of a deal may also have its half of that deal.
 tiers:
   stranger:
-    answers: [checkpoints, history_card/2]
+    answers: [history_card/2]
     budget: {asks: 3, per: P7D}
   identified:
     answers: []

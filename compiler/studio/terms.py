@@ -377,6 +377,9 @@ def cmd_test(args):
         return out({"passed": False, "kind": kind, "issues": issues}, 1)
     if kind == "deal":
         return test_deal(load_pack(args.src))
+    if kind == "disclosure":
+        return out({"passed": False, "kind": kind,
+                    "issues": ["a disclosure pack has no rows to run cases on; `terms lint` is its check"]}, 1)
     source = pack_compile.load_source(path.read_text())
     cases, issues = two_case.read_cases(path, source)
     if issues:

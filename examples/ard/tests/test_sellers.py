@@ -53,7 +53,6 @@ GOOD_FILE = ("label: X\noffer: {product: p}\nterms_pack: ard-demo-deal-terms\n"
 
 @pytest.mark.parametrize("was,now", [
     ("subjects: [checkpoints]", "subjects: []"),
-    ("subjects: [checkpoints]", "subjects: [a]"),  # the pack answers anyone checkpoints, which this no longer lists
     ("pack: ard-demo-disclosure, ", ""),
     ("pack: ard-demo-disclosure", "pack: ard-demo-deal-terms"),
     ("human_gated: false", "human_gated: 'no'"),
@@ -71,7 +70,7 @@ def test_a_seller_file_with_a_wrong_or_extra_member_is_refused(tmp_path, monkeyp
     assert cast.seller_file("x", products)["item"] == "t"
     assert was in GOOD_FILE
     (tmp_path / "x.yaml").write_text(GOOD_FILE.replace(was, now))
-    with pytest.raises(ValueError, match="needs label, offer|keeps history_card/2|do not list|is not a disclosure pack|cannot read"):
+    with pytest.raises(ValueError, match="needs label, offer|keeps history_card/2|disclosure pack's member|cannot read"):
         cast.seller_file("x", products)
 
 
@@ -246,3 +245,21 @@ def test_a_changed_pack_setting_changes_both_sellers_signed_policies(tmp_path, m
     for name in cast.SHIPS:
         assert signed[name, 3]["tiers"]["stranger"]["budget"]["asks"] == 3
         assert signed[name, 4]["tiers"]["stranger"]["budget"]["asks"] == 4
+
+
+@pytest.mark.parametrize("change,says", [
+    (lambda m: m.__setitem__("judged", [{"id": "r"}]), "a seller can sign"),
+    (lambda m: m["tiers"]["under_contract"].__setitem__("answers", ["range"]), "a seller can sign"),
+    (lambda m: m["tiers"]["stranger"].__setitem__("answers", ["standard_history/5"]), "do not list"),
+])
+def test_a_member_a_seller_cannot_sign_is_refused_when_its_file_is_read(tmp_path, monkeypatch, change, says):
+    packs = tmp_path / "packs"
+    shutil.copytree(cast.PACKS_DIR / "ard-demo-deal-terms", packs / "ard-demo-deal-terms")
+    shutil.copytree(cast.PACKS_DIR / "ard-demo-disclosure", packs / "ard-demo-disclosure")
+    compiled = packs / "ard-demo-disclosure" / "compiled" / "compiled.json"
+    member = json.loads(compiled.read_text())
+    change(member)
+    compiled.write_text(json.dumps(member))
+    monkeypatch.setattr(cast, "PACKS_DIR", packs)
+    with pytest.raises(ValueError, match=says):
+        cast.seller_file("alder")

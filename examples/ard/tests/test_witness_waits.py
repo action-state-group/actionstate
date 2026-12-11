@@ -345,3 +345,20 @@ def test_a_lock_held_past_the_deadline_refuses_without_running(tmp_path):
     assert time.monotonic() - began < 3
     release.set()
     other.join()
+
+
+def test_a_slow_case_does_not_hide_what_another_case_read(monkeypatch):
+    """The slow case comes first: it uses only its share of the wait, and the other case's entries are still shown."""
+    slow, quick = case(True, "deal-aaaaaaaaaaaa"), case(True, "deal-bbbbbbbbbbbb")
+
+    class Two(Adj):
+        def entries(self, c, deadline=None):
+            self.reads += 1
+            if c["deal_id"] == slow["deal_id"]:
+                time.sleep(max(0.0, deadline - time.monotonic()))
+                raise pt.Refused("capsulectl-deal ruling did not finish in time")
+            assert deadline - time.monotonic() > 0.05, "the quick case was left no time"
+            return SETTLED
+
+    out = activity(monkeypatch, Two([[slow, quick]], [SETTLED]), wait=0.6)
+    assert "deal aaaaaaaa: the entries could not be read just now" in out and "Maya: entered it" in out, out

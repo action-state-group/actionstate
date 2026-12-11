@@ -108,3 +108,45 @@ def test_a_restore_refuses_a_base_written_since(tmp_path, monkeypatch, store):
     backup = next(p.name for p in store.root.iterdir() if p.name.startswith("backup__") and not p.name.endswith(".gen"))
     with pytest.raises(state.Conflict):
         publish.restore(store, "alder", backup.replace("__", "/"), now)
+
+
+def test_a_write_that_landed_but_reported_an_error_is_put_back_too(tmp_path, monkeypatch, store):
+    for name in ("alder", "kestrel"):
+        _seeded(tmp_path, store, name, monkeypatch)
+    before = {n: store.get(f"base/{n}.tar")[0] for n in ("alder", "kestrel")}
+    put, lost = store.put, []
+
+    def put_then_lose_the_answer(name, data, if_generation_match):
+        gen = put(name, data, if_generation_match)
+        if name == "base/kestrel.tar" and not lost:
+            lost.append(name)
+            raise TimeoutError("no answer")
+        return gen
+
+    monkeypatch.setattr(store, "put", put_then_lose_the_answer)
+    with pytest.raises(TimeoutError):
+        publish.publish(store, ["alder", "kestrel"], lambda line: None)
+    assert {n: store.get(f"base/{n}.tar")[0] for n in ("alder", "kestrel")} == before
+
+
+def test_a_restore_takes_only_this_sellers_backup_under_this_identity(tmp_path, monkeypatch, store):
+    for name in ("alder", "kestrel"):
+        _seeded(tmp_path, store, name, monkeypatch)
+    kestrel, gen = store.get("base/kestrel.tar")[0], store.get("base/alder.tar")[1]
+    store.put("backup/kestrel-1.tar", kestrel, 0)
+    with pytest.raises(publish.PublishError, match="not a backup of alder"):
+        publish.restore(store, "alder", "backup/kestrel-1.tar", gen)
+    store.put("backup/alder-9.tar", kestrel, 0)
+    with pytest.raises(publish.PublishError, match="no commitment of alder|another identity"):
+        publish.restore(store, "alder", "backup/alder-9.tar", gen)
+    assert store.get("base/alder.tar")[1] == gen
+
+
+def test_a_setting_a_fresh_commitment_would_refuse_writes_nothing(tmp_path, monkeypatch, store):
+    _seeded(tmp_path, store, "alder", monkeypatch)
+    gen = store.get("base/alder.tar")[1]
+    bad = {**cast.SELLERS["alder"], "discloses": {**cast.SELLERS["alder"]["discloses"], "answers_within": "PTbad"}}
+    monkeypatch.setitem(cast.SELLERS, "alder", bad)
+    with pytest.raises(ValueError, match="answers_within"):
+        publish.publish(store, ["alder"], lambda line: None)
+    assert store.get("base/alder.tar")[1] == gen

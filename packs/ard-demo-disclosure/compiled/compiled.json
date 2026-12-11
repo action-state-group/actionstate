@@ -13,7 +13,6 @@
   "tiers": {
     "stranger": {
       "answers": [
-        "checkpoints",
         "history_card/2"
       ],
       "budget": {

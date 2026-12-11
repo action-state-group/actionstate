@@ -70,6 +70,11 @@ class EveryExistingPackPasses(unittest.TestCase):
                 self.assertEqual((code, res["issues"]), (0, []))
                 self.assertTrue(res["valid"])
 
+    def test_terms_test_refuses_a_disclosure_pack_by_name(self):
+        code, res = run_test(SAMPLES["disclosure"])
+        self.assertEqual((code, res["passed"]), (1, False))
+        self.assertIn("no rows to run cases on", res["issues"][0])
+
     def test_lint_names_the_kind(self):
         for kind, path in SAMPLES.items():
             self.assertEqual(lint(path)[1]["kind"], kind)

@@ -51,7 +51,7 @@ def republished(data: bytes, seller: str, now: datetime | None = None) -> bytes 
 
     import ard
     import commitment as cm
-    from cast import SELLERS
+    import flow
 
     with tempfile.TemporaryDirectory() as tmp:
         home = Path(tmp) / "home"
@@ -62,30 +62,43 @@ def republished(data: bytes, seller: str, now: datetime | None = None) -> bytes 
         node = pt.Party(home, seller).node
         if node.key_id != doc["key_id"]:
             raise PublishError(f"{seller}: the base's key is not the one its commitment names")
-        s = SELLERS[seller]
-        d = s["discloses"]
+        settings = flow.seller_settings(seller)
+        cm.check(node.key_id, settings)  # what a fresh commitment is refused for
         # the signing and the file form are the commitment's own (evidencebook commitment.build), without its checkpoint
-        policy = cm._dump(cm._signed(node, {"profile": cm.POLICY_PROFILE, "key_id": node.key_id, "policy": s["policy"]}))
-        answers = {"subjects": list(d["subjects"]), "derivations": list(d["derivations"])}
+        policy = cm._dump(cm._signed(node, {"profile": cm.POLICY_PROFILE, "key_id": node.key_id, "policy": settings.policy}))
+        said = {"answers": {"subjects": list(settings.subjects), "derivations": list(settings.derivations)},
+                "human_gated": settings.human_gated, "answers_within": settings.answers_within}
         uri = doc["lcap"]["policy_uri"]
         held = commitments / uri
-        if (held.is_file() and held.read_bytes() == policy and doc["answers"] == answers
-                and doc["human_gated"] == d["human_gated"] and doc["answers_within"] == d["answers_within"]):
+        if held.is_file() and held.read_bytes() == policy and all(doc[k] == v for k, v in said.items()):
             return None
         at = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
-        new = cm._signed(node, {**doc, "issued_at": at.strftime("%Y-%m-%dT%H:%M:%SZ"), "answers": answers,
-                                "human_gated": d["human_gated"], "answers_within": d["answers_within"],
+        new = cm._signed(node, {**doc, **said, "issued_at": at.strftime("%Y-%m-%dT%H:%M:%SZ"),
                                 "lcap": {**doc["lcap"], "policy_digest": hashlib.sha256(policy).hexdigest()}})
         cm.verify(new)
         return _replaced(data, {f"stage/commitments/{uri}": policy,
                                 f"stage/commitments/{seller}.json": ard.commitment_octets(new)})
 
 
+def _key_id(data: bytes, seller: str) -> str:
+    """The key the commitment in the base ``data`` names."""
+    try:
+        with tarfile.open(fileobj=io.BytesIO(data)) as t:
+            return json.load(t.extractfile(f"stage/commitments/{seller}.json"))["key_id"]
+    except (KeyError, ValueError, TypeError, tarfile.TarError):
+        raise PublishError(f"{seller}: no commitment of {seller}'s in that archive") from None
+
+
 def restore(store: state.ObjectStore, seller: str, backup: str, written: int) -> int:
-    """Put ``backup`` back as the seller's base, only while the base is still the generation ``written``."""
-    got = store.get(backup)
-    if got is None:
-        raise PublishError(f"no {backup}")
+    """Put ``backup`` back as the seller's base, only while the base is still the generation ``written`` and only a
+    backup of this seller under the identity the base has."""
+    if not backup.startswith(f"backup/{seller}-") or written <= 0:
+        raise PublishError(f"{backup} is not a backup of {seller}'s base, or {written} is not a generation")
+    got, base = store.get(backup), store.get(f"base/{seller}.tar")
+    if got is None or base is None:
+        raise PublishError(f"no {backup if got is None else f'base/{seller}.tar'}")
+    if _key_id(got[0], seller) != _key_id(base[0], seller):
+        raise PublishError(f"{backup} holds another identity than {seller}'s base: replacing one is DEPLOY.md section 8")
     return store.put(f"base/{seller}.tar", got[0], written)
 
 
@@ -110,7 +123,15 @@ def publish(store: state.ObjectStore, sellers: list[str], say=print) -> None:
                 held = store.get(backup)
                 if held is None or held[0] != data:
                     raise
-            now = store.put(name, new, gen)
+            try:
+                now = store.put(name, new, gen)
+            except BaseException:
+                # the write may have landed although its answer was lost: if the base is what this run wrote, it is
+                # put back with the others
+                after = store.get(name)
+                if after is not None and after[0] == new:
+                    written.append((seller, backup, after[1]))
+                raise
             written.append((seller, backup, now))
             say(f"{seller}: published; base generation {gen} -> {now}; undo: server.py restore {seller} {backup} {now}")
     except BaseException:

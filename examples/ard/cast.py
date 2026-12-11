@@ -86,11 +86,13 @@ def disclosure_policy(pack: str, seller_file_path: Path) -> dict:
     compiled = PACKS_DIR / pack / "compiled" / "compiled.json"
     try:
         member = json.loads(compiled.read_text())
-        ok = member["profile"] == "disclosure-pack/0" and isinstance(member["tiers"]["stranger"]["answers"], list)
+        # what a signer must refuse (evidencebook's profile, sections 3 and 5) is refused here too, before any signing
+        ok = (member["profile"] == "disclosure-pack/0" and isinstance(member["tiers"]["stranger"]["answers"], list)
+              and member["judged"] == [] and member["tiers"]["under_contract"]["answers"] == [])
     except (OSError, ValueError, KeyError, TypeError) as exc:
         raise ValueError(f"{bad}: cannot read {compiled}: {exc}") from None
     if not ok:
-        raise ValueError(f"{bad}: {compiled} is not a disclosure pack's member")
+        raise ValueError(f"{bad}: {compiled} is not a disclosure pack's member a seller can sign")
     return member
 
 

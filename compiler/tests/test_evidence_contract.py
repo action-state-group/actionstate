@@ -37,7 +37,10 @@ SCHEMA = REPO_ROOT / "tests/fixtures/capsule-engine/evidence-contract-v0.json"
 # The EC v0 schema agent-action-capsule's interop profile pins (its Dependency
 # boundary, row EC): capsule-engine's file at 773ae9e, by SHA-256.
 SCHEMA_SHA256 = "6b969610e6f120a9f5b98555aa5045644c62665f14075bb83fb9e78bab21b770"
-SOURCES = sorted(REPO_ROOT.glob("packs/*/pack-source.yaml")) + sorted(REPO_ROOT.glob("scripts/specs/*.yaml"))
+# A disclosure pack compiles to the policy member a holder signs, not to a contract (#949).
+NO_CONTRACT = {REPO_ROOT / "packs/ard-demo-disclosure/pack-source.yaml"}
+PACK_SOURCES = [p for p in sorted(REPO_ROOT.glob("packs/*/pack-source.yaml")) if p not in NO_CONTRACT]
+SOURCES = PACK_SOURCES + sorted(REPO_ROOT.glob("scripts/specs/*.yaml"))
 
 
 def load_pack(path):
@@ -262,7 +265,7 @@ class FromPack(unittest.TestCase):
         # #774: scripts/judge_bundle.py and scripts/rollup_day.py copy out_of_scope_allowed onto
         # claims through grants_out_of_scope, the rule from_pack writes: they agree on every
         # row of every pack source here (and Published below keeps the bytes unchanged).
-        for path in sorted(REPO_ROOT.glob("packs/*/pack-source.yaml")):
+        for path in PACK_SOURCES:
             source = load_pack(path)
             if "checks" not in source:
                 continue  # an admission or deal pack: no judged rows, compiled another way
@@ -326,6 +329,13 @@ class FromReportSpec(unittest.TestCase):
             mutate(bad)
             with self.assertRaisesRegex(ec.ContractError, message):
                 ec.from_report_spec(bad)
+
+
+class Disclosure(unittest.TestCase):
+    def test_a_disclosure_pack_is_refused_by_name(self):
+        for path in NO_CONTRACT:
+            with self.assertRaisesRegex(ec.ContractError, "a disclosure pack has no Evidence Contract"):
+                ec.load_input(path)
 
 
 class Published(unittest.TestCase):
@@ -564,8 +574,7 @@ class RecomputedGrant798(unittest.TestCase):
     def test_a_row_is_granted_exactly_where_its_evidence_rule_offers_out_of_scope(self):
         # The grant follows the contract's own text: judged, evaluator and gated rows say they may
         # answer out_of_scope, a checker row does not.
-        for path in sorted(REPO_ROOT.glob("packs/*/pack-source.yaml")) + sorted(
-                REPO_ROOT.glob("scripts/specs/*.yaml")):
+        for path in SOURCES:
             contract = ec.load_input(path)
             for req in contract["requirements"]:
                 with self.subTest(contract=ec.contract_ref(contract), row=req["id"]):

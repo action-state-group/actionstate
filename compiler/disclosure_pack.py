@@ -48,8 +48,8 @@ TIER_KEYS = {"answers", "budget"}
 BUDGET_KEYS = {"asks", "per"}
 MAX_INT = 2 ** 53 - 1
 _ID = re.compile(r"\A[a-z][a-z0-9_-]*\Z")
-_VERSION = re.compile(r"\A\d+\.\d+\.\d+\Z")
-_DURATION = re.compile(r"\AP(?=\d|T\d)(?:\d+D)?(?:T(?=\d)(?:\d+H)?(?:\d+M)?(?:\d+S)?)?\Z")
+_VERSION = re.compile(r"\A[0-9]+\.[0-9]+\.[0-9]+\Z")
+_DURATION = re.compile(r"\AP(?=[0-9]|T[0-9])(?:[0-9]+D)?(?:T(?=[0-9])(?:[0-9]+H)?(?:[0-9]+M)?(?:[0-9]+S)?)?\Z")
 
 
 def is_disclosure(source):

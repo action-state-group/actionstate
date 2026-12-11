@@ -78,6 +78,7 @@ class TheMember(unittest.TestCase):
             "asks must be": tier("stranger", "budget", {"asks": 1.0, "per": "P7D"}),
             "asks must be a whole": tier("stranger", "budget", {"asks": 2 ** 53, "per": "P7D"}),
             "per must be": tier("stranger", "budget", {"asks": 3, "per": "P0D"}),
+            "nonzero ISO 8601": tier("stranger", "budget", {"asks": 3, "per": "P1\u0662D"}),  # ASCII digits only
             "exactly asks and per": tier("stranger", "budget", {"asks": 3}),
             "tiers must have exactly": lambda s: s["tiers"].__setitem__("under_contract", {"answers": ["range"]}),
             "judged is not a disclosure pack member": lambda s: s.__setitem__("judged", [{}]),

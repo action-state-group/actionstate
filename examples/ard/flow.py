@@ -153,6 +153,13 @@ def decided(card: dict) -> dict:
                         "of": sum(o.get(k, 0) for k in ("for", "against", "split", "no_finding"))}}
 
 
+def seller_settings(name: str) -> cm.Settings:
+    """How ``name``'s commitment is made from its own file: what a fresh one and a republished hosted one both sign."""
+    d = SELLERS[name]["discloses"]
+    return cm.Settings(endpoint="ard:stage", subjects=tuple(d["subjects"]), derivations=tuple(d["derivations"]),
+                       human_gated=d["human_gated"], answers_within=d["answers_within"], policy=SELLERS[name]["policy"])
+
+
 # -- the seller's agent --------------------------------------------------------------------------------
 
 class SellerAgent:
@@ -241,11 +248,7 @@ class SellerAgent:
         p = self.party
         if not p.notes(JOINED):
             p.note(JOINED, {"operator": p.profile, "key_id": p.key_id})
-        d = SELLERS[self.name]["discloses"]
-        settings = cm.Settings(endpoint="ard:stage", subjects=tuple(d["subjects"]), derivations=tuple(d["derivations"]),
-                               human_gated=d["human_gated"], answers_within=d["answers_within"],
-                               policy=SELLERS[self.name]["policy"])
-        doc, policy = cm.build(p.node, settings=settings)
+        doc, policy = cm.build(p.node, settings=seller_settings(self.name))
         out = stage_dir(self.home) / "commitments"
         wire.write_atomic(out / doc["lcap"]["policy_uri"], policy)  # first, so a served commitment's policy resolves
         wire.write_atomic(out / f"{self.name}.json", ard.commitment_octets(doc))

@@ -1881,9 +1881,16 @@ def ard_case_activity() -> None:
     Call it only when the person asks whether each party entered the ruling, never to show the case."""
     a = _adjudicator()
     stop = time.monotonic() + ENTRY_WAIT_S
+    read: dict[str, list[dict]] = {}  # each case's last successful read
     while True:
         cases = a.cases()
-        ruled = [(c, _entries(a, c, stop)) for c in cases if c["ruling"]]
+        open_ = [c for c in cases if c["ruling"] and not flow.entries_settled(read.get(c["deal_id"], []))]
+        for i, c in enumerate(open_):  # each gets its share of the time left, so a slow one never starves the next
+            now = time.monotonic()
+            rows = _entries(a, c, now + max(0.0, stop - now) / (len(open_) - i))
+            if rows is not None:
+                read[c["deal_id"]] = rows
+        ruled = [(c, read.get(c["deal_id"])) for c in cases if c["ruling"]]
         # a ruling on its way, or a ruling whose stamp or entries are not all in
         waiting = (any(c["asked_at"] and not c["ruling"] and not _settled(c) for c in cases)
                    or any(rows is None or not flow.entries_settled(rows) for _, rows in ruled))

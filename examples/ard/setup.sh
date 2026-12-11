@@ -209,8 +209,12 @@ engine_label() {  # what this run's capsule-engine is, for the lines that name v
 }
 
 read_tool_pins() {
-  GOOSE_VERSION=$(sed -n 's/^goose=//p' "$SKILLS/release-set.pin")
-  ACP_VERSION=$(sed -n 's/^acp=//p' "$SKILLS/release-set.pin")
+  # shellcheck disable=SC1091  # the helper is checked on its own (demo/ard/tests/test_setup.py, test_shellcheck)
+  . "$SKILLS/demo/ard/release_set.sh"
+  # shellcheck disable=SC2034  # read by release_set.sh's functions
+  RS_ROOT=$SKILLS
+  GOOSE_VERSION=$(rs_pin goose)
+  ACP_VERSION=$(rs_pin acp)
   # shellcheck disable=SC2015  # `stop` ends the script, so it runs only when one of the two is missing
   [ -n "$GOOSE_VERSION" ] && [ -n "$ACP_VERSION" ] || stop "$SKILLS/release-set.pin names no Goose and adapter version."
 }

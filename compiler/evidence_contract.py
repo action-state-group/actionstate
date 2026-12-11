@@ -53,6 +53,7 @@ import yaml
 
 import admission_pack
 import deal_pack
+import disclosure_pack
 import live_pack
 import pack_compile
 import report_spec
@@ -143,6 +144,8 @@ def from_pack(source, base_dir=None):
     base_dir is the source's directory, which a live pack's fold files are read
     relative to."""
     issues = pack_compile.validate_source(source, base_dir)
+    if not issues and disclosure_pack.is_disclosure(source):
+        raise ContractError("a disclosure pack has no Evidence Contract: it compiles to the policy member a holder signs")
     if not issues and live_pack.is_live(source):
         return _contract(source["pack_id"], source["pack_version"], live_pack.from_live(source)["requirements"])
     if not issues and admission_pack.is_admission(source):

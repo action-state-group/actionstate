@@ -2068,124 +2068,57 @@
           ],
           "properties": {
             "stranger": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "answers",
-                "budget"
-              ],
-              "properties": {
-                "answers": {
-                  "type": "array",
-                  "uniqueItems": true,
-                  "items": {
-                    "type": "string"
-                  }
-                },
-                "budget": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "asks",
-                    "per"
-                  ],
-                  "properties": {
-                    "asks": {
-                      "type": [
-                        "integer",
-                        "null"
-                      ],
-                      "minimum": 1
-                    },
-                    "per": {
-                      "type": "string",
-                      "minLength": 2
-                    }
-                  }
-                }
-              }
+              "$ref": "#/$defs/disclosure_tier"
             },
             "identified": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "answers",
-                "budget"
-              ],
-              "properties": {
-                "answers": {
-                  "type": "array",
-                  "uniqueItems": true,
-                  "items": {
-                    "type": "string"
-                  }
-                },
-                "budget": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "asks",
-                    "per"
-                  ],
-                  "properties": {
-                    "asks": {
-                      "type": [
-                        "integer",
-                        "null"
-                      ],
-                      "minimum": 1
-                    },
-                    "per": {
-                      "type": "string",
-                      "minLength": 2
-                    }
-                  }
-                }
-              }
+              "$ref": "#/$defs/disclosure_tier"
             },
             "counterparty": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "answers",
-                "budget"
-              ],
-              "properties": {
-                "answers": {
-                  "type": "array",
-                  "uniqueItems": true,
-                  "items": {
-                    "type": "string"
-                  }
-                },
-                "budget": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "asks",
-                    "per"
-                  ],
-                  "properties": {
-                    "asks": {
-                      "type": [
-                        "integer",
-                        "null"
-                      ],
-                      "minimum": 1
-                    },
-                    "per": {
-                      "type": "string",
-                      "minLength": 2
-                    }
-                  }
-                }
-              }
+              "$ref": "#/$defs/disclosure_tier"
             }
           }
         },
         "max_request_bytes": {
           "type": "integer",
           "minimum": 1
+        }
+      }
+    },
+    "disclosure_tier": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "answers",
+        "budget"
+      ],
+      "properties": {
+        "answers": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "asks",
+            "per"
+          ],
+          "properties": {
+            "asks": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1
+            },
+            "per": {
+              "type": "string",
+              "minLength": 2
+            }
+          }
         }
       }
     }

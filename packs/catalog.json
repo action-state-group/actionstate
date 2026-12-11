@@ -76,7 +76,7 @@
       "id": "ard-demo-disclosure",
       "version": "0.1.0",
       "scope": "disclosure",
-      "definition_digest": "cac79afefd35929236dbfbd4d6a1624e842457ccc933a8cc8f5d5f8563241d67",
+      "definition_digest": "c1014ca1a8d1035065a0789f1a6b2b9a256d645612b9eab9c36ebd75f08eeec9",
       "source": "packs/ard-demo-disclosure/pack-source.yaml",
       "compiled": "packs/ard-demo-disclosure/compiled",
       "label": "example"
