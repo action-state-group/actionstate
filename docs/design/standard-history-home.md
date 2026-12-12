@@ -116,7 +116,9 @@ No package imports the AAC reader: the code search finds it only in AAC and in t
 CI test. capsule-viewer, company OSS (the layout's `report/`), already checks the card in
 TypeScript (`ts/src/standard-history-card.ts`, 1,226 lines). Moving the reader here would keep
 two company TypeScript checkers of one card, so the recommendation is that capsule-viewer's
-checker is the one TypeScript implementation, and the AAC reader is deleted.
+checker is the one TypeScript implementation, and the AAC reader is deleted. This reverses the
+Standard History part of capsule-viewer#854, which plans to import AAC's reader and delete the
+viewer's copy; the viewer's step-2 issue supersedes that part, and #854 keeps its dating functions.
 
 That checker does not yet carry the reader's coverage. Its parity test reads `vectors`,
 `vectors-3`, `vectors-4` and `vectors-5` but not `vectors-2`
@@ -137,7 +139,8 @@ recommendation is the same shape: the store takes the card through the seams of 
 moves to this repository's `evidencebook-deal` crate (which already maps the deal entry,
 `rust/evidencebook-deal/src/standard_history.rs`); the Rust staple receiver, which checks `/1` and `/3` card members itself (`rust/capsule-emit-store/src/staple.rs:191-217`), takes the checker of §4.2. Today it accepts a signed `/3` card whose members are all present but whose `window.months` is malformed, reporting `card_form_checked=false` (`go/store/staple3_test.go:137-152`, `rust/capsule-emit-store/src/staple.rs:681-703`); under §4.2 that card is not checked rather than accepted. Leaving Rust out would keep the company
 format in the donated layer after step 2, so the recommendation is that it joins step 2 under the
-same rules; #1503 names Go, Python and TypeScript, so the coordinator decides (§6, item 9).
+same rules; #1503 names Go, Python and TypeScript, and the coordinator decided (2026-12-12) that
+the Rust copy joins step 2 as its own issue (§6, item 9).
 
 ## 4. The neutral seams (shape, not code)
 
@@ -240,7 +243,7 @@ this note fixes the owners, the seams and the order.
 8. **evidencebook: the book plugin's vendored card module** (`capsulectl/internal/book/assets/standard-history/`, from viewer `go/v0.32.0` per `SOURCE.txt`, packed by `capsulectl/scripts/release-build.sh:96-104`) is refreshed from the viewer release that carries item 7, and the packed plugin's pages are checked. In the same PR, CI stops copying and running `standard-history-reader.test.ts` in the AAC
    checkout (`.github/workflows/ci.yml:1350-1362`; the other moved sets stay until their own
    moves) and drops item 1's temporary parity test. After item 7.
-9. **(coordinator's call) capsule-evidence and evidencebook, Rust:** §3.4.
+9. **capsule-evidence and evidencebook, Rust:** §3.4, its own issue (the coordinator's decision, 2026-12-12).
 10. **agent-action-capsule#866** then deletes the three files, their exports (`ts/src/index.ts:13`,
     `ts/src/browser.ts:21`, the `ts/scripts/check-package.mjs` entries) and its nesting test's
     Standard History case.
