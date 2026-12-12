@@ -590,10 +590,11 @@ func TestPresentationPassFailingBundleShowsTheRefusalOnly(t *testing.T) {
 
 // A record signed by another key than the one it names: verify --bundle
 // calls the bundle INVALID (producer_signature_invalid), so build writes no
-// page. list's gate (agent-action-capsule's Go resolver) checks each record's
-// identity, not its producer signature, and resolves the bundle; the page's
-// own runtime (capsule-viewer's pageruntime) checks the signature now, so a page that
-// carries the bundle anyway says it failed.
+// page. list's gate is agent-action-capsule's Verified, which refuses any
+// bundle with a strict failure since go/v0.28.0 (bundle/page.go:52-55), so
+// list refuses it too; the page's own runtime (capsule-viewer's pageruntime)
+// checks the signature, so a page that carries the bundle anyway says it
+// failed.
 func TestPresentationPassWrongSigner(t *testing.T) {
 	passIsolate(t)
 	chrome := passChrome(t)
@@ -604,15 +605,14 @@ func TestPresentationPassWrongSigner(t *testing.T) {
 	bundle := writeBundle(t, value)
 	passRefusedByBuild(t, bundle)
 	id, err := passList(t, bundle, "*", "html")
-	require.NoError(t, err)
-	assert.Equal(t, passNoAggregate, id, "list's gate does not check producer signatures")
+	require.ErrorIs(t, err, cli.ErrBundleInvalid, "list's gate refuses a failed producer signature")
+	assert.Empty(t, id, "no presentation module is matched")
 	if chrome == nil {
 		return
 	}
 	got := passSnapshots(t, chrome, passPageOf(t, value))
-	// The page's own runtime checks producer signatures now (the viewer's
-	// verification states), so it says the bundle failed, though the module
-	// list's gate (identity only) still selects its notice.
+	// The page's own runtime checks producer signatures too (the viewer's
+	// verification states), so it says the bundle failed, as list's gate does.
 	assert.Equal(t, []string{"failed"}, got.Verification.Verify, "the page's runtime checks producer signatures")
 }
 
