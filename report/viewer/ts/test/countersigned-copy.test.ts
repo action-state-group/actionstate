@@ -65,12 +65,26 @@ async function stamp(
       ? {}
       : { countersignedCopy: countersignedCopy as never }),
   });
+  // An absent countersignature is the strip's circle alone (a fact, said once); any other state is a row of Checks.
   const li = root.querySelector('[data-stamp="countersigned"]');
-  expect(li, "the receipt draws the COUNTERSIGNED stamp").not.toBeNull();
-  const top = {
-    state: li!.getAttribute("data-stamp-state"),
-    text: li!.querySelector(".cv-rcpt-stamp__text")!.textContent ?? "",
-  };
+  const circle = root.querySelector('[data-badge="countersigned"]');
+  expect(
+    li ?? circle,
+    "the receipt draws the COUNTERSIGNED stamp",
+  ).not.toBeNull();
+  const top =
+    li === null
+      ? {
+          state:
+            circle!.getAttribute("data-badge-state") === "fact"
+              ? "open"
+              : circle!.getAttribute("data-badge-state"),
+          text: circle!.querySelector("[data-fact-words]")?.textContent ?? "",
+        }
+      : {
+          state: li.getAttribute("data-stamp-state"),
+          text: li.querySelector(".cv-rcpt-stamp__text")!.textContent ?? "",
+        };
   // Technical details say what the stamp says (#518): the copy's line, in
   // the stamp's words, exactly when the stamp fills from it; otherwise the
   // shown file's own countersignatures as before.
@@ -297,7 +311,12 @@ describe("ladder rung 11 and the COUNTERSIGNED stamp agree (#559)", () => {
       stamp:
         root
           .querySelector('[data-stamp="countersigned"]')
-          ?.getAttribute("data-stamp-state") ?? null,
+          ?.getAttribute("data-stamp-state") ??
+        (root
+          .querySelector('[data-badge="countersigned"]')
+          ?.getAttribute("data-badge-state") === "fact"
+          ? "open"
+          : null),
       count: [...tr!.querySelectorAll(".td-count")]
         .map((c) => c.textContent)
         .join(" "),

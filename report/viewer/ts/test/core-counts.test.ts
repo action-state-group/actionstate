@@ -99,8 +99,8 @@ describe("the first screen's check counts", () => {
       expect(node.querySelector(".counts-line")!.textContent).toBe(
         `Checks: ${passed} passed · ${failed} failed · ${notChecked} not checked here`,
       );
-      const summary = root.querySelector("[data-verify-summary]")!.textContent!;
-      expect(summary).toContain(`${passed} of `);
+      // The counts are said once, here: the banner draws no copy of them (hand run 0.36.0, F5).
+      expect(root.querySelector("[data-verify-summary]")).toBeNull();
       // One link for each row the module marked, to that row.
       const rows = [
         ...root.querySelectorAll<HTMLElement>("[data-not-met-row]"),

@@ -244,8 +244,10 @@ describe("the holder's x-deal-v1 keep copy on a page, with capsulectl's report",
     const none = await keepPage(keepReport());
     expect(none.querySelector("[data-witness-notice]")).toBeNull();
     expect(
-      none.querySelector('[data-trust-row="witnesses"]')?.textContent,
+      none.querySelector('[data-tip-for="witnesses"]')?.textContent,
     ).toContain("not checked here");
+    // Said once, in the strip's circle: Checks has no row for it (hand run 0.36.0, F1).
+    expect(none.querySelector('[data-trust-row="witnesses"]')).toBeNull();
   });
 
   it("#693 step 5: a deal whose term rests on no record shows no tally and no why line", async () => {

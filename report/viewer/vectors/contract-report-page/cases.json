@@ -488,7 +488,7 @@
             "requirements": "3",
             "unknown": "0"
           },
-          "coverage_text": "3 rule checks of 3 requirements in force · 1 did not apply (not applicable) · 0 rule checks with an unknown result",
+          "coverage_text": "3 rule checks of 3 requirements in force · 1 did not apply · 0 rule checks with an unknown result",
           "tiles": [
             {
               "bucket": "met",
@@ -1012,7 +1012,7 @@
             "requirements": "2",
             "unknown": "0"
           },
-          "coverage_text": "2 rule checks of 2 requirements in force · 1 did not apply (not applicable) · 0 rule checks with an unknown result",
+          "coverage_text": "2 rule checks of 2 requirements in force · 1 did not apply · 0 rule checks with an unknown result",
           "tiles": [
             {
               "bucket": "met",
@@ -2060,7 +2060,7 @@
             "requirements": "5",
             "unknown": "0"
           },
-          "coverage_text": "9 rule checks of 5 requirements in force · 1 did not apply (not applicable) · 0 rule checks with an unknown result",
+          "coverage_text": "9 rule checks of 5 requirements in force · 1 did not apply · 0 rule checks with an unknown result",
           "tiles": [
             {
               "bucket": "met",

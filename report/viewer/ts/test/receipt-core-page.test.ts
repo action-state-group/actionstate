@@ -159,11 +159,12 @@ describe("one check list, drawn by the core, on a receipt page", () => {
       verifierReport: json("keep-copy.verify.json"),
       depth: "L2",
     });
-    // Ten rows, and the holder's own copy's absent countersignature as a fact line (#1027).
-    expect(host.querySelectorAll("[data-trust-row]")).toHaveLength(10);
+    // Nine rows (the absent witness time-stamp is the strip's circle alone), and no fact line for the holder's own copy's absent
+    // countersignature: the strip says each once (hand run 0.36.0, F1).
+    expect(host.querySelectorAll("[data-trust-row]")).toHaveLength(9);
     expect(
       host.querySelectorAll('[data-trust-fact="countersigned"]'),
-    ).toHaveLength(1);
+    ).toHaveLength(0);
     expect(host.querySelector("[data-cites-core]")).toBeNull();
     expect(host.querySelector('[data-rung="witness"]')).not.toBeNull();
   });
@@ -252,10 +253,16 @@ describe("the one witness line is the core's", () => {
           .querySelector("[data-witness-line]")
           ?.getAttribute("data-witness-line"),
       ).toBe(rowStatus);
+      // A withheld time-stamp has no Checks row (the strip's circle says it once, hand run 0.36.0 F1): its circle is "not_checked".
+      const stampRow = root.querySelector('[data-stamp="time_stamped"]');
       expect(
-        root
-          .querySelector('[data-stamp="time_stamped"]')
-          ?.getAttribute("data-stamp-state"),
+        stampRow !== null
+          ? stampRow.getAttribute("data-stamp-state")
+          : root
+                .querySelector('[data-badge="witnesses"]')
+                ?.getAttribute("data-badge-state") === "not_checked"
+            ? "open"
+            : null,
       ).toBe(stampState);
       expect(
         root.querySelector('[data-witness-notice="book-witnessed"]'),
@@ -280,7 +287,7 @@ describe("the one witness line is the core's", () => {
         root.querySelector('[data-witness-notice="file-no-receipt"]'),
       ).toBeNull();
       expect(
-        root.querySelector('[data-trust-row="witnesses"]')?.textContent,
+        root.querySelector('[data-tip-for="witnesses"]')?.textContent,
       ).toContain("not checked here");
       expect(root.textContent).not.toContain("Time-stamped by");
     }
@@ -358,8 +365,9 @@ describe("the one witness line is the core's", () => {
       "keep-copy",
       withWitness(json("keep-copy.verify.json"), undefined),
     );
-    const notChecked = none.querySelector('[data-trust-row="witnesses"]')!;
-    expect(notChecked.getAttribute("data-state")).not.toBe("passed");
+    expect(none.querySelector('[data-trust-row="witnesses"]')).toBeNull();
+    const notChecked = none.querySelector('[data-badge="witnesses"]')!;
+    expect(notChecked.getAttribute("data-badge-state")).not.toBe("passed");
     expect(notChecked.textContent).not.toContain(
       "Your verifier checked this time-stamp",
     );

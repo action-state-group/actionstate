@@ -371,7 +371,7 @@ describe("the layout and the rows Sherlock2 named against v14 and v11 (#691)", (
     expect(root.querySelectorAll(".cv-rcpt-pill")).toHaveLength(0);
     expect(root.querySelectorAll("[data-trust-fold]")).toHaveLength(1);
     expect(text(root.querySelector("[data-trust-fold] [data-pill]"))).toMatch(
-      /^✓ \d+ other checks? passed$/u,
+      /^✓ \d+ checks? passed$/u,
     );
     const lede = root.querySelector(".cv-rcpt-lede");
     expect(lede?.hasAttribute("hidden")).toBe(true);
@@ -477,17 +477,17 @@ describe("round 5: countersignature wording by state, rows with no verifier answ
     // for someone else keeps the row, which says it.
     const own = await drawPage(run("kestrel-ruled"), null);
     expect(own.querySelector('[data-trust-row="countersigned"]')).toBeNull();
-    expect(text(own.querySelector('[data-trust-fact="countersigned"]'))).toBe(
-      "No countersignature",
-    );
-    const none = await drawPage(run("kestrel-ruled"), "page");
+    // Said once, by the strip's circle: Checks has no line for it (hand run 0.36.0, F1).
+    expect(own.querySelector('[data-trust-fact="countersigned"]')).toBeNull();
     expect(
-      text(
-        none.querySelector(
-          '[data-trust-row="countersigned"] .cv-rcpt-proof__more',
-        ),
-      ),
-    ).toContain("This copy carries none");
+      text(own.querySelector('[data-badge="countersigned"] [data-fact-words]')),
+    ).toBe("No countersignature");
+    const none = await drawPage(run("kestrel-ruled"), "page");
+    // Once, in the strip: Checks has no row, the circle's tip says it.
+    expect(none.querySelector('[data-trust-row="countersigned"]')).toBeNull();
+    expect(
+      text(none.querySelector('[data-tip-for="countersigned"]')),
+    ).toContain("A countersignature is a separate signature");
   });
   it("the three circles keep their order whatever their states", async () => {
     for (const name of [

@@ -106,7 +106,7 @@ export type VerifierReading =
       readonly witnessed?: unknown;
       /**
        * capsulectl's own result for each bundle check it names (REPORTED_CHECKS),
-       * status and findings as strings only, so the receipt's proof panel says
+       * status and findings (and who ran it and when, as strings) only, so the receipt's proof panel says
        * capsulectl's answer and never the page's own (#382).
        */
       readonly checks?: Readonly<Record<string, ReportedCheck>>;
@@ -210,6 +210,9 @@ export async function providerReceiptContext(
 export interface ReportedCheck {
   readonly status: string;
   readonly findings: readonly string[];
+  /** Who ran the check and when, as the report gives them (both or neither; the page reads them only on the holder's own copy). */
+  readonly by?: string;
+  readonly at?: string;
 }
 
 /**
@@ -235,7 +238,12 @@ function reportedChecks(r: Obj): Record<string, ReportedCheck> {
     const findings = Array.isArray(c["findings"])
       ? c["findings"].filter((f): f is string => typeof f === "string")
       : [];
-    out[name] = { status: c["status"], findings };
+    const by = c["by"];
+    const at = c["at"];
+    out[name] =
+      typeof by === "string" && typeof at === "string"
+        ? { status: c["status"], findings, by, at }
+        : { status: c["status"], findings };
   }
   return out;
 }

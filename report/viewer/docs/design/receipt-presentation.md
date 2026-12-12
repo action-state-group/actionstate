@@ -96,8 +96,9 @@ failure.
 
 The markup the page-structure checks read: `data-section="trust"`, `data-row` on a step, `data-badge`, `data-trust-row`,
 `data-state` (passed, reported, not-checked, failed; a badge may also be `fact`), `data-by` (who ran the check),
-`data-trust-fact` (a fact line in the trust section, which a `fact` badge names), `data-fact-words` (the words a fact badge
-and its fact line both say), `data-headline`, `data-outcome`.
+`data-trust-fact` (a fact line in the trust section: the provider receipt draws one in its Checks section, with no badge; the deal receipt
+draws none, the badge is the one place, hand run 0.36.0 F1), `data-fact-words` (the words a fact badge says, and its fact line
+where there is one), `data-headline`, `data-outcome`.
 
 Decisions in this step that Sherlock2 or Steven may overrule (marked in the PR; the first two are also drawn against recorded rulings: u236 lets an adjudicator's page name the source and time of each deciding record, while V10 keeps record and witness times out of the bytes, and V10 is followed; and the four-question trust line and "As offered" were ruled word by word and are replaced without a ruling that removes them): an adjudicator's copy carries both
 books by role and short key (Sherlock2's reading; V10 keeps names, payees, contact and record times out of its bytes); an

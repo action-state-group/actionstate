@@ -48,10 +48,10 @@ describe("capsule-viewer#1346", () => {
     const page = await open("report-outcomes-witnessed", 1280);
     const counts = await page.locator(".counts-line").textContent();
     expect(counts).toContain("1 not checked");
-    // The banner says the same figures, never "10 of 10" beside them.
-    expect(await page.locator("[data-verify-summary]").textContent()).toBe(
-      "10 passed · 0 failed · 1 not checked",
-    );
+    // The banner draws no copy of the figures (hand run 0.36.0, F5), so never "10 of 10" beside them.
+    expect(await page.locator("[data-verify-summary]").count()).toBe(0);
+    expect(counts).toContain("10 passed");
+    expect(counts).toContain("0 failed");
     // No pass mark beside a check that did not run, on either line.
     expect(counts).not.toContain("✓");
     await page.close();
@@ -64,6 +64,35 @@ describe("capsule-viewer#1346", () => {
       .allTextContents();
     expect(tiles.length).toBeGreaterThan(4);
     for (const text of tiles) expect(text).toMatch(/Mock judge/u);
+    await page.close();
+  }, 120000);
+
+  it("at 393px the tiles share one number column: the labels start at one x and sit beside a narrow number (hand run 0.36.0, F11)", async () => {
+    const page = await open("report-airline-week", 393);
+    const boxes = await page.locator(".agg-bucket").evaluateAll((tiles) =>
+      tiles.map((t) => {
+        const b = t.querySelector("b")!.getBoundingClientRect();
+        const c = t.querySelector(".agg-cap")!.getBoundingClientRect();
+        return { number: Math.round(b.width), label: Math.round(c.left) };
+      }),
+    );
+    expect(boxes.length).toBeGreaterThan(2);
+    expect(new Set(boxes.map((x) => x.label)).size).toBe(1);
+    // A two-digit count leaves no wide gap before its label.
+    expect(Math.max(...boxes.map((x) => x.number))).toBeLessThanOrEqual(64);
+    // A third child (the count mismatch note) spans both columns and never widens the number column.
+    const widened = await page.locator(".agg-bucket").evaluateAll((tiles) => {
+      const note = document.createElement("span");
+      note.className = "count mismatch";
+      note.textContent =
+        "The page recounted 1,234,567 here and the totals say another number entirely";
+      tiles[0]!.append(note);
+      return tiles.map((t) =>
+        Math.round(t.querySelector(".agg-cap")!.getBoundingClientRect().left),
+      );
+    });
+    expect(new Set(widened).size).toBe(1);
+    expect(widened[0]).toBe(boxes[0]!.label);
     await page.close();
   }, 120000);
 

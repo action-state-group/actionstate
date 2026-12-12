@@ -223,7 +223,7 @@
     "applicability.generated_on": "Result generated {date}.",
     "contract_fact.note": "Which dates each rule applies from, and which rules may be judged out of scope, come from the producer's copy of the contract; this page does not re-check them.",
     "prov.brief.judge.partial": "judge pinned for some results",
-    "front.agg.excluded": "{excluded} did not apply (not applicable)",
+    "front.agg.excluded": "{excluded} did not apply",
     "front.agg.bucket.met": "Met",
     "front.agg.bucket.not_met": "Not met",
     "front.counts.label": "Checks:",

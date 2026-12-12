@@ -497,7 +497,7 @@
     "applicability.not_yet_in_force.note": "Readiness only: these requirements apply from a later date, which the producer copied from the contract. They are in none of the met, not met or not decided counts above, and a result here is never a violation.",
     "contract_fact.note": "Which dates each rule applies from, and which rules may be judged out of scope, come from the producer's copy of the contract; this page does not re-check them.",
     "prov.brief.judge.partial": "judge pinned for some results",
-    "front.agg.excluded": "{excluded} did not apply (not applicable)",
+    "front.agg.excluded": "{excluded} did not apply",
     "front.agg.bucket.met": "Met",
     "front.agg.bucket.not_met": "Not met",
     "front.counts.label": "Checks:",

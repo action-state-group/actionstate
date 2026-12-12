@@ -60,7 +60,7 @@ describe("the provider receipt's trust section (#832)", () => {
     expect(p.state("per_record_membership")).toBe("passed");
     expect(p.state("graph_closure")).toBe("passed");
     expect(p.row("producer_signatures").closest('[data-trust-fold="passed"]')).not.toBeNull();
-    expect(p.section.querySelector('[data-pill="passed"]').textContent).toBe("✓ 4 passed");
+    expect(p.section.querySelector('[data-pill="passed"]').textContent).toBe("✓ Show the checks that passed");
     expect(p.section.querySelector("[data-trust-summary]").textContent).toBe("✓ 4 passed · 2 reported by this node · 1 not checked here");
   });
 

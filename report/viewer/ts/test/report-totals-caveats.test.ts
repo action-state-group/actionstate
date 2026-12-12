@@ -66,7 +66,7 @@ it("separates recomputed Met results from judged ones, in the singular for one, 
 it("says beside the totals what the producer says about quality sampling, and that this page cannot check it ran (#541.4)", async () => {
   const root = await page();
   expect(caveat(root, "quality")).toBe(
-    '6 of the rule checks in the sealed totals were judged by a model. The producer\'s note on its quality sampling: "Not run in this mock build.". This page cannot check that a sampling ran; the protocol is under "Quality of judged results" below.',
+    '6 of the rule checks in the sealed totals were judged by a model. This page cannot check that a sampling ran; the protocol is under "Quality of judged results" below. The producer\'s note on its quality sampling: "Not run in this mock build."',
   );
 });
 
@@ -256,7 +256,7 @@ it("says a mock judge's evaluations are placeholders, in each quality sampling b
     (source.extensions as Obj)["eu-ai-act-compliance/v1"] as Obj;
   const noted = await reportPins(() => ({ model: MOCK }));
   expect(caveat(noted, "quality")).toBe(
-    `${ALL_MOCK} The producer's note on its quality sampling: "Not run in this mock build.". This page cannot check that a sampling ran; the protocol is under "Quality of judged results" below.`,
+    `${ALL_MOCK} This page cannot check that a sampling ran; the protocol is under "Quality of judged results" below. The producer's note on its quality sampling: "Not run in this mock build."`,
   );
   const nonote = await reportPins(
     () => ({ model: MOCK }),
@@ -281,7 +281,7 @@ it("says a mock judge's evaluations are placeholders, in each quality sampling b
 it("gives the split when every counted pin names its judge, in each quality sampling branch (#1143)", async () => {
   const mixed = (i: number) => ({ model: i === 0 ? MOCK : LIVE });
   expect(caveat(await reportPins(mixed), "quality")).toContain(
-    `${SPLIT} The producer's note`,
+    `${SPLIT} This page cannot check that a sampling ran`,
   );
   const nonote = await reportPins(mixed, (source) => {
     delete (
@@ -438,7 +438,7 @@ const SOME_STAND_IN =
   "6 of the rule checks in the sealed totals were judged, some by a stand-in judge whose verdicts are placeholders, not a model's judgment.";
 
 const protocolCases: readonly [string, (source: Obj) => void, string][] = [
-  ["a note", () => {}, "The producer's note"],
+  ["a note", () => {}, "This page cannot check that a sampling ran"],
   [
     "no note",
     (source) => {

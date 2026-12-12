@@ -484,8 +484,10 @@ describe.each(ENTRIES)(
       // The receipt's caveat is its closing line, said once (#1299).
       expect(
         host.querySelector('[data-surface="closing"]')!.textContent,
-      ).toContain("that the goods arrived");
-      expect(section(host).textContent).not.toContain("that the goods arrived");
+      ).toContain("whether the goods arrived");
+      expect(section(host).textContent).not.toContain(
+        "whether the goods arrived",
+      );
       const text = section(host).textContent!;
       expect(text.split("covers their agreement only").length).toBeLessThan(3);
       // The table lists the other side's records, so nothing says only this side's are here, and its card counts them all.

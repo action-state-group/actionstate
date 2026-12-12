@@ -1031,11 +1031,12 @@ describe.skipIf(executablePath === undefined)(
         expect(
           await after(p, (s) => ({
             ...s,
-            trustRows: s.trustRows.map((r) =>
-              r.id === "witnesses"
-                ? { ...r, state: "passed", by: "capsulectl" }
-                : r,
-            ),
+            // The page draws no Checks row for a witness that is plainly absent (the strip's circle says it), so the row the
+            // check reads is added to the snapshot.
+            trustRows: [
+              ...s.trustRows.filter((r) => r.id !== "witnesses"),
+              { id: "witnesses", state: "passed", by: "capsulectl" },
+            ],
           })),
         ).toMatch(
           /trust row witnesses passed by capsulectl, but its report says/u,

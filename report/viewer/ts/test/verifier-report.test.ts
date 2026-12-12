@@ -575,19 +575,19 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
       expect(await rung(w)).toBeUndefined();
   });
 
-  it("an x-deal-v1 page says the log has no outside witness in AAC's core-text words; the Witnessed row stays file-scoped (#1320)", async () => {
+  it("an x-deal-v1 page says the log has no outside witness in AAC's core-text words; the Witnessed circle's tip stays file-scoped (#1320)", async () => {
     for (const r of [report(), undefined]) {
       const root = await page(r);
       // Sherlock2 lifted the earlier "never draws the log line" rule on the #1320 thread: AAC verification-display-v0.md 6.2 fixes this line for an unwitnessed log.
       expect(root.querySelector("[data-verify]")?.textContent).toBe(
         "No outside witness has vouched for this log",
       );
-      // A receipt page draws no witness notice above the headline (#682): the Witnessed row says it was not checked here.
+      // A receipt page draws no witness notice above the headline (#682): the Witnessed circle's tip says it was not checked here.
       expect(root.querySelector("[data-witness-notice]")).toBeNull();
-      // With capsulectl's report the Witnessed row says it was not checked here; with none the page draws no row.
+      // With capsulectl's report the Witnessed circle's tip says it was not checked here; with none the page draws no row.
       if (r !== undefined)
         expect(
-          root.querySelector('[data-trust-row="witnesses"]')?.textContent,
+          root.querySelector('[data-tip-for="witnesses"]')?.textContent,
         ).toContain("not checked here");
     }
   });
@@ -654,7 +654,7 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
       const root = await page(rr);
       expect(root.querySelector("[data-witness-notice]")).toBeNull();
       expect(
-        root.querySelector('[data-trust-row="witnesses"]')?.textContent,
+        root.querySelector('[data-tip-for="witnesses"]')?.textContent,
       ).toMatch(/not checked here|didn't verify/u);
     }
   });
@@ -900,6 +900,26 @@ describe("capsulectl's own check results and the verify command reach the receip
       status: "withheld",
       findings: ["witness_receipt_absent"],
     });
+  });
+
+  it("carries who ran a check and when (by and at) only as a pair of strings (hand run 0.36.0, F2)", async () => {
+    const b = bundle(),
+      r = report();
+    (r["graph_closure"] as Obj)["by"] = "capsulectl";
+    (r["graph_closure"] as Obj)["at"] = "2026-11-25T14:31:31Z";
+    (r["checkpoint"] as Obj)["by"] = "capsulectl";
+    const reading = await verifierReportReading(contextOf(b, r), r);
+    const entry = entryOf(
+      withVerifierReport(contextOf(b, r), reading as never),
+    );
+    const checks = entry["checks"] as Obj;
+    expect(checks["graph_closure"]).toEqual({
+      status: "pass",
+      findings: [],
+      by: "capsulectl",
+      at: "2026-11-25T14:31:31Z",
+    });
+    expect(checks["checkpoint"]).toEqual({ status: "pass", findings: [] });
   });
 
   it("another bundle's report carries nothing", async () => {

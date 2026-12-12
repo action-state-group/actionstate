@@ -3095,6 +3095,10 @@ function drawCardParts(f: CardFrame): CardParts {
       : DEALING_WORDING.trust.flatMap((q) => {
           const a = answers[q] as TrustAnswer;
           if (a.state !== "not_met") return [];
+          // The headline already says how many deals did not go as agreed ("5 not met", "5 didn't go as agreed"): the as-offered
+          // warning would say the same count a second time (hand run 0.36.0, F4). It stays where the headline cannot say it
+          // (the sample deals are not split out).
+          if (q === "as_offered" && !unsplit && real.didNotHold > 0) return [];
           // A not-met answer is words alone (only the met answer carries a time).
           if (!a.text.every((t) => typeof t === "string"))
             throw new Error(`history-view: ${q} not_met holds a node`);

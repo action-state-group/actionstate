@@ -412,7 +412,7 @@ describe("the totals line and the banner's text", () => {
 
   const readsApart = (root: HTMLElement): void => {
     const bar = root.querySelector(".cv-shell-bar")!;
-    expect(bar.children.length).toBeGreaterThanOrEqual(3);
+    expect(bar.children.length).toBeGreaterThanOrEqual(2);
     expect(bar.textContent).toBe(
       [...bar.children].map((part) => part.textContent).join(" "),
     );

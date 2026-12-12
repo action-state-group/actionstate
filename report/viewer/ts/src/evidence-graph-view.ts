@@ -8516,7 +8516,16 @@ async function drawVerifiedContext(
   RECEIPT_CORE.nameWitnesses(root);
   // The banner says the same counts as the section it links to.
   const summary = root.querySelector<HTMLElement>("[data-verify-summary]");
-  if (summary !== null) summary.textContent = checked.line;
+  // A page whose first screen draws the counts line under its strip says them there once; the banner's copy would be a second
+  // statement of the same counts, beside the "Incomplete" it already says (hand run 0.36.0, F5).
+  if (summary !== null) {
+    if (countsNode !== undefined) {
+      // The space the bar draws before each part goes with it, so the parts still read apart by one space (#1201).
+      const gap = summary.previousSibling;
+      summary.remove();
+      if (gap?.nodeType === 3 && gap.textContent === " ") gap.remove();
+    } else summary.textContent = checked.line;
+  }
   // The first screen's counts, and a link to every Not met row (#605).
   if (countsNode !== undefined)
     fillCoreCounts(

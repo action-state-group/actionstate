@@ -74,6 +74,8 @@ export interface Measured {
   >;
   /** The three round stamps and the rows they must agree with. */
   readonly stamps: Record<string, string | null>;
+  /** The stamps only the strip's circle says (a plain absence): they have no row to agree with. */
+  readonly circleOnly: readonly string[];
   readonly rows: Record<string, string | null>;
   /** What the headline says and what the rows below it say (#680, PAGE_VERIFICATION: no page contradicts its own rows). */
   readonly headline: HeadlineFacts;
@@ -138,11 +140,29 @@ export function measure(fieldSpecs: Record<string, string>): Measured {
   }
 
   const stamps: Record<string, string | null> = {};
-  for (const n of ["both_sides", "time_stamped", "countersigned"])
-    stamps[n] =
-      document
-        .querySelector(`[data-stamp="${n}"]`)
-        ?.getAttribute("data-stamp-state") ?? null;
+  // A stamp that is plainly absent (no countersignature, no witness time-stamp) is the strip's circle alone: Checks draws no
+  // row or fact line for it (hand run 0.36.0, F1), so the circle stands for the stamp and has no row to agree with.
+  const circleOnly: string[] = [];
+  const circleOf: Record<string, string> = {
+    time_stamped: "witnesses",
+    countersigned: "countersigned",
+  };
+  for (const n of ["both_sides", "time_stamped", "countersigned"]) {
+    const row = document.querySelector(`[data-stamp="${n}"]`);
+    if (row !== null) {
+      stamps[n] = row.getAttribute("data-stamp-state");
+      continue;
+    }
+    const circle =
+      circleOf[n] === undefined
+        ? null
+        : document.querySelector(`[data-badge="${circleOf[n]}"]`);
+    const said = circle?.getAttribute("data-badge-state") ?? null;
+    if (said === "fact" || said === "not_checked") {
+      stamps[n] = "open";
+      circleOnly.push(n);
+    } else stamps[n] = null;
+  }
 
   // Open every toggle, nested ones included, until none is closed.
   // A deal's record rows share a name, so one is open at a time (#693); measured here with every row open.
@@ -258,6 +278,7 @@ export function measure(fieldSpecs: Record<string, string>): Measured {
     above,
     fields,
     stamps,
+    circleOnly,
     rows,
     headline,
   };
@@ -396,6 +417,8 @@ export function violations(
       continue;
     }
     const row = m.rows[name] ?? null;
+    // Only a circle with no ladder rung to compare is exempt: a rung that says "pass" still contradicts an open circle.
+    if (m.circleOnly.includes(name) && row === null) continue;
     if (state === null) out.push(`stamp-missing:${name}`);
     else if (row === null) out.push(`stamp-row-missing:${name}`);
     else if (!stampAgrees(state, row))

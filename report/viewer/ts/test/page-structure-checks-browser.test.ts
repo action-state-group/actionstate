@@ -412,12 +412,85 @@ describe.skipIf(executablePath === undefined)(
               '<p data-trust-fact="countersigned"><span data-fact-words="countersigned">No countersignature</span></p>',
           ),
         );
-        expect(ALL_CHECKS.V6!(outside)).toEqual([
-          "V6:badge countersigned is a fact with 0 fact lines",
-        ]);
+        // It is not the trust section's, so the badge stands alone, as on the deal receipt.
+        expect(ALL_CHECKS.V6!(outside)).toEqual([]);
+        // The deal receipt draws a fact badge and no fact line: the strip says it once (hand run 0.36.0, F1).
         const noLine = await open(synthetic(badge("No countersignature")));
-        expect(ALL_CHECKS.V6!(noLine)).toEqual([
-          "V6:badge countersigned is a fact with 0 fact lines",
+        expect(ALL_CHECKS.V6!(noLine)).toEqual([]);
+        // A witness badge that is not checked has no row only where its tip says so plainly: an audit copy's, a named
+        // witness's or a missing tip leaves a row (or its tip) to be drawn.
+        const witness = (tip: string) =>
+          `<b data-badge="witnesses" data-state="not-checked"><button aria-controls="w"></button></b>${
+            tip === ""
+              ? ""
+              : `<div id="w" data-tip-for="witnesses">${tip}</div>`
+          }`;
+        expect(
+          ALL_CHECKS.V6!(
+            await open(
+              synthetic(witness("Witness time-stamp: not checked here")),
+            ),
+          ),
+        ).toEqual([]);
+        for (const tip of [
+          "Witness time-stamp: left out of this copy",
+          "Witness time-stamp from Example Witness: not checked here",
+          "",
+        ])
+          expect(
+            ALL_CHECKS.V6!(await open(synthetic(witness(tip)))),
+            tip,
+          ).toEqual(["V6:badge witnesses has no trust row"]);
+        // A shared copy's absent countersignature has no row only where the circle's tip says "Not countersigned".
+        const counter = (tip: string) =>
+          `<b data-badge="countersigned" data-state="not-checked"><button aria-controls="c"></button></b><div id="c" data-tip-for="countersigned">${tip}</div>`;
+        expect(
+          ALL_CHECKS.V6!(
+            await open(
+              synthetic(
+                counter(
+                  "Not countersigned A countersignature is a separate signature.",
+                ),
+              ),
+            ),
+          ),
+        ).toEqual([]);
+        expect(
+          ALL_CHECKS.V6!(await open(synthetic(counter("Not checked here")))),
+        ).toEqual(["V6:badge countersigned has no trust row"]);
+        // Two receipts on one page: each badge reads its own tip, by aria-controls, never the first of the same name.
+        const own = (id: string, state: string, tip: string) =>
+          `<li data-badge="witnesses" data-state="${state}"><button aria-controls="${id}"></button></li><div id="${id}" data-tip-for="witnesses">${tip}</div>`;
+        expect(
+          ALL_CHECKS.V6!(
+            await open(
+              synthetic(
+                own(
+                  "a",
+                  "not-checked",
+                  "Witness time-stamp: not checked here",
+                ) +
+                  own(
+                    "b",
+                    "not-checked",
+                    "Witness time-stamp: left out of this copy",
+                  ),
+              ),
+            ),
+          ),
+        ).toEqual(["V6:badge witnesses has no trust row"]);
+        // Two fact lines of one id are still a defect.
+        const twice = await open(
+          synthetic(
+            badge("No countersignature") +
+              line("No countersignature").replace(
+                "</section>",
+                '<p data-trust-fact="countersigned"><span data-fact-words="countersigned">No countersignature</span></p></section>',
+              ),
+          ),
+        );
+        expect(ALL_CHECKS.V6!(twice)).toEqual([
+          "V6:badge countersigned is a fact with 2 fact lines",
         ]);
         const both = await open(
           synthetic(

@@ -67,11 +67,17 @@ function heading(root: HTMLElement, text: string): Element | undefined {
 }
 
 function views(root: HTMLElement) {
-  const top = root.querySelector('[data-stamp="countersigned"]')!;
+  // An absent countersignature is the strip's circle alone, a fact said once; a stamped one is also a row of Checks.
+  const top = root.querySelector('[data-stamp="countersigned"]');
+  const circle = root.querySelector('[data-badge="countersigned"]')!;
   const list = heading(root, "Countersignatures")!.nextElementSibling!;
   return {
-    state: top.getAttribute("data-stamp-state"),
-    text: top.querySelector(".cv-rcpt-stamp__text")!.textContent,
+    state:
+      top?.getAttribute("data-stamp-state") ??
+      (circle.getAttribute("data-badge-state") === "fact" ? "open" : null),
+    text:
+      top?.querySelector(".cv-rcpt-stamp__text")?.textContent ??
+      circle.querySelector("[data-fact-words]")?.textContent,
     details: [...list.children].map((li) => ({
       kind: li.getAttribute("data-stamp-kind"),
       text: li.querySelector("span")!.textContent,

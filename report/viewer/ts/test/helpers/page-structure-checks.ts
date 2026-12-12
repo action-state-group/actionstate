@@ -59,6 +59,8 @@ export interface PageSnapshot {
     id: string;
     state: string;
     factWords: string | null;
+    /** The text of the badge's tip (`[data-tip-for]`), else null. */
+    tip: string | null;
   }[];
   /** The trust section's fact lines (`[data-trust-fact]`) and their words. */
   readonly trustFacts: readonly { id: string; words: string | null }[];
@@ -251,6 +253,15 @@ export function readSnapshot(
       id: e.dataset.badge ?? "",
       state: e.dataset.state ?? "",
       factWords: factWords(e),
+      // The badge's own tip, by its button's aria-controls: two receipts on one page share badge names.
+      tip: (() => {
+        const id = e
+          .querySelector("[aria-controls]")
+          ?.getAttribute("aria-controls");
+        return id === null || id === undefined
+          ? null
+          : (document.getElementById(id)?.textContent ?? null);
+      })(),
     })),
     // Only the trust section's fact lines count: the same words elsewhere on the page are not its fact line.
     trustFacts: q<HTMLElement>('[data-section="trust"] [data-trust-fact]').map(
@@ -387,26 +398,40 @@ export const v13ClosingLast: Check = (s) =>
       ];
 
 /**
- * V6: each badge's state is its trust row's, both read from the one list. A fact badge (#1034) has no row: it names the
- * trust section's one fact line of its id, and both say the same words, not empty.
+ * V6: each badge's state is its trust row's, both read from the one list. A fact badge (#1034) has no row, and says its
+ * words, not empty; where the page also draws a fact line of its id (the provider's), both say the same words, and the deal
+ * receipt draws none (the strip is the one place, hand run 0.36.0 F1). A witness badge that is plainly not checked has no
+ * row either, for the same reason.
  */
 export const v6Badges: Check = (s) =>
   s.badges.flatMap((b) => {
     if (b.state === "fact") {
       const facts = s.trustFacts.filter((f) => f.id === b.id);
-      if (facts.length !== 1)
+      if (facts.length > 1)
         return [`V6:badge ${b.id} is a fact with ${facts.length} fact lines`];
       if (s.trustRows.some((r) => r.id === b.id))
         return [`V6:badge ${b.id} is a fact, but its trust row is there too`];
       const said = facts[0]?.words ?? null;
-      if (b.factWords === null || b.factWords === "" || b.factWords !== said)
+      if (b.factWords === null || b.factWords === "")
         return [
           `V6:badge ${b.id} says "${b.factWords ?? ""}", its fact line "${said ?? ""}"`,
+        ];
+      if (facts.length === 1 && b.factWords !== said)
+        return [
+          `V6:badge ${b.id} says "${b.factWords}", its fact line "${said ?? ""}"`,
         ];
       return [];
     }
     const row = s.trustRows.find((r) => r.id === b.id);
-    if (row === undefined) return [`V6:badge ${b.id} has no trust row`];
+    if (row === undefined)
+      // A plain absence is said once, by the circle and its tip (hand run 0.36.0, F1): a witness "not checked here", or a countersignature
+      // a shared copy does not carry, whose tip says "Not countersigned".
+      return /^not[-_]checked$/.test(b.state) &&
+        ((b.id === "witnesses" &&
+          /^Witness time-stamp: not checked here/.test(b.tip ?? "")) ||
+          (b.id === "countersigned" && /^Not countersigned/.test(b.tip ?? "")))
+        ? []
+        : [`V6:badge ${b.id} has no trust row`];
     return row.state === b.state
       ? []
       : [`V6:badge ${b.id} is ${b.state}, its trust row is ${row.state}`];

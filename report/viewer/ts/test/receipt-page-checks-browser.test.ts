@@ -611,11 +611,22 @@ describe.skipIf(executablePath === undefined)(
         );
       });
       it("a stamp that contradicts its row", async () => {
+        // The keep copy carries no countersignature, so the strip's circle alone says it (hand run 0.36.0, F1): the
+        // mutation draws the row-bearing stamp a countersigned copy has, saying "filled" against the ladder's rung.
         await fails(() => {
-          document
-            .querySelector('[data-stamp="countersigned"]')!
-            .setAttribute("data-stamp-state", "filled");
+          const stamp = document.createElement("span");
+          stamp.setAttribute("data-stamp", "countersigned");
+          stamp.setAttribute("data-stamp-state", "filled");
+          document.body.append(stamp);
         }, "stamp-row-mismatch:countersigned");
+      });
+      it("a circle-only stamp still disagrees with a ladder rung that says pass", async () => {
+        const m = await measureKind(keep, phone);
+        expect(m.circleOnly).toContain("countersigned");
+        const bad = { ...m, rows: { ...m.rows, countersigned: "pass" } };
+        expect(
+          violations(bad, phone, { closed: 100, open: 200 }).map(key),
+        ).toContain("stamp-row-mismatch:countersigned");
       });
       it("a first-screen field gone, empty or pushed below the fold", async () => {
         await fails(() => {
@@ -645,6 +656,10 @@ describe.skipIf(executablePath === undefined)(
           document.querySelector('[data-stamp="both_sides"]')!.remove();
         }, "stamp-missing:both_sides");
         await fails(() => {
+          const stamp = document.createElement("span");
+          stamp.setAttribute("data-stamp", "countersigned");
+          stamp.setAttribute("data-stamp-state", "filled");
+          document.body.append(stamp);
           for (const r of Array.from(
             document.querySelectorAll(
               "[data-page-ladder] li[data-rung], tr[data-rung]",

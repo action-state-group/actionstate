@@ -81,9 +81,8 @@ describe("the page shell", () => {
     const bar = root.querySelector<HTMLElement>(".cv-shell-bar")!;
     const folded =
       root.querySelector<HTMLDetailsElement>("details.cv-checked")!;
-    expect(
-      bar.querySelector<HTMLElement>("[data-verify-summary]")!.textContent,
-    ).toBe("4 passed · 0 failed · 3 not checked");
+    // The first screen's counts line is the one place the page says the counts besides this section: no copy in the banner.
+    expect(bar.querySelector("[data-verify-summary]")).toBeNull();
     expect(folded.querySelector(":scope > summary")!.textContent).toContain(
       "4 passed · 0 failed · 3 not checked",
     );

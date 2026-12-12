@@ -634,8 +634,8 @@ describe("the pixel goldens of the page kinds, and the block-gap guard (#879, #1
       "on a phone a tile's number touching its caption fails, read back as zero side by side",
       async () => {
         const tab = await open(report(), 393, "light", {
-          selector: ".cv-strip .agg-bucket.met b",
-          property: "margin-right",
+          selector: ".cv-strip .agg-bucket.met",
+          property: "column-gap",
           value: "0px",
         });
         try {

@@ -829,6 +829,9 @@ describe.skipIf(executablePath === undefined)(
         "R1 ruled dispute|393|V4-screens:open",
         // 15.6 screens in the hosted runner's taller Chrome, under 15 locally.
         "R1 buyer keep copy, paid, with its offer|393|V4-screens:open",
+        // Shorter by the Checks row and fact line the strip now says once (hand run 0.36.0, F1): under 15 locally, and not yet
+        // measured in the hosted runner's taller Chrome.
+        "R1 counterparty copy|393|V4-screens:open",
       ]);
       const stale = Object.keys(KNOWN).filter(
         (id) => !seen.has(id) && !SOMETIMES.has(id),

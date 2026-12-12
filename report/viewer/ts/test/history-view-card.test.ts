@@ -230,14 +230,11 @@ describe("the shared layer order and trust line (capsule-viewer#448)", () => {
     expect(answers[3]!.textContent).toBe(
       shared["trust.stands_behind.not_met.owner"],
     );
-    const warning = p.querySelector("[data-warning]")!;
-    expect(warning.getAttribute("data-warning")).toBe("as_offered");
-    // The same words as the trust answer, with no emoji (#959, u712).
-    expect(warning.textContent).toBe("5 deals didn't go as agreed");
-    expect(p.querySelector('[data-history="hero"]')!.contains(warning)).toBe(
-      true,
+    // The headline already says the count ("5 not met"), so the hero draws no second as-offered warning (hand run 0.36.0, F4).
+    expect(p.querySelector('[data-warning="as_offered"]')).toBeNull();
+    expect(p.querySelector('[data-history="hero"]')!.textContent).not.toContain(
+      "didn't go as agreed",
     );
-    expect(p.querySelectorAll("[data-warning]")).toHaveLength(1);
     // A card whose deals all went as agreed answers "Every deal went as agreed" and warns nothing; a card sent to someone says the holder's signature.
     const theirs = page(cases["card-theirs"]);
     expect(
@@ -334,6 +331,7 @@ describe("the shared layer order and trust line (capsule-viewer#448)", () => {
     expect(badge(stamped(false, false), "signed")).toBe("not-checked");
   });
 
+  // The warning is not drawn (the headline says the count, hand run 0.36.0 F4); the answer in the verdict layer is.
   it("the as-offered answer counts the deals that didn't go as agreed, and says one deal in the singular (u711, #913)", () => {
     const tally = (outcomes: Json): HTMLElement => {
       const input = clone(cases["card-theirs"]) as Json;
@@ -360,13 +358,13 @@ describe("the shared layer order and trust line (capsule-viewer#448)", () => {
     ];
     expect(
       said(tally({ of: 3, held: 1, did_not_hold: 2, undecided: 0 })),
-    ).toEqual(["2 deals didn't go as agreed", "2 deals didn't go as agreed"]);
+    ).toEqual(["2 deals didn't go as agreed", undefined]);
     expect(
       said(tally({ of: 3, held: 2, did_not_hold: 1, undecided: 0 })),
-    ).toEqual(["1 deal didn't go as agreed", "1 deal didn't go as agreed"]);
+    ).toEqual(["1 deal didn't go as agreed", undefined]);
     expect(
       said(tally({ of: 1, held: 0, did_not_hold: 1, undecided: 0 })),
-    ).toEqual(["1 deal didn't go as agreed", "1 deal didn't go as agreed"]);
+    ).toEqual(["1 deal didn't go as agreed", undefined]);
     expect(
       said(tally({ of: 3, held: 3, did_not_hold: 0, undecided: 0 })),
     ).toEqual(["Every deal went as agreed", undefined]);
