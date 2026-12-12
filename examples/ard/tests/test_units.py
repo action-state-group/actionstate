@@ -309,7 +309,7 @@ def _pay_world(monkeypatch, check):
         def notes(self, record_type=""):  # no spending limit confirmed (limits.sealed)
             return []
 
-        def approve(self, deal_id, check, choice, said):
+        def approve(self, deal_id, check, choice, said, shown=None):
             sealed.append((choice, said))
     return calls, sealed, Rail, Who()
 

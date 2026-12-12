@@ -7,6 +7,9 @@ sellers and amounts outside the demo cast. No binary is run."""
 from __future__ import annotations
 
 import importlib.util
+import json
+import threading
+import types
 from pathlib import Path
 
 import pytest
@@ -85,8 +88,8 @@ class Book:
     def notes(self, record_type=""):
         return [n for n in self.records if not record_type or n["type"] == record_type]
 
-    def approve(self, deal_id, check, choice, said):
-        self.records.append({"type": "approval", "statement": {"choice": choice, "said": said}})
+    def approve(self, deal_id, check, choice, said, shown=None):
+        self.records.append({"type": "approval", "statement": {"choice": choice, "said": said}, "shown": shown})
 
 
 def test_no_limit_until_the_person_confirms_one():
@@ -618,14 +621,14 @@ class _Stop(Exception):
     """Raised by the stubbed send, so a test ends the payment right after the approval was sealed."""
 
 
-def _hold_answered(monkeypatch, how):
+def _hold_answered(monkeypatch, how, shows=False, held=True):
     """buyer.open_and_pay on an order the rules hold, the question answered ``how`` ("yes", "no" or None for no answer):
     the question it asks and the approval records it seals in the buyer's own book (#927)."""
     import types
 
     import buyer
     book, asked = Book(), []
-    monkeypatch.setattr(buyer.limits, "sealed", lambda maya: limits.Limits(None, 1000))
+    monkeypatch.setattr(buyer.limits, "sealed", lambda maya: limits.Limits(None, 1000) if held else limits.Limits())
     monkeypatch.setattr(buyer.limits, "pin", lambda *a: None)
     monkeypatch.setattr(buyer.limits, "unpin", lambda *a: None)
     monkeypatch.setattr(buyer, "draft_deal", lambda *a, **k: buyer.Deal("deal-0123456789abcdef", "alder", "k", 2000, "o", "x", "rin"))
@@ -636,11 +639,12 @@ def _hold_answered(monkeypatch, how):
                    "limit": 1000, "value": 2000, "words": "over your 1,000 msat 7-day limit: 2,000 msat in 7 days with this order"}
     monkeypatch.setattr(buyer, "check_payment", lambda *a: {
         "check_id": "c", "verdict": "pause", "proceed": False, "card": "the card",
-        "rules": {"status": "evaluated", "verdict": "escalate", "findings": [ask_finding]}})
+        "rules": {"status": "evaluated", "verdict": "escalate" if held else "pass", "findings": [ask_finding] if held else []}})
     rail = types.SimpleNamespace(SEALED="x", checked_invoice=lambda msat: types.SimpleNamespace(payment_hash="h"))
 
     def ask(q):
         asked.append(q)
+        q.shown = shows
         return how
     try:
         buyer.open_and_pay(None, book, "alder", "k", types.SimpleNamespace(price_msat=2000), {}, rail, "Pay?", ask, print,
@@ -667,3 +671,79 @@ def test_a_held_orders_question_says_where_the_answer_is_kept_and_only_an_answer
     said = screens.rules_approved(over_limit=False)
     assert said == ("You approved this held order. Paying now. "
                     "Your approval is saved in your own records of this deal.") and "receipt" not in said
+
+
+@pytest.mark.parametrize("held,yes,no", [(True, "Buy anyway", "Don't buy"), (False, "Pay", "Cancel")])
+@pytest.mark.parametrize("how,choice", [("yes", "proceed"), ("no", "hold")])
+def test_an_approval_takes_the_labels_of_the_buttons_that_were_shown(monkeypatch, held, yes, no, how, choice):
+    """evidencebook#1569: the record states the buttons the person saw, not the card's own option labels."""
+    q, approvals = _hold_answered(monkeypatch, how, shows=True, held=held)
+    assert (q.yes, q.no) == (yes, no)
+    assert [(a["statement"]["choice"], a["shown"]) for a in approvals] == [(choice, {"hold": no, "proceed": yes})]
+
+
+def test_an_answer_given_without_showing_the_buttons_names_no_labels(monkeypatch):
+    """A test callback, ARD_APPROVAL=none and --auto answer without showing a button: the record must not claim one."""
+    _q, approvals = _hold_answered(monkeypatch, "yes")
+    assert [a["shown"] for a in approvals] == [None]
+
+
+@pytest.mark.parametrize("help_text,code,sealed", [(b"--shown-options string", 0, True), (b"--shown-card string", 0, False),
+                                                    (b"--shown-options string", 1, False), (b"\xff --shown-options", 0, True),
+                                                    (None, 0, False)])
+def test_the_labels_go_only_to_a_capsulectl_that_takes_them(monkeypatch, tmp_path, help_text, code, sealed):
+    """No release up to v0.1.11 has ``--shown-options``, and a flag it refuses would break the held payment."""
+    import party as pt
+
+    def run(cmd, **kw):
+        if help_text is None:
+            raise OSError("cannot run")
+        assert not kw.get("text")  # undecodable help must not raise
+        return types.SimpleNamespace(returncode=code, stdout=help_text, stderr=b"")
+    monkeypatch.setattr(pt.subprocess, "run", run)
+    p = pt.Party.__new__(pt.Party)
+    ran = []
+    p.ctl = types.SimpleNamespace(binary="capsulectl-deal")
+    monkeypatch.setattr(p, "run", lambda *a: ran.append(a) or {}, raising=False)
+    monkeypatch.setattr(p, "write", lambda name, text: str(tmp_path / name), raising=False)
+    p.approve("deal-0123456789abcdef", {"check_id": "c", "card": "card"}, "proceed", "said", shown={"proceed": "Buy anyway"})
+    assert ("--shown-options" in ran[0]) is sealed
+    if sealed:
+        assert json.loads(ran[0][ran[0].index("--shown-options") + 1]) == {"proceed": "Buy anyway"}
+
+
+@pytest.mark.parametrize("how,off,shown", [("yes", False, True), ("no", False, True), ("no_answer", False, False),
+                                            ("not_shown", False, False), ("yes", True, False)])
+def test_the_window_marks_the_buttons_shown_only_when_a_dialog_was_answered(monkeypatch, how, off, shown):
+    import buyer
+    import desktop_server as ds
+
+    asked = []
+
+    def open_and_pay(home, maya, seller, key, chosen, adjudicator, rail, summary, ask, say, **kw):
+        q = buyer.Question("Approve this payment", "text", "Pay", "Cancel")
+        ask(q)
+        asked.append(q.shown)
+        return None
+    s = types.SimpleNamespace(maya=None, home=None, keys={"alder": "k"}, adjudicator=types.SimpleNamespace(named=dict),
+                              rail=None, ask="", picked={"alder": ""}, pay_lock=threading.Lock(), log=[],
+                              assessed={"alder": types.SimpleNamespace(price_msat=2000)}, asked=[], deals=[])
+    monkeypatch.setattr(ds, "session", lambda: s)
+    monkeypatch.setattr(ds, "_session", None)
+    monkeypatch.setattr(ds, "_real", lambda: False)
+    monkeypatch.setattr(ds, "gate_off", lambda: off)
+    monkeypatch.setattr(ds, "dialog_answer", lambda *a: how)
+    monkeypatch.setattr(buyer, "open_and_pay", open_and_pay)
+    ds.ard_pay("alder")
+    assert asked == [shown]
+
+
+@pytest.mark.parametrize("auto,shown", [(True, False), (False, True)])
+def test_the_terminal_marks_the_buttons_shown_only_without_auto(monkeypatch, auto, shown):
+    import buyer
+    import demo
+
+    monkeypatch.setattr("builtins.input", lambda *a: "y")
+    q = buyer.Question("Approve this payment", "text", "Pay", "Cancel")
+    assert demo.Script.answer(types.SimpleNamespace(auto=auto), q) == "yes"
+    assert q.shown is shown

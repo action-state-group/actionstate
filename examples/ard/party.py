@@ -192,6 +192,17 @@ def _printed(done: subprocess.CompletedProcess, verb: str) -> Any:
     return out
 
 
+def takes_shown_options(binary: str) -> bool:
+    """Whether this ``capsulectl-deal`` takes ``deal note --shown-options`` (evidencebook#1588; no release up to v0.1.11
+    has it). Asked at each approval, since a set-up run again replaces the binary in place; no answer counts as no, so a
+    flag it may refuse is never put on the payment path."""
+    try:
+        out = subprocess.run([binary, "note", "--help"], capture_output=True, stdin=subprocess.DEVNULL, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return out.returncode == 0 and b"--shown-options" in out.stdout  # bytes: help text that does not decode never raises
+
+
 class Party:
     """A party's directory under the demo home (its profile's ``HOME``)."""
 
@@ -476,10 +487,14 @@ class Party:
                 **(extra or {})}
         return self.run("check", "--deal", deal_id, "--input", self.write("check.json", body))
 
-    def approve(self, deal_id: str, check: dict, choice: str, said: str) -> dict:
-        """The person's answer to a check that paused, sealed with the card they were shown."""
-        return self.run("note", "--deal", deal_id, "--kind", "approval", "--check", check["check_id"], "--choice", choice,
-                        "--said", said, "--shown-card", self.write("card.txt", check["card"]))
+    def approve(self, deal_id: str, check: dict, choice: str, said: str, shown: dict[str, str] | None = None) -> dict:
+        """The person's answer to a check that paused, sealed with the card they were shown and, when this capsulectl
+        takes them, the labels of the buttons they were shown (``shown``, option id to label: evidencebook#1569)."""
+        args = ["note", "--deal", deal_id, "--kind", "approval", "--check", check["check_id"], "--choice", choice,
+                "--said", said, "--shown-card", self.write("card.txt", check["card"])]
+        if shown and takes_shown_options(self.ctl.binary):
+            args += ["--shown-options", json.dumps(shown)]
+        return self.run(*args)
 
     def sending(self, deal_id: str, check_id: str) -> None:
         """Count the buyer's payment as in flight (``deal settle --sent``) before any money moves: capsulectl checks it

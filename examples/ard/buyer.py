@@ -539,6 +539,8 @@ class Question:
     yes: str
     no: str
     held: limits.Held | None = None
+    #: set by the ``ask`` that puts these buttons in front of a person; an answer given without showing them leaves it False
+    shown: bool = False
 
 
 def question(deal: Deal, check: dict, held: limits.Held | None, summary: str, rail_words: str = "") -> Question:
@@ -711,15 +713,16 @@ def open_and_pay(home: Path, maya: pt.Party, seller: str, seller_key: str, chose
         held = limits.read(check, limit)
         q = question(deal, check, held, summary, rail_words)
         answer = ask(q)
+        labels = {"hold": q.no, "proceed": q.yes} if q.shown else None
         words = said(f"{q.title}\n{q.text}")
         if answer is not True and answer != "yes":
             if answer == "no" and not check.get("proceed"):
-                maya.approve(deal.deal_id, check, "hold", f"{words}\nAnswer: {q.no}")
+                maya.approve(deal.deal_id, check, "hold", f"{words}\nAnswer: {q.no}", shown=labels)
             cancel_draft(maya, deal)
             report_rules(maya, deal, check)
             return None
         if not check.get("proceed"):
-            maya.approve(deal.deal_id, check, "proceed", f"{words}\nAnswer: {q.yes}")
+            maya.approve(deal.deal_id, check, "proceed", f"{words}\nAnswer: {q.yes}", shown=labels)
     except BaseException:
         cancel_draft(maya, deal)
         if check is not None:

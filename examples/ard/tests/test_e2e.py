@@ -818,10 +818,22 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
     deals, offers = len(seller.deals()), wire.pending(w["home"], "alder", "offer")
     asked = []
 
-    def answer(how):
-        return lambda q: asked.append(q) or how
+    def answer(how, shows=False):
+        def ask(q):
+            asked.append(q)
+            q.shown = shows
+            return how
+        return ask
+    noted, run = [], w["maya"].ctl.run
+
+    def recorded(*args):
+        out = run(*args)  # only a note capsulectl took is listed
+        if args[:1] == ("note",) and "approval" in args:
+            noted.append(args)
+        return out
+    monkeypatch.setattr(w["maya"].ctl, "run", recorded)
     assert buyer.open_and_pay(w["home"], w["maya"], "alder", w["keys"]["alder"], a, w["adj"].named(), pay.FakeRail(),
-                              "Pay (test)", answer("no"), lambda *_: None, simulated=True, request="200 badges by Friday") is None
+                              "Pay (test)", answer("no", True), lambda *_: None, simulated=True, request="200 badges by Friday") is None
     q = asked[-1]
     assert q.held is not None and (q.yes, q.no) == ("Buy anyway", "Don't buy")
     over = f"over your {limit:,} msat per-order limit"  # capsulectl's words for the finding (evidencebook#1241)
@@ -833,8 +845,11 @@ def test_a_spending_limit_holds_an_order_before_the_seller_hears_of_it(world, mo
     assert len(seller.deals()) == deals and wire.pending(w["home"], "alder", "offer") == offers
 
     made = buyer.open_and_pay(w["home"], w["maya"], "alder", w["keys"]["alder"], a, w["adj"].named(), pay.FakeRail(),
-                              "Pay (test)", answer("yes"), lambda *_: None, simulated=True, picked="Pick Alder Print Co.")
+                              "Pay (test)", answer("yes", True), lambda *_: None, simulated=True, picked="Pick Alder Print Co.")
     assert made is not None
+    # both answers, shown: capsulectl takes the labels with each (evidencebook#1569). This run's capsulectl-deal is built from
+    # evidencebook main, which has the flag; asking the probe here would let a probe that always says no pass
+    assert [json.loads(n[n.index("--shown-options") + 1]) for n in noted] == [{"hold": "Don't buy", "proceed": "Buy anyway"}] * 2
     _rules_results(reports, "not_met", "not_met")  # evidencebook-skills#971: Don't buy's check and Buy anyway's
     _report_and_a_verb_wait_for_the_store(w["maya"], made[0], reports[-1]["check_id"])
     assert over in asked[-1].held.reasons

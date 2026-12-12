@@ -1443,6 +1443,7 @@ def _pay(s, key: str, gen: int, a, seller_key: str, request: str, picked: str) -
                 answer["how"] = "yes"
             else:
                 answer["how"] = dialog_answer(q.title, q.text, q.yes, q.no)
+                q.shown = answer["how"] in ("yes", "no")  # no answer or no window: nothing shows the person saw them
             if answer["how"] == "yes":  # the search, pick or assessment changed while she answered: nothing is sent or paid (#929)
                 with _state_lock:  # her Don't buy or no answer sends nothing, and is recorded and told as it was
                     _still(s, gen, key, assessed=a, picked=picked)

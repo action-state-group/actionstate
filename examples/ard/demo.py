@@ -139,6 +139,7 @@ class Script:
         if self.auto:
             print(f"[--auto: {q.yes}]")
             return "yes"
+        q.shown = True
         typed = input(f"[{q.yes}: y / {q.no}: N] ").strip().lower()
         return "yes" if typed in ("y", "yes") else "no"
 

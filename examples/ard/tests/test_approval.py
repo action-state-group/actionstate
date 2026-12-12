@@ -609,7 +609,7 @@ def _held_pay_that_times_out(monkeypatch):
     monkeypatch.setattr(buyer, "open_and_pay", real)
     done = []
     s = ds.session()
-    s.maya = types.SimpleNamespace(name="maya", approve=lambda *a: done.append("approve"),
+    s.maya = types.SimpleNamespace(name="maya", approve=lambda *a, **k: done.append("approve"),
                                    sending=lambda *a: done.append("sending"))
     s.rail = types.SimpleNamespace(SEALED="simulated", pay_invoice=lambda inv: done.append("pay"),
                                    checked_invoice=lambda msat: types.SimpleNamespace(payment_hash="h"))
