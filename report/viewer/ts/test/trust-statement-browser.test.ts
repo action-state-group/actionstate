@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { VERIFICATION_BANNER_LINES } from "@action-state-group/agent-action-capsule";
 import { describe, expect, it } from "vitest";
-import { renderEvidenceGraph } from "../src/browser.js";
+import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { PresentationRegistry } from "../src/presentation-registry.js";
 import { historyViewHtml } from "../src/history-view.js";
 import HISTORY_WORDS from "../src/wording/history-view.en.json" with { type: "json" };

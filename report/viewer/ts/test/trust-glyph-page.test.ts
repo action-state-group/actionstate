@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { renderEvidenceGraph } from "../src/browser.js";
+import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { renderUnableToVerify } from "../src/evidence-graph-view.js";
 import { foldCase } from "../src/report-levels.js";
 import { TRUST_GLYPH_MOOD, type TrustGlyphState } from "../src/trust-glyph.js";

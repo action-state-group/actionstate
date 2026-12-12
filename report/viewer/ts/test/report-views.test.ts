@@ -12,7 +12,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { renderEvidenceGraph } from "../src/browser.js";
+import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import {
   fillForNoScript,
   fillPanels,

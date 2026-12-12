@@ -85,7 +85,6 @@ def test_the_vendored_builtins_are_the_six_the_contract_lists():
         "aac.builtin.evaluation-summary-graph/v0",
         "aac.builtin.no-aggregate/v0",
         "aac.builtin.report-rows/v0",
-        "aac.builtin.result-compliance/v0",
         "aac.builtin.result-outcome-report/v0",
         "aac.builtin.result/v0",
     ]
@@ -118,7 +117,6 @@ def test_without_its_forbids_the_rules_manifest_would_be_ambiguous_with_the_resu
     bare = {key: value for key, value in MANIFEST_JSON.items() if key != "forbids"}
     clashing = sorted(m["id"] for m in BUILTINS.values() if not m["fallback"] and co_matchable(bare, m))
     assert clashing == [
-        "aac.builtin.result-compliance/v0",
         "aac.builtin.result-outcome-report/v0",
         "aac.builtin.result/v0",
     ]

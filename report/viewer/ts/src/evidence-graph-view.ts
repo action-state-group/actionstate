@@ -68,7 +68,6 @@ import {
   BUILTIN_MANIFEST_NO_AGGREGATE,
   BUILTIN_MANIFEST_REPORT_ROWS,
   BUILTIN_MANIFEST_RESULT,
-  BUILTIN_MANIFEST_RESULT_COMPLIANCE,
   BUILTIN_MANIFEST_RESULT_CONTRACT_REPORT,
   BUILTIN_MANIFEST_RESULT_OUTCOME_REPORT,
 } from "./builtin-manifests.js";
@@ -220,10 +219,6 @@ import {
   revealRecord,
   revealRecordsByHash,
 } from "./report-levels.js";
-import {
-  readCompliancePresentation,
-  type CompliancePresentation,
-} from "./compliance-presentation.js";
 import { readPresentationBlock } from "@action-state-group/agent-action-capsule";
 import {
   bundleDrawable,
@@ -1966,7 +1961,8 @@ async function memberRecords(
                   ...(hidden ? { timesWithheld: true } : {}),
                 },
                 words,
-                { ladder: false },
+                // The record body above already shows the payload in full.
+                { ladder: false, fullPayload: false },
               ),
             );
           return body;
@@ -3029,6 +3025,8 @@ async function renderVerificationPage(
             {
               ladder: receipt === undefined && !technical,
               explained: sayAnatomyOnce,
+              // The entry's own body already shows the payload in full.
+              fullPayload: false,
             },
           ),
         );
@@ -5235,52 +5233,6 @@ const resultOutcomeReportModule: PresentationModule<
   },
 };
 
-const resultComplianceModule: PresentationModule<
-  ResultCardModel<CompliancePresentation>
-> = {
-  manifest: BUILTIN_MANIFEST_RESULT_COMPLIANCE,
-  canRender: async (context) =>
-    readCompliancePresentation(context.bundle) !== undefined &&
-    (await isResultRoot(context)),
-  buildModel: async (context) => {
-    const result = defined(
-      await resultRootOf(context),
-      BUILTIN_MANIFEST_RESULT_COMPLIANCE.id,
-    );
-    return {
-      result,
-      card: defined(
-        readCompliancePresentation(context.bundle),
-        BUILTIN_MANIFEST_RESULT_COMPLIANCE.id,
-      ),
-      bundle: context.bundle,
-      verification: withStrict(context),
-      document: resultDocument(context, result),
-    };
-  },
-  render: async (model, host) => {
-    // The card draws its own frame inside the page.
-    host.setChromeClass(COMPLIANCE_CHROME);
-    await renderContractReport(
-      model.result,
-      { grouping: "groups", presentation: model.card },
-      model.bundle,
-      model.verification,
-      { L0: host.L0, L1: host.L1, L2: host.L2, depth: host.depth },
-      (host as WordedHost).wording,
-      (host as WordedHost).contract,
-      undefined,
-      (host as WordedHost).trust,
-      (host as WordedHost).caseDays,
-      (host as WordedHost).coreCalendar === true,
-      (host as WordedHost).coreDating,
-      model.document,
-      false,
-      (host as WordedHost).views,
-    );
-  },
-};
-
 /**
  * The contract-report module's manifest (agent-action-capsule
  * spec/contract-report-v1.md section 4): the same match as
@@ -5308,9 +5260,9 @@ interface ContractReportModel {
 
 /**
  * The data a contract report draws from, beside the empty
- * `contract-report/v1` block: an earlier kind's block, read by its own
- * reader (section 5), the outcome block first, as the built-in manifests'
- * precedence has it (the compliance card forbids `outcome-report/v1`).
+ * `contract-report/v1` block: the earlier outcome block, read by its own
+ * reader (section 5) until that reader goes with the Outcomes producer's
+ * move (#97). The EU alias is gone: its page comes from the pack.
  */
 /** The grouping the contract-report module draws for `bundle`: the card its data supports, else `generic`. */
 export function contractReportGroupingOf(
@@ -5348,8 +5300,6 @@ function packInput(
 function contractReportInput(bundle: unknown): ContractReportInput | undefined {
   const options = readOutcomeReportPresentation(bundle);
   if (options !== undefined) return { grouping: "lines", options };
-  const presentation = readCompliancePresentation(bundle);
-  if (presentation !== undefined) return { grouping: "groups", presentation };
   return undefined;
 }
 
@@ -5658,7 +5608,6 @@ const BUILTIN_MODULE_INTERPRETERS: Readonly<
     "result-root",
     "outcome-report-card",
   ],
-  [BUILTIN_MANIFEST_RESULT_COMPLIANCE.id]: ["result-root", "compliance-card"],
   [BUILTIN_MANIFEST_RESULT.id]: ["result-root"],
   [BUILTIN_MANIFEST_COMPOSED.id]: ["aac.builtin.composed/v0"],
 });
@@ -5689,9 +5638,9 @@ function moduleInterpreters(
       : [
           "contract-report",
           "result-root",
-          input.grouping === "lines"
-            ? "outcome-report-card"
-            : "compliance-card",
+          ...(input.grouping === "lines"
+            ? (["outcome-report-card"] as const)
+            : []),
         ];
   }
   return BUILTIN_MODULE_INTERPRETERS[id] ?? [];
@@ -5707,7 +5656,6 @@ export const BUILTIN_PRESENTATIONS: readonly PresentationModule[] =
     reportRowsModule,
     contractReportModule,
     resultOutcomeReportModule,
-    resultComplianceModule,
     resultModule,
     evaluationSummaryGraphModule,
     noAggregateModule,
@@ -6015,7 +5963,6 @@ function drawnGrouping(
 ): ContractReportInput["grouping"] | undefined {
   if (selected === undefined) return undefined;
   if (selected.module === resultOutcomeReportModule) return "lines";
-  if (selected.module === resultComplianceModule) return "groups";
   if (selected.module !== contractReportModule) return undefined;
   const model = selected.model as ContractReportModel;
   if (choice === undefined) return model.input?.grouping;

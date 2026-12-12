@@ -29,7 +29,6 @@ async function render(bundle: unknown): Promise<HTMLElement> {
 
 const CARDS = [
   { file: "outcome-report-bundle.json", page: "outcome-report" },
-  { file: "compliance-bundle.json", page: "compliance" },
 ] as const;
 
 for (const { file, page } of CARDS) {
@@ -82,7 +81,6 @@ it("a Result carrying only the contract-report/v1 block (neither outcome-report/
 
 for (const { file, kind } of [
   { file: "outcome-report-bundle.json", kind: "outcome-report/v1" },
-  { file: "compliance-bundle.json", kind: "eu-ai-act-compliance/v1" },
 ] as const)
   it(`the verification page lists contract-report/v1 as interpreted by the contract-report module, beside the ${kind} block it drew its card from`, async () => {
     const source = fixture(file);
@@ -120,24 +118,36 @@ it("a Result carrying only contract-report/v1 lists it as interpreted: the contr
   expect(row.dataset.semantics).toBe("interpreted");
 });
 
-it("when the claims do not fit the card, contract-report/v1 is interpreted and the earlier block is not: the module drew the generic Result page", async () => {
-  const source = fixture("compliance-bundle.json");
-  (source.extensions as Obj)["contract-report/v1"] = {};
-  const doc = ((source.disclosures as Obj).result as Obj).agent_input as Obj;
-  // a claim under a second contract: the card cannot place it
-  const claim = (doc.claims as Obj[])[0]!;
-  claim.contract_ref = `${claim.contract_ref as string}-other`;
-  const { bundle } = await sealEvidenceBundle(source);
-  const root = await render(bundle);
-  expect(root.querySelector('[data-notice="card-unfit"]')).not.toBeNull();
-  expect(root.querySelector('[data-page="result"]')).not.toBeNull();
-  const semantics = (kind: string) =>
-    root.querySelector<HTMLElement>(
-      `[data-extensions] [data-extension-id="${kind}"]`,
-    )?.dataset.semantics;
-  expect(semantics("contract-report/v1")).toBe("interpreted");
-  expect(semantics("eu-ai-act-compliance/v1")).toBe("uninterpreted");
-});
+// capsule-viewer#97: the EU alias blocks are no longer read. Their words come
+// from the host's wording pack (contract-pack-text.test.ts).
+for (const key of [
+  "eu-ai-act-compliance/v1",
+  "eu-ai-act-obligations-report/v2",
+])
+  it(`a ${key} block is not read: beside contract-report/v1 the generic report draws and the block is listed as not interpreted; alone, the generic Result page`, async () => {
+    const block = (fixture("compliance-bundle.json").extensions as Obj)[
+      "eu-ai-act-compliance/v1"
+    ] as Obj;
+    const both = fixture("compliance-bundle.json");
+    both.extensions = { "contract-report/v1": {}, [key]: block };
+    const withReport = await render((await sealEvidenceBundle(both)).bundle);
+    expect(
+      withReport.querySelector('[data-page="contract-report"]'),
+    ).not.toBeNull();
+    expect(withReport.querySelector('[data-page="compliance"]')).toBeNull();
+    const semantics = (root: HTMLElement) =>
+      root.querySelector<HTMLElement>(
+        `[data-extensions] [data-extension-id="${key}"]`,
+      )?.dataset.semantics;
+    expect(semantics(withReport)).toBe("uninterpreted");
+
+    const alone = fixture("compliance-bundle.json");
+    alone.extensions = { [key]: block };
+    const bare = await render((await sealEvidenceBundle(alone)).bundle);
+    expect(bare.querySelector('[data-page="result"]')).not.toBeNull();
+    expect(bare.querySelector('[data-page="compliance"]')).toBeNull();
+    expect(semantics(bare)).toBe("uninterpreted");
+  });
 
 it("a declined contract-report/v1 block is listed as not interpreted", async () => {
   const source = fixture("outcome-report-bundle.json");

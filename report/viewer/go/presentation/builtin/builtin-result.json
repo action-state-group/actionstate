@@ -16,8 +16,7 @@
     ],
     "extensions": [
       "contract-report/v1",
-      "outcome-report/v1",
-      "eu-ai-act-compliance/v1"
+      "outcome-report/v1"
     ]
   },
   "audiences": [

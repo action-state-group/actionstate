@@ -76,18 +76,6 @@ function generic(): Source {
   return source;
 }
 
-// Unsigned, with two Not met requirements: one made informational, one not.
-const compliance = async (): Promise<unknown> =>
-  (await sealEvidenceBundle(json("compliance-bundle.json"))).bundle;
-const complianceContract = JSON.stringify({
-  id: "eu-ai-act-obligations",
-  version: "0.1.0",
-  requirements: [
-    { id: "art5.no_manipulation_or_deception", tier: "must_have" },
-    { id: "art50.disclosure_clear_or_obvious", tier: "informational" },
-  ],
-});
-
 const contractFile = (name: string): string => testdata("contracts", name);
 const genericContract = JSON.stringify({
   id: "ec:airline-week:2026-09-14",
@@ -106,20 +94,6 @@ const PAGES = [
     contract: contractFile("example-support-outcomes.json"),
     note: DEFAULT_PACKS.lines.entries["lines.rtier.sealed-note"],
     informational: ["resolution.right_change"],
-  },
-  {
-    name: "EU AI Act",
-    bundle: compliance,
-    contract: complianceContract,
-    note: DEFAULT_PACKS.groups.entries["groups.rtier.sealed-note"],
-    informational: ["art50.disclosure_clear_or_obvious"],
-  },
-  {
-    name: "EU AI Act, contract-report/v1",
-    bundle: async () => optedIn((await compliance()) as Source),
-    contract: complianceContract,
-    note: DEFAULT_PACKS.groups.entries["groups.rtier.sealed-note"],
-    informational: ["art50.disclosure_clear_or_obvious"],
   },
   {
     name: "generic",

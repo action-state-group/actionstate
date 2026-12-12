@@ -26,7 +26,7 @@ import {
   buildResultRoot,
   type ResultClaim,
 } from "@action-state-group/agent-action-capsule";
-import { renderEvidenceGraph } from "../src/browser.js";
+import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { buildPresentation } from "../src/presentation-builder.js";
 import { DEFAULT_WORDS } from "../src/contract-report-wording.js";
 import { evidenceAction } from "../src/report-levels.js";
@@ -48,10 +48,7 @@ const read = (...parts: string[]): Obj =>
   JSON.parse(readFileSync(testdata(...parts), "utf8")) as Obj;
 const GOLDENS = resolve(process.cwd(), "test", "goldens", "show-evidence");
 
-const VALID = [
-  { name: "monthly-outcome", page: "outcome-report" },
-  { name: "monthly-compliance", page: "compliance" },
-] as const;
+const VALID = [{ name: "monthly-outcome", page: "outcome-report" }] as const;
 
 /** The page built as the static package: rendered at build time, no script. */
 async function staticPage(bundle: unknown): Promise<string> {

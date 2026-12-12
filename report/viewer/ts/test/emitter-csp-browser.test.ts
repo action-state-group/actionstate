@@ -14,8 +14,9 @@ import { build } from "esbuild";
 import { chromium, type Browser, type Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { composedDigest } from "@action-state-group/agent-action-capsule";
-import { emitEvidenceGraphHtml } from "../src/emitter.js";
+import { emitEvidenceGraphHtml } from "./helpers/eu-build.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
+import { packifyEuPage } from "./helpers/eu-pack.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
 
 // These tests need a real CSP-enforcing browser. They use AAC_CHROMIUM_PATH,
@@ -202,8 +203,19 @@ describe.skipIf(executablePath === undefined)(
               fixture(name) as { cases: { id: string; container: Obj }[] }
             ).cases.find((c) => c.id === "agree")!.container
           : fixture(name);
-        const { bundle } = await sealEvidenceBundle(input);
-        pages.push({ name, bundle: bundle as Obj, selector });
+        const sealed = (await sealEvidenceBundle(input)).bundle as Obj;
+        // The EU page is drawn only from a producer's wording pack.
+        const { bundle, options } = packifyEuPage(sealed, {} as Obj);
+        pages.push({
+          name,
+          bundle,
+          ...(options.wording === undefined
+            ? {}
+            : {
+                bootstrap: `renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, ${JSON.stringify(options)});`,
+              }),
+          selector,
+        });
       }
       // The generic contract report's stylesheet: a Result opted into
       // contract-report/v1 with nothing else (capsule-viewer#228).

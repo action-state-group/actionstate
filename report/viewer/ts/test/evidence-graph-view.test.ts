@@ -16,7 +16,7 @@ import {
   buildEvidenceGraph,
   buildVerifiedBundleContext,
 } from "@action-state-group/agent-action-capsule";
-import { renderEvidenceGraph } from "../src/browser.js";
+import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import {
   axisCounts,
   mmrLeafCount,

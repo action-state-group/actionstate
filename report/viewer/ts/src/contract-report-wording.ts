@@ -850,6 +850,12 @@ export const LOCKED_ENTRIES: ReadonlySet<string> = new Set([
   // proves and does not, what a status means, and what this page did not
   // run. A pack cannot make a rung read as proving more than it does.
   "record.capsule.recomputed",
+  // The decision lines (#1322): the producer's labels are its own words, and the page says it did not check them.
+  "record.decision.full",
+  "record.decision.full.withheld",
+  "record.decision.producer",
+  "record.decision.raw",
+  "record.decision.title",
   "record.env.covered",
   "record.env.not-signed",
   "record.envelope.foot.own",
@@ -1738,9 +1744,9 @@ export interface WordingSource {
 export const DEFAULT_PACK_SHA256: Readonly<
   Record<ContractReportGrouping, string>
 > = Object.freeze({
-  lines: "ad4ccc9b2ebacd638f95fbd74159bb074c17e144158cbe33eeabeaa4e22e037e",
-  groups: "f34e3f00327422539931873b25b479ac4494a33396984af2f5436eb06843d054",
-  generic: "40e3136b42a736eb6a5824c5cc3b8666bb1a726d645a753ce025e5cf9731a941",
+  lines: "577f533d1c05a644c5908cae7290799326187fdafeff398f34141aec625e78d0",
+  groups: "86ba64e3e187ff42a079de0e87c31a78d744111459ef7641caef4dfa74131c13",
+  generic: "bf26e7b245bf96ccc7e92b145dbb424110c7e81ee4cab923b1097eb9c76f837a",
 });
 
 export interface Words {

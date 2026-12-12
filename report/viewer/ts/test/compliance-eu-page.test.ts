@@ -14,7 +14,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { renderEvidenceGraph } from "../src/browser.js";
+import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { fillPanels } from "../src/report-levels.js";
 import { makeCaseSet } from "./helpers/case-set.js";
 import { buildResultRoot } from "@action-state-group/agent-action-capsule";
@@ -28,7 +28,7 @@ import {
   undecidedAllDay,
 } from "../src/compliance-view.js";
 import { packRefs } from "../src/core-strip.js";
-import { readCompliancePresentation } from "../src/compliance-presentation.js";
+import { readCompliancePresentation } from "./helpers/compliance-alias-reader.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import { inlinePack } from "./helpers/contract-report-cases.js";
 import { addRegrades, resultDoc, type Regrade } from "./helpers/regrades.js";
@@ -125,19 +125,6 @@ describe("the EU page's six blocks on the real eu-week case set (#943)", () => {
     const plain = await draw(testdata("compliance-bundle.json"), {});
     const line = text(plain.querySelector('[data-headline="groups"]'));
     expect(line).not.toMatch(/^Mock judge:/u);
-  });
-
-  it("every obligation still to come into force: no cards, and the evaluations line stays (review P2 of #1310)", async () => {
-    const source = testdata("compliance-bundle.json");
-    const ext = (source.extensions as Obj)["eu-ai-act-compliance/v1"] as Obj;
-    for (const o of ext.obligations as Obj[])
-      (o.applicability as Obj).status = "future";
-    const { bundle } = await sealEvidenceBundle(source);
-    const root = await draw(bundle, {});
-    expect(root.querySelector("article[data-obligation]")).toBeNull();
-    expect(text(root.querySelector("[data-evaluations]"))).toMatch(
-      /^\d+ rule checks sealed$/u,
-    );
   });
 
   it("one period: a calendar whose window is not the case set's period is refused; the matching one is drawn (#1282)", async () => {

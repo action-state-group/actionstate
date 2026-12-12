@@ -425,7 +425,6 @@ export const KNOWN: Record<string, string> = {
   // people, the calendar) above the tests each card drills into; with every
   // toggle open the two-session page runs about 18 phone screens (17.8
   // measured). Kept for the coordinator's and Sherlock2's design review.
-  "C eu-groups|393|V4-screens:open": "#943",
   "H card-yours-sample|393|V8-private-not-local-named:f Nov 27, 2026, 03:12 UTC":
     "#556 step 4 (H History)",
   "H card-yours-sample|393|V8-private-not-local-named:d Oct 20, 2026, 10:00 UTC":

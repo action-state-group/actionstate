@@ -71,11 +71,11 @@ mechanical half):
      transcribed below as `legacy`, with
      the one branch spec/contract-report-v1.md added: a Result root that
      opts into contract-report/v1 takes the contract-report manifest ahead
-     of the two deprecated cards.
-     MUTANT: nine forbids are each removed in turn (the contract-report
-     manifest's report/v1; contract-report/v1 on result, outcome-report and
-     compliance; compliance's outcome-report/v1, result's two older
-     extensions, graph's result_version, outcome-report's report/v1). Each removal MUST make the static test
+     of the deprecated outcome card.
+     MUTANT: six forbids are each removed in turn (the contract-report
+     manifest's report/v1; contract-report/v1 on result and outcome-report;
+     result's outcome-report/v1, graph's result_version, outcome-report's
+     report/v1). Each removal MUST make the static test
      report a pair and the enumeration raise an ambiguity error.
   7. PRESENTATION ABI (spec section 3.2): every built-in and example
      manifest declares a presentation_api the reference runtime implements
@@ -148,7 +148,6 @@ BUILTINS = [
     "builtin-report-rows",
     "builtin-result-contract-report",
     "builtin-result-outcome-report",
-    "builtin-result-compliance",
     "builtin-result",
     "builtin-evaluation-summary-graph",
     "builtin-no-aggregate",
@@ -177,7 +176,6 @@ RESERVED_WORDING_KEYS = ("page.title", "module.title")
 ID_ROWS = "aac.builtin.report-rows/v0"
 ID_CONTRACT_REPORT = "aac.builtin.result-contract-report/v0"
 ID_OUTCOME = "aac.builtin.result-outcome-report/v0"
-ID_COMPLIANCE = "aac.builtin.result-compliance/v0"
 ID_RESULT = "aac.builtin.result/v0"
 ID_GRAPH = "aac.builtin.evaluation-summary-graph/v0"
 ID_NO_AGGREGATE = "aac.builtin.no-aggregate/v0"
@@ -411,7 +409,7 @@ def static_findings(registry: list[dict]) -> list[str]:
 # --- the pre-registry dispatch, transcribed from renderEvidenceGraph ---------
 SPEC_TOKENS = [None, "report/v1", "evaluation-summary/v1", "org.example.other/v1"]
 READ_EXTENSIONS = [
-    "contract-report/v1", "outcome-report/v1", "eu-ai-act-compliance/v1", "composed/v1",
+    "contract-report/v1", "outcome-report/v1", "composed/v1",
 ]
 
 
@@ -428,9 +426,6 @@ def legacy(d: Descriptor, graph_builds: bool) -> str:
             return ID_CONTRACT_REPORT
         if "outcome-report/v1" in d.extensions:
             return ID_OUTCOME
-        # compliance is read only when outcome-report is absent
-        if "eu-ai-act-compliance/v1" in d.extensions:
-            return ID_COMPLIANCE
         return ID_RESULT
     if "spec_version:evaluation-summary/v1" in d.profiles and graph_builds:
         return ID_GRAPH
@@ -742,9 +737,6 @@ def main() -> int:
         (ID_CONTRACT_REPORT, "profiles", "spec_version:report/v1"),
         (ID_RESULT, "extensions", "contract-report/v1"),
         (ID_OUTCOME, "extensions", "contract-report/v1"),
-        (ID_COMPLIANCE, "extensions", "contract-report/v1"),
-        (ID_COMPLIANCE, "extensions", "outcome-report/v1"),
-        (ID_RESULT, "extensions", "eu-ai-act-compliance/v1"),
         (ID_RESULT, "extensions", "outcome-report/v1"),
         (ID_GRAPH, "profiles", "result_version:evidence-result-v0"),
         (ID_OUTCOME, "profiles", "spec_version:report/v1"),

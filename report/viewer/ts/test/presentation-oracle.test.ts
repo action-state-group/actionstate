@@ -5,7 +5,7 @@
 // fixture page the render-diff covers, plus each verified one re-dressed with
 // every combination of the extension blocks the old dispatch read (and
 // composed/v1, which it ignored). For each, the registry's verification gate
-// agrees with the old one, and the descriptor transcription the 3,072-case
+// agrees with the old one, and the descriptor transcription the 1,536-case
 // table (presentation-resolution-table.test.ts) resolves over picks the
 // module the old if-chain picked. The built-in modules themselves, and
 // resolve() over them, are capsule-viewer's (action-state-group/capsule-viewer).
@@ -29,7 +29,6 @@ import {
   type DerivedFixtureName,
 } from "./helpers/derived-fixtures.js";
 import {
-  ID_COMPLIANCE,
   ID_GRAPH,
   ID_NO_AGGREGATE,
   ID_OUTCOME,
@@ -104,19 +103,11 @@ async function fixtureBundles(): Promise<Array<[string, unknown]>> {
   return out;
 }
 
-const complianceBlock = (
-  json(resolvePath(testdata, "compliance-bundle.json")).extensions as Obj
-)["eu-ai-act-compliance/v1"];
 // [label, block] per extension; undefined removes the kind.
 const OUTCOME_CHOICES: Array<[string, unknown]> = [
   ["outcome:absent", undefined],
   ["outcome:enabled", { enabled: true }],
   ["outcome:declined", { enabled: false }],
-];
-const COMPLIANCE_CHOICES: Array<[string, unknown]> = [
-  ["compliance:absent", undefined],
-  ["compliance:enabled", complianceBlock],
-  ["compliance:declined", { enabled: true, obligations: [] }],
 ];
 const COMPOSED_CHOICES: Array<[string, unknown]> = [
   ["composed:absent", undefined],
@@ -150,16 +141,14 @@ it("the descriptor picks the old control flow's module for every fixture and eve
     const context = await buildVerifiedBundleContext(bundle);
     if (!bundleVerified(context.verification)) continue;
     for (const [o, outcome] of OUTCOME_CHOICES)
-      for (const [c, compliance] of COMPLIANCE_CHOICES)
-        for (const [m, composed] of COMPOSED_CHOICES)
-          cases.push([
-            `${name} {${o} ${c} ${m}}`,
-            withExtensions(bundle, {
-              "outcome-report/v1": outcome,
-              "eu-ai-act-compliance/v1": compliance,
-              "composed/v1": composed,
-            }),
-          ]);
+      for (const [m, composed] of COMPOSED_CHOICES)
+        cases.push([
+          `${name} {${o} ${m}}`,
+          withExtensions(bundle, {
+            "outcome-report/v1": outcome,
+            "composed/v1": composed,
+          }),
+        ]);
   }
 
   const seen = new Map<string, number>();
@@ -193,7 +182,6 @@ it("the descriptor picks the old control flow's module for every fixture and eve
   for (const id of [
     ID_ROWS,
     ID_OUTCOME,
-    ID_COMPLIANCE,
     ID_RESULT,
     ID_GRAPH,
     ID_NO_AGGREGATE,

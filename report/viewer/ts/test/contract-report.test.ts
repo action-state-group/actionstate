@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { sha256Hex } from "@action-state-group/agent-action-capsule";
-import { renderEvidenceGraph } from "../src/browser.js";
+import { packifyEu, renderEvidenceGraph } from "./helpers/eu-pack.js";
 import {
   checkWordingPackInput,
   DEFAULT_PACK_SHA256,
@@ -40,6 +40,10 @@ function fixture(name: string): Obj {
   ) as Obj;
 }
 
+// A host pack over the page's own content: the EU page's content is now the producer's pack (#97), so these tests of a pack
+// laid over another pack's words run on the Outcomes page alone.
+const PACK_LAYER_PAGES = (): readonly (typeof CARDS)[number][] =>
+  CARDS.filter((card) => card.page !== "compliance");
 const CARDS = [
   {
     grouping: "lines",
@@ -395,7 +399,7 @@ it("a pack that puts a percentage in a word the core strip draws is refused", ()
 // line is refused, but the card still draws, with the built-in words and a
 // visible notice (report-levels.ts refusedWordingNotice); only the offline
 // builder (presentation-builder.test.ts) refuses to write the page.
-for (const { file, page } of CARDS)
+for (const { file, page } of PACK_LAYER_PAGES())
   it(`${page}: a pack rewording "stated by the bundle, not checked here" is refused, and the card draws with the built-in words`, async () => {
     const root = await render(
       file,
@@ -431,7 +435,7 @@ function wholeCard(root: ParentNode, page: string): HTMLElement {
   return unmarkDom(card);
 }
 
-for (const { grouping, file, page } of CARDS) {
+for (const { grouping, file, page } of PACK_LAYER_PAGES()) {
   for (const [name, make] of [
     ["the grade ladder", () => ladderPack(grouping)],
     ["every entry rewritten", () => scrambled(DEFAULT_PACKS[grouping])],
@@ -503,40 +507,6 @@ it("the ladder pack's words reach the page: a resolved line reads Established (r
   );
   const resolved = root.querySelector('tr[data-line="resolved"] b')!;
   expect(resolved.textContent).toBe("Established (resolved)");
-});
-
-it("two EU cards drawn at once, each with its own pack, keep their own words, and the producer tooltip stays locked", async () => {
-  const pack = (name: string): WordingPack => ({
-    id: `test/kicker-${name}@1`,
-    locale: "en",
-    entries: { "groups.kicker": `kicker ${name}` },
-  });
-  const { bundle } = await sealEvidenceBundle(
-    cut(fixture("compliance-bundle.json")),
-  );
-  const packs = [
-    await distributed(pack("a")),
-    await distributed(pack("b")),
-  ] as const;
-  const roots = packs.map(() => document.createElement("main"));
-  // Both renders in flight at once, so their awaits interleave.
-  await Promise.all(
-    packs.map((wording, i) =>
-      renderEvidenceGraph(bundle, roots[i]!, undefined, { wording }),
-    ),
-  );
-  for (const [i, own] of ["kicker a", "kicker b"].entries()) {
-    const text = roots[i]!.textContent ?? "";
-    expect(text).toContain(own);
-    expect(text).not.toContain(own === "kicker a" ? "kicker b" : "kicker a");
-    const producer = [
-      ...roots[i]!.querySelectorAll<HTMLElement>('i[data-source="producer"]'),
-    ];
-    expect(producer.length).toBeGreaterThan(0);
-    expect(new Set(producer.map((e) => e.title))).toEqual(
-      new Set([DEFAULT_PACKS.groups.entries["groups.producer.title"]]),
-    );
-  }
 });
 
 // ---------------------------------------------------------------------------
@@ -1337,7 +1307,7 @@ it("sibling verdict and count surfaces outside the main verdict sets are still d
 // the refused notice and the proofs line naming the refused digest and the
 // base; the presentation builder, not the live render, still refuses to
 // write such a page (presentation-builder.test.ts).
-for (const { grouping, file, page } of CARDS) {
+for (const { grouping, file, page } of PACK_LAYER_PAGES()) {
   it(`${page}: a refused pack draws with the built-in words and the refused notice`, async () => {
     const bad = await distributed({
       id: "test/bad@1",
@@ -1366,7 +1336,7 @@ for (const { grouping, file, page } of CARDS) {
 // Presentation contract 7.4: a pack with a core. key, at its correct
 // wording_sha256, is refused as a digest mismatch is; the page keeps the
 // core's and the built-in words and shows the refused notice.
-for (const { grouping, file, page } of CARDS) {
+for (const { grouping, file, page } of PACK_LAYER_PAGES()) {
   it(`${page}: a pack with a core. key is refused and the page keeps the built-in words`, async () => {
     const withCore = await distributed({
       id: "test/core@1",
@@ -1939,96 +1909,6 @@ it("depth L2 opens every toggle, including those built after the page was drawn"
   }
 });
 
-it("a date not yet in force is never drawn without its conditions (D3)", async () => {
-  const source = fixture("compliance-bundle.json");
-  const doc = ((source.disclosures as Obj).result as Obj).agent_input as Obj;
-  const claims = doc.claims as Obj[];
-  const later = "art50.disclosure_before_first_turn";
-  for (const claim of claims)
-    if (claim.requirement_ref === later) claim.applies_from = "2099-01-01";
-  // a later claim is in no bucket and outside the population (ER 4.3)
-  const aggregate = doc.aggregate as Obj;
-  const coverage = aggregate.coverage as Obj;
-  const buckets = aggregate.buckets as Record<string, string[]>;
-  const laterIds = new Set(
-    claims.filter((c) => c.requirement_ref === later).map((c) => c.id),
-  );
-  let moved = 0;
-  for (const key of Object.keys(buckets)) {
-    const kept = buckets[key]!.filter((id) => !laterIds.has(id));
-    moved += buckets[key]!.length - kept.length;
-    buckets[key] = kept;
-  }
-  coverage.evaluated_population =
-    (coverage.evaluated_population as number) - moved;
-  coverage.unknown_count = claims.filter(
-    (c) => !laterIds.has(c.id) && c.sufficiency === "UNKNOWN",
-  ).length;
-  coverage.not_yet_in_force = laterIds.size;
-  const { bundle } = await sealEvidenceBundle(source);
-  const root = document.createElement("main");
-  await renderEvidenceGraph(bundle, root, undefined, { depth: "L2" });
-  expect(root.querySelector('[data-verify="incomplete"]')).not.toBeNull();
-  const notes = [
-    ...root.querySelectorAll<HTMLElement>("details.session .applic"),
-  ].filter((n) => n.textContent!.startsWith("Applies from"));
-  expect(notes.length).toBeGreaterThan(0);
-  // the conditions are the pack's words (row.<ref>.detail), never the
-  // presentation block's hint with its own dates (capsule-viewer#1339)
-  for (const note of notes) {
-    expect(note.querySelector('i[data-source="producer"]')).toBeNull();
-    expect(note.textContent).toContain(
-      "Applies to providers of AI systems that interact directly with people.",
-    );
-    expect(note.textContent).not.toContain("are not stated in this report");
-    expect(note.textContent).not.toContain("2 Dec 2027");
-  }
-  // The lede names all requirements and those in force, counted from the
-  // claims as the headline counts them (#1315).
-  const key = (c: Obj) => JSON.stringify([c.contract_ref, c.requirement_ref]);
-  const business = claims.filter((c) => c.type !== "calibration");
-  const total = new Set(business.map(key)).size;
-  const inForce = new Set(business.filter((c) => !laterIds.has(c.id)).map(key))
-    .size;
-  expect(inForce).toBeLessThan(total);
-  const lede = root.querySelector('[data-section="summary"] .lede')!;
-  expect(lede.textContent).toContain(
-    `checked against ${total} requirements (${inForce} in force) under`,
-  );
-  document.body.append(root);
-  root.querySelector<HTMLInputElement>('input[value="obligation"]')!.click();
-  expect(root.querySelector("[data-evaluations]")!.textContent).toContain(
-    "rule checks sealed, including requirements not yet in force",
-  );
-  // the wholly later test is in its own section after every in-force test,
-  // under the pack's applicability title and note, never among them
-  const section = root.querySelector<HTMLElement>(
-    'tbody[data-section="not-yet-in-force"]',
-  );
-  expect(section).not.toBeNull();
-  expect(section!.textContent).toContain("Not yet in force");
-  expect(section!.textContent).toContain("Readiness only");
-  const row = root.querySelector<HTMLElement>(
-    `tr.test[data-criterion="${later}"]`,
-  );
-  expect(row).not.toBeNull();
-  // its result cell carries the readiness label, never a bare verdict
-  expect(row!.textContent).toContain("readiness only");
-  const bodies = [...root.querySelectorAll("table.sum > tbody")];
-  expect(bodies.indexOf(row!.closest("tbody")!)).toBeGreaterThan(
-    bodies.indexOf(section!),
-  );
-  for (const test of root.querySelectorAll<HTMLElement>("tr.test"))
-    if (test.dataset.criterion !== later)
-      expect(bodies.indexOf(test.closest("tbody")!)).toBeLessThan(
-        bodies.indexOf(section!),
-      );
-  // the as-of date and the copied-from-the-contract note sit together
-  const copied = root.querySelector<HTMLElement>("[data-copied-facts]");
-  expect(copied?.dataset.asOf).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
-  expect(copied?.textContent).toContain("producer's copy of the contract");
-});
-
 it("a rule's not-applicable count is in its detail row before the row opens, so a static page shows it", async () => {
   // one rule check that did not apply: its claim is absent (no claim, by
   // construction), the Result's exclusions account for it (Result v0
@@ -2273,4 +2153,131 @@ it("reads the shared wording-pack check cases as the Go check does", () => {
     }
     expect(ok, c.name).toBe(c.valid);
   }
+});
+
+it("a date not yet in force is never drawn without its conditions (D3)", async () => {
+  const source = fixture("compliance-bundle.json");
+  const doc = ((source.disclosures as Obj).result as Obj).agent_input as Obj;
+  const claims = doc.claims as Obj[];
+  const later = "art50.disclosure_before_first_turn";
+  for (const claim of claims)
+    if (claim.requirement_ref === later) claim.applies_from = "2099-01-01";
+  // a later claim is in no bucket and outside the population (ER 4.3)
+  const aggregate = doc.aggregate as Obj;
+  const coverage = aggregate.coverage as Obj;
+  const buckets = aggregate.buckets as Record<string, string[]>;
+  const laterIds = new Set(
+    claims.filter((c) => c.requirement_ref === later).map((c) => c.id),
+  );
+  let moved = 0;
+  for (const key of Object.keys(buckets)) {
+    const kept = buckets[key]!.filter((id) => !laterIds.has(id));
+    moved += buckets[key]!.length - kept.length;
+    buckets[key] = kept;
+  }
+  coverage.evaluated_population =
+    (coverage.evaluated_population as number) - moved;
+  coverage.unknown_count = claims.filter(
+    (c) => !laterIds.has(c.id) && c.sufficiency === "UNKNOWN",
+  ).length;
+  coverage.not_yet_in_force = laterIds.size;
+  const { bundle } = await sealEvidenceBundle(source);
+  // The conditions are the producer's pack's row detail (the EU fixture's
+  // words go in as the host's pack, see eu-pack.ts).
+  const conditions = (
+    JSON.parse(packifyEu(bundle).wording!.pack) as {
+      entries: Record<string, string>;
+    }
+  ).entries[`row.${later}.detail`]!;
+  const root = document.createElement("main");
+  await renderEvidenceGraph(bundle, root, undefined, { depth: "L2" });
+  expect(root.querySelector('[data-verify="incomplete"]')).not.toBeNull();
+  const notes = [
+    ...root.querySelectorAll<HTMLElement>("details.session .applic"),
+  ].filter((n) => n.textContent!.startsWith("Applies from"));
+  expect(notes.length).toBeGreaterThan(0);
+  // the conditions are the pack's words (row.<ref>.detail), never the
+  // presentation block's hint with its own dates (capsule-viewer#1339)
+  for (const note of notes) {
+    expect(note.querySelector('i[data-source="producer"]')).toBeNull();
+    expect(note.textContent).toContain(conditions);
+    expect(note.textContent).not.toContain("are not stated in this report");
+    expect(note.textContent).not.toContain("2 Dec 2027");
+  }
+  // The lede names all requirements and those in force, counted from the
+  // claims as the headline counts them (#1315).
+  const key = (c: Obj) => JSON.stringify([c.contract_ref, c.requirement_ref]);
+  const business = claims.filter((c) => c.type !== "calibration");
+  const total = new Set(business.map(key)).size;
+  const inForce = new Set(business.filter((c) => !laterIds.has(c.id)).map(key))
+    .size;
+  expect(inForce).toBeLessThan(total);
+  const lede = root.querySelector('[data-section="summary"] .lede')!;
+  expect(lede.textContent).toContain(
+    `checked against ${total} requirements (${inForce} in force) under`,
+  );
+  document.body.append(root);
+  root.querySelector<HTMLInputElement>('input[value="obligation"]')!.click();
+  expect(root.querySelector("[data-evaluations]")!.textContent).toContain(
+    "rule checks sealed, including requirements not yet in force",
+  );
+  // the wholly later test is in its own section after every in-force test,
+  // under the pack's applicability title and note, never among them
+  const section = root.querySelector<HTMLElement>(
+    'tbody[data-section="not-yet-in-force"]',
+  );
+  expect(section).not.toBeNull();
+  expect(section!.textContent).toContain("Not yet in force");
+  expect(section!.textContent).toContain("Readiness only");
+  const row = root.querySelector<HTMLElement>(
+    `tr.test[data-criterion="${later}"]`,
+  );
+  expect(row).not.toBeNull();
+  // its result cell carries the readiness label, never a bare verdict
+  expect(row!.textContent).toContain("readiness only");
+  const bodies = [...root.querySelectorAll("table.sum > tbody")];
+  expect(bodies.indexOf(row!.closest("tbody")!)).toBeGreaterThan(
+    bodies.indexOf(section!),
+  );
+  for (const test of root.querySelectorAll<HTMLElement>("tr.test"))
+    if (test.dataset.criterion !== later)
+      expect(bodies.indexOf(test.closest("tbody")!)).toBeLessThan(
+        bodies.indexOf(section!),
+      );
+  // the as-of date and the copied-from-the-contract note sit together
+  const copied = root.querySelector<HTMLElement>("[data-copied-facts]");
+  expect(copied?.dataset.asOf).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+  expect(copied?.textContent).toContain("producer's copy of the contract");
+});
+
+it("a Result whose every requirement is not yet in force draws each as readiness only, with none in force", async () => {
+  const source = fixture("compliance-bundle.json");
+  const doc = ((source.disclosures as Obj).result as Obj).agent_input as Obj;
+  const claims = doc.claims as Obj[];
+  for (const claim of claims) claim.applies_from = "2099-01-01";
+  const aggregate = doc.aggregate as Obj;
+  const buckets = aggregate.buckets as Record<string, string[]>;
+  for (const key of Object.keys(buckets)) buckets[key] = [];
+  const coverage = aggregate.coverage as Obj;
+  coverage.evaluated_population = 0;
+  coverage.unknown_count = 0;
+  coverage.not_yet_in_force = claims.length;
+  const { bundle } = await sealEvidenceBundle(source);
+  const root = document.createElement("main");
+  await renderEvidenceGraph(bundle, root, undefined, { depth: "L2" });
+  document.body.append(root);
+  root.querySelector<HTMLInputElement>('input[value="obligation"]')!.click();
+  const rows = [...root.querySelectorAll<HTMLElement>("tr.test")];
+  expect(rows.length).toBeGreaterThan(0);
+  for (const row of rows) expect(row.textContent).toContain("Not yet in force");
+  expect(
+    root.querySelector('[data-section="summary"] .lede')!.textContent,
+  ).toContain("(0 in force)");
+  expect(
+    root.querySelector('tbody[data-section="not-yet-in-force"]'),
+  ).not.toBeNull();
+  expect(root.querySelectorAll("article[data-obligation]")).toHaveLength(0);
+  expect(root.querySelector("[data-evaluations]")!.textContent).toContain(
+    "rule checks sealed",
+  );
 });

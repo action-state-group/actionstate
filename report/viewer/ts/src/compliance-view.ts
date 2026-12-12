@@ -119,7 +119,7 @@ import {
  * report read as requirement groups and the tests under each. The EU AI Act
  * Results are this grouping with the EU AI Act wording pack; every word on
  * it is the pack's (`w`). Drawn by the module in place of `renderResultPage`
- * when the bundle's `eu-ai-act-obligations-report/v2` (or earlier `eu-ai-act-compliance/v1`) extension opts in, after the same verify-first
+ * when the bundle's `contract-report/v1` block opts in and the host's wording pack lays the EU AI Act grouping out, after the same verify-first
  * gate every other root family goes through -- nothing here ever runs on a
  * bundle that did not verify. See compliance.ts for where every value on the
  * page comes from: counts, verdicts, test wording, tiers and the pack from
@@ -150,7 +150,7 @@ function el(tag: string, className: string, text?: string): HTMLElement {
 }
 
 /**
- * Producer text: the eu-ai-act-obligations-report/v2 (or v1) mapping, carried beside the
+ * Producer text: the host wording pack's mapping, carried beside the
  * signed records and signed by no one. Set in italics (`<i>`, the browser's
  * own style) and tagged `data-source="producer"`, so it never reads as a
  * sealed finding; the summary's basis line says what the italics mean.
@@ -1410,18 +1410,9 @@ function renderSummary(
     section.append(renderOutOfScopeFold(foldedRows, model, result, w));
   const notes = el("aside", "footnotes");
   notes.dataset.section = "footnotes";
-  const basis = el(
-    "p",
-    "",
-    w.t(
-      presentation.fromPack === true
-        ? "groups.summary.basis.pack"
-        : (packTitlesOnPage(model, w)
-            ? "groups.summary.basis.pack-titles"
-            : "groups.summary.basis") +
-            (presentation.version === 2 ? ".v2" : ""),
-    ),
-  );
+  // The EU model is always built from the host's pack (#97): the mapping
+  // blocks that once carried it are no longer read.
+  const basis = el("p", "", w.t("groups.summary.basis.pack"));
   basis.dataset.basis = "terms";
   notes.append(basis);
   section.append(notes);
@@ -2193,21 +2184,9 @@ function renderObligationDetails(
   const part = el("div", "rp-s");
   part.dataset.section = "obligation-detail";
   part.append(el("h3", "", w.t("groups.od.h")));
-  // Said once, above the first of the producer's italics (#1092).
-  if (w.contractText === "pack" || model.obligations.some((o) => o.mapped))
-    part.append(
-      el(
-        "p",
-        "na",
-        w.t(
-          w.contractText === "pack"
-            ? "groups.od.mapped.pack"
-            : packTitlesOnPage(model, w)
-              ? "groups.od.mapped.pack-titles"
-              : "groups.od.mapped",
-        ),
-      ),
-    );
+  // Said once, above the first of the producer's italics (#1092). The EU page
+  // is always laid out by a pack (#97), so the line is always the pack's.
+  part.append(el("p", "na", w.t("groups.od.mapped.pack")));
   // Where every rule's wording is withheld, that is said once here (#1220).
   const allWithheld = model.obligations.every((o) =>
     o.rows.every(

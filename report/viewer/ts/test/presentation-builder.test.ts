@@ -17,7 +17,6 @@ import {
 import {
   availablePackagings,
   buildFragmentViewerHtml,
-  buildPresentation,
   offlineHtmlFromFragment,
   PACKAGING_TARGETS,
   PackagingUnavailableError,
@@ -44,6 +43,7 @@ import {
   type PresentationResolver,
 } from "../src/presentation-registry.js";
 import { withCarriedCapsule } from "./helpers/carried-capsule.js";
+import { buildPresentation } from "./helpers/eu-build.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import {
   openDom,
@@ -170,7 +170,7 @@ describe("a contract-report pack titles its page", () => {
 describe("theme, wording, locale and depth", () => {
   it("leave every evidence identifier and the verified content unchanged", async () => {
     const { bundle } = await sealEvidenceBundle(
-      fixture("compliance-bundle.json"),
+      fixture("outcome-report-bundle.json"),
     );
     const base = await buildPresentation(bundle, {
       presentation: "auto",
@@ -279,7 +279,6 @@ describe("theme, wording, locale and depth", () => {
 
   for (const [file, module] of [
     ["outcome-report-bundle.json", "outcome-report"],
-    ["compliance-bundle.json", "compliance"],
   ] as const)
     it(`a wording pack that does not fit the selected report (${module}) is refused with its reasons, not drawn as presentation-failed`, async () => {
       const { bundle } = await sealEvidenceBundle(fixture(file));
@@ -288,7 +287,7 @@ describe("theme, wording, locale and depth", () => {
         audience: "*",
         runtime: { code: "/*IIFE_MARKER*/" },
       } as const;
-      const grouping = module === "compliance" ? "groups" : "lines";
+      const grouping = "lines";
       const misfit = await pack(
         {
           [`${grouping}.verdict.not_met`]: "met",
@@ -335,7 +334,6 @@ describe("theme, wording, locale and depth", () => {
   // module-id table.
   for (const [file, module, grouping] of [
     ["outcome-report-bundle.json", "outcome-report", "lines"],
-    ["compliance-bundle.json", "compliance", "groups"],
   ] as const)
     it(`a wording pack that does not fit is refused on the contract-report/v1 path too (${module})`, async () => {
       const source = fixture(file);
@@ -1350,7 +1348,7 @@ describe("the static page builds every toggle's body", () => {
 
   it("reports the page's size, and refuses a page over its budget", async () => {
     const { bundle } = await sealEvidenceBundle(
-      fixture("compliance-bundle.json"),
+      fixture("result-root-bundle.json"),
     );
     const settings = { presentation: "auto", audience: "*" } as const;
     const built = await buildPresentation(bundle, {
@@ -1523,28 +1521,3 @@ for (const [name, file] of [
       name === "outcomes" ? 'data-line=\\"resolved' : "Art 5(1)(a)",
     );
   });
-
-it("a words-only pack of another layout over an alias-era bundle is refused at build, as the page would refuse it", async () => {
-  const { bundle } = await sealEvidenceBundle({
-    ...(fixture("compliance-bundle.json") as Record<string, unknown>),
-  });
-  const wording = await pack({ "layout.grouping": "lines" }, "en");
-  await expect(
-    buildPresentation(
-      {
-        ...(bundle as Record<string, unknown>),
-        extensions: {
-          ...((bundle as Record<string, unknown>).extensions as object),
-          "contract-report/v1": {},
-        },
-      },
-      {
-        presentation: "auto",
-        audience: "*",
-        format: "html",
-        runtime: { code: "/*IIFE_MARKER*/" },
-        wording,
-      },
-    ),
-  ).rejects.toThrow(/does not fit/u);
-});

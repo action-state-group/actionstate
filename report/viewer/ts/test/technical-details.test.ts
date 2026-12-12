@@ -18,7 +18,7 @@ vi.mock("../src/technical-details.js", async (original) => {
   };
 });
 
-import { renderEvidenceGraph } from "../src/browser.js";
+import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { createPresentationRegistry } from "../src/evidence-graph-view.js";
 import { receiptModules, renderReceipt } from "../src/receipt.js";
 import {

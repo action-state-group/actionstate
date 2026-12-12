@@ -11,7 +11,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { renderEvidenceGraph } from "../src/browser.js";
+import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import type { CalibrationReading } from "@action-state-group/agent-action-capsule";
 import { DEFAULT_WORDS } from "../src/contract-report-wording.js";
@@ -59,7 +59,12 @@ function rebuildBuckets(claims: Obj[]): Obj {
 }
 
 /** The fixture with one calibration claim citing each given disclosed summary. */
-function withCalibration(file: string, summaries: Obj[], optIn = false): Obj {
+function withCalibration(
+  file: string,
+  summaries: Obj[],
+  optIn = false,
+  paired = false,
+): Obj {
   const source = JSON.parse(
     readFileSync(resolve(process.cwd(), "test", "testdata", file), "utf8"),
   ) as Obj;
@@ -81,7 +86,11 @@ function withCalibration(file: string, summaries: Obj[], optIn = false): Obj {
   const calClaim = {
     id: "cal::summary",
     type: "calibration",
-    contract_ref: (claims[0] as Obj).contract_ref,
+    // The EU page draws a calibration claim of its own contract's
+    // `<stem>-calibration@1` (pairedCalibration), as a producer seals it.
+    contract_ref: paired
+      ? `${String((claims[0] as Obj).contract_ref).replace(/@.*$/u, "")}-calibration@1`
+      : (claims[0] as Obj).contract_ref,
     requirement_ref: "human-spot-check",
     tier: "recomputed",
     grade: "self-attested",
@@ -120,11 +129,11 @@ async function section(source: Obj): Promise<HTMLElement> {
 }
 
 describe.each([
-  ["EU AI Act", "compliance-bundle.json", false],
-  ["generic", "result-root-bundle.json", true],
-])("the %s report", (_name, file, optIn) => {
+  ["EU AI Act", "compliance-bundle.json", false, true],
+  ["generic", "result-root-bundle.json", true, false],
+])("the %s report", (_name, file, optIn, paired) => {
   it("draws one row per clause of a calibration summary: k of n as stated, no rate", async () => {
-    const cal = await section(withCalibration(file, [SUMMARY], optIn));
+    const cal = await section(withCalibration(file, [SUMMARY], optIn, paired));
     const table = cal.querySelector<HTMLElement>(
       'table[data-calibration="read"]',
     )!;
@@ -142,7 +151,12 @@ describe.each([
 
   it("a summary that does not match its schema draws no counts and says so", async () => {
     const cal = await section(
-      withCalibration(file, [{ ...SUMMARY, agreement: { k: 3, n: 4 } }], optIn),
+      withCalibration(
+        file,
+        [{ ...SUMMARY, agreement: { k: 3, n: 4 } }],
+        optIn,
+        paired,
+      ),
     );
     expect(cal.querySelector("table")).toBeNull();
     expect(
@@ -156,6 +170,7 @@ describe.each([
         file,
         [SUMMARY, { ...SUMMARY, record_id: "cal-summary-2" }],
         optIn,
+        paired,
       ),
     );
     expect(cal.querySelector("table")).toBeNull();

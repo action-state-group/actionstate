@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { jsonDigest } from "@action-state-group/agent-action-capsule";
-import { renderEvidenceGraph } from "../src/browser.js";
+import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { openToggle } from "../src/report-levels.js";
 import { DEFAULT_PACKS } from "../src/contract-report-wording.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
@@ -33,17 +33,6 @@ async function page(mutate?: (source: Obj) => void): Promise<HTMLElement> {
 const caveat = (root: HTMLElement, name: string): string | undefined =>
   root.querySelector(`[data-totals-caveat="${name}"]`)?.textContent ??
   undefined;
-
-it("says how many counted evaluations are for obligations the producer marks as applying later, and that the totals count them (#541.1)", async () => {
-  const root = await page();
-  expect(caveat(root, "later")).toBe(
-    "3 of the 9 rule checks in the sealed totals (3 Met, 0 Not met, 0 Not decided) are for obligations whose own applicability note says they apply from a later date. That note is the producer's, not checked here, and the sealed totals above count these rule checks.",
-  );
-  // The old line no longer calls every counted requirement "in force".
-  expect(
-    root.querySelector('[data-sealed-counts="all-terms"]')?.textContent,
-  ).not.toMatch(/requirement in force/u);
-});
 
 it("draws no later note when no obligation is marked as applying later (#541.1)", async () => {
   const root = await page((source) => {
@@ -404,18 +393,6 @@ it("the real eu-week case set, judged by the mock, never says a model judged it 
   expect(root.textContent).not.toContain("judged by a model");
 });
 
-it("ignores a mock pin on a calibration claim that sits in a bucket (#1143)", async () => {
-  const root = await reportPins(
-    (i) => ({ model: i === 0 ? MOCK : LIVE }),
-    (source) => {
-      judgedClaims(source)[0]!.claim.type = "calibration";
-    },
-  );
-  expect(caveat(root, "quality")).toContain(
-    "5 of the rule checks in the sealed totals were judged by a model.",
-  );
-});
-
 it("says one mock evaluation in the singular (#1143)", async () => {
   const root = await reportPins(
     () => ({ model: MOCK }),
@@ -666,19 +643,6 @@ it.each(["outcome-report-bundle.json", "outcome-report-bundle.json#generic"])(
     expect(mark.previousElementSibling!.tagName).toBe("STYLE");
   },
 );
-
-it("still says Some when only an uncounted calibration verdict is a stand-in's (#1150)", async () => {
-  const root = await reportPins(
-    (i) => ({ model: i === 0 ? ECHO : LIVE }),
-    (source) => {
-      judgedClaims(source)[0]!.claim.type = "calibration";
-    },
-  );
-  expect(notice(root)).toBe(SOME_STAND_IN_NOTICE);
-  expect(caveat(root, "quality")).toContain(
-    "5 of the rule checks in the sealed totals were judged by a model.",
-  );
-});
 
 it("says only Some when mock is only in a pin's version, as the totals still credit a model (#1150)", async () => {
   const root = await reportPins(() => ({

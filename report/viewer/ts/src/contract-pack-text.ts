@@ -10,7 +10,6 @@ import {
   readContractReport,
   type ResultRoot,
 } from "@action-state-group/agent-action-capsule";
-import { readCompliancePresentation } from "./compliance-presentation.js";
 import { readOutcomeReportPresentation } from "./outcome-report-presentation.js";
 import type {
   CompliancePresentation,
@@ -70,8 +69,7 @@ export async function packChoice(
   if (
     grouping === undefined ||
     (pack.entries["report.contract_ref"] === undefined &&
-      (readOutcomeReportPresentation(bundle) !== undefined ||
-        readCompliancePresentation(bundle) !== undefined)) ||
+      readOutcomeReportPresentation(bundle) !== undefined) ||
     wordingProblems(pack, DEFAULT_PACKS[grouping]).length > 0
   )
     return undefined;

@@ -10,7 +10,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { renderEvidenceGraph } from "../src/browser.js";
+import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { installDepthControl } from "../src/report-front.js";
 import { revealRecord } from "../src/report-levels.js";
 import { FIXED_TRUST } from "./helpers/contract-report-page-vectors.js";

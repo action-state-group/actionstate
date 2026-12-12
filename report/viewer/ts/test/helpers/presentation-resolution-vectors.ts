@@ -240,7 +240,7 @@ export function runtimeRefusal(
 }
 
 // ---------------------------------------------------------------------------
-// table.json: appendix A.3's 3,072 cases
+// table.json: appendix A.3's 1,536 cases
 // ---------------------------------------------------------------------------
 
 const SPEC_TOKENS = [
@@ -252,7 +252,6 @@ const SPEC_TOKENS = [
 const READ_EXTENSIONS = [
   "contract-report/v1",
   "outcome-report/v1",
-  "eu-ai-act-compliance/v1",
   "composed/v1",
 ];
 
@@ -296,7 +295,7 @@ async function table(): Promise<Obj> {
           }
   return {
     description:
-      "Appendix A.3 of spec/presentation-contract-v0.md: every (descriptor, audience, format) the built-in page shapes distinguish -- verified or not; four spec_version states; a Result carrier or not; every subset of contract-report/v1, outcome-report/v1, eu-ai-act-compliance/v1 and composed/v1; whether the evaluation-summary graph renders (declines); two audiences; three formats -- resolved over the seven built-in manifests registered under the reference runtime.",
+      "Appendix A.3 of spec/presentation-contract-v0.md: every (descriptor, audience, format) the built-in page shapes distinguish -- verified or not; four spec_version states; a Result carrier or not; every subset of contract-report/v1, outcome-report/v1 and composed/v1; whether the evaluation-summary graph renders (declines); two audiences; three formats -- resolved over the six built-in manifests registered under the reference runtime.",
     registry: "builtin",
     runtime: REFERENCE_WIRE_RUNTIME,
     count: cases.length,
@@ -415,7 +414,7 @@ function registrationCases(): RegistrationCase[] {
     {
       descriptor: d(
         ["result_version:evidence-result-v0"],
-        ["contract-report/v1", "eu-ai-act-compliance/v1", "outcome-report/v1"],
+        ["contract-report/v1", "outcome-report/v1"],
       ),
     },
     { descriptor: d(["spec_version:evaluation-summary/v1"], []) },
@@ -505,12 +504,6 @@ function registrationCases(): RegistrationCase[] {
           descriptor: d(
             ["result_version:evidence-result-v0"],
             ["contract-report/v1", "outcome-report/v1"],
-          ),
-        },
-        {
-          descriptor: d(
-            ["result_version:evidence-result-v0"],
-            ["contract-report/v1", "eu-ai-act-compliance/v1"],
           ),
         },
         {
@@ -863,14 +856,11 @@ function registrationCases(): RegistrationCase[] {
       "extensions",
       "contract-report/v1",
     ],
-    ["aac.builtin.result-compliance/v0", "extensions", "contract-report/v1"],
     [
       "aac.builtin.result-contract-report/v0",
       "profiles",
       "spec_version:report/v1",
     ],
-    ["aac.builtin.result-compliance/v0", "extensions", "outcome-report/v1"],
-    ["aac.builtin.result/v0", "extensions", "eu-ai-act-compliance/v1"],
     ["aac.builtin.result/v0", "extensions", "outcome-report/v1"],
     [ID_GRAPH, "profiles", "result_version:evidence-result-v0"],
     [
@@ -1116,18 +1106,10 @@ async function descriptors(): Promise<Obj> {
     ]);
   }
 
-  const complianceBlock = (
-    json(resolvePath(TESTDATA, "compliance-bundle.json")).extensions as Obj
-  )["eu-ai-act-compliance/v1"];
   const OUTCOME: Array<[string, unknown]> = [
     ["outcome:absent", null],
     ["outcome:enabled", { enabled: true }],
     ["outcome:declined", { enabled: false }],
-  ];
-  const COMPLIANCE: Array<[string, unknown]> = [
-    ["compliance:absent", null],
-    ["compliance:enabled", complianceBlock],
-    ["compliance:declined", { enabled: true, obligations: [] }],
   ];
   // contract-report/v1 overlays, each beside the deprecated aliases absent
   // and engaged: an engaged block, and three blocks its reader declines.
@@ -1187,27 +1169,19 @@ async function descriptors(): Promise<Obj> {
   for (const [name, source] of sources) {
     if (!(await one(name, source, undefined))) continue;
     for (const [o, outcome] of OUTCOME)
-      for (const [c, compliance] of COMPLIANCE)
-        for (const [m, composed] of COMPOSED)
-          await one(`${name} {${o} ${c} ${m}}`, source, {
-            "outcome-report/v1": outcome,
-            "eu-ai-act-compliance/v1": compliance,
-            "composed/v1": composed,
-          });
+      for (const [m, composed] of COMPOSED)
+        await one(`${name} {${o} ${m}}`, source, {
+          "outcome-report/v1": outcome,
+          "composed/v1": composed,
+        });
     for (const [r, report] of CONTRACT_REPORT)
-      for (const [o, outcome, c, compliance] of [
-        ["outcome:absent", null, "compliance:absent", null],
-        [
-          "outcome:enabled",
-          { enabled: true },
-          "compliance:enabled",
-          complianceBlock,
-        ],
-      ] as Array<[string, unknown, string, unknown]>)
-        await one(`${name} {${r} ${o} ${c}}`, source, {
+      for (const [o, outcome] of [
+        ["outcome:absent", null],
+        ["outcome:enabled", { enabled: true }],
+      ] as Array<[string, unknown]>)
+        await one(`${name} {${r} ${o}}`, source, {
           "contract-report/v1": report,
           "outcome-report/v1": outcome,
-          "eu-ai-act-compliance/v1": compliance,
         });
   }
   return {

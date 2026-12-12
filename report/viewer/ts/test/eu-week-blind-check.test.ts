@@ -15,7 +15,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { renderEvidenceGraph } from "../src/browser.js";
+import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import { awaitingTwoWeeks } from "./helpers/awaiting-two-weeks.js";
 
@@ -202,11 +202,11 @@ describe("one word for a state no side could decide, on the quickstart case-set 
         depth: "L2",
       });
       // The page's own words: a value the bundle states (a sealed note, a
-      // producer's method or row text) is drawn as given and is not this
+      // producer's method or row text, or a word of the producer's wording pack) is drawn as given and is not this
       // page's to reword.
       const own = root.cloneNode(true) as HTMLElement;
       for (const given of own.querySelectorAll(
-        '[data-src="value"], [data-src="producer"], [data-src="payload"], [data-src="field"]',
+        '[data-src="value"], [data-src="producer"], [data-src="payload"], [data-src="field"], [data-src="pack"]',
       ))
         given.remove();
       const seen = text(own);

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { buildComplianceModel } from "../src/compliance.js";
-import { readCompliancePresentation } from "../src/compliance-presentation.js";
+import { readCompliancePresentation } from "./helpers/compliance-alias-reader.js";
 import { registerStatedJudgePins } from "../src/report-provenance.js";
 import { buildResultRoot } from "@action-state-group/agent-action-capsule";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";

@@ -178,7 +178,7 @@ SPECIFIC = [
 
 
 def test_every_specific_manifest_is_compared():
-    assert len(SPECIFIC) == 8  # five built-ins, the rules module, the unilateral and bilateral receipts
+    assert len(SPECIFIC) == 7  # four built-ins, the rules module, the unilateral and bilateral receipts
 
 
 @pytest.mark.parametrize("other", SPECIFIC, ids=lambda m: m["id"])

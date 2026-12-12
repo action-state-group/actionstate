@@ -23,6 +23,7 @@ import { build } from "esbuild";
 import { chromium, type Browser, type Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { emitEvidenceGraphHtml } from "../src/emitter.js";
+import { packifyEuPage } from "./helpers/eu-pack.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
 import { calibrationBundle, SUMMARY } from "./helpers/calibration-bundle.js";
 import { awaitingTwoWeeks } from "./helpers/awaiting-two-weeks.js";
@@ -148,13 +149,13 @@ describe.skipIf(executablePath === undefined)(
     }> {
       const opts =
         other !== undefined ? otherOptions : eu ? euOptions : options;
-      let html = emitEvidenceGraphHtml(
+      const drawn = packifyEuPage(
         other ?? (eu ? euBundle : bundle),
-        runtime,
-        {
-          bootstrap: `renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, ${JSON.stringify(opts)});`,
-        },
+        opts as Obj,
       );
+      let html = emitEvidenceGraphHtml(drawn.bundle, runtime, {
+        bootstrap: `renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, ${JSON.stringify(drawn.options)});`,
+      });
       if (notice) {
         const at = html.indexOf("<body>") + "<body>".length;
         expect(at).toBeGreaterThan(5);
@@ -1839,8 +1840,9 @@ describe.skipIf(executablePath === undefined)(
     // window and refused the report when its height changed mid-render (a
     // wrapper page reflowing around the iframe).
     it("a portrait window whose height changes before the settled frame check keeps the report", async () => {
-      let html = emitEvidenceGraphHtml(euBundle, runtime, {
-        bootstrap: `renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, ${JSON.stringify(euOptions)}).then(() => { window.__RENDERED__ = true; });`,
+      const drawnEu = packifyEuPage(euBundle, euOptions);
+      let html = emitEvidenceGraphHtml(drawnEu.bundle, runtime, {
+        bootstrap: `renderEvidenceGraph(window.__BUNDLE__, document.getElementById("app"), undefined, ${JSON.stringify(drawnEu.options)}).then(() => { window.__RENDERED__ = true; });`,
       });
       const at = html.indexOf("<body>") + "<body>".length;
       html = html.slice(0, at) + NOTICE + html.slice(at);

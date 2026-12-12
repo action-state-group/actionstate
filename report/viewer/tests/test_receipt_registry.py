@@ -94,7 +94,7 @@ SPECIFIC = [m for m in (*BUILTINS.values(), RULES) if not m["fallback"]]
 
 
 def test_every_specific_manifest_is_compared():
-    assert len(SPECIFIC) == 6  # five built-ins and the rules module
+    assert len(SPECIFIC) == 5  # four built-ins and the rules module
 
 
 @pytest.mark.parametrize("other", SPECIFIC, ids=lambda m: m["id"])
@@ -295,20 +295,24 @@ def test_a_module_this_runtime_cannot_honour_is_refused_out_loud():
 OBLIGATION = {"key": "k", "article": "a", "title": "t", "plain": "p", "method": "m", "applicability": {"status": "in_force", "note": "n"}}
 
 
-@pytest.mark.parametrize(
-    ("block", "engaged"),
-    [
-        ({"enabled": True, "obligations": [OBLIGATION]}, True),
-        ({"enabled": False, "obligations": [OBLIGATION]}, False),
-        ({"enabled": True, "obligations": []}, False),
-        ({"enabled": True, "obligations": [{**OBLIGATION, "method": None}]}, False),
-        ({"enabled": True, "obligations": [{**OBLIGATION, "applicability": {"status": "repealed", "note": "n"}}]}, False),
-        ({"enabled": True, "obligations": [{"key": "only"}, OBLIGATION]}, True),
-    ],
-)
-def test_the_compliance_extension_is_engaged_as_aac_reads_it(block, engaged):
+@pytest.mark.parametrize("block", [{"enabled": True, "obligations": [OBLIGATION]}, {"enabled": False}, {}])
+def test_the_removed_compliance_alias_is_engaged_whenever_present(block):
     context = _context_with({"eu-ai-act-compliance/v1": block})
-    assert ("eu-ai-act-compliance/v1" in descriptor(context).extensions) is engaged
+    assert "eu-ai-act-compliance/v1" in descriptor(context).extensions
+
+
+def _contract_report_vectors():
+    path = Path(__file__).parent.parent / "vectors" / "presentation-resolution" / "descriptors.json"
+    cases = json.loads(path.read_text(encoding="utf-8"))["cases"]
+    return [c for c in cases if "contract-report/v1" in c.get("extensions", {})]
+
+
+@pytest.mark.parametrize("case", _contract_report_vectors(), ids=lambda c: c["id"])
+def test_contract_report_is_engaged_as_the_shared_vectors_say(case):
+    """The empty object engages the block; a member, an array or a string declines it, beside an old EU block too."""
+    blocks = {kind: block for kind, block in case["extensions"].items() if block is not None}
+    expected = "contract-report/v1" in case["expect"]["descriptor"]["extensions"]
+    assert ("contract-report/v1" in descriptor(_context_with(blocks)).extensions) is expected
 
 
 @pytest.mark.parametrize(("enabled", "engaged"), [(True, True), (False, False), ("true", False)])

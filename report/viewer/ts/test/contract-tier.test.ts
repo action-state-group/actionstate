@@ -16,7 +16,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
-import { renderEvidenceGraph } from "../src/browser.js";
+import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import {
   PresentationRegistry,
   type PresentationModule,
@@ -552,71 +552,6 @@ describe("the EU AI Act Results (groups)", () => {
     expect(root.querySelector("[data-sealed-counts]")).toBeNull();
   });
 
-  it("does not label a Not met link informational when a failure it counts cites another contract (#1163)", async () => {
-    const source = JSON.parse(
-      readFileSync(testdata("compliance-bundle.json"), "utf8"),
-    ) as Record<string, any>;
-    const rule = "art5.no_manipulation_or_deception";
-    const label = async (): Promise<[string | undefined, boolean]> => {
-      const { bundle: sealed } = await sealEvidenceBundle(
-        JSON.parse(JSON.stringify(source)),
-      );
-      const root = await render(
-        sealed,
-        contractOf(
-          `{"id":"eu-ai-act-obligations","version":"0.1.0","requirements":[{"id":"${rule}","tier":"informational"}]}`,
-        ),
-      );
-      const row = root.querySelector<HTMLElement>(
-        `tr.test[data-criterion="${rule}"]`,
-      )!;
-      return [
-        row.dataset.requirementTier,
-        row.dataset.rowName!.includes("Informational"),
-      ];
-    };
-    expect(await label()).toEqual(["informational", true]);
-    source.disclosures.result.agent_input.claims.find(
-      (c: Record<string, string>) =>
-        c.requirement_ref === rule && c.verdict === "not_met",
-    ).contract_ref = "eu-other@1";
-    // The row's claims now differ, so its tier is not stated (#1175).
-    expect(await label()).toEqual(["unstated", false]);
-    // The other way round: only the passing claim cites the other contract, so
-    // the row is drawn as not stated and the one failure is informational.
-    for (const c of source.disclosures.result.agent_input.claims as Record<
-      string,
-      string
-    >[])
-      if (c.requirement_ref === rule)
-        c.contract_ref =
-          c.verdict === "met" ? "eu-other@1" : "eu-ai-act-obligations@0.1.0";
-    expect(await label()).toEqual(["unstated", true]);
-  });
-
-  it("reads a test's tier by its own claims' contract_ref when the Result cites two contracts", async () => {
-    const source = JSON.parse(
-      readFileSync(testdata("compliance-bundle.json"), "utf8"),
-    ) as Record<string, any>;
-    for (const claim of source.disclosures.result.agent_input.claims)
-      if (claim.requirement_ref.startsWith("art26."))
-        claim.contract_ref = "eu-other@1";
-    const { bundle: two } = await sealEvidenceBundle(source);
-    const root = await render(
-      two,
-      contractOf(
-        '{"id":"eu-ai-act-obligations","version":"0.1.0","requirements":[{"id":"art5.no_manipulation_or_deception","tier":"informational"},{"id":"art50.disclosure_before_first_turn","tier":"must_have"},{"id":"art50.disclosure_clear_or_obvious","tier":"must_have"},{"id":"art26.allowed_action_rules","tier":"must_have"}]}',
-      ),
-    );
-    const rows = tiersOf(root, "tr.test[data-criterion]");
-    expect(rows["art5.no_manipulation_or_deception"]).toBe("informational");
-    expect(rows["art50.disclosure_clear_or_obvious"]).toBe("must_have");
-    // The art26 tests cite another contract: not stated, never must-have.
-    for (const [id, tier] of Object.entries(rows))
-      if (id.startsWith("art26.")) expect(tier).toBe("unstated");
-    expect(root.querySelector("[data-sealed-counts]")).not.toBeNull();
-  });
-
   it("leaves an informational not met out of the headline", async () => {
     const without = headline(await render(bundle));
     const withIt = headline(await render(bundle, contract));
@@ -1014,29 +949,6 @@ describe("a requirement row whose claims read different tiers (groups)", () => {
     root.querySelector(`tr.tier[data-requirement-tier="${tier}"] small`)
       ?.textContent;
 
-  it.each(sessions)(
-    "is drawn as not stated, with %s citing the other contract",
-    async (other) => {
-      const root = await mixed(other);
-      expect(row(root).dataset.requirementTier).toBe("unstated");
-      expect(row(root).querySelector(".rtier")?.textContent).toBe(
-        "Tier not stated",
-      );
-      expect(row(root).dataset.exceptions).toBe("2");
-      expect(note(root, "unstated")).toBe(
-        "The contract given for this page states no tier for these, or only for some of their rule checks. Of the rule checks that applied and are in force, those it marks informational stay out of the answer; the others stay in.",
-      );
-      expect(
-        root.querySelector("tr.ob [data-worst]")?.getAttribute("data-worst"),
-      ).toBe("not_met");
-      // The answer still reads each claim's own tier: only the other
-      // contract's session is missed.
-      expect(root.querySelector('[data-headline="groups"]')?.textContent).toBe(
-        "0 of 2 conversations met every requirement that applied to them. 1 did not meet at least one. 1 had only informational requirements that applied.",
-      );
-    },
-  );
-
   it("keeps the tier and the usual notes when the claims agree", async () => {
     const root = await mixed(undefined);
     expect(row(root).dataset.requirementTier).toBe("informational");
@@ -1047,23 +959,6 @@ describe("a requirement row whose claims read different tiers (groups)", () => {
     );
     expect(note(unstated, "unstated")).toBe(
       "The contract given for this page states no tier for these, so they stay in the answer.",
-    );
-  });
-
-  it("does not read a claim not yet in force into an in-force row's tier", async () => {
-    const root = await mixed(sessions[1], "other");
-    expect(row(root).dataset.requirementTier).toBe("informational");
-  });
-
-  it("says not stated for a row wholly not yet in force whose claims differ", async () => {
-    const root = await mixed(sessions[1], "all");
-    // The row's group directly follows the readiness section's title.
-    expect(row(root).closest("tbody")?.previousElementSibling).toBe(
-      root.querySelector('tbody[data-section="not-yet-in-force"]'),
-    );
-    expect(row(root).dataset.requirementTier).toBe("unstated");
-    expect(row(root).querySelector(".rtier")?.textContent).toBe(
-      "Tier not stated",
     );
   });
 });

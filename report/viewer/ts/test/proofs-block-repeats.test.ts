@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { renderEvidenceGraph } from "../src/browser.js";
+import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { inlinePack } from "./helpers/contract-report-cases.js";
 
 const testdata = (name: string): Record<string, unknown> =>
@@ -132,7 +132,19 @@ describe("the EU Proofs block", () => {
     "groups.later.dates",
     "groups.later.dates-conditions-not-stated",
   ])("refuses a pack that rewords %s", async (key) => {
-    const { root } = await proofs(inlinePack({ [key]: "From {date}." }));
+    // The producer's words arrive as the host's one pack, so a refused pack
+    // leaves the page with no EU words at all: the generic report, with the
+    // refused notice.
+    const root = document.body.appendChild(document.createElement("main"));
+    await renderEvidenceGraph(
+      testdata("eu-case-set-week.bundle.json"),
+      root,
+      undefined,
+      {
+        ...testdata("eu-case-set-week.options.json"),
+        wording: inlinePack({ [key]: "From {date}." }),
+      } as Parameters<typeof renderEvidenceGraph>[3],
+    );
     expect(root.querySelector('[data-wording="refused"]')).not.toBeNull();
   });
 });

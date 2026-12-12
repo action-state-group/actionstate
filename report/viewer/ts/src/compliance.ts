@@ -54,8 +54,7 @@ import {
  *   tier (the cited reports' `epistemic_type`, when they all agree), the
  *   contract and judge pin, the rationale, and the transcript (only when the
  *   bundle carries it verifiably; see `findTranscript`).
- * - From the producer's `eu-ai-act-obligations-report/v2` (or earlier
- *   `eu-ai-act-compliance/v1`) extension, outside the
+ * - From the producer's wording pack (contract-pack-text.ts), outside the
  *   signed records: the regulatory mapping -- article, obligation title,
  *   plain-language summary, applicability, method, the not-evaluable note and
  *   the finding templates (v2: what was observed and the owner; v1: severity,

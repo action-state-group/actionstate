@@ -15,10 +15,8 @@ import type {
   ResultClaim,
   ResultRoot,
 } from "@action-state-group/agent-action-capsule";
-import {
-  buildVerifiedBundleContext,
-  renderEvidenceGraph,
-} from "../src/browser.js";
+import { buildVerifiedBundleContext } from "../src/browser.js";
+import { packifyEu, renderEvidenceGraph } from "./helpers/eu-pack.js";
 import {
   caseDayOf,
   caseSetDaysOf,
@@ -212,14 +210,19 @@ describe("renders never share a page's case days", () => {
     const [a] = conversationsOf(source);
     makeCaseSet(source);
     const { bundle, ids } = await sealEvidenceBundle(source);
-    const context = await buildVerifiedBundleContext(bundle);
+    // The EU fixture's words go in as the host's pack (see eu-pack.ts).
+    const packed = packifyEu(bundle);
+    const context = await buildVerifiedBundleContext(packed.bundle as never);
     const dated = document.body.appendChild(document.createElement("main"));
     const plain = document.body.appendChild(document.createElement("main"));
     await Promise.all([
       renderEvidenceGraph(context, dated, undefined, {
         caseDays: { [ids[caseBundleId(a!)]!]: "2025-06-03" },
+        wording: packed.wording,
       }),
-      renderEvidenceGraph(context, plain),
+      renderEvidenceGraph(context, plain, undefined, {
+        wording: packed.wording,
+      }),
     ]);
     expect(sessionDays(dated).some((h) => h.includes("2025-06-03"))).toBe(true);
     for (const header of sessionDays(plain))

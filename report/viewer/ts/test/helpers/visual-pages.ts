@@ -19,6 +19,7 @@
  * A report page follows prefers-color-scheme itself (capsule-viewer#1275), so it is drawn light and dark
  * with nothing declared by a host.
  */
+import { packifyEuPage } from "./eu-pack.js";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -131,6 +132,7 @@ async function emitted(
   themeCss = "",
 ): Promise<string> {
   const core = await coreRuntime();
+  ({ bundle, options } = packifyEuPage(bundle, options));
   return emitEvidenceGraphHtml(bundle, core, {
     coreRuntimeSha256: hex(core),
     modules: kind === null ? [] : [receiptModule(kind)],

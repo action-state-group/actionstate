@@ -7,7 +7,6 @@
     "test/chart-golden.test.ts",
     "test/checks-fold-browser.test.ts",
     "test/claim-reasons.test.ts",
-    "test/compliance-presentation.test.ts",
     "test/deal-standalone-report.test.ts",
     "test/evidence-contract.test.ts",
     "test/go-history-selection-page-browser.test.ts",

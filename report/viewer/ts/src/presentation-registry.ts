@@ -12,10 +12,6 @@ import {
   verifiedPayload,
 } from "@action-state-group/agent-action-capsule";
 import {
-  COMPLIANCE_KEY_V1,
-  readComplianceBlock,
-} from "./compliance-presentation.js";
-import {
   CONTRACT_REPORT_KIND,
   readContractReport,
 } from "@action-state-group/agent-action-capsule";
@@ -395,8 +391,6 @@ const EXTENSION_READERS: Readonly<
   [CONTRACT_REPORT_KIND]: readContractReport,
   "outcome-report/v1": (bundle) =>
     readOutcomeReportPresentation(bundle) !== undefined,
-  [COMPLIANCE_KEY_V1]: (bundle) =>
-    readComplianceBlock(bundle, COMPLIANCE_KEY_V1) !== undefined,
 };
 
 /**

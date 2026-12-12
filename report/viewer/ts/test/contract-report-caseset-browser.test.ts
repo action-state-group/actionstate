@@ -12,7 +12,7 @@ import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
 import { chromium, type Browser } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { emitEvidenceGraphHtml } from "../src/emitter.js";
+import { emitEvidenceGraphHtml } from "./helpers/eu-build.js";
 import {
   CASE_SET_ID,
   caseBundleId,

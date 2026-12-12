@@ -161,7 +161,7 @@ async function render(
 }
 
 describe("registration (spec section 4.5)", () => {
-  it("registers the seven built-ins without a co-matchable pair", () => {
+  it("registers the six built-ins without a co-matchable pair", () => {
     const registry = createPresentationRegistry();
     expect(registry.list().map((m) => m.manifest.id)).toEqual(
       BUILTIN_MANIFESTS.map((m) => m.id),
@@ -228,7 +228,7 @@ describe("registration (spec section 4.5)", () => {
   it("accepts a specific module whose forbids exclude every built-in specific", () => {
     const registry = createPresentationRegistry();
     registry.register(spyModule(manifest()).module);
-    expect(registry.list()).toHaveLength(8);
+    expect(registry.list()).toHaveLength(7);
   });
 
   it("does not call disjoint audiences or formats ambiguous", () => {
@@ -549,7 +549,7 @@ describe("the presentation ABI (spec section 3.2)", () => {
     ).toThrow(PresentationAmbiguityError);
   });
 
-  it("a runtime that implements none of the built-ins' API refuses all seven and selects no module", async () => {
+  it("a runtime that implements none of the built-ins' API refuses all six and selects no module", async () => {
     const registry = new PresentationRegistry({
       presentationApis: ["aac.presentation-api/v1"],
       runtimeVersion: "1.0.0",

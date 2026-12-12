@@ -533,6 +533,72 @@ CONTRACT = Move(
             "  not that the checkpoint's signature was checked.",
             "capsule-viewer#1398: `verified` is the draw gate",
         ),
+        # The EU compliance alias reader is removed (capsule-viewer#97 step 4, #55).
+        (
+            '  - `outcome-report/v1`: engaged only when `enabled` is `true`;\n  - `eu-ai-act-compliance/v1`: engaged only when `enabled` is `true` and at least one\n    obligation is recognizable.',
+            '  - `outcome-report/v1`: engaged only when `enabled` is `true`.',
+            'capsule-viewer#97, #55 (the EU compliance blocks are no longer read)',
+        ),
+        (
+            "control flow: `report/v1` rows, then a Result root with `outcome-report/v1`, then a Result root\nwith `eu-ai-act-compliance/v1` (read only when `outcome-report/v1` is absent), then the generic\nResult page, then the `evaluation-summary/v1` graph, then the no-aggregate note. That gives\nfive page shapes and one floor. agent-action-capsule's `spec/contract-report-v1.md` added one manifest after the\nregistry: a Result root that opts into `contract-report/v1` takes it ahead of both cards, and\nit draws the generic Result page. They are expressed here as seven manifests, six specific and",
+            "control flow: `report/v1` rows, then a Result root with `outcome-report/v1`, then (until capsule-viewer#97) a Result root\nwith `eu-ai-act-compliance/v1`, whose reader and manifest are gone, then the generic\nResult page, then the `evaluation-summary/v1` graph, then the no-aggregate note. That gave\nfive page shapes and one floor; four page shapes and one floor remain. agent-action-capsule's `spec/contract-report-v1.md` added one manifest after the\nregistry: a Result root that opts into `contract-report/v1` takes it ahead of the outcome card, and\nit draws the generic Result page. They are expressed here as six manifests, five specific and",
+            'capsule-viewer#97, #55 (the EU compliance blocks are no longer read)',
+        ),
+        (
+            'the oracle the checker compares resolution with, with that one branch added. All seven have',
+            'the oracle the checker compares resolution with, with that one branch added. All six have',
+            'capsule-viewer#97, #55 (the EU compliance blocks are no longer read)',
+        ),
+        (
+            '| `aac.builtin.result-compliance/v0` (deprecated) | false / 1 | profile `result_version:evidence-result-v0`; extension `eu-ai-act-compliance/v1` | profile `spec_version:report/v1`; extensions `contract-report/v1`, `outcome-report/v1` |\n| `aac.builtin.result/v0` | false / 1 | profile `result_version:evidence-result-v0` | profile `spec_version:report/v1`; extensions `contract-report/v1`, `outcome-report/v1`, `eu-ai-act-compliance/v1` |',
+            '| `aac.builtin.result/v0` | false / 1 | profile `result_version:evidence-result-v0` | profile `spec_version:report/v1`; extensions `contract-report/v1`, `outcome-report/v1` |',
+            'capsule-viewer#97, #55 (the EU compliance blocks are no longer read)',
+        ),
+        (
+            '"The contract report ahead of both cards and the Result page" is their `forbids` of\n`contract-report/v1`. "Compliance only when outcome is absent" is the compliance manifest\'s `forbids` of\n`outcome-report/v1`. "Rows first" is every Result manifest\'s `forbids` of',
+            '"The contract report ahead of the outcome card and the Result page" is their `forbids` of\n`contract-report/v1`. "Rows first" is every Result manifest\'s `forbids` of',
+            'capsule-viewer#97, #55 (the EU compliance blocks are no longer read)',
+        ),
+        (
+            'The fallback tier has one member, so it has no pair. The fifteen pairs of the specific tier, each',
+            'The fallback tier has one member, so it has no pair. The ten pairs of the specific tier, each',
+            'capsule-viewer#97, #55 (the EU compliance blocks are no longer read)',
+        ),
+        (
+            '| contract-report / compliance | compliance forbids `contract-report/v1`. |\n',
+            '',
+            'capsule-viewer#97, #55 (the EU compliance blocks are no longer read)',
+        ),
+        (
+            '| rows / compliance | compliance forbids `spec_version:report/v1`. |\n',
+            '',
+            'capsule-viewer#97, #55 (the EU compliance blocks are no longer read)',
+        ),
+        (
+            '| outcome-report / compliance | compliance forbids `outcome-report/v1`, which outcome-report requires. |\n',
+            '',
+            'capsule-viewer#97, #55 (the EU compliance blocks are no longer read)',
+        ),
+        (
+            '| compliance / result | result forbids `eu-ai-act-compliance/v1`, which compliance requires. |\n| compliance / graph | graph forbids `result_version:evidence-result-v0`. |\n',
+            '',
+            'capsule-viewer#97, #55 (the EU compliance blocks are no longer read)',
+        ),
+        (
+            "| contract report (generic Result page) | Result root, `contract-report/v1` engaged, with or without either card's block | contract-report: both cards and result forbid the extension. |\n| outcome-report card | Result root, `outcome-report/v1` enabled, no `contract-report/v1` | outcome-report: compliance and result forbid the extension; rows is not matched; graph forbids the Result profile. |\n| compliance card | Result root, `outcome-report/v1` not enabled, compliance enabled with an obligation, no `contract-report/v1` | compliance. |",
+            "| contract report (generic Result page) | Result root, `contract-report/v1` engaged, with or without the outcome card's block | contract-report: the outcome card and result forbid the extension. |\n| outcome-report card | Result root, `outcome-report/v1` enabled, no `contract-report/v1` | outcome-report: result forbids the extension; rows is not matched; graph forbids the Result profile. |",
+            'capsule-viewer#97, #55 (the EU compliance blocks are no longer read)',
+        ),
+        (
+            'The checker enumerates 3,072 (descriptor, audience, format) cases (verified or not; four',
+            'The checker enumerates 1,536 (descriptor, audience, format) cases (verified or not; four',
+            'capsule-viewer#97, #55 (the EU compliance blocks are no longer read)',
+        ),
+        (
+            '`outcome-report/v1`, `eu-ai-act-compliance/v1` and `composed/v1`; graph model builds or not; two audiences; three',
+            '`outcome-report/v1` and `composed/v1`; graph model builds or not; two audiences; three',
+            'capsule-viewer#97, #55 (the EU compliance blocks are no longer read)',
+        ),
     ],
 )
 
@@ -855,6 +921,22 @@ CONTRACT_REPORT_MODULE = Move(
             "| `applicability.as_of.stated`, `applicability.generated_on` | The as-of phrase for a stated `applicability_as_of` (labelled as the producer's) and the phrase for the UTC date of `generated_at` beside it; each with exactly one `{date}` slot, else the bare date. |\n"
             "| `contract_fact.note` | The label",
             "capsule-viewer#1022: the words for the two dates",
+        ),
+        # The EU compliance alias reader is removed (capsule-viewer#97 step 4, #55), and a pack describes a record's own output (capsule-viewer#1322).
+        (
+            "of page words only over a bundle that still carries an earlier block) the page is drawn as before,\nfrom that block, until the block's reader is removed.",
+            'of page words only over a bundle that still carries an `outcome-report/v1` block) the page is drawn\nas before, from that block, until its reader is removed. The EU blocks (`eu-ai-act-compliance/v1`\nand `eu-ai-act-obligations-report/v2`) are no longer read: such a block never selects a layout and\nthe verification page lists it as not interpreted. A Result that carries one and neither a\npack-laid-out `contract-report/v1` block nor a valid `outcome-report/v1` block draws the generic report.',
+            'capsule-viewer#97, #55 and #1322',
+        ),
+        (
+            "**Missing words.** Each layer is checked on its own (PC §7.4), and a refused layer contributes no\nwords. When every layer is refused, the core's own fallback labels are shown, and a word with none\nis shown as its raw token or identifier. Otherwise, after layering, a word whose entry is missing\nor whose assembled key is not a valid `WordingKey` is shown as its raw token or identifier. A\nmissing `report.title` shows no title. Nothing is guessed. Other keys a pack carries are the\nmodule's own.",
+            "**Missing words.** Each layer is checked on its own (PC §7.4), and a refused layer contributes no\nwords. When every layer is refused, the core's own fallback labels are shown, and a word with none\nis shown as its raw token or identifier. Otherwise, after layering, a word whose entry is missing\nor whose assembled key is not a valid `WordingKey` is shown as its raw token or identifier. A\nmissing `report.title` shows no title. Nothing is guessed. Other keys a pack carries are the\nmodule's own.\n\n**A record's own output (capsule-viewer#1322).** A producer's pack may describe the disclosed\n`agent_output` of a record it sealed, so the record page reads as labelled lines instead of raw\nJSON: `record.payload.<member>.label` names a member of that payload, and `record.payload.<member>.format` is\n`text` (the default), `amount` (a decimal string shown exactly as sealed, never parsed or rounded) or\n`list` (an array shown comma-separated). The page draws the lines only when the pack names at least\none member and the payload is a verified object. Each label is drawn as the producer's words, never\nas something the page checked, and apart from the integrity ladder, which is unchanged. A member the\npack does not name is drawn raw and marked as not described by the producer; nothing is guessed. The\nwhole payload stays one click away. These keys are not `report.`, `group.` or `row.` words and apply\nwhatever the grouping or the number of contracts.",
+            'capsule-viewer#97, #55 and #1322',
+        ),
+        (
+            'contract-report module. The built-in Result page and the two earlier display cards forbid',
+            'contract-report module. The built-in Result page and the earlier outcome card forbid',
+            'capsule-viewer#97, #55 and #1322',
         ),
     ],
     rewrites=[

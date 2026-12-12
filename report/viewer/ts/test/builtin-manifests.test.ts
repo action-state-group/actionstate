@@ -22,7 +22,6 @@ const FILES = [
   "builtin-report-rows",
   "builtin-result-contract-report",
   "builtin-result-outcome-report",
-  "builtin-result-compliance",
   "builtin-result",
   "builtin-evaluation-summary-graph",
   "builtin-no-aggregate",
@@ -40,6 +39,11 @@ const present = FILES.every((name) => existsSync(resolve(dir, `${name}.json`)));
 const SKIP_REASON =
   `skipped: the presentation contract's manifest files are not at ${dir} ` +
   "(they land with the presentation contract change); set AAC_PRESENTATION_MANIFESTS_DIR to compare against a copy";
+// The repository's own examples are always there: a missing file is a stale
+// list above, not a copy to skip (the removed EU manifest once skipped both
+// comparisons silently).
+if (!present && process.env.AAC_PRESENTATION_MANIFESTS_DIR === undefined)
+  throw new Error(SKIP_REASON);
 if (!present) console.warn(SKIP_REASON);
 
 it.skipIf(!present)(

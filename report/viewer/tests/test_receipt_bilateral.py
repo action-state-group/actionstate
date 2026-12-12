@@ -143,7 +143,7 @@ SPECIFIC = [m for m in (*BUILTINS.values(), RULES, unilateral_manifest([RULES_PR
 
 
 def test_every_specific_manifest_is_compared():
-    assert len(SPECIFIC) == 7  # five built-ins, the rules module and the unilateral receipt
+    assert len(SPECIFIC) == 6  # four built-ins, the rules module and the unilateral receipt
 
 
 @pytest.mark.parametrize("other", SPECIFIC, ids=lambda m: m["id"])

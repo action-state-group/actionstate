@@ -17,7 +17,7 @@ import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
 import { chromium, type Browser, type Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { emitEvidenceGraphHtml } from "../src/emitter.js";
+import { emitEvidenceGraphHtml } from "./helpers/eu-build.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
 import { FOLD_MARGIN } from "./helpers/layout-checks.js";
 

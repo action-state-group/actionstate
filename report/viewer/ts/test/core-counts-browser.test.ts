@@ -6,6 +6,7 @@ import { chromium, type Browser, type Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 import { launchChromium } from "./helpers/hang-ceiling.js";
+import { packifyEu } from "./helpers/eu-pack.js";
 
 // A not_met row's link on the first screen, in a real browser (#769): the
 // bodies of the cards are built lazily (an observer or a toggle), so the click
@@ -60,16 +61,27 @@ describe.skipIf(executablePath === undefined)(
           '<!doctype html><html><body style="margin:0"><main id="app"></main></body></html>',
         );
         await page.addScriptTag({ content: runtime });
-        await page.evaluate(async (b) => {
-          await (
-            globalThis as unknown as {
-              renderEvidenceGraph: (
-                bundle: unknown,
-                root: HTMLElement,
-              ) => Promise<void>;
-            }
-          ).renderEvidenceGraph(b, document.getElementById("app")!);
-        }, bundle);
+        const packed = packifyEu(bundle);
+        await page.evaluate(
+          async ([b, wording]) => {
+            await (
+              globalThis as unknown as {
+                renderEvidenceGraph: (
+                  bundle: unknown,
+                  root: HTMLElement,
+                  countersigners: undefined,
+                  options: unknown,
+                ) => Promise<void>;
+              }
+            ).renderEvidenceGraph(
+              b,
+              document.getElementById("app")!,
+              undefined,
+              { wording },
+            );
+          },
+          [packed.bundle, packed.wording] as const,
+        );
         // The last row's link: the card its first claim is in is far from
         // the viewport.
         const result = await page.evaluate(async () => {

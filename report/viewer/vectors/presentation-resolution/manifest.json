@@ -110,46 +110,6 @@
     },
     {
       "spec_version": "aac.presentation-manifest/v0",
-      "id": "aac.builtin.result-compliance/v0",
-      "presentation_api": "aac.presentation-api/v0",
-      "runtime_min": "0.1.0",
-      "trust_class": "trusted-executable",
-      "requires": {
-        "bundle_kind": "evidence-bundle/v2",
-        "profiles": [
-          "result_version:evidence-result-v0"
-        ],
-        "extensions": {
-          "required": [
-            "eu-ai-act-compliance/v1"
-          ]
-        }
-      },
-      "forbids": {
-        "profiles": [
-          "spec_version:report/v1"
-        ],
-        "extensions": [
-          "contract-report/v1",
-          "outcome-report/v1"
-        ]
-      },
-      "audiences": [
-        "*"
-      ],
-      "formats": [
-        "html",
-        "fragment",
-        "embedded"
-      ],
-      "fallback": false,
-      "priority": 1,
-      "executable": {
-        "carrier": "core-runtime"
-      }
-    },
-    {
-      "spec_version": "aac.presentation-manifest/v0",
       "id": "aac.builtin.result/v0",
       "presentation_api": "aac.presentation-api/v0",
       "runtime_min": "0.1.0",
@@ -166,8 +126,7 @@
         ],
         "extensions": [
           "contract-report/v1",
-          "outcome-report/v1",
-          "eu-ai-act-compliance/v1"
+          "outcome-report/v1"
         ]
       },
       "audiences": [
@@ -277,18 +236,18 @@
   "files": [
     {
       "path": "table.json",
-      "sha256": "ae3e777592f5f414357967f221df77508e2405e165b9fa9f4f9ddb95e8c53b14",
-      "count": 3072
+      "sha256": "5502a8fe40b86060a673017618d7087abcc791f98e5c6ed749330886b5b3013a",
+      "count": 1536
     },
     {
       "path": "registration.json",
-      "sha256": "dcd9ca8dffe92b9cee8399ed1b522b3d3fe0f2ef526857b5906227f8c20dcdb4",
-      "count": 63
+      "sha256": "b4cf1bc9f02569c4e6036718ef06a2c874320fd46deef0d0e5aeeb672dc34a57",
+      "count": 57
     },
     {
       "path": "descriptors.json",
-      "sha256": "5ea329f055b2f67c9f248d32977fea7f8418250be29563a8d307def05140b480",
-      "count": 649
+      "sha256": "019eba389c9019711dc899f3d1bec03a8bf0881a6d9f63d8ef533ec7df3b7761",
+      "count": 373
     }
   ]
 }

@@ -3,10 +3,12 @@ import {
   committedDigest,
   disclosureOf,
   logCoordinates,
+  verifiedPayload,
   type CountersignatureStamp,
   type ResultRoot,
   type VerifiedBundleContext,
 } from "@action-state-group/agent-action-capsule";
+import { conversationTurns } from "./record-content.js";
 import { DEFAULT_PACKS, type Words } from "./contract-report-wording.js";
 import type { CountersignedCopyStamp } from "./countersigned-copy.js";
 
@@ -771,6 +773,111 @@ function capsuleCard(
   return card;
 }
 
+/**
+ * The producer's own description of a record's disclosed output (#1322): the
+ * members its wording pack names (`record.payload.<member>.label`, optionally
+ * `record.payload.<member>.format` as `text`, `amount` or `list`) as labelled lines,
+ * each label marked as the producer's words, never as something this page
+ * checked. A member the pack does not name is drawn raw and marked as not
+ * described by the producer: the page never guesses a label. The full payload
+ * stays one click away. Nothing is drawn unless the pack names a member, so a
+ * record with no pack reads as it did.
+ */
+function decisionCard(
+  input: RecordPageInput,
+  w: Words,
+  fold: boolean,
+): HTMLElement | undefined {
+  const sealed = verifiedPayload(
+    input.context,
+    input.capsuleId,
+    "agent_output",
+  );
+  // A shared copy leaves a record's own times out of every view of it, and
+  // its full payload then says it is not exactly what was sealed.
+  const payload =
+    input.timesWithheld === true ? withoutRecordTimes(sealed) : sealed;
+  if (payload === null || typeof payload !== "object" || Array.isArray(payload))
+    return undefined;
+  const members = Object.entries(payload as Record<string, unknown>).sort(
+    ([a], [b]) => (a < b ? -1 : a > b ? 1 : 0),
+  );
+  const label = (key: string): string | undefined =>
+    Object.hasOwn(w.entries, `record.payload.${key}.label`)
+      ? w.entries[`record.payload.${key}.label`]
+      : undefined;
+  if (!members.some(([key]) => label(key) !== undefined)) return undefined;
+  const card = el("section", "l3-card");
+  card.dataset.l3 = "decision";
+  card.append(el("h4", "l3-k", w.t("record.decision.title")));
+  card.append(el("p", "l3-sub", w.t("record.decision.producer")));
+  const dl = el("dl", "l3-fields");
+  for (const [key, value] of members) {
+    const words = label(key);
+    const dt = words === undefined ? el("dt", "", key) : el("dt");
+    if (words !== undefined) {
+      const mark = el("i", "", words);
+      mark.dataset.source = "producer";
+      dt.append(mark);
+    }
+    // A format is the producer's description of a member it labelled: a raw
+    // member keeps its JSON boundaries.
+    const dd = el(
+      "dd",
+      "",
+      payloadValue(
+        value,
+        words === undefined
+          ? undefined
+          : w.entries[`record.payload.${key}.format`],
+      ),
+    );
+    if (words === undefined) {
+      const chip = el("span", "l3-chip l3-tag-raw", w.t("record.decision.raw"));
+      chip.dataset.tag = "raw";
+      dd.append(" ", chip);
+    }
+    dl.append(dt, dd);
+  }
+  card.append(dl);
+  // The record body shows the payload in full unless it is drawn as a
+  // conversation, which carries only some of its members.
+  if (fold || conversationTurns(payload) !== undefined) {
+    const trimmed =
+      payload !== sealed && JSON.stringify(payload) !== JSON.stringify(sealed);
+    const full = el("details", "l3-full");
+    full.append(
+      el(
+        "summary",
+        "",
+        w.t(trimmed ? "record.decision.full.withheld" : "record.decision.full"),
+      ),
+    );
+    full.append(el("pre", "", JSON.stringify(payload, sortedKeys, 2)));
+    card.append(full);
+  }
+  return card;
+}
+
+/** A payload value as text. Decimal strings stay exactly as sealed: an amount is never rounded or parsed. */
+function payloadValue(value: unknown, format: string | undefined): string {
+  if (format === "list" && Array.isArray(value))
+    return value.map((v) => payloadValue(v, undefined)).join(", ");
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean")
+    return String(value);
+  return JSON.stringify(value, sortedKeys);
+}
+
+/** JSON.stringify replacer: object members in canonical order. */
+function sortedKeys(_key: string, value: unknown): unknown {
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    return value;
+  return Object.fromEntries(
+    Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
+}
+
 /** The ladder table. */
 function ladderCard(input: RecordPageInput, w: Words): HTMLElement {
   const voice = input.voice;
@@ -900,7 +1007,12 @@ export function footer(w: Words): HTMLElement {
 export function renderRecordPage(
   input: RecordPageInput,
   w: Words,
-  options: { readonly ladder?: boolean; readonly explained?: boolean } = {},
+  options: {
+    readonly ladder?: boolean;
+    readonly explained?: boolean;
+    /** False where the page around the record already shows its payload in full: the decision card then draws no fold of its own. */
+    readonly fullPayload?: boolean;
+  } = {},
 ): HTMLElement {
   const page = el("div", "cv-l3");
   page.dataset.level = "3";
@@ -913,6 +1025,8 @@ export function renderRecordPage(
     capsuleCard(input, w, explained),
   );
   page.append(cols);
+  const decision = decisionCard(input, w, options.fullPayload !== false);
+  if (decision !== undefined) page.append(decision);
   if (options.ladder !== false) page.append(ladderCard(input, w), footer(w));
   return page;
 }

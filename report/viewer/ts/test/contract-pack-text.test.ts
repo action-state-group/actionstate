@@ -2,12 +2,14 @@
 // @vitest-environment jsdom
 // capsule-viewer#97: a host's contract pack draws the report from the sealed
 // Result and the pack alone. Each alias-era fixture, its block removed and a
-// test pack passed, shows the same evidence and verdicts.
+// test pack passed, shows the same evidence and verdicts as the block's own
+// words passed as a pack (test/helpers/eu-pack.ts); the EU alias blocks are no
+// longer read by the viewer (#97 step 4).
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { renderEvidenceGraph } from "../src/browser.js";
+import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { presentationFromPack } from "../src/contract-pack-text.js";
 import { DEFAULT_PACKS } from "../src/contract-report-wording.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
@@ -176,25 +178,6 @@ describe("the pack path equals the alias path, minus what is dropped", () => {
           ),
         ).toEqual([]);
     });
-
-  it("our eu-deployer pack, words only, keeps an alias-era bundle's obligation texts", async () => {
-    const text = readFileSync(
-      resolve(
-        process.cwd(),
-        "src",
-        "wording",
-        "contract-report-eu-deployer.en.json",
-      ),
-      "utf8",
-    );
-    const root = await draw(await sealed("compliance-bundle.json"), {
-      pack: text,
-      sha256: createHash("sha256").update(text).digest("hex"),
-    });
-    expect(root.querySelector('[data-wording="refused"]')).toBeNull();
-    expect(root.querySelector('i[data-source="producer"]')).not.toBeNull();
-    expect(root.textContent).toContain("Two rows, never blended");
-  });
 
   it("a pack cannot reword the sealed state's badge", async () => {
     const root = await draw(

@@ -299,8 +299,11 @@ force is read from the sealed claims (§2), never from a pack.
 default packs name theirs the same way. A pack takes over the page, selecting the layout and
 supplying every word with no earlier kind's block read, when it declares `report.contract_ref` or
 the bundle carries no earlier block. Otherwise (no pack, a pack with no `layout.grouping`, or a pack
-of page words only over a bundle that still carries an earlier block) the page is drawn as before,
-from that block, until the block's reader is removed.
+of page words only over a bundle that still carries an `outcome-report/v1` block) the page is drawn
+as before, from that block, until its reader is removed. The EU blocks (`eu-ai-act-compliance/v1`
+and `eu-ai-act-obligations-report/v2`) are no longer read: such a block never selects a layout and
+the verification page lists it as not interpreted. A Result that carries one and neither a
+pack-laid-out `contract-report/v1` block nor a valid `outcome-report/v1` block draws the generic report.
 
 **Missing words.** Each layer is checked on its own (PC §7.4), and a refused layer contributes no
 words. When every layer is refused, the core's own fallback labels are shown, and a word with none
@@ -308,6 +311,17 @@ is shown as its raw token or identifier. Otherwise, after layering, a word whose
 or whose assembled key is not a valid `WordingKey` is shown as its raw token or identifier. A
 missing `report.title` shows no title. Nothing is guessed. Other keys a pack carries are the
 module's own.
+
+**A record's own output (capsule-viewer#1322).** A producer's pack may describe the disclosed
+`agent_output` of a record it sealed, so the record page reads as labelled lines instead of raw
+JSON: `record.payload.<member>.label` names a member of that payload, and `record.payload.<member>.format` is
+`text` (the default), `amount` (a decimal string shown exactly as sealed, never parsed or rounded) or
+`list` (an array shown comma-separated). The page draws the lines only when the pack names at least
+one member and the payload is a verified object. Each label is drawn as the producer's words, never
+as something the page checked, and apart from the integrity ladder, which is unchanged. A member the
+pack does not name is drawn raw and marked as not described by the producer; nothing is guessed. The
+whole payload stays one click away. These keys are not `report.`, `group.` or `row.` words and apply
+whatever the grouping or the number of contracts.
 
 `schemas/examples/presentation-manifest-v0/example-wording-pack-contract-report.json` is an example
 pack for this kind; `schemas/check_contract_report_examples.py` checks it.
@@ -317,7 +331,7 @@ pack for this kind; `schemas/check_contract_report_examples.py` checks it.
 **In the core runtime.** The built-in manifest `aac.builtin.result-contract-report/v0` (PC appendix
 A) requires `result_version:evidence-result-v0` and `contract-report/v1` and forbids
 `spec_version:report/v1`. It draws the generic Result page: the core runtime has no
-contract-report module. The built-in Result page and the two earlier display cards forbid
+contract-report module. The built-in Result page and the earlier outcome card forbid
 `contract-report/v1`, so a Result root that opts in resolves to this manifest, whether or not it
 also carries an earlier kind (agent-action-capsule's `spec/REGISTRY.md` §14). The verification page lists the
 engaged block as not interpreted, because the core applies no report view.

@@ -15,11 +15,11 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildResultRoot } from "@action-state-group/agent-action-capsule";
-import { renderEvidenceGraph } from "../src/browser.js";
+import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import { fillPanels } from "../src/report-levels.js";
 import { buildComplianceModel } from "../src/compliance.js";
 import { complianceGiven } from "../src/compliance-view.js";
-import { readCompliancePresentation } from "../src/compliance-presentation.js";
+import { readCompliancePresentation } from "./helpers/compliance-alias-reader.js";
 import {
   registerStatedJudgePins,
   tallyJudges,

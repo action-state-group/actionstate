@@ -46,13 +46,12 @@ type Descriptor struct {
 
 // extensionReaders are the extension kinds whose core reader can decline a
 // present block (section 4.2). A kind not listed is engaged when present.
-// outcome-report/v1 and eu-ai-act-compliance/v1 are deprecated aliases of
-// contract-report/v1 (section 4.2's deprecation table), read unchanged until
-// their removal.
+// outcome-report/v1 is a deprecated alias of contract-report/v1 (section
+// 4.2's deprecation table), read unchanged until its removal; the
+// eu-ai-act-compliance/v1 alias is gone and its block is engaged whenever present.
 var extensionReaders = map[string]func(block interface{}) bool{
-	ContractReportExtension:   contractReportEngaged,
-	"outcome-report/v1":       outcomeReportEngaged,
-	"eu-ai-act-compliance/v1": complianceEngaged,
+	ContractReportExtension: contractReportEngaged,
+	"outcome-report/v1":     outcomeReportEngaged,
 }
 
 // contractReportEngaged: the contract-report/v1 reader accepts a closed
@@ -67,43 +66,6 @@ func contractReportEngaged(block interface{}) bool {
 func outcomeReportEngaged(block interface{}) bool {
 	value, ok := object(block)
 	return ok && value["enabled"] == true
-}
-
-// complianceEngaged: the eu-ai-act-compliance/v1 reader accepts a block
-// whose enabled is true and that carries at least one recognizable
-// obligation (string key, article, title, plain and method, and an
-// applicability of status in_force or future with a string note).
-func complianceEngaged(block interface{}) bool {
-	value, ok := object(block)
-	if !ok || value["enabled"] != true {
-		return false
-	}
-	obligations, _ := value["obligations"].([]interface{})
-	for _, raw := range obligations {
-		if obligationRecognizable(raw) {
-			return true
-		}
-	}
-	return false
-}
-
-func obligationRecognizable(raw interface{}) bool {
-	obligation, ok := object(raw)
-	if !ok {
-		return false
-	}
-	for _, member := range []string{"key", "article", "title", "plain", "method"} {
-		if _, isString := obligation[member].(string); !isString {
-			return false
-		}
-	}
-	applicability, ok := object(obligation["applicability"])
-	if !ok {
-		return false
-	}
-	status := applicability["status"]
-	_, note := applicability["note"].(string)
-	return (status == "in_force" || status == "future") && note
 }
 
 // verifiedContext is the part of the TypeScript VerifiedBundleContext the
@@ -183,7 +145,7 @@ func (c verifiedContext) carriesResult(root string) bool {
 //     carries a string spec_version; result_version:evidence-result-v0 when
 //     the root carries an Evidence Result v0 in a disclosed member.
 //   - Extensions: every member of the bundle's extensions object the core's
-//     reader accepts (outcome-report/v1 and eu-ai-act-compliance/v1 can
+//     reader accepts (outcome-report/v1 can
 //     decline; every other kind is engaged when present).
 //
 // Nothing in an unverified bundle is read beyond its bundle_kind.

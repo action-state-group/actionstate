@@ -35,37 +35,16 @@ from .context import VerifiedBundleContext
 
 RUNTIME_APIS = frozenset({"aac.presentation-api/v0"})
 RUNTIME_VERSION = "0.1.0"
-_OBLIGATION_TEXT = ("key", "article", "title", "plain", "method")
-
-
-def _recognizable_obligation(value: object) -> bool:
-    """AAC's ``readObligation`` accepts it: five string members and an
-    applicability whose status is ``in_force`` or ``future`` with a string note."""
-    if not isinstance(value, Mapping) or not all(isinstance(value.get(k), str) for k in _OBLIGATION_TEXT):
-        return False
-    applicability = value.get("applicability")
-    return (
-        isinstance(applicability, Mapping)
-        and applicability.get("status") in ("in_force", "future")
-        and isinstance(applicability.get("note"), str)
-    )
-
-
-def _compliance_engaged(block: object) -> bool:
-    if not isinstance(block, Mapping) or block.get("enabled") is not True:
-        return False
-    obligations = block.get("obligations")
-    return isinstance(obligations, Sequence) and not isinstance(obligations, str) and any(
-        _recognizable_obligation(o) for o in obligations
-    )
 
 
 # Extension readers that may decline a present block (section 4.2), as AAC's
-# core readers decide (``readOutcomeReportPresentation``,
-# ``readCompliancePresentation``). A kind not listed is engaged whenever present.
+# core reader decides (``readOutcomeReportPresentation``). A kind not listed is
+# engaged whenever present, the removed eu-ai-act-compliance/v1 alias included.
 _DECLINING_READERS: Mapping[str, Callable[[object], bool]] = {
+    # contract-report/v1 section 1: the block is an empty object; a member, an
+    # array or a string is declined, as the TypeScript and Go readers decline it.
+    "contract-report/v1": lambda block: isinstance(block, Mapping) and len(block) == 0,
     "outcome-report/v1": lambda block: isinstance(block, Mapping) and block.get("enabled") is True,
-    "eu-ai-act-compliance/v1": _compliance_engaged,
 }
 
 class Requires(TypedDict, total=False):

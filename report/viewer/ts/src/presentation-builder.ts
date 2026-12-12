@@ -31,10 +31,7 @@ import {
   renderEvidenceGraph,
 } from "./evidence-graph-view.js";
 import { jcs, sha256Hex } from "@action-state-group/agent-action-capsule";
-import {
-  BUILTIN_MANIFEST_RESULT_COMPLIANCE,
-  BUILTIN_MANIFEST_RESULT_OUTCOME_REPORT,
-} from "./builtin-manifests.js";
+import { BUILTIN_MANIFEST_RESULT_OUTCOME_REPORT } from "./builtin-manifests.js";
 import {
   bundleVerified,
   manifestProblems,
@@ -476,7 +473,6 @@ const CONTRACT_REPORT_GROUPINGS: Readonly<
   Record<string, ContractReportGrouping>
 > = {
   [BUILTIN_MANIFEST_RESULT_OUTCOME_REPORT.id]: "lines",
-  [BUILTIN_MANIFEST_RESULT_COMPLIANCE.id]: "groups",
 };
 
 /**

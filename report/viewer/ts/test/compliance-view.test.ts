@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { renderEvidenceGraph } from "../src/browser.js";
+import { renderEvidenceGraph } from "./helpers/eu-pack.js";
 import {
   headlineSentence,
   obligationStatus,
@@ -24,7 +24,7 @@ import {
   recordAddress,
   ruleAddress,
 } from "../src/report-levels.js";
-import { readCompliancePresentation } from "../src/compliance-presentation.js";
+import { readCompliancePresentation } from "./helpers/compliance-alias-reader.js";
 import {
   buildResultRoot,
   buildVerifiedBundleContext,
@@ -89,18 +89,6 @@ it("eu-ai-act-compliance/v1 present but not enabled falls back to the generic Re
   expect(root.querySelector('[data-page="compliance"]')).toBeNull();
 });
 
-it("outcome-report/v1 takes precedence over eu-ai-act-compliance/v1 when a bundle carries both", async () => {
-  const { bundle } = await sealedComplianceBundle((source) => {
-    (source.extensions as Obj)["outcome-report/v1"] = {
-      enabled: true,
-      percentages: false,
-    };
-  });
-  const root = await render(bundle);
-  expect(root.querySelector('[data-page="outcome-report"]')).not.toBeNull();
-  expect(root.querySelector('[data-page="compliance"]')).toBeNull();
-});
-
 // ---------------------------------------------------------------------------
 // (b) scoped stylesheet, no external reference anywhere
 // ---------------------------------------------------------------------------
@@ -135,39 +123,6 @@ function expand(root: HTMLElement): HTMLElement {
     open(card);
   return root;
 }
-
-it("the summary shows one group per obligation with its article and status, and its tests beneath it", async () => {
-  const { bundle } = await sealedComplianceBundle();
-  const root = await render(bundle);
-  const groups = root.querySelectorAll<HTMLElement>(
-    '[data-rows="summary"] tr[data-obligation]',
-  );
-  expect(groups).toHaveLength(3);
-  // The heading row names the obligation; it opens to the plain-language
-  // text and when it applies, kept together in the row below it.
-  const art26row = root.querySelector<HTMLElement>(
-    'tr[data-obligation="art26"]',
-  )!;
-  expect(art26row.textContent).not.toContain("Applies 2 Dec 2027");
-  // the obligation's name is the summary of a closed disclosure that
-  // controls the row below; the stylesheet shows that row while it is open
-  const toggle = art26row.querySelector<HTMLDetailsElement>("details.rx")!;
-  expect(toggle.open).toBe(false);
-  expect(toggle.querySelector("summary")!.textContent).toContain("Art 26");
-  const about = root.querySelector<HTMLElement>('tr[data-about-for="art26"]')!;
-  expect(about.classList.contains("x-detail")).toBe(true);
-  expect(toggle.querySelector("summary")!.getAttribute("aria-controls")).toBe(
-    about.id,
-  );
-  expect(about.textContent).toContain("Applies 2 Dec 2027");
-  art26row.querySelector<HTMLElement>("td")!.click();
-  expect(toggle.open).toBe(true);
-  art26row.querySelector<HTMLElement>("td")!.click();
-  expect(toggle.open).toBe(false);
-  expect(
-    root.querySelectorAll('[data-rows="summary"] tr[data-criterion]'),
-  ).toHaveLength(5);
-});
 
 it("each test row carries its population, exceptions and not-evaluable counts, in plain words", async () => {
   const { bundle } = await sealedComplianceBundle();
@@ -270,112 +225,6 @@ it("findings render beside their test row for a not-met row with a finding templ
       'tr[data-criterion="art50.disclosure_before_first_turn"] [data-finding]',
     ),
   ).toBeNull();
-});
-
-it("the summary states where the terms come from, and the regulatory mapping is labelled the producer's", async () => {
-  const { bundle } = await sealedComplianceBundle();
-  const root = await render(bundle);
-  const basis = root.querySelector<HTMLElement>('[data-basis="terms"]')!;
-  expect(basis.textContent).toContain("sealed claims and reports");
-  expect(basis.textContent).toContain("producer's mapping");
-  expect(root.querySelector(".hd .sub")!.textContent).toContain(
-    "Pack eu-ai-act-obligations v0.1.0",
-  );
-});
-
-it("every producer-supplied field is set in italics as the producer's, and no sealed value is", async () => {
-  const art5Finding = (
-    (
-      (fixture("compliance-bundle.json").extensions as Obj)[
-        "eu-ai-act-compliance/v1"
-      ] as Obj
-    ).obligations as Obj[]
-  ).find((o) => o.key === "art5")!;
-  const ownerDue = ((art5Finding.rows as Obj[])[0]!.finding as Obj)
-    .owner_due as string;
-  const { bundle } = await sealedComplianceBundle((source) => {
-    (
-      (source.extensions as Obj)["eu-ai-act-compliance/v1"] as Obj
-    ).quality_protocol = {
-      protocol: "spot-check",
-      cadence: "weekly",
-      note: "Ten sessions a week.",
-    };
-  });
-  const root = expand(await render(bundle));
-  // Every view built, as the static page has them: the obligation cards
-  // are By obligation's (capsule-viewer#801).
-  fillPanels(root);
-  const proofs = root.querySelector<HTMLElement>(
-    '[data-section="report-proofs"] details[data-level="2"]',
-  )!;
-  open(proofs);
-  const basis = root.querySelector<HTMLElement>('[data-basis="terms"]')!;
-  for (const field of [
-    "The regulation named above",
-    "obligation titles",
-    "finding ids",
-    "severities",
-    "requirement names",
-    "method",
-    "notes on requirements that could not be decided, and on quality checks",
-    "set in italics",
-  ])
-    expect(basis.textContent).toContain(field);
-  const producer = [
-    ...root.querySelectorAll<HTMLElement>('i[data-source="producer"]'),
-  ].map((i) => i.textContent);
-  // the regulation above the summary, finding ids and severities are the
-  // producer's too; the heading itself is the pack's report title
-  expect(root.querySelector('.hd h1 i[data-source="producer"]')).toBeNull();
-  // the regulation is the producer's mapping: it opens L1, never L0
-  // (presentation contract section 6)
-  expect(
-    root.querySelector('[data-regulation] i[data-source="producer"]')!
-      .textContent,
-  ).toBe("Regulation (EU) 2024/1689 (the EU AI Act)");
-  expect(
-    root.querySelector('[data-level="L0"] i[data-source="producer"]'),
-  ).toBeNull();
-  const finding = root.querySelector<HTMLElement>('[data-finding="F-01"]')!;
-  expect(
-    finding.querySelector('.fh b i[data-source="producer"]')!.textContent,
-  ).toBe("Finding F-01");
-  expect(
-    finding.querySelector('.sev i[data-source="producer"]')!.textContent,
-  ).toBe("Medium");
-  for (const text of [
-    "Art 5(1)(a) · No manipulative or deceptive techniques", // summary title
-    "No manipulative or deceptive technique", // test name
-    "In force since 2 Feb 2025",
-    "Review flagged sessions for manufactured urgency.",
-    ownerDue,
-    "Not evaluable against the agent on tau2 trial-0 data.",
-    "Judged per session against a frozen rubric.",
-    "spot-check",
-    "weekly",
-    "Ten sessions a week.",
-  ])
-    expect(producer).toContain(text);
-  const detail = root.querySelector<HTMLElement>(
-    '[data-obligation-detail="art5"]',
-  )!;
-  expect(detail.querySelector('h5 i[data-source="producer"]')).not.toBeNull();
-  // said once, above the first obligation's italics (#1092)
-  const section = detail.closest('[data-section="obligation-detail"]')!;
-  const note = section.querySelector(":scope > .na")!;
-  expect(note.textContent).toBe(
-    "Title, article, summary, method, requirement names and the note on conversations that could not be decided: the producer's mapping, in italics, not a sealed record.",
-  );
-  expect(note.nextElementSibling!.matches(".obd")).toBe(true);
-  expect(
-    section.textContent!.split("in italics, not a sealed record").length,
-  ).toBe(2);
-  // sealed values and the page's own words are never set as the producer's
-  for (const sealed of root.querySelectorAll(
-    '.st, td.n, [data-rationale="sealed"], [data-wording="sealed"] .why, [data-section="methodology"]',
-  ))
-    expect(sealed.querySelector('[data-source="producer"]')).toBeNull();
 });
 
 it("an obligation the producer does not map shows its sealed test id, not in italics", async () => {
@@ -516,26 +365,6 @@ it("an obligation is a group heading with no tally; its tests, every result unde
     ),
   ].map((pill) => pill.textContent);
   expect(clean).toContain("0 Not met");
-});
-
-it("the obligation pill speaks only for the sealed counts: applicability is the producer's italic line, never the pill's", async () => {
-  const { bundle } = await sealedComplianceBundle();
-  const root = await render(bundle);
-  for (const pill of root.querySelectorAll<HTMLElement>(
-    '[data-rows="summary"] .st',
-  )) {
-    expect(pill.textContent).not.toMatch(/in force|applicable|readiness/iu);
-    expect(pill.classList.contains("future")).toBe(false);
-  }
-  const art26 = root.querySelector<HTMLElement>('tr[data-about-for="art26"]')!;
-  const note = art26.querySelector<HTMLElement>(
-    '.applic i[data-source="producer"]',
-  )!;
-  expect(note.textContent).toContain("Applies 2 Dec 2027");
-  // the basis line says applicability is in italics, and it is
-  expect(
-    root.querySelector<HTMLElement>('[data-basis="terms"]')!.textContent,
-  ).toContain("applicability");
 });
 
 it("an unknown severity gets no colour of its own, never 'medium'", async () => {
@@ -1353,24 +1182,6 @@ it("a v2 finding without observed is not drawn, and a severity or recommendation
   expect(f1.querySelector(".sev")).toBeNull();
   expect(f1.textContent).not.toContain("Retrain");
   expect(f1.textContent).not.toContain("High");
-});
-
-it("the v2 page's basis note names what a v2 finding carries, not severities or recommendations, and the v1 page's note is unchanged", async () => {
-  const v2 = await render(
-    (await sealEvidenceBundle(fixture("compliance-v2/bundle.json"))).bundle,
-  );
-  const note = v2.querySelector<HTMLElement>(
-    '[data-basis="terms"]',
-  )!.textContent!;
-  expect(note).toContain(
-    "finding ids, what each finding observed, its owner and due date",
-  );
-  expect(note).not.toContain("severities");
-  expect(note).not.toContain("recommendations");
-  const v1 = await render((await sealedComplianceBundle()).bundle);
-  expect(
-    v1.querySelector<HTMLElement>('[data-basis="terms"]')!.textContent,
-  ).toContain("finding ids, severities, recommendations");
 });
 
 // The hand look of #976, as a compact row (capsule-viewer#801): a session in
