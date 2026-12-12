@@ -2,8 +2,9 @@
 # The light local check, run from anywhere in the repository before every push
 # (.asg-local-check): lint, format, type and vet checks, the downstream wording
 # check, and the python, root js, go and ts/ tests the diff against origin/main
-# touches (scripts/ts-touched.sh). The full suite runs on every pull request
-# (ci.yml) and is the merge gate.
+# touches (scripts/ts-touched.sh); with ASG_CHECK_BASE set, the diff since that
+# commit. The full suite runs on every pull request (ci.yml) and is the merge
+# gate.
 #
 #   scripts/ci-local.sh
 #   scripts/ci-local.sh --full   # every suite and check, as before a pull request
@@ -94,6 +95,18 @@ $chrome || { echo "error: no Chrome or Chromium; the browser tests would skip" >
 phase "git fetch origin main"
 git fetch -q origin main
 base="$(git merge-base HEAD origin/main)"
+# asg-local-check sets ASG_CHECK_BASE to the last commit of this branch that
+# passed: only what changed since then selects tests (asg-agent-team-ethan#1183).
+# The checks that judge the whole branch (pageruntime.sh --pr, the downstream
+# wording check) find their own base.
+if [ -n "${ASG_CHECK_BASE:-}" ]; then
+  if ! base="$(git rev-parse --verify -q "$ASG_CHECK_BASE^{commit}")" ||
+    ! git merge-base --is-ancestor "$base" HEAD; then
+    echo "error: ASG_CHECK_BASE '$ASG_CHECK_BASE' is not a commit HEAD descends from" >&2
+    exit 2
+  fi
+  phase "selecting tests by what changed since $base"
+fi
 # What this change touches, uncommitted and new files included; read before the
 # runtime staging below rewrites go/pageruntime.
 { git -c core.quotePath=false diff --name-only --no-renames "$base"

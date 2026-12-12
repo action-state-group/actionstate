@@ -104,8 +104,12 @@ mkdir -p "$repo/scripts" "$repo/ts/src" "$repo/ts/test" "$repo/go/pageruntime" "
 cp "$root/scripts/ci-local.sh" "$root/scripts/ts-touched.sh" "$repo/scripts/"
 printf '#!/bin/sh\n' > "$repo/scripts/pageruntime.sh"
 printf '#!/bin/sh\n' > "$repo/scripts/downstream-wording-check.sh"
-for tool in pip ruff pytest; do printf '#!/bin/sh\n' > "$repo/.venv/bin/$tool"; done
-for tool in npm python3 go gofmt; do printf '#!/bin/sh\n' > "$bin/$tool"; done
+for tool in pip ruff; do printf '#!/bin/sh\n' > "$repo/.venv/bin/$tool"; done
+for tool in python3 gofmt; do printf '#!/bin/sh\n' > "$bin/$tool"; done
+# These record what they were asked to run, when $FAKE_SUITES names a file.
+for tool in "$repo/.venv/bin/pytest" "$bin/npm" "$bin/go"; do
+  printf '#!/bin/sh\necho "%s $*" >> "${FAKE_SUITES:-/dev/null}"\n' "$(basename "$tool")" > "$tool"
+done
 # npx: the listing writes $FAKE_RELATED, a vitest run records its arguments,
 # one a line, and its worker count, and everything else passes.
 cat > "$bin/npx" <<'EOF'
@@ -144,12 +148,14 @@ related() { # count: the two direct files, then others up to the count
   { printf 'test/changed.test.ts\ntest/direct.test.ts\n'
     for ((i = 3; i <= $1; i++)); do echo "test/indirect-$i.test.ts"; done; } > "$tmp/related"
 }
+flags=() # ci-local.sh's own arguments
 local_run() { # extra environment assignments; sets status, output and args
   rm -f "$tmp/vitest" "$tmp/vitest.workers"
   status=0
-  output="$(cd "$repo" && env -u VITEST_MAX_WORKERS ASG_GATE_CPUS=7 PATH="$bin:$PATH" \
+  # The check that runs this test may have set ASG_CHECK_BASE for itself.
+  output="$(cd "$repo" && env -u VITEST_MAX_WORKERS -u ASG_CHECK_BASE ASG_GATE_CPUS=7 PATH="$bin:$PATH" \
     AAC_CHROMIUM_PATH="$bin/npx" FAKE_RELATED="$tmp/related" FAKE_LOG="$tmp/vitest" "$@" \
-    scripts/ci-local.sh 2>&1)" || status=$?
+    scripts/ci-local.sh ${flags[@]+"${flags[@]}"} 2>&1)" || status=$?
   args="$(cat "$tmp/vitest" 2>/dev/null || true)"
   workers="$(cat "$tmp/vitest.workers" 2>/dev/null || true)"
 }
@@ -204,4 +210,88 @@ case "$output" in *"beside the ts/ tests"*) fail "no direct file: the other suit
 echo '{}' > "$repo/ts/package-lock.json"
 local_run
 [ "$status" = 0 ] && [ "$args" = run ] || fail "ALL: not a bare vitest run (exit $status)"
+
+# ASG_CHECK_BASE: a branch of two commits, the first of which passed.
+rm "$repo/ts/package-lock.json"
+git -C "$repo" checkout -q ts/src/a.ts
+git -C "$repo" checkout -q -b work
+# A stand-in that, as the real check does, reads the whole branch unless told a base.
+cat > "$repo/scripts/downstream-wording-check.sh" <<'STUB'
+#!/bin/sh
+base=$(git merge-base HEAD origin/main)
+[ "${1:-}" != --base ] || base=$2
+! git diff "$base" HEAD -- ts | grep -q '^+.*wording-violation' || exit 42
+STUB
+commit() { # message
+  git -C "$repo" add -A
+  git -C "$repo" -c user.name=t -c user.email=t@example.test commit -qm "$1"
+}
+commit "the stand-in"
+git -C "$repo" branch -qf main HEAD
+echo 'export const a = 3;' > "$repo/ts/src/a.ts"
+commit first
+first="$(git -C "$repo" rev-parse HEAD)"
+echo 'export const b = 1;' > "$repo/ts/src/b.ts"
+commit second
+related 2
+
+local_run
+[ "$status" = 0 ] && [ "$args" = $'related\n--run\n--passWithNoTests\nsrc/a.ts\nsrc/b.ts' ] \
+  || fail "no ASG_CHECK_BASE: not the whole branch (exit $status)"
+local_run ASG_CHECK_BASE="$first"
+[ "$status" = 0 ] && [ "$args" = $'related\n--run\n--passWithNoTests\nsrc/b.ts' ] \
+  || fail "ASG_CHECK_BASE: not only what changed since it (exit $status)"
+# --full runs every suite whatever ASG_CHECK_BASE says. Stand-ins for what only
+# it reaches: the script tests, the pixel run, and agent-action-capsule and
+# evidencebook, which git is told to fetch from this repository.
+mkdir "$repo/scripts/tests" "$repo/ci" "$repo/ci/visual"
+for t in scripts/tests/downstream-wording-check-test scripts/tests/ts-touched-test \
+  scripts/tests/visual-run-memory-test scripts/tests/regen-receipt-test \
+  scripts/pageruntime-squash-test scripts/pageruntime-refresh-test ci/visual/run; do
+  printf '#!/bin/sh\n' > "$repo/$t.sh"
+  chmod +x "$repo/$t.sh"
+done
+printf '#!/bin/sh\necho main\n' > "$repo/.venv/bin/python"
+printf '#!/bin/sh\necho 1\n' > "$bin/node"
+chmod +x "$repo/.venv/bin/python" "$bin/node"
+git -C "$repo" tag ts/v1 main
+flags=(--full)
+local_run ASG_CHECK_BASE="$first" FAKE_SUITES="$tmp/suites" GIT_CONFIG_COUNT=2 \
+  GIT_CONFIG_KEY_0="url.$repo.insteadOf" \
+  GIT_CONFIG_VALUE_0=https://github.com/action-state-group/agent-action-capsule.git \
+  GIT_CONFIG_KEY_1="url.$repo.insteadOf" \
+  GIT_CONFIG_VALUE_1=https://github.com/action-state-group/evidencebook.git
+[ "$status" = 0 ] && [ "$args" = run ] || fail "--full with ASG_CHECK_BASE: exit $status, or not every ts/ test"
+for want in 'pytest -q' 'npm test -- --minWorkers=1 --maxWorkers=1' 'go test ./...' 'go test -race ./...'; do
+  grep -qxF -- "$want" "$tmp/suites" || fail "--full with ASG_CHECK_BASE: no '$want' in: $(cat "$tmp/suites")"
+done
+rm -r "$repo/scripts/tests" "$repo/ci" "$repo/scripts/pageruntime-squash-test.sh" \
+  "$repo/scripts/pageruntime-refresh-test.sh" "$repo/.venv/bin/python" "$bin/node"
+flags=()
+
+# HEAD itself: only what is not committed, tracked or new.
+echo 'export const a = 4;' > "$repo/ts/src/a.ts"
+echo 'export const c = 1;' > "$repo/ts/src/c.ts"
+local_run ASG_CHECK_BASE="$(git -C "$repo" rev-parse HEAD)"
+[ "$status" = 0 ] && [ "$args" = $'related\n--run\n--passWithNoTests\nsrc/a.ts\nsrc/c.ts' ] \
+  || fail "ASG_CHECK_BASE=HEAD: not the uncommitted work (exit $status)"
+git -C "$repo" checkout -q ts/src/a.ts
+rm "$repo/ts/src/c.ts"
+
+aside="$(git -C "$repo" -c user.name=t -c user.email=t@example.test commit-tree -m aside 'HEAD^{tree}')"
+for bad in scripts/ci-local.sh 'HEAD^{tree}' "$aside" 0000000; do
+  local_run ASG_CHECK_BASE="$bad"
+  [ "$status" = 2 ] && [ -z "$args" ] || fail "ASG_CHECK_BASE=$bad: exit $status, want 2 before any test"
+done
+
+# The first commit's violation still fails a run that selects by the second.
+git -C "$repo" checkout -q main
+git -C "$repo" checkout -q -b violating
+echo 'export const a = "wording-violation";' > "$repo/ts/src/a.ts"
+commit violation
+first="$(git -C "$repo" rev-parse HEAD)"
+echo 'export const b = 1;' > "$repo/ts/src/b.ts"
+commit fix
+local_run ASG_CHECK_BASE="$first"
+[ "$status" = 42 ] || fail "ASG_CHECK_BASE hid a whole-branch violation (exit $status)"
 echo "ts-touched-test: passed"

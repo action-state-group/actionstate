@@ -1,4 +1,6 @@
-# The light check (AGENTS.md, Before you push). What it leaves out runs on every
+# The light check (AGENTS.md, Before you push). It selects tests by what changed
+# since the last commit that passed it (ASG_CHECK_BASE, which asg-local-check
+# sets), else since origin/main. What it leaves out runs on every
 # pull request in .github/workflows/ci.yml, which is the merge gate:
 #   python tests, schema and agent-action-capsule checks, release and leak lint
 #     tests: job `python`
