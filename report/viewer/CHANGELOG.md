@@ -36,6 +36,7 @@ Both state viewer 0.36.0: `ts/v0.36.0`, then `go/v0.36.0` on the commit that shi
 - #1427 fix: the last batch before the release: raise to agent-action-capsule 0.19.0 and take what it brings (#1417, #1399, #1406, #1418, #1066, #1396, #1420, #1421, #1422)
 - #1429 build(pageruntime): refresh the shipped runtime
 - #1437 fix: the pages state each trust fact and count once (0.36.0 hand run, #1434)
+- #1444 fix: report page counts and the witness line say only what the page checked (0.36.0 hand run, #1443)
 
 - The dealing pack has neutral entries for the Mesh row's model check, true of a paid and a free request (#1419, #1411).
 - Reports and receipts get one wording pass, including the mesh payment receipt's `noun.payment` keys, the ML-DSA not-checked state and wording-pack checks (#1394).
@@ -43,6 +44,7 @@ Both state viewer 0.36.0: `ts/v0.36.0`, then `go/v0.36.0` on the commit that shi
 - History pages say the same not-counted reasons on both sides and give true sharing lines (#1412, #1405).
 - The viewer raises to agent-action-capsule 0.19.0 and takes what it brings (#1427).
 - The 0.36.0 hand-run page defects are fixed: the deal receipt's Checks no longer repeat what the trust strip says, the History card draws no as-offered warning under a headline that already counts the deals that did not go as agreed, and the receipt's closing line follows its rows instead of saying the verifier checked records the rows call not checked here (#1437, #1434, #1439).
+- A report's first-screen counts line also counts the trust rows that are not checked here, so the page states one count; a holder's receipt whose verifier report gives no answer for the witness check says the page did not check whether a witness vouched, instead of saying only its producer vouches (#1444, #1443).
 
 ## ts 0.35.0 and go 0.35.0 (2026-12-10)
 
