@@ -565,6 +565,11 @@ def gate_off() -> bool:
 
 # -- the buyer's session ------------------------------------------------------------------------------
 
+#: How often the loop polls the cadence for Maya's book, and the longest one poll may hold her book (Session.tick).
+TICK_POLL_S = 15
+TICK_WAIT_S = 20
+
+
 class Session:
     """Maya's run: her profile, the sellers found, the evidence, the assessments, the pick and the deals."""
 
@@ -587,11 +592,14 @@ class Session:
         self.picked: dict[str, str] = {}
         self.deals: list[buyer.Deal] = buyer.deals_from_notes(self.maya)  # a reopened window keeps its deals
         self.pay_lock = threading.Lock()
+        self.active = time.monotonic()  # the window's start; her book's last write is party.wrote_at (:meth:`tick`)
+        self.ticked_at = float("-inf")  # when the loop last polled the cadence
         self.log: list[str] = []
         self.failing: set[str] = set()  # the trying-again lines said since the last other line
         self.finished_at: dict[str, float] = {}  # when each deal's delivery was first seen (buyer.hosted_sellers_awaited)
         self.polled_at: dict[str, float] = {}  # when each hosted seller was last asked by the loop (buyer.sellers_due)
         threading.Thread(target=self._rulings, daemon=True).start()
+        threading.Thread(target=self._cadence, daemon=True).start()  # its own thread: a slow seller call never holds the cadence
 
     def say(self, line: str) -> None:
         if not screens.once_per_failure(self.failing, line):  # a step that keeps failing says so once
@@ -618,9 +626,35 @@ class Session:
                     self.say(screens.trying_again(what, exc))
             time.sleep(3)
 
+    def _cadence(self) -> None:
+        """Maya's cadence, on a thread of its own (:meth:`tick`); a failed tick is logged and tried again."""
+        while True:
+            try:
+                self.tick()
+            except Exception as exc:
+                self.maya.log(f"keeping your book's checkpoints: {exc!r}")
+            time.sleep(1)
+
+    def tick(self) -> None:
+        """The cadence's poll for Maya's book (evidencebook-skills#1207: only a seller's loop ticked, so her book kept records
+        after its last checkpoint and ``deal report`` was refused until a manual ``deal tick``). Every :data:`TICK_POLL_S`
+        while a deal step is less than :data:`flow.ROUTINE_TICKS_S` old, so an idle window stops stamping the witness; a
+        write to her book (:data:`party.WRITING`, whoever took it) starts it again. Bounded by :data:`TICK_WAIT_S`: it never holds her book's lock past that."""
+        now = time.monotonic()
+        if now - max(self.active, getattr(self.maya, "wrote_at", float("-inf"))) >= flow.ROUTINE_TICKS_S or now - self.ticked_at < TICK_POLL_S:
+            return
+        self.ticked_at = now
+        self.maya.tick(now + TICK_WAIT_S)
+
     def _deliveries(self) -> None:
-        with self.pay_lock:  # not while ard_pay itself pays or waits for the same delivery
+        # not while ard_pay itself pays or waits for the same delivery; a busy payment skips this round instead of holding the
+        # loop (and with it the cadence tick) until the payment is over
+        if not self.pay_lock.acquire(blocking=False):
+            return
+        try:
             buyer.pick_up_deliveries(self.home, self.maya, self.say, refresh=False)  # the statements step just refreshed the sellers it awaits
+        finally:
+            self.pay_lock.release()
 
     @property
     def keys(self) -> dict[str, str]:
