@@ -352,17 +352,12 @@ month() { # fixture dir, kind, card
   capsulectl cll checkpoint create --profile example >/dev/null
   capsulectl disclose --profile example --root "$root_id" --out disclosed.json >/dev/null
   jq --argjson ext "$(python3 "$here/month.py" extension "$2")" '.extensions = ((.extensions // {}) + $ext)' disclosed.json >bundle.json
-  # The compliance card takes its words from a wording pack.
-  local wording=() digest=""
-  if [[ "$2" == compliance ]]; then
-    python3 "$here/month.py" wording "$2" >wording.json
-    digest=$(shasum -a 256 wording.json | cut -d' ' -f1)
-    wording=(--wording wording.json --wording-digest "$digest")
-    cp wording.json "$out/$1/"
-  fi
-  capsulectl book report build --bundle bundle.json --card "$3" ${wording[@]+"${wording[@]}"} --out page.html >/dev/null
-  cp bundle.json page.html "$out/$1/"
-  meta "$1" "$(jq -n --arg k "$2" --arg card "$3" --arg d "$digest" --arg v "$(verdict bundle.json)" '(if $d == "" then "" else " --wording wording.json --wording-digest " + $d end) as $w | {kind: ("monthly-" + $k), emitted_by: ("capsulectl book report build --bundle bundle.json --card " + $card + $w + " --out page.html"), rerender: "report-build", card: $card, page: "written", verify: $v} + (if $d == "" then {} else {wording: "wording.json", wording_sha256: $d} end)')"
+  python3 "$here/month.py" wording "$2" >wording.json
+  local digest
+  digest=$(shasum -a 256 wording.json | cut -d' ' -f1)
+  capsulectl book report build --bundle bundle.json --card "$3" --wording wording.json --wording-digest "$digest" --out page.html >/dev/null
+  cp bundle.json page.html wording.json "$out/$1/"
+  meta "$1" "$(jq -n --arg k "$2" --arg card "$3" --arg d "$digest" --arg v "$(verdict bundle.json)" '{kind: ("monthly-" + $k), emitted_by: ("capsulectl book report build --bundle bundle.json --card " + $card + " --wording wording.json --wording-digest " + $d + " --out page.html"), rerender: "report-build", card: $card, wording: "wording.json", wording_sha256: $d, page: "written", verify: $v}')"
 }
 month 4-monthly-outcome outcome outcome
 month 5-monthly-compliance compliance obligation

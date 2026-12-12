@@ -3169,10 +3169,7 @@
     "producer-key/v1": {
       "public_key": "2197674a2acc5f8e33c1dae449ba568d030715788e58e6f25e2beafccd053166"
     },
-    "outcome-report/v1": {
-      "enabled": true,
-      "percentages": false
-    }
+    "contract-report/v1": {}
   },
   "records": [
     {

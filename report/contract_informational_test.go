@@ -4,6 +4,7 @@ package report
 
 import (
 	"context"
+	"encoding/json"
 	stdhtml "html"
 	"os"
 	"path/filepath"
@@ -80,7 +81,11 @@ func visibleText(dom string) string {
 // the same bundle reads three resolved.
 func TestAnInformationalNotMetKeepsTheMustHaveAnswer(t *testing.T) {
 	raw := mustRead(t, filepath.Join(presentationDir, informationalDir, "bundle.json"))
-	withContract, err := Build(raw, View{Card: "outcome", Contract: pinned(outcomeContract), ContractReport: true})
+	// The page's layout comes from the outcome wording pack (layout.grouping
+	// "lines"); the bundle's empty contract-report/v1 block selects the module.
+	pack := string(mustRead(t, filepath.Join(presentationDir, informationalDir, "wording.json")))
+	wording := &Wording{Pack: pack, SHA256: hostWordingDigest(pack)}
+	withContract, err := Build(raw, View{Card: "outcome", Wording: wording, Contract: pinned(outcomeContract), ContractReport: true})
 	require.NoError(t, err)
 	assert.Equal(t, "VALID", withContract.Verdict)
 	assert.Equal(t, map[string]string{
@@ -91,7 +96,7 @@ func TestAnInformationalNotMetKeepsTheMustHaveAnswer(t *testing.T) {
 	}, withContract.Tiers)
 	assert.Equal(t, 32, withContract.Claims, "the Result still carries every claim, the informational not_met rows included")
 
-	withoutContract, err := Build(raw, View{Card: "outcome", ContractReport: true})
+	withoutContract, err := Build(raw, View{Card: "outcome", Wording: wording, ContractReport: true})
 	require.NoError(t, err)
 	assert.Equal(t, withContract.BundleDigest, withoutContract.BundleDigest, "the contract is a page input, not part of the bundle")
 
@@ -106,4 +111,22 @@ func TestAnInformationalNotMetKeepsTheMustHaveAnswer(t *testing.T) {
 	without := strings.Join(strings.Fields(pageText(t, withoutContract.HTML)), " ")
 	assert.NotRegexp(t, sealedNote, without)
 	assert.Equal(t, []string{"3 of 8 conversations met every rule that applied to them. 4 missed at least one. 1 could not be decided."}, resolvedLine.FindAllString(without, -1))
+}
+
+// The monthly Outcomes fixtures select the contract report with the empty
+// contract-report/v1 block and carry no outcome-report/v1 block, in the
+// bundle and in the copy the page embeds (evidencebook#1619).
+func TestOutcomeFixturesCarryTheContractReportBlockOnly(t *testing.T) {
+	for _, name := range []string{"4-monthly-outcome", informationalDir} {
+		dir := filepath.Join(presentationDir, name)
+		var bundle map[string]interface{}
+		require.NoError(t, json.Unmarshal(mustRead(t, filepath.Join(dir, "bundle.json")), &bundle))
+		embedded, err := embeddedBundle(mustRead(t, filepath.Join(dir, "page.html")))
+		require.NoError(t, err)
+		for what, value := range map[string]map[string]interface{}{"bundle": bundle, "page": embedded} {
+			extensions, _ := value["extensions"].(map[string]interface{})
+			assert.Equal(t, map[string]interface{}{}, extensions[contractReportExtension], "%s %s", name, what)
+			assert.NotContains(t, extensions, "outcome-report/v1", "%s %s", name, what)
+		}
+	}
 }

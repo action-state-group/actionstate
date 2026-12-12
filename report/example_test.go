@@ -6,6 +6,8 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"log"
 	"os"
@@ -24,7 +26,12 @@ func ExampleBuild() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	page, err := report.Build(bundle, report.View{Card: "outcome"})
+	pack, err := os.ReadFile("testdata/presentation/4-monthly-outcome/wording.json")
+	if err != nil {
+		log.Fatal(err)
+	}
+	sum := sha256.Sum256(pack)
+	page, err := report.Build(bundle, report.View{Card: "outcome", Wording: &report.Wording{Pack: string(pack), SHA256: hex.EncodeToString(sum[:])}})
 	if err != nil {
 		log.Fatal(err)
 	}

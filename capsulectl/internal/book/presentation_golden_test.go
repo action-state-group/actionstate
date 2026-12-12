@@ -77,3 +77,16 @@ func TestReportBuildGoldens(t *testing.T) {
 	}
 	require.Equal(t, 2, seen, "the two monthly report fixtures")
 }
+
+// The monthly Outcomes fixture selects the contract report with the empty
+// contract-report/v1 block and carries no outcome-report/v1 block, in the
+// bundle (evidencebook#1619).
+func TestOutcomeFixtureCarriesTheContractReportBlockOnly(t *testing.T) {
+	var bundle struct {
+		Extensions map[string]json.RawMessage `json:"extensions"`
+	}
+	require.NoError(t, json.Unmarshal(mustRead(t, filepath.Join(presentationDir, "4-monthly-outcome", "bundle.json")), &bundle))
+	require.Contains(t, bundle.Extensions, "contract-report/v1")
+	require.JSONEq(t, "{}", string(bundle.Extensions["contract-report/v1"]))
+	require.NotContains(t, bundle.Extensions, "outcome-report/v1")
+}

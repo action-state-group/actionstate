@@ -2200,10 +2200,7 @@
     "producer-key/v1": {
       "public_key": "33935396e43cde0dbe0589d72d69e0901e23bd8d64a3e6d3396347ab518b68b8"
     },
-    "outcome-report/v1": {
-      "enabled": true,
-      "percentages": false
-    }
+    "contract-report/v1": {}
   },
   "records": [
     {

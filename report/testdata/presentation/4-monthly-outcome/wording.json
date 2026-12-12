@@ -1,0 +1,9 @@
+{
+ "wording_pack_version": "aac.wording-pack/v0",
+ "id": "org.example.outcome.wording/v0",
+ "locale": "en",
+ "entries": {
+  "layout.grouping": "lines",
+  "report.contract_ref": "example-support-outcomes/v1@1"
+ }
+}
