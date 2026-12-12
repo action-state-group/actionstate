@@ -580,7 +580,7 @@ def test_parity_minor_units():
 @pytest.mark.parametrize("c", PARITY["cards"], ids=[c["name"] for c in PARITY["cards"]])
 def test_parity_standard_history_cards(c):
     """The card agent-action-capsule derives from these entries is the one Go's derives, byte for byte."""
-    from agent_action_capsule.standard_history import derive_card
+    from evidencebook.standard_history import derive_card
     card = derive_card(holder_kind="person", controller_class="holder", anchor=c["as_of"]["anchor"],
                        anchor_time=c["as_of"]["anchor_time"],
                        first_checkpoint_time=c["as_of"]["first_checkpoint_time"], policy=c["policy"],
@@ -590,7 +590,7 @@ def test_parity_standard_history_cards(c):
 
 def test_cards_over_python_entries_are_go_cards():
     """The entries Python makes (not the ones Go wrote) derive the same card."""
-    from agent_action_capsule.standard_history import derive_card
+    from evidencebook.standard_history import derive_card
     entries = [e for h in PARITY["history"] if not h.get("error") and (e := deal.standard_history_deal(history_input(h)))]
     c = next(c for c in PARITY["cards"] if c["name"] == "every entry, all time")
     card = derive_card(holder_kind="person", controller_class="holder", anchor=c["as_of"]["anchor"],
@@ -644,7 +644,7 @@ def test_disputes_are_counted_as_go_counts_them():
 
 
 def test_the_card_counts_a_ruling_against_the_seller():
-    from agent_action_capsule.standard_history import derive_card
+    from evidencebook.standard_history import derive_card
     h = next(h for h in PARITY["history"] if not h.get("error") and h["entry"] and h["entry"]["role"] == "provided")
     c = next(c for c in PARITY["cards"] if c["name"] == "every entry, all time")
     entry = deal.standard_history_deal(_with_steps(h, "ruling_for_buyer"))

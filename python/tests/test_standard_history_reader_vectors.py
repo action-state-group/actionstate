@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """The standard history reader vectors (``vectors/standard-history-reader/``).
 
-Every case runs ``agent_action_capsule.standard_history.check_card`` from its inputs, read with
+Every case runs ``evidencebook.standard_history.check_card`` from its inputs, read with
 the standard ``json`` module (so ``2.0`` stays a float), and compares the whole ``expected``
 block, or expects ``ValueError`` where the case says ``error``. The test regenerates the set and
 requires it byte-identical to the committed files. ``go/standardhistory`` and
@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_action_capsule import standard_history as sh
+from evidencebook import standard_history as sh
 
 ROOT = Path(__file__).resolve().parents[2]
 VECTORS = ROOT / "testdata" / "standard-history-reader"

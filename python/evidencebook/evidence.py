@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Callable, Mapping
 
-from agent_action_capsule import standard_history as sh
+from evidencebook import standard_history as sh
 from agent_action_capsule.evidence_request import (REASON_CAPACITY_EXCEEDED, REASON_REQUEST_UNAUTHENTICATED)
 
 from .book import (OBSERVED_EVENT, OUTCOME_ARTIFACT, OUTCOME_ARTIFACT_FAILED, OUTCOME_REFUSAL,
@@ -238,7 +238,7 @@ def history(instance: Staple, holder: str) -> History:
     """Read a stapled history presented by ``holder`` (lowercase hex
     Ed25519). Wraps :func:`check_staple` (the holder, the signed envelope and
     the card's form; :class:`InvalidError` on any failure) and, for a
-    ``standard_history/1`` card, ``agent_action_capsule.standard_history.check_card``.
+    ``standard_history/1`` card, ``evidencebook.standard_history.check_card``.
     The anchor's checkpoint and the nonce's freshness remain the reader's."""
     checked = check_staple(instance, holder)  # refuses any derivation but the two, and a card that FAILs
     properties = None

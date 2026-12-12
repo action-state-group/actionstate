@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """The standard history vectors (``vectors/standard-history-v0/``).
 
-Every case runs from its inputs alone through ``agent_action_capsule.standard_history``:
+Every case runs from its inputs alone through ``evidencebook.standard_history``:
 
 - ``check_card`` reports the six card properties of ``spec/standard-history-v0.md`` (SH) §6,
   compared with the case's whole ``expected`` block, which the generator states by hand;
@@ -30,7 +30,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_action_capsule import standard_history as sh
+from evidencebook import standard_history as sh
 
 ROOT = Path(__file__).resolve().parents[2]
 VECTORS = ROOT / "testdata" / "standard-history-v0"

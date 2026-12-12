@@ -19,7 +19,7 @@ python -m venv .venv && .venv/bin/pip install -e ".." -e ".[test]"
 `dealprofile` (see `../../dealprofile/x-deal-v0/PROFILE.md`): counterparty fingerprints, a record's
 payload and digest (`encode`, `check`), the sealed report and step members, and the
 `standard_history/1` deal entry (`standard_history_deal`) that
-`agent_action_capsule.standard_history.derive_card` counts.
+`evidencebook.standard_history.derive_card` counts.
 
 ```python
 import evidencebook_deal as deal
