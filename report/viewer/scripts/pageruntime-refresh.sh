@@ -27,7 +27,10 @@
 # (nothing pins the base of a merge); the script looks again after the merge and,
 # if ts/ moved, rebuilds from the new main, so main is stale only until the next
 # attempt, not until the next ts/ merge. The merge deletes the branch (the
-# repository's delete-branch-on-merge setting). One run per clone at a time.
+# repository's delete-branch-on-merge setting). It reads the pull request's state
+# once the checks pass and again just before the merge, and stops, merging nothing
+# more, when a person closed it (or the state cannot be read): neither a merge nor
+# a rebuild goes on over it (#1447). One run per clone at a time.
 #
 # Needs gh logged in with write access to the repository and the right to read
 # main's branch protection (admin; "Administration: read" for a fine-grained
@@ -149,6 +152,21 @@ open_pr() {
   echo "$n"
 }
 
+# Stops the run unless pull request $1 is still open: a person may close it while
+# the checks run (#1447), and neither a merge nor a rebuild (which opens a new
+# pull request) may go on over that. A state that cannot be read stops it too.
+require_open() {
+  local st
+  if ! st="$(gh pr view "$1" -R "$GITHUB_REPOSITORY" --json state --jq .state 2>/dev/null)" || [ -z "$st" ]; then
+    echo "pageruntime-refresh: cannot read the state of pull request #$1; stopping without merging it" >&2
+    exit 1
+  fi
+  if [ "$st" != OPEN ]; then
+    echo "pageruntime-refresh: pull request #$1 is $st, not open (result: closed); stopping without merging it" >&2
+    exit 1
+  fi
+}
+
 # Seconds since the run began. date, not bash's SECONDS, so the test can move it.
 begin="$(date +%s)"
 elapsed() { echo $(($(date +%s) - begin)); }
@@ -207,6 +225,7 @@ for attempt in $(seq 1 "$attempts"); do
     case "$state" in pending | unknown) continue ;; esac
     [ "$state" = ok ] || break
     git fetch --quiet origin main
+    require_open "$pr"
     if [ "$(git rev-parse origin/main:ts)" != "$base_ts" ]; then
       moved=yes
       break
@@ -215,7 +234,10 @@ for attempt in $(seq 1 "$attempts"); do
       gh pr comment "$pr" -R "$GITHUB_REPOSITORY" -F "$record.comment" >/dev/null
       posted=yes
     fi
-    # The fetch and the comment take time too: no merge once the budget is gone.
+    # Read just before the merge, ahead of the budget check so the read cannot
+    # carry the run past the budget; the fetch and the comment take time too.
+    require_open "$pr"
+    # No merge once the budget is gone.
     [ "$(elapsed)" -lt "$budget" ] || break
     if reason="$(gh pr merge "$pr" -R "$GITHUB_REPOSITORY" --squash --match-head-commit "$sha" \
         --subject "build(pageruntime): refresh the shipped runtime at ${base:0:8} (#$pr)" 2>&1)"; then

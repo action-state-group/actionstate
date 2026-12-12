@@ -20,7 +20,9 @@
 #     attempt that its time budget cannot hold; it leaves main alone when a
 #     required check failed, merges over a main that moved only outside ts/, rebuilds on the
 #     new main when ts/ moved meanwhile, and runs its before-push command on the
-#     commit and stops, pushing nothing, when that fails.
+#     commit and stops, pushing nothing, when that fails; it merges and rebuilds
+#     nothing over a pull request a person closed during the wait, or whose
+#     state it cannot read (#1447).
 set -euo pipefail
 
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
@@ -135,11 +137,28 @@ case "$1" in
       list) [ -n "${STUB_MOVE_ON_MERGE:-}" ] || move; [ -f "$STUB_PR" ] && echo 7 || true ;;
       create) : > "$STUB_PR" ;;
       view)
+        if printf '%s\n' "$@" | grep -qx state; then
+          # A state read (#1447): the nth call answers the nth item of $STUB_STATE_SEQ
+          # (the last one repeats; default OPEN; "error" fails the call), and
+          # $STUB_STATE_CLOCK_JUMP=n:seconds moves the clock on that call only.
+          n=$(($(cat "$STUB_STATE_N" 2>/dev/null || echo 0) + 1))
+          echo "$n" > "$STUB_STATE_N"
+          echo "state read $n" >> "$STUB_LOG"
+          answer_state="$(printf '%s\n' "${STUB_STATE_SEQ:-OPEN}" | tr ',' '\n' | sed -n "${n}p")"
+          [ -n "$answer_state" ] || answer_state="$(printf '%s\n' "${STUB_STATE_SEQ:-OPEN}" | tr ',' '\n' | tail -n 1)"
+          # $STUB_CLOSE_ON_COMMENT: the pull request is closed once the review record is posted.
+          [ -z "${STUB_CLOSE_ON_COMMENT:-}" ] || [ ! -f "$STUB_PR.closed" ] || answer_state=CLOSED
+          [ "${STUB_STATE_CLOCK_JUMP%%:*}" != "$n" ] || echo "${STUB_STATE_CLOCK_JUMP#*:}" > "$STUB_CLOCK"
+          [ "$answer_state" != error ] || { echo "gh: Server Error (HTTP 502)" >&2; exit 1; }
+          printf '{"state":"%s"}' "$answer_state" | answer "$@"
+          exit
+        fi
         head="${STUB_HEAD:-$(git --git-dir="$ORIGIN" rev-parse refs/heads/bot/pageruntime-refresh)}"
         printf '{"headRefOid":"%s","reviewDecision":"%s"}' "$head" "${STUB_REVIEW:-}" | answer "$@" ;;
       comment)
         file="$(printf '%s\n' "$@" | awk 'f { print; exit } $0 == "-F" { f = 1 }')"
         cp "$file" "$STUB_PR.comment"
+        [ -z "${STUB_CLOSE_ON_COMMENT:-}" ] || : > "$STUB_PR.closed"
         [ -z "${STUB_CLOCK_JUMP_COMMENT:-}" ] || echo "$STUB_CLOCK_JUMP_COMMENT" > "$STUB_CLOCK" ;;
       merge)
         # A squash merge of the branch onto origin's main, refused unless the
@@ -181,7 +200,7 @@ chmod +x "$work/bin/date"
 default_before_push='if { : >&9; } 2>/dev/null; then echo "fd 9 is open in the before-push command" >&2; exit 1; fi; printf "local: stub\nreview: stub\n" > "$PAGERUNTIME_REFRESH_RECORD"'
 refresh() {
   (cd "$1" && env PATH="$work/bin:$PATH" GH_TOKEN=x GITHUB_REPOSITORY=o/r ORIGIN="$work/origin.git" \
-    STUB_LOG="$work/gh.log" STUB_PR="$work/pr.open" STUB_CLOCK="$work/clock" PAGERUNTIME_REFRESH_BEFORE_PUSH="${BEFORE_PUSH-$default_before_push}" PAGERUNTIME_REFRESH_POLL_SECONDS=0 scripts/pageruntime-refresh.sh)
+    STUB_LOG="$work/gh.log" STUB_PR="$work/pr.open" STUB_CLOCK="$work/clock" STUB_STATE_N="$work/state.n" PAGERUNTIME_REFRESH_BEFORE_PUSH="${BEFORE_PUSH-$default_before_push}" PAGERUNTIME_REFRESH_POLL_SECONDS=0 scripts/pageruntime-refresh.sh)
 }
 
 # A page-code pull request's HEAD has a stale runtime on purpose, so the
@@ -522,6 +541,64 @@ grep -q "ts/ moved on main as the refresh merged" "$work/out" || fail "a move in
 [ "$(grep -c '^pr merge' "$work/gh.log")" = 2 ] || fail "the refresh was not rebuilt and merged again"
 final="$work/final3"; clone "$final"
 [ "$(tree_of "$final" HEAD)" = "$(git -C "$final" rev-parse HEAD:ts)" ] || fail "main's runtime record is not for main's ts/ after the merge window"
+
+# A pull request a person closes while the run waits is never merged or rebuilt
+# over (#1447). main stays stale in ts/ across these cases, as each refuses to merge.
+closed_case() {
+  git -C "$work/origin.git" update-ref -d refs/heads/bot/pageruntime-refresh 2>/dev/null || true
+  rm -f "$work/pr.open" "$work/pr.open.comment" "$work/pr.open.closed" "$work/state.n" "$work/visual" "$work/clock" "$work/move"
+  : > "$work/gh.log"
+  main_before="$(git -C "$work/origin.git" rev-parse main)"
+  run="$work/closed-$1"; clone "$run"
+}
+no_merge_main_kept() {
+  [ "$(grep -c '^pr merge' "$work/gh.log")" = 0 ] || fail "$1: a pull request that was not open was merged"
+  [ "$(git -C "$work/origin.git" rev-parse main)" = "$main_before" ] || fail "$1: main changed"
+  [ "$(grep -c '^pr create' "$work/gh.log")" = 1 ] || fail "$1: a second pull request was opened"
+  grep -q "attempt 2:" "$work/out" && fail "$1: the run went on to a second attempt"
+  return 0
+}
+tsmove="$work/tsmove-closed"; clone "$tsmove"
+echo "// ts for the closed cases" >> "$tsmove/ts/src/browser.ts"
+git -C "$tsmove" commit --quiet -am "change ts for the closed cases"
+git -C "$tsmove" push --quiet origin main
+# Open when the checks pass, closed as the review record is posted: only a read
+# after the comment, just before the merge, sees it.
+closed_case 1
+if STUB_CLOSE_ON_COMMENT=1 refresh "$run" > "$work/out" 2>&1; then cat "$work/out" >&2; fail "a pull request closed before the merge was merged"; fi
+grep -q "is CLOSED, not open (result: closed)" "$work/out" || { cat "$work/out" >&2; fail "closed before the merge: no closed result"; }
+[ "$(grep '^state read' "$work/gh.log" | tr '\n' ,)" = "state read 1,state read 2," ] || { cat "$work/gh.log" >&2; fail "closed before the merge: not two state reads"; }
+no_merge_main_kept "closed before the merge"
+# Closed while a check was still pending: the wait ends at the first read after the checks pass.
+closed_case 1b
+if STUB_VISUAL="$work/visual" STUB_STATE_SEQ=CLOSED refresh "$run" > "$work/out" 2>&1; then fail "a pull request closed during the wait was merged"; fi
+grep -q "(result: closed)" "$work/out" || { cat "$work/out" >&2; fail "closed during the wait: no closed result"; }
+[ "$(grep -c '^state read' "$work/gh.log")" = 1 ] || fail "closed during the wait: more than one state read"
+[ "$(grep -n 'visual success\|state read 1' "$work/gh.log" | head -2 | cut -d: -f2- | tr '\n' ,)" = "visual success,state read 1," ] || { cat "$work/gh.log" >&2; fail "closed during the wait: the state was read before the checks passed"; }
+no_merge_main_kept "closed during the wait"
+# Closed while ts/ moved on main: no rebuild, no replacement pull request.
+closed_case 2
+echo ok > "$work/move"
+if STUB_MOVE="$work/move" STUB_MOVE_TS=1 STUB_STATE_SEQ=CLOSED refresh "$run" > "$work/out" 2>&1; then fail "a closed pull request was rebuilt over"; fi
+grep -q "rebuilding" "$work/out" && fail "a closed pull request started a rebuild"
+grep -q "(result: closed)" "$work/out" || { cat "$work/out" >&2; fail "closed with ts/ moved: no closed result"; }
+# The stub's move is the only commit main gained: nothing was merged, and the move did happen.
+[ "$(git -C "$work/origin.git" log --format=%s "$main_before..main")" = "other ts merge" ] || { git -C "$work/origin.git" log --format=%s "$main_before..main" >&2; fail "closed with ts/ moved: main did not gain exactly the moving commit"; }
+main_before="$(git -C "$work/origin.git" rev-parse main)"
+no_merge_main_kept "closed with ts/ moved"
+# A state that cannot be read is not "closed", and nothing is merged.
+closed_case 3
+if STUB_STATE_SEQ=OPEN,error refresh "$run" > "$work/out" 2>&1; then fail "a pull request whose state could not be read was merged"; fi
+grep -q "cannot read the state of pull request #7" "$work/out" || { cat "$work/out" >&2; fail "unreadable state: no explanation"; }
+grep -q "closed" "$work/out" && fail "unreadable state: reported as closed"
+no_merge_main_kept "unreadable state"
+# The read before the merge comes ahead of the budget check: a slow read ends the run unmerged.
+closed_case 4
+if STUB_STATE_SEQ=OPEN,OPEN STUB_STATE_CLOCK_JUMP=2:7000 refresh "$run" > "$work/out" 2>&1; then fail "the refresh merged after the budget ran out in the state read"; fi
+[ "$(grep -c '^state read' "$work/gh.log")" = 2 ] || fail "budget case: the second state read did not happen"
+no_merge_main_kept "budget in the state read"
+rm -f "$work/clock" "$work/state.n" "$work/visual" "$work/pr.open" "$work/pr.open.comment" "$work/pr.open.closed"
+git -C "$work/origin.git" update-ref -d refs/heads/bot/pageruntime-refresh 2>/dev/null || true
 
 # A second run in the same clone is refused while another process holds the lock
 # (a kernel lock, released when its holder exits, however it exits); a lock file
