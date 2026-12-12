@@ -30,15 +30,20 @@ def run(mod, i: dict, derivation: str):
 
 def test_the_names_match() -> None:
     assert ours.PROPERTIES == aac.PROPERTIES and ours.DERIVATIONS == aac.DERIVATIONS
+    assert ours.__all__ == aac.__all__
     assert sorted(n for n in dir(aac) if not n.startswith("_")) == sorted(n for n in dir(ours) if not n.startswith("_"))
 
 
 @pytest.mark.parametrize("f,c", CASES, ids=[f"{f}/{c['id']}" for f, c in CASES])
 def test_case(f: str, c: dict) -> None:
     i = c["inputs"]
-    derivation = i.get("derivation") or "standard_history/1"
+    # An explicit empty token is an input the reader vectors test, so only an absent one defaults.
+    derivation = i["derivation"] if "derivation" in i else "standard_history/1"
     got = run(ours, i, derivation)
-    assert got == run(aac, i, derivation)
+    want = run(aac, i, derivation)
+    assert got == want
+    if isinstance(got, dict):
+        assert list(got) == list(want) and ours.is_standard(got) == aac.is_standard(want)
     card = i.get("card")
     if isinstance(got, dict) and ours.is_standard(got) and card and i.get("policy") and i.get("as_of") and i.get("deals") is not None:
         a = i["as_of"]

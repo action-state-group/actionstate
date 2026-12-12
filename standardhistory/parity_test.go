@@ -59,6 +59,7 @@ func both(t *testing.T, derivation string, in parityIn) {
 	e2 := firstErr(decode(in.Policy, &p2), decode(in.AsOf, &a2), decode(in.Deals, &d2))
 	require.Equal(t, e1 != nil, e2 != nil, "decoding: ours %v, AAC %v", e1, e2)
 	if e1 != nil {
+		assert.Equal(t, e2.Error(), e1.Error())
 		return
 	}
 	card := []byte(in.Card)
@@ -89,6 +90,10 @@ func both(t *testing.T, derivation string, in parityIn) {
 	b1, e1 := standardhistory.DeriveAs(derivation, hk, cc, *a1, *p1, d1)
 	b2, e2 := aac.DeriveAs(derivation, hk, cc, *a2, *p2, d2)
 	require.Equal(t, e1 != nil, e2 != nil, "DeriveAs error: ours %v, AAC %v", e1, e2)
+	if e1 != nil {
+		assert.Equal(t, e2.Error(), e1.Error())
+		return
+	}
 	assert.Equal(t, string(b2), string(b1))
 }
 
@@ -116,11 +121,11 @@ func TestParityWithAAC(t *testing.T) {
 		require.NotEmpty(t, pf.Cases, f)
 		for _, tc := range pf.Cases {
 			t.Run(f+"/"+tc.ID, func(t *testing.T) {
+				// An explicit empty token is an input the reader vectors test, so only an absent one defaults.
 				d := pf.Derivation
 				if tc.Inputs.Derivation != nil {
 					d = *tc.Inputs.Derivation
-				}
-				if d == "" {
+				} else if d == "" {
 					d = standardhistory.Derivation
 				}
 				both(t, d, tc.Inputs)

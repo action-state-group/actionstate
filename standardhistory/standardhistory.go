@@ -9,7 +9,7 @@
 // from whatever the caller holds beside it. Derive and Check are DeriveAs and
 // CheckAs for standard_history/1.
 //
-// These derive a company card: this repository's REGISTRY.md registers none of these tokens, and the
+// These derive a company card: agent-action-capsule's REGISTRY.md registers none of these tokens, and the
 // company spec defines them. The code stays here because company consumers import it.
 //
 // It is at parity with the Python reference,
