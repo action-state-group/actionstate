@@ -128,10 +128,11 @@ What `presentation build` shows, against these goldens (built through other comm
 | `9-seller-later-evidence` | no: `build-snapshot.json` | As fixture 2. |
 
 A record signed by another key than the one it names: `verify --bundle` calls it INVALID
-(`producer_signature_invalid`), so build writes no page. `list`'s gate (agent-action-capsule's
-Go resolver) checks each record's identity, not its producer signature, so `list` resolves
-the bundle; a page that carries it anyway says it failed, because the page runtime checks
-the producer signature (`TestPresentationPassWrongSigner`).
+(`producer_signature_invalid`), so build writes no page. `list`'s gate
+(agent-action-capsule's `Verified`, which refuses any strict failure since go/v0.28.0) refuses
+the bundle, so `list` selects no module and exits with the bundle-invalid error; a page that
+carries it anyway says it failed, because the page runtime checks the producer signature
+(`TestPresentationPassWrongSigner`).
 
 `CAPSULECTL_UPDATE_PRESENTATION_PASS=1` rewrites `build-snapshot.json` and
 `refusal-snapshot.json`.
