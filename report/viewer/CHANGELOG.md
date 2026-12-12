@@ -11,6 +11,36 @@ here. The format follows
 
 ## Unreleased
 
+## ts 0.36.0 and go 0.36.0 (2026-12-11)
+
+Both state viewer 0.36.0: `ts/v0.36.0`, then `go/v0.36.0` on the commit that ships its page runtime. Everything merged to main after ts 0.35.0. The pull requests in this release:
+
+- #1366 build(pageruntime): refresh the shipped runtime
+- #1367 fix: page truth, wording, layout and trust-statement defects across the report, receipt and History pages
+- #1376 fix: one word per thing, payment wording, witness scope and large-font History pages
+- #1377 ci(deps): no cooldown for the ASG libraries
+- #1385 build(pageruntime): refresh the shipped runtime
+- #1388 fix: History view and History card wording and layout (#1381, #1382, #1380, #693)
+- #1389 ci: cut the light local check's time (#1368)
+- #1394 fix: one wording pass on reports and receipts, mesh payment receipt, ML-DSA not-checked state and wording-pack checks
+- #1401 ci: keep the light check under 10 minutes when a change reaches most ts/ tests
+- #1404 fix(pageruntime): the refresh waits for every required check and no longer rebuilds on a refused merge
+- #1405 fix(history): true sharing lines, the reader's own checks, rows that open, plain About this file (#1391, #685, #872, #1393, #1352)
+- #1408 fix: never read an unchecked checkpoint or signature as verified (#1398, #1390)
+- #1409 build(pageruntime): refresh the shipped runtime
+- #1412 fix(history): same not-counted reasons on both pages, time-stamp spelling, missing countersignature words (#1378, #1403)
+- #1414 build(pageruntime): refresh the shipped runtime
+- #1419 fix: pages say what was and was not checked, once, in plain words (receipt, report, History batch)
+- #1423 build(pageruntime): refresh the shipped runtime
+- #1427 fix: the last batch before the release: raise to agent-action-capsule 0.19.0 and take what it brings (#1417, #1399, #1406, #1418, #1066, #1396, #1420, #1421, #1422)
+- #1429 build(pageruntime): refresh the shipped runtime
+
+- The dealing pack has neutral entries for the Mesh row's model check, true of a paid and a free request (#1419, #1411).
+- Reports and receipts get one wording pass, including the mesh payment receipt's `noun.payment` keys, the ML-DSA not-checked state and wording-pack checks (#1394).
+- A checkpoint or signature that was not checked is never read as verified (#1408, #1398, #1390).
+- History pages say the same not-counted reasons on both sides and give true sharing lines (#1412, #1405).
+- The viewer raises to agent-action-capsule 0.19.0 and takes what it brings (#1427).
+
 ## ts 0.35.0 and go 0.35.0 (2026-12-10)
 
 Both state viewer 0.35.0: `ts/v0.35.0`, then `go/v0.35.0` on the commit that ships its page runtime. Everything merged to main after ts 0.34.0. The pull requests in this release:
