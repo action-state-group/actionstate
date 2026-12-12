@@ -47,7 +47,8 @@ describe("capsule-viewer#1346", () => {
   it("the checks line counts the unchecked producer signature the banner names", async () => {
     const page = await open("report-outcomes-witnessed", 1280);
     const counts = await page.locator(".counts-line").textContent();
-    expect(counts).toContain("1 not checked");
+    // The unchecked producer signature, and the witness and judge rows the trust section lists as not checked (#1443).
+    expect(counts).toContain("3 not checked");
     // The banner draws no copy of the figures (hand run 0.36.0, F5), so never "10 of 10" beside them.
     expect(await page.locator("[data-verify-summary]").count()).toBe(0);
     expect(counts).toContain("10 passed");

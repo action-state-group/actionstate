@@ -7447,16 +7447,16 @@
     "text": "Witness receipt · registrationSCITT Signed Statement + Receipt"
    },
    {
-    "at": ".td-pill np data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-pill nc data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-count data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-note data-rung-note=",
-    "text": "this bundle carries no witness receipt"
+    "at": ".td-note data-rung-note= data-witness-line=withheld",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -7781,8 +7781,8 @@
     "text": "x-deal-v1 · Covered by the file's fingerprint; not interpreted by this page's checks"
    },
    {
-    "at": "data-witness=self",
-    "text": "self-witnessed: no transparency-service receipt"
+    "at": "data-witness=not-checked",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -16490,16 +16490,16 @@
     "text": "Witness receipt · registrationSCITT Signed Statement + Receipt"
    },
    {
-    "at": ".td-pill np data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-pill nc data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-count data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-note data-rung-note=",
-    "text": "this bundle carries no witness receipt"
+    "at": ".td-note data-rung-note= data-witness-line=withheld",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -16920,8 +16920,8 @@
     "text": "x-deal-v1-counterparty-half · Covered by the file's fingerprint; not interpreted by this page's checks"
    },
    {
-    "at": "data-witness=self",
-    "text": "self-witnessed: no transparency-service receipt"
+    "at": "data-witness=not-checked",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -20897,16 +20897,16 @@
     "text": "Witness receipt · registrationSCITT Signed Statement + Receipt"
    },
    {
-    "at": ".td-pill np data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-pill nc data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-count data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-note data-rung-note=",
-    "text": "this bundle carries no witness receipt"
+    "at": ".td-note data-rung-note= data-witness-line=withheld",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -21327,8 +21327,8 @@
     "text": "x-deal-v1-counterparty-half · Covered by the file's fingerprint; not interpreted by this page's checks"
    },
    {
-    "at": "data-witness=self",
-    "text": "self-witnessed: no transparency-service receipt"
+    "at": "data-witness=not-checked",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -25284,16 +25284,16 @@
     "text": "Witness receipt · registrationSCITT Signed Statement + Receipt"
    },
    {
-    "at": ".td-pill np data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-pill nc data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-count data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-note data-rung-note=",
-    "text": "this bundle carries no witness receipt"
+    "at": ".td-note data-rung-note= data-witness-line=withheld",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -25714,8 +25714,8 @@
     "text": "x-deal-v1-counterparty-half · Covered by the file's fingerprint; not interpreted by this page's checks"
    },
    {
-    "at": "data-witness=self",
-    "text": "self-witnessed: no transparency-service receipt"
+    "at": "data-witness=not-checked",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -29725,16 +29725,16 @@
     "text": "Witness receipt · registrationSCITT Signed Statement + Receipt"
    },
    {
-    "at": ".td-pill np data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-pill nc data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-count data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-note data-rung-note=",
-    "text": "this bundle carries no witness receipt"
+    "at": ".td-note data-rung-note= data-witness-line=withheld",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -30218,8 +30218,8 @@
     "text": "x-deal-v1-counterparty-half · Covered by the file's fingerprint; not interpreted by this page's checks"
    },
    {
-    "at": "data-witness=self",
-    "text": "self-witnessed: no transparency-service receipt"
+    "at": "data-witness=not-checked",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -34581,16 +34581,16 @@
     "text": "Witness receipt · registrationSCITT Signed Statement + Receipt"
    },
    {
-    "at": ".td-pill np data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-pill nc data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-count data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-note data-rung-note=",
-    "text": "this bundle carries no witness receipt"
+    "at": ".td-note data-rung-note= data-witness-line=withheld",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -35192,8 +35192,8 @@
     "text": "x-deal-v1-counterparty-half · Covered by the file's fingerprint; not interpreted by this page's checks"
    },
    {
-    "at": "data-witness=self",
-    "text": "self-witnessed: no transparency-service receipt"
+    "at": "data-witness=not-checked",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -48071,16 +48071,16 @@
     "text": "Witness receipt · registrationSCITT Signed Statement + Receipt"
    },
    {
-    "at": ".td-pill np data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-pill nc data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-count data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-note data-rung-note=",
-    "text": "this bundle carries no witness receipt"
+    "at": ".td-note data-rung-note= data-witness-line=withheld",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -48674,8 +48674,8 @@
     "text": "x-deal-v1-counterparty-half · Covered by the file's fingerprint; not interpreted by this page's checks"
    },
    {
-    "at": "data-witness=self",
-    "text": "self-witnessed: no transparency-service receipt"
+    "at": "data-witness=not-checked",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -53491,16 +53491,16 @@
     "text": "Witness receipt · registrationSCITT Signed Statement + Receipt"
    },
    {
-    "at": ".td-pill np data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-pill nc data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-count data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-note data-rung-note=",
-    "text": "this bundle carries no witness receipt"
+    "at": ".td-note data-rung-note= data-witness-line=withheld",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -54094,8 +54094,8 @@
     "text": "x-deal-v1-counterparty-half · Covered by the file's fingerprint; not interpreted by this page's checks"
    },
    {
-    "at": "data-witness=self",
-    "text": "self-witnessed: no transparency-service receipt"
+    "at": "data-witness=not-checked",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -58911,16 +58911,16 @@
     "text": "Witness receipt · registrationSCITT Signed Statement + Receipt"
    },
    {
-    "at": ".td-pill np data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-pill nc data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-count data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-note data-rung-note=",
-    "text": "this bundle carries no witness receipt"
+    "at": ".td-note data-rung-note= data-witness-line=withheld",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -59514,8 +59514,8 @@
     "text": "x-deal-v1-counterparty-half · Covered by the file's fingerprint; not interpreted by this page's checks"
    },
    {
-    "at": "data-witness=self",
-    "text": "self-witnessed: no transparency-service receipt"
+    "at": "data-witness=not-checked",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -64380,16 +64380,16 @@
     "text": "Witness receipt · registrationSCITT Signed Statement + Receipt"
    },
    {
-    "at": ".td-pill np data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-pill nc data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-count data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-note data-rung-note=",
-    "text": "this bundle carries no witness receipt"
+    "at": ".td-note data-rung-note= data-witness-line=withheld",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -64971,8 +64971,8 @@
     "text": "x-deal-v1-counterparty-half · Covered by the file's fingerprint; not interpreted by this page's checks"
    },
    {
-    "at": "data-witness=self",
-    "text": "self-witnessed: no transparency-service receipt"
+    "at": "data-witness=not-checked",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -69865,16 +69865,16 @@
     "text": "Witness receipt · registrationSCITT Signed Statement + Receipt"
    },
    {
-    "at": ".td-pill np data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-pill nc data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-count data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-note data-rung-note=",
-    "text": "this bundle carries no witness receipt"
+    "at": ".td-note data-rung-note= data-witness-line=withheld",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -70456,8 +70456,8 @@
     "text": "x-deal-v1-counterparty-half · Covered by the file's fingerprint; not interpreted by this page's checks"
    },
    {
-    "at": "data-witness=self",
-    "text": "self-witnessed: no transparency-service receipt"
+    "at": "data-witness=not-checked",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -75309,16 +75309,16 @@
     "text": "Witness receipt · registrationSCITT Signed Statement + Receipt"
    },
    {
-    "at": ".td-pill np data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-pill nc data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-count data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-note data-rung-note=",
-    "text": "this bundle carries no witness receipt"
+    "at": ".td-note data-rung-note= data-witness-line=withheld",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -75916,8 +75916,8 @@
     "text": "x-deal-v1-counterparty-half · Covered by the file's fingerprint; not interpreted by this page's checks"
    },
    {
-    "at": "data-witness=self",
-    "text": "self-witnessed: no transparency-service receipt"
+    "at": "data-witness=not-checked",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",
@@ -101178,16 +101178,16 @@
     "text": "Witness receipt · registrationSCITT Signed Statement + Receipt"
    },
    {
-    "at": ".td-pill np data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-pill nc data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-count data-status=NOT_PRESENT",
-    "text": "NOT_PRESENT"
+    "at": ".td-count data-status=NOT_CHECKED",
+    "text": "NOT_CHECKED"
    },
    {
-    "at": ".td-note data-rung-note=",
-    "text": "this bundle carries no witness receipt"
+    "at": ".td-note data-rung-note= data-witness-line=withheld",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": ".td-proves",
@@ -101616,8 +101616,8 @@
     "text": "x-deal-v1-counterparty-half · Covered by the file's fingerprint; not interpreted by this page's checks"
    },
    {
-    "at": "data-witness=self",
-    "text": "self-witnessed: no transparency-service receipt"
+    "at": "data-witness=not-checked",
+    "text": "This page did not check whether a witness vouched for this log"
    },
    {
     "at": "data-prov=verifier data-state=stated",

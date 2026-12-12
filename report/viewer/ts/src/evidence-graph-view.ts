@@ -670,6 +670,26 @@ function renderVerificationBanner(
  * witness to cover. Which notice, from AAC's strict witness status, is
  * `witnessNotice`'s, the decision the "Witnessed by" line draws from too.
  */
+/**
+ * The banner's line on a receipt whose verifier reported its witness check as withheld (it was given no witness
+ * directory, or found no stamp it could accept): the page did not check, so it says that, never that none vouched.
+ */
+export const WITNESS_NOT_CHECKED_LINE =
+  "This page did not check whether a witness vouched for this log";
+
+/**
+ * The holder's own page where the verifier reported no answer for the book's witness check, or withheld it:
+ * `deal report --html` without a witness directory leaves the field out, so absent is the same answer as withheld.
+ */
+function witnessCheckWithheld(receipt: ReceiptCore | undefined): boolean {
+  return (
+    receipt?.ownPage === true &&
+    receipt.reading !== null &&
+    (receipt.bookWitness === undefined ||
+      receipt.bookWitness.status === "withheld")
+  );
+}
+
 /** AAC's banner sentence for a log with no witness receipt (verification-page `witnessSentence`); a test holds it to AAC's own words. */
 export const AAC_NO_WITNESS_SENTENCE =
   "No witness receipt covers this log's checkpoint, so only its producer vouches for it.";
@@ -800,6 +820,59 @@ function countChecks(model: CheckedModel) {
     (id) => !NUMBERED_CHECK_GROUND.has(id),
   ).length;
   return { total, failed, passed, unanchored, notRun, pageFailed };
+}
+
+/**
+ * The numbered check a trust row answers (report-trust.ts `TrustCheck.id`): its ladder rung. The records row has none: it
+ * rolls up the strict verifier's record checks (signatures, checkpoint, coverage, membership), which the counts already
+ * name one by one, so it adds nothing of its own.
+ */
+const REPORT_TRUST_ROW_RUNG: Readonly<Record<string, string>> = {
+  "witness-receipts": "7",
+  judge: "10",
+};
+
+/**
+ * A report page's counts line and its "How you can trust this report" section say one count (hand run 0.36.0, F5): a
+ * trust row that is not checked here, or failed, is counted on the line unless the ladder's rung for it already is.
+ */
+export function withTrustRows(
+  root: HTMLElement,
+  counts: {
+    readonly passed: number;
+    readonly failed: number;
+    readonly notChecked: number;
+  },
+  listed: {
+    readonly notChecked: readonly string[];
+    readonly failed: readonly string[];
+  },
+): { passed: number; failed: number; notChecked: number } {
+  let { notChecked, failed } = counts;
+  for (const row of root.querySelectorAll<HTMLElement>(
+    '[data-section="trust"] [data-trust-row]',
+  )) {
+    const state = row.querySelector<HTMLElement>(".trust-state")?.dataset.state;
+    const rung = REPORT_TRUST_ROW_RUNG[row.dataset.trustRow ?? ""];
+    if (rung === undefined) continue;
+    const counted = (word: string): boolean =>
+      (
+        root
+          .querySelector<HTMLElement>(`[data-rung="${rung}"]`)
+          ?.dataset.rungStatus?.split(" ") ?? []
+      ).includes(word);
+    const id = row.dataset.trustRow ?? "";
+    if (state === "not-checked" || state === "reported") {
+      if (!counted("NOT_CHECKED") && !listed.notChecked.includes(id))
+        notChecked += 1;
+    } else if (
+      state === "failed" &&
+      !counted("FAIL") &&
+      !listed.failed.includes(id)
+    )
+      failed += 1;
+  }
+  return { passed: counts.passed, failed, notChecked };
 }
 
 /**
@@ -1397,7 +1470,17 @@ function witnessLineOf(
   shared: boolean,
 ): { witnessLine?: NonNullable<PageLadderInput["witnessLine"]> } {
   const book = receipt.bookWitness;
-  if (book === undefined) return {};
+  if (book === undefined) {
+    // The verifier gave no answer for the book's witness check: rung 7 says the page did not check, not that none is present.
+    if (!witnessCheckWithheld(receipt)) return {};
+    return {
+      witnessLine: {
+        node: element("p", WITNESS_NOT_CHECKED_LINE),
+        status: "NOT_CHECKED",
+        answer: "withheld",
+      },
+    };
+  }
   return {
     witnessLine: {
       node: bookWitnessLine(book, shared),
@@ -2281,15 +2364,33 @@ function verifierNode(line: {
 }
 
 /**
+ * A checkpoint with no transparency-service receipt was witnessed by nobody but the log that produced it, stated in those
+ * words; on the holder's own page whose verifier gave no witness answer the page cannot say that, so it says it did not
+ * check (hand run of #1444, point 3).
+ */
+function selfWitnessedLine(receipt: ReceiptCore | undefined): HTMLElement {
+  const unchecked = witnessCheckWithheld(receipt);
+  const line = element(
+    "p",
+    unchecked
+      ? WITNESS_NOT_CHECKED_LINE
+      : "self-witnessed: no transparency-service receipt",
+  );
+  line.dataset.witness = unchecked ? "not-checked" : "self";
+  return line;
+}
+
+/**
  * The witnesses of the checkpoint, as one "About this file" row: the receipts the file carries, the parent log
  * that witnessed it, or the plain statement that nobody but the log did (kept from the old verification body).
  */
 function witnessRows(
   w: Words,
   model: ReturnType<typeof buildVerificationPageModel>,
-  book: { status: string } | undefined,
+  receipt: ReceiptCore | undefined,
   shared: boolean,
 ): (readonly [string, HTMLElement])[] {
+  const book = receipt?.bookWitness;
   const box = element("div");
   if (model.receipts.length > 0) {
     const list = element("ul");
@@ -2309,14 +2410,8 @@ function witnessRows(
       model.parentWitness,
       shared ? "shared" : "private",
     );
-  if (model.selfWitnessed && book?.status !== "verified") {
-    const witness = element(
-      "p",
-      "self-witnessed: no transparency-service receipt",
-    );
-    witness.dataset.witness = "self";
-    box.append(witness);
-  }
+  if (model.selfWitnessed && book?.status !== "verified")
+    box.append(selfWitnessedLine(receipt));
   return box.childElementCount === 0
     ? []
     : [[w.t("technical.about.witness"), inSectionForm(box, shared)]];
@@ -2679,6 +2774,11 @@ async function renderVerificationPage(
   readonly line: string;
   /** The check counts the first screen shows (#605). */
   readonly counts: ReturnType<typeof checkCounts>;
+  /** The page's own checks the counts name, by id, so a row that answers the same check is not counted twice (hand run 0.36.0, F5). */
+  readonly listed: {
+    readonly notChecked: readonly string[];
+    readonly failed: readonly string[];
+  };
   /** On a report page, the scope of the checks and what the file does not carry, for under the banner (#757). */
   readonly scope?: HTMLElement;
 }> {
@@ -2854,14 +2954,7 @@ async function renderVerificationPage(
     model.selfWitnessed &&
     book?.status !== "verified"
   ) {
-    // A checkpoint with no transparency-service receipt was witnessed by
-    // nobody but the log that produced it -- stated here in those words.
-    const witness = element(
-      "p",
-      "self-witnessed: no transparency-service receipt",
-    );
-    witness.dataset.witness = "self";
-    page.append(witness);
+    page.append(selfWitnessedLine(receipt));
   }
   // A copy made for someone else shows no record's own time (u239, #482).
   if (receipt?.shared === true) {
@@ -3025,7 +3118,7 @@ async function renderVerificationPage(
                 : `${chart.sha256} (not drawn: ${chart.refused})`,
             ] as const,
         ),
-        ...witnessRows(w, model, receipt?.bookWitness, utc),
+        ...witnessRows(w, model, receipt, utc),
         // A missing receipt is said, not left to a blank rung (Sherlock2 on #693): the witness row says it for a
         // self-witnessed checkpoint, and this line wherever it draws none.
         ...(tail === "page" &&
@@ -3202,7 +3295,7 @@ async function renderVerificationPage(
           completeness: model.completeness,
           extensions,
           notices: presentationRefusalNotices(refused),
-          witness: witnessRows(l3.words, model, receipt.bookWitness, utc),
+          witness: witnessRows(l3.words, model, receipt, utc),
           verifier: verifierNode(verifierLine(bundle)),
           independent: model.verifyIndependentlyLine,
           fingerprint: model.bundleDigest,
@@ -3375,6 +3468,10 @@ async function renderVerificationPage(
       ? { ...rungs, notChecked: 1 }
       : rungs;
   const shownCounts = () => pageCounts ?? checkCounts(counted);
+  const countedLists = () => ({
+    notChecked: counted.checkLists.notChecked,
+    failed: counted.checkLists.failed,
+  });
   const line =
     pageCounts !== undefined
       ? pageCountsLine(pageCounts)
@@ -3411,7 +3508,9 @@ async function renderVerificationPage(
       plainBannerDetail(
         receipt?.bookWitness?.status === "verified"
           ? scopedWitnessDetail(verifierDetail)
-          : verifierDetail,
+          : witnessCheckWithheld(receipt)
+            ? verifierDetail.replace(AAC_NO_WITNESS_SENTENCE, "").trim()
+            : verifierDetail,
       ),
     );
     said.dataset.checkedDetail = verifierDetail;
@@ -3446,7 +3545,7 @@ async function renderVerificationPage(
   // who ran it; a number here would be a second count that the section does not show. The section's own line keeps the
   // full count.
   if (receipt?.countFreeBanner === true)
-    return { line: "", counts: shownCounts() };
+    return { line: "", counts: shownCounts(), listed: countedLists() };
   return {
     // Where the withheld signature is counted, the banner says the same three
     // figures as the Checks line, never "10 of 10" beside "1 not checked".
@@ -3456,6 +3555,7 @@ async function renderVerificationPage(
         ? checkedSummaryLine(passed, { ...counted, omitRecords: true })
         : line,
     counts: shownCounts(),
+    listed: countedLists(),
     ...(explain && passed
       ? {
           scope: reportScope(
@@ -6746,6 +6846,8 @@ interface ReceiptCore {
    * receipts keep their banner.
    */
   readonly dealV1?: boolean;
+  /** The holder's own copy drawn for the holder: the only page that reads the book's witness check from the verifier's report. */
+  readonly ownPage?: boolean;
   /** A receipt whose banner carries no count of checks and no token (COUNT_FREE_BANNER_MODULES). */
   readonly countFreeBanner?: boolean;
   /**
@@ -6782,6 +6884,7 @@ function receiptCoreOf(
   const book = ownPage ? bookWitnessOf(pass) : undefined;
   return {
     reading: pass,
+    ...(ownPage ? { ownPage } : {}),
     // Marked for the x-deal-v1 receipt, whose witness line says one zone (D1); the frozen x-deal-v0 receipts keep theirs.
     ...(book === undefined
       ? {}
@@ -7660,6 +7763,14 @@ async function drawVerifiedContext(
       detail = detail.replace(AAC_NO_WITNESS_SENTENCE, "").trim();
     if (receipt !== undefined && bannerBook?.status === "verified")
       detail = scopedWitnessDetail(detail);
+    // The verifier was not given the witness's directory (or found no stamp it could accept), so the page cannot say none
+    // vouched, and "only its producer vouches" would be a claim it did not check (hand run 0.36.0, N1).
+    const bookWitnessWithheld = witnessCheckWithheld(receipt);
+    const witnessUnchecked =
+      bookWitnessWithheld &&
+      bannerModel.line === VERIFICATION_BANNER_LINES.noWitness;
+    if (bookWitnessWithheld)
+      detail = detail.replace(AAC_NO_WITNESS_SENTENCE, "").trim();
     // A producer's selection with nothing else unchecked is said in words,
     // not in the verifier's reason code (capsule-viewer#1346).
     if (selectionOnly(context))
@@ -7671,7 +7782,9 @@ async function drawVerifiedContext(
       bannerBook !== undefined &&
       copyOf(options) !== "shared"
         ? VERIFICATION_BANNER_LINES.witnessCheckedByVerifier
-        : said.line;
+        : witnessUnchecked
+          ? WITNESS_NOT_CHECKED_LINE
+          : said.line;
     bar = renderVerificationBanner(
       root,
       // An Evidence Result page and a count-free receipt draw a trust section: their banner carries no token.
@@ -8530,7 +8643,7 @@ async function drawVerifiedContext(
   if (countsNode !== undefined)
     fillCoreCounts(
       countsNode,
-      checked.counts,
+      withTrustRows(root, checked.counts, checked.listed),
       await notMetRowLinks(root, CHECKED_SECTION_ID, strip!.result),
     );
   // The receipt's links to the core's check list (#489) open it, as the

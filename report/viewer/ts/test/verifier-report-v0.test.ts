@@ -21,6 +21,7 @@ import {
 import {
   createPresentationRegistry,
   renderEvidenceGraph,
+  WITNESS_NOT_CHECKED_LINE,
 } from "../src/evidence-graph-view.js";
 import { checkReceipt, receiptModules, renderReceipt } from "../src/receipt.js";
 import { verifierReportReading } from "../src/verifier-report.js";
@@ -56,7 +57,6 @@ const local = (iso: string): string =>
 
 const BOOK_LINE = `Time-stamped by witness.example at ${local("2026-10-27T22:10:00Z")} (22:10:00 UTC), as the verifier reported on your own book. The witness's receipt is in your book, not in this file, so this page did not check it itself.`;
 // The header's witness notice on these copies, which the u219 line replaces (#424).
-const HEADER_WITNESS = "No outside witness has vouched for this log";
 const PAGE_CHECKED =
   "This report's text is carried in the file outside the log. This page checked it itself";
 
@@ -415,9 +415,10 @@ describe("capsulectl's failures on an x-deal-v0 page say which", () => {
   it("a passing report draws the receipt and the u219 line in place of the header's", async () => {
     const plain = report("main-standalone-keep");
     delete dealEntry(plain)["witnessed"];
+    // A passing report with no answer for the book's witness check: the page says it did not check (hand run 0.36.0, N1).
     expect(
       (await page(copy("main-standalone-keep"), plain)).textContent,
-    ).toContain(HEADER_WITNESS);
+    ).toContain(WITNESS_NOT_CHECKED_LINE);
     const root = await page(
       copy("main-standalone-keep"),
       report("main-standalone-keep"),

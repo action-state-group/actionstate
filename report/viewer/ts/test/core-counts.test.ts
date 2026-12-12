@@ -16,6 +16,7 @@ import { renderEvidenceGraph } from "../src/browser.js";
 import {
   checkCounts,
   renderUnableToVerify,
+  withTrustRows,
 } from "../src/evidence-graph-view.js";
 import { sealEvidenceBundle } from "./helpers/sealed-bundle.js";
 
@@ -79,6 +80,82 @@ describe("checkCounts", () => {
   });
 });
 
+describe("withTrustRows", () => {
+  const page = (
+    rows: readonly (readonly [string, string])[],
+    rungs: readonly (readonly [string, string])[] = [],
+  ): HTMLElement => {
+    const root = document.createElement("main");
+    root.innerHTML =
+      `<section data-section="trust">` +
+      rows
+        .map(
+          ([id, state]) =>
+            `<div data-trust-row="${id}"><span class="trust-state" data-state="${state}"></span></div>`,
+        )
+        .join("") +
+      `</section>` +
+      rungs
+        .map(
+          ([n, status]) =>
+            `<li data-rung="${n}" data-rung-status="${status}"></li>`,
+        )
+        .join("");
+    return root;
+  };
+  const base = { passed: 8, failed: 0, notChecked: 2 };
+  const none = { notChecked: [], failed: [] };
+
+  it("counts a trust row not checked here that no check the counts name answers", () => {
+    const root = page([["witness-receipts", "not-checked"]]);
+    expect(withTrustRows(root, base, none)).toEqual({ ...base, notChecked: 3 });
+  });
+
+  it("counts a row once when the counts already name its check by id, and the records row, a roll-up of checks already counted, never adds", () => {
+    const root = page(
+      [
+        ["producer-signatures", "not-checked"],
+        ["witness-receipts", "not-checked"],
+      ],
+      [
+        ["3", "PASS"],
+        ["7", "NOT_PRESENT"],
+      ],
+    );
+    expect(
+      withTrustRows(root, base, {
+        notChecked: ["witness-receipts"],
+        failed: [],
+      }),
+    ).toEqual(base);
+  });
+
+  it("counts a row once when the ladder's rung for it is already not checked, and a failed row against FAIL", () => {
+    const root = page(
+      [
+        ["witness-receipts", "reported"],
+        ["judge", "failed"],
+      ],
+      [
+        ["7", "NOT_CHECKED"],
+        ["10", "FAIL"],
+      ],
+    );
+    expect(withTrustRows(root, base, none)).toEqual(base);
+    expect(withTrustRows(page([["judge", "failed"]]), base, none)).toEqual({
+      ...base,
+      failed: 1,
+    });
+  });
+
+  it("leaves a passed row and a page with no trust section alone", () => {
+    expect(withTrustRows(page([["judge", "passed"]]), base, none)).toEqual(
+      base,
+    );
+    expect(withTrustRows(page([]), base, none)).toEqual(base);
+  });
+});
+
 describe("the first screen's check counts", () => {
   for (const file of ["outcome-report-bundle.json", "compliance-bundle.json"])
     it(`${file}: the strip, then the counts, then the banner, with a link to each Not met row`, async () => {
@@ -135,6 +212,32 @@ describe("the first screen's check counts", () => {
       // No link to a single claim, and no fold of them, before the banner.
       expect(node.querySelector("a[data-claim], details")).toBeNull();
     });
+
+  // Hand run 0.36.0, F5: the line said "0 not checked here" over a trust section whose rows said "○ not checked here".
+  it("outcome-report-bundle.json: every trust row not checked here, or failed, is in the line's counts", async () => {
+    const { bundle } = await sealEvidenceBundle(
+      fixture("outcome-report-bundle.json"),
+    );
+    const root = await render(bundle);
+    const node = counts(root)!;
+    const rows = [
+      ...root.querySelectorAll<HTMLElement>(
+        '[data-section="trust"] [data-trust-row] .trust-state',
+      ),
+    ].map((row) => row.dataset.state);
+    const open = rows.filter((s) => s === "not-checked" || s === "reported");
+    expect(open.length).toBeGreaterThan(0);
+    expect(Number(node.dataset.notChecked)).toBeGreaterThanOrEqual(open.length);
+    expect(Number(node.dataset.failed)).toBeGreaterThanOrEqual(
+      rows.filter((s) => s === "failed").length,
+    );
+    // Each check is counted once: the ladder's two rungs not checked (6, 8), the witness row and the judge row; the records row rolls up checks already named.
+    expect([
+      node.dataset.passed,
+      node.dataset.failed,
+      node.dataset.notChecked,
+    ]).toEqual(["8", "0", "4"]);
+  });
 
   it("a row link opens its row with the not_met claims visible and puts focus on the first (generic page)", async () => {
     const source = fixture("result-root-bundle.json");

@@ -14,6 +14,7 @@ import { VERIFICATION_BANNER_LINES } from "@action-state-group/agent-action-caps
 import {
   createPresentationRegistry,
   renderEvidenceGraph,
+  WITNESS_NOT_CHECKED_LINE,
 } from "../src/evidence-graph-view.js";
 import { checkReceipt, receiptModules, renderReceipt } from "../src/receipt.js";
 import {
@@ -485,8 +486,9 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
     expect(
       root.querySelector<HTMLElement>("[data-verify]")?.dataset.verdict,
     ).toBe("valid");
+    // The report gave no answer for the book's witness check, so the page says it did not check (hand run 0.36.0, N1).
     expect(root.querySelector("[data-verify]")?.textContent).toBe(
-      "No outside witness has vouched for this log",
+      WITNESS_NOT_CHECKED_LINE,
     );
   });
 
@@ -579,8 +581,12 @@ describe("capsulectl's report of an x-deal-v1 copy, on a receipt page (#405)", (
     for (const r of [report(), undefined]) {
       const root = await page(r);
       // Sherlock2 lifted the earlier "never draws the log line" rule on the #1320 thread: AAC verification-display-v0.md 6.2 fixes this line for an unwitnessed log.
+      // With capsulectl's report and no answer for the book's witness check the page says it did not check it (hand run
+      // 0.36.0, N1); with no report AAC's own line for an unwitnessed log stands.
       expect(root.querySelector("[data-verify]")?.textContent).toBe(
-        "No outside witness has vouched for this log",
+        r === undefined
+          ? "No outside witness has vouched for this log"
+          : WITNESS_NOT_CHECKED_LINE,
       );
       // A receipt page draws no witness notice above the headline (#682): the Witnessed circle's tip says it was not checked here.
       expect(root.querySelector("[data-witness-notice]")).toBeNull();
