@@ -11,7 +11,7 @@ here. The format follows
 
 ## Unreleased
 
-## ts 0.36.0 and go 0.36.0 (2026-12-11)
+## ts 0.36.0 and go 0.36.0 (2026-12-12)
 
 Both state viewer 0.36.0: `ts/v0.36.0`, then `go/v0.36.0` on the commit that ships its page runtime. Everything merged to main after ts 0.35.0. The pull requests in this release:
 
@@ -29,17 +29,20 @@ Both state viewer 0.36.0: `ts/v0.36.0`, then `go/v0.36.0` on the commit that shi
 - #1408 fix: never read an unchecked checkpoint or signature as verified (#1398, #1390)
 - #1409 build(pageruntime): refresh the shipped runtime
 - #1412 fix(history): same not-counted reasons on both pages, time-stamp spelling, missing countersignature words (#1378, #1403)
+- #1413 fix(ci-local): select tests by what changed since the last pass
 - #1414 build(pageruntime): refresh the shipped runtime
 - #1419 fix: pages say what was and was not checked, once, in plain words (receipt, report, History batch)
 - #1423 build(pageruntime): refresh the shipped runtime
 - #1427 fix: the last batch before the release: raise to agent-action-capsule 0.19.0 and take what it brings (#1417, #1399, #1406, #1418, #1066, #1396, #1420, #1421, #1422)
 - #1429 build(pageruntime): refresh the shipped runtime
+- #1437 fix: the pages state each trust fact and count once (0.36.0 hand run, #1434)
 
 - The dealing pack has neutral entries for the Mesh row's model check, true of a paid and a free request (#1419, #1411).
 - Reports and receipts get one wording pass, including the mesh payment receipt's `noun.payment` keys, the ML-DSA not-checked state and wording-pack checks (#1394).
 - A checkpoint or signature that was not checked is never read as verified (#1408, #1398, #1390).
 - History pages say the same not-counted reasons on both sides and give true sharing lines (#1412, #1405).
 - The viewer raises to agent-action-capsule 0.19.0 and takes what it brings (#1427).
+- The pages state each trust fact and count once, and the closing line follows the rows instead of saying the verifier checked records the rows call not checked here (#1437, #1434, #1439).
 
 ## ts 0.35.0 and go 0.35.0 (2026-12-10)
 
