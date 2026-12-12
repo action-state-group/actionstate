@@ -42,7 +42,7 @@ Both state viewer 0.36.0: `ts/v0.36.0`, then `go/v0.36.0` on the commit that shi
 - A checkpoint or signature that was not checked is never read as verified (#1408, #1398, #1390).
 - History pages say the same not-counted reasons on both sides and give true sharing lines (#1412, #1405).
 - The viewer raises to agent-action-capsule 0.19.0 and takes what it brings (#1427).
-- The pages state each trust fact and count once, and the closing line follows the rows instead of saying the verifier checked records the rows call not checked here (#1437, #1434, #1439).
+- The 0.36.0 hand-run page defects are fixed: the deal receipt's Checks no longer repeat what the trust strip says, the History card draws no as-offered warning under a headline that already counts the deals that did not go as agreed, and the receipt's closing line follows its rows instead of saying the verifier checked records the rows call not checked here (#1437, #1434, #1439).
 
 ## ts 0.35.0 and go 0.35.0 (2026-12-10)
 
