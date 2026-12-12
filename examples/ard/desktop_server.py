@@ -76,12 +76,20 @@ ROLE = os.environ.get("ARD_ROLE", "maya")
 if ROLE not in (BUYER, ADJUDICATOR, *SELLERS):
     raise SystemExit(f"ARD_ROLE must be maya, alder, kestrel or adjudicator, not {ROLE!r}")
 
-server = FastMCP(f"ard_{ROLE}")
 DEFAULT_HOME = "~/.config/ard-commerce-demo"
 
 
 def _home() -> Path:
     return Path(os.environ.get("ARD_HOME", DEFAULT_HOME)).expanduser()
+
+
+# EXPERIMENTAL, off unless ARD_EVENTS_WAKE=1: offers the MCP Events extension (events_wake.py, #1199). Imported only then,
+# so a server on the older SDK (no ``extensions``, above) starts as before.
+_extra: dict = {}
+if os.environ.get("ARD_EVENTS_WAKE") == "1":
+    import events_wake
+    _extra = {"extensions": events_wake.extensions(_home, ROLE)}
+server = FastMCP(f"ard_{ROLE}", **_extra)
 
 
 def _rail_name() -> str:

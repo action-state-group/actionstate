@@ -51,6 +51,9 @@ VARS = (
         "hashes only", "off", ()),
     Var("ARD_OPEN_PAGES", "1 opens the card and receipt pages in the browser when an agent asks for one. open-windows.py "
         "sets it in the Goose Desktop windows it opens, unless this is 0; nothing else sets it (#465)", "0", ()),
+    Var("ARD_EVENTS_WAKE", "EXPERIMENTAL, off by default: 1 makes each window's MCP server offer the MCP Events extension "
+        "(poll delivery of one event, evidence_request.arrived, a pointer only). No Goose build subscribes to it yet, so "
+        "the window's own loop still answers (#1199)", "0", ()),
 )
 
 

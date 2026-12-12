@@ -308,6 +308,10 @@ ps -axo pid=,command= | grep -E "[a]rd-demo/|[a]rd-commerce-demo" | grep -Ev "^ 
 
 Optionally remove the demo entirely: `rm -rf ~/ard-demo ~/.config/ard-commerce-goose`.
 
+## Variant: the experimental wake (off by default)
+
+EXPERIMENTAL. A window answers the adjudicator's request on its own background loop; nothing here changes that. With `ARD_EVENTS_WAKE=1` in front of the command that opens the windows, each window's server also offers the MCP Events extension (`io.modelcontextprotocol/events`, SEP-3415) with one event, `evidence_request.arrived`, that carries only `kind` and `request_digest`. No Goose build subscribes to Events yet ([goose#13930](https://github.com/aaif-goose/goose/issues/13930)), so Goose does not act on it and a run with the flag looks the same as one without. It is there for a client that does support Events, and to show what a wake would carry.
+
 ## Variant: the seller who goes dark
 
 Shows that a seller cannot stall a dispute by going silent: the buyer already holds its signed admission. Do steps 1 to 8 and Runs 1 to 6; before Run 7, close Kestrel's window (its close button). A window that stays open answers the adjudicator within seconds of the dispute. Then:
