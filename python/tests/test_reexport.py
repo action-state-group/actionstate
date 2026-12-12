@@ -35,7 +35,7 @@ def test_every_store_name_is_this_packages_too() -> None:
 
 def test_no_store_module_is_copied_here() -> None:
     here = Path(eb.__file__).parent
-    assert sorted(p.stem for p in here.glob("*.py")) == ["__init__", "evidence", "row_status"]
+    assert sorted(p.stem for p in here.glob("*.py")) == ["__init__", "evidence", "row_status", "standard_history"]
 
 
 def many() -> eb.Book:
