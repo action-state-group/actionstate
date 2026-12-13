@@ -15,6 +15,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	aacbundle "github.com/action-state-group/agent-action-capsule/go/bundle"
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
@@ -620,6 +621,11 @@ func dealRecordAbsence(c *cobra.Command, p cli.Profile, forID string, windowEnd 
 func dealRespond(c *cobra.Command, p cli.Profile, raw []byte, requester, path string) (err error) {
 	if requester == "" {
 		return cli.InputError("--requester is required on a deal profile: the copy is a share, and the disclosure record names who it is for")
+	}
+	// The record is JSON, which would alter other bytes, and a retry would
+	// then not find its own hold.
+	if !utf8.ValidString(requester) {
+		return cli.InputError("--requester must be valid UTF-8")
 	}
 	ctx := c.Context()
 	s, e := openDealSession(ctx, p)

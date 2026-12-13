@@ -66,16 +66,26 @@ func (s *dealSession) heldRows(c *cobra.Command) (held []dealExchangeRow, decide
 }
 
 // decidedHold is the answer that completed requester's held request of these
-// bytes, or nil when they hold none or it is still pending.
+// bytes, or nil when they hold none or it is still pending. Every `deal
+// respond` asks, so the answers are read only once a hold is found.
 func (s *dealSession) decidedHold(c *cobra.Command, requester, digest string) (*dealExchangeRow, error) {
-	held, decided, err := s.heldRows(c)
+	ctx := c.Context()
+	held, err := s.exchangeRows(ctx, `kind=?`, dealExchangeHeld)
 	if err != nil {
 		return nil, err
 	}
 	for _, r := range held {
-		if k := keyOf(r); k.requester == requester && k.digest == digest {
-			if answer, done := decided[k]; done {
-				return &answer, nil
+		k := keyOf(r)
+		if k.requester != requester || k.digest != digest {
+			continue
+		}
+		answered, err := s.exchangeRows(ctx, `kind=? AND deal_id=?`, dealExchangeAnswered, r.dealID)
+		if err != nil {
+			return nil, err
+		}
+		for _, a := range answered {
+			if keyOf(a) == k {
+				return &a, nil
 			}
 		}
 	}

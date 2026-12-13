@@ -100,6 +100,7 @@ func TestDealDeclineInteropShapeAndErrors(t *testing.T) {
 	require.NotNil(t, reply.Refusal)
 	assert.NoError(t, reply.Refusal.VerifyFor(reply.Refusal.KeyID, d2))
 
+	require.Error(t, dealRunErr(t, "respond", "--request", interop, "--requester", "x\xff", "--output", filepath.Join(scratch, "bad.json")), "a requester a record would alter")
 	require.Error(t, dealRunErr(t, "decline", "--request-digest", "0000", "--output", out), "not a held request")
 	require.Error(t, dealRunErr(t, "decline", "--output", out), "digest required")
 	require.Error(t, dealRunErr(t, "decline", "--request-digest", digest), "output required")
