@@ -1,12 +1,12 @@
 package deal
 
 import (
-	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/dealcheck"
 )
 
 // materialityLabel names a predicate for the card: its name and version, or
 // that none was configured.
-func materialityLabel(m cli.DealMateriality) string {
+func materialityLabel(m dealcheck.DealMateriality) string {
 	if m.Digest == "none" || m.Name == "" {
 		return "none: every pick asked about"
 	}
@@ -24,7 +24,7 @@ func materialityOpenings(events []sealedEvent) []interface{} {
 		if nonce == "" {
 			continue
 		}
-		var m cli.DealMateriality
+		var m dealcheck.DealMateriality
 		switch {
 		case se.Event.Open != nil:
 			m = se.Event.Open.Materiality

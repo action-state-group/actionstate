@@ -25,6 +25,7 @@ import (
 
 	"github.com/action-state-group/agent-action-capsule/go/cosekey"
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/dealcheck"
 	emit "github.com/action-state-group/capsule-emit/go"
 	"github.com/action-state-group/capsule-emit/go/artifact"
 	artifactsqlite "github.com/action-state-group/capsule-emit/go/artifact/sqlite"
@@ -1015,7 +1016,7 @@ const (
 
 func dealCommands() *cobra.Command {
 	deal := &cobra.Command{Use: "deal", Short: "Seal a deal's baseline and check every point of no return against it", Long: "Seal a deal's baseline and check every point of no return against it.\n\nNew deals are x-deal-v1, which start with `deal offer`. `deal close` and `deal terms-result` are for x-deal-v0 deals opened before; no new x-deal-v0 deal can be started."}
-	deal.AddCommand(dealInitCommand(), dealNoteCommand(), dealCheckCommand(), dealCloseCommand(), dealReportCommand(), dealCountersignCommand(), dealExportCommand(), dealAuditHostCommand(), dealReconcileAlias(), dealTickCommand(), dealVerifyEmailCommand(), dealVerifyObjectCommand(), dealVerifierStatementCommand(), dealVerifyStatementCommand(), dealDeadlinesCommand(), dealCheckpointCommands(), dealDisclosuresCommand(), dealListCommand(), dealSettlementCommand(), dealTermsLegCommand(), dealHistoryCommand(), dealStandardHistoryCommand(), dealTermsResultCommand(), dealRulesResultCommand(), dealRulesVerdictCommand(), dealSetVersionCommand(), dealOfferCommand(), dealAdmitCommand(), dealAgreeCommand(), dealReceiveCommand(), dealDisputeCommand(), dealRulingCommand(), dealPerformCommand(), dealStatementCommand(), dealSettleCommand(), dealNodeCommands(), dealWindowCommands(), dealHostCommands())
+	deal.AddCommand(dealInitCommand(), dealNoteCommand(), dealCheckCommand(), dealCloseCommand(), dealReportCommand(), dealCountersignCommand(), dealExportCommand(), dealAuditHostCommand(), dealReconcileAlias(), dealTickCommand(), dealVerifyEmailCommand(), dealVerifyObjectCommand(), dealVerifierStatementCommand(), dealVerifyStatementCommand(), dealDeadlinesCommand(), dealCheckpointCommands(), dealDisclosuresCommand(), dealListCommand(), dealSettlementCommand(), dealTermsLegCommand(), dealHistoryCommand(), dealStandardHistoryCommand(), dealTermsResultCommand(), dealRulesResultCommand(), dealRulesVerdictCommand(), dealSetVersionCommand(), dealPinCommand(), dealDoctorCommand(), dealOfferCommand(), dealAdmitCommand(), dealAgreeCommand(), dealReceiveCommand(), dealDisputeCommand(), dealRulingCommand(), dealPerformCommand(), dealStatementCommand(), dealSettleCommand(), dealNodeCommands(), dealWindowCommands(), dealHostCommands())
 	// A deal profile's copies: asked for, answered, composed.
 	deal.AddCommand(dealEvidenceCommands()...)
 	// A scheduled demo deal and the watcher that alarms when it stops.
@@ -1272,7 +1273,7 @@ func dealInitCommand() *cobra.Command {
 		p.Checkpoint.Signing.File = filepath.Join(dir, "checkpoint.seed")
 		p.Checkpoint.TrustedKeys = []string{signer.KeyID()}
 		if predicate, _ := c.Flags().GetString("materiality"); predicate != "" {
-			if err = cli.PinMateriality(&p, predicate); err != nil {
+			if err = dealcheck.PinMateriality(&p, predicate); err != nil {
 				return err
 			}
 		}
@@ -2307,7 +2308,7 @@ func dealCheckCommand() *cobra.Command {
 			// is sealed: one that cannot be read, or no longer has the pinned
 			// digest, refuses the check and never falls back. The check run
 			// cannot choose another: which picks pause is the user's policy.
-			predicate, err := cli.PinnedMateriality(s.p)
+			predicate, err := dealcheck.PinnedMateriality(s.p)
 			if err != nil {
 				return err
 			}
@@ -3092,7 +3093,7 @@ func dealReportCommand() *cobra.Command {
 	cmd.Flags().String("out", "", "On an x-deal-v1 deal: also seal the report and write it with its signature to this new file. It counts the other side's records you have received; the other side may hold different records and see a different status. No act on this deal carries the person's own signature yet (the format is still being defined: agent-action-capsule#627), so \"settled\" is computed from the agent's records, which the person has not signed")
 	cmd.Flags().Bool("withheld", false, "On an x-deal-v1 deal, with --bundle: write the withheld form of your deal book's bundle, the file you ask a countersigner to sign (`capsulectl countersign request --bundle FILE`). It carries your deal book's records as signed Capsules, including your operator name, the book's log id, each record's time and digests (COUNTERSIGN.md lists every member), with the checkpoint and its proofs, and none of their contents, the report or the other side's records")
 	cmd.Flags().Bool("read-only", false, "Read the deal as it stands and write nothing: no checkpoint cut, nothing sealed, no file (for a History built over many deals)")
-	cmd.Flags().String("witness-directory", "", "With --html on your own copy: a witness directory (witnesses.json) to check your own book's witness time against; the page says a witness time only when capsulectl verify reported it verified, and carries no witness evidence. Without it the page draws no witness time")
+	cmd.Flags().String("witness-directory", "", "With --html on your own copy: a witness directory (witnesses.json) to check your own book's witness time against; the page says a witness time only when capsulectl verify reported it verified, and carries no witness evidence. On an x-deal-v1 deal, without it the page checks against the witness your profile pins (the checkpoint witness, and a joined host's); a profile with no pin draws no witness time. The check is offline: nothing is fetched from the witness. An x-deal-v0 page draws no witness time without it")
 	cmd.Flags().Bool("guest-run", false, "On an x-deal-v1 deal, with --html: the page is for a guest run, whose host takes no dispute, so it offers and announces none and says so. Use it only where the host refuses disputes: the records, and the dispute window they keep, are unchanged")
 	cmd.Flags().StringArray("ruling", nil, "On an x-deal-v1 deal: a ruling's file as you received it (the file `deal receive` took: the ruling record with its stamp proof and witness receipts), so the report can say whether its adjudicator shares an operator with a party. Needed for a binding to count: the binding is judged at the time a witness your agreement names stamped the ruling (repeatable)")
 	cmd.Flags().StringArray("binding", nil, "With --ruling: a controller-binding record to check the adjudicator's key against, such as one its operator publishes; the file's own bindings count too (repeatable)")

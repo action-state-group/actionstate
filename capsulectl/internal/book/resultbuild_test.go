@@ -18,6 +18,7 @@ import (
 	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/resultplugin"
 	"github.com/action-state-group/evidencebook"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -451,7 +452,7 @@ func TestResultBuildSealsAValidatedResult(t *testing.T) {
 		// the core's own `result build --out` writes for this document too.
 		marshalled, err := json.Marshal(doc)
 		require.NoError(t, err)
-		core, _, err := cli.ResultStatement(decodeJSONNumber(t, marshalled))
+		core, _, err := resultplugin.ResultStatement(decodeJSONNumber(t, marshalled))
 		require.NoError(t, err)
 		assert.Equal(t, string(core), string(written))
 		sum := sha256.Sum256(written)

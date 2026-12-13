@@ -663,7 +663,7 @@ func TestACaseSetResultReadsBackfillOnlyBesideTheHoldersOwnJudgment(t *testing.T
 	require.NoError(t, err)
 	html, err := os.ReadFile(page)
 	require.NoError(t, err)
-	assert.Contains(t, string(html), "The 1 other published record is not marked as imported")
+	assert.Contains(t, string(html), "The 1 other published Capsule is not marked that way")
 	// Both cases' first source records fall on 2026-09-27 (twoTickets).
 	want := map[string]string{}
 	for _, c := range sealed.Cases {

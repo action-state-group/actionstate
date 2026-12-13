@@ -3,7 +3,7 @@ package deal
 import (
 	"testing"
 
-	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/dealcheck"
 	"github.com/action-state-group/evidencebook/dealprofile"
 	"github.com/stretchr/testify/assert"
 )
@@ -17,9 +17,9 @@ func TestCoreDealNamesAreTheProfiles(t *testing.T) {
 	assert.Equal(t, dealprofile.ReportActionID, DealReportActionID)
 	assert.Equal(t, dealprofile.ReportPointer, DealReportPointer)
 	assert.Equal(t, dealprofile.ReportExtension, DealReportExtension)
-	assert.Equal(t, dealprofile.TypeTaskAuthority, cli.TypeTaskAuthority)
-	assert.Equal(t, dealprofile.MaterialityModePredicate, cli.MaterialityModePredicate)
-	assert.Equal(t, dealprofile.MaterialityModeNone, cli.MaterialityModeNone)
+	assert.Equal(t, dealprofile.TypeTaskAuthority, dealcheck.TypeTaskAuthority)
+	assert.Equal(t, dealprofile.MaterialityModePredicate, dealcheck.MaterialityModePredicate)
+	assert.Equal(t, dealprofile.MaterialityModeNone, dealcheck.MaterialityModeNone)
 	assert.Equal(t, dealprofile.AudienceKeep, dealprofile.AudienceKeep)
 	assert.Equal(t, dealprofile.AudienceCounterparty, dealprofile.AudienceCounterparty)
 	assert.Equal(t, dealprofile.AudienceAdjudicator, dealprofile.AudienceAdjudicator)

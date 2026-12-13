@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/action-state-group/agent-action-capsule/go/evidenceresult"
-	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/resultplugin"
 	"github.com/action-state-group/evidencebook"
 )
 
@@ -87,7 +87,7 @@ type resultDocument struct {
 	claims      []resultClaim
 }
 
-func documentOf(checked cli.CheckedResult) resultDocument {
+func documentOf(checked resultplugin.CheckedResult) resultDocument {
 	claims := make([]resultClaim, len(checked.Claims))
 	for i, c := range checked.Claims {
 		claims[i] = claimOf(c)
@@ -100,7 +100,7 @@ func documentOf(checked cli.CheckedResult) resultDocument {
 // are those records (resultrecords.go); a Result with such a claim is
 // refused without them.
 func checkResult(doc map[string]interface{}, contract string, records []evidenceresult.Record) (resultDocument, error) {
-	checked, err := cli.CheckResult(doc, contract, records)
+	checked, err := resultplugin.CheckResult(doc, contract, records)
 	return documentOf(checked), err
 }
 
@@ -108,13 +108,15 @@ func checkResult(doc map[string]interface{}, contract string, records []evidence
 // SHA-256: the bytes `--out` writes, and the bytes the header carries as its
 // statement.
 func statementDigest(doc map[string]interface{}) ([]byte, string, error) {
-	return cli.ResultStatement(doc)
+	return resultplugin.ResultStatement(doc)
 }
 
-func decodeResultDocument(raw []byte) (map[string]interface{}, error) { return cli.DecodeResult(raw) }
+func decodeResultDocument(raw []byte) (map[string]interface{}, error) {
+	return resultplugin.DecodeResult(raw)
+}
 
-// writeOutput is cli.WriteOutput for a file written after a book record is
+// writeOutput is resultplugin.WriteOutput for a file written after a book record is
 // sealed.
 func writeOutput(flag, path string, data []byte) error {
-	return cli.WriteOutput(flag, path, data, "the record is sealed: see record_id")
+	return resultplugin.WriteOutput(flag, path, data, "the record is sealed: see record_id")
 }

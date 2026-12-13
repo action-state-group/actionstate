@@ -35,8 +35,9 @@ const v1PageVerifyTimeout = 2 * time.Minute
 // not check the signature itself."); a report that fails refuses the copy on
 // the page, and the page draws nothing capsulectl did not report.
 //
-// With proof and dirPath (deal report --witness-directory), verify also gets
-// the stamp proof and the directory, and its x-deal-v1 entry reports the
+// With proof and dirPath (deal report's --witness-directory, else the profile's
+// pinned witness, v1PageWitness), verify also gets the stamp proof and the
+// directory, and its x-deal-v1 entry reports the
 // book's witness time (witnessed); the proof stays beside the copy, never in
 // it or on the page (Sherlock2).
 //

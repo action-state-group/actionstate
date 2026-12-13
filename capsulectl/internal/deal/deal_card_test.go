@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/action-state-group/capsule-cli/cli"
+	"github.com/action-state-group/capsule-cli/dealcheck"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -82,9 +83,9 @@ func TestTheCardTagNamesWhatKindOfStopItIs(t *testing.T) {
 // A default is never shown as the agent's pick.
 func TestDefaultsAreNotPicks(t *testing.T) {
 	w := cli.BuiltinWording()
-	r := dealCheckResult{Picked: []cli.MaterialityAttribute{{Field: "quantity", Label: "quantity", Value: "1"}, {Field: "conditions.shipping", Label: "shipping", Value: "Free shipping"}}}
+	r := dealCheckResult{Picked: []dealcheck.MaterialityAttribute{{Field: "quantity", Label: "quantity", Value: "1"}, {Field: "conditions.shipping", Label: "shipping", Value: "Free shipping"}}}
 	assert.Empty(t, cardGoodToKnow(w, r))
-	r.Picked = append(r.Picked, cli.MaterialityAttribute{Field: "item", Label: "item", Value: "Fawn Sticker"})
+	r.Picked = append(r.Picked, dealcheck.MaterialityAttribute{Field: "item", Label: "item", Value: "Fawn Sticker"})
 	assert.Equal(t, "I chose Fawn Sticker for you.", cardGoodToKnow(w, r))
 	assert.Equal(t, "Listed at $3.00 (not checked).", cardGoodToKnow(w, dealCheckResult{Unverified: []string{"Listed at $3.00"}}))
 }

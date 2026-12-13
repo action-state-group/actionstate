@@ -5,14 +5,14 @@ A deal check pauses for the user's nod on an attribute the agent picked on its o
 **material**. Which attributes are material is policy, so capsulectl does not
 decide it: it evaluates a **materiality predicate**, a `materiality-predicate/v0`
 JSON document, that the profile names and **pins by its digest**: `deal init
---materiality FILE`, or `profile update --materiality FILE` later (stored as
+--materiality FILE`, or `deal pin --materiality FILE` later (stored as
 `materiality.predicate` and `materiality.digest`). A check takes no predicate of
 its own: whoever runs it cannot choose another.
 
 **Setting or changing the predicate is the user's, never the agent's: it is
 policy.** A check refuses, and seals nothing, when the pinned file no longer has
 the pinned digest ("materiality predicate changed since it was pinned"); the
-user re-pins it with `profile update --materiality FILE`. Every check says
+user re-pins it with `deal pin --materiality FILE`. Every check says
 which predicate decided its pauses (name, version and digest, or digest `none`)
 in its output. Its sealed verdict, and the deal's opening, carry the digest and
 a commitment to the name and version: the user's own copy opens it, while a
@@ -25,7 +25,7 @@ That is the safe default: nothing the agent chose alone goes through unasked.
 ## The built-in predicate
 
 capsulectl ships one predicate, `builtin:neutral`: `deal init --materiality
-builtin:neutral` or `profile update --materiality builtin:neutral`. It is
+builtin:neutral` or `deal pin --materiality builtin:neutral`. It is
 pinned by that name and its digest, not by a path, so the pin survives an
 upgrade or a move of capsulectl. Its name is "quantity, size, variant and
 delivery picks", version 1.0.0, and its matchers are those of `neutral.json`
