@@ -55,7 +55,7 @@ err=$(mktemp) || exit 1
 trap 'rm -f "$err"' EXIT
 for attempt in 1 2 3 4 5; do
   "$real" "$@" 2>"$err"; rc=$?
-  if [ "$rc" -eq 0 ] || ! grep -q 'could not complete its start-up check (cli-plugin-metadata' "$err" || [ "$attempt" -eq 5 ]; then
+  if [ "$rc" -eq 0 ] || ! grep -q 'could not complete its start-up check (cli-plugin-metadata, signal: killed' "$err" || [ "$attempt" -eq 5 ]; then
     cat "$err" >&2
     exit "$rc"
   fi
@@ -375,18 +375,21 @@ func TestTheRetryingLauncherRetriesOnlyTheKilledHandshake(t *testing.T) {
 		wantRC   int
 		wantRuns int
 	}{
-		"handshake killed twice then ok": {2, killed, 0, 3},
-		"handshake killed every time":    {99, killed, 1, 5},
-		"another failure is not retried": {99, "boom", 1, 1},
+		"handshake killed twice then ok":        {2, killed, 0, 3},
+		"handshake killed every time":           {99, killed, 1, 5},
+		"another failure is not retried":        {99, "boom", 1, 1},
+		"a handshake that exits is not retried": {99, "x could not complete its start-up check (cli-plugin-metadata, exit status 2)", 1, 1},
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
 			counter := filepath.Join(dir, "n")
-			fake := "#!/bin/bash\nn=$(cat " + counter + " 2>/dev/null || echo 0); echo $((n+1)) > " + counter + "\n" +
+			fake := "#!/bin/bash\nn=$(cat \"$COUNTER\" 2>/dev/null || echo 0); echo $((n+1)) > \"$COUNTER\"\n" +
 				"if [ \"$n\" -lt " + strconv.Itoa(c.failures) + " ]; then echo '" + c.stderr + "' >&2; exit 1; fi\necho ok\n"
 			require.NoError(t, os.WriteFile(filepath.Join(dir, "capsulectl.real"), []byte(fake), 0o700))
 			require.NoError(t, os.WriteFile(filepath.Join(dir, "capsulectl"), []byte(retryingLauncher), 0o700))
-			out, err := exec.Command(filepath.Join(dir, "capsulectl")).CombinedOutput()
+			cmd := exec.Command(filepath.Join(dir, "capsulectl"))
+			cmd.Env = append(os.Environ(), "COUNTER="+counter)
+			out, err := cmd.CombinedOutput()
 			rc := 0
 			if ee, ok := err.(*exec.ExitError); ok {
 				rc = ee.ExitCode()
