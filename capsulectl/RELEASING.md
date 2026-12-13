@@ -1,9 +1,9 @@
-# Releasing capsulectl: the core and the book and deal plugins
+# Releasing capsulectl: the core and the book, deal and actionstate plugins
 
 A release is a pushed `capsulectl/vX.Y.Z` tag (Go's tag form for this nested
 module). It is the one capsulectl release a person installs
-(evidencebook#895 item 4). It carries the `capsulectl` core and both launchers
-of the module, `capsulectl-book` and `capsulectl-deal`, at one version: one
+(evidencebook#895 item 4). It carries the `capsulectl` core and the launchers
+of the module, `capsulectl-book`, `capsulectl-deal` and `capsulectl-actionstate`, at one version: one
 tag, one release, one `SHA256SUMS`. The core is capsule-cli's published build
 of that version, carried unchanged. The launchers stay plugins, which the core
 installs; nothing is compiled into the core. (`capsulectl-deal` used to release
@@ -46,7 +46,7 @@ The core's binaries are not rebuilt.
   capsule-cli's release workflow, `refs/tags/vX.Y.Z` and the commit `go.mod`
   resolves;
 - runs the core to check that version and commit;
-- installs both new launchers with it;
+- installs the new launchers with it;
 - copies the three binaries and `capsulectl-vX.Y.Z.sigstore.json` into the
   release and adds them to its `SHA256SUMS`.
 
@@ -116,10 +116,10 @@ the release and in CI's dry run, and it is verified like a launcher: its
      `gh attestation verify` with
      `--bundle capsulectl-book-vX.Y.Z.sigstore.json --repo action-state-group/evidencebook
      --signer-workflow action-state-group/evidencebook/.github/workflows/release.yml`.
-   The bundle is published under two names, `capsulectl-book-vX.Y.Z.sigstore.json`
-   and `capsulectl-deal-vX.Y.Z.sigstore.json`; they are the same file, and the
+   The bundle is published under three names, `capsulectl-book-vX.Y.Z.sigstore.json`,
+   `capsulectl-deal-vX.Y.Z.sigstore.json` and `capsulectl-actionstate-vX.Y.Z.sigstore.json`; they are the same file, and the
    deal one keeps the name evidencebook-deal's releases used.
-5. The install pages pin the core and the plugins from this one release. They also pin the deal plugin asset, the deal skill archive
+5. The install pages pin the core and the plugins from this one release. They do not install `capsulectl-actionstate` yet: the actionstate.ai install template fetches plugins separately and runs `actionstate doctor`, which this launcher does not have, so a person installs it by hand as the README's install block says until that page moves (a follow-up of evidencebook#1298). They also pin the deal plugin asset, the deal skill archive
    (`deal-skill-vX.Y.Z.tar.gz`) with its `skills/deal/SKILL.md`, and the deal
    view archive (`deal-view-vX.Y.Z.tar.gz`), which is unpacked into the plugin
    directory beside `capsulectl-deal`; the pins move to this release (the

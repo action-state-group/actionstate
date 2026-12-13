@@ -811,7 +811,16 @@ func cardFactsLine(w cli.Wording, state dealState, snap dealSnapshot, r dealChec
 	if snap.Recourse != nil {
 		recourse = overlayRecourse(recourse, *snap.Recourse)
 	}
-	if recourse.Rail != "" {
+	// A sealed rail "simulated" says so in plain words: no money moves
+	// (evidencebook#1686; u260, u321). x402 is named with what it is. A
+	// missing rail says nothing, so it never reads as a real rail.
+	switch rail := normRail(recourse.Rail); rail {
+	case "":
+	case "simulated":
+		parts = append(parts, w.Line("card.facts.simulated", nil))
+	case "x402":
+		parts = append(parts, w.Line("card.facts.by.x402", nil))
+	default:
 		parts = append(parts, w.Line("card.facts.by", cli.V{"rail": railName(recourse.Rail)}))
 	}
 	if recourse.Refundable != nil {

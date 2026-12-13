@@ -46,6 +46,7 @@ var dealHelpGroup = map[string]string{
 	"respond": "ask",
 	"held":    "ask",
 	"decline": "ask",
+	"refuse":  "ask",
 
 	"settlement": "verify",
 	// The core's `countersign`, which this leaf replaces, is Expert.

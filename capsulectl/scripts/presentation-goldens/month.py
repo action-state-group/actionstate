@@ -25,6 +25,26 @@ OPERATOR = "example-operator"
 JUDGE = "example-judge@1"
 JUDGE_PIN = hashlib.sha256(b"example judge pin, synthetic").hexdigest()
 
+# The compliance month's judge pin is stated the way a report states it: its
+# components, with the digest recomputed from them (capsule-cli judge/judge.go
+# judgePinDigest: the SHA-256 of the RFC 8785 canonical form of these five
+# members, model_version null when unstated). The page names the judge only
+# when the components recompute to the digest, so the id says "synthetic" in
+# itself. The outcome month keeps its bare example digest.
+JUDGE_PIN_PARTS = {
+    "model_id": "example-judge-model (synthetic)",
+    "prompt_digest": hashlib.sha256(b"example judge prompt, synthetic").hexdigest(),
+    "axes_digest": hashlib.sha256(b"example scoring axes, synthetic").hexdigest(),
+    "sampling_params": {},
+}
+COMPLIANCE_JUDGE_PIN = hashlib.sha256(
+    json.dumps({**JUDGE_PIN_PARTS, "model_version": None}, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+).hexdigest()
+
+
+def judge_pin(kind: str) -> str:
+    return COMPLIANCE_JUDGE_PIN if kind == "compliance" else JUDGE_PIN
+
 # outcome: one month of support conversations, three checks.
 OUTCOME_CONTRACT, OUTCOME_VERSION = "example-support-outcomes/v1", "1"
 OUTCOME_CRITERIA = [
@@ -67,6 +87,15 @@ COMPLIANCE_CRITERIA = [
     ("art50.disclosure_clear_or_obvious", "The AI disclosure is clear, or it is obvious from context.", "semantic_judgment"),
     ("art26.allowed_action_rules", "Every action taken is one the instructions for use allow.", "recomputed_determination"),
 ]
+EVALUATION_SUITE = "example evaluation suite (synthetic)"
+# The deployer and the agent under test the compliance Result states (x-deployment,
+# capsule-viewer spec/contract-report-module-v1.md; evidencebook#1681). The values stay
+# marked synthetic so a screenshot cannot pass for a real run.
+DEPLOYER = "Example Deployer (synthetic)"
+AGENT_UNDER_TEST = "example-agent (synthetic)"
+# The page words it "v{version}, one for the whole pack", so the version
+# carries no "v" of its own.
+RUBRIC_VERSION = "1 (synthetic)"
 COMPLIANCE_DAYS = ["2026-09-03", "2026-09-10", "2026-09-17", "2026-09-24"]
 
 VERDICTS = ["met", "met", "not_met", "met", "not_evaluable", "met", "met", "not_met"]
@@ -112,7 +141,9 @@ def reports(kind: str) -> list[dict]:
                 "verdict": v,
             }
             if epistemic == "semantic_judgment":
-                payload["judge_pin_digest"] = JUDGE_PIN
+                payload["judge_pin_digest"] = judge_pin(kind)
+                if kind == "compliance":
+                    payload["judge_pin"] = JUDGE_PIN_PARTS
                 payload["clause_claim"] = text
             out.append({
                 "key": f"{case_id}::{crit_id}",
@@ -176,7 +207,7 @@ def write_calibration(kind: str, ids: dict[str, str], directory: Path) -> None:
             "record_version": "calibration-summary/v1", "epistemic_type": "derived_metric",
             "record_id": f"urn:example:calibration-summary:{contract_name}:week:{week}",
             "computed_at": f"{day}T23:59:59Z",
-            "judge_pin": {"type": "judge_pin", "citation_purpose": "calibrates", "digest_alg": "SHA-256", "digest": JUDGE_PIN},
+            "judge_pin": {"type": "judge_pin", "citation_purpose": "calibrates", "digest_alg": "SHA-256", "digest": judge_pin(kind)},
             "clauses": [{"clause_ref": clause, "agreement": {"k": agreed, "n": len(rated)}, "drift": {"k": 0, "n": 0}}],
         }
         # The ratings, then the summary computed from them.
@@ -242,6 +273,16 @@ def result_request(kind: str, ids: dict[str, str]) -> dict:
         },
         "view": {"spec_version": "presentation/v1", "title": title},
     }
+    if kind == "compliance":
+        # The producer's statement of the evaluation suite (capsule-viewer
+        # spec/contract-report-module-v1.md, the x- members: x-evaluation-suite): one suite, every case naming it.
+        result["x-evaluation-suite"] = {
+            "suites": [{"name": EVALUATION_SUITE, "cases": len(cases(kind))}],
+            "cases_not_stating": 0,
+        }
+        # The producer's statement of who deployed the agent and which agent was
+        # evaluated, one document member; display-only, no sealed record checks it.
+        result["x-deployment"] = {"deployer": DEPLOYER, "agent_under_test": AGENT_UNDER_TEST}
     references = [{"Type": "agent-action-capsule", "DigestAlg": "SHA-256", "Digest": ids[key], "CitationPurpose": "acted_on"} for key in cited]
     return {
         "spec_version": "capsule-seal-request/v1",
@@ -295,6 +336,7 @@ def wording(kind: str) -> dict:
     entries = {
         "layout.grouping": "groups",
         "report.contract_ref": f"{COMPLIANCE_CONTRACT}@{COMPLIANCE_VERSION}",
+        "report.rubric_version": RUBRIC_VERSION,
         "report.regulation": "Regulation (EU) 2024/1689 (the EU AI Act)",
         "report.quality_protocol": "Example double-judging protocol",
         "report.quality_cadence": "Monthly",

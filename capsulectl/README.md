@@ -26,7 +26,7 @@ contract it implements is capsule-cli's
 
 ## Install a release
 
-One release carries capsulectl. It holds the core and both plugin launchers at
+One release carries capsulectl. It holds the core and the three plugin launchers at
 one version `$V`, and it is tagged `capsulectl/$V` on this repository
 ([RELEASING.md](RELEASING.md)). The core in it is capsule-cli's own published
 build, carried unchanged. The launchers are plugins that the core installs.
@@ -39,8 +39,12 @@ Each release has, for linux/amd64, linux/arm64 and darwin/arm64:
 
 - `capsulectl-$V-$OS-$ARCH`, the core, with its own attestation bundle
   `capsulectl-$V.sigstore.json` (built by capsule-cli);
-- `capsulectl-book-$V-$OS-$ARCH` and `capsulectl-deal-$V-$OS-$ARCH`, the two
-  launchers;
+- `capsulectl-book-$V-$OS-$ARCH`, `capsulectl-deal-$V-$OS-$ARCH` and
+  `capsulectl-actionstate-$V-$OS-$ARCH`, the three launchers (the last answers
+  capsule-cli's check-plugin/v0 contract with the published rules check, run by a
+  profile's `rules_checker` pin, and capsule-engine's `guard check` for a pin with
+  no `protocol`, which `deal check` reads; it installs like the others,
+  `capsulectl plugin install ./capsulectl-actionstate-$V-$P`);
 - `standard-history-$V.tar.gz`, the History card's files, which `book card`
   pages read;
 - `deal-view-$V.tar.gz`, the files of the receipt modules `capsulectl-deal`
@@ -54,8 +58,9 @@ Each release has, for linux/amd64, linux/arm64 and darwin/arm64:
   skill for both plugins' commands that an agent's host reads. The commands below do not need it, and
   [actionstate.ai/install](https://actionstate.ai/install) places it for an agent;
 - one `SHA256SUMS` over every file;
-- the plugins' attestation bundle, published under two names,
-  `capsulectl-book-$V.sigstore.json` and `capsulectl-deal-$V.sigstore.json`.
+- the plugins' attestation bundle, published under three names,
+  `capsulectl-book-$V.sigstore.json`, `capsulectl-deal-$V.sigstore.json` and
+  `capsulectl-actionstate-$V.sigstore.json`.
 
 Download the files, check them, then install:
 
@@ -65,6 +70,7 @@ REL=https://github.com/action-state-group/evidencebook/releases/download/capsule
 curl -fsSLO "$REL/capsulectl-$V-$P"
 curl -fsSLO "$REL/capsulectl-book-$V-$P"
 curl -fsSLO "$REL/capsulectl-deal-$V-$P"
+curl -fsSLO "$REL/capsulectl-actionstate-$V-$P"   # optional: the rules check a profile's rules_checker pin runs
 curl -fsSLO "$REL/standard-history-$V.tar.gz"
 curl -fsSLO "$REL/deal-view-$V.tar.gz"
 curl -fsSLO "$REL/SHA256SUMS"
@@ -79,13 +85,14 @@ gh attestation verify "capsulectl-$V-$P" --bundle "capsulectl-$V.sigstore.json" 
 gh attestation verify "capsulectl-book-$V-$P" --bundle "capsulectl-book-$V.sigstore.json" \
   --repo action-state-group/evidencebook \
   --signer-workflow action-state-group/evidencebook/.github/workflows/release.yml
-# ...and the same for capsulectl-deal-$V-$P, standard-history-$V.tar.gz and deal-view-$V.tar.gz.
+# ...and the same for capsulectl-deal-$V-$P, capsulectl-actionstate-$V-$P, standard-history-$V.tar.gz and deal-view-$V.tar.gz.
 mkdir -p ~/.local/bin && install -m 0755 "capsulectl-$V-$P" ~/.local/bin/capsulectl
 export PATH="$HOME/.local/bin:$PATH"   # add this line to ~/.bashrc or ~/.zshrc to keep it
 capsulectl --version                    # capsulectl $V (commit <40-hex commit>)
-chmod +x "capsulectl-book-$V-$P" "capsulectl-deal-$V-$P"
+chmod +x "capsulectl-book-$V-$P" "capsulectl-deal-$V-$P" "capsulectl-actionstate-$V-$P"
 capsulectl plugin install "./capsulectl-book-$V-$P"
 capsulectl plugin install "./capsulectl-deal-$V-$P"
+capsulectl plugin install "./capsulectl-actionstate-$V-$P"   # optional; skip it if you installed through actionstate.ai: it replaces that plugin
 # After the installs, which create the plugin folder, the archives unpack into it
 # beside the launchers (standard-history-module/ and capsulectl-deal.d/):
 tar -xzf "standard-history-$V.tar.gz" -C ~/.local/lib/capsulectl/plugins
@@ -98,7 +105,7 @@ has no `attestation` command). Without it, `SHA256SUMS` is the only check
 
 `capsulectl plugin install` names a plugin by its handshake, not by the file
 name, checks that it is built for the installed core, and refuses a mismatch.
-`capsulectl plugin ls` then lists both plugins. A core up to
+`capsulectl plugin ls` then lists the plugins. `capsulectl-actionstate` installs under the name `actionstate`, so it replaces a plugin of that name in the same plugin folder, such as the one the actionstate.ai install page places (that plugin answers the page's own verbs, this one only `check-plugin/v0` and the hidden `guard check` a rules_checker pin with no `protocol` runs): install it only where that is wanted. A core up to
 `v0.1.0-rc53` also lists `capsulectl-deal.d` under `refused` ("not a regular
 file"): that is the receipt modules' folder, not a plugin, and nothing is wrong
 (capsule-cli#635).

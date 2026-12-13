@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/action-state-group/agent-action-capsule/go/canonical"
 	"github.com/action-state-group/evidencebook/report"
 	"github.com/stretchr/testify/require"
 )
@@ -270,11 +271,76 @@ func TestOutcomeGeneratorWritesTheCalibrationClaims(t *testing.T) {
 	}
 }
 
-// The calibration table is per kind: the compliance output (its Result
-// request and its calibration records) is what it was before the outcome kind
-// got calibration claims, so the compliance fixture's generator is unchanged.
+// The compliance output (its Result request and its calibration records) moves
+// only when the compliance month does on purpose: it last changed when the
+// month began to seal its deployer and agent under test (x-deployment,
+// evidencebook#1681); before that, its evaluation suite, its judge pin components
+// and its rubric (evidencebook#1625). The outcome kind keeps its own output.
 func TestComplianceGeneratorOutputIsUnchanged(t *testing.T) {
 	_, _, _, out := monthRun(t, "compliance", t.TempDir())
 	sum := sha256.Sum256(out)
-	require.Equal(t, "c15eec49a3e6ec69ec54ed0ec23466a4cbc574897275a556ebea5b6020216f20", hex.EncodeToString(sum[:]))
+	require.Equal(t, "381be1ba0579f23ba98291e6761ac82c6554ed0b30621a9fd4cf1fa2baf8e937", hex.EncodeToString(sum[:]))
+}
+
+// The compliance Result seals who deployed the agent and which agent was
+// evaluated, as one document member (x-deployment, capsule-viewer
+// spec/contract-report-module-v1.md; evidencebook#1681), both marked synthetic.
+// The outcome Result states neither.
+func TestComplianceResultSealsDeploymentMember(t *testing.T) {
+	result, _, _, _ := monthRun(t, "compliance", t.TempDir())
+	require.Equal(t, map[string]any{
+		"deployer":         "Example Deployer (synthetic)",
+		"agent_under_test": "example-agent (synthetic)",
+	}, result["x-deployment"])
+	outcome, _, _, _ := monthRun(t, "outcome", t.TempDir())
+	require.NotContains(t, outcome, "x-deployment")
+}
+
+// The compliance month states one judge pin the way a report does: every
+// judged report carries the same components and the digest recomputed from
+// them (capsule-cli judge/judge.go judgePinDigest: SHA-256 of the RFC 8785
+// canonical form of the five members, model_version null when unstated), and
+// the calibration summaries cite that digest. The page names the judge only
+// then (capsule-viewer report-provenance.ts), so a drift here would turn the
+// Judge line back to "not stated".
+func TestComplianceJudgePinIsOneRecomputableDigest(t *testing.T) {
+	dir := t.TempDir()
+	monthScript(t, "requests", "compliance", filepath.Join(dir, "req"))
+	var manifest []struct{ Key, File string }
+	require.NoError(t, json.Unmarshal(mustRead(t, filepath.Join(dir, "req", "manifest.json")), &manifest))
+	var digest string
+	judged := 0
+	for _, e := range manifest {
+		var req struct {
+			Payload map[string]any `json:"payload"`
+		}
+		require.NoError(t, json.Unmarshal(mustRead(t, filepath.Join(dir, "req", e.File)), &req))
+		got, _ := req.Payload["judge_pin_digest"].(string)
+		if req.Payload["epistemic_type"] != "semantic_judgment" {
+			require.Empty(t, got, "%s: a recomputed report names no judge pin", e.Key)
+			continue
+		}
+		judged++
+		require.NotEmpty(t, got, e.Key)
+		if digest == "" {
+			digest = got
+		}
+		require.Equal(t, digest, got, "%s: every judged report cites one judge pin", e.Key)
+		parts, ok := req.Payload["judge_pin"].(map[string]any)
+		require.True(t, ok, "%s: the report states the pin's components", e.Key)
+		// The viewer reads model_version into the recompute, so a stated
+		// one would change the digest this test recomputes from null.
+		require.NotContains(t, parts, "model_version", "%s: the pin states no model version", e.Key)
+		want, err := canonical.JSONDigest(map[string]any{
+			"model_id": parts["model_id"], "model_version": nil, "sampling_params": parts["sampling_params"],
+			"prompt_digest": parts["prompt_digest"], "axes_digest": parts["axes_digest"],
+		})
+		require.NoError(t, err)
+		require.Equal(t, want, got, "%s: the components recompute to the digest", e.Key)
+		require.Contains(t, parts["model_id"], "synthetic")
+	}
+	require.NotZero(t, judged)
+	_, _, _, out := monthRun(t, "compliance", t.TempDir())
+	require.Contains(t, string(out), `"digest": "`+digest+`"`, "the calibration summaries cite the same pin")
+	require.Contains(t, string(out), `"x-evaluation-suite"`)
 }

@@ -2,7 +2,7 @@ name: capsulectl
 
 # The nested module capsulectl/ (github.com/action-state-group/evidencebook/capsulectl):
 # the capsulectl plugins over evidence books and deals, one module and one
-# release (capsulectl/v*), two launchers. capsulectl-book moved here from
+# release (capsulectl/v*), three launchers. capsulectl-book moved here from
 # capsule-cli (capsule-cli#326); capsulectl-deal, with its history, from
 # evidencebook-deal (evidencebook#610). It requires this repository's library
 # at a version, never the working tree, so it runs on its own. Its tests do
@@ -100,7 +100,7 @@ jobs:
           scripts/test-release-core-assets.sh
           scripts/release-build.sh v0.0.0-ci "$GITHUB_SHA" "$RUNNER_TEMP/dist"
           core=$(go list -m -f '{{.Version}}' github.com/action-state-group/capsule-cli)
-          for launcher in capsulectl-book capsulectl-deal; do
+          for launcher in capsulectl-book capsulectl-deal capsulectl-actionstate; do
             meta="$("$RUNNER_TEMP/dist/$launcher-v0.0.0-ci-linux-amd64" cli-plugin-metadata)"
             test "$(jq -r .name <<<"$meta")" = "${launcher#capsulectl-}" || { echo "unexpected name: $meta"; exit 1; }
             test "$(jq -r .version <<<"$meta")" = v0.0.0-ci || { echo "unexpected version: $meta"; exit 1; }
@@ -123,7 +123,7 @@ jobs:
             || { echo "SHA256SUMS does not list exactly the release's files"; exit 1; }
           # What was built, against the release set this repository pins
           # (release.yml runs the same check before it publishes).
-          files=("$RUNNER_TEMP"/dist/{capsulectl-book,capsulectl-deal,capsule-engine}-v0.0.0-ci-{linux-amd64,linux-arm64,darwin-arm64})
+          files=("$RUNNER_TEMP"/dist/{capsulectl-book,capsulectl-deal,capsulectl-actionstate,capsule-engine}-v0.0.0-ci-{linux-amd64,linux-arm64,darwin-arm64})
           if [[ -f "$RUNNER_TEMP/dist/capsulectl-$core-linux-amd64" ]]; then
             files+=("$RUNNER_TEMP/dist/capsulectl-$core"-{linux-amd64,linux-arm64,darwin-arm64})
           fi

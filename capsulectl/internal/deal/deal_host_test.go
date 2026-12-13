@@ -299,8 +299,11 @@ func TestAMembersTickKeepsToItsDeliveryBudget(t *testing.T) {
 		receipt  string
 		maxTotal time.Duration
 	}{
-		"under the floor": {"1s", false, "", 5 * time.Second},
-		"over the floor":  {"3s", true, "pending", 15 * time.Second},
+		// The send hangs for 30s unless the budget cuts it, so a limit well under 30s still shows the
+		// budget bounds the run; the headroom over the budget keeps a loaded runner from failing it
+		// (evidencebook#1673).
+		"under the floor": {"1s", false, "", 20 * time.Second},
+		"over the floor":  {"3s", true, "pending", 25 * time.Second},
 	} {
 		t.Run(name, func(t *testing.T) {
 			dealTestEnv(t, t.TempDir())
@@ -308,9 +311,19 @@ func TestAMembersTickKeepsToItsDeliveryBudget(t *testing.T) {
 			hostDir, _, _ := hostWith(t)
 			joinedProfile(t, "member", hostDir)
 			old := dealSendToHostWitness
+			runStart := time.Now()
+			oldNow := dealDeliverNow
+			dealDeliverNow = func() time.Time { return runStart }
+			t.Cleanup(func() { dealDeliverNow = oldNow })
 			var sent atomic.Int32
 			dealSendToHostWitness = func(ctx context.Context, _ hostSettings, _ []byte) (evidencebook.WitnessReceipt, error) {
 				sent.Add(1)
+				// The request's deadline is exactly the budget past the run's start, whatever the load: a
+				// send given a longer one would pass the loose wall-clock limit below.
+				budget, _ := time.ParseDuration(c.budget)
+				dl, ok := ctx.Deadline()
+				assert.True(t, ok, "the request has a deadline")
+				assert.True(t, dl.Equal(runStart.Add(budget)), "the deadline is the delivery budget: %v", dl)
 				select {
 				case <-ctx.Done():
 					return evidencebook.WitnessReceipt{}, ctx.Err()

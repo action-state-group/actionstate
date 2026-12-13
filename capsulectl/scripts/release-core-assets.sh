@@ -19,7 +19,7 @@
 #      bound to capsule-cli's release workflow, the tag and the commit go.mod
 #      resolves;
 #   3. runs the binary for this machine: it must report that version and commit,
-#      and install both launchers in DIST with no version mismatch;
+#      and install the launchers in DIST with no version mismatch;
 #   4. copies the three binaries and the core's bundle into DIST and adds their
 #      lines to DIST/SHA256SUMS.
 # Run it after the plugins' own attestation, whose subjects name only the
@@ -81,7 +81,7 @@ if [ -f "$core_bin" ]; then
   want="capsulectl $core_version (commit $core_commit)"
   test "$got" = "$want" || { echo "the core reports \"$got\", not \"$want\"" >&2; exit 1; }
   home=$(mktemp -d)
-  for launcher in capsulectl-book capsulectl-deal; do
+  for launcher in capsulectl-book capsulectl-deal capsulectl-actionstate; do
     HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_DATA_HOME="$home/.local/share" \
       CAPSULECTL_PLUGIN_ROOTS="$home/.local/lib/capsulectl/plugins" \
       "$core_bin" plugin install "$DIST/$launcher-$VERSION-$host" > /dev/null \

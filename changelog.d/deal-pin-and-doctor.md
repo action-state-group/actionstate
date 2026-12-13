@@ -1,5 +1,0 @@
-### Changed: `deal pin` and `deal doctor` take over what the core's `profile update` and `doctor` did for a deal profile (capsule-cli#837, #838)
-
-- `capsulectl deal pin --materiality FILE|builtin:neutral|""` and `deal pin --rules-checker FILE|""` replace or clear an existing deal profile's materiality predicate and legacy rules checker. The core's `profile update` no longer takes `--materiality` or a legacy `--rules-checker` file (a check-plugin/v0 checker is still pinned, changed and removed by `profile update --rules-checker`, which `deal pin` refuses to touch); `deal init --materiality` is unchanged. The sealed not-checked reason for a changed checker now names `deal pin --rules-checker`.
-- `capsulectl deal doctor` reports the profile's materiality pin: a notice when none is set, the predicate's name, version and digest when it is good, and exit 3 with the reason when it cannot be read or no longer matches its pin. The core's `doctor` no longer reports it.
-- capsulectl builds against capsule-cli's trimmed base package: `CheckResult`, `DiscriminatorValues` and the deal check code are read from `resultplugin`, `contractplugin` and `dealcheck`.

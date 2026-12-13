@@ -247,13 +247,14 @@ func runV1Report(c *cobra.Command) (err error) {
 	// What the person chose on a check, in the labels the host showed, is
 	// said in the holder's own copy only: no shared copy (counterparty,
 	// adjudicator or audit) carries it (Sherlock2, evidencebook#1590).
+	var youChose []string
 	if share == dealprofile.AudienceKeep {
 		events, err := s.v1StoredEventsReadable(ctx, dealID)
 		if err != nil {
 			return err
 		}
-		if chose := v1YouChose(events); len(chose) > 0 {
-			result["you_chose"] = chose
+		if youChose = v1YouChose(events); len(youChose) > 0 {
+			result["you_chose"] = youChose
 		}
 	}
 	// The payment rows' notes sit beside the report, keyed by row id, so the
@@ -317,7 +318,7 @@ func runV1Report(c *cobra.Command) (err error) {
 					countersigned = v1CountersignedCopy(countersign)
 				}
 				guestRun, _ := c.Flags().GetBool("guest-run")
-				page, err := v1ReportPage(ctx, bundle, dealVerifyCommand(out), proof, dirPath, countersigned, guestRun, share == dealprofile.AudienceKeep)
+				page, err := v1ReportPage(ctx, bundle, dealVerifyCommand(out), proof, dirPath, countersigned, guestRun, share == dealprofile.AudienceKeep, youChose)
 				if err != nil {
 					return err
 				}

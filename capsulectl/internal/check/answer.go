@@ -72,15 +72,18 @@ type Config struct {
 }
 
 // decisions maps the engine's verdict to the contract's decision. A verdict
-// the table does not hold is refused, never allowed. not_evaluable is
-// ask_human: the person can say whether to go on (the mapping Sherlock2 ruled
-// for the deal checker in capsule-evidence#536); it is not confirmed for this
-// plugin's own callers, and this one line is where it changes.
+// the table does not hold is refused, never allowed. not_evaluable is a
+// refusal, not a question for a person: that is a product choice (Sherlock2's
+// recommendation on the evidencebook#1298 plan; Steven's to confirm), not
+// something the contract decides, since ask_human would also keep the action
+// from running until a person answers. The deal checker's
+// adapter maps it to ask_human; the reason code not_evaluable keeps a refusal
+// from reading as a denial. This table is the one place the mapping lives.
 var decisions = map[string]struct{ decision, code string }{
 	"allow":         {cli.DecisionAllow, CodeRulesPass},
 	"deny":          {cli.DecisionRefuse, CodeRulesDeny},
 	"escalate":      {cli.DecisionAskHuman, CodeRulesEscalate},
-	"not_evaluable": {cli.DecisionAskHuman, CodeNotEvaluable},
+	"not_evaluable": {cli.DecisionRefuse, CodeNotEvaluable},
 }
 
 // Answer runs the check on in under cfg. It never returns an error: a
@@ -135,7 +138,7 @@ func fromResult(res external.Result) cli.CheckAnswer {
 		return refuse(CodeCheckFailed, "the check gave a verdict this plugin does not know; nothing was allowed")
 	}
 	ans := cli.CheckAnswer{Schema: cli.CheckResultSchema, Decision: d.decision, Plugin: cli.CheckPluginID{Name: Name, Version: Version}}
-	ans.Reasons = append(ans.Reasons, cli.CheckReason{Code: d.code, Text: lead(d.decision)})
+	ans.Reasons = append(ans.Reasons, cli.CheckReason{Code: d.code, Text: lead(d.decision, res.Verdict)})
 	ids := packRuleIDs()
 	seen := map[string]bool{}
 	for _, f := range res.Findings {
@@ -173,6 +176,10 @@ func fromResult(res external.Result) cli.CheckAnswer {
 // for a person, or could not be evaluated.
 func ruleText(id string, f external.Finding) string {
 	switch {
+	case f.Verdict == "not_evaluable" && f.Disposition == "deny":
+		return "rule " + id + " could not be evaluated, so its fallback applies: it denies the action"
+	case f.Verdict == "not_evaluable" && f.Disposition != "":
+		return "rule " + id + " could not be evaluated, so its fallback applies: it asks for a person"
 	case f.Disposition == "deny":
 		return "rule " + id + " denies the action"
 	case f.Verdict == "not_evaluable":
@@ -181,11 +188,13 @@ func ruleText(id string, f external.Finding) string {
 	return "rule " + id + " asks for a person"
 }
 
-func lead(decision string) string {
-	switch decision {
-	case cli.DecisionAllow:
+func lead(decision, verdict string) string {
+	switch {
+	case decision == cli.DecisionAllow:
 		return "no rule of the ruleset stands against the action"
-	case cli.DecisionRefuse:
+	case verdict == "not_evaluable":
+		return "the ruleset could not decide, so the action is refused"
+	case decision == cli.DecisionRefuse:
 		return "a rule of the ruleset denies the action"
 	}
 	return "the action needs a person's answer"
