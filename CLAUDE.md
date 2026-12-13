@@ -14,6 +14,12 @@ packages that import them). `capsulectl/internal/deal` runs only when the change
 touches it, its plain pass alone as one queue (`PRE_PUSH_DEAL_SHARDS`, default 1,
 evidencebook#1079 and #1395); its race pass is the pull request's eight
 `capsulectl test (race i/8)` jobs (evidencebook#1404).
+When the change touches `capsulectl/internal/deal`, `capsulectl/testdata/presentation` or
+`capsulectl/go.mod` or `go.sum` (the viewer pin), it also runs that package's browser tests
+(the DOM snapshots, `TestPresentation*`) in headless Chrome for Testing, found by
+`scripts/find-chrome.sh` (`$CAPSULECTL_CHROME`, else the cache `.github/act/chrome.sh`
+fills; none found fails the step and says how to get one; evidencebook#1636). A pass
+covers the DOM assertions; CI's pinned-fonts overflow run stays CI-only.
 `--plan` prints the steps. It prints each step's time and exits nonzero if any
 failed; push only when it passes. Do not run the full suite before a push: the
 pull request's CI runs it and its required checks hold the merge. A check that
